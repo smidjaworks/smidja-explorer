@@ -100,7 +100,12 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `search` (FTS5, contentless) | Index over captions, source captions, notes and tag names | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags` |
 | `jobs` | Pending and failed work, one row per file, kind, producer and model | Small; done jobs are deleted |
 | `sent_log` | What left the machine: file, producer, host, what, when | |
-| `models`, `settings` | Installed models, active and pending selection per role, settings | |
+| `models`, `model_roles` | Installed models with their manifest; the active and the pending model per role | |
+| `settings` | One row per setting, the value as JSON | Also holds the exclusions and name patterns ([0025](adr/0025-library-folder-rules-and-exclusions.md)) and the open tabs ([0022](adr/0022-tabs-and-window-chrome.md)) |
+| `saved_views` | A stored filter under a name | Phase 3 |
+| `collections`, `collection_files` | Hand-picked sets of files | Phase 3 |
+
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `settings`, `saved_views` and the collections have no store methods yet and are empty until the feature that uses them is built. Not in the schema, because their shape is not decided: undo (phase 3), clusters (phase 4) and favourites.
 
 ### `thumbs.db`
 
@@ -296,7 +301,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 #### Phase 1a: browse and view
 
 - [ ] Repository scaffold, pinned toolchains, the one-command build.
-- [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables come with the features that use them.)
+- [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables are in the schema since the second migration; their store methods come with the features that use them.)
 - [ ] The message catalogue (`frontend/src/i18n`): a typed `t()`, plural forms, one module for dates, numbers and sizes; the text already in the views moved into it; errors shown from their codes ([0030](adr/0030-interface-languages.md)). English only.
 - [x] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
 - [ ] Scanner and watcher for library folders: a full directory-entry rescan at every start and after a watcher overflow; a settle delay before a new file is queued; no scan of a root that is unreachable.
