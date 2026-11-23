@@ -14,6 +14,8 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/app"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 )
 
 const version = "0.1.0"
@@ -38,11 +40,22 @@ func main() {
 	}, os.Stderr)
 	svc := app.NewAppService(version, host)
 
+	// The library is held in memory until the SQLite one exists: what was
+	// listed is forgotten when the app closes.
+	core := app.NewCore(memlib.New(), platform.New())
+
 	wails = application.New(application.Options{
-		Name:         "Reference library",
-		Description:  "File explorer and reference-image library",
-		Services:     []application.Service{application.NewService(svc)},
-		Assets:       application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Name:        "Reference library",
+		Description: "File explorer and reference-image library",
+		Services: []application.Service{
+			application.NewService(svc),
+			application.NewService(app.NewNavService(core)),
+			application.NewService(app.NewLibraryService(core)),
+		},
+		Assets: application.AssetOptions{
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: core.Routes,
+		},
 		MarshalError: api.MarshalAPIError,
 		OnShutdown:   host.Stop,
 	})

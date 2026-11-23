@@ -49,9 +49,23 @@ type Activity struct {
 	OnBattery      bool
 }
 
-// Platform is the small set of OS-specific operations.
+// Place is a starting point for browsing: a drive, or one of the user's
+// standard folders.
+type Place struct {
+	Kind string // "drive" or "known"
+	Name string // "C:", "Pictures"
+	Path string // absolute
+}
+
+// Platform is the small set of OS-specific operations. The interface is the
+// same on every operating system; internal/platform has one implementation
+// per system and a fake. Nothing outside that package may ask which system
+// it is running on.
 type Platform interface {
 	OriginReader
+	// Places lists the drives and the user's standard folders (pictures,
+	// downloads, desktop, documents) that exist.
+	Places() ([]Place, error)
 	// Activity samples the machine. Called every few seconds by the governor.
 	Activity(ownPIDs []int) (Activity, error)
 	// LowerPriority puts a child process below normal priority.

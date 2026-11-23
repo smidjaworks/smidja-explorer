@@ -8,7 +8,9 @@ A Windows file explorer and reference-image library. Go core, Wails v3 shell, Pr
 | `internal/contracts/` | Shared Go types and interfaces. Depends only on the standard library |
 | `internal/api/` | The call surface between the UI and the app: DTOs, events, service interfaces |
 | `internal/library/memlib/` | The library held in memory, for tests and until SQLite is written |
-| `internal/thumbs/`, `internal/platform/` | In-memory thumbnail store and a fake platform |
+| `internal/platform/` | OS-specific operations behind one interface: Windows, a placeholder for other systems, a fake |
+| `internal/index/` | The scanner that lists a folder into the library |
+| `internal/thumbs/` | In-memory thumbnail store |
 | `main.go`, `internal/app/` | The Wails v3 shell |
 | `internal/worker/` | Starts the worker and speaks its protocol |
 | `frontend/` | The Preact UI |
@@ -21,4 +23,4 @@ wails3 dev          runs it with hot reload of the UI
 wails3 task test    go vet, go test and the worker's tests
 ```
 
-Needs Go, Node, Zig and the `wails3` command ([docs/build.md](docs/build.md)). What exists is the base: a window that shows the app version and the worker's state.
+Needs Go, Node, Zig and the `wails3` command ([docs/build.md](docs/build.md)). What exists is the base: open a folder from the places list or the address bar and see its files in a grid, sorted four ways. The library is held in memory and images are shown from the original files; SQLite and thumbnails come next.

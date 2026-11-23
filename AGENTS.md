@@ -14,6 +14,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/library/memlib/` | The `Library` interface in memory, for tests |
 | `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
+| `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
+| `internal/index/` | The scanner that lists a folder into the library |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout) |
@@ -42,6 +44,7 @@ gofmt -l .
 
 - Go first: anything that can be Go is Go. The worker does only decoding and model inference. No Python or Rust in the product.
 - `internal/contracts` imports nothing from this module. Every other package may import it.
+- OS-specific code lives only in `internal/platform`, behind `contracts.Platform`, which is the same on every system. No other package checks the operating system or uses a build tag for it.
 - Files and folders are plain structs. Interfaces go only where an implementation is swapped or faked: stores, worker, platform.
 - A new store method gets its in-memory version in `memlib` in the same change.
 - Nothing in `internal/api` exposes a store type; DTOs use plain types and times in Unix milliseconds.

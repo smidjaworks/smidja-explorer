@@ -23,6 +23,7 @@ type Fake struct {
 	Origins    map[string]contracts.Origin // by path
 	Created    map[string]time.Time        // by path; a missing path gives the zero time
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
+	PlaceList  []contracts.Place           // returned by Places
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -48,6 +49,12 @@ func (f *Fake) ReadOrigin(path string) (contracts.Origin, bool, error) {
 	defer f.mu.Unlock()
 	o, ok := f.Origins[path]
 	return o, ok, f.Err
+}
+
+func (f *Fake) Places() ([]contracts.Place, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]contracts.Place(nil), f.PlaceList...), f.Err
 }
 
 func (f *Fake) Activity([]int) (contracts.Activity, error) {

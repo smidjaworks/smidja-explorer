@@ -3,10 +3,20 @@
 
 import { Events } from "@wailsio/runtime";
 import * as AppService from "../bindings/reflib/internal/app/appservice";
+import * as NavService from "../bindings/reflib/internal/app/navservice";
+import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import { WorkerState as WorkerStateEvent } from "../bindings/events";
-import type { BootInfo, WorkerState } from "../bindings/reflib/internal/api/models";
+import type {
+  BootInfo,
+  DirNode,
+  FileRow,
+  Filter,
+  Location,
+  Roots,
+  WorkerState,
+} from "../bindings/reflib/internal/api/models";
 
-export type { BootInfo, WorkerState };
+export type { BootInfo, DirNode, FileRow, Location, Roots, WorkerState };
 
 /** What a rejected call carries: the Go side's APIError. */
 export interface ApiError {
@@ -23,15 +33,51 @@ export function toApiError(err: unknown): ApiError {
   return { code: "internal", message: err instanceof Error ? err.message : String(err) };
 }
 
-export function boot(): Promise<BootInfo> {
-  return AppService.Boot();
-}
-
-export function diagnostics(): Promise<string> {
-  return AppService.Diagnostics();
-}
+export const boot = (): Promise<BootInfo> => AppService.Boot();
+export const diagnostics = (): Promise<string> => AppService.Diagnostics();
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {
   return Events.On(WorkerStateEvent, (event) => fn(event.data));
 }
+
+// ---- navigation ----
+
+export const roots = (): Promise<Roots> => NavService.Roots();
+export const openPath = (path: string): Promise<Location> => NavService.Open(path);
+export const openDir = (dir: number): Promise<Location> => NavService.OpenDir(dir);
+
+// ---- files ----
+
+export type SortKey = "created" | "modified" | "name" | "size";
+
+const noFilter: Filter = {
+  missing: false,
+  text: "",
+  semantic: false,
+  dirs: [],
+  recursive: false,
+  allTags: [],
+  anyTags: [],
+  noTags: [],
+  tagStates: [],
+  needsReview: false,
+  kinds: [],
+  site: "",
+  batch: 0,
+  similarTo: 0,
+  sort: "created",
+  ascending: false,
+};
+
+/** The IDs of a folder's files, in order. Rows are fetched for what is on screen. */
+export async function filesIn(dir: number, sort: SortKey, ascending: boolean): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], sort, ascending });
+  return res.ids ?? [];
+}
+
+export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
+export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
+
+/** The address of a file's own bytes. Only for formats the webview can draw. */
+export const fileUrl = (id: number): string => `/file/${id}`;

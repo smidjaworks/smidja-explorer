@@ -1,0 +1,165 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+
+	"reflib/internal/api"
+	c "reflib/internal/contracts"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+)
+
+func newCore(t *testing.T) (*Core, *platform.Fake, string) {
+	t.Helper()
+	root := t.TempDir()
+	for name, body := range map[string]string{"a.png": "png-bytes", "b.tif": "t", "notes.txt": "n", "sub/c.jpg": "c"} {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	plat := platform.NewFake()
+	return NewCore(memlib.New(), plat), plat, root
+}
+
+func code(err error) string {
+	var e *api.APIError
+	if errors.As(err, &e) {
+		return e.Code
+	}
+	return ""
+}
+
+func TestOpenQueryRows(t *testing.T) {
+	ctx := context.Background()
+	core, plat, root := newCore(t)
+	nav, lib := NewNavService(core), NewLibraryService(core)
+
+	loc, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loc.Dir.Path != root || len(loc.Dirs) != 1 || loc.Dirs[0].Name != "sub" {
+		t.Fatalf("location: %+v", loc)
+	}
+	if n := len(loc.Crumbs); n < 2 || loc.Crumbs[n-1].ID != loc.Dir.ID || loc.Crumbs[0].Parent != 0 {
+		t.Errorf("crumbs must run from the drive root to the folder: %+v", loc.Crumbs)
+	}
+	if !loc.Dir.HasChildren || !loc.Dir.CanBeLibrary {
+		t.Errorf("folder flags: %+v", loc.Dir)
+	}
+
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := lib.Rows(res.IDs)
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("rows: %+v, %v", rows, err)
+	}
+	if rows[0].Name != "a.png" || rows[0].Kind != "image" || rows[0].Previewed || rows[0].Size != 9 || rows[0].CreatedMs == 0 {
+		t.Errorf("a.png: %+v", rows[0])
+	}
+	if !rows[1].Previewed {
+		t.Errorf("a TIFF needs a preview: %+v", rows[1])
+	}
+	if next, _ := lib.Query(ctx, api.Filter{}); next.Token <= res.Token {
+		t.Errorf("tokens must go up: %d then %d", res.Token, next.Token)
+	}
+
+	// The subfolder opens by ID and lists its own file.
+	sub, err := nav.OpenDir(ctx, loc.Dirs[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res, _ := lib.Query(ctx, api.Filter{Dirs: []int64{sub.Dir.ID}}); len(res.IDs) != 1 {
+		t.Errorf("subfolder files: %v", res.IDs)
+	}
+	if sub.Dir.HasChildren {
+		t.Errorf("a listed folder with no subfolders still shows an expander")
+	}
+
+	// Detail and reveal.
+	d, err := lib.Detail(rows[0].ID)
+	if err != nil || d.Path != filepath.Join(root, "a.png") {
+		t.Errorf("detail: %+v, %v", d, err)
+	}
+	if err := lib.Reveal(rows[0].ID); err != nil || len(plat.Revealed) != 1 || plat.Revealed[0] != d.Path {
+		t.Errorf("reveal: %v, %v", err, plat.Revealed)
+	}
+
+	// Errors carry a code the UI can branch on.
+	if _, err := nav.Open(ctx, filepath.Join(root, "nope")); code(err) != api.APINotFound {
+		t.Errorf("a missing folder: %v", err)
+	}
+	if _, err := nav.Open(ctx, "relative"); code(err) != api.APIInvalid {
+		t.Errorf("a relative path: %v", err)
+	}
+	if _, err := lib.Query(ctx, api.Filter{SimilarTo: 1}); code(err) != api.APIUnavailable {
+		t.Errorf("similarity before it exists: %v", err)
+	}
+}
+
+func TestRootsAndSetLibrary(t *testing.T) {
+	core, plat, root := newCore(t)
+	nav := NewNavService(core)
+	plat.PlaceList = []c.Place{{Kind: "known", Name: "Pictures", Path: root}, {Kind: "drive", Name: "Z:", Path: filepath.Join(root, "sub")}}
+	plat.DriveKinds[filepath.Join(root, "sub")] = "network"
+
+	roots, err := nav.Roots()
+	if err != nil || len(roots.Known) != 1 || len(roots.Drives) != 1 || roots.Known[0].Name != "Pictures" {
+		t.Fatalf("roots: %+v, %v", roots, err)
+	}
+	if err := nav.SetLibrary(roots.Known[0].ID, true); err != nil {
+		t.Errorf("a fixed drive was refused: %v", err)
+	}
+	if roots.Drives[0].CanBeLibrary {
+		t.Errorf("a network drive is offered as a library folder")
+	}
+	if err := nav.SetLibrary(roots.Drives[0].ID, true); code(err) != api.APIInvalid {
+		t.Errorf("a network drive was accepted: %v", err)
+	}
+	kids, err := nav.Children(context.Background(), roots.Known[0].ID)
+	if err != nil || len(kids) != 1 || !kids[0].Library {
+		t.Errorf("children inherit the library flag: %+v, %v", kids, err)
+	}
+}
+
+func TestFileRoute(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	loc, _ := NewNavService(core).Open(ctx, root)
+	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+
+	h := core.Routes(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }))
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+
+	ok := get("/file/" + strconv.FormatInt(res.IDs[0], 10))
+	if ok.Code != 200 || ok.Body.String() != "png-bytes" || ok.Header().Get("Content-Type") != "image/png" {
+		t.Errorf("file: %d %q %q", ok.Code, ok.Body.String(), ok.Header().Get("Content-Type"))
+	}
+	for path, want := range map[string]int{
+		"/file/999999":          404,
+		"/file/abc":             400,
+		"/file/..%2f..%2fx.png": 400,
+		"/index.html":           http.StatusTeapot, // everything else goes to the UI's assets
+	} {
+		if got := get(path).Code; got != want {
+			t.Errorf("%s: got %d, want %d", path, got, want)
+		}
+	}
+}

@@ -1,0 +1,115 @@
+// What the base browser holds, and the actions that change it. Components
+// read the signals and call the actions; only this module calls the API.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+
+export const info = signal<api.BootInfo | null>(null);
+export const worker = signal<api.WorkerState | null>(null);
+export const places = signal<api.Roots | null>(null);
+
+/** The open folder; null shows the list of places. */
+export const location = signal<api.Location | null>(null);
+/** Every file of the open folder, in order. Rows come as they scroll into view. */
+export const ids = signal<number[]>([]);
+/** Goes up whenever rows arrive, so the grid draws again. */
+export const rowsVersion = signal(0);
+export const sort = signal<api.SortKey>("created");
+export const ascending = signal(false);
+export const busy = signal(false);
+export const problem = signal<string | null>(null);
+
+const rowCache = new Map<number, api.FileRow>();
+const asked = new Set<number>();
+let opening = 0; // a newer open makes the answer of an older one unwanted
+
+export const row = (id: number): api.FileRow | undefined => rowCache.get(id);
+
+export function start(): void {
+  api.onWorkerState((next) => {
+    if (!worker.value || next.rev > worker.value.rev) worker.value = next;
+  });
+  api
+    .boot()
+    .then((b) => {
+      info.value = b;
+      if (!worker.value || b.worker.rev > worker.value.rev) worker.value = b.worker;
+    })
+    .catch(report);
+  api
+    .roots()
+    .then((r) => (places.value = r))
+    .catch(report);
+}
+
+function report(err: unknown): void {
+  problem.value = api.toApiError(err).message;
+}
+
+async function show(open: Promise<api.Location>): Promise<void> {
+  const mine = ++opening;
+  busy.value = true;
+  problem.value = null;
+  try {
+    const loc = await open;
+    const list = await api.filesIn(loc.dir.id, sort.value, ascending.value);
+    if (mine !== opening) return;
+    rowCache.clear();
+    asked.clear();
+    location.value = loc;
+    ids.value = list;
+  } catch (err) {
+    if (mine === opening) report(err);
+  } finally {
+    if (mine === opening) busy.value = false;
+  }
+}
+
+export const openPath = (path: string): Promise<void> => show(api.openPath(path.trim()));
+export const openDir = (dir: number): Promise<void> => show(api.openDir(dir));
+
+export function goUp(): void {
+  const loc = location.value;
+  if (!loc) return;
+  if (loc.dir.parent) void openDir(loc.dir.parent);
+  else goHome();
+}
+
+export function goHome(): void {
+  opening++;
+  location.value = null;
+  ids.value = [];
+  problem.value = null;
+  busy.value = false;
+}
+
+export function setSort(key: api.SortKey): void {
+  if (sort.value === key) ascending.value = !ascending.value;
+  else {
+    sort.value = key;
+    ascending.value = key === "name"; // names read A to Z; the rest newest or largest first
+  }
+  const loc = location.value;
+  if (loc) void openDir(loc.dir.id);
+}
+
+/** Fetches the rows of these IDs that are not held yet. */
+export function need(wanted: number[]): void {
+  const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
+  if (missing.length === 0) return;
+  for (const id of missing) asked.add(id);
+  const mine = opening;
+  api
+    .rows(missing)
+    .then((got) => {
+      if (mine !== opening) return;
+      for (const r of got) rowCache.set(r.id, r);
+      rowsVersion.value++;
+    })
+    .catch((err) => {
+      for (const id of missing) asked.delete(id);
+      report(err);
+    });
+}
+
+export const reveal = (id: number): void => void api.reveal(id).catch(report);

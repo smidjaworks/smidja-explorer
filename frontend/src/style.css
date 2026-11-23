@@ -1,8 +1,10 @@
-/* The base page only. Colours are the Atelier tokens (design/system/project/tokens.json):
+/* The base browser only. Colours are the Atelier tokens (design/system/project/tokens.json):
    Paper is light, Graphite is dark. The design system port replaces this file. */
 :root {
   --bg: #e7e7e7;
   --panel: #ffffff;
+  --raised: #f2f2f2;
+  --chip: #e6e6e6;
   --line: #c4c4c4;
   --text: #151515;
   --mute: #5a5a5a;
@@ -13,6 +15,8 @@
   :root {
     --bg: #101010;
     --panel: #1a1a1a;
+    --raised: #232323;
+    --chip: #2d2d2d;
     --line: #474747;
     --text: #eeeeee;
     --mute: #a6a6a6;
@@ -20,61 +24,197 @@
 }
 
 html,
-body {
+body,
+#app {
+  height: 100%;
   margin: 0;
+}
+
+body {
+  overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
 }
 
-.shell {
-  max-width: 520px;
-  margin: 48px auto;
-  padding: 24px 28px;
-  background: var(--panel);
-  border-radius: 10px;
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
-h1 {
-  margin: 0 0 4px;
-  font-size: 20px;
-  font-weight: 600;
+button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--chip);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.on {
+  background: var(--text);
+  color: var(--panel);
 }
 
 .mute {
   color: var(--mute);
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 8px 16px;
-  margin: 20px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-.facts dt {
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--panel);
+}
+
+.address {
+  flex: 1;
+  min-width: 120px;
+}
+
+.address input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--raised);
+  outline-offset: 1px;
+  user-select: text;
+}
+
+.sorts {
+  display: flex;
+  gap: 4px;
+}
+
+.problem {
+  padding: 8px 14px;
+  background: var(--panel);
+  border-top: 1px dashed var(--line);
+}
+
+.places,
+.folder-view {
+  flex: 1;
+  min-height: 0;
+  margin: 8px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+
+.places {
+  overflow: auto;
+}
+
+.folder-view {
+  display: flex;
+  flex-direction: column;
+}
+
+h2 {
+  margin: 8px 0;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--mute);
 }
 
-.facts dd {
-  margin: 0;
+.crumbs {
+  margin-bottom: 8px;
 }
 
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  border: 1.5px solid var(--text);
+.crumb {
+  padding: 2px 6px;
+  background: none;
 }
 
-.dot.ready {
-  background: var(--text);
+.crumb:disabled {
+  opacity: 1;
+  font-weight: 600;
 }
 
-.dot.failed {
-  border-style: dashed;
+.folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 96px;
+  margin-bottom: 10px;
+  overflow: auto;
+}
+
+.folder {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  margin: 24px 4px;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.grid-rows {
+  display: grid;
+  gap: 16px;
+  will-change: transform;
+}
+
+.tile {
+  height: 180px;
+}
+
+.tile-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 152px;
+  border-radius: 6px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.tile-pic img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.tile-ext {
+  color: var(--mute);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.tile-name {
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 14px 8px;
 }

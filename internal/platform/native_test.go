@@ -1,0 +1,53 @@
+package platform
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+// These run against the real system, whichever it is, through the interface.
+func TestNative(t *testing.T) {
+	p := New()
+	dir := t.TempDir()
+	file := filepath.Join(dir, "a.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	places, err := p.Places()
+	if err != nil || len(places) == 0 {
+		t.Fatalf("Places: %v, %v", places, err)
+	}
+	for _, pl := range places {
+		if pl.Path == "" || pl.Name == "" || (pl.Kind != "drive" && pl.Kind != "known") {
+			t.Errorf("bad place: %+v", pl)
+		}
+	}
+
+	kind, err := p.DriveKind(dir)
+	if err != nil || (kind != "fixed" && kind != "removable" && kind != "network") {
+		t.Errorf("DriveKind(%s) = %q, %v", dir, kind, err)
+	}
+
+	created, err := p.CreatedTime(file)
+	if err != nil || time.Since(created) > time.Minute || time.Since(created) < -time.Minute {
+		t.Errorf("CreatedTime = %v, %v; want about now", created, err)
+	}
+
+	info, _ := os.Stat(file)
+	if got := Created(info); !got.Equal(created) {
+		t.Errorf("Created(info) = %v, CreatedTime(path) = %v", got, created)
+	}
+	if Hidden(info) {
+		t.Errorf("a plain file is reported hidden")
+	}
+
+	if _, ok, err := p.ReadOrigin(file); ok || err != nil {
+		t.Errorf("ReadOrigin of a local file: ok=%v err=%v", ok, err)
+	}
+	if _, err := p.Activity(nil); err != nil {
+		t.Errorf("Activity: %v", err)
+	}
+}
