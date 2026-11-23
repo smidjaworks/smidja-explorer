@@ -61,6 +61,26 @@ tasks:
       - go test ./...
       - task: worker:test
 
+  db:status:
+    summary: Lists the migrations of library.db, applied and pending
+    cmds:
+      - go run ./cmd/dbtool {{.CLI_ARGS}} status
+
+  db:migrate:
+    summary: Applies the pending migrations (the app does this itself at start)
+    cmds:
+      - go run ./cmd/dbtool {{.CLI_ARGS}} migrate
+
+  db:rollback:
+    summary: Undoes the last group of migrations, after copying the file
+    cmds:
+      - go run ./cmd/dbtool {{.CLI_ARGS}} rollback
+
+  db:new:
+    summary: "Creates an empty up and down script: task db:new -- add_something"
+    cmds:
+      - go run ./cmd/dbtool new {{.CLI_ARGS}}
+
   run:
     summary: Runs the built app
     cmds:

@@ -162,6 +162,14 @@ func (native) RevealInFileManager(path string) error {
 	return cmd.Start()
 }
 
+func (native) DataDir() (string, error) {
+	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(local, appFolder), nil
+}
+
 func (native) DriveKind(path string) (string, error) {
 	// The long-path forms: \\?\UNC\host\share is a share, \\?\C:\ is a drive.
 	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {

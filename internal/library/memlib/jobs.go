@@ -8,9 +8,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// MaxAttempts is how many times a job may be the one in flight when the
-// worker crashes, or be retried, before it fails for good.
-const MaxAttempts = 3
+// MaxAttempts is the shared limit, under the name this package always had.
+const MaxAttempts = c.MaxJobAttempts
 
 func sameJob(a, b *c.Job) bool {
 	return a.File == b.File && a.Kind == b.Kind && a.Producer == b.Producer &&
@@ -213,7 +212,7 @@ func (l *Library) ResetRunning(context.Context) error {
 
 // Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests
 // use it to look at the queue.
-func (l *Library) Jobs() []c.Job {
+func (l *Library) Jobs(context.Context) ([]c.Job, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := make([]c.Job, 0, len(l.jobs))
@@ -221,5 +220,5 @@ func (l *Library) Jobs() []c.Job {
 		out = append(out, *j)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
+	return out, nil
 }

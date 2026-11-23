@@ -1,0 +1,254 @@
+package sqlitelib
+
+import (
+	"context"
+	"sort"
+	"time"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// crashNote is the error recorded on the job that was alone in flight when
+// the worker went down.
+const crashNote = "the worker crashed on this file"
+
+// Ensure creates each job that does not exist and raises the priority of one
+// that does. A failed job is left alone unless retryFailed is set; then it
+// starts again from nothing.
+func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) error {
+	if len(jobs) == 0 {
+		return nil
+	}
+	rows := mapSlice(jobs, newJobRow)
+	_, err := l.db.NewInsert().Model(&rows).
+		On("CONFLICT (file_id, kind, producer, model, arg) DO UPDATE").
+		Set("priority = MAX(j.priority, EXCLUDED.priority)").
+		Set("state = CASE WHEN j.state = ?0 THEN ?1 ELSE j.state END", c.JobFailed, c.JobPending).
+		Set("attempts = CASE WHEN j.state = ? THEN 0 ELSE j.attempts END", c.JobFailed).
+		Set("last_error = CASE WHEN j.state = ? THEN '' ELSE j.last_error END", c.JobFailed).
+		Set("not_before = CASE WHEN j.state = ? THEN 0 ELSE j.not_before END", c.JobFailed).
+		Set("suspect = CASE WHEN j.state = ? THEN 0 ELSE j.suspect END", c.JobFailed).
+		Where("j.state <> ? OR ?", c.JobFailed, retryFailed).
+		Exec(ctx)
+	return err
+}
+
+// SetVisible takes the files in the order they should be served: the first
+// is handed out first.
+func (l *Library) SetVisible(files []c.FileID) {
+	visible := make(map[c.FileID]int, len(files))
+	for i, f := range files {
+		if _, seen := visible[f]; !seen {
+			visible[f] = i
+		}
+	}
+	l.mu.Lock()
+	l.visible = visible
+	l.mu.Unlock()
+}
+
+// candidate is a job that could be handed out, with what orders it.
+type candidate struct {
+	jobRow  `bun:",extend"`
+	Created int64 `bun:"created"` // when its file was created; 0 without a file
+}
+
+func (l *Library) Take(ctx context.Context, kinds []c.JobKind, n int) ([]c.Job, error) {
+	out := []c.Job{}
+	if len(kinds) == 0 || n <= 0 {
+		return out, nil
+	}
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		running, suspectInFlight, err := inFlight(ctx, tx, kinds)
+		if err != nil || suspectInFlight {
+			return err // a suspect job in flight must stay alone
+		}
+		ready, err := l.candidates(ctx, tx, kinds, n)
+		if err != nil {
+			return err
+		}
+		picked := choose(ready, n, running)
+		if len(picked) == 0 {
+			return nil
+		}
+		ids := mapSlice(picked, func(r jobRow) int64 { return r.ID })
+		if _, err := tx.NewUpdate().Model((*jobRow)(nil)).
+			Set("state = ?", c.JobRunning).Where("id IN (?)", bun.List(ids)).Exec(ctx); err != nil {
+			return err
+		}
+		out = mapSlice(picked, func(r jobRow) c.Job {
+			r.State = string(c.JobRunning)
+			return r.job()
+		})
+		return nil
+	})
+	return out, err
+}
+
+// inFlight counts the running jobs of the given kinds and says whether one
+// of them is a suspect.
+func inFlight(ctx context.Context, db bun.IDB, kinds []c.JobKind) (running int, suspect bool, err error) {
+	err = db.NewSelect().Model((*jobRow)(nil)).
+		ColumnExpr("COUNT(*)").ColumnExpr("COALESCE(MAX(j.suspect), 0)").
+		Where("j.state = ?", c.JobRunning).Where("j.kind IN (?)", bun.List(kinds)).
+		Scan(ctx, &running, &suspect)
+	return running, suspect, err
+}
+
+// candidates returns the jobs Take chooses from, in the order they are to be
+// handed out: files on screen first, in the order SetVisible gave; then
+// priority; then the newest file.
+//
+// The queue can hold a job for every file, so it is not read whole. Three
+// small reads cover every job that can be chosen: the jobs of the files on
+// screen, the first n of the rest, and the first suspect (only a suspect at
+// the very front is ever handed out).
+func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind, n int) ([]candidate, error) {
+	l.mu.Lock()
+	visible := l.visible
+	l.mu.Unlock()
+
+	now := nanos(l.clock())
+	ready := func() *bun.SelectQuery {
+		return db.NewSelect().Model((*candidate)(nil)).
+			ColumnExpr("j.*").ColumnExpr("COALESCE(f.created_at, 0) AS created").
+			Join("LEFT JOIN files AS f ON f.id = j.file_id").
+			Where("j.state = ?", c.JobPending).Where("j.kind IN (?)", bun.List(kinds)).
+			Where("j.not_before <= ?", now).
+			OrderExpr("j.priority DESC, created DESC, j.id ASC")
+	}
+	reads := []*bun.SelectQuery{
+		ready().Where("j.suspect = ?", false).Limit(int64(n)),
+		ready().Where("j.suspect = ?", true).Limit(1),
+	}
+	if len(visible) > 0 {
+		onScreen := make([]int64, 0, len(visible))
+		for f := range visible {
+			onScreen = append(onScreen, int64(f))
+		}
+		reads = append(reads, ready().Where("j.file_id IN (?)", bun.List(onScreen)))
+	}
+
+	byID := map[int64]candidate{}
+	for _, q := range reads {
+		var rows []candidate
+		if err := q.Scan(ctx, &rows); err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			byID[r.ID] = r
+		}
+	}
+	all := make([]candidate, 0, len(byID))
+	for _, r := range byID {
+		all = append(all, r)
+	}
+	sort.Slice(all, func(i, j int) bool { return before(visible, all[i], all[j]) })
+	return all, nil
+}
+
+// before is the order jobs are handed out in.
+func before(visible map[c.FileID]int, x, y candidate) bool {
+	vx, okx := visible[c.FileID(x.FileID)]
+	vy, oky := visible[c.FileID(y.FileID)]
+	switch {
+	case okx != oky:
+		return okx
+	case okx && vx != vy:
+		return vx < vy
+	case x.Priority != y.Priority:
+		return x.Priority > y.Priority
+	case x.Created != y.Created:
+		return x.Created > y.Created
+	}
+	return x.ID < y.ID
+}
+
+// choose takes up to n jobs from the front. A suspect is only ever handed
+// out alone, and only when nothing else is in flight.
+func choose(ready []candidate, n, running int) []jobRow {
+	var out []jobRow
+	for _, r := range ready {
+		if len(out) >= n {
+			break
+		}
+		if r.Suspect {
+			if running > 0 || len(out) > 0 {
+				continue
+			}
+			return []jobRow{r.jobRow}
+		}
+		out = append(out, r.jobRow)
+	}
+	return out
+}
+
+// Complete deletes the job.
+func (l *Library) Complete(ctx context.Context, id c.JobID) error {
+	return changed(l.db.NewDelete().Model((*jobRow)(nil)).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+// countAttempt is the SET list shared by Retry and a crash: one more
+// attempt, and failed for good once the limit is reached.
+func countAttempt(q *bun.UpdateQuery, reason string) *bun.UpdateQuery {
+	return q.
+		Set("attempts = attempts + 1").
+		Set("last_error = ?", reason).
+		Set("state = CASE WHEN attempts + 1 >= ?0 THEN ?1 ELSE ?2 END", c.MaxJobAttempts, c.JobFailed, c.JobPending)
+}
+
+func (l *Library) Retry(ctx context.Context, id c.JobID, notBefore time.Time, reason string) error {
+	q := l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("not_before = CASE WHEN attempts + 1 >= ?0 THEN not_before ELSE ?1 END", c.MaxJobAttempts, nanos(notBefore)).
+		Where("id = ?", int64(id))
+	return changed(countAttempt(q, reason).Exec(ctx))
+}
+
+func (l *Library) Fail(ctx context.Context, id c.JobID, reason string) error {
+	return changed(l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("state = ?", c.JobFailed).Set("last_error = ?", reason).
+		Where("id = ?", int64(id)).Exec(ctx))
+}
+
+func (l *Library) RequeueAfterCrash(ctx context.Context, kinds []c.JobKind) error {
+	if len(kinds) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var flight []int64
+		if err := tx.NewSelect().Model((*jobRow)(nil)).Column("id").
+			Where("state = ?", c.JobRunning).Where("kind IN (?)", bun.List(kinds)).Scan(ctx, &flight); err != nil {
+			return err
+		}
+		if len(flight) == 0 {
+			return nil
+		}
+		requeue := tx.NewUpdate().Model((*jobRow)(nil)).
+			Set("suspect = ?", true).Where("id IN (?)", bun.List(flight))
+		if len(flight) == 1 { // alone in flight: this one is the culprit
+			requeue = countAttempt(requeue, crashNote)
+		} else {
+			requeue = requeue.Set("state = ?", c.JobPending)
+		}
+		_, err := requeue.Exec(ctx)
+		return err
+	})
+}
+
+func (l *Library) ResetRunning(ctx context.Context) error {
+	_, err := l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("state = ?", c.JobPending).Where("state = ?", c.JobRunning).Exec(ctx)
+	return err
+}
+
+// Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests
+// and the queue screen use it to look at the queue.
+func (l *Library) Jobs(ctx context.Context) ([]c.Job, error) {
+	var rows []jobRow
+	if err := l.db.NewSelect().Model(&rows).Order("id").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, jobRow.job), nil
+}

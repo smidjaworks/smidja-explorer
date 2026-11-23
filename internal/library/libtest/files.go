@@ -1,10 +1,11 @@
-package memlib
+package libtest
 
 import (
 	"context"
 	"errors"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ func entry(name string, size int64, created time.Time) c.ScanEntry {
 
 // fill makes /lib/a with a.png, b.png and /lib/a/deep with c.png, created in
 // that order, and returns their IDs.
-func fill(t *testing.T, l *Library) (a, b, cc c.FileID) {
+func fill(t *testing.T, l Store) (a, b, cc c.FileID) {
 	t.Helper()
 	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("a.png", 30, t0),
@@ -45,7 +46,7 @@ func must(t *testing.T, err error) {
 	}
 }
 
-func query(t *testing.T, l *Library, q c.Query) []c.FileID {
+func query(t *testing.T, l Store, q c.Query) []c.FileID {
 	t.Helper()
 	ids, err := l.QueryIDs(ctx, q)
 	must(t, err)
@@ -62,8 +63,7 @@ func same(t *testing.T, what string, got, want []c.FileID) {
 	}
 }
 
-func TestDirsAndLibraryFlag(t *testing.T) {
-	l := New()
+func testDirsAndLibraryFlag(t *testing.T, l Store) {
 	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
 	must(t, err)
 	again, _ := l.EnsureDir(ctx, p("/LIB/A/deep"))
@@ -86,8 +86,7 @@ func TestDirsAndLibraryFlag(t *testing.T) {
 	}
 }
 
-func TestMarkDirsMissingTakesEverythingBelow(t *testing.T) {
-	l := New()
+func testMarkDirsMissingTakesEverythingBelow(t *testing.T, l Store) {
 	_, _, _ = fill(t, l)
 	a, _ := l.EnsureDir(ctx, p("/lib/a"))
 	must(t, l.MarkDirsMissing(ctx, []c.DirID{a.ID}))
@@ -106,11 +105,10 @@ func TestMarkDirsMissingTakesEverythingBelow(t *testing.T) {
 	}
 }
 
-func TestShareRootIsOneFolder(t *testing.T) {
+func testShareRootIsOneFolder(t *testing.T, l Store) {
 	if filepath.VolumeName(`\host\share`) == "" {
 		t.Skip("no share paths on this system")
 	}
-	l := New()
 	below, err := l.EnsureDir(ctx, `\host\share\pics`)
 	must(t, err)
 	root, err := l.EnsureDir(ctx, `\host\share`)
@@ -120,8 +118,7 @@ func TestShareRootIsOneFolder(t *testing.T) {
 	}
 }
 
-func TestRescanKeepsProbeUnlessTheFileChanged(t *testing.T) {
-	l := New()
+func testRescanKeepsProbeUnlessTheFileChanged(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 100}))
 	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 200}))
@@ -143,8 +140,7 @@ func TestRescanKeepsProbeUnlessTheFileChanged(t *testing.T) {
 	}
 }
 
-func TestQuery(t *testing.T) {
-	l := New()
+func testQuery(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	dirA, _ := l.EnsureDir(ctx, p("/lib/a"))
 
@@ -168,13 +164,12 @@ func TestQuery(t *testing.T) {
 	same(t, "missing files are left out", query(t, l, c.Query{Ascending: true}), []c.FileID{a, b})
 	same(t, "missing filter", query(t, l, c.Query{Missing: true}), []c.FileID{cc})
 
-	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); !errors.Is(err, ErrUnsupported) {
-		t.Errorf("similarity: got %v, want ErrUnsupported", err)
+	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); !errors.Is(err, c.ErrNotSupported) {
+		t.Errorf("similarity: got %v, want c.ErrNotSupported", err)
 	}
 }
 
-func TestSuggestionsNeverTouchTheOwnersDecisions(t *testing.T) {
-	l := New()
+func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	yes, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "yes"})
 	no, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "no"})
@@ -207,8 +202,7 @@ func TestSuggestionsNeverTouchTheOwnersDecisions(t *testing.T) {
 	must(t, l.ResolveReview(ctx, items[0].ID))
 }
 
-func TestEvidenceIsReplacedByIdentity(t *testing.T) {
-	l := New()
+func testEvidenceIsReplacedByIdentity(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	row := c.Evidence{File: a, Producer: c.ProducerTagger, Model: "m1", Kind: c.EvidenceRawTags, Payload: []byte(`[1]`)}
 	must(t, l.PutEvidence(ctx, []c.Evidence{row}))
@@ -222,10 +216,9 @@ func TestEvidenceIsReplacedByIdentity(t *testing.T) {
 	}
 }
 
-func TestPruneKeepsWhatCannotBeMadeAgain(t *testing.T) {
-	l := New()
+func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	now := t0
-	l.Clock = func() time.Time { return now }
+	l.SetClock(func() time.Time { return now })
 	must(t, l.UpsertScan(ctx, p("/keep/noted"), []c.ScanEntry{entry("n.png", 1, t0)}))
 	must(t, l.UpsertScan(ctx, p("/drop/plain"), []c.ScanEntry{entry("p.png", 1, t0)}))
 	must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("x.png", 1, t0)}))
@@ -241,16 +234,15 @@ func TestPruneKeepsWhatCannotBeMadeAgain(t *testing.T) {
 	must(t, err)
 	same(t, "removed", removed, []c.FileID{ids[1]})
 	same(t, "left", query(t, l, c.Query{Sort: c.SortName, Ascending: true}), []c.FileID{ids[0], ids[2]})
-	if _, ok := l.dirByPath[pathKey(p("/drop/plain"))]; ok {
+	if hasDir(t, l, "drop", "plain") {
 		t.Errorf("the pruned folder is still stored")
 	}
-	if _, ok := l.dirByPath[pathKey(p("/recent"))]; !ok {
+	if !hasDir(t, l, "recent") {
 		t.Errorf("a folder visited after the cutoff was pruned")
 	}
 }
 
-func TestSources(t *testing.T) {
-	l := New()
+func testSources(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
 	must(t, l.SetOrigin(ctx, a, c.Origin{ReferrerURL: "https://example.test/post/1"}))
 	must(t, l.SetOrigin(ctx, b, c.Origin{HostURL: "https://example.test/b.png"}))
@@ -279,4 +271,26 @@ func TestSources(t *testing.T) {
 		t.Errorf("batches: %+v", bs)
 	}
 	same(t, "by batch", query(t, l, c.Query{Batch: bid, Ascending: true}), []c.FileID{a, b})
+}
+
+// hasDir walks the stored tree from the roots along the given names.
+func hasDir(t *testing.T, l Store, names ...string) bool {
+	t.Helper()
+	at, err := l.EnsureDir(ctx, p("/"))
+	must(t, err)
+	for _, name := range names {
+		kids, err := l.ChildDirs(ctx, at.ID)
+		must(t, err)
+		next := c.Dir{}
+		for _, k := range kids {
+			if strings.EqualFold(k.Name, name) {
+				next = k
+			}
+		}
+		if next.ID == 0 {
+			return false
+		}
+		at = next
+	}
+	return true
 }

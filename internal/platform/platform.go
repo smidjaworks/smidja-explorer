@@ -19,6 +19,9 @@ import (
 
 // ErrNotImplemented is returned by an operation this system's
 // implementation does not have yet.
+// appFolder is the name of the app's folder inside the system's data folder.
+const appFolder = "reflib"
+
 var ErrNotImplemented = errors.New("platform: not implemented on this system yet")
 
 // New returns the platform for the running system.

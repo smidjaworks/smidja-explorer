@@ -63,6 +63,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 |---|---|---|---|---|
 | Wails v3 | App | `go mod` | Go module proxy | MIT |
 | `modernc.org/sqlite` (pure-Go SQLite, FTS5 included) | App | `go mod` | Go module proxy | BSD-style |
+| Bun and its SQLite dialect (`github.com/uptrace/bun`), the mapper and migration runner ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | `go mod` | Go module proxy | BSD-2-Clause |
 | File watcher (`fsnotify` or direct Windows API) | App | `go mod` | Go module proxy | BSD-style |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 | UI | `npm ci` | npm registry | MIT |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |
@@ -202,8 +203,10 @@ reflib/
     contracts/              shared types and interfaces; depends on nothing else
     api/                    the call surface to the UI: DTOs, events, service interfaces
     app/                    Wails services, HTTP routes
-    library/                library.db: schema, migrations, queries
+    library/
+      sqlitelib/            library.db: models, queries, migrations/ (SQL, up and down)
       memlib/               the same interface held in memory, for tests
+      libtest/              the tests both of them run
     thumbs/                 ThumbStore implementations
     index/                  scanner, watcher, batching
     jobs/                   queue and scheduler
@@ -373,6 +376,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | gallery-dl | GPL-2.0 | Separate program, downloaded from its own releases |
 | Wails, Preact, Vite | MIT | Notice |
 | modernc SQLite | BSD-style | Notice |
+| Bun | BSD-2-Clause | Notice |
 | Models | Per model | Shown in the catalogue before download |
 
 This is a summary for planning, not legal advice. It only becomes important if the app is distributed to others.

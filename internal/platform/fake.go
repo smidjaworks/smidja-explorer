@@ -24,6 +24,7 @@ type Fake struct {
 	Created    map[string]time.Time        // by path; a missing path gives the zero time
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
 	PlaceList  []contracts.Place           // returned by Places
+	DataFolder string                      // returned by DataDir
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -99,6 +100,8 @@ func (f *Fake) RevealInFileManager(path string) error {
 }
 
 // DriveKind answers from the longest matching prefix in DriveKinds.
+func (f *Fake) DataDir() (string, error) { return f.DataFolder, f.Err }
+
 func (f *Fake) DriveKind(path string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
 )
@@ -38,6 +39,12 @@ type Query struct {
 	Sort        SortKey // empty = SortCreated
 	Ascending   bool
 }
+
+// Every store returns these, whatever it is made of.
+var (
+	ErrNoRow        = errors.New("no such row")
+	ErrNotSupported = errors.New("not supported by this store")
+)
 
 // FileStore is the file index.
 type FileStore interface {

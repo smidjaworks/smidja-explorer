@@ -38,6 +38,7 @@ Status meanings:
 | [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
+| [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 
 Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
 
@@ -49,7 +50,7 @@ Changed after the first draft:
 - **0018**, **0005** and **0007** were corrected after a fact-check on 2026-11-22: Zig 0.17 has no `@cImport`, the ONNX Runtime GitHub repository was unreachable, and gallery-dl is published on Codeberg.
 - **0004** now stores thumbnails in one SQLite file; the first draft used one file per thumbnail. 0026 adds a second size.
 - **0008**, **0009**, **0011**, **0014**, **0019**, **0020** and **0021** carry dated amendments from the owner's answers of 2026-11-23. **0004**, **0012** and **0017** were edited in place for the two thumbnail sizes ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) and `.yaml` sidecars.
-- **0003** now describes two database files; 0027 adds a third for embeddings.
+- **0003** now describes two database files; 0027 adds a third for embeddings; 0029 says how the Go code reads and writes it and how its schema changes.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

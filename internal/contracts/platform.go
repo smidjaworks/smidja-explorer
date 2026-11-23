@@ -81,6 +81,10 @@ type Platform interface {
 	// DriveKind returns "fixed", "removable" or "network" for the drive a
 	// path is on. Only fixed drives may hold library folders (ADR 0025).
 	DriveKind(path string) (string, error)
+	// DataDir returns the default data folder: where library.db, thumbs.db
+	// and vectors.db are kept unless the owner chose another place (ADR 0017).
+	// It is per user and does not roam between machines.
+	DataDir() (string, error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
 }

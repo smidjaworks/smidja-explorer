@@ -1,0 +1,214 @@
+package sqlitelib
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// ---- origins ----
+
+func (l *Library) SetOrigin(ctx context.Context, file c.FileID, o c.Origin) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
+			return err
+		}
+		row := originRow{FileID: int64(file), HostURL: o.HostURL, ReferrerURL: o.ReferrerURL}
+		_, err := tx.NewInsert().Model(&row).
+			On("CONFLICT (file_id) DO UPDATE").
+			Set("host_url = EXCLUDED.host_url").
+			Set("referrer_url = EXCLUDED.referrer_url").
+			Exec(ctx)
+		return err
+	})
+}
+
+func (l *Library) OriginOf(ctx context.Context, file c.FileID) (c.Origin, bool, error) {
+	var row originRow
+	err := l.db.NewSelect().Model(&row).Where("file_id = ?", int64(file)).Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return c.Origin{}, false, nil
+	}
+	return c.Origin{HostURL: row.HostURL, ReferrerURL: row.ReferrerURL}, err == nil, err
+}
+
+// ---- sources ----
+
+// PutSource stores a post. A post whose PostURL and MediaURL are already
+// stored is replaced and keeps its ID.
+func (l *Library) PutSource(ctx context.Context, s c.Source) (c.SourceID, error) {
+	row := newSourceRow(s)
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if row.ID == 0 && row.PostURL != "" {
+			err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
+				Where("post_url = ?", row.PostURL).Where("media_url = ?", row.MediaURL).Scan(ctx, &row.ID)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
+		if row.ID == 0 {
+			_, err := tx.NewInsert().Model(&row).Exec(ctx)
+			return err
+		}
+		_, err := tx.NewInsert().Model(&row).On("CONFLICT (id) DO UPDATE").
+			Set("site = EXCLUDED.site").Set("site_key = EXCLUDED.site_key").
+			Set("post_url = EXCLUDED.post_url").Set("media_url = EXCLUDED.media_url").
+			Set("author = EXCLUDED.author").Set("author_handle = EXCLUDED.author_handle").
+			Set("caption = EXCLUDED.caption").Set("hashtags = EXCLUDED.hashtags").
+			Set("site_tags = EXCLUDED.site_tags").Set("posted_at = EXCLUDED.posted_at").
+			Set("fetched_at = EXCLUDED.fetched_at").
+			Exec(ctx)
+		return err
+	})
+	return c.SourceID(row.ID), err
+}
+
+func (l *Library) LinkSource(ctx context.Context, file c.FileID, source c.SourceID) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
+			return err
+		}
+		if err := mustExist(ctx, tx, "sources", int64(source)); err != nil {
+			return err
+		}
+		link := fileSourceRow{FileID: int64(file), SourceID: int64(source)}
+		_, err := tx.NewInsert().Model(&link).On("CONFLICT (file_id, source_id) DO NOTHING").Exec(ctx)
+		return err
+	})
+}
+
+// SourcesOf returns a file's sources in the order they were linked.
+func (l *Library) SourcesOf(ctx context.Context, file c.FileID) ([]c.Source, error) {
+	var rows []sourceRow
+	err := l.db.NewSelect().Model(&rows).
+		Join("JOIN file_sources AS fs ON fs.source_id = s.id").
+		Where("fs.file_id = ?", int64(file)).Order("fs.seq").Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, sourceRow.source), nil
+}
+
+// FilesToEnrich lists files with a recorded download page and no source yet,
+// lowest ID first.
+func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, error) {
+	q := l.db.NewSelect().Model((*originRow)(nil)).Column("o.file_id").
+		Where("referrer_url <> ''").
+		Where("NOT EXISTS (SELECT 1 FROM file_sources AS fs WHERE fs.file_id = o.file_id)").
+		Order("file_id")
+	if limit > 0 {
+		q = q.Limit(int64(limit))
+	}
+	ids := []int64{}
+	if err := q.Scan(ctx, &ids); err != nil {
+		return nil, err
+	}
+	return typed[c.FileID](ids), nil
+}
+
+// ---- batches ----
+
+// CreateBatch stores the batch and puts the files in it. Files that are not
+// stored are left out; a file already in a batch moves to this one.
+func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) (c.BatchID, error) {
+	row := batchRow{Site: b.Site, Label: b.Label, StartedAt: nanos(b.StartedAt), EndedAt: nanos(b.EndedAt)}
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
+			return err
+		}
+		var known []int64
+		if len(files) > 0 {
+			if err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
+				Where("id IN (?)", bun.List(raw(files))).Scan(ctx, &known); err != nil {
+				return err
+			}
+		}
+		if len(known) == 0 {
+			return nil
+		}
+		members := mapSlice(known, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
+		if _, err := tx.NewInsert().Model(&members).
+			On("CONFLICT (file_id) DO UPDATE").Set("batch_id = EXCLUDED.batch_id").Exec(ctx); err != nil {
+			return err
+		}
+		row.FileCount = len(known)
+		_, err := tx.NewUpdate().Model(&row).Column("file_count").WherePK().Exec(ctx)
+		return err
+	})
+	return c.BatchID(row.ID), err
+}
+
+// Batches returns the batches, newest first.
+func (l *Library) Batches(ctx context.Context) ([]c.Batch, error) {
+	var rows []batchRow
+	if err := l.db.NewSelect().Model(&rows).Order("started_at DESC", "id DESC").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, batchRow.batch), nil
+}
+
+func (l *Library) LabelBatch(ctx context.Context, id c.BatchID, label string) error {
+	return changed(l.db.NewUpdate().Model((*batchRow)(nil)).
+		Set("label = ?", label).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+// ---- evidence ----
+
+// PutEvidence replaces rows with the same identity and keeps their IDs.
+func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		now := l.clock()
+		for _, e := range rows {
+			if err := mustExist(ctx, tx, "files", int64(e.File)); err != nil {
+				return err
+			}
+			if e.CreatedAt.IsZero() {
+				e.CreatedAt = now
+			}
+			row := newEvidenceRow(e)
+			_, err := tx.NewInsert().Model(&row).
+				On("CONFLICT (file_id, view_kind, view_index, view_time_ms, producer, model, kind, source_id) DO UPDATE").
+				Set("payload = EXCLUDED.payload").
+				Set("created_at = EXCLUDED.created_at").
+				Exec(ctx)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (l *Library) EvidenceFor(ctx context.Context, file c.FileID) ([]c.Evidence, error) {
+	var rows []evidenceRow
+	if err := l.db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order("id").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, evidenceRow.evidence), nil
+}
+
+// ---- sent log ----
+
+func (l *Library) RecordSent(ctx context.Context, r c.SentRecord) error {
+	if r.At.IsZero() {
+		r.At = l.clock()
+	}
+	row := sentRow{FileID: int64(r.File), Producer: r.Producer, Host: r.Host, What: r.What, At: nanos(r.At)}
+	_, err := l.db.NewInsert().Model(&row).Exec(ctx)
+	return err
+}
+
+func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, error) {
+	var rows []sentRow
+	if err := l.db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order("id").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, sentRow.record), nil
+}

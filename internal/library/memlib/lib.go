@@ -9,7 +9,6 @@ package memlib
 
 import (
 	"context"
-	"errors"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -19,9 +18,10 @@ import (
 	c "reflib/internal/contracts"
 )
 
+// The errors are the shared ones, under the names this package always had.
 var (
-	ErrNotFound    = errors.New("memlib: not found")
-	ErrUnsupported = errors.New("memlib: not supported in memory")
+	ErrNotFound    = c.ErrNoRow
+	ErrUnsupported = c.ErrNotSupported
 )
 
 type dir struct {
@@ -74,6 +74,9 @@ type Library struct {
 }
 
 var _ c.Library = (*Library)(nil)
+
+// SetClock replaces the clock used for every timestamp.
+func (l *Library) SetClock(now func() time.Time) { l.Clock = now }
 
 func New() *Library {
 	return &Library{

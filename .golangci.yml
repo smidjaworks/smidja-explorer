@@ -53,6 +53,8 @@ linters:
     rules:
       - path: _test\.go
         linters: [funlen, gocyclo, errcheck, unparam]
+      - path: internal/library/libtest/ # test code that is shared, so not in _test files
+        linters: [funlen, gocyclo, errcheck, unparam]
     paths:
       - frontend
       - worker

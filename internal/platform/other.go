@@ -45,6 +45,18 @@ func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
 func (native) BindLifetime(int) error               { return ErrNotImplemented }
 func (native) DriveKind(string) (string, error)     { return "fixed", nil }
 
+// DataDir follows the XDG rule: $XDG_DATA_HOME, or ~/.local/share.
+func (native) DataDir() (string, error) {
+	if base := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(base) {
+		return filepath.Join(base, appFolder), nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, ".local", "share", appFolder), nil
+}
+
 func (native) CreatedTime(path string) (time.Time, error) {
 	info, err := os.Stat(path)
 	if err != nil {
