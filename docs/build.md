@@ -220,6 +220,7 @@ reflib/
   frontend/                 Preact, Vite
     scripts/                tokens.mjs: writes ui/tokens.css from ui/tokens.json
     src/
+      i18n/                 the message catalogue: en.ts, the typed t(), dates, numbers and sizes
       ui/                   the design system ported: tokens, stylesheet, one file per component
       views/                the screens, built from ui/
   worker/

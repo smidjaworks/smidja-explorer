@@ -2,15 +2,11 @@
 
 import { useEffect, useState } from "preact/hooks";
 import type { SortKey } from "../api";
+import { t } from "../i18n";
 import * as s from "../state";
 import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 
-const sorts: readonly SegmentOption<SortKey>[] = [
-  { value: "created", label: "Added" },
-  { value: "modified", label: "Changed" },
-  { value: "name", label: "Name" },
-  { value: "size", label: "Size" },
-];
+const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
 
 export function Toolbar() {
   const open = s.location.value !== null;
@@ -18,9 +14,16 @@ export function Toolbar() {
     <header class="panel toolbar">
       <div class="toolbar__nav">
         <Button variant="plain" disabled={!open} onClick={s.goHome}>
-          Places
+          {t("toolbar.places")}
         </Button>
-        <Button variant="plain" icon="arrow-up" iconOnly disabled={!open} aria-label="Up one folder" onClick={s.goUp} />
+        <Button
+          variant="plain"
+          icon="arrow-up"
+          iconOnly
+          disabled={!open}
+          aria-label={t("toolbar.up")}
+          onClick={s.goUp}
+        />
       </div>
       <Address />
       <Sort />
@@ -41,8 +44,8 @@ function Address() {
     <form class="toolbar__address" onSubmit={submit}>
       <Field
         rounded
-        aria-label="Folder path"
-        placeholder="Type a folder path and press Enter"
+        aria-label={t("toolbar.address.label")}
+        placeholder={t("toolbar.address.placeholder")}
         spellcheck={false}
         value={text}
         onChange={setText}
@@ -53,7 +56,17 @@ function Address() {
 
 /** Choosing the key that is already chosen turns the order around; the arrow shows which way. */
 function Sort() {
-  const arrow = s.ascending.value ? "↑" : "↓";
-  const options = sorts.map((o) => (o.value === s.sort.value ? { ...o, label: `${o.label} ${arrow}` } : o));
-  return <SegmentedControl aria-label="Sort by" options={options} value={s.sort.value} onChange={s.setSort} />;
+  const chosen = s.ascending.value ? "sort.ascending" : "sort.descending";
+  const options = sortKeys.map((key): SegmentOption<SortKey> => {
+    const name = t(`sort.${key}`);
+    return { value: key, label: key === s.sort.value ? t(chosen, { name }) : name };
+  });
+  return (
+    <SegmentedControl
+      aria-label={t("toolbar.sort.label")}
+      options={options}
+      value={s.sort.value}
+      onChange={s.setSort}
+    />
+  );
 }

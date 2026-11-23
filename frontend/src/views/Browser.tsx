@@ -2,6 +2,7 @@
 // status line. Views connect state.ts to the components of ui/; the only
 // markup written here is layout.
 
+import { errorText } from "../i18n";
 import * as s from "../state";
 import { Banner } from "../ui";
 import { Folder } from "./Folder";
@@ -23,11 +24,11 @@ export function Browser() {
 
 /** The last thing that went wrong, until the next navigation clears it. */
 function Problem() {
-  const text = s.problem.value;
-  if (!text) return null;
+  const err = s.problem.value;
+  if (!err) return null;
   return (
     <div class="panel notice">
-      <Banner tone="danger">{text}</Banner>
+      <Banner tone="danger">{errorText(err)}</Banner>
     </div>
   );
 }

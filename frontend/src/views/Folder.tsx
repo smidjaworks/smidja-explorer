@@ -1,6 +1,7 @@
 // The open folder: its path, its subfolders, then its files.
 
 import type { DirNode, Location } from "../api";
+import { t } from "../i18n";
 import * as s from "../state";
 import { Breadcrumbs, EmptyState, FolderTile } from "../ui";
 import { FileGrid } from "./FileGrid";
@@ -25,7 +26,7 @@ export function Folder({ loc }: FolderProps) {
       <Crumbs crumbs={loc.crumbs ?? []} />
       {dirs.length > 0 ? <Subfolders dirs={dirs} /> : null}
       {empty ? (
-        <EmptyState plain title={dirs.length > 0 ? "No files here, only folders" : "This folder is empty"} />
+        <EmptyState plain title={t(dirs.length > 0 ? "folder.empty.onlyFolders" : "folder.empty.title")} />
       ) : (
         <div class="files">
           <FileGrid />
@@ -41,7 +42,7 @@ function Crumbs({ crumbs }: CrumbsProps) {
     const dir = crumbs[index];
     if (dir && index < crumbs.length - 1) void s.openDir(dir.id);
   };
-  return <Breadcrumbs items={crumbs.map((c) => c.name)} onNavigate={open} />;
+  return <Breadcrumbs aria-label={t("folder.path.label")} items={crumbs.map((c) => c.name)} onNavigate={open} />;
 }
 
 function Subfolders({ dirs }: SubfoldersProps) {

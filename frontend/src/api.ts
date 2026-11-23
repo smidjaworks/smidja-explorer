@@ -18,14 +18,24 @@ import type {
 
 export type { BootInfo, DirNode, FileRow, Location, Roots, WorkerState };
 
-/** What a rejected call carries: the Go side's APIError. */
+/** The values an error's sentence needs: a path, a name, a count. */
+export type ErrorValues = Readonly<Record<string, string | number>>;
+
+/** What a rejected call carries: the Go side's APIError. The Go side sends no values yet. */
 export interface ApiError {
   code: string;
   message: string;
+  values?: ErrorValues;
+}
+
+function isErrorValues(value: unknown): value is ErrorValues {
+  if (typeof value !== "object" || value === null) return false;
+  return Object.values(value).every((v) => typeof v === "string" || typeof v === "number");
 }
 
 function isApiError(value: unknown): value is ApiError {
   if (typeof value !== "object" || value === null || !("code" in value) || !("message" in value)) return false;
+  if ("values" in value && !isErrorValues(value.values)) return false;
   return typeof value.code === "string" && typeof value.message === "string";
 }
 

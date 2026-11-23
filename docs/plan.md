@@ -302,7 +302,8 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 
 - [ ] Repository scaffold, pinned toolchains, the one-command build.
 - [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables are in the schema since the second migration; their store methods come with the features that use them.)
-- [ ] The message catalogue (`frontend/src/i18n`): a typed `t()`, plural forms, one module for dates, numbers and sizes; the text already in the views moved into it; errors shown from their codes ([0030](adr/0030-interface-languages.md)). English only.
+- [x] The message catalogue (`frontend/src/i18n`): a typed `t()`, plural forms, one module for dates, numbers and sizes; the text already in the views moved into it; worker states and file kinds looked up by their codes ([0030](adr/0030-interface-languages.md)). English only.
+- [ ] Errors shown from their codes. The UI side is built: an error's text comes from the catalogue when it has a message for the code and the error carries the values that message needs, else the error's own English message is shown. What remains is in Go: `APIError` carries values (the path, the name), and each sentence written in `internal/app` gets a code of its own.
 - [x] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
 - [ ] Scanner and watcher for library folders: a full directory-entry rescan at every start and after a watcher overflow; a settle delay before a new file is queued; no scan of a root that is unreachable.
 - [ ] One "content changed" routine for an overwritten file: clear its probe results, re-queue its jobs, drop stale evidence.

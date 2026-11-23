@@ -2,6 +2,7 @@
 // file is asked for when its tile comes on screen.
 
 import { fileUrl, type FileRow } from "../api";
+import { t, textFor } from "../i18n";
 import { ids, need, reveal, row, rowsVersion } from "../state";
 import { GridTile, VirtualGrid } from "../ui";
 
@@ -18,7 +19,7 @@ export function FileGrid() {
   rowsVersion.value; // draw again when rows arrive
   return (
     <VirtualGrid
-      aria-label="Files"
+      aria-label={t("files.label")}
       items={list}
       itemKey={(id) => id}
       cellWidth={CELL}
@@ -31,8 +32,8 @@ export function FileGrid() {
 
 /** The extension in capitals, or the kind for a name without one. */
 function typeOf(r: FileRow): string {
-  const ext = r.name.includes(".") ? r.name.slice(r.name.lastIndexOf(".") + 1) : r.kind;
-  return ext.toUpperCase();
+  if (r.name.includes(".")) return r.name.slice(r.name.lastIndexOf(".") + 1).toUpperCase();
+  return textFor(`file.kind.${r.kind}`) ?? r.kind.toUpperCase();
 }
 
 /** Double-click shows the file in Explorer. Only images the webview can draw get a picture. */
