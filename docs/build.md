@@ -369,6 +369,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 
 | Component | Licence | What it requires of us |
 |---|---|---|
+| This repository's own code | MIT ([LICENSE](../LICENSE)) | The notice goes with every copy |
 | libvips | LGPL-2.1 or later | Keep it a separate, replaceable DLL; ship its licence |
 | libvips' decoders, `web` variant | LGPL, MIT, BSD, MPL | Ship their licences |
 | ONNX Runtime | MIT | Notice |
@@ -379,7 +380,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | Bun | BSD-2-Clause | Notice |
 | Models | Per model | Shown in the catalogue before download |
 
-This is a summary for planning, not legal advice. It only becomes important if the app is distributed to others.
+The list a user sees is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md); keep the two in step. This is a summary for planning, not legal advice. It only becomes important if the app is distributed to others.
 
 ## Linux, later
 

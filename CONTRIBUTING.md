@@ -151,6 +151,12 @@ Every design is made in Claude Design before it is built.
 - [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md) and the diagrams are kept in step with the code in the same change. Tick the plan's boxes as work lands.
 - Write plainly: short sentences, no filler, tables for anything with columns.
 
+## Licence
+
+The project is under the [MIT licence](LICENSE). By contributing you agree that your change is released under it, and that you have the right to contribute it.
+
+A new dependency needs a licence that MIT code can use and ship (MIT, BSD, Apache-2.0, MPL; LGPL only as a separate library; no GPL in the app or the worker). Add it to [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and to the tables in [docs/build.md](docs/build.md) in the same change.
+
 ## Reporting a problem
 
 Say what you did, what you expected and what happened, with the commit you built from and, for a crash, the log output. A folder or file that reproduces it helps most. Do not attach images you would not want others to see.

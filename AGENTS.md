@@ -63,6 +63,7 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 - Every exported method of a type registered as a Wails service is callable from the UI. Keep anything else on a separate type.
 - Text files use LF line endings (`.gitattributes`).
 - Windows first, CUDA only.
+- The code is MIT (`LICENSE`). A new dependency must have a licence MIT code can ship (no GPL in the app or the worker; LGPL only as a separate library) and gets a row in `THIRD-PARTY-NOTICES.md` and in `docs/build.md` in the same change.
 
 ### UI code
 
