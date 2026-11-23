@@ -64,6 +64,12 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 - Text files use LF line endings (`.gitattributes`).
 - Windows first, CUDA only.
 
+### UI code
+
+- **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
+- No `any`, no `as` casts to get past the checker, no `// @ts-ignore`, no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
+- `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
+
 ### Design
 
 - **Every design is made in Claude Design first.** A new screen, a changed screen or a new component is drawn as a board on the design canvas, with components from the design system, and agreed with the owner before any UI code is written for it. A component the system lacks is added to the design system first.
