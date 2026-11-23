@@ -55,7 +55,16 @@ tasks:
       - npm --prefix frontend run -s typecheck
 
   test:
-    summary: Runs the Go, the worker and the UI tests
+    summary: Runs the Go, the worker and the UI tests; the long scale tests of the thumbnail and vector stores are left to test:full
+    cmds:
+      - go vet ./...
+      - go test -short ./...
+      - go test -run TestALargeFolder ./internal/library/sqlitelib
+      - task: worker:test
+      - npm --prefix frontend run -s test
+
+  test:full:
+    summary: Runs test with every scale test (about a minute more)
     cmds:
       - go vet ./...
       - go test ./...
@@ -63,22 +72,22 @@ tasks:
       - npm --prefix frontend run -s test
 
   db:status:
-    summary: Lists the migrations of library.db, applied and pending
+    summary: "Lists the migrations of library.db, applied and pending; for another file: task db:status -- -store thumbs (or vectors)"
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} status
 
   db:migrate:
-    summary: Applies the pending migrations (the app does this itself at start)
+    summary: Applies the pending migrations (the app does this itself at start); takes -store too
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} migrate
 
   db:rollback:
-    summary: Undoes the last group of migrations, after copying the file
+    summary: Undoes the last group of migrations, after copying the file if it is library.db; takes -store too
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} rollback
 
   db:new:
-    summary: "Creates an empty up and down script: task db:new -- add_something"
+    summary: "Creates an empty up and down script: task db:new -- add_something, or task db:new -- -store thumbs add_something"
     cmds:
       - go run ./cmd/dbtool new {{.CLI_ARGS}}
 

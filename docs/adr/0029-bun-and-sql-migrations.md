@@ -47,3 +47,7 @@ At the owner's request the second migration adds every remaining table of the pl
 - A new store method needs three things in the same change: the SQLite version, the in-memory version, and a test in `libtest`.
 - A schema change needs an up and a down script, and the down script is run in the tests.
 - Measured on the development machine with 150,000 files in one folder: first listing 0.8 s, listing again 0.9 s, the full ID list in 50 to 90 ms, a text search in 100 ms, 100 rows for the screen in 1 ms.
+
+## Amended 2026-11-23
+
+`thumbs.db` and `vectors.db` have their stores ([0031](0031-stores-for-thumbnails-and-vectors.md)). The code that opens a file and runs its migrations moved from `sqlitelib` to `internal/sqlitedb`, which all three stores use; `sqlitelib` keeps its names. The copy before a migration is made for `library.db` only.

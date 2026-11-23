@@ -208,7 +208,14 @@ reflib/
       sqlitelib/            library.db: models, queries, migrations/ (SQL, up and down)
       memlib/               the same interface held in memory, for tests
       libtest/              the tests both of them run
-    thumbs/                 ThumbStore implementations
+    sqlitedb/               how a database file is opened and migrated; shared by the three stores
+      dbtest/               the tests every schema must pass
+    thumbs/                 ThumbStore in memory
+      sqlitethumbs/         thumbs.db: the store and its migrations/
+      thumbtest/            the tests both of them run
+    vectors/                the half-precision form of a vector; VectorStore in memory
+      sqlitevec/            vectors.db: the store and its migrations/
+      vectest/              the tests both of them run
     index/                  scanner, watcher, batching
     jobs/                   queue and scheduler
     worker/                 worker process supervision and protocol client
@@ -352,6 +359,7 @@ The image routes are services mounted on paths, which Wails v3 checks before the
 <data folder>/               setting; default under the user's app data; best on an SSD
   library.db
   thumbs.db
+  vectors.db
   logs/
 
 <models folder>/             setting; can be large

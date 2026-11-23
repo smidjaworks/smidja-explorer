@@ -1,5 +1,5 @@
 // Package thumbs holds the ThumbStore implementations. Memory is the one for
-// tests and for running the core before thumbs.db exists.
+// tests; sqlitethumbs is thumbs.db; thumbtest is the tests both must pass.
 package thumbs
 
 import (

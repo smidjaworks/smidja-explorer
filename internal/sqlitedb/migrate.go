@@ -1,0 +1,154 @@
+package sqlitedb
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/migrate"
+)
+
+// Schema is the schema of one database file, as migrations. A store package
+// keeps them in its folder migrations/ as pairs of files:
+//
+//	<yyyymmddhhmmss>_<name>.tx.up.sql     applies the change
+//	<yyyymmddhhmmss>_<name>.tx.down.sql   undoes it
+//
+// ".tx" runs the file in one transaction. Statements are separated by a line
+// holding "--bun:split". A migration that has shipped is never edited: a
+// change to the schema is a new pair of files (`task db:new -- <name>`).
+//
+// The applied migrations are recorded in the table bun_migrations; the last
+// name in it is the schema version. Two rules hold for every file: a
+// migration is recorded only once it has run to the end, and a file written
+// by a newer app is not opened. The third, the copy, is CopyBeforeChange.
+type Schema struct {
+	// Files holds the folder "migrations" with the scripts, usually an
+	// embed.FS of the store package.
+	Files fs.FS
+	// Dir is where that folder is, from the repository root. Only the
+	// migration tool uses it, to write a new pair of scripts.
+	Dir string
+	// CopyBeforeChange copies the file to <path>.before-migration.bak before
+	// a migration or a rollback touches a file that already has a schema.
+	// It is set for data that cannot be made again (library.db) and left
+	// off for the files that can (thumbs.db, vectors.db), which are large
+	// and would only be copied to be thrown away (ADR 0031).
+	CopyBeforeChange bool
+}
+
+// ErrNewerSchema means the file was written by a newer version of the app:
+// it holds migrations this build does not know.
+var ErrNewerSchema = errors.New("the file was written by a newer version of the app")
+
+// BackupSuffix is added to the file's name for the copy made before its
+// schema is changed.
+const BackupSuffix = ".before-migration.bak"
+
+// Migrator returns the migrator over the schema's migrations.
+func (s Schema) Migrator(db *bun.DB) (*migrate.Migrator, error) {
+	files, err := fs.Sub(s.Files, "migrations")
+	if err != nil {
+		return nil, err
+	}
+	set := migrate.NewMigrations(migrate.WithMigrationsDirectory(s.Dir))
+	if err := set.Discover(files); err != nil {
+		return nil, err
+	}
+	return migrate.NewMigrator(db, set, migrate.WithMarkAppliedOnSuccess(true)), nil
+}
+
+// Migrate applies every migration that has not been applied yet and returns
+// the names of the ones it ran. path is the database file, for the copy.
+func (s Schema) Migrate(ctx context.Context, db *bun.DB, path string) ([]string, error) {
+	return s.change(ctx, db, path, migrate.MigrationSlice.Unapplied, (*migrate.Migrator).Migrate)
+}
+
+// Rollback undoes the last group of migrations: the ones one Migrate call
+// applied together.
+func (s Schema) Rollback(ctx context.Context, db *bun.DB, path string) ([]string, error) {
+	return s.change(ctx, db, path, migrate.MigrationSlice.Applied, (*migrate.Migrator).Rollback)
+}
+
+// change is what Migrate and Rollback share: the lock, the check for a newer
+// schema, and the copy of a file that already holds one. affected picks the
+// migrations the step would touch; with none, nothing happens at all.
+func (s Schema) change(
+	ctx context.Context, db *bun.DB, path string,
+	affected func(migrate.MigrationSlice) migrate.MigrationSlice,
+	step func(*migrate.Migrator, context.Context, ...migrate.MigrationOption) (*migrate.MigrationGroup, error),
+) ([]string, error) {
+	m, err := s.Migrator(db)
+	if err != nil {
+		return nil, err
+	}
+	if err := m.Init(ctx); err != nil {
+		return nil, err
+	}
+	if err := m.Lock(ctx); err != nil {
+		return nil, err
+	}
+	defer m.Unlock(ctx) //nolint:errcheck // nothing to do about a lock that would not release
+
+	all, err := m.MigrationsWithStatus(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := refuseNewer(ctx, m, all); err != nil {
+		return nil, err
+	}
+	if len(affected(all)) == 0 {
+		return []string{}, nil
+	}
+	if s.CopyBeforeChange && len(all.Applied()) > 0 { // an empty file holds nothing worth copying
+		if err := copyTo(ctx, db, path+BackupSuffix); err != nil {
+			return nil, err
+		}
+	}
+	group, err := step(m, ctx)
+	return migrationNames(group), err
+}
+
+// refuseNewer fails when the file holds a migration this build does not know.
+func refuseNewer(ctx context.Context, m *migrate.Migrator, known migrate.MigrationSlice) error {
+	applied, err := m.AppliedMigrations(ctx)
+	if err != nil {
+		return err
+	}
+	names := map[string]bool{}
+	for _, mig := range known {
+		names[mig.Name] = true
+	}
+	for _, mig := range applied {
+		if !names[mig.Name] {
+			return fmt.Errorf("%w (it has migration %s)", ErrNewerSchema, mig.Name)
+		}
+	}
+	return nil
+}
+
+// copyTo writes a complete, consistent copy of the file, whatever is still
+// in its write-ahead log. It replaces the copy from last time.
+func copyTo(ctx context.Context, db *bun.DB, backup string) error {
+	if err := os.Remove(backup); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", backup); err != nil {
+		return fmt.Errorf("copy the file before changing its schema: %w", err)
+	}
+	return nil
+}
+
+func migrationNames(group *migrate.MigrationGroup) []string {
+	names := []string{}
+	if group == nil {
+		return names
+	}
+	for _, mig := range group.Migrations {
+		names = append(names, mig.Name+"_"+mig.Comment)
+	}
+	return names
+}

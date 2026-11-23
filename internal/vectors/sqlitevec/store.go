@@ -1,0 +1,144 @@
+// Package sqlitevec is contracts.VectorStore in a SQLite file, vectors.db
+// (ADR 0027). The file holds only embeddings, at half precision, and can be
+// deleted: the app embeds again. It is opened and migrated through sqlitedb,
+// like library.db, but is not copied before its schema changes (ADR 0031).
+package sqlitevec
+
+import (
+	"context"
+	"embed"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb"
+	"reflib/internal/vectors"
+)
+
+// FileName is the name of the embeddings file inside the data folder.
+const FileName = "vectors.db"
+
+// MigrationsDir is where the migration files are, from the repository root.
+const MigrationsDir = "internal/vectors/sqlitevec/migrations"
+
+//go:embed migrations/*.sql
+var migrationFiles embed.FS
+
+// Schema is the schema of vectors.db.
+var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir}
+
+// vectorRow is one row of the table vectors.
+type vectorRow struct {
+	bun.BaseModel `bun:"table:vectors"`
+
+	ModelID   string `bun:"model_id,pk"`
+	FileID    int64  `bun:"file_id,pk"`
+	ViewKind  string `bun:"view_kind,pk"`
+	ViewIndex int64  `bun:"view_index,pk"`
+	TimeMs    int64  `bun:"time_ms"`
+	Vec       []byte `bun:"vec"` // vectors.Encode
+}
+
+func (r vectorRow) view() c.ViewRef {
+	return c.ViewRef{Kind: c.ViewKind(r.ViewKind), Index: int(r.ViewIndex), TimeMs: r.TimeMs}
+}
+
+// Store implements contracts.VectorStore. Create it with Open.
+type Store struct {
+	db *bun.DB
+}
+
+var _ c.VectorStore = (*Store)(nil)
+
+// Open opens the embeddings file, creating it and its folder if needed, and
+// brings its schema up to date.
+func Open(ctx context.Context, path string) (*Store, error) {
+	db, err := sqlitedb.Open(ctx, path, Schema)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
+// Close flushes and closes the file.
+func (s *Store) Close() error { return s.db.Close() }
+
+func (s *Store) PutVector(ctx context.Context, model string, file c.FileID, view c.ViewRef, vec []float32) error {
+	row := vectorRow{
+		ModelID: model, FileID: int64(file),
+		ViewKind: string(view.Kind), ViewIndex: int64(view.Index), TimeMs: view.TimeMs,
+		Vec: vectors.Encode(vec),
+	}
+	_, err := s.db.NewInsert().Model(&row).
+		On("CONFLICT (model_id, file_id, view_kind, view_index) DO UPDATE").
+		Set("time_ms = EXCLUDED.time_ms").
+		Set("vec = EXCLUDED.vec").
+		Exec(ctx)
+	return err
+}
+
+// EachVector reads the rows one at a time from an open cursor: memory use
+// does not grow with the number of vectors. fn gets a slice of its own.
+func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, c.ViewRef, []float32) error) error {
+	rows, err := s.db.NewSelect().Model((*vectorRow)(nil)).
+		Column("file_id", "view_kind", "view_index", "time_ms", "vec").
+		Where("model_id = ?", model).
+		Rows(ctx)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var row vectorRow
+		if err := s.db.ScanRow(ctx, rows, &row); err != nil {
+			return err
+		}
+		vec, err := vectors.Decode(row.Vec)
+		if err != nil {
+			return err
+		}
+		if err := fn(c.FileID(row.FileID), row.view(), vec); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+func (s *Store) DeleteVectors(ctx context.Context, model string) error {
+	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).Where("model_id = ?", model).Exec(ctx)
+	return err
+}
+
+func (s *Store) CountVectors(ctx context.Context, model string) (int, error) {
+	n, err := s.db.NewSelect().Model((*vectorRow)(nil)).Where("model_id = ?", model).Count(ctx)
+	return int(n), err
+}
+
+func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) (map[c.FileID]bool, error) {
+	out := map[c.FileID]bool{}
+	if len(files) == 0 {
+		return out, nil
+	}
+	var have []int64
+	err := s.db.NewSelect().Model((*vectorRow)(nil)).Distinct().Column("file_id").
+		Where("model_id = ?", model).
+		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Scan(ctx, &have)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range have {
+		out[c.FileID(id)] = true
+	}
+	return out, nil
+}
+
+func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
+	if len(files) == 0 {
+		return nil
+	}
+	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).
+		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Exec(ctx)
+	return err
+}
