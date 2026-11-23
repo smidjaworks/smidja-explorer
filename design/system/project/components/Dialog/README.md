@@ -15,5 +15,6 @@ A question that must be answered before going on.
 | `cancel` | `string \| 'none'` | Default `Cancel`; `none` hides it. |
 | `onConfirm` | `() => void` |  |
 | `onCancel` | `() => void` |  |
+| `onClose` | `() => void` | Called on Escape. |
 
 Mount it as `AtelierPaper.Dialog`.

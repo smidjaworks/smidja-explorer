@@ -15,6 +15,8 @@ export interface ButtonProps {
   /** Square button; give it an aria-label. */
   iconOnly?: boolean;
   disabled?: boolean;
+  /** Tooltip. */
+  title?: string;
   onClick?: () => void;
   /** The label: say what happens. */
   children?: ReactNode;
@@ -42,6 +44,8 @@ export interface SwitchProps {
   defaultChecked?: boolean;
   /** Sits to the right; part of the click target. */
   label?: string;
+  /** Names the switch when it has no label. */
+  'aria-label'?: string;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
 }
@@ -52,6 +56,8 @@ export interface CheckboxProps {
   checked?: boolean;
   defaultChecked?: boolean;
   label?: string;
+  /** Names the box when it has no label. */
+  'aria-label'?: string;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
 }
@@ -78,6 +84,8 @@ export interface FieldProps {
   ground?: 'panel';
   /** Icon at the left edge. */
   icon?: IconName;
+  /** Off for paths and other text that is not prose. */
+  spellcheck?: boolean;
   /** Chips shown inside the well before the text, for active filters. */
   children?: ReactNode;
   onChange?: (value: string) => void;
@@ -95,21 +103,29 @@ export interface ChipProps {
   muted?: boolean;
   /** Adds the remove button. */
   onRemove?: () => void;
+  /** Names the remove button. Default Remove tag. */
+  removeLabel?: string;
   /** The tag name. */
   children?: ReactNode;
 }
 export declare function Chip(props: ChipProps): JSX.Element;
 
 export interface TabsProps {
-  /** Tab titles, left to right. */
-  items?: string[];
-  /** The active tab. Leave out to let it keep its own state. */
+  /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. */
+  items?: (string | {value, label})[];
+  /** The value of the active tab. Leave out to let it keep its own state. */
   value?: string;
-  onChange?: (title: string) => void;
+  onChange?: (value: string) => void;
   /** The close button on the active tab. */
-  onClose?: (title: string) => void;
+  onClose?: (value: string) => void;
+  /** Names the close button. Default Close tab. */
+  closeLabel?: string;
   /** The plus button at the end. */
   onNew?: () => void;
+  /** Names the plus button. Default New tab. */
+  newLabel?: string;
+  /** What the tabs are. */
+  'aria-label'?: string;
 }
 export declare function Tabs(props: TabsProps): JSX.Element;
 
@@ -129,14 +145,23 @@ export interface SidebarRowProps {
   note?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
+  /** Tooltip, such as the full path. */
+  title?: string;
   onClick?: () => void;
 }
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
   /** '-' is a divider. Put destructive items last. */
-  items?: (string | {label, hint?, danger?, disabled?, active?} | '-')[];
-  onSelect?: (label: string) => void;
+  items?: (string | {label, value?, hint?, danger?, disabled?, active?} | '-')[];
+  /** Gets the value of the item, or its label when it has none. */
+  onSelect?: (value: string) => void;
+  /** Called on Escape. */
+  onClose?: () => void;
+  /** Move keyboard focus into the menu when it appears. */
+  autoFocus?: boolean;
+  /** What the menu is for. */
+  'aria-label'?: string;
 }
 export declare function Menu(props: MenuProps): JSX.Element;
 
@@ -161,6 +186,10 @@ export interface GridTileProps {
   name?: string;
   /** For error: why. Default No preview. */
   reason?: string;
+  /** Tooltip, such as the full name. */
+  title?: string;
+  /** Opens the file. */
+  onDblClick?: () => void;
   /** Overlay inside the image box. */
   children?: ReactNode;
 }
@@ -204,6 +233,8 @@ export interface ProgressProps {
   tone?: 'accent' | 'warn';
   /** What is being done, and how many of how many. */
   label?: string;
+  /** Names the bar when it has no label. */
+  'aria-label'?: string;
 }
 export declare function Progress(props: ProgressProps): JSX.Element;
 
@@ -233,7 +264,7 @@ export interface BannerProps {
 export declare function Banner(props: BannerProps): JSX.Element;
 
 export interface ToastProps {
-  /** Usually Undo. */
+  /** Optional. Undo where the app can undo it. */
   action?: string;
   onAction?: () => void;
   /** What just happened, in one line. */
@@ -252,6 +283,8 @@ export interface DialogProps {
   cancel?: string | 'none';
   onConfirm?: () => void;
   onCancel?: () => void;
+  /** Called on Escape. */
+  onClose?: () => void;
 }
 export declare function Dialog(props: DialogProps): JSX.Element;
 
@@ -273,6 +306,8 @@ export declare function EmptyState(props: EmptyStateProps): JSX.Element;
 export interface SliderProps {
   /** Shown to the left in mute. */
   label?: string;
+  /** Names the slider when it has no label. */
+  'aria-label'?: string;
   /** With onChange it is controlled; without, it is the starting value. */
   value?: number;
   /** Default 0. */
@@ -305,6 +340,8 @@ export interface BreadcrumbsProps {
   items?: string[];
   /** Short word at the right: Library when the folder is in the library. */
   badge?: string;
+  /** Names the landmark. Default Folder path. */
+  'aria-label'?: string;
   onNavigate?: (index: number) => void;
 }
 export declare function Breadcrumbs(props: BreadcrumbsProps): JSX.Element;
@@ -314,6 +351,8 @@ export interface FolderTileProps {
   /** What is inside, such as 640 images. */
   count?: string;
   selected?: boolean;
+  /** Tooltip, such as the full name. */
+  title?: string;
   onClick?: () => void;
 }
 export declare function FolderTile(props: FolderTileProps): JSX.Element;
@@ -338,6 +377,8 @@ export interface SelectionBarProps {
   summary?: string;
   /** Their total size, in mono type. */
   detail?: string;
+  /** Names the toolbar. Default Selection. */
+  'aria-label'?: string;
   /** Buttons for what can be done with the selection. */
   children?: ReactNode;
 }

@@ -14,6 +14,7 @@ A tag, or a filter built from one.
 | `count` | `string \| number` | How many images carry the tag. |
 | `muted` | `boolean` | For a suggestion below the review threshold. |
 | `onRemove` | `() => void` | Adds the remove button. |
+| `removeLabel` | `string` | Names the remove button. Default `Remove tag`. |
 | `children` | `ReactNode` | The tag name. |
 
 Mount it as `AtelierPaper.Chip`.

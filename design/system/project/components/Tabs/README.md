@@ -8,10 +8,13 @@ The strip of open folders and tools at the top of the window.
 
 | Prop | Type | Notes |
 |---|---|---|
-| `items` | `string[]` | Tab titles, left to right. |
-| `value` | `string` | The active tab. Leave out to let it keep its own state. |
-| `onChange` | `(title: string) => void` |  |
-| `onClose` | `(title: string) => void` | The close button on the active tab. |
+| `items` | `(string \| {value, label})[]` | The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. |
+| `value` | `string` | The value of the active tab. Leave out to let it keep its own state. |
+| `onChange` | `(value: string) => void` |  |
+| `onClose` | `(value: string) => void` | The close button on the active tab. |
+| `closeLabel` | `string` | Names the close button. Default `Close tab`. |
 | `onNew` | `() => void` | The plus button at the end. |
+| `newLabel` | `string` | Names the plus button. Default `New tab`. |
+| `aria-label` | `string` | What the tabs are. |
 
 Mount it as `AtelierPaper.Tabs`.

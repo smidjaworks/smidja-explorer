@@ -213,6 +213,7 @@ add("Button", "Actions", 130, [
     ("icon", "IconName", "Icon before the label."),
     ("iconOnly", "boolean", "Square button; give it an `aria-label`."),
     ("disabled", "boolean", ""),
+    ("title", "string", "Tooltip."),
     ("onClick", "() => void", ""),
     ("children", "ReactNode", "The label: say what happens."),
 ], """col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled')),
@@ -231,6 +232,7 @@ add("Switch", "Actions", 90, [
     ("checked", "boolean", "Leave out to let it keep its own state."),
     ("defaultChecked", "boolean", ""),
     ("label", "string", "Sits to the right; part of the click target."),
+    ("aria-label", "string", "Names the switch when it has no label."),
     ("disabled", "boolean", ""),
     ("onChange", "(checked: boolean) => void", ""),
 ], """col(h(A.Switch,{defaultChecked:true,label:'Show hidden files'}),h(A.Switch,{label:'Pause background work on battery'}))""",
@@ -242,6 +244,7 @@ add("Checkbox", "Actions", 90, [
     ("checked", "boolean", "Leave out to let it keep its own state."),
     ("defaultChecked", "boolean", ""),
     ("label", "string", ""),
+    ("aria-label", "string", "Names the box when it has no label."),
     ("disabled", "boolean", ""),
     ("onChange", "(checked: boolean) => void", ""),
 ], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}))""",
@@ -260,6 +263,7 @@ add("Field", "Inputs", 250, [
     ("multiline", "boolean", "A note field, several lines tall."),
     ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
     ("icon", "IconName", "Icon at the left edge."),
+    ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("onChange", "(value: string) => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
@@ -270,15 +274,19 @@ add("Chip", "Inputs", 110, [
     ("count", "string | number", "How many images carry the tag."),
     ("muted", "boolean", "For a suggestion below the review threshold."),
     ("onRemove", "() => void", "Adds the remove button."),
+    ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
     ("children", "ReactNode", "The tag name."),
 ], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')))""")
 
 add("Tabs", "Navigation", 80, [
-    ("items", "string[]", "Tab titles, left to right."),
-    ("value", "string", "The active tab. Leave out to let it keep its own state."),
-    ("onChange", "(title: string) => void", ""),
-    ("onClose", "(title: string) => void", "The close button on the active tab."),
+    ("items", "(string | {value, label})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title."),
+    ("value", "string", "The value of the active tab. Leave out to let it keep its own state."),
+    ("onChange", "(value: string) => void", ""),
+    ("onClose", "(value: string) => void", "The close button on the active tab."),
+    ("closeLabel", "string", "Names the close button. Default `Close tab`."),
     ("onNew", "() => void", "The plus button at the end."),
+    ("newLabel", "string", "Names the plus button. Default `New tab`."),
+    ("aria-label", "string", "What the tabs are."),
 ], """h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:['characters','environments','Review'],defaultValue:'environments'}))""")
 
 add("SidebarRow", "Navigation", 170, [
@@ -290,12 +298,16 @@ add("SidebarRow", "Navigation", 170, [
     ("alert", "boolean", "Show the count as something that needs attention."),
     ("note", "string", "Short word at the right, such as `offline`."),
     ("muted", "boolean", "For a place that cannot be opened now."),
+    ("title", "string", "Tooltip, such as the full path."),
     ("onClick", "() => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 220, [
-    ("items", "(string | {label, hint?, danger?, disabled?, active?} | '-')[]", "`'-'` is a divider. Put destructive items last."),
-    ("onSelect", "(label: string) => void", ""),
+    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?} | '-')[]", "`'-'` is a divider. Put destructive items last."),
+    ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
+    ("onClose", "() => void", "Called on Escape."),
+    ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),
+    ("aria-label", "string", "What the menu is for."),
 ], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
 
 add("GridTile", "Content", 600, [
@@ -310,6 +322,8 @@ add("GridTile", "Content", 600, [
     ("kind", "string", "For a file that is not an image: its type, shown in place of a picture."),
     ("name", "string", "File name under the tile, in `text` colour."),
     ("reason", "string", "For `error`: why. Default `No preview`."),
+    ("title", "string", "Tooltip, such as the full name."),
+    ("onDblClick", "() => void", "Opens the file."),
     ("children", "ReactNode", "Overlay inside the image box."),
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
@@ -339,6 +353,7 @@ add("Progress", "Content", 120, [
     ("max", "number", "Default 100."),
     ("tone", "'accent' | 'warn'", "`warn` for a paused job."),
     ("label", "string", "What is being done, and how many of how many."),
+    ("aria-label", "string", "Names the bar when it has no label."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:420}},h(A.Progress,{value:62,max:140,label:'Tagging 62 of 140 images'}),h(A.Progress,{value:70,tone:'warn',label:'Paused while you work'}))""")
 
 add("Icon", "Content", 110, [
@@ -373,6 +388,7 @@ add("Dialog", "Feedback", 190, [
     ("cancel", "string | 'none'", "Default `Cancel`; `none` hides it."),
     ("onConfirm", "() => void", ""),
     ("onCancel", "() => void", ""),
+    ("onClose", "() => void", "Called on Escape."),
 ], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
 
 add("EmptyState", "Feedback", 160, [
@@ -387,6 +403,7 @@ add("EmptyState", "Feedback", 160, [
 
 add("Slider", "Inputs", 70, [
     ("label", "string", "Shown to the left in `mute`."),
+    ("aria-label", "string", "Names the slider when it has no label."),
     ("value", "number", "With `onChange` it is controlled; without, it is the starting value."),
     ("min", "number", "Default 0."),
     ("max", "number", "Default 100."),
@@ -412,6 +429,7 @@ add("Picker", "Inputs", 120, [
 add("Breadcrumbs", "Navigation", 80, [
     ("items", "string[]", "The path, from the drive to the current folder."),
     ("badge", "string", "Short word at the right: `Library` when the folder is in the library."),
+    ("aria-label", "string", "Names the landmark. Default `Folder path`."),
     ("onNavigate", "(index: number) => void", ""),
 ], """h('div',{style:{maxWidth:560}},h(A.Breadcrumbs,{items:['D:','references','environments'],badge:'Library'}))""",
     "The address bar: the path of the current folder, each part a button.",
@@ -422,6 +440,7 @@ add("FolderTile", "Content", 100, [
     ("name", "string", ""),
     ("count", "string", "What is inside, such as `640 images`."),
     ("selected", "boolean", ""),
+    ("title", "string", "Tooltip, such as the full name."),
     ("onClick", "() => void", ""),
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,200px)',gap:8}},h(A.FolderTile,{name:'environments',count:'640 images'}),h(A.FolderTile,{name:'sketches',count:'88 images',selected:true}),h(A.FolderTile,{name:'Empty folder',count:'0 items'}))""",
     "A folder in the grid view.",
@@ -443,6 +462,7 @@ add("StatusPill", "Feedback", 130, [
 add("SelectionBar", "Feedback", 90, [
     ("summary", "string", "How many items are selected."),
     ("detail", "string", "Their total size, in mono type."),
+    ("aria-label", "string", "Names the toolbar. Default `Selection`."),
     ("children", "ReactNode", "Buttons for what can be done with the selection."),
 ], """h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'})))""",
     "A bar that appears at the bottom of the grid while items are selected.",

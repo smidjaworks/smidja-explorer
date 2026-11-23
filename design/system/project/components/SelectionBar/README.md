@@ -9,6 +9,7 @@ A bar that appears at the bottom of the grid while items are selected.
 |---|---|---|
 | `summary` | `string` | How many items are selected. |
 | `detail` | `string` | Their total size, in mono type. |
+| `aria-label` | `string` | Names the toolbar. Default `Selection`. |
 | `children` | `ReactNode` | Buttons for what can be done with the selection. |
 
 Mount it as `AtelierPaper.SelectionBar`.

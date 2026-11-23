@@ -1,0 +1,89 @@
+import { useEffect, useRef } from "preact/hooks";
+import { cx } from "./cx";
+import { moveFocus } from "./keys";
+
+export interface MenuItem<V extends string | number> {
+  /** What onSelect is called with. */
+  value: V;
+  label: string;
+  /** The key that does the same, such as F2. */
+  hint?: string;
+  /** For an item that destroys something. Put it last. */
+  danger?: boolean;
+  disabled?: boolean;
+  /** The current choice, when the menu chooses among values. */
+  active?: boolean;
+}
+
+/** An item, or "-" for a divider. */
+export type MenuEntry<V extends string | number> = MenuItem<V> | "-";
+
+export interface MenuProps<V extends string | number> {
+  items: readonly MenuEntry<V>[];
+  onSelect?: (value: V) => void;
+  /** Called on Escape. The parent takes the menu away. */
+  onClose?: () => void;
+  /** Move keyboard focus into the menu when it appears. */
+  autoFocus?: boolean;
+  /** What the menu is for. */
+  "aria-label"?: string;
+}
+
+export interface MenuRowProps<V extends string | number> {
+  item: MenuItem<V>;
+  /** The one item the Tab key stops at; the arrow keys reach the others. */
+  reachable: boolean;
+  onSelect: () => void;
+}
+
+const ITEM = '[role="menuitem"]:not(:disabled)';
+
+const usable = <V extends string | number>(entry: MenuEntry<V>): boolean => entry !== "-" && !entry.disabled;
+
+/** Where focus starts: the active item, or else the first one that can be chosen. */
+function startAt<V extends string | number>(items: readonly MenuEntry<V>[]): number {
+  const active = items.findIndex((entry) => entry !== "-" && entry.active === true && usable(entry));
+  return active >= 0 ? active : items.findIndex(usable);
+}
+
+function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuRowProps<V>) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      class={cx(item.active && "is-active", item.danger && "is-danger") || undefined}
+      disabled={item.disabled}
+      tabIndex={reachable ? 0 : -1}
+      onClick={onSelect}
+    >
+      <span>{item.label}</span>
+      {item.hint ? <kbd>{item.hint}</kbd> : null}
+    </button>
+  );
+}
+
+function onKey(event: KeyboardEvent, onClose: (() => void) | undefined): void {
+  if (event.key !== "Escape") return moveFocus(event, ITEM, "vertical");
+  if (!onClose) return;
+  event.preventDefault();
+  onClose();
+}
+
+export function Menu<V extends string | number>(p: MenuProps<V>) {
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (p.autoFocus) menu.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  }, []);
+  const start = startAt(p.items);
+  return (
+    <div ref={menu} class="ap-menu" role="menu" aria-label={p["aria-label"]} onKeyDown={(e) => onKey(e, p.onClose)}>
+      {p.items.map((entry, i) =>
+        entry === "-" ? (
+          <hr key={i} />
+        ) : (
+          <MenuRow key={i} item={entry} reachable={i === start} onSelect={() => p.onSelect?.(entry.value)} />
+        ),
+      )}
+    </div>
+  );
+}

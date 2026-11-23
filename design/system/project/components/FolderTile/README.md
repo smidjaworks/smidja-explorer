@@ -10,6 +10,7 @@ A folder in the grid view.
 | `name` | `string` |  |
 | `count` | `string` | What is inside, such as `640 images`. |
 | `selected` | `boolean` |  |
+| `title` | `string` | Tooltip, such as the full name. |
 | `onClick` | `() => void` |  |
 
 Mount it as `AtelierPaper.FolderTile`.

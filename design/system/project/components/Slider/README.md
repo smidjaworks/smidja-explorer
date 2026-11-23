@@ -8,6 +8,7 @@ A small slider for a value you set by feel, such as thumbnail size.
 | Prop | Type | Notes |
 |---|---|---|
 | `label` | `string` | Shown to the left in `mute`. |
+| `aria-label` | `string` | Names the slider when it has no label. |
 | `value` | `number` | With `onChange` it is controlled; without, it is the starting value. |
 | `min` | `number` | Default 0. |
 | `max` | `number` | Default 100. |
