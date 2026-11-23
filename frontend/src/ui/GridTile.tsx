@@ -21,7 +21,7 @@ export interface GridTileProps {
   kind?: string;
   /** File name under the tile, in text colour. */
   name?: string;
-  /** For error: why. Default "No preview". */
+  /** For error: why, in a few words. */
   reason?: string;
   /** Tooltip, such as the full name. */
   title?: string;
@@ -44,7 +44,7 @@ function Picture(p: GridTileProps) {
     <div class="ap-tile__img" style={boxStyle(p)}>
       {p.src && !flat ? <img src={p.src} alt={p.alt ?? ""} loading="lazy" decoding="async" draggable={false} /> : null}
       {flat ? null : p.children}
-      {p.state === "error" ? <span>{p.reason ?? "No preview"}</span> : null}
+      {p.state === "error" && has(p.reason) ? <span>{p.reason}</span> : null}
       {p.state !== "error" && has(p.kind) ? <span class="ap-mono">{p.kind}</span> : null}
       {p.badge ? <span class="ap-tile__badge">{p.badge}</span> : null}
     </div>

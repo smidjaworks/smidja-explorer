@@ -4,12 +4,12 @@
 
 import { textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
 import { en } from "./en";
+import { dateIn, dateTimeIn, numberIn, sizeIn } from "./format";
 import { language, type Language } from "./language";
 import type { Values } from "./message";
 
 export type { Catalogue, MessageArgs, MessageKey, MessageValues } from "./catalogue";
 export { language, languages, setLanguage, type Language } from "./language";
-export { formatDate, formatDateTime, formatNumber, formatSize } from "./format";
 
 /** One catalogue per language of the build: a language without one does not compile. */
 const catalogues: Readonly<Record<Language, Catalogue>> = { en };
@@ -35,3 +35,9 @@ export interface CodedError {
 
 /** The text of an error from its code and values; its own English message for a code the catalogue does not know. */
 export const errorText = (err: CodedError): string => textFor(`error.${err.code}`, err.values) ?? err.message;
+
+// Dates, numbers and sizes for the active language. Times are Unix milliseconds.
+export const formatNumber = (value: number): string => numberIn(language.value, value);
+export const formatDate = (ms: number): string => dateIn(language.value, ms);
+export const formatDateTime = (ms: number): string => dateTimeIn(language.value, ms);
+export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);
