@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference library: app icon candidates</title>
+<style>
+  body { margin: 0; padding: 24px; background: #e7e7e7; color: #151515;
+    font: 13px/20px system-ui, "Segoe UI", sans-serif; }
+  h1 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 0 0 4px; }
+  .lede { color: #5a5a5a; margin: 0 0 16px; max-width: 70ch; }
+  main { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); }
+  section { background: #ffffff; border-radius: 10px; padding: 12px; min-width: 0; }
+  header { display: flex; align-items: baseline; gap: 8px; }
+  h2 { font-size: 15px; line-height: 22px; font-weight: 600; margin: 0; }
+  .num { font: 12px/16px ui-monospace, Consolas, monospace; color: #5a5a5a; }
+  code { font: 12px/16px ui-monospace, Consolas, monospace; color: #5a5a5a; margin-left: auto; }
+  p { margin: 4px 0 12px; }
+  .strip { display: flex; align-items: flex-end; gap: 24px; padding: 16px;
+    border-radius: 8px; overflow-x: auto; }
+  .strip + .strip { margin-top: 8px; }
+  .light { background: #f2f2f2; color: #5a5a5a; }
+  .dark { background: #1a1a1a; color: #a6a6a6; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 4px; flex: none; }
+  figcaption { font: 12px/16px ui-monospace, Consolas, monospace; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<h1>Reference library: app icon candidates</h1>
+<p class="lede">Six concepts for <code style="margin:0">reflib.exe</code>, drawn with the Atelier Paper tokens. Each is shown at 256, 48, 32 and 16 px on a light and a dark ground. None is chosen yet.</p>
+<main>
+<section>
+<header><span class="num">01</span><h2>Folder of tiles</h2><code>01-folder-grid.svg</code></header>
+<p>A folder outline holding a two-by-two thumbnail grid: the app's main view inside the thing it browses.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Folder of tiles">
+  <path d="M44 36H104L128 60H212A20 20 0 0 1 232 80V204A20 20 0 0 1 212 224H44A20 20 0 0 1 24 204V56A20 20 0 0 1 44 36Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="48" y="84" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="84" width="74" height="52" rx="8" fill="#8c7767"/>
+  <rect x="48" y="148" width="74" height="52" rx="8" fill="#151515"/>
+  <rect x="134" y="148" width="74" height="52" rx="8" fill="#151515"/>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+<section>
+<header><span class="num">02</span><h2>Stack of prints</h2><code>02-print-stack.svg</code></header>
+<p>A print on top of a receding stack on an ink plate: one image in front, a deep library behind it.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Stack of prints">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <rect x="88" y="44" width="80" height="16" rx="8" fill="#a6a6a6"/>
+  <rect x="64" y="72" width="128" height="16" rx="8" fill="#c4c4c4"/>
+  <rect x="44" y="100" width="168" height="112" rx="14" fill="#ffffff"/>
+  <rect x="60" y="116" width="136" height="80" rx="6" fill="#8c7767"/>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+<section>
+<header><span class="num">03</span><h2>Pinned reference card</h2><code>03-pinned-card.svg</code></header>
+<p>A tilted card pinned up with an image and a caption line: a reference on the studio wall, with its note.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Pinned reference card">
+  <g transform="rotate(-6 128 136)">
+    <rect x="44" y="48" width="168" height="184" rx="16" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+    <rect x="66" y="106" width="124" height="72" rx="6" fill="#6b7f93"/>
+    <rect x="66" y="192" width="84" height="16" rx="8" fill="#151515"/>
+    <circle cx="128" cy="76" r="16" fill="#151515"/>
+  </g>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+<section>
+<header><span class="num">04</span><h2>Monogram R</h2><code>04-monogram-r.svg</code></header>
+<p>A drawn R on an ink plate whose bowl is filled like a thumbnail: the name's initial with a picture in it.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Monogram R">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#151515"/>
+  <path d="M86 60H130A42 42 0 0 1 130 144H86Z" fill="#8c7767"/>
+  <path d="M86 196V60H130A42 42 0 0 1 130 144H86M128 146L170 196" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+<section>
+<header><span class="num">05</span><h2>Sheet with a corner fold</h2><code>05-folded-sheet.svg</code></header>
+<p>A file with a folded corner that holds a small landscape: an image seen as a file on disk.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Sheet with a corner fold">
+  <path d="M68 24H152L204 76V216A16 16 0 0 1 188 232H68A16 16 0 0 1 52 216V40A16 16 0 0 1 68 24Z" fill="#ffffff" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M152 24V76H204Z" fill="#151515" stroke="#151515" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M74 206L108 150L130 182L148 160L182 206Z" fill="#151515" stroke="#151515" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="92" cy="112" r="17" fill="#8c7767"/>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+<section>
+<header><span class="num">06</span><h2>Loupe over tiles</h2><code>06-loupe-tiles.svg</code></header>
+<p>A loupe picking one tile out of a grid on a paper plate: finding the one reference among many.</p>
+<div class="strip light"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>16</figcaption></figure></div>
+<div class="strip dark"><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>256</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="48" height="48" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>48</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>32</figcaption></figure><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" role="img" aria-label="Loupe over tiles">
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="#e7e7e7"/>
+  <rect x="40" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="128" y="40" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <rect x="40" y="128" width="64" height="64" rx="10" fill="#5a5a5a"/>
+  <path d="M190 190L214 214" fill="none" stroke="#151515" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="160" cy="160" r="42" fill="#ffffff" stroke="#151515" stroke-width="16"/>
+  <rect x="140" y="140" width="40" height="40" rx="8" fill="#6b7f93"/>
+</svg><figcaption>16</figcaption></figure></div>
+</section>
+</main>
+</body>
+</html>
