@@ -119,6 +119,9 @@ A short summary line in the imperative ("Add the SQLite library"), a blank line,
 
 - `frontend/src/api.ts` is the only module that calls Go.
 - Components are generic and reusable: a component takes what it shows as properties and knows nothing about the screen it is on.
+- **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
+- No `any`, no `as` casts to get past the checker, no `// @ts-ignore`, no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
+- `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
 - Colours, sizes and type come from the design system's tokens, not from values typed into a stylesheet.
 - Interface text is sentence case. Names the user owns are shown as they are.
 
