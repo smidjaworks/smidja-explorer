@@ -1,0 +1,44 @@
+// Package libtest is the set of tests every contracts.Library must pass. The
+// in-memory library and the SQLite one both run it, so a test written
+// against the fake holds for the real store.
+package libtest
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// Store is a Library with the two extras the tests need.
+type Store interface {
+	c.Library
+	// SetClock replaces the clock the store stamps rows with.
+	SetClock(now func() time.Time)
+	// Jobs returns every job, by ID.
+	Jobs(ctx context.Context) ([]c.Job, error)
+}
+
+// Run runs every test, each against a new, empty store from open.
+func Run(t *testing.T, open func(t *testing.T) Store) {
+	tests := map[string]func(*testing.T, Store){
+		"DirsAndLibraryFlag":                      testDirsAndLibraryFlag,
+		"MarkDirsMissingTakesEverythingBelow":     testMarkDirsMissingTakesEverythingBelow,
+		"ShareRootIsOneFolder":                    testShareRootIsOneFolder,
+		"RescanKeepsProbeUnlessTheFileChanged":    testRescanKeepsProbeUnlessTheFileChanged,
+		"Query":                                   testQuery,
+		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
+		"EvidenceIsReplacedByIdentity":            testEvidenceIsReplacedByIdentity,
+		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,
+		"Sources":                                 testSources,
+		"TakeOrder":                               testTakeOrder,
+		"RetryWaitsAndGivesUp":                    testRetryWaitsAndGivesUp,
+		"CrashWithSeveralInFlight":                testCrashWithSeveralInFlight,
+		"CrashAloneCountsAndFails":                testCrashAloneCountsAndFails,
+		"ResetRunning":                            testResetRunning,
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) { test(t, open(t)) })
+	}
+}

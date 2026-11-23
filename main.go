@@ -7,12 +7,15 @@ package main
 import (
 	"context"
 	"embed"
+	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
-	"reflib/internal/library/memlib"
+	"reflib/internal/contracts"
+	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -40,9 +43,12 @@ func main() {
 	}, os.Stderr)
 	svc := app.NewAppService(version, host)
 
-	// The library is held in memory until the SQLite one exists: what was
-	// listed is forgotten when the app closes.
-	core := app.NewCore(memlib.New(), platform.New())
+	plat := platform.New()
+	lib, err := openLibrary(context.Background(), plat)
+	if err != nil {
+		log.Fatal(err) // the start-up dialog for this comes with the settings screen
+	}
+	core := app.NewCore(lib, plat)
 
 	wails = application.New(application.Options{
 		Name:        "Reference library",
@@ -57,7 +63,12 @@ func main() {
 			Middleware: core.Routes,
 		},
 		MarshalError: api.MarshalAPIError,
-		OnShutdown:   host.Stop,
+		OnShutdown: func() {
+			host.Stop()
+			if err := lib.Close(); err != nil {
+				log.Print("closing the library: ", err)
+			}
+		},
 	})
 
 	wails.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -75,4 +86,26 @@ func main() {
 	if err := wails.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// openLibrary opens library.db in the data folder: the one REFLIB_DATA
+// names, or the system's default. Jobs left running by an unclean exit go
+// back in the queue.
+func openLibrary(ctx context.Context, plat contracts.Platform) (*sqlitelib.Library, error) {
+	dir := os.Getenv("REFLIB_DATA")
+	if dir == "" {
+		var err error
+		if dir, err = plat.DataDir(); err != nil {
+			return nil, fmt.Errorf("find the data folder: %w", err)
+		}
+	}
+	lib, err := sqlitelib.Open(ctx, filepath.Join(dir, sqlitelib.FileName))
+	if err != nil {
+		return nil, fmt.Errorf("open the library in %s: %w", dir, err)
+	}
+	if err := lib.ResetRunning(ctx); err != nil {
+		_ = lib.Close()
+		return nil, err
+	}
+	return lib, nil
 }

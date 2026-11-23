@@ -1,0 +1,193 @@
+package sqlitelib
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"path/filepath"
+	"time"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// inSubtree is a list of folder IDs for an IN test: the given folders and
+// every folder below them. Its one argument is bun.List(ids).
+const inSubtree = `(
+	WITH RECURSIVE sub (id) AS (
+		SELECT id FROM dirs WHERE id IN (?)
+		UNION ALL
+		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id
+	)
+	SELECT id FROM sub
+)`
+
+// libraryAt answers whether a folder, or any folder above it, is marked as
+// a library. Its one argument is the folder's ID.
+const libraryAt = `
+	WITH RECURSIVE up (parent_id, own) AS (
+		SELECT parent_id, own_library FROM dirs WHERE id = ?
+		UNION ALL
+		SELECT d.parent_id, d.own_library FROM dirs AS d JOIN up ON d.id = up.parent_id
+	)
+	SELECT COALESCE(MAX(own), 0) FROM up`
+
+// keptDirs is the head of a query: the folders PruneVisited leaves alone.
+// A folder stays if it is in a library, was visited since the cutoff (its one
+// argument), holds a file with something that cannot be made again, or has
+// such a folder below it.
+const keptDirs = `
+	WITH RECURSIVE
+	lib (id) AS (
+		SELECT id FROM dirs WHERE own_library
+		UNION ALL
+		SELECT d.id FROM dirs AS d JOIN lib ON d.parent_id = lib.id
+	),
+	keep (id) AS (
+		SELECT id FROM lib
+		UNION
+		SELECT id FROM dirs WHERE visited_at >= ?
+		UNION
+		SELECT f.dir_id FROM files AS f
+		WHERE f.note <> ''
+			OR EXISTS (SELECT 1 FROM file_sources AS s WHERE s.file_id = f.id)
+			OR EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state <> 'suggested')
+		UNION
+		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
+	)`
+
+// ensureDir returns the row of a folder, creating it and any missing parents.
+func ensureDir(ctx context.Context, db bun.IDB, path string) (dirRow, error) {
+	path = c.CleanDirPath(path)
+	var row dirRow
+	err := db.NewSelect().Model(&row).Where("path_key = ?", key(path)).Scan(ctx)
+	if err == nil || !errors.Is(err, sql.ErrNoRows) {
+		return row, err
+	}
+	row = dirRow{Name: path, Path: path, PathKey: key(path)} // a drive root has no last element worth showing
+	if up := filepath.Dir(path); up != path {
+		parent, err := ensureDir(ctx, db, up)
+		if err != nil {
+			return row, err
+		}
+		row.ParentID, row.Name = parent.ID, filepath.Base(path)
+	}
+	_, err = db.NewInsert().Model(&row).Exec(ctx)
+	return row, err
+}
+
+// isLibrary reports whether the folder or any folder above it is marked.
+func isLibrary(ctx context.Context, db bun.IDB, id int64) (bool, error) {
+	var on bool
+	err := db.NewRaw(libraryAt, id).Scan(ctx, &on)
+	return on, err
+}
+
+// view is a folder as the contracts describe it, with the inherited flag.
+func view(ctx context.Context, db bun.IDB, row dirRow) (c.Dir, error) {
+	inherited, err := isLibrary(ctx, db, row.ID)
+	return row.dir(inherited), err
+}
+
+// EnsureDir also counts as a visit: it is what opening a folder calls.
+func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
+	var out c.Dir
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		row, err := ensureDir(ctx, tx, path)
+		if err != nil {
+			return err
+		}
+		row.VisitedAt, row.Missing = nanos(l.clock()), false
+		if _, err := tx.NewUpdate().Model(&row).Column("visited_at", "missing").WherePK().Exec(ctx); err != nil {
+			return err
+		}
+		out, err = view(ctx, tx, row)
+		return err
+	})
+	return out, err
+}
+
+func (l *Library) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
+	var row dirRow
+	if err := l.db.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
+		return c.Dir{}, found(err)
+	}
+	return view(ctx, l.db, row)
+}
+
+// ChildDirs returns the subfolders sorted by name. Parent 0 lists the roots.
+func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error) {
+	q := l.db.NewSelect().Model((*dirRow)(nil)).Order("path_key")
+	inherited := false
+	if parent == 0 {
+		q = q.Where("parent_id IS NULL")
+	} else {
+		var err error
+		if inherited, err = isLibrary(ctx, l.db, int64(parent)); err != nil {
+			return nil, err
+		}
+		q = q.Where("parent_id = ?", int64(parent))
+	}
+	var rows []dirRow
+	if err := q.Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(inherited) }), nil
+}
+
+func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("own_library = ?", on).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		gone := bun.List(raw(ids))
+		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
+			Set("missing = ?", true).Where("id IN "+inSubtree, gone).Exec(ctx); err != nil {
+			return err
+		}
+		_, err := tx.NewUpdate().Model((*fileRow)(nil)).
+			Set("missing = ?", true).Where("dir_id IN "+inSubtree, gone).Exec(ctx)
+		return err
+	})
+}
+
+func (l *Library) PruneVisited(ctx context.Context, before time.Time) ([]c.FileID, error) {
+	var files, dirs []int64
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		cutoff := nanos(before)
+		if err := tx.NewRaw(keptDirs+` SELECT id FROM files WHERE dir_id NOT IN (SELECT id FROM keep) ORDER BY id`, cutoff).
+			Scan(ctx, &files); err != nil {
+			return err
+		}
+		if err := tx.NewRaw(keptDirs+` SELECT id FROM dirs WHERE id NOT IN (SELECT id FROM keep)`, cutoff).
+			Scan(ctx, &dirs); err != nil {
+			return err
+		}
+		return dropDirs(ctx, tx, dirs, files)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return typed[c.FileID](files), nil
+}
+
+// dropDirs deletes folders with their files. Everything stored for a file
+// goes with it through the foreign keys, except its jobs, which have none.
+func dropDirs(ctx context.Context, tx bun.Tx, dirs, files []int64) error {
+	if len(files) > 0 {
+		if _, err := tx.NewDelete().Model((*jobRow)(nil)).Where("file_id IN (?)", bun.List(files)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if len(dirs) == 0 {
+		return nil
+	}
+	_, err := tx.NewDelete().Model((*dirRow)(nil)).Where("id IN (?)", bun.List(dirs)).Exec(ctx)
+	return err
+}

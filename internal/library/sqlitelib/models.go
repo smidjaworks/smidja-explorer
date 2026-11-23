@@ -1,0 +1,473 @@
+package sqlitelib
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// One struct per table. A model is the row as stored; the contracts types
+// are what the rest of the app sees. Each model has a function that turns it
+// into its contracts type, and where rows are written, one for the way back.
+
+// ---- shared conversions ----
+
+// nanos stores a time as Unix nanoseconds; the zero time is 0.
+func nanos(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixNano()
+}
+
+func fromNanos(n int64) time.Time {
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n)
+}
+
+// key is the form names and paths are compared in.
+func key(s string) string { return strings.ToLower(s) }
+
+// toJSON stores a list or a struct in a TEXT column.
+func toJSON[T any](v T) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "null" // the contracts types hold nothing that cannot be marshalled
+	}
+	return string(b)
+}
+
+// fromJSON reads what toJSON stored. Text that does not parse gives the zero
+// value: one damaged cell must not make the row unreadable.
+func fromJSON[T any](s string) T {
+	var v T
+	_ = json.Unmarshal([]byte(s), &v)
+	return v
+}
+
+// raw turns typed IDs into what a query takes.
+func raw[T ~int64](in []T) []int64 {
+	out := make([]int64, len(in))
+	for i, v := range in {
+		out[i] = int64(v)
+	}
+	return out
+}
+
+// typed is the way back.
+func typed[T ~int64](in []int64) []T {
+	out := make([]T, len(in))
+	for i, v := range in {
+		out[i] = T(v)
+	}
+	return out
+}
+
+// mapSlice applies f to every element. It never returns nil.
+func mapSlice[A, B any](in []A, f func(A) B) []B {
+	out := make([]B, len(in))
+	for i, v := range in {
+		out[i] = f(v)
+	}
+	return out
+}
+
+// ---- folders and files ----
+
+type dirRow struct {
+	bun.BaseModel `bun:"table:dirs,alias:d"`
+
+	ID         int64  `bun:"id,pk,autoincrement"`
+	ParentID   int64  `bun:"parent_id,nullzero"`
+	Name       string `bun:"name"`
+	Path       string `bun:"path"`
+	PathKey    string `bun:"path_key"`
+	OwnLibrary bool   `bun:"own_library"`
+	Denied     bool   `bun:"denied"`
+	Missing    bool   `bun:"missing"`
+	ListedAt   int64  `bun:"listed_at"`
+	VisitedAt  int64  `bun:"visited_at"`
+}
+
+// dir converts the row; inherited says whether a folder above is a library.
+func (r dirRow) dir(inherited bool) c.Dir {
+	return c.Dir{
+		ID:        c.DirID(r.ID),
+		Parent:    c.DirID(r.ParentID),
+		Name:      r.Name,
+		Path:      r.Path,
+		Library:   r.OwnLibrary || inherited,
+		Denied:    r.Denied,
+		Missing:   r.Missing,
+		ListedAt:  fromNanos(r.ListedAt),
+		VisitedAt: fromNanos(r.VisitedAt),
+	}
+}
+
+type fileRow struct {
+	bun.BaseModel `bun:"table:files,alias:f"`
+
+	ID         int64  `bun:"id,pk,autoincrement"`
+	DirID      int64  `bun:"dir_id"`
+	Name       string `bun:"name"`
+	NameKey    string `bun:"name_key"`
+	Kind       string `bun:"kind"`
+	Size       int64  `bun:"size"`
+	CreatedAt  int64  `bun:"created_at"`
+	ModifiedAt int64  `bun:"modified_at"`
+	Width      int    `bun:"width"`
+	Height     int    `bun:"height"`
+	DurationMs int64  `bun:"duration_ms"`
+	MD5        string `bun:"md5"`
+	PHash      int64  `bun:"phash"` // the 64 bits of the hash, kept as a signed number
+	Format     string `bun:"format"`
+	Probed     bool   `bun:"probed"`
+	Missing    bool   `bun:"missing"`
+	Note       string `bun:"note"`
+}
+
+func (r fileRow) file() c.File {
+	return c.File{
+		ID:  c.FileID(r.ID),
+		Dir: c.DirID(r.DirID),
+		ScanEntry: c.ScanEntry{
+			Name:       r.Name,
+			Kind:       c.MediaKind(r.Kind),
+			Size:       r.Size,
+			CreatedAt:  fromNanos(r.CreatedAt),
+			ModifiedAt: fromNanos(r.ModifiedAt),
+		},
+		ProbeInfo: c.ProbeInfo{
+			Width:      r.Width,
+			Height:     r.Height,
+			DurationMs: r.DurationMs,
+			MD5:        r.MD5,
+			PHash:      uint64(r.PHash),
+			Format:     r.Format,
+		},
+		Probed:  r.Probed,
+		Missing: r.Missing,
+		Note:    r.Note,
+	}
+}
+
+func scanRow(dir int64, e c.ScanEntry) fileRow {
+	return fileRow{
+		DirID:      dir,
+		Name:       e.Name,
+		NameKey:    key(e.Name),
+		Kind:       string(e.Kind),
+		Size:       e.Size,
+		CreatedAt:  nanos(e.CreatedAt),
+		ModifiedAt: nanos(e.ModifiedAt),
+	}
+}
+
+// ---- origins, sources, batches ----
+
+type originRow struct {
+	bun.BaseModel `bun:"table:origins,alias:o"`
+
+	FileID      int64  `bun:"file_id,pk"`
+	HostURL     string `bun:"host_url"`
+	ReferrerURL string `bun:"referrer_url"`
+}
+
+type sourceRow struct {
+	bun.BaseModel `bun:"table:sources,alias:s"`
+
+	ID           int64  `bun:"id,pk,autoincrement"`
+	Site         string `bun:"site"`
+	SiteKey      string `bun:"site_key"`
+	PostURL      string `bun:"post_url"`
+	MediaURL     string `bun:"media_url"`
+	Author       string `bun:"author"`
+	AuthorHandle string `bun:"author_handle"`
+	Caption      string `bun:"caption"`
+	Hashtags     string `bun:"hashtags"`
+	SiteTags     string `bun:"site_tags"`
+	PostedAt     int64  `bun:"posted_at"`
+	FetchedAt    int64  `bun:"fetched_at"`
+}
+
+func (r sourceRow) source() c.Source {
+	return c.Source{
+		ID:           c.SourceID(r.ID),
+		Site:         r.Site,
+		PostURL:      r.PostURL,
+		MediaURL:     r.MediaURL,
+		Author:       r.Author,
+		AuthorHandle: r.AuthorHandle,
+		Caption:      r.Caption,
+		Hashtags:     fromJSON[[]string](r.Hashtags),
+		SiteTags:     fromJSON[[]c.RawTag](r.SiteTags),
+		PostedAt:     fromNanos(r.PostedAt),
+		FetchedAt:    fromNanos(r.FetchedAt),
+	}
+}
+
+func newSourceRow(s c.Source) sourceRow {
+	return sourceRow{
+		ID:           int64(s.ID),
+		Site:         s.Site,
+		SiteKey:      key(s.Site),
+		PostURL:      s.PostURL,
+		MediaURL:     s.MediaURL,
+		Author:       s.Author,
+		AuthorHandle: s.AuthorHandle,
+		Caption:      s.Caption,
+		Hashtags:     toJSON(s.Hashtags),
+		SiteTags:     toJSON(s.SiteTags),
+		PostedAt:     nanos(s.PostedAt),
+		FetchedAt:    nanos(s.FetchedAt),
+	}
+}
+
+type fileSourceRow struct {
+	bun.BaseModel `bun:"table:file_sources"`
+
+	FileID   int64 `bun:"file_id"`
+	SourceID int64 `bun:"source_id"`
+}
+
+type batchRow struct {
+	bun.BaseModel `bun:"table:batches"`
+
+	ID        int64  `bun:"id,pk,autoincrement"`
+	Site      string `bun:"site"`
+	Label     string `bun:"label"`
+	StartedAt int64  `bun:"started_at"`
+	EndedAt   int64  `bun:"ended_at"`
+	FileCount int    `bun:"file_count"`
+}
+
+func (r batchRow) batch() c.Batch {
+	return c.Batch{
+		ID:        c.BatchID(r.ID),
+		Site:      r.Site,
+		Label:     r.Label,
+		StartedAt: fromNanos(r.StartedAt),
+		EndedAt:   fromNanos(r.EndedAt),
+		FileCount: r.FileCount,
+	}
+}
+
+type batchFileRow struct {
+	bun.BaseModel `bun:"table:batch_files"`
+
+	FileID  int64 `bun:"file_id,pk"`
+	BatchID int64 `bun:"batch_id"`
+}
+
+// ---- evidence and the sent log ----
+
+type evidenceRow struct {
+	bun.BaseModel `bun:"table:evidence"`
+
+	ID         int64  `bun:"id,pk,autoincrement"`
+	FileID     int64  `bun:"file_id"`
+	ViewKind   string `bun:"view_kind"`
+	ViewIndex  int    `bun:"view_index"`
+	ViewTimeMs int64  `bun:"view_time_ms"`
+	Producer   string `bun:"producer"`
+	Model      string `bun:"model"`
+	Kind       string `bun:"kind"`
+	SourceID   int64  `bun:"source_id"`
+	Payload    string `bun:"payload"`
+	CreatedAt  int64  `bun:"created_at"`
+}
+
+func (r evidenceRow) evidence() c.Evidence {
+	return c.Evidence{
+		ID:        c.EvidenceID(r.ID),
+		File:      c.FileID(r.FileID),
+		View:      c.ViewRef{Kind: c.ViewKind(r.ViewKind), Index: r.ViewIndex, TimeMs: r.ViewTimeMs},
+		Producer:  r.Producer,
+		Model:     r.Model,
+		Kind:      c.EvidenceKind(r.Kind),
+		Source:    c.SourceID(r.SourceID),
+		Payload:   json.RawMessage(r.Payload),
+		CreatedAt: fromNanos(r.CreatedAt),
+	}
+}
+
+func newEvidenceRow(e c.Evidence) evidenceRow {
+	return evidenceRow{
+		FileID:     int64(e.File),
+		ViewKind:   string(e.View.Kind),
+		ViewIndex:  e.View.Index,
+		ViewTimeMs: e.View.TimeMs,
+		Producer:   e.Producer,
+		Model:      e.Model,
+		Kind:       string(e.Kind),
+		SourceID:   int64(e.Source),
+		Payload:    string(e.Payload),
+		CreatedAt:  nanos(e.CreatedAt),
+	}
+}
+
+type sentRow struct {
+	bun.BaseModel `bun:"table:sent_log"`
+
+	ID       int64  `bun:"id,pk,autoincrement"`
+	FileID   int64  `bun:"file_id"`
+	Producer string `bun:"producer"`
+	Host     string `bun:"host"`
+	What     string `bun:"what"`
+	At       int64  `bun:"at"`
+}
+
+func (r sentRow) record() c.SentRecord {
+	return c.SentRecord{File: c.FileID(r.FileID), Producer: r.Producer, Host: r.Host, What: r.What, At: fromNanos(r.At)}
+}
+
+// ---- tags ----
+
+type tagRow struct {
+	bun.BaseModel `bun:"table:tags,alias:t"`
+
+	ID       int64  `bun:"id,pk,autoincrement"`
+	Type     string `bun:"type"`
+	Name     string `bun:"name"`
+	NameKey  string `bun:"name_key"`
+	ParentID int64  `bun:"parent_id,nullzero"`
+}
+
+func (r tagRow) tag() c.Tag {
+	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Parent: c.TagID(r.ParentID)}
+}
+
+func newTagRow(t c.Tag) tagRow {
+	return tagRow{ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: key(t.Name), ParentID: int64(t.Parent)}
+}
+
+type aliasRow struct {
+	bun.BaseModel `bun:"table:aliases"`
+
+	Text  string `bun:"text,pk"`
+	TagID int64  `bun:"tag_id"`
+}
+
+type assignmentRow struct {
+	bun.BaseModel `bun:"table:file_tags,alias:a"`
+
+	FileID     int64   `bun:"file_id,pk"`
+	TagID      int64   `bun:"tag_id,pk"`
+	State      string  `bun:"state"`
+	Confidence float32 `bun:"confidence"`
+	Producers  string  `bun:"producers"`
+	UpdatedAt  int64   `bun:"updated_at"`
+}
+
+func (r assignmentRow) assignment() c.TagAssignment {
+	return c.TagAssignment{
+		File:       c.FileID(r.FileID),
+		Tag:        c.TagID(r.TagID),
+		State:      c.TagState(r.State),
+		Confidence: r.Confidence,
+		Producers:  fromJSON[[]string](r.Producers),
+		UpdatedAt:  fromNanos(r.UpdatedAt),
+	}
+}
+
+func newAssignmentRow(a c.TagAssignment) assignmentRow {
+	return assignmentRow{
+		FileID:     int64(a.File),
+		TagID:      int64(a.Tag),
+		State:      string(a.State),
+		Confidence: a.Confidence,
+		Producers:  toJSON(a.Producers),
+		UpdatedAt:  nanos(a.UpdatedAt),
+	}
+}
+
+type reviewRow struct {
+	bun.BaseModel `bun:"table:review_items"`
+
+	ID         int64  `bun:"id,pk,autoincrement"`
+	FileID     int64  `bun:"file_id"`
+	Kind       string `bun:"kind"`
+	Type       string `bun:"type"`
+	Candidates string `bun:"candidates"`
+	Raw        string `bun:"raw"`
+	Proposed   string `bun:"proposed"`
+}
+
+func (r reviewRow) item() c.ReviewItem {
+	return c.ReviewItem{
+		ID:         c.ReviewID(r.ID),
+		File:       c.FileID(r.FileID),
+		Kind:       c.ReviewKind(r.Kind),
+		Type:       c.TagType(r.Type),
+		Candidates: fromJSON[[]c.TagAssignment](r.Candidates),
+		Raw:        fromJSON[[]c.RawTag](r.Raw),
+		Proposed:   fromJSON[*c.Tag](r.Proposed),
+	}
+}
+
+func newReviewRow(file c.FileID, item c.ReviewItem) reviewRow {
+	return reviewRow{
+		FileID:     int64(file),
+		Kind:       string(item.Kind),
+		Type:       string(item.Type),
+		Candidates: toJSON(item.Candidates),
+		Raw:        toJSON(item.Raw),
+		Proposed:   toJSON(item.Proposed),
+	}
+}
+
+// ---- jobs ----
+
+type jobRow struct {
+	bun.BaseModel `bun:"table:jobs,alias:j"`
+
+	ID        int64  `bun:"id,pk,autoincrement"`
+	FileID    int64  `bun:"file_id"`
+	Kind      string `bun:"kind"`
+	Producer  string `bun:"producer"`
+	Model     string `bun:"model"`
+	Arg       string `bun:"arg"`
+	Priority  int    `bun:"priority"`
+	State     string `bun:"state"`
+	Attempts  int    `bun:"attempts"`
+	NotBefore int64  `bun:"not_before"`
+	Suspect   bool   `bun:"suspect"`
+	LastError string `bun:"last_error"`
+}
+
+func (r jobRow) job() c.Job {
+	return c.Job{
+		ID:        c.JobID(r.ID),
+		File:      c.FileID(r.FileID),
+		Kind:      c.JobKind(r.Kind),
+		Producer:  r.Producer,
+		Model:     r.Model,
+		Arg:       r.Arg,
+		Priority:  c.Priority(r.Priority),
+		State:     c.JobState(r.State),
+		Attempts:  r.Attempts,
+		NotBefore: fromNanos(r.NotBefore),
+		Suspect:   r.Suspect,
+		LastError: r.LastError,
+	}
+}
+
+// newJobRow is a job as Ensure first stores it: pending and untried.
+func newJobRow(j c.Job) jobRow {
+	return jobRow{
+		FileID:    int64(j.File),
+		Kind:      string(j.Kind),
+		Producer:  j.Producer,
+		Model:     j.Model,
+		Arg:       j.Arg,
+		Priority:  int(j.Priority),
+		State:     string(c.JobPending),
+		NotBefore: nanos(j.NotBefore),
+	}
+}

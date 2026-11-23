@@ -1,4 +1,4 @@
-package memlib
+package libtest
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 
 var thumb = []c.JobKind{c.JobThumbnail}
 
-func take(t *testing.T, l *Library, n int) []c.FileID {
+func take(t *testing.T, l Store, n int) []c.FileID {
 	t.Helper()
 	jobs, err := l.Take(ctx, thumb, n)
 	must(t, err)
@@ -20,9 +20,9 @@ func take(t *testing.T, l *Library, n int) []c.FileID {
 	return out
 }
 
-func jobFor(t *testing.T, l *Library, f c.FileID) c.Job {
+func jobFor(t *testing.T, l Store, f c.FileID) c.Job {
 	t.Helper()
-	for _, j := range l.Jobs() {
+	for _, j := range jobs(t, l) {
 		if j.File == f {
 			return j
 		}
@@ -31,8 +31,7 @@ func jobFor(t *testing.T, l *Library, f c.FileID) c.Job {
 	return c.Job{}
 }
 
-func TestTakeOrder(t *testing.T) {
-	l := New()
+func testTakeOrder(t *testing.T, l Store) {
 	a, b, cc := fill(t, l) // created in the order a, b, c
 	must(t, l.Ensure(ctx, []c.Job{
 		{File: a, Kind: c.JobThumbnail},
@@ -42,7 +41,7 @@ func TestTakeOrder(t *testing.T) {
 	}, false))
 	// The same identity again only raises the priority.
 	must(t, l.Ensure(ctx, []c.Job{{File: b, Kind: c.JobThumbnail, Priority: c.PrioritySelection}}, false))
-	if n := len(l.Jobs()); n != 4 {
+	if n := len(jobs(t, l)); n != 4 {
 		t.Fatalf("want 4 jobs, got %d", n)
 	}
 
@@ -51,10 +50,9 @@ func TestTakeOrder(t *testing.T) {
 	same(t, "nothing left", take(t, l, 10), nil)
 }
 
-func TestRetryWaitsAndGivesUp(t *testing.T) {
-	l := New()
+func testRetryWaitsAndGivesUp(t *testing.T, l Store) {
 	now := t0
-	l.Clock = func() time.Time { return now }
+	l.SetClock(func() time.Time { return now })
 	a, _, _ := fill(t, l)
 	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, false))
 	id := jobFor(t, l, a).ID
@@ -68,8 +66,8 @@ func TestRetryWaitsAndGivesUp(t *testing.T) {
 	must(t, l.Retry(ctx, id, now, "again"))
 	take(t, l, 1)
 	must(t, l.Retry(ctx, id, now, "and again"))
-	if j := jobFor(t, l, a); j.State != c.JobFailed || j.Attempts != MaxAttempts {
-		t.Errorf("after %d retries: %+v", MaxAttempts, j)
+	if j := jobFor(t, l, a); j.State != c.JobFailed || j.Attempts != c.MaxJobAttempts {
+		t.Errorf("after %d retries: %+v", c.MaxJobAttempts, j)
 	}
 
 	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, false))
@@ -77,13 +75,12 @@ func TestRetryWaitsAndGivesUp(t *testing.T) {
 	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, true))
 	same(t, "unless asked to retry", take(t, l, 1), []c.FileID{a})
 	must(t, l.Complete(ctx, id))
-	if n := len(l.Jobs()); n != 0 {
+	if n := len(jobs(t, l)); n != 0 {
 		t.Errorf("a completed job is still stored")
 	}
 }
 
-func TestCrashWithSeveralInFlight(t *testing.T) {
-	l := New()
+func testCrashWithSeveralInFlight(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	must(t, l.Ensure(ctx, []c.Job{
 		{File: a, Kind: c.JobThumbnail}, {File: b, Kind: c.JobThumbnail}, {File: cc, Kind: c.JobThumbnail},
@@ -105,11 +102,10 @@ func TestCrashWithSeveralInFlight(t *testing.T) {
 	same(t, "then the rest", take(t, l, 10), []c.FileID{a})
 }
 
-func TestCrashAloneCountsAndFails(t *testing.T) {
-	l := New()
+func testCrashAloneCountsAndFails(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, false))
-	for i := 1; i <= MaxAttempts; i++ {
+	for i := 1; i <= c.MaxJobAttempts; i++ {
 		same(t, "taken alone", take(t, l, 10), []c.FileID{a})
 		must(t, l.RequeueAfterCrash(ctx, thumb))
 		if j := jobFor(t, l, a); j.Attempts != i {
@@ -117,12 +113,11 @@ func TestCrashAloneCountsAndFails(t *testing.T) {
 		}
 	}
 	if j := jobFor(t, l, a); j.State != c.JobFailed {
-		t.Errorf("after %d crashes: %+v", MaxAttempts, j)
+		t.Errorf("after %d crashes: %+v", c.MaxJobAttempts, j)
 	}
 }
 
-func TestResetRunning(t *testing.T) {
-	l := New()
+func testResetRunning(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}}, false))
 	take(t, l, 1)
@@ -130,4 +125,11 @@ func TestResetRunning(t *testing.T) {
 	if j := jobFor(t, l, a); j.State != c.JobPending || j.Attempts != 0 {
 		t.Errorf("after reset: %+v", j)
 	}
+}
+
+func jobs(t *testing.T, l Store) []c.Job {
+	t.Helper()
+	out, err := l.Jobs(ctx)
+	must(t, err)
+	return out
 }

@@ -295,8 +295,8 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 #### Phase 1a: browse and view
 
 - [ ] Repository scaffold, pinned toolchains, the one-command build.
-- [ ] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app.
-- [ ] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
+- [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables come with the features that use them.)
+- [x] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
 - [ ] Scanner and watcher for library folders: a full directory-entry rescan at every start and after a watcher overflow; a settle delay before a new file is queued; no scan of a root that is unreachable.
 - [ ] One "content changed" routine for an overwritten file: clear its probe results, re-queue its jobs, drop stale evidence.
 - [ ] Deleted and missing marks on a file's row ([0024](adr/0024-deleted-and-missing-files.md)): a file deleted in the app keeps its row, hidden; a missing file is hidden, shown by a filter, and removed only by hand.

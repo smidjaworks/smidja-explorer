@@ -7,11 +7,14 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0028; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0029; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
+| `internal/library/sqlitelib/` | `library.db`: the `Library` interface over SQLite with Bun; `migrations/` holds the schema |
 | `internal/library/memlib/` | The `Library` interface in memory, for tests |
+| `internal/library/libtest/` | The tests every `Library` must pass; both stores run them |
+| `cmd/dbtool/` | Migration tool for development: status, migrate, rollback, new |
 | `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
@@ -29,6 +32,9 @@ wails3 dev            the same, with hot reload of the UI
 wails3 task test      go vet, go test and the worker's tests
 wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type check
 wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
+wails3 task db:status            migrations of library.db, applied and pending
+wails3 task db:new -- <name>     an empty up and down script
+wails3 task db:rollback          undo the last migration group (copies the file first)
 ```
 
 `go build ./...`, `go vet ./...` and `go test ./...` also work on their own. The worker alone: `zig build` and `zig build test` in `worker/`.
@@ -49,7 +55,9 @@ wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
 - `internal/contracts` imports nothing from this module. Every other package may import it.
 - OS-specific code lives only in `internal/platform`, behind `contracts.Platform`, which is the same on every system. No other package checks the operating system or uses a build tag for it.
 - Files and folders are plain structs. Interfaces go only where an implementation is swapped or faked: stores, worker, platform.
-- A new store method gets its in-memory version in `memlib` in the same change.
+- A new store method gets its SQLite version, its in-memory version in `memlib` and a test in `libtest` in the same change.
+- The schema changes only through a new pair of scripts in `internal/library/sqlitelib/migrations` (up and down). A migration that has been merged is never edited.
+- Bun models and Bun types stay inside `sqlitelib`. SQL is never built by joining strings with input.
 - Nothing in `internal/api` exposes a store type; DTOs use plain types and times in Unix milliseconds.
 - Every exported method of a type registered as a Wails service is callable from the UI. Keep anything else on a separate type.
 - Text files use LF line endings (`.gitattributes`).

@@ -82,6 +82,10 @@ const (
 	PrioritySelection Priority = 20 // the owner asked for these
 )
 
+// MaxJobAttempts is how many times a job may be retried, or be the one in
+// flight when the worker crashes, before it fails for good.
+const MaxJobAttempts = 3
+
 // Job is one unit of work. (File, Kind, Producer, Model) identifies it; there
 // is at most one job per identity. Done jobs are deleted.
 type Job struct {
