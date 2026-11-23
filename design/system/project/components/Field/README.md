@@ -19,6 +19,7 @@ A place to type or pick a value.
 | `multiline` | `boolean` | A note field, several lines tall. |
 | `ground` | `'panel'` | Use on a `raised` surface, so the well stays visible. |
 | `icon` | `IconName` | Icon at the left edge. |
+| `spellcheck` | `boolean` | Off for paths and other text that is not prose. |
 | `children` | `ReactNode` | Chips shown inside the well before the text, for active filters. |
 | `onChange` | `(value: string) => void` |  |
 

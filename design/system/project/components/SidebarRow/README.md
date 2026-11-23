@@ -16,6 +16,7 @@ One folder, tag or saved search in the sidebar.
 | `alert` | `boolean` | Show the count as something that needs attention. |
 | `note` | `string` | Short word at the right, such as `offline`. |
 | `muted` | `boolean` | For a place that cannot be opened now. |
+| `title` | `string` | Tooltip, such as the full path. |
 | `onClick` | `() => void` |  |
 
 Mount it as `AtelierPaper.SidebarRow`.

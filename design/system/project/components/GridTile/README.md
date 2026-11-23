@@ -20,6 +20,8 @@ One image or file in the grid.
 | `kind` | `string` | For a file that is not an image: its type, shown in place of a picture. |
 | `name` | `string` | File name under the tile, in `text` colour. |
 | `reason` | `string` | For `error`: why. Default `No preview`. |
+| `title` | `string` | Tooltip, such as the full name. |
+| `onDblClick` | `() => void` | Opens the file. |
 | `children` | `ReactNode` | Overlay inside the image box. |
 
 Mount it as `AtelierPaper.GridTile`.

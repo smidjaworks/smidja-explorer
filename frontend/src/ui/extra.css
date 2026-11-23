@@ -1,0 +1,40 @@
+/* What the ported components need and the design system's stylesheet (components.css) lacks.
+   The look is the design system's and every value is a token; only the elements differ. */
+
+/* Checkbox: a native input lies unseen over the label, where the design system has a button with
+   role="checkbox". The box, the ring and the disabled look follow the input's state. */
+.ap-check {
+  position: relative;
+}
+
+.ap-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.ap-check input:checked + .ap-check__box {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+
+.ap-check:has(input:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--accent);
+}
+
+.ap-check:has(input:disabled) {
+  color: var(--mute);
+  cursor: default;
+}
+
+/* Dialog: a native dialog element, where the design system has a div. The browser's own frame goes. */
+dialog.ap-dialog {
+  border: 0;
+}

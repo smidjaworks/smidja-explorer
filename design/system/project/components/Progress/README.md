@@ -12,5 +12,6 @@ How far a background job has got.
 | `max` | `number` | Default 100. |
 | `tone` | `'accent' \| 'warn'` | `warn` for a paused job. |
 | `label` | `string` | What is being done, and how many of how many. |
+| `aria-label` | `string` | Names the bar when it has no label. |
 
 Mount it as `AtelierPaper.Progress`.

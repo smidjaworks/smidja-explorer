@@ -8,7 +8,10 @@ The right-click menu and every drop-down list.
 
 | Prop | Type | Notes |
 |---|---|---|
-| `items` | `(string \| {label, hint?, danger?, disabled?, active?} \| '-')[]` | `'-'` is a divider. Put destructive items last. |
-| `onSelect` | `(label: string) => void` |  |
+| `items` | `(string \| {label, value?, hint?, danger?, disabled?, active?} \| '-')[]` | `'-'` is a divider. Put destructive items last. |
+| `onSelect` | `(value: string) => void` | Gets the `value` of the item, or its label when it has none. |
+| `onClose` | `() => void` | Called on Escape. |
+| `autoFocus` | `boolean` | Move keyboard focus into the menu when it appears. |
+| `aria-label` | `string` | What the menu is for. |
 
 Mount it as `AtelierPaper.Menu`.

@@ -18,6 +18,7 @@ The control that starts an action.
 | `icon` | `IconName` | Icon before the label. |
 | `iconOnly` | `boolean` | Square button; give it an `aria-label`. |
 | `disabled` | `boolean` |  |
+| `title` | `string` | Tooltip. |
 | `onClick` | `() => void` |  |
 | `children` | `ReactNode` | The label: say what happens. |
 

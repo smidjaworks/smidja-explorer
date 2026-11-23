@@ -10,6 +10,7 @@ An on/off setting that takes effect at once.
 | `checked` | `boolean` | Leave out to let it keep its own state. |
 | `defaultChecked` | `boolean` |  |
 | `label` | `string` | Sits to the right; part of the click target. |
+| `aria-label` | `string` | Names the switch when it has no label. |
 | `disabled` | `boolean` |  |
 | `onChange` | `(checked: boolean) => void` |  |
 

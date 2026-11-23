@@ -15,7 +15,7 @@ Local copies of what is published as Claude artifacts. The artifacts are what yo
 | Script | Does |
 |---|---|
 | `app_icon.py` | Builds `build/appicon.png` and `build/windows/icon.ico` from the chosen icon. Run from the repository root; needs Pillow |
-| `gen2.py` | Generates the design system (components, bundle, typings, previews). Run as `python gen2.py <output folder>` |
+| `gen2.py` | Generates the design system's `bundle.css`, `index.d.ts`, and each component's preview and props table. `bundle.js` is written by hand and is not generated. Run from the repository root as `python design/scripts/gen2.py design/system` |
 | `bundletest/t.js` | Loads the bundle in Node and checks that all 25 components export |
 | `gen_screens.py`, `boards2.py`, `excl.py` | Generated boards 13 to 25. Their output was edited afterwards, so running them again overwrites those edits |
 | `conv_atelier.py`, `conv2.py`, `conv3.py`, `caps.py`, `qwen.py`, `vec.py` | One-off conversions and patches, kept as a record |

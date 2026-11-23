@@ -56,7 +56,7 @@
   function Button(p) {
     var variant = p.variant || 'quiet';
     return h('button', {
-      type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'],
+      type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'], title: p.title,
       className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
         p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
     }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children);
@@ -74,7 +74,7 @@
   function Switch(p) {
     var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
     return h('button', {
-      type: 'button', role: 'switch', 'aria-checked': !!st[0], disabled: p.disabled,
+      type: 'button', role: 'switch', 'aria-checked': !!st[0], 'aria-label': p['aria-label'], disabled: p.disabled,
       className: cx('ap-switch', p.className), onClick: function () { st[1](!st[0]); }
     }, h('span', { className: 'ap-switch__track' }, h('span', { className: 'ap-switch__knob' })), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
@@ -82,7 +82,7 @@
   function Checkbox(p) {
     var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
     return h('button', {
-      type: 'button', role: 'checkbox', 'aria-checked': !!st[0], disabled: p.disabled,
+      type: 'button', role: 'checkbox', 'aria-checked': !!st[0], 'aria-label': p['aria-label'], disabled: p.disabled,
       className: cx('ap-check', p.className), onClick: function () { st[1](!st[0]); }
     }, h('span', { className: 'ap-check__box' }, st[0] ? h(Icon, { name: 'check', size: 12 }) : null), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
@@ -102,7 +102,7 @@
   }
 
   function Field(p) {
-    var input = { className: 'ap-field__input', placeholder: p.placeholder, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined };
+    var input = { className: 'ap-field__input', placeholder: p.placeholder, spellCheck: p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined };
     if (!p.multiline) input.type = p.type || 'text';
     if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
@@ -123,7 +123,7 @@
       p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
       has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null,
-      p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': 'Remove tag', onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null);
+      p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': p.removeLabel || 'Remove tag', onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null);
   }
 
   function Badge(p) {
@@ -142,16 +142,16 @@
   }
 
   function Tabs(p) {
-    var items = list(p.items);
-    var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : items[0], p.onChange);
-    return h('div', { className: cx('ap-tabs', p.className), role: 'tablist' },
-      items.map(function (label) {
-        var on = label === st[0];
-        return h('div', { key: label, className: cx('ap-tab', on && 'is-active') },
-          h('button', { type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](label); } }, label),
-          on ? h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': 'Close tab', onClick: function () { if (p.onClose) p.onClose(label); } }, h(Icon, { name: 'close', size: 10 })) : null);
+    var items = list(p.items).map(function (t) { return typeof t === 'object' ? t : { value: t, label: t }; });
+    var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (items[0] && items[0].value), p.onChange);
+    return h('div', { className: cx('ap-tabs', p.className), role: 'tablist', 'aria-label': p['aria-label'] },
+      items.map(function (t) {
+        var on = t.value === st[0];
+        return h('div', { key: t.value, className: cx('ap-tab', on && 'is-active'), role: 'presentation' },
+          h('button', { type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
+          on ? h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': p.closeLabel || 'Close tab', onClick: function () { if (p.onClose) p.onClose(t.value); } }, h(Icon, { name: 'close', size: 10 })) : null);
       }),
-      h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
+      h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
   }
 
   function Breadcrumbs(p) {
@@ -162,14 +162,14 @@
       kids.push(h('button', { key: 'c' + i, type: 'button', className: cx('ap-crumb', last && 'is-current'), 'aria-current': last ? 'page' : undefined, onClick: function () { if (p.onNavigate) p.onNavigate(i); } }, label));
       if (!last) kids.push(h(Icon, { key: 's' + i, name: 'chevron-right', size: 12 }));
     });
-    return h('nav', { className: cx('ap-crumbs', p.className), 'aria-label': 'Folder path' }, kids,
+    return h('nav', { className: cx('ap-crumbs', p.className), 'aria-label': p['aria-label'] || 'Folder path' }, kids,
       p.badge ? h('span', { className: 'ap-crumbs__badge' }, p.badge) : null);
   }
 
   function SidebarRow(p) {
     var level = parseFloat(p.level) || (p.nested ? 1 : 0);
     return h('button', {
-      type: 'button', onClick: p.onClick, 'aria-current': p.current ? 'page' : undefined,
+      type: 'button', onClick: p.onClick, title: p.title, 'aria-current': p.current ? 'page' : undefined,
       className: cx('ap-row', p.current && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
     }, p.icon ? h(Icon, { name: p.icon }) : null,
@@ -180,14 +180,19 @@
 
   function Menu(p) {
     var items = list(p.items);
-    return h('div', { className: cx('ap-menu', p.className), role: 'menu' },
+    var ref = React.useRef(null);
+    React.useEffect(function () {
+      var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled)') : null;
+      if (first) first.focus();
+    }, []);
+    return h('div', { ref: ref, className: cx('ap-menu', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
       items.map(function (it, i) {
         if (it === '-' || (it && it.divider)) return h('hr', { key: i });
         var o = typeof it === 'string' ? { label: it } : it;
         return h('button', {
           key: i, type: 'button', role: 'menuitem', disabled: o.disabled,
           className: cx(o.active && 'is-active', o.danger && 'is-danger'),
-          onClick: function () { if (p.onSelect) p.onSelect(o.label); }
+          onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
         }, h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
       }));
   }
@@ -198,7 +203,7 @@
     var style = {};
     if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
     if (p.tone && !flat) style.background = p.tone;
-    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, has(p.kind) && 'ap-tile--kind', p.className) },
+    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, has(p.kind) && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '' }) : null,
         flat ? null : p.children,
@@ -210,7 +215,7 @@
   }
 
   function FolderTile(p) {
-    return h('button', { type: 'button', className: cx('ap-folder', p.selected && 'is-selected', p.className), onClick: p.onClick },
+    return h('button', { type: 'button', className: cx('ap-folder', p.selected && 'is-selected', p.className), title: p.title, onClick: p.onClick },
       h('svg', { width: 22, height: 18, viewBox: '0 0 22 18', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M1 3h7l2 2h11v12H1z' })),
       h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
   }
@@ -231,7 +236,7 @@
     var val = parseFloat(p.value) || 0;
     var pct = Math.max(0, Math.min(100, (val / max) * 100));
     return h('div', { className: cx('ap-progress', p.tone === 'warn' && 'ap-progress--warn', p.className) },
-      h('div', { className: 'ap-progress__track', role: 'progressbar', 'aria-valuenow': val, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-label': p.label || p.children },
+      h('div', { className: 'ap-progress__track', role: 'progressbar', 'aria-valuenow': val, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-label': p['aria-label'] || p.label || p.children },
         h('i', { style: { width: pct + '%' } })),
       p.label || p.children ? h('span', { className: 'ap-progress__label' }, p.label || p.children) : null);
   }
@@ -243,7 +248,7 @@
   }
 
   function SelectionBar(p) {
-    return h('div', { className: cx('ap-selbar', p.className), role: 'toolbar', 'aria-label': 'Selection' },
+    return h('div', { className: cx('ap-selbar', p.className), role: 'toolbar', 'aria-label': p['aria-label'] || 'Selection' },
       h('span', { className: 'ap-selbar__summary' }, p.summary),
       p.detail ? h('span', { className: 'ap-mono' }, p.detail) : null,
       h('span', { className: 'ap-selbar__actions' }, p.children));
@@ -256,7 +261,7 @@
   }
 
   function Dialog(p) {
-    return h('div', { className: cx('ap-dialog', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title },
+    return h('div', { className: cx('ap-dialog', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title, onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
       h('span', { className: 'ap-dialog__title' }, p.title),
       p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
       h('div', { className: 'ap-dialog__actions' },
