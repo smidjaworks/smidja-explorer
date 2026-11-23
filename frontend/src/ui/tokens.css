@@ -2,8 +2,7 @@
    Atelier Paper, version 1. Paper is light and the default; Graphite is dark.
    The theme follows the system unless the root element carries data-theme="paper" or "graphite".
 
-   Fonts: Geist and Geist Mono are not shipped yet, so the stacks fall through to the
-   system fonts. Their @font-face rules go in fonts.css beside this file, with the
+   Fonts: Geist and Geist Mono are declared in fonts.css beside this file, with the
    font files in ui/fonts/ (ADR 0023). Nothing is loaded from the network. */
 
 :root {
