@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+
 	c "reflib/internal/contracts"
 )
 
@@ -48,11 +49,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
 		return nil, diskError(d.Path, err)
 	}
-	kids, err := s.core.Lib.ChildDirs(ctx, d.ID)
-	if err != nil {
-		return nil, err
-	}
-	return s.core.dirNodes(ctx, kids), nil
+	return s.core.childDirs(ctx, d.ID)
 }
 
 // Open is the one call that takes a path typed by the user.
@@ -60,7 +57,7 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 	if !filepath.IsAbs(path) {
 		return api.Location{}, fail(api.APIInvalid, "Type a full path, such as C:\\Pictures")
 	}
-	return s.open(ctx, filepath.Clean(path))
+	return s.open(ctx, c.CleanDirPath(path))
 }
 
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
@@ -76,21 +73,15 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 	if err != nil {
 		return api.Location{}, diskError(path, err)
 	}
-	kids, err := s.core.Lib.ChildDirs(ctx, d.ID)
+	kids, err := s.core.childDirs(ctx, d.ID)
 	if err != nil {
 		return api.Location{}, err
 	}
-	loc := api.Location{Dir: s.core.dirNode(ctx, d), Dirs: s.core.dirNodes(ctx, kids), Crumbs: []api.DirNode{}}
-	for at := d; ; {
-		loc.Crumbs = append([]api.DirNode{s.core.dirNode(ctx, at)}, loc.Crumbs...)
-		if at.Parent == 0 {
-			break
-		}
-		if at, err = s.core.Lib.Dir(ctx, at.Parent); err != nil {
-			break
-		}
-	}
-	return loc, nil
+	return api.Location{
+		Dir:    s.core.dirNode(ctx, d),
+		Dirs:   kids,
+		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
+	}, nil
 }
 
 // SetLibrary refuses a folder that is not on a fixed local drive (ADR 0025).

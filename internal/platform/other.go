@@ -5,6 +5,7 @@ package platform
 import (
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -50,4 +51,21 @@ func (native) CreatedTime(path string) (time.Time, error) {
 		return time.Time{}, err
 	}
 	return info.ModTime(), nil
+}
+
+// knownDirs returns the standard folders under the home folder that exist.
+// It is the fallback where the system has no better way to ask.
+func knownDirs() []contracts.Place {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil
+	}
+	var out []contracts.Place
+	for _, name := range []string{"Pictures", "Downloads", "Desktop", "Documents"} {
+		p := filepath.Join(home, name)
+		if st, err := os.Stat(p); err == nil && st.IsDir() {
+			out = append(out, contracts.Place{Kind: "known", Name: name, Path: p})
+		}
+	}
+	return out
 }

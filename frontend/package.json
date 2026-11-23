@@ -7,7 +7,9 @@
     "dev": "vite",
     "build:dev": "vite build --minify false --mode development",
     "build": "tsc && vite build --mode production",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "fmt": "prettier --write --log-level warn \"src/**/*.{ts,tsx,css}\"",
+    "fmt:check": "prettier --check --log-level warn \"src/**/*.{ts,tsx,css}\""
   },
   "dependencies": {
     "@preact/signals": "2.11.4",
@@ -16,6 +18,7 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
+    "prettier": "3.10.1",
     "typescript": "7.0.2",
     "vite": "^8.2.4"
   }

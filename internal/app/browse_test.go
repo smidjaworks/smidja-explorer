@@ -11,9 +11,10 @@ import (
 	"testing"
 
 	"reflib/internal/api"
-	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
 )
 
 func newCore(t *testing.T) (*Core, *platform.Fake, string) {
@@ -135,6 +136,25 @@ func TestRootsAndSetLibrary(t *testing.T) {
 	}
 }
 
+func TestGoneSubfolderIsNotShown(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	nav := NewNavService(core)
+	if _, err := nav.Open(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(root, "sub")); err != nil {
+		t.Fatal(err)
+	}
+	loc, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loc.Dirs) != 0 || loc.Dir.HasChildren {
+		t.Errorf("a deleted subfolder is still shown: %+v", loc)
+	}
+}
+
 func TestFileRoute(t *testing.T) {
 	ctx := context.Background()
 	core, _, root := newCore(t)
@@ -151,6 +171,13 @@ func TestFileRoute(t *testing.T) {
 	ok := get("/file/" + strconv.FormatInt(res.IDs[0], 10))
 	if ok.Code != 200 || ok.Body.String() != "png-bytes" || ok.Header().Get("Content-Type") != "image/png" {
 		t.Errorf("file: %d %q %q", ok.Code, ok.Body.String(), ok.Header().Get("Content-Type"))
+	}
+	if ok.Header().Get("Content-Security-Policy") == "" || ok.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("a served file must be sandboxed: %v", ok.Header())
+	}
+	// notes.txt sorts last by name: anything but an image or a video is refused.
+	if got := get("/file/" + strconv.FormatInt(res.IDs[len(res.IDs)-1], 10)).Code; got != http.StatusUnsupportedMediaType {
+		t.Errorf("a text file: got %d, want 415", got)
 	}
 	for path, want := range map[string]int{
 		"/file/999999":          404,

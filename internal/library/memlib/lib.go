@@ -98,12 +98,12 @@ func New() *Library {
 
 // pathKey is how a folder path is compared. Windows paths differ only by
 // case; the stored Path keeps the spelling it was first seen with.
-func pathKey(p string) string { return strings.ToLower(filepath.Clean(p)) }
+func pathKey(p string) string { return strings.ToLower(c.CleanDirPath(p)) }
 
 // ---- folders ----
 
 func (l *Library) ensureDir(path string) *dir {
-	path = filepath.Clean(path)
+	path = c.CleanDirPath(path)
 	if id, ok := l.dirByPath[pathKey(path)]; ok {
 		return l.dirs[id]
 	}
@@ -149,7 +149,25 @@ func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 	defer l.mu.Unlock()
 	d := l.ensureDir(path)
 	d.VisitedAt = l.Clock()
+	d.Missing = false
 	return l.view(d), nil
+}
+
+func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	gone := l.dirSet(ids, true)
+	for id := range gone {
+		if d := l.dirs[id]; d != nil {
+			d.Missing = true
+		}
+	}
+	for _, f := range l.files {
+		if gone[f.Dir] {
+			f.Missing = true
+		}
+	}
+	return nil
 }
 
 func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
@@ -280,7 +298,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 	defer l.mu.Unlock()
 	d := l.ensureDir(dirPath)
 	d.ListedAt = l.Clock()
-	d.Denied = false
+	d.Denied, d.Missing = false, false
 	for _, e := range entries {
 		k := fileKey{d.ID, strings.ToLower(e.Name)}
 		if id, ok := l.fileByKey[k]; ok {

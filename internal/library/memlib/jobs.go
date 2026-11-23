@@ -62,46 +62,11 @@ func (l *Library) SetVisible(files []c.FileID) {
 func (l *Library) Take(_ context.Context, kinds []c.JobKind, n int) ([]c.Job, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	want := map[c.JobKind]bool{}
-	for _, k := range kinds {
-		want[k] = true
+	ready, running, suspectInFlight := l.runnable(kinds)
+	if suspectInFlight {
+		return []c.Job{}, nil // a suspect job is in flight and must stay alone
 	}
-	now := l.Clock()
-
-	var ready []*c.Job
-	running := 0
-	for _, j := range l.jobs {
-		if !want[j.Kind] {
-			continue
-		}
-		switch {
-		case j.State == c.JobRunning && j.Suspect:
-			return []c.Job{}, nil // a suspect job is in flight and must stay alone
-		case j.State == c.JobRunning:
-			running++
-		case j.State == c.JobPending && !j.NotBefore.After(now):
-			ready = append(ready, j)
-		}
-	}
-
-	sort.Slice(ready, func(a, b int) bool {
-		x, y := ready[a], ready[b]
-		vx, okx := l.visible[x.File]
-		vy, oky := l.visible[y.File]
-		if okx != oky {
-			return okx
-		}
-		if okx && vx != vy {
-			return vx < vy
-		}
-		if x.Priority != y.Priority {
-			return x.Priority > y.Priority
-		}
-		if tx, ty := l.created(x.File), l.created(y.File); !tx.Equal(ty) {
-			return tx.After(ty)
-		}
-		return x.ID < y.ID
-	})
+	sort.Slice(ready, func(a, b int) bool { return l.before(ready[a], ready[b]) })
 
 	out := []c.Job{}
 	for _, j := range ready {
@@ -119,6 +84,48 @@ func (l *Library) Take(_ context.Context, kinds []c.JobKind, n int) ([]c.Job, er
 		out = append(out, *j)
 	}
 	return out, nil
+}
+
+// runnable returns the pending jobs of the given kinds whose time has come,
+// how many jobs of those kinds are running, and whether one of the running
+// ones is a suspect.
+func (l *Library) runnable(kinds []c.JobKind) (ready []*c.Job, running int, suspectInFlight bool) {
+	want := map[c.JobKind]bool{}
+	for _, k := range kinds {
+		want[k] = true
+	}
+	now := l.Clock()
+	for _, j := range l.jobs {
+		switch {
+		case !want[j.Kind]:
+		case j.State == c.JobRunning && j.Suspect:
+			return nil, 0, true
+		case j.State == c.JobRunning:
+			running++
+		case j.State == c.JobPending && !j.NotBefore.After(now):
+			ready = append(ready, j)
+		}
+	}
+	return ready, running, false
+}
+
+// before is the order jobs are handed out in: files on screen first, in the
+// order SetVisible gave; then priority; then the newest file.
+func (l *Library) before(x, y *c.Job) bool {
+	vx, okx := l.visible[x.File]
+	vy, oky := l.visible[y.File]
+	switch {
+	case okx != oky:
+		return okx
+	case okx && vx != vy:
+		return vx < vy
+	case x.Priority != y.Priority:
+		return x.Priority > y.Priority
+	}
+	if tx, ty := l.created(x.File), l.created(y.File); !tx.Equal(ty) {
+		return tx.After(ty)
+	}
+	return x.ID < y.ID
 }
 
 func (l *Library) created(f c.FileID) time.Time {

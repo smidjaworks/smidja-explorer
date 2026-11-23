@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { fileUrl } from "./api";
-import { ids, need, reveal, row, rowsVersion } from "./state";
+import { generation, ids, need, reveal, row, rowsVersion } from "./state";
 
 const CELL = 168; // tile width with its gap
 const ROW = 196; // tile height with its name and gap
@@ -43,7 +43,9 @@ export function Grid() {
   const last = Math.min(rowCount, Math.ceil((top + height) / ROW) + EXTRA);
   const shown = list.slice(first * cols, last * cols);
 
-  useEffect(() => need(shown), [shown.join(",")]);
+  // The generation is a dependency: the same folder opened again has the same
+  // IDs but none of its rows.
+  useEffect(() => need(shown), [shown.join(","), generation.value]);
 
   return (
     <div class="grid" ref={box} onScroll={(e) => setTop(e.currentTarget.scrollTop)}>

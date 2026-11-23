@@ -18,69 +18,18 @@ func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	inDirs := l.dirSet(q.Dirs, q.Recursive)
-	states := map[c.TagState]bool{c.TagConfirmed: true}
-	if len(q.TagStates) > 0 {
-		states = map[c.TagState]bool{}
-		for _, s := range q.TagStates {
-			states[s] = true
-		}
-	}
-	kinds := map[c.MediaKind]bool{}
-	for _, k := range q.Kinds {
-		kinds[k] = true
-	}
-	text := strings.ToLower(strings.TrimSpace(q.Text))
-
-	has := func(f c.FileID, t c.TagID) bool {
-		a, ok := l.assigned[f][t]
-		return ok && states[a.State]
-	}
-
+	m := l.newMatcher(q)
 	var hits []*c.File
 	for _, f := range l.files {
-		switch {
-		case f.Missing != q.Missing:
-		case inDirs != nil && !inDirs[f.Dir]:
-		case len(kinds) > 0 && !kinds[f.Kind]:
-		case q.Batch != 0 && l.inBatch[f.ID] != q.Batch:
-		case q.Site != "" && !l.fromSite(f.ID, q.Site):
-		case q.NeedsReview && !l.needsReview(f.ID):
-		case !all(q.AllTags, func(t c.TagID) bool { return has(f.ID, t) }):
-		case len(q.AnyTags) > 0 && !anyOf(q.AnyTags, func(t c.TagID) bool { return has(f.ID, t) }):
-		case anyOf(q.NoTags, func(t c.TagID) bool { return has(f.ID, t) }):
-		case text != "" && !l.matchesText(f, text):
-		default:
+		if m.matches(f) {
 			hits = append(hits, f)
 		}
 	}
-
-	less := func(a, b *c.File) bool {
-		switch q.Sort {
-		case c.SortName:
-			if x, y := strings.ToLower(a.Name), strings.ToLower(b.Name); x != y {
-				return x < y
-			}
-		case c.SortSize:
-			if a.Size != b.Size {
-				return a.Size < b.Size
-			}
-		case c.SortModified:
-			if !a.ModifiedAt.Equal(b.ModifiedAt) {
-				return a.ModifiedAt.Before(b.ModifiedAt)
-			}
-		default:
-			if !a.CreatedAt.Equal(b.CreatedAt) {
-				return a.CreatedAt.Before(b.CreatedAt)
-			}
-		}
-		return a.ID < b.ID // a fixed order for ties
-	}
 	sort.Slice(hits, func(i, j int) bool {
 		if q.Ascending {
-			return less(hits[i], hits[j])
+			return less(q.Sort, hits[i], hits[j])
 		}
-		return less(hits[j], hits[i])
+		return less(q.Sort, hits[j], hits[i])
 	})
 
 	ids := make([]c.FileID, len(hits))
@@ -88,6 +37,104 @@ func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
 		ids[i] = f.ID
 	}
 	return ids, nil
+}
+
+// matcher is a Query prepared for testing one file after another.
+type matcher struct {
+	l      *Library
+	q      c.Query
+	dirs   map[c.DirID]bool // nil = every folder
+	states map[c.TagState]bool
+	kinds  map[c.MediaKind]bool
+	text   string
+}
+
+func (l *Library) newMatcher(q c.Query) *matcher {
+	m := &matcher{
+		l:      l,
+		q:      q,
+		dirs:   l.dirSet(q.Dirs, q.Recursive),
+		states: map[c.TagState]bool{},
+		kinds:  map[c.MediaKind]bool{},
+		text:   strings.ToLower(strings.TrimSpace(q.Text)),
+	}
+	for _, s := range q.TagStates {
+		m.states[s] = true
+	}
+	if len(m.states) == 0 {
+		m.states[c.TagConfirmed] = true
+	}
+	for _, k := range q.Kinds {
+		m.kinds[k] = true
+	}
+	return m
+}
+
+func (m *matcher) matches(f *c.File) bool {
+	return m.place(f) && m.tags(f.ID) && m.rest(f)
+}
+
+// place: which folder, which kind, present or missing.
+func (m *matcher) place(f *c.File) bool {
+	switch {
+	case f.Missing != m.q.Missing:
+	case m.dirs != nil && !m.dirs[f.Dir]:
+	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
+	default:
+		return true
+	}
+	return false
+}
+
+func (m *matcher) tags(f c.FileID) bool {
+	has := func(t c.TagID) bool {
+		a, ok := m.l.assigned[f][t]
+		return ok && m.states[a.State]
+	}
+	switch {
+	case !all(m.q.AllTags, has):
+	case len(m.q.AnyTags) > 0 && !anyOf(m.q.AnyTags, has):
+	case anyOf(m.q.NoTags, has):
+	default:
+		return true
+	}
+	return false
+}
+
+// rest: batch, site, review and text.
+func (m *matcher) rest(f *c.File) bool {
+	switch {
+	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
+	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
+	case m.q.NeedsReview && !m.l.needsReview(f.ID):
+	case m.text != "" && !m.l.matchesText(f, m.text):
+	default:
+		return true
+	}
+	return false
+}
+
+// less orders two files by the sort key, with the ID as a fixed order for ties.
+func less(key c.SortKey, a, b *c.File) bool {
+	switch key {
+	case c.SortName:
+		if x, y := strings.ToLower(a.Name), strings.ToLower(b.Name); x != y {
+			return x < y
+		}
+	case c.SortSize:
+		if a.Size != b.Size {
+			return a.Size < b.Size
+		}
+	case c.SortModified:
+		if !a.ModifiedAt.Equal(b.ModifiedAt) {
+			return a.ModifiedAt.Before(b.ModifiedAt)
+		}
+	default:
+		if !a.CreatedAt.Equal(b.CreatedAt) {
+			return a.CreatedAt.Before(b.CreatedAt)
+		}
+	}
+	return a.ID < b.ID
 }
 
 // dirSet returns the folders a query covers, or nil for "every folder".

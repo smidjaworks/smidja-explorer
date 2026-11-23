@@ -1,0 +1,76 @@
+# golangci-lint v2. Run with `wails3 task lint`; format with `wails3 task fmt`.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    # correctness
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - bodyclose
+    - errorlint
+    - nilerr
+    - unconvert
+    - unparam
+    - copyloopvar
+    # size and shape (AGENTS.md: a function does one thing and stays short)
+    - funlen
+    - gocyclo
+    - nestif
+    # style that prevents mistakes
+    - misspell
+    - revive
+  settings:
+    funlen:
+      lines: 60
+      statements: 40
+      ignore-comments: true
+    gocyclo:
+      min-complexity: 15
+    nestif:
+      min-complexity: 5
+    errcheck:
+      exclude-functions:
+        - (io.Closer).Close
+        - (*os.File).Close
+    revive:
+      rules:
+        - name: exported
+          disabled: true # the contracts carry their own doc comments; not every exported name needs one
+        - name: package-comments
+          disabled: true
+        - name: unused-parameter
+          disabled: true # interface implementations ignore parameters by design
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [funlen, gocyclo, errcheck, unparam]
+    paths:
+      - frontend
+      - worker
+      - design
+      - docs
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      module-path: reflib # the module has no dot in its name; without this its imports look like the standard library's
+    goimports:
+      local-prefixes: [reflib]
+  exclusions:
+    paths:
+      - frontend
+      - worker
+      - design
+      - docs

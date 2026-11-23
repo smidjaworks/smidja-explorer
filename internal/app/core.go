@@ -9,8 +9,9 @@ import (
 	"time"
 
 	"reflib/internal/api"
-	c "reflib/internal/contracts"
 	"reflib/internal/index"
+
+	c "reflib/internal/contracts"
 )
 
 // Core is what the services work on. main.go builds one and hands it to
@@ -85,23 +86,44 @@ func (k *Core) dirNode(ctx context.Context, d c.Dir) api.DirNode {
 	}
 	if !d.ListedAt.IsZero() {
 		kids, _ := k.Lib.ChildDirs(ctx, d.ID)
-		n.HasChildren = len(kids) > 0
+		n.HasChildren = false
+		for _, kid := range kids {
+			n.HasChildren = n.HasChildren || !kid.Missing
+		}
 	}
 	return n
 }
 
 func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) []api.DirNode {
-	out := make([]api.DirNode, 0, len(dirs))
-	for _, d := range dirs {
-		out = append(out, k.dirNode(ctx, d))
-	}
-	return out
+	return mapSlice(dirs, func(d c.Dir) api.DirNode { return k.dirNode(ctx, d) })
 }
 
-func fileIDs(ids []int64) []c.FileID {
-	out := make([]c.FileID, len(ids))
-	for i, id := range ids {
-		out[i] = c.FileID(id)
+// childDirs returns the subfolders that are on disk, as the UI shows them.
+func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
+	kids, err := k.Lib.ChildDirs(ctx, parent)
+	if err != nil {
+		return nil, err
 	}
-	return out
+	present := kids[:0:0]
+	for _, d := range kids {
+		if !d.Missing {
+			present = append(present, d)
+		}
+	}
+	return k.dirNodes(ctx, present), nil
+}
+
+// ancestors returns the folders from the drive root down to d, d included.
+// A parent that is no longer known ends the chain early.
+func (k *Core) ancestors(ctx context.Context, d c.Dir) []c.Dir {
+	chain := []c.Dir{d}
+	for at := d; at.Parent != 0; {
+		up, err := k.Lib.Dir(ctx, at.Parent)
+		if err != nil {
+			break
+		}
+		chain = append([]c.Dir{up}, chain...)
+		at = up
+	}
+	return chain
 }
