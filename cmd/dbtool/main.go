@@ -1,14 +1,16 @@
-// Command dbtool looks after the schema of library.db. The app applies
-// pending migrations by itself when it starts; this tool is for development:
-// seeing what is applied, undoing a migration while writing it, and starting
-// a new one.
+// Command dbtool looks after the schema of the app's database files:
+// library.db, thumbs.db and vectors.db. The app applies pending migrations by
+// itself when it opens a file; this tool is for development: seeing what is
+// applied, undoing a migration while writing it, and starting a new one.
 //
 //	dbtool status             what is applied and what is pending
 //	dbtool migrate            apply everything pending
 //	dbtool rollback           undo the last group that was applied
 //	dbtool new <name>         create an empty up and down script
 //
-// -db names the file; without it the tool uses the app's own data folder.
+// -store says which file's schema: library (the default), thumbs or vectors.
+// -db names the file; without it the tool uses the one in the app's own data
+// folder. For example: dbtool -store thumbs status.
 // Run it through the tasks db:status, db:migrate, db:rollback and db:new.
 package main
 
@@ -23,7 +25,23 @@ import (
 
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
+	"reflib/internal/sqlitedb"
+	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors/sqlitevec"
 )
+
+// store is one database file the tool knows: its name in the data folder
+// and its schema.
+type store struct {
+	fileName string
+	schema   sqlitedb.Schema
+}
+
+var stores = map[string]store{
+	"library": {sqlitelib.FileName, sqlitelib.Schema},
+	"thumbs":  {sqlitethumbs.FileName, sqlitethumbs.Schema},
+	"vectors": {sqlitevec.FileName, sqlitevec.Schema},
+}
 
 func main() {
 	if err := run(context.Background(), os.Args[1:]); err != nil {
@@ -32,41 +50,87 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, args []string) error {
+// options is what the command line says.
+type options struct {
+	store   string // library, thumbs or vectors
+	path    string // the database file; empty for the one in the data folder
+	command string
+	name    string // of the new migration
+}
+
+// parse reads the command line. Flags may stand before or after the command.
+func parse(args []string) (options, error) {
+	var o options
 	flags := flag.NewFlagSet("dbtool", flag.ContinueOnError)
-	path := flags.String("db", "", "the library file; default: library.db in the app's data folder")
-	if err := flags.Parse(args); err != nil {
+	flags.StringVar(&o.path, "db", "", "the database file; default: the store's file in the app's data folder")
+	flags.StringVar(&o.store, "store", "library", "whose schema: library, thumbs or vectors")
+	words := []string{"", ""} // the command and the name
+	for i := 0; ; i++ {
+		if err := flags.Parse(args); err != nil {
+			return o, err
+		}
+		if flags.NArg() == 0 {
+			break
+		}
+		if i < len(words) {
+			words[i] = flags.Arg(0)
+		}
+		args = flags.Args()[1:]
+	}
+	o.command, o.name = words[0], words[1]
+	return o, nil
+}
+
+func run(ctx context.Context, args []string) error {
+	o, err := parse(args)
+	if err != nil {
 		return err
 	}
-	command, name := flags.Arg(0), flags.Arg(1)
-	if command == "new" {
-		return create(ctx, name)
+	st, ok := stores[o.store]
+	if !ok {
+		return fmt.Errorf("unknown store %q; want library, thumbs or vectors", o.store)
 	}
-	if *path == "" {
-		dir, err := platform.New().DataDir()
-		if err != nil {
+	switch o.command {
+	case "new":
+		return create(ctx, st.schema, o.name)
+	case "status", "migrate", "rollback":
+	default: // before anything is opened or created
+		return fmt.Errorf("unknown command %q; want status, migrate, rollback or new <name>", o.command)
+	}
+	if o.path == "" {
+		if o.path, err = defaultPath(st); err != nil {
 			return err
 		}
-		*path = filepath.Join(dir, sqlitelib.FileName)
 	}
-	db, err := sqlitelib.Connect(*path)
+	db, err := sqlitedb.Connect(o.path)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	fmt.Println("library:", *path)
+	fmt.Println(o.store+":", o.path)
+	return change(ctx, o.command, st.schema, db, o.path)
+}
 
+// defaultPath is the store's file in the app's own data folder.
+func defaultPath(st store) (string, error) {
+	dir, err := platform.New().DataDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, st.fileName), nil
+}
+
+// change runs one of the commands that need the file.
+func change(ctx context.Context, command string, schema sqlitedb.Schema, db *bun.DB, path string) error {
 	switch command {
-	case "status":
-		return status(ctx, db)
 	case "migrate":
-		ran, err := sqlitelib.Migrate(ctx, db, *path)
+		ran, err := schema.Migrate(ctx, db, path)
 		return report("applied", ran, err)
 	case "rollback":
-		ran, err := sqlitelib.Rollback(ctx, db, *path)
+		ran, err := schema.Rollback(ctx, db, path)
 		return report("rolled back", ran, err)
 	}
-	return fmt.Errorf("unknown command %q; want status, migrate, rollback or new <name>", command)
+	return status(ctx, schema, db)
 }
 
 func report(what string, names []string, err error) error {
@@ -79,8 +143,8 @@ func report(what string, names []string, err error) error {
 	return err
 }
 
-func status(ctx context.Context, db *bun.DB) error {
-	m, err := sqlitelib.Migrator(db)
+func status(ctx context.Context, schema sqlitedb.Schema, db *bun.DB) error {
+	m, err := schema.Migrator(db)
 	if err != nil {
 		return err
 	}
@@ -101,13 +165,13 @@ func status(ctx context.Context, db *bun.DB) error {
 	return nil
 }
 
-// create writes an empty pair of scripts into the migrations folder. It must
-// be run from the repository root.
-func create(ctx context.Context, name string) error {
-	if _, err := os.Stat(sqlitelib.MigrationsDir); err != nil {
+// create writes an empty pair of scripts into the store's migrations folder.
+// It must be run from the repository root.
+func create(ctx context.Context, schema sqlitedb.Schema, name string) error {
+	if _, err := os.Stat(schema.Dir); err != nil {
 		return fmt.Errorf("run this from the repository root: %w", err)
 	}
-	m, err := sqlitelib.Migrator(nil) // writing the files needs no database
+	m, err := schema.Migrator(nil) // writing the files needs no database
 	if err != nil {
 		return err
 	}

@@ -53,7 +53,7 @@ linters:
     rules:
       - path: _test\.go
         linters: [funlen, gocyclo, errcheck, unparam]
-      - path: internal/library/libtest/ # test code that is shared, so not in _test files
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest)/ # test code that is shared, so not in _test files
         linters: [funlen, gocyclo, errcheck, unparam]
     paths:
       - frontend

@@ -35,6 +35,8 @@ wails3 task test
 | `internal/api/` | What the UI may call: DTOs, events, service interfaces |
 | `internal/library/sqlitelib/` | The library over SQLite; `migrations/` holds the schema |
 | `internal/library/memlib/`, `libtest/` | The in-memory library and the tests both stores run |
+| `internal/sqlitedb/` | How every database file is opened and migrated |
+| `internal/thumbs/`, `internal/vectors/` | The thumbnail and vector stores: in memory, over SQLite (`sqlitethumbs/`, `sqlitevec/`), and the tests both forms run |
 | `internal/platform/` | Everything specific to an operating system |
 | `internal/index/`, `internal/worker/` | The folder scanner; the worker's client |
 | `frontend/` | The Preact UI |
@@ -105,15 +107,15 @@ A short summary line in the imperative ("Add the SQLite library"), a blank line,
 
 ### The library and its schema
 
-- A new store method needs three things in one change: the SQLite version, the in-memory version in `memlib`, and a test in `libtest`.
+- A new store method needs three things in one change: the SQLite version, the in-memory version, and a test in the set both run (`memlib` and `libtest` for the library; `thumbtest` and `vectest` for the other two stores).
 - **The schema changes only through migrations.** Create a pair of scripts, write both, and never edit one that has been merged:
 
   ```powershell
   wails3 task db:new -- add_something
   ```
 
-  The down script is run in the tests, so it has to work.
-- Bun models and Bun types stay inside `sqlitelib`. SQL is never built by joining strings with input.
+  The down script is run in the tests, so it has to work. For `thumbs.db` or `vectors.db`: `wails3 task db:new -- -store thumbs add_something`.
+- Bun models and Bun types stay inside the store packages. SQL is never built by joining strings with input.
 
 ### UI
 

@@ -1,0 +1,174 @@
+package sqlitevec
+
+import (
+	"context"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb"
+	"reflib/internal/sqlitedb/dbtest"
+	"reflib/internal/vectors"
+	"reflib/internal/vectors/vectest"
+)
+
+var ctx = context.Background()
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func open(t *testing.T, path string) *Store {
+	t.Helper()
+	s, err := Open(ctx, path)
+	must(t, err)
+	t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func TestConformance(t *testing.T) {
+	vectest.Run(t, func(t *testing.T) c.VectorStore {
+		return open(t, filepath.Join(t.TempDir(), FileName))
+	})
+}
+
+func TestSchema(t *testing.T) {
+	dbtest.Run(t, Schema, "vectors")
+}
+
+func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data", FileName)
+	s := open(t, path)
+	frame := c.ViewRef{Kind: c.ViewImage, Index: 3, TimeMs: 4500}
+	must(t, s.PutVector(ctx, "m", 7, frame, []float32{0.25, -1, 0.1}))
+	must(t, s.Close())
+
+	s = open(t, path)
+	calls := 0
+	must(t, s.EachVector(ctx, "m", func(file c.FileID, view c.ViewRef, vec []float32) error {
+		calls++
+		if file != 7 || view != frame || len(vec) != 3 || vec[0] != 0.25 || vec[1] != -1 || vec[2] != vectors.FromHalf(vectors.ToHalf(0.1)) {
+			t.Errorf("after reopening: file %d, view %+v, vector %v", file, view, vec)
+		}
+		return nil
+	}))
+	if calls != 1 {
+		t.Errorf("%d vectors after reopening, want 1", calls)
+	}
+	if _, err := os.Stat(path + sqlitedb.BackupSuffix); err == nil {
+		t.Errorf("vectors.db was copied; it can be made again and is not to be")
+	}
+}
+
+func TestAVectorTakesTwoBytesPerNumber(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, make([]float32, 768)))
+	var size int
+	must(t, s.db.NewSelect().Model((*vectorRow)(nil)).ColumnExpr("LENGTH(vec)").Scan(ctx, &size))
+	if size != 768*vectors.BytesPerDim {
+		t.Errorf("a vector of 768 numbers is stored in %d bytes", size)
+	}
+}
+
+// A stored value that is not a whole number of halves is reported, not
+// passed on as a shorter vector.
+func TestADamagedVectorIsAnError(t *testing.T) {
+	s := open(t, filepath.Join(t.TempDir(), FileName))
+	must(t, s.PutVector(ctx, "m", 1, c.ViewRef{Kind: c.ViewImage}, []float32{1, 2}))
+	_, err := s.db.NewUpdate().Model((*vectorRow)(nil)).Set("vec = ?", []byte{1, 2, 3}).Where("file_id = 1").Exec(ctx)
+	must(t, err)
+	err = s.EachVector(ctx, "m", func(c.FileID, c.ViewRef, []float32) error { return nil })
+	if err == nil {
+		t.Errorf("a vector of three bytes was read without an error")
+	}
+}
+
+// heap is the memory in use after a collection, in MB.
+func heap() float64 {
+	runtime.GC()
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	return float64(m.HeapAlloc) / (1 << 20)
+}
+
+// The numbers the plan cares about: the whole library embedded by one model.
+// 150,000 vectors of 768 numbers are written one by one, as the pipeline
+// does, and read back in one pass, as the index is built at start. It prints
+// timings, the file's size and the memory the pass held; it judges only
+// that the pass did not hold the table.
+func TestAWholeLibraryOfVectors(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipped with -short")
+	}
+	const n, dim, model = 150_000, 768, "siglip2-base-patch16-384"
+	path := filepath.Join(t.TempDir(), FileName)
+	s := open(t, path)
+	rng := rand.New(rand.NewSource(1))
+	vec := make([]float32, dim)
+	for i := range vec {
+		vec[i] = float32(rng.NormFloat64() / 28) // about the size of a unit vector's numbers
+	}
+	whole := c.ViewRef{Kind: c.ViewImage}
+
+	timed := func(what string, fn func()) {
+		start := time.Now()
+		fn()
+		took := time.Since(start)
+		t.Logf("%-36s %8v  (%v each)", what, took.Round(time.Millisecond), (took / n).Round(100*time.Nanosecond))
+	}
+	timed("write, one PutVector per file", func() {
+		for file := c.FileID(1); file <= n; file++ {
+			vec[0] = float32(file%1024) / 1024 // exact as a half; tells the rows apart
+			must(t, s.PutVector(ctx, model, file, whole, vec))
+		}
+	})
+	before := heap()
+	var seen int
+	var peak float64
+	timed("read, every vector of the model", func() {
+		must(t, s.EachVector(ctx, model, func(file c.FileID, _ c.ViewRef, got []float32) error {
+			if len(got) != dim || got[0] != float32(file%1024)/1024 {
+				t.Fatalf("file %d: %d numbers, first %g", file, len(got), got[0])
+			}
+			if seen++; seen%50_000 == 0 {
+				peak = max(peak, heap()-before)
+			}
+			return nil
+		}))
+	})
+	if seen != n {
+		t.Fatalf("read %d vectors, want %d", seen, n)
+	}
+	t.Logf("memory held during the read: %.1f MB more than before it (the vectors are %d MB stored)", peak, n*dim*vectors.BytesPerDim>>20)
+	if peak > 50 {
+		t.Errorf("reading held %.0f MB: the table was loaded, not streamed", peak)
+	}
+	ids := make([]c.FileID, n)
+	for i := range ids {
+		ids[i] = c.FileID(i + 1)
+	}
+	timed("count", func() {
+		if got, err := s.CountVectors(ctx, model); err != nil || got != n {
+			t.Errorf("count: %d, %v", got, err)
+		}
+	})
+	timed("which of 150,000 files have one", func() {
+		if has, err := s.HasVectors(ctx, model, ids); err != nil || len(has) != n {
+			t.Errorf("has: %d, %v", len(has), err)
+		}
+	})
+	timed("delete the vectors of 1,000 files", func() { must(t, s.DeleteFileVectors(ctx, ids[:1000])) })
+	timed("delete the model", func() { must(t, s.DeleteVectors(ctx, model)) })
+	must(t, s.Close()) // folds the write-ahead log into the file
+	info, err := os.Stat(path)
+	must(t, err)
+	t.Logf("file: %.0f MB after %d vectors of %d numbers were written (deleting leaves the pages in the file)",
+		float64(info.Size())/(1<<20), n, dim)
+}

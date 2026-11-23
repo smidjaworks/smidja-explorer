@@ -40,6 +40,7 @@ Status meanings:
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
+| [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens and migrates every file, no copy of a file that can be made again, vectors at half precision | Accepted |
 
 Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
 

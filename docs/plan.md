@@ -78,7 +78,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
-All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store and the platform. It is a first cut of the shapes, not a finished API.
+All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store, the vector store and the platform. It is a first cut of the shapes, not a finished API.
 
 ## Data model
 
@@ -109,18 +109,18 @@ Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migratio
 
 ### `thumbs.db`
 
-One table with one row per file and size (normal, large): file ID, size, version, WebP bytes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). The first fill is written newest-first.
+One table, `thumbs`, with one row per file and size (normal, large): file ID, size, version, WebP bytes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). The first fill is written newest-first. The store is `internal/thumbs/sqlitethumbs` ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); the file is not copied before a migration, because it can be made again.
 
 ### `vectors.db`
 
-One table: model ID, file ID, view, and the embedding at reduced precision ([ADR 0027](adr/0027-embeddings-in-their-own-file.md)). Loaded into memory at start. It can be made again, so it is not backed up; a file with an embedding marker in `evidence` and no vector here is queued again at start.
+One table, `vectors`: model ID, file ID, view (kind, index, time), and the embedding at half precision, two bytes per number ([ADR 0027](adr/0027-embeddings-in-their-own-file.md), [0031](adr/0031-stores-for-thumbnails-and-vectors.md)). The store is `internal/vectors/sqlitevec`. Loaded into memory at start. It can be made again, so it is not backed up; a file with an embedding marker in `evidence` and no vector here is queued again at start.
 
 ### Sizing at 150k images
 
 | Data | Estimate |
 |---|---|
 | Thumbnails | 1.5 to 2 GB at the normal size; up to about four times that if every image also gets the larger size |
-| Vectors, reduced precision (`vectors.db`) | 110 to 230 MB |
+| Vectors, half precision (`vectors.db`) | 220 MB of numbers for a 768-number model; 303 MB measured as a file with 4 KB pages ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)) |
 | Evidence | 100 to 150 MB |
 | Captions and full-text index | 100 to 150 MB |
 | Everything else | under 100 MB |
@@ -313,7 +313,8 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Worker supervision: a deadline per method, an in-flight cap, restart, crash isolation, and a stop after repeated quick restarts.
 - [ ] A failed database write or a full disk pauses the queue and shows a banner.
 - [ ] Job queue with priorities and the on-screen set.
-- [ ] `thumbs.db`, the thumbnail route, miss handling and the "thumbnail ready" event.
+- [x] `thumbs.db`: the store and its schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
+- [ ] The thumbnail route, miss handling and the "thumbnail ready" event.
 - [ ] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up.
 - [ ] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored.
 - [ ] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
@@ -403,6 +404,7 @@ Done when 500 files can be tagged by hand, found again by tag and by text, the t
 - [ ] The governor, full version: GPU use by other programs, the program list, scheduled hours, run now and pause, unloading models after a long pause.
 - [ ] Worker: the ONNX Runtime shim, `load_runtime`, `load_model`, `unload_model`, `embed_image`, `tag`, batching.
 - [ ] Known-answer tests per model family.
+- [x] `vectors.db`: the store and its schema, built ahead of the phase ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
 - [ ] Vector index; "find similar".
 - [ ] Categories: zero-shot medium and subject from phrase vectors precomputed in the model manifest, then example-based.
 - [ ] Character suggestions from examples.

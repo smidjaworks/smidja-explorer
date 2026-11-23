@@ -19,18 +19,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
-	"net/url"
-	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
-	_ "modernc.org/sqlite" // the database/sql driver, registered as "sqlite"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb"
 )
 
 // FileName is the name of the library's file inside the data folder.
@@ -50,46 +45,17 @@ var _ c.Library = (*Library)(nil)
 // Open opens the library file, creating it and its folder if needed, and
 // brings its schema up to date.
 func Open(ctx context.Context, path string) (*Library, error) {
-	db, err := connect(path)
+	db, err := sqlitedb.Open(ctx, path, Schema)
 	if err != nil {
 		return nil, err
-	}
-	if err := db.PingContext(ctx); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("open %s: %w", path, err)
-	}
-	if _, err := Migrate(ctx, db, path); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("migrate %s: %w", path, err)
 	}
 	return &Library{db: db, clock: time.Now, visible: map[c.FileID]int{}}, nil
 }
 
 // Connect opens the file without touching its schema. The migration tool
-// uses it; the app uses Open.
-func Connect(path string) (*bun.DB, error) { return connect(path) }
-
-func connect(path string) (*bun.DB, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return nil, err
-	}
-	// WAL lets the grid read while the scanner writes. A transaction takes
-	// the write lock when it starts, so two writers queue up (for at most
-	// busy_timeout) instead of failing halfway.
-	opts := url.Values{}
-	opts.Add("_pragma", "journal_mode(WAL)")
-	opts.Add("_pragma", "synchronous(NORMAL)")
-	opts.Add("_pragma", "foreign_keys(1)")
-	opts.Add("_pragma", "busy_timeout(10000)")
-	opts.Add("_txlock", "immediate")
-	dsn := "file:" + filepath.ToSlash(path) + "?" + opts.Encode()
-
-	sqldb, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return nil, err
-	}
-	return bun.NewDB(sqldb, sqlitedialect.New()), nil
-}
+// uses it; the app uses Open. How the file is opened (WAL, the pragmas) is
+// in sqlitedb.
+func Connect(path string) (*bun.DB, error) { return sqlitedb.Connect(path) }
 
 // Close flushes and closes the file.
 func (l *Library) Close() error { return l.db.Close() }
