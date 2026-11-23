@@ -23,6 +23,12 @@ function props(count: number, more: Partial<VirtualGridProps<number>> = {}): Vir
 }
 
 describe("gridWindow", () => {
+  it("never starts past the end when the scroll position is beyond the rows", () => {
+    const w = gridWindow(props(100), { width: 2000, height: 600 }, 100000);
+    expect(w.first).toBeLessThanOrEqual(w.last);
+    expect(w.last).toBe(w.rowCount);
+  });
+
   it("fits as many whole columns as the width holds", () => {
     expect(gridWindow(props(100), { width: 1000, height: 600 }, 0).cols).toBe(5);
     expect(gridWindow(props(100), { width: 999, height: 600 }, 0).cols).toBe(4);

@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { isMessageKey, textIn, translate } from "./catalogue";
+import { en } from "./en";
+import { errorText, t } from "./index";
+import { namesOf } from "./message";
+
+describe("translate", () => {
+  it("returns the text under a key", () => {
+    expect(translate(en, "en", "toolbar.places")).toBe("Places");
+  });
+
+  it("fills values and chooses the plural form", () => {
+    expect(translate(en, "en", "files.count", { count: 1 })).toBe("1 file");
+    expect(translate(en, "en", "files.count", { count: 302 })).toBe("302 files");
+  });
+});
+
+describe("textIn", () => {
+  it("finds a key built from a code", () => {
+    expect(textIn(en, "en", "worker.state.ready")).toBe("Worker ready");
+  });
+
+  it("is undefined for a code the catalogue does not know", () => {
+    expect(textIn(en, "en", "worker.state.dancing")).toBeUndefined();
+    expect(textIn(en, "en", "toString")).toBeUndefined();
+  });
+
+  it("is undefined when a value the message needs is missing", () => {
+    expect(textIn(en, "en", "files.count")).toBeUndefined();
+    expect(textIn(en, "en", "files.count", { count: 2 })).toBe("2 files");
+  });
+});
+
+describe("the active language", () => {
+  it("t reads the English catalogue", () => {
+    expect(t("sort.ascending", { name: "Name" })).toBe("Name ↑");
+  });
+
+  it("an error with a known code gets the catalogue's text", () => {
+    expect(errorText({ code: "busy", message: "db locked" })).toBe(en["error.busy"]);
+  });
+
+  it("an error with an unknown code keeps its own message", () => {
+    const message = "This folder does not exist: C:\\x";
+    expect(errorText({ code: "not_found", message })).toBe(message);
+  });
+});
+
+describe("the English catalogue", () => {
+  it("has a key the guard recognises", () => {
+    expect(isMessageKey("files.count")).toBe(true);
+    expect(isMessageKey("nope")).toBe(false);
+  });
+
+  it("uses the same value names in every plural form of a message", () => {
+    for (const message of Object.values(en)) {
+      if (typeof message === "string") continue;
+      const all = namesOf(message).sort();
+      for (const form of Object.values(message)) expect(namesOf(form).sort()).toEqual(all);
+    }
+  });
+});

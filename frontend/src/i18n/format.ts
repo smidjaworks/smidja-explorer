@@ -1,8 +1,6 @@
 // The one module that formats dates, numbers and file sizes (ADR 0030).
-// Each format has a pure form that takes the locale (`numberIn`) and a form
-// for the active language (`formatNumber`), which components call.
-
-import { language } from "./language";
+// Everything here is pure and takes the locale (`numberIn`). The forms for
+// the active language (`formatNumber`), which components call, are in index.ts.
 
 /** Builds a formatter once per locale: constructing an `Intl` object is slow. */
 export function cached<T>(make: (locale: string) => T): (locale: string) => T {
@@ -22,6 +20,18 @@ const dateTimes = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle
 const SIZE_UNITS: readonly string[] = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
 const SIZE_STEP = 1024;
 
+const sizes = cached((locale) =>
+  SIZE_UNITS.map(
+    (unit, step) =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit,
+        unitDisplay: step === 0 ? "long" : "short",
+        maximumFractionDigits: step === 0 ? 0 : 1,
+      }),
+  ),
+);
+
 export const numberIn = (locale: string, value: number): string => numbers(locale).format(value);
 
 /** A day, from a time in Unix milliseconds. */
@@ -38,15 +48,5 @@ export function sizeIn(locale: string, bytes: number): string {
     value /= SIZE_STEP;
     step++;
   }
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: SIZE_UNITS[step] ?? "byte",
-    unitDisplay: step === 0 ? "long" : "short",
-    maximumFractionDigits: step === 0 ? 0 : 1,
-  }).format(value);
+  return sizes(locale)[step]?.format(value) ?? numberIn(locale, bytes);
 }
-
-export const formatNumber = (value: number): string => numberIn(language.value, value);
-export const formatDate = (ms: number): string => dateIn(language.value, ms);
-export const formatDateTime = (ms: number): string => dateTimeIn(language.value, ms);
-export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);

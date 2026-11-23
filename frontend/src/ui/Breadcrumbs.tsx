@@ -5,7 +5,7 @@ export interface BreadcrumbsProps {
   items: readonly string[];
   /** Short word at the right: Library when the folder is in the library. */
   badge?: string;
-  /** Names the landmark. Default "Folder path". */
+  /** Names the landmark. */
   "aria-label"?: string;
   /** Called with the position of the part that was clicked, the current one included. */
   onNavigate?: (index: number) => void;
@@ -35,7 +35,7 @@ function Crumb({ label, current, onClick }: CrumbProps) {
 
 export function Breadcrumbs({ items, badge, onNavigate, ...rest }: BreadcrumbsProps) {
   return (
-    <nav class="ap-crumbs" aria-label={rest["aria-label"] ?? "Folder path"}>
+    <nav class="ap-crumbs" aria-label={rest["aria-label"]}>
       {items.map((label, i) => (
         <Crumb key={i} label={label} current={i === items.length - 1} onClick={() => onNavigate?.(i)} />
       ))}

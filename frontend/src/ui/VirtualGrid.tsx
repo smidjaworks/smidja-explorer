@@ -54,8 +54,9 @@ export function gridWindow<T>(p: VirtualGridProps<T>, size: BoxSize, top: number
   const extra = p.overscan ?? 2;
   const cols = Math.max(1, Math.floor(size.width / p.cellWidth));
   const rowCount = Math.ceil(p.items.length / cols);
-  const first = Math.max(0, Math.floor(top / p.rowHeight) - extra);
   const last = Math.min(rowCount, Math.ceil((top + size.height) / p.rowHeight) + extra);
+  // Never past the end: the box can widen while it is scrolled to the bottom.
+  const first = Math.min(last, Math.max(0, Math.floor(top / p.rowHeight) - extra));
   return { cols, rowCount, first, last };
 }
 

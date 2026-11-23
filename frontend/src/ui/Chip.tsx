@@ -13,7 +13,7 @@ export interface ChipProps {
   muted?: boolean;
   /** Adds the remove button. */
   onRemove?: () => void;
-  /** Names the remove button. Default "Remove tag". */
+  /** Names the remove button. Pass it with onRemove. */
   removeLabel?: string;
   /** The tag name. */
   children?: ComponentChildren;
@@ -26,7 +26,7 @@ export function Chip({ variant = "tag", confidence, count, muted, onRemove, remo
       {has(count) ? <span class="ap-chip__conf">{count}</span> : null}
       {has(confidence) ? <span class="ap-chip__conf">{confidence}%</span> : null}
       {onRemove ? (
-        <button type="button" class="ap-chip__x" aria-label={removeLabel ?? "Remove tag"} onClick={onRemove}>
+        <button type="button" class="ap-chip__x" aria-label={removeLabel} onClick={onRemove}>
           <Icon name="close" size={10} />
         </button>
       ) : null}
