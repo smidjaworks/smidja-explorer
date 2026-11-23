@@ -131,4 +131,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, the rules the code fol
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved for now. The third-party components and their licences are listed in [docs/build.md](docs/build.md).
+[MIT](LICENSE). The components it is built from keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

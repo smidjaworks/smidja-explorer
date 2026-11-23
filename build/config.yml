@@ -7,7 +7,7 @@ info:
   productName: "Reference library"
   productIdentifier: "local.reflib"
   description: "File explorer and reference-image library"
-  copyright: ""
+  copyright: "Copyright (c) 2026 ppincak. MIT licence."
   comments: ""
   version: "0.1.0"
 
