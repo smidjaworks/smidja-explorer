@@ -29,12 +29,19 @@ export function textFor(key: string, values?: Values): string | undefined {
 /** What an API error carries, as far as its text is concerned. */
 export interface CodedError {
   code: string;
+  reason?: string;
   message: string;
   values?: Values;
 }
 
-/** The text of an error from its code and values; its own English message for a code the catalogue does not know. */
-export const errorText = (err: CodedError): string => textFor(`error.${err.code}`, err.values) ?? err.message;
+/**
+ * The text of an error: the sentence for its reason, else the one for its
+ * code, else its own English message when the catalogue knows neither.
+ */
+export function errorText(err: CodedError): string {
+  const byReason = err.reason ? textFor(`error.${err.reason}`, err.values) : undefined;
+  return byReason ?? textFor(`error.${err.code}`, err.values) ?? err.message;
+}
 
 // Dates, numbers and sizes for the active language. Times are Unix milliseconds.
 export const formatNumber = (value: number): string => numberIn(language.value, value);

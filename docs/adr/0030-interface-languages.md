@@ -23,6 +23,10 @@ English is the only language shipped until a later phase. From now on the code i
 - **What the user owns is never translated**: file and folder names, tags, aliases, notes, captions and source text are shown as they are. Sentence case is the rule for English text; each language follows its own convention.
 - **No library for now.** `t` is a small function of our own: a lookup, named values, plural forms. A library is considered when the first translation is made and its needs are known.
 
+## Amendment, 2026-11-23: reasons
+
+The error codes are few and each covers several sentences, so an `APIError` also carries a `reason` (`folder_missing`, `path_not_full`) and the `values` its sentence needs (`path`, `detail`). The UI looks up the reason, then the code, then shows the English message. Screens still branch on the code. The reasons are constants in `internal/api`; a new one needs a message in the catalogue.
+
 ## Not decided here
 
 - Which languages, and who translates them.

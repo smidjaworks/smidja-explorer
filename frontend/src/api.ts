@@ -21,9 +21,15 @@ export type { BootInfo, DirNode, FileRow, Location, Roots, WorkerState };
 /** The values an error's sentence needs: a path, a name, a count. */
 export type ErrorValues = Readonly<Record<string, string | number>>;
 
-/** What a rejected call carries: the Go side's APIError. The Go side sends no values yet. */
+/**
+ * What a rejected call carries: the Go side's APIError. `code` is what a
+ * screen branches on; `reason` says exactly what went wrong and, with
+ * `values`, gives the sentence from the catalogue; `message` is the English
+ * sentence, shown when the catalogue does not know the reason.
+ */
 export interface ApiError {
   code: string;
+  reason?: string;
   message: string;
   values?: ErrorValues;
 }
@@ -36,6 +42,7 @@ function isErrorValues(value: unknown): value is ErrorValues {
 function isApiError(value: unknown): value is ApiError {
   if (typeof value !== "object" || value === null || !("code" in value) || !("message" in value)) return false;
   if ("values" in value && !isErrorValues(value.values)) return false;
+  if ("reason" in value && typeof value.reason !== "string") return false;
   return typeof value.code === "string" && typeof value.message === "string";
 }
 

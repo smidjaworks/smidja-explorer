@@ -53,6 +53,7 @@ Changed after the first draft:
 - **0008**, **0009**, **0011**, **0014**, **0019**, **0020** and **0021** carry dated amendments from the owner's answers of 2026-11-23. **0004**, **0012** and **0017** were edited in place for the two thumbnail sizes ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) and `.yaml` sidecars.
 - **0003** now describes two database files; 0027 adds a third for embeddings; 0029 says how the Go code reads and writes it and how its schema changes.
 - **0029** carries an amendment of 2026-11-23: the second migration adds the rest of the data model.
+- **0030** carries an amendment of 2026-11-23: errors carry a reason and values beside the code.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

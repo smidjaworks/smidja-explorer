@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"io/fs"
 	"path/filepath"
 	"strings"
 	"time"
@@ -25,21 +23,6 @@ type Core struct {
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
 	return &Core{Lib: lib, Plat: plat, Scan: &index.Scanner{Store: lib}}
-}
-
-func fail(code, message string) error { return &api.APIError{Code: code, Message: message} }
-
-// diskError turns an error from reading the disk into what the UI shows.
-func diskError(path string, err error) error {
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return fail(api.APINotFound, "This folder does not exist: "+path)
-	case errors.Is(err, fs.ErrPermission):
-		return fail(api.APIDenied, "This folder cannot be read: "+path)
-	case errors.Is(err, context.Canceled):
-		return err
-	}
-	return fail(api.APIFileSystem, "Could not read "+path+": "+err.Error())
 }
 
 func ms(t time.Time) int64 {

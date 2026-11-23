@@ -1,0 +1,76 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"log"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// An error for the UI is built in one place per reason, so its code, its
+// reason and the values of its sentence cannot drift apart. The English
+// message is for the log and for a UI that does not know the reason.
+
+func fail(code, reason, message string, values map[string]string) error {
+	return &api.APIError{Code: code, Reason: reason, Message: message, Values: values}
+}
+
+func errFolderUnknown() error {
+	return fail(api.APINotFound, api.ReasonFolderUnknown, "This folder is no longer known", nil)
+}
+
+func errFileUnknown() error {
+	return fail(api.APINotFound, api.ReasonFileUnknown, "This file is no longer known", nil)
+}
+
+func errPathNotFull() error {
+	return fail(api.APIInvalid, api.ReasonPathNotFull, `Type a full path, such as C:\Pictures`, nil)
+}
+
+func errNotLocalDrive() error {
+	return fail(api.APIInvalid, api.ReasonNotLocalDrive, "Library folders must be on a drive inside this computer", nil)
+}
+
+func errNotBuilt() error {
+	return fail(api.APIUnavailable, api.ReasonNotBuilt, "Not built yet", nil)
+}
+
+// withDetail is an error whose sentence ends in what the system said.
+func withDetail(code, reason, message string, err error) error {
+	return fail(code, reason, message+": "+err.Error(), map[string]string{"detail": err.Error()})
+}
+
+// diskError turns an error from reading a folder into what the UI shows.
+func diskError(path string, err error) error {
+	at := map[string]string{"path": path}
+	switch {
+	case errors.Is(err, context.Canceled):
+		return err
+	case errors.Is(err, fs.ErrNotExist):
+		return fail(api.APINotFound, api.ReasonFolderMissing, "This folder does not exist: "+path, at)
+	case errors.Is(err, fs.ErrPermission):
+		return fail(api.APIFileSystem, api.ReasonFolderUnreadable, "This folder cannot be read: "+path, at)
+	}
+	at["detail"] = err.Error()
+	return fail(api.APIFileSystem, api.ReasonReadFailed, "Could not read "+path+": "+err.Error(), at)
+}
+
+// storeError turns an error from the library into what the UI shows. missing
+// is the error for a row that is not there. Anything unexpected is logged and
+// reported as internal, without its text.
+func storeError(err, missing error) error {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return err
+	case errors.Is(err, c.ErrNoRow):
+		return missing
+	case errors.Is(err, c.ErrNotSupported):
+		return fail(api.APIUnavailable, api.ReasonSearchUnavailable, "This search is not available yet", nil)
+	}
+	log.Printf("library: %v", err)
+	return fail(api.APIInternal, "", "internal error; see the log", nil)
+}

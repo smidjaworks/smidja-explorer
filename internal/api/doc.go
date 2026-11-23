@@ -30,16 +30,36 @@ const (
 	APIBusy        = "busy"        // try again; something else holds it
 	APIUnavailable = "unavailable" // the worker, a model or the endpoint is not ready
 	APIDenied      = "denied"      // the privacy policy refused it
-	APIFileSystem  = "file_system" // a delete, move or rename failed on disk
+	APIFileSystem  = "file_system" // the disk refused: a read, a delete, a move or a rename failed
 	APIInternal    = "internal"    // anything else; details are in the log
 )
 
+// Reasons: what exactly went wrong, finer than the code. The UI writes the
+// sentence for a reason from its message catalogue, in the user's language,
+// with the error's Values (ADR 0030). A new reason needs a message there.
+const (
+	ReasonFolderMissing     = "folder_missing"     // values: path
+	ReasonFolderUnreadable  = "folder_unreadable"  // values: path
+	ReasonReadFailed        = "read_failed"        // values: path, detail
+	ReasonFolderUnknown     = "folder_unknown"     // an ID the library no longer has
+	ReasonFileUnknown       = "file_unknown"       //
+	ReasonPathNotFull       = "path_not_full"      //
+	ReasonNotLocalDrive     = "not_local_drive"    //
+	ReasonSearchUnavailable = "search_unavailable" //
+	ReasonNotBuilt          = "not_built"          //
+	ReasonRevealFailed      = "reveal_failed"      // values: detail
+	ReasonDrivesFailed      = "drives_failed"      // values: detail
+)
+
 // APIError is what a rejected call carries. MarshalAPIError is installed as
-// the Wails MarshalError hook, so the UI receives Code and Message as an
-// object and screens can branch on Code.
+// the Wails MarshalError hook, so the UI receives it as an object. Screens
+// branch on Code; the text shown comes from Reason and Values. Message is the
+// English sentence, for the log and for a reason the UI does not know.
 type APIError struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code    string            `json:"code"`
+	Reason  string            `json:"reason,omitempty"`
+	Message string            `json:"message"`
+	Values  map[string]string `json:"values,omitempty"`
 }
 
 func (e *APIError) Error() string { return e.Code + ": " + e.Message }
