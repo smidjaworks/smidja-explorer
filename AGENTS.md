@@ -44,7 +44,8 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 ### Workflow
 
 - **Each change runs in its own git worktree, on its own branch.** Do not edit in the main checkout. Create one with `git worktree add .claude/worktrees/<name> -b <type>/<name>`, work and commit there, and remove it after the branch is merged.
-- Commit, merge and push only when the owner asks.
+- **When a change is done and the checks pass, commit it and merge it into `main`** with a merge commit, without asking. Then remove the worktree and run the tests on `main`. Do not merge with a failing check or an unfinished change: report what is wrong instead.
+- Push only when the owner asks.
 - Before reporting a change as done, run `wails3 task fmt`, `wails3 task lint`, `wails3 build` and `wails3 task test`. Lint must report no issues; fix the code, do not silence the linter. For a change to the UI or the shell, also start `bin/reflib.exe` and look at it.
 
 ### Code
@@ -62,6 +63,20 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 - Every exported method of a type registered as a Wails service is callable from the UI. Keep anything else on a separate type.
 - Text files use LF line endings (`.gitattributes`).
 - Windows first, CUDA only.
+
+### Design
+
+- **Every design is made in Claude Design first.** A new screen, a changed screen or a new component is drawn as a board on the design canvas, with components from the design system, and agreed with the owner before any UI code is written for it. A component the system lacks is added to the design system first.
+- UI code follows the design: tokens and components come from the design system, not from values typed into a stylesheet. When the built UI has to differ from the design, the design is changed in the same change.
+- After a design changes, its sources in `design/` are brought in step ([design/README.md](design/README.md) lists them).
+
+The designs:
+
+| Design | Artifact | Sources |
+|---|---|---|
+| Design canvas: every screen, boards 1 to 25 on the "Full UI" page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens and 25 components | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Architecture diagrams, six on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
 ### Documents
 
