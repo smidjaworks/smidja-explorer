@@ -23,7 +23,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
 	places, err := s.core.Plat.Places()
 	if err != nil {
-		return roots, fail(api.APIInternal, "Could not list the drives: "+err.Error())
+		return roots, withDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
 	}
 	for _, p := range places {
 		d, err := s.core.Lib.EnsureDir(ctx, p.Path)
@@ -44,7 +44,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, error) {
 	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
 	if err != nil {
-		return nil, fail(api.APINotFound, "This folder is no longer known")
+		return nil, storeError(err, errFolderUnknown())
 	}
 	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
 		return nil, diskError(d.Path, err)
@@ -55,7 +55,7 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 // Open is the one call that takes a path typed by the user.
 func (s *NavService) Open(ctx context.Context, path string) (api.Location, error) {
 	if !filepath.IsAbs(path) {
-		return api.Location{}, fail(api.APIInvalid, "Type a full path, such as C:\\Pictures")
+		return api.Location{}, errPathNotFull()
 	}
 	return s.open(ctx, c.CleanDirPath(path))
 }
@@ -63,7 +63,7 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
 	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
 	if err != nil {
-		return api.Location{}, fail(api.APINotFound, "This folder is no longer known")
+		return api.Location{}, storeError(err, errFolderUnknown())
 	}
 	return s.open(ctx, d.Path)
 }
@@ -89,12 +89,12 @@ func (s *NavService) SetLibrary(dir int64, on bool) error {
 	ctx := context.Background()
 	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
 	if err != nil {
-		return fail(api.APINotFound, "This folder is no longer known")
+		return storeError(err, errFolderUnknown())
 	}
 	if on {
 		kind, err := s.core.Plat.DriveKind(d.Path)
 		if err != nil || kind != "fixed" {
-			return fail(api.APIInvalid, "Library folders must be on a drive inside this computer")
+			return errNotLocalDrive()
 		}
 	}
 	return s.core.Lib.SetLibrary(ctx, d.ID, on)

@@ -48,8 +48,19 @@ export const en = defineMessages({
   "worker.state.restarting": "Worker restarting",
   "worker.state.failed": "Worker not running",
 
-  // Errors, by their code (api.APIError.Code). A code is added here when
-  // the Go side sends it with the values its sentence needs; until then the
-  // error's own English message is shown.
+  // Errors, by their reason (api.APIError.Reason) with the values the Go
+  // side sends, then by their code (api.APIError.Code). An error the
+  // catalogue knows neither way shows its own English message.
+  "error.folder_missing": "This folder does not exist: {path}",
+  "error.folder_unreadable": "This folder cannot be read: {path}",
+  "error.read_failed": "Could not read {path}: {detail}",
+  "error.folder_unknown": "This folder is no longer known",
+  "error.file_unknown": "This file is no longer known",
+  "error.path_not_full": "Type a full path, such as C:\\Pictures",
+  "error.not_local_drive": "Library folders must be on a drive inside this computer",
+  "error.search_unavailable": "This search is not available yet",
+  "error.not_built": "Not built yet",
+  "error.reveal_failed": "Could not show the file: {detail}",
+  "error.drives_failed": "Could not list the drives: {detail}",
   "error.busy": "Something else is using this. Try again in a moment.",
 });

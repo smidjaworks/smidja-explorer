@@ -41,8 +41,21 @@ describe("the active language", () => {
   });
 
   it("an error with an unknown code keeps its own message", () => {
-    const message = "This folder does not exist: C:\\x";
+    const message = "Something the catalogue has no words for";
     expect(errorText({ code: "not_found", message })).toBe(message);
+  });
+
+  it("an error with a reason gets that reason's sentence with its values", () => {
+    const err = { code: "not_found", reason: "folder_missing", message: "x", values: { path: "C:\\x" } };
+    expect(errorText(err)).toBe("This folder does not exist: C:\\x");
+  });
+
+  it("a reason whose values are missing falls back to the message", () => {
+    expect(errorText({ code: "not_found", reason: "folder_missing", message: "as sent" })).toBe("as sent");
+  });
+
+  it("an unknown reason falls back to the code", () => {
+    expect(errorText({ code: "busy", reason: "new_reason", message: "x" })).toBe(en["error.busy"]);
   });
 });
 

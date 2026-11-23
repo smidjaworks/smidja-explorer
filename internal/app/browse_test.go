@@ -190,3 +190,35 @@ func TestFileRoute(t *testing.T) {
 		}
 	}
 }
+
+func TestAnErrorCarriesItsReasonAndValues(t *testing.T) {
+	core, _, root := newCore(t)
+	nav := NewNavService(core)
+	missing := filepath.Join(root, "nope")
+
+	_, err := nav.Open(context.Background(), missing)
+	var e *api.APIError
+	if !errors.As(err, &e) {
+		t.Fatalf("got %v, want an APIError", err)
+	}
+	if e.Code != api.APINotFound || e.Reason != api.ReasonFolderMissing || e.Values["path"] != missing {
+		t.Errorf("got %+v", e)
+	}
+	if _, err := nav.Open(context.Background(), "relative"); reason(err) != api.ReasonPathNotFull {
+		t.Errorf("a relative path: %v", err)
+	}
+	if _, err := nav.OpenDir(context.Background(), 9999); reason(err) != api.ReasonFolderUnknown {
+		t.Errorf("an unknown folder: %v", err)
+	}
+	if err := NewLibraryService(core).SetNote(9999, "x"); reason(err) != api.ReasonFileUnknown {
+		t.Errorf("a note on an unknown file: %v", err)
+	}
+}
+
+func reason(err error) string {
+	var e *api.APIError
+	if errors.As(err, &e) {
+		return e.Reason
+	}
+	return ""
+}

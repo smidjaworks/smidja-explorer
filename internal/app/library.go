@@ -22,7 +22,7 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
 	found, err := s.core.Lib.QueryIDs(ctx, toQuery(f))
 	if err != nil {
-		return api.QueryResult{}, fail(api.APIUnavailable, "This search is not available yet")
+		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
 	return api.QueryResult{Token: s.token.Add(1), IDs: plain(found)}, nil
 }
@@ -60,9 +60,12 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	ctx := context.Background()
-	files, _ := s.core.Lib.Files(ctx, []c.FileID{c.FileID(id)})
+	files, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(id)})
+	if err != nil {
+		return api.FileDetail{}, storeError(err, errFileUnknown())
+	}
 	if len(files) == 0 {
-		return api.FileDetail{}, fail(api.APINotFound, "This file is no longer known")
+		return api.FileDetail{}, errFileUnknown()
 	}
 	f := files[0]
 	path, _ := s.core.Lib.Path(ctx, f.ID)
@@ -86,7 +89,7 @@ func (s *LibraryService) SetVisible(fileIDs []int64) error {
 
 func (s *LibraryService) SetNote(id int64, note string) error {
 	if err := s.core.Lib.SetNote(context.Background(), c.FileID(id), note); err != nil {
-		return fail(api.APINotFound, "This file is no longer known")
+		return storeError(err, errFileUnknown())
 	}
 	return nil
 }
@@ -94,15 +97,15 @@ func (s *LibraryService) SetNote(id int64, note string) error {
 func (s *LibraryService) Reveal(id int64) error {
 	path, err := s.core.Lib.Path(context.Background(), c.FileID(id))
 	if err != nil {
-		return fail(api.APINotFound, "This file is no longer known")
+		return storeError(err, errFileUnknown())
 	}
 	if err := s.core.Plat.RevealInFileManager(path); err != nil {
-		return fail(api.APIFileSystem, "Could not show the file: "+err.Error())
+		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil
 }
 
-var errLater = fail(api.APIUnavailable, "Not built yet")
+var errLater = errNotBuilt()
 
 func (s *LibraryService) Delete([]int64) error        { return errLater }
 func (s *LibraryService) RemoveMissing([]int64) error { return errLater }
