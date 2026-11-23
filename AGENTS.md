@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0029; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0030; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
@@ -69,6 +69,7 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 - **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
 - No `any`, no `as` casts to get past the checker, no `// @ts-ignore`, no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
 - `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
+- **No interface text in components or views.** Every string the app writes is in the message catalogue (`frontend/src/i18n`) and read with `t(key, values)`; components in `ui/` take their labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](docs/adr/0030-interface-languages.md)).
 
 ### Design
 
