@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-23T20:00:00Z",
+    "at": "2026-11-23T22:30:00Z",
     "via": "Claude Code",
-    "note": "Sentence case rule; labels no longer upper case; Toast no longer requires Undo."
+    "note": "Props the app's port added: title, onDblClick, spellcheck, removeLabel, aria-label, Tabs and Menu item values, onClose."
   }
 }
