@@ -1,5 +1,6 @@
 // The open folder: its path, its subfolders, then its files.
 
+import type { JSX } from "preact";
 import type { DirNode, Location } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
@@ -18,7 +19,8 @@ export interface SubfoldersProps {
   dirs: readonly DirNode[];
 }
 
-export function Folder({ loc }: FolderProps) {
+/** The open folder: its path, its subfolders, then its files or a word that it has none. */
+export function Folder({ loc }: FolderProps): JSX.Element {
   const dirs = loc.dirs ?? [];
   const empty = s.ids.value.length === 0 && !s.busy.value;
   return (
@@ -37,7 +39,7 @@ export function Folder({ loc }: FolderProps) {
 }
 
 /** Every part but the last opens its folder; the last is the folder on screen. */
-function Crumbs({ crumbs }: CrumbsProps) {
+function Crumbs({ crumbs }: CrumbsProps): JSX.Element {
   const open = (index: number): void => {
     const dir = crumbs[index];
     if (dir && index < crumbs.length - 1) void s.openDir(dir.id);
@@ -45,7 +47,8 @@ function Crumbs({ crumbs }: CrumbsProps) {
   return <Breadcrumbs aria-label={t("folder.path.label")} items={crumbs.map((c) => c.name)} onNavigate={open} />;
 }
 
-function Subfolders({ dirs }: SubfoldersProps) {
+/** The folders inside the open one, as tiles that open them. */
+function Subfolders({ dirs }: SubfoldersProps): JSX.Element {
   return (
     <div class="folders">
       {dirs.map((d) => (

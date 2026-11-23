@@ -1,5 +1,7 @@
 // The sixteen stroke icons: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 
+import type { JSX } from "preact";
+
 type Rect = { x: number; y: number; width: number; height: number; rx: number };
 type Shape = ["path", { d: string }] | ["circle", { cx: number; cy: number; r: number }] | ["rect", Rect];
 
@@ -44,13 +46,14 @@ export interface IconProps {
   label?: string;
 }
 
-function shape(s: Shape) {
+function shape(s: Shape): JSX.Element {
   if (s[0] === "path") return <path {...s[1]} />;
   if (s[0] === "circle") return <circle {...s[1]} />;
   return <rect {...s[1]} />;
 }
 
-export function Icon({ name, size = 16, label }: IconProps) {
+/** One of the sixteen stroke icons. */
+export function Icon({ name, size = 16, label }: IconProps): JSX.Element {
   const parts: Shape[] = ICONS[name];
   return (
     <svg

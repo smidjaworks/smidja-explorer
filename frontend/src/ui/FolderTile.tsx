@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx, has } from "./cx";
 
 export interface FolderTileProps {
@@ -10,7 +11,8 @@ export interface FolderTileProps {
   onClick?: () => void;
 }
 
-function FolderGlyph() {
+/** The folder drawn on a folder tile. */
+function FolderGlyph(): JSX.Element {
   return (
     <svg
       width="22"
@@ -27,7 +29,8 @@ function FolderGlyph() {
   );
 }
 
-export function FolderTile({ name, count, selected, title, onClick }: FolderTileProps) {
+/** A folder in the grid view. */
+export function FolderTile({ name, count, selected = false, title, onClick }: FolderTileProps): JSX.Element {
   return (
     <button type="button" class={cx("ap-folder", selected && "is-selected")} title={title} onClick={onClick}>
       <FolderGlyph />

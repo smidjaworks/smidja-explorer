@@ -1,6 +1,7 @@
 // The files of the open folder as tiles. The list is IDs only; the row of a
 // file is asked for when its tile comes on screen.
 
+import type { JSX } from "preact";
 import { fileUrl, type FileRow } from "../api";
 import { t, textFor } from "../i18n";
 import { ids, need, reveal, row, rowsVersion } from "../state";
@@ -14,7 +15,8 @@ export interface FileTileProps {
   id: number;
 }
 
-export function FileGrid() {
+/** The files of the open folder, in a grid that draws only what is on screen. */
+export function FileGrid(): JSX.Element {
   const list = ids.value;
   rowsVersion.value; // draw again when rows arrive
   return (
@@ -37,7 +39,7 @@ function typeOf(r: FileRow): string {
 }
 
 /** Double-click shows the file in Explorer. Only images the webview can draw get a picture. */
-function FileTile({ id }: FileTileProps) {
+function FileTile({ id }: FileTileProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
   const show = (): void => reveal(id);

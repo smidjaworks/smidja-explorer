@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { cx } from "./cx";
 import { moveFocus } from "./keys";
@@ -46,7 +47,8 @@ function startAt<V extends string | number>(items: readonly MenuEntry<V>[]): num
   return active >= 0 ? active : items.findIndex(usable);
 }
 
-function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuRowProps<V>) {
+/** One command or choice of a menu. */
+function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuRowProps<V>): JSX.Element {
   return (
     <button
       type="button"
@@ -69,19 +71,26 @@ function onKey(event: KeyboardEvent, onClose: (() => void) | undefined): void {
   onClose();
 }
 
-export function Menu<V extends string | number>(p: MenuProps<V>) {
+/** A list of commands or choices. Arrow keys, Home and End move; Escape closes. */
+export function Menu<V extends string | number>({
+  items,
+  onSelect,
+  onClose,
+  autoFocus = false,
+  "aria-label": ariaLabel,
+}: MenuProps<V>): JSX.Element {
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (p.autoFocus) menu.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    if (autoFocus) menu.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }, []);
-  const start = startAt(p.items);
+  const start = startAt(items);
   return (
-    <div ref={menu} class="ap-menu" role="menu" aria-label={p["aria-label"]} onKeyDown={(e) => onKey(e, p.onClose)}>
-      {p.items.map((entry, i) =>
+    <div ref={menu} class="ap-menu" role="menu" aria-label={ariaLabel} onKeyDown={(e) => onKey(e, onClose)}>
+      {items.map((entry, i) =>
         entry === "-" ? (
           <hr key={i} />
         ) : (
-          <MenuRow key={i} item={entry} reachable={i === start} onSelect={() => p.onSelect?.(entry.value)} />
+          <MenuRow key={i} item={entry} reachable={i === start} onSelect={() => onSelect?.(entry.value)} />
         ),
       )}
     </div>

@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 import type { Tone } from "./Status";
@@ -17,7 +17,8 @@ export interface StatusPillProps {
   children?: ComponentChildren;
 }
 
-export function StatusPill({ tone = "idle", icon, action, ground, onAction, children }: StatusPillProps) {
+/** What the background work is doing, with one button. */
+export function StatusPill({ tone = "idle", icon, action, ground, onAction, children }: StatusPillProps): JSX.Element {
   return (
     <div class={cx("ap-pill", `ap-pill--${tone}`, ground === "raised" && "ap-pill--raised")} role="status">
       {icon ? <Icon name={icon} size={12} /> : null}

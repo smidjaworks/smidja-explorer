@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx } from "./cx";
 
 export interface ProgressProps {
@@ -13,22 +14,32 @@ export interface ProgressProps {
   "aria-label"?: string;
 }
 
-export function Progress(p: ProgressProps) {
-  const max = p.max !== undefined && p.max > 0 ? p.max : 100;
-  const value = Math.max(0, Math.min(max, p.value));
+const FULL = 100;
+
+/** How far a job is. */
+export function Progress({
+  value,
+  max = FULL,
+  tone = "accent",
+  label,
+  "aria-label": ariaLabel = label,
+}: ProgressProps): JSX.Element {
+  // A max of zero or less is not a scale: the default stands in for it.
+  const top = max > 0 ? max : FULL;
+  const done = Math.max(0, Math.min(top, value));
   return (
-    <div class={cx("ap-progress", p.tone === "warn" && "ap-progress--warn")}>
+    <div class={cx("ap-progress", tone === "warn" && "ap-progress--warn")}>
       <div
         class="ap-progress__track"
         role="progressbar"
-        aria-valuenow={value}
+        aria-valuenow={done}
         aria-valuemin={0}
-        aria-valuemax={max}
-        aria-label={p["aria-label"] ?? p.label}
+        aria-valuemax={top}
+        aria-label={ariaLabel}
       >
-        <i style={{ width: `${(value / max) * 100}%` }} />
+        <i style={{ width: `${(done / top) * 100}%` }} />
       </div>
-      {p.label ? <span class="ap-progress__label">{p.label}</span> : null}
+      {label ? <span class="ap-progress__label">{label}</span> : null}
     </div>
   );
 }

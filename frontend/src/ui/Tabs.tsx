@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 import { moveFocus } from "./keys";
@@ -39,21 +40,22 @@ export interface TabProps {
 
 const TAB = '[role="tab"]';
 
-function Tab(p: TabProps) {
+/** One tab, with its close button while it is the active one. */
+function Tab({ label, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
   return (
-    <div class={cx("ap-tab", p.active && "is-active")} role="presentation">
+    <div class={cx("ap-tab", active && "is-active")} role="presentation">
       <button
         type="button"
         role="tab"
         class="ap-tab__label"
-        aria-selected={p.active}
-        tabIndex={p.reachable ? 0 : -1}
-        onClick={p.onSelect}
+        aria-selected={active}
+        tabIndex={reachable ? 0 : -1}
+        onClick={onSelect}
       >
-        {p.label}
+        {label}
       </button>
-      {p.active && p.onClose ? (
-        <button type="button" class="ap-tab__x" aria-label={p.closeLabel} onClick={p.onClose}>
+      {active && onClose ? (
+        <button type="button" class="ap-tab__x" aria-label={closeLabel} onClick={onClose}>
           <Icon name="close" size={10} />
         </button>
       ) : null}
@@ -61,24 +63,33 @@ function Tab(p: TabProps) {
   );
 }
 
-export function Tabs<V extends string | number>(p: TabsProps<V>) {
-  const { onClose, onNew } = p;
-  const reachable = p.items.some((item) => item.value === p.value) ? p.value : p.items[0]?.value;
+/** The strip of open folders and tools. Arrow keys, Home and End move between tabs. */
+export function Tabs<V extends string | number>({
+  items,
+  value,
+  onChange,
+  onClose,
+  closeLabel,
+  onNew,
+  newLabel,
+  "aria-label": ariaLabel,
+}: TabsProps<V>): JSX.Element {
+  const reachable = items.some((item) => item.value === value) ? value : items[0]?.value;
   return (
-    <div class="ap-tabs" role="tablist" aria-label={p["aria-label"]} onKeyDown={(e) => moveFocus(e, TAB, "horizontal")}>
-      {p.items.map((item) => (
+    <div class="ap-tabs" role="tablist" aria-label={ariaLabel} onKeyDown={(e) => moveFocus(e, TAB, "horizontal")}>
+      {items.map((item) => (
         <Tab
           key={item.value}
           label={item.label}
-          active={item.value === p.value}
+          active={item.value === value}
           reachable={item.value === reachable}
-          closeLabel={p.closeLabel}
-          onSelect={() => p.onChange?.(item.value)}
+          closeLabel={closeLabel}
+          onSelect={() => onChange?.(item.value)}
           onClose={onClose ? () => onClose(item.value) : undefined}
         />
       ))}
       {onNew ? (
-        <button type="button" class="ap-tabs__new" aria-label={p.newLabel} onClick={onNew}>
+        <button type="button" class="ap-tabs__new" aria-label={newLabel} onClick={onNew}>
           <Icon name="plus" />
         </button>
       ) : null}

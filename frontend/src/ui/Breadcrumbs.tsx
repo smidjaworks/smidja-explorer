@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { Icon } from "./Icon";
 
 export interface BreadcrumbsProps {
@@ -17,7 +18,8 @@ export interface CrumbProps {
   onClick: () => void;
 }
 
-function Crumb({ label, current, onClick }: CrumbProps) {
+/** One part of the path, with a chevron after it unless it is the last. */
+function Crumb({ label, current, onClick }: CrumbProps): JSX.Element {
   return (
     <>
       <button
@@ -33,9 +35,10 @@ function Crumb({ label, current, onClick }: CrumbProps) {
   );
 }
 
-export function Breadcrumbs({ items, badge, onNavigate, ...rest }: BreadcrumbsProps) {
+/** The path of the current folder, each part a button. */
+export function Breadcrumbs({ items, badge, "aria-label": ariaLabel, onNavigate }: BreadcrumbsProps): JSX.Element {
   return (
-    <nav class="ap-crumbs" aria-label={rest["aria-label"]}>
+    <nav class="ap-crumbs" aria-label={ariaLabel}>
       {items.map((label, i) => (
         <Crumb key={i} label={label} current={i === items.length - 1} onClick={() => onNavigate?.(i)} />
       ))}
