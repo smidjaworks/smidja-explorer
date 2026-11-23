@@ -55,11 +55,12 @@ tasks:
       - npm --prefix frontend run -s typecheck
 
   test:
-    summary: Runs the Go and the worker tests
+    summary: Runs the Go, the worker and the UI tests
     cmds:
       - go vet ./...
       - go test ./...
       - task: worker:test
+      - npm --prefix frontend run -s test
 
   db:status:
     summary: Lists the migrations of library.db, applied and pending
