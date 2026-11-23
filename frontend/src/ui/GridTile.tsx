@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
 
 export interface GridTileProps {
@@ -31,33 +31,48 @@ export interface GridTileProps {
 }
 
 /** Loading, failed and non-image tiles are flat: no picture, no tone, no overlay. */
-const isFlat = (p: GridTileProps): boolean => p.state === "loading" || p.state === "error" || has(p.kind);
+const isFlat = (state: GridTileProps["state"], kind: string | undefined): boolean =>
+  state === "loading" || state === "error" || has(kind);
 
-function boxStyle(p: GridTileProps) {
-  const shape = has(p.height) ? { height: `${p.height}px` } : { aspectRatio: p.ratio ?? "3 / 4" };
-  return p.tone && !isFlat(p) ? { ...shape, background: p.tone } : shape;
+/** The size of the image box, and its colour when it has one. */
+function boxStyle(height: number | undefined, ratio: string, background: string | undefined): CSSProperties {
+  const shape = has(height) ? { height: `${height}px` } : { aspectRatio: ratio };
+  return background ? { ...shape, background } : shape;
 }
 
-function Picture(p: GridTileProps) {
-  const flat = isFlat(p);
+/** The image box of a tile: the picture, or what stands in for it. */
+function Picture({
+  src,
+  alt = "",
+  state,
+  ratio = "3 / 4",
+  badge,
+  tone,
+  height,
+  kind,
+  reason,
+  children,
+}: GridTileProps): JSX.Element {
+  const flat = isFlat(state, kind);
   return (
-    <div class="ap-tile__img" style={boxStyle(p)}>
-      {p.src && !flat ? <img src={p.src} alt={p.alt ?? ""} loading="lazy" decoding="async" draggable={false} /> : null}
-      {flat ? null : p.children}
-      {p.state === "error" && has(p.reason) ? <span>{p.reason}</span> : null}
-      {p.state !== "error" && has(p.kind) ? <span class="ap-mono">{p.kind}</span> : null}
-      {p.badge ? <span class="ap-tile__badge">{p.badge}</span> : null}
+    <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
+      {src && !flat ? <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} /> : null}
+      {flat ? null : children}
+      {state === "error" && has(reason) ? <span>{reason}</span> : null}
+      {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
+      {badge ? <span class="ap-tile__badge">{badge}</span> : null}
     </div>
   );
 }
 
-export function GridTile(p: GridTileProps) {
-  const classes = cx("ap-tile", `ap-tile--${p.state ?? "default"}`, has(p.kind) && "ap-tile--kind");
+/** One image or file in the grid. */
+export function GridTile(props: GridTileProps): JSX.Element {
+  const { state = "default", kind, name, label, title, onDblClick } = props;
   return (
-    <div class={classes} title={p.title} onDblClick={p.onDblClick}>
-      <Picture {...p} />
-      {p.name ? <span class="ap-tile__name">{p.name}</span> : null}
-      {p.label ? <span class="ap-tile__label">{p.label}</span> : null}
+    <div class={cx("ap-tile", `ap-tile--${state}`, has(kind) && "ap-tile--kind")} title={title} onDblClick={onDblClick}>
+      <Picture {...props} />
+      {name ? <span class="ap-tile__name">{name}</span> : null}
+      {label ? <span class="ap-tile__label">{label}</span> : null}
     </div>
   );
 }

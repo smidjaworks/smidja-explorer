@@ -1,3 +1,5 @@
+import type { JSX } from "preact";
+
 export interface SliderProps {
   /** Shown to the left in mute. */
   label?: string;
@@ -14,23 +16,32 @@ export interface SliderProps {
   onChange?: (value: number) => void;
 }
 
-export function Slider(p: SliderProps) {
+/** A value set by feel. A native range input. */
+export function Slider({
+  label,
+  "aria-label": ariaLabel,
+  value,
+  min = 0,
+  max = 100,
+  step,
+  onChange,
+}: SliderProps): JSX.Element {
   // The input goes back to the prop at once, so it shows the new value only when the parent sets it.
   const change = (input: HTMLInputElement): void => {
     const asked = Number(input.value);
-    input.value = String(p.value);
-    p.onChange?.(asked);
+    input.value = String(value);
+    onChange?.(asked);
   };
   return (
     <label class="ap-slider">
-      {p.label ? <span>{p.label}</span> : null}
+      {label ? <span>{label}</span> : null}
       <input
         type="range"
-        min={p.min ?? 0}
-        max={p.max ?? 100}
-        step={p.step}
-        value={p.value}
-        aria-label={p["aria-label"]}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-label={ariaLabel}
         onInput={(e) => change(e.currentTarget)}
       />
     </label>

@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 
 export type Tone = "ok" | "warn" | "danger" | "idle";
 
@@ -9,7 +9,8 @@ export interface StatusProps {
   children: ComponentChildren;
 }
 
-export function Status({ tone = "idle", children }: StatusProps) {
+/** A coloured dot and a word. */
+export function Status({ tone = "idle", children }: StatusProps): JSX.Element {
   return (
     <span class={`ap-status ap-status--${tone}`}>
       <i aria-hidden />

@@ -1,3 +1,5 @@
+import type { JSX } from "preact";
+
 export interface SwitchProps {
   /** Whether it is on. The parent keeps the state. */
   checked: boolean;
@@ -10,21 +12,22 @@ export interface SwitchProps {
   onChange?: (checked: boolean) => void;
 }
 
-export function Switch(p: SwitchProps) {
+/** An on/off setting that takes effect at once. */
+export function Switch({ checked, label, "aria-label": ariaLabel, disabled, onChange }: SwitchProps): JSX.Element {
   return (
     <button
       type="button"
       role="switch"
       class="ap-switch"
-      aria-checked={p.checked}
-      aria-label={p["aria-label"]}
-      disabled={p.disabled}
-      onClick={() => p.onChange?.(!p.checked)}
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange?.(!checked)}
     >
       <span class="ap-switch__track">
         <span class="ap-switch__knob" />
       </span>
-      {p.label ? <span>{p.label}</span> : null}
+      {label ? <span>{label}</span> : null}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 // Where browsing starts when no folder is open: the known folders and the drives.
 
+import type { JSX } from "preact";
 import type { DirNode } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
@@ -10,7 +11,8 @@ export interface PlaceListProps {
   dirs: readonly DirNode[];
 }
 
-export function Places() {
+/** The known folders and the drives, or a status while they are being read. */
+export function Places(): JSX.Element {
   const p = s.places.value;
   if (!p) {
     return (
@@ -27,7 +29,8 @@ export function Places() {
   );
 }
 
-function PlaceList({ title, dirs }: PlaceListProps) {
+/** One titled list of places; nothing when the list is empty. */
+function PlaceList({ title, dirs }: PlaceListProps): JSX.Element | null {
   if (dirs.length === 0) return null;
   return (
     <section class="places">

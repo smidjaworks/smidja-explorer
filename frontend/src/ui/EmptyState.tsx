@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { Button } from "./Button";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
@@ -17,7 +17,8 @@ export interface EmptyStateProps {
   onAction?: () => void;
 }
 
-export function EmptyState({ title, children, action, icon, plain, onAction }: EmptyStateProps) {
+/** What a panel shows when it has nothing to list. */
+export function EmptyState({ title, children, action, icon, plain = false, onAction }: EmptyStateProps): JSX.Element {
   return (
     <div class={cx("ap-empty", plain && "ap-empty--plain")}>
       {icon ? <Icon name={icon} size={24} /> : null}

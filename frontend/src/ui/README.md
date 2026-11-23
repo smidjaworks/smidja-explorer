@@ -62,7 +62,7 @@ The ten components ported last differ from the design system in these ways, and 
 ## Rules
 
 1. A component takes what it shows through props and children. It knows nothing of files, folders, the API or `state.ts`, and imports nothing from outside `ui/` except Preact.
-2. Props are typed exactly, with a named exported type; no `any` and no casts. A component over a list is generic over its item type.
+2. Props are typed exactly, with a named exported interface; no `any` and no casts. A component over a list is generic over its item type. Props are destructured in the signature with their defaults, the return type is written (`JSX.Element`, or `JSX.Element | null`), and a one-line doc comment above the component says what it is.
 3. Real `button`, `input` and `nav` elements, with `aria-pressed`, `aria-current` and labels where they apply. Keyboard focus is the design system's ring.
 4. A component is a short function. When it grows, split it into named parts in the same file.
 5. Colours, spacing, radii and type come only from the tokens. A look the design system does not have is added there first, then ported.

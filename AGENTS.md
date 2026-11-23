@@ -70,11 +70,21 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 
 ### UI code
 
-- **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
+- **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`). Props are destructured in the signature, with their defaults written there (`{ variant = "count", children }: BadgeProps`), not read from a `props` object; a prop whose name is not an identifier is renamed there (`"aria-label": ariaLabel`). A props type is an `interface`, and a list prop is a `readonly` array. Every component has an explicit return type, `JSX.Element` from `preact` (`JSX.Element | null` when it can draw nothing), and a one-line doc comment that says what it is. Only a component that hands all its props on to a part of itself takes `props`, and destructures what it reads in its first statement (`Field`, `GridTile`).
 - No `any`, no `as` casts to get past the checker, no `// @ts-ignore` (`// @ts-expect-error` only in a test of the types themselves), no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
 - `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
 - A component in `ui/` with behaviour (keyboard, selection, windowing) gets a test beside it (`Name.test.tsx`, Vitest) in the same change.
 - **No interface text in components or views.** Every string the app writes is in the message catalogue (`frontend/src/i18n`) and read with `t(key, values)`; components in `ui/` take their labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](docs/adr/0030-interface-languages.md)).
+
+The form of a component (`frontend/src/ui/Badge.tsx`):
+
+```tsx
+import type { ComponentChildren, JSX } from "preact";
+/** A count, a count needing attention, or a key hint. */
+export function Badge({ variant = "count", children }: BadgeProps): JSX.Element {
+  return <span class={`ap-badge ap-badge--${variant}`}>{children}</span>;
+}
+```
 
 ### Design
 

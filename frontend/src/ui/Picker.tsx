@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 
@@ -16,7 +17,8 @@ export interface PickerProps {
   onClick?: () => void;
 }
 
-export function Picker({ value, label, fill, size, mono, onClick }: PickerProps) {
+/** A field that opens a list of choices. */
+export function Picker({ value, label, fill = false, size = "md", mono = false, onClick }: PickerProps): JSX.Element {
   const classes = cx("ap-picker", fill && "ap-picker--fill", size === "lg" && "ap-picker--lg");
   return (
     <button type="button" class={classes} aria-haspopup="listbox" onClick={onClick}>

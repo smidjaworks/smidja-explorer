@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -26,30 +26,34 @@ export interface ButtonProps {
   children?: ComponentChildren;
 }
 
-function classes(p: ButtonProps): string {
-  return cx(
+/** Starts an action. With icon and iconOnly it is the icon button. */
+export function Button({
+  variant = "quiet",
+  size = "md",
+  shape,
+  icon,
+  iconOnly = false,
+  muted = false,
+  disabled,
+  type = "button",
+  "aria-label": ariaLabel,
+  title,
+  onClick,
+  children,
+}: ButtonProps): JSX.Element {
+  const classes = cx(
     "ap-btn",
-    `ap-btn--${p.variant ?? "quiet"}`,
-    p.size === "sm" && "ap-btn--sm",
-    p.size === "xs" && "ap-btn--xs",
-    p.iconOnly && "ap-btn--icon",
-    p.shape === "round" && "ap-btn--round",
-    p.muted && "is-muted",
+    `ap-btn--${variant}`,
+    size === "sm" && "ap-btn--sm",
+    size === "xs" && "ap-btn--xs",
+    iconOnly && "ap-btn--icon",
+    shape === "round" && "ap-btn--round",
+    muted && "is-muted",
   );
-}
-
-export function Button(p: ButtonProps) {
   return (
-    <button
-      type={p.type ?? "button"}
-      class={classes(p)}
-      disabled={p.disabled}
-      aria-label={p["aria-label"]}
-      title={p.title}
-      onClick={p.onClick}
-    >
-      {p.icon ? <Icon name={p.icon} /> : null}
-      {p.iconOnly ? null : p.children}
+    <button type={type} class={classes} disabled={disabled} aria-label={ariaLabel} title={title} onClick={onClick}>
+      {icon ? <Icon name={icon} /> : null}
+      {iconOnly ? null : children}
     </button>
   );
 }

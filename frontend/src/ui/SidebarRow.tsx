@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -25,21 +26,32 @@ export interface SidebarRowProps {
 const SIDE = 10; // the row's own side padding in components.css
 const INDENT = 16;
 
-export function SidebarRow(p: SidebarRowProps) {
-  const level = p.level ?? 0;
+/** One place, folder, tag or saved search in a list. */
+export function SidebarRow({
+  label,
+  icon,
+  count,
+  current = false,
+  level = 0,
+  alert = false,
+  note,
+  muted = false,
+  title,
+  onClick,
+}: SidebarRowProps): JSX.Element {
   return (
     <button
       type="button"
-      class={cx("ap-row", p.current && "is-current", p.muted && "is-muted")}
+      class={cx("ap-row", current && "is-current", muted && "is-muted")}
       style={level ? { paddingLeft: `${SIDE + INDENT * level}px` } : undefined}
-      aria-current={p.current ? "page" : undefined}
-      title={p.title}
-      onClick={p.onClick}
+      aria-current={current ? "page" : undefined}
+      title={title}
+      onClick={onClick}
     >
-      {p.icon ? <Icon name={p.icon} /> : null}
-      <span class="ap-row__label">{p.label}</span>
-      {p.note ? <span class="ap-row__note">{p.note}</span> : null}
-      {has(p.count) ? <span class={p.alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{p.count}</span> : null}
+      {icon ? <Icon name={icon} /> : null}
+      <span class="ap-row__label">{label}</span>
+      {note ? <span class="ap-row__note">{note}</span> : null}
+      {has(count) ? <span class={alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{count}</span> : null}
     </button>
   );
 }

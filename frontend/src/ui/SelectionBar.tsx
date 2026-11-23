@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 
 export interface SelectionBarProps {
   /** How many items are selected. */
@@ -11,12 +11,13 @@ export interface SelectionBarProps {
   children?: ComponentChildren;
 }
 
-export function SelectionBar(p: SelectionBarProps) {
+/** The bar shown while items are selected; its buttons are children. */
+export function SelectionBar({ summary, detail, "aria-label": ariaLabel, children }: SelectionBarProps): JSX.Element {
   return (
-    <div class="ap-selbar" role="toolbar" aria-label={p["aria-label"]}>
-      <span class="ap-selbar__summary">{p.summary}</span>
-      {p.detail ? <span class="ap-mono">{p.detail}</span> : null}
-      <span class="ap-selbar__actions">{p.children}</span>
+    <div class="ap-selbar" role="toolbar" aria-label={ariaLabel}>
+      <span class="ap-selbar__summary">{summary}</span>
+      {detail ? <span class="ap-mono">{detail}</span> : null}
+      <span class="ap-selbar__actions">{children}</span>
     </div>
   );
 }

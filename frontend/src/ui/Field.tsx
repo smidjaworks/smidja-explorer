@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -34,48 +34,54 @@ export interface FieldProps {
   onChange?: (value: string) => void;
 }
 
-function wellClasses(p: FieldProps): string {
+function wellClasses({ search, rounded, size, multiline, ground, error }: FieldProps): string {
   return cx(
     "ap-field__well",
-    (p.search || p.rounded) && "ap-field__well--search",
-    p.size === "lg" && "ap-field__well--lg",
-    p.multiline && "ap-field__well--multi",
-    p.ground === "panel" && "ap-field__well--panel",
-    p.error && "is-error",
+    (search || rounded) && "ap-field__well--search",
+    size === "lg" && "ap-field__well--lg",
+    multiline && "ap-field__well--multi",
+    ground === "panel" && "ap-field__well--panel",
+    error && "is-error",
   );
 }
 
-/** What the input and the textarea share. With onChange the text is the parent's. */
-function boxProps(p: FieldProps) {
-  return {
+/** The input or the textarea of a field. With onChange the text is the parent's. */
+function TextBox({
+  label,
+  "aria-label": ariaLabel,
+  value,
+  placeholder,
+  error,
+  multiline = false,
+  spellcheck,
+  onChange,
+}: FieldProps): JSX.Element {
+  const box = {
     class: "ap-field__input",
-    placeholder: p.placeholder,
-    spellcheck: p.spellcheck,
-    "aria-label": p.label ? undefined : (p["aria-label"] ?? p.placeholder),
-    "aria-invalid": p.error ? true : undefined,
-    value: p.onChange ? (p.value ?? "") : undefined,
-    defaultValue: p.onChange ? undefined : p.value,
+    placeholder,
+    spellcheck,
+    "aria-label": label ? undefined : (ariaLabel ?? placeholder),
+    "aria-invalid": error ? true : undefined,
+    value: onChange ? (value ?? "") : undefined,
+    defaultValue: onChange ? undefined : value,
   };
+  if (multiline) return <textarea {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
+  return <input type="text" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
 }
 
-function TextBox(p: FieldProps) {
-  const { onChange } = p;
-  if (p.multiline) return <textarea {...boxProps(p)} onInput={(e) => onChange?.(e.currentTarget.value)} />;
-  return <input type="text" {...boxProps(p)} onInput={(e) => onChange?.(e.currentTarget.value)} />;
-}
-
-export function Field(p: FieldProps) {
-  const icon = p.icon ?? (p.search ? "search" : undefined);
+/** A text field: form field, search, address or note. */
+export function Field(props: FieldProps): JSX.Element {
+  const { label, error, keyHint, search = false, icon = search ? "search" : undefined, children } = props;
   return (
     <label class="ap-field">
-      {p.label ? <span class="ap-field__label">{p.label}</span> : null}
-      <span class={wellClasses(p)}>
+      {label ? <span class="ap-field__label">{label}</span> : null}
+      <span class={wellClasses(props)}>
         {icon ? <Icon name={icon} /> : null}
-        {p.children}
-        <TextBox {...p} />
-        {p.keyHint ? <span class="ap-badge ap-badge--key">{p.keyHint}</span> : null}
+        {children}
+        <TextBox {...props} />
+        {keyHint ? <span class="ap-badge ap-badge--key">{keyHint}</span> : null}
       </span>
-      {p.error ? <span class="ap-field__error">{p.error}</span> : null}
+      {error ? <span class="ap-field__error">{error}</span> : null}
     </label>
   );
 }

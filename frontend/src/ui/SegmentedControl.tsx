@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { cx } from "./cx";
 import { useState } from "preact/hooks";
 
@@ -21,17 +22,28 @@ export interface SegmentedControlProps<V extends string> {
   "aria-label"?: string;
 }
 
-export function SegmentedControl<V extends string>(p: SegmentedControlProps<V>) {
-  const options = p.options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
-  const [own, setOwn] = useState<V | undefined>(p.defaultValue);
-  const chosen = p.value ?? own ?? options[0]?.value;
-  const choose = (value: V): void => {
-    if (p.value === undefined) setOwn(value);
-    p.onChange?.(value);
+const asOption = <V extends string>(o: V | SegmentOption<V>): SegmentOption<V> =>
+  typeof o === "string" ? { value: o, label: o } : o;
+
+/** A choice between two to four values. */
+export function SegmentedControl<V extends string>({
+  options,
+  value,
+  defaultValue,
+  onChange,
+  fill = false,
+  "aria-label": ariaLabel,
+}: SegmentedControlProps<V>): JSX.Element {
+  const segments = options.map(asOption);
+  const [own, setOwn] = useState<V | undefined>(defaultValue);
+  const chosen = value ?? own ?? segments[0]?.value;
+  const choose = (asked: V): void => {
+    if (value === undefined) setOwn(asked);
+    onChange?.(asked);
   };
   return (
-    <div class={cx("ap-seg", p.fill && "ap-seg--fill")} role="group" aria-label={p["aria-label"]}>
-      {options.map((o) => (
+    <div class={cx("ap-seg", fill && "ap-seg--fill")} role="group" aria-label={ariaLabel}>
+      {segments.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === chosen} onClick={() => choose(o.value)}>
           {o.label}
         </button>

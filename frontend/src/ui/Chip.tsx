@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { cx, has } from "./cx";
 import { Icon } from "./Icon";
 
@@ -19,7 +19,16 @@ export interface ChipProps {
   children?: ComponentChildren;
 }
 
-export function Chip({ variant = "tag", confidence, count, muted, onRemove, removeLabel, children }: ChipProps) {
+/** A tag, or a filter built from one. */
+export function Chip({
+  variant = "tag",
+  confidence,
+  count,
+  muted = false,
+  onRemove,
+  removeLabel,
+  children,
+}: ChipProps): JSX.Element {
   return (
     <span class={cx("ap-chip", `ap-chip--${variant}`, muted && "is-muted")}>
       {children}

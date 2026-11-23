@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 
 export interface ToastProps {
   /** Label of the one button, such as the word for undo where the app can undo it. */
@@ -8,7 +8,8 @@ export interface ToastProps {
   children?: ComponentChildren;
 }
 
-export function Toast({ action, onAction, children }: ToastProps) {
+/** What just happened, in one line, with at most one button. */
+export function Toast({ action, onAction, children }: ToastProps): JSX.Element {
   return (
     <div class="ap-toast" role="status">
       <span>{children}</span>

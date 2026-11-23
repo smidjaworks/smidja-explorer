@@ -1,5 +1,6 @@
 // Places, up, the address field and the sort.
 
+import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { SortKey } from "../api";
 import { t } from "../i18n";
@@ -8,7 +9,8 @@ import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 
 const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
 
-export function Toolbar() {
+/** The bar at the top: places, up, the address field and the sort. */
+export function Toolbar(): JSX.Element {
   const open = s.location.value !== null;
   return (
     <header class="panel toolbar">
@@ -32,7 +34,7 @@ export function Toolbar() {
 }
 
 /** A typed path; Enter opens it. It shows the open folder's path until edited. */
-function Address() {
+function Address(): JSX.Element {
   const loc = s.location.value;
   const [text, setText] = useState<string>("");
   useEffect(() => setText(loc ? loc.dir.path : ""), [loc]);
@@ -55,7 +57,7 @@ function Address() {
 }
 
 /** Choosing the key that is already chosen turns the order around; the arrow shows which way. */
-function Sort() {
+function Sort(): JSX.Element {
   const chosen = s.ascending.value ? "sort.ascending" : "sort.descending";
   const options = sortKeys.map((key): SegmentOption<SortKey> => {
     const name = t(`sort.${key}`);

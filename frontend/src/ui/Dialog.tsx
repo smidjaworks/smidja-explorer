@@ -1,4 +1,4 @@
-import type { ComponentChildren, RefObject } from "preact";
+import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Button } from "./Button";
 
@@ -33,22 +33,22 @@ function useModal(): RefObject<HTMLDialogElement | null> {
 }
 
 /** Shown for as long as it is rendered: the parent renders it to open it and stops to close it. */
-export function Dialog(p: DialogProps) {
+export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel, onClose }: DialogProps): JSX.Element {
   const dialog = useModal();
   // The browser's cancel event is Escape. It must not close the dialog by itself.
   const escape = (event: Event): void => {
     event.preventDefault();
-    p.onClose?.();
+    onClose?.();
   };
   return (
-    <dialog ref={dialog} class="ap-dialog" aria-label={p.title} onCancel={escape}>
-      <span class="ap-dialog__title">{p.title}</span>
-      {p.children ? <div class="ap-dialog__body">{p.children}</div> : null}
+    <dialog ref={dialog} class="ap-dialog" aria-label={title} onCancel={escape}>
+      <span class="ap-dialog__title">{title}</span>
+      {children ? <div class="ap-dialog__body">{children}</div> : null}
       <div class="ap-dialog__actions">
-        {p.cancel ? <Button onClick={() => p.onCancel?.()}>{p.cancel}</Button> : null}
-        {p.confirm ? (
-          <Button variant="primary" onClick={() => p.onConfirm?.()}>
-            {p.confirm}
+        {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
+        {confirm ? (
+          <Button variant="primary" onClick={() => onConfirm?.()}>
+            {confirm}
           </Button>
         ) : null}
       </div>
