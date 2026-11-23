@@ -66,6 +66,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | Bun and its SQLite dialect (`github.com/uptrace/bun`), the mapper and migration runner ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | `go mod` | Go module proxy | BSD-2-Clause |
 | File watcher (`fsnotify` or direct Windows API) | App | `go mod` | Go module proxy | BSD-style |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 | UI | `npm ci` | npm registry | MIT |
+| Vitest 5, `@testing-library/preact`, happy-dom | Nothing: they run the UI's unit tests (`wails3 task test`) | `npm ci` | npm registry | MIT |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |
 
 ### Prebuilt native libraries
@@ -223,6 +224,7 @@ reflib/
       i18n/                 the message catalogue: en.ts, the typed t(), dates, numbers and sizes
       ui/                   the design system ported: tokens, stylesheet, one file per component
       views/                the screens, built from ui/
+      test/                 helpers for the unit tests (*.test.ts and *.test.tsx lie beside the code)
   worker/
     build.zig
     build.zig.zon           generated from deps.lock.json
@@ -381,6 +383,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | CUDA, cuDNN | NVIDIA licences | Downloaded onto the user's machine, not shipped by us; unresolved for distribution, see above |
 | gallery-dl | GPL-2.0 | Separate program, downloaded from its own releases |
 | Wails, Preact, Vite | MIT | Notice |
+| Vitest, `@testing-library/preact`, happy-dom | MIT | None: used for the tests, not shipped |
 | modernc SQLite | BSD-style | Notice |
 | Bun | BSD-2-Clause | Notice |
 | Geist and Geist Mono fonts | SIL OFL 1.1 | Ship the licence with the font files (`frontend/src/ui/fonts/OFL.txt`); do not sell the fonts on their own |

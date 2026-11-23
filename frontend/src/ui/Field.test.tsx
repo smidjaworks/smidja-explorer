@@ -1,0 +1,68 @@
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { Field } from "./Field";
+
+function type(box: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+  box.value = text;
+  fireEvent.input(box);
+}
+
+describe("Field", () => {
+  it("reports the typed text through onChange", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Field label="Name" value="" onChange={onChange} />);
+    const box = screen.getByLabelText<HTMLInputElement>("Name");
+    type(box, "c");
+    type(box, "cat");
+    expect(onChange.mock.calls).toEqual([["c"], ["cat"]]);
+  });
+
+  it("reports the text of a note field the same way", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    render(<Field label="Note" multiline value="" onChange={onChange} />);
+    const box = screen.getByLabelText<HTMLTextAreaElement>("Note");
+    expect(box.tagName).toBe("TEXTAREA");
+    type(box, "two\nlines");
+    expect(onChange.mock.calls).toEqual([["two\nlines"]]);
+  });
+
+  it("shows the parent's text when it is controlled", () => {
+    const onChange = vi.fn<(value: string) => void>();
+    const view = render(<Field label="Name" value="one" onChange={onChange} />);
+    expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("one");
+    view.rerender(<Field label="Name" value="two" onChange={onChange} />);
+    expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("two");
+  });
+
+  it("starts with value and then keeps its own text without onChange", () => {
+    render(<Field label="Name" value="start" />);
+    const box = screen.getByLabelText<HTMLInputElement>("Name");
+    expect(box.value).toBe("start");
+    type(box, "typed");
+    expect(box.value).toBe("typed");
+  });
+
+  it("is named by its label, else by aria-label, else by the placeholder", () => {
+    render(
+      <>
+        <Field label="Name" aria-label="Ignored" />
+        <Field aria-label="Address" placeholder="C:\" />
+        <Field placeholder="Search" search />
+      </>,
+    );
+    expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-label")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Address" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Search" })).toBeTruthy();
+  });
+
+  it("marks the box invalid and shows the reason", () => {
+    render(<Field label="Path" error="No such folder" />);
+    expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("No such folder")).toBeTruthy();
+  });
+
+  it("is not marked invalid without an error", () => {
+    render(<Field label="Path" />);
+    expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBeNull();
+  });
+});

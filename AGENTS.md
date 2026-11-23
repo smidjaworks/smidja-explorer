@@ -32,7 +32,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 ```
 wails3 build          worker, bindings, UI and app into bin/
 wails3 dev            the same, with hot reload of the UI
-wails3 task test      go vet, go test and the worker's tests
+wails3 task test      go vet, go test, the worker's tests and the UI's unit tests (Vitest)
 wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type check
 wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
 wails3 task db:status            migrations of library.db, applied and pending
@@ -73,6 +73,7 @@ wails3 task db:rollback          undo the last migration group (copies the file 
 - **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
 - No `any`, no `as` casts to get past the checker, no `// @ts-ignore`, no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
 - `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
+- A component in `ui/` with behaviour (keyboard, selection, windowing) gets a test beside it (`Name.test.tsx`, Vitest) in the same change.
 - **No interface text in components or views.** Every string the app writes is in the message catalogue (`frontend/src/i18n`) and read with `t(key, values)`; components in `ui/` take their labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](docs/adr/0030-interface-languages.md)).
 
 ### Design

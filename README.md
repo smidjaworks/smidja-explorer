@@ -78,7 +78,7 @@ wails3 dev
 
 | Command | Does |
 |---|---|
-| `wails3 task test` | `go vet`, `go test` and the worker's tests |
+| `wails3 task test` | `go vet`, `go test`, the worker's tests and the UI's unit tests |
 | `wails3 task lint` | The Go linters, the UI format check and the type check |
 | `wails3 task fmt` | Formats Go and UI code |
 | `wails3 task db:status` | Lists the migrations of the library file, applied and pending |

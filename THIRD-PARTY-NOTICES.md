@@ -20,7 +20,7 @@ These bring further modules with them (listed as indirect in `go.mod` and in `fr
 
 ## Used to build, not shipped
 
-Vite, TypeScript, Prettier, golangci-lint and the Wails tools.
+Vite, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT).
 
 ## Planned, not in a build yet
 

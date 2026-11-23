@@ -10,6 +10,8 @@
     "build": "tsc && vite build --mode production",
     "typecheck": "tsc",
     "tokens": "node scripts/tokens.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "fmt": "prettier --write --log-level warn \"src/**/*.{ts,tsx,css}\"",
     "fmt:check": "prettier --check --log-level warn \"src/**/*.{ts,tsx,css}\""
   },
@@ -20,8 +22,11 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
+    "@testing-library/preact": "3.2.6",
+    "happy-dom": "21.0.4",
     "prettier": "3.10.1",
     "typescript": "7.0.2",
-    "vite": "^8.2.4"
+    "vite": "^8.2.4",
+    "vitest": "5.1.0"
   }
 }
