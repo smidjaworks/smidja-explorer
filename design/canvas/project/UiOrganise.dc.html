@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tag editor, saved views, undo and backup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags on a selection (phase 3)</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="Characters" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Field" ground="panel" icon="plus" placeholder="Add a tag to all 38" key-hint="T" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On all 38</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">character: aemeath</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">white hair</x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On some</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" count="21" removable="{{yes}}">full body</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" count="9" removable="{{yes}}">portrait</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" count="4" removable="{{yes}}">rim light</x-import></div></div>
+<span style="color: var(--mute)">Clicking a tag under "On some" puts it on all 38. The cross removes it from every file that has it.</span></div></div>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Saved views and collections (phase 3)</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 8px; background: var(--raised)"><div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Saved views</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Backlit armour" icon="search" count="212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Untagged this month" icon="search" count="1,930" current="{{yes}}" style="display: block"></x-import>
+<div style="padding: 10px 10px 4px; font-size: 12px; font-weight: 600; color: var(--mute)">Collections</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Coat project" count="64" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Favourites" count="318" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="New collection" icon="plus" muted="{{yes}}" style="display: block"></x-import></div>
+<div style="flex: 2 1 280px; display: flex; flex-direction: column; gap: 10px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">no tags</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">added: this month</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#85665c" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5f7c80" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="default" style="display: block"></x-import></div>
+<span style="color: var(--mute)">A saved view is a stored search and fills itself. A collection holds the files you put in it, in your order.</span></div></div></div>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Undo (phase 3)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added "rim light" to 500 files</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{uh}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u1}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u2}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u3}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import></div>
+<span style="color: var(--mute)">Ctrl+Z undoes the last change to tags, notes or collections. The list under Settings shows the last 50 and undoes any of them.</span></div>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Backup and restore (phase 2)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Backups of what you typed</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">D:\Backups\reflib · 14 kept · 38 MB</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change folder</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Back up now</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 200px">Back up by itself</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every day,Every week,Never" default-value="Every day"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b1}}" columns="150px minmax(0, 1fr) 90px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b2}}" columns="150px minmax(0, 1fr) 90px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b3}}" columns="150px minmax(0, 1fr) 90px" style="display: block"></x-import></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">A backup holds tags, notes, collections and settings. Thumbnails and model results are made again.</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto; flex: none">Restore the selected one</x-import></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"uh": ["When", "What", ""], "u1": [{"text": "11:42", "mono": true}, "Added \"rim light\" to 500 files", "Undo"], "u2": [{"text": "11:30", "mono": true}, "Removed \"portrait\" from 12 files", "Undo"], "u3": [{"text": "10:58", "mono": true}, "Merged \"white_hair\" into \"white hair\"", "Undo"], "b1": [{"text": "Today 03:00", "mono": true}, "41,220 tags on 9,804 files \u00b7 312 notes", {"text": "2.8 MB", "mono": true}], "b2": [{"text": "Yesterday 03:00", "mono": true}, "40,870 tags on 9,761 files \u00b7 309 notes", {"text": "2.8 MB", "mono": true}], "b3": [{"text": "21 Nov 03:00", "mono": true}, "40,102 tags on 9,640 files \u00b7 301 notes", {"text": "2.7 MB", "mono": true}]});
+}
+}
+</script>
+</body>
+</html>

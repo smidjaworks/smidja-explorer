@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Copying, moving and dropping files</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Files dragged in from Explorer</span>
+<div style="position: relative"><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#85665c" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5f7c80" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="cut" style="display: block"></x-import></div>
+<div style="position: absolute; inset: -4px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--text); border-radius: 8px; background: color-mix(in srgb, var(--panel) 80%, transparent)"><div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 15px; font-weight: 600">Copy 14 files to Characters</span>
+<span style="color: var(--mute)">Hold Shift to move them instead</span></div></div></div>
+<span style="color: var(--mute)">Dropping on a folder tile, a folder in the tree or a tab copies into that folder.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Copy in progress</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="62" max="140" label="Copying 62 of 140 files to Characters" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">1.2 GB of 2.9 GB · about 40 seconds left</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Cancel</x-import></div>
+<div style="display: flex; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="ok" action="Show">Copying 62 of 140</x-import></div>
+<span style="color: var(--mute)">The dialog can be closed; the copy carries on and the status pill shows it.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file with the same name is already there</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="turnaround_front.png is already in Characters" cancel="Skip" confirm="Keep both" style="display: block">The one in the folder: 2.1 MB, 8 Nov 2026. The one arriving: 2.4 MB, today. Keeping both names the new one turnaround_front (2).png.</x-import>
+<div style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}"></x-import>
+<span>Do the same for the other 5 clashes</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Replace</x-import></div></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Finished</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">140 files copied to Characters</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">3 files moved to Environments</x-import></div>
+<span style="color: var(--mute)">Copied files in a library folder are tagged like any new file. Moved files keep their tags and notes.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Some files could not be copied</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="3 of 140 files could not be copied." action="Show them" style="display: block">The other 137 are in Characters.</x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f1}}" columns="minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f2}}" columns="minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f3}}" columns="minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import>
+<div style="display: flex; gap: 8px; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Try these again</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Copy the list</x-import></div></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Cut, waiting for paste</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#85665c" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5f7c80" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="cut" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import></div>
+<span style="margin-top: auto; color: var(--mute)">Cut files are dimmed until they are pasted or Esc is pressed. Ctrl+X, Ctrl+C and Ctrl+V work inside the app only.</span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"f1": ["scan_0412.psd", "The file is open in another program"], "f2": ["very_long_name_final_v7.png", "The path would be longer than Windows allows"], "f3": ["notes_private.txt", "Windows does not allow reading this file"]});
+}
+}
+</script>
+</body>
+</html>

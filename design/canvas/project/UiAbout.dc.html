@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>About and diagnostics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.cap{font-size:12px;font-weight:600;color:var(--mute)}
+.mono{font-family:'Geist Mono',monospace;font-size:12px}
+.mute{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Settings" default-value="Settings"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; margin-bottom: 2px">Tagging 31,960 of 148,212</x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<div class="cap" style="padding: 4px 10px">Settings</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" current="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-size: 20px; line-height: 28px; font-weight: 600">About and diagnostics</span><span style="margin-left: auto; display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Copy details</x-import><x-import component-from-global-scope="AtelierPaper.Button">Open the log folder</x-import></span></div>
+<span class="mute">Everything a bug report needs. Nothing here is sent anywhere; Copy details puts this page on the clipboard as text.</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
+<div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">App</span>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], built [DATE]</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Database format</span><span class="mono" style="overflow-wrap: anywhere">7</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Windows</span><span class="mono" style="overflow-wrap: anywhere">11, build 26200</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">WebView2</span><span class="mono" style="overflow-wrap: anywhere">[VERSION]</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Started</span><span class="" style="overflow-wrap: anywhere">Today 09:02, running 3 h 14 min</span></div>
+</div>
+<div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Worker</span>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">State</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 1</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Restarts this run</span><span class="mono" style="overflow-wrap: anywhere">0</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Image decoders</span><span class="mono" style="overflow-wrap: anywhere">JPEG, PNG, WebP, GIF, BMP, AVIF</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last failure</span><span class="" style="overflow-wrap: anywhere">None</span></div>
+</div>
+<div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Data</span>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Data folder</span><span class="mono" style="overflow-wrap: anywhere">C:\Users\[YOU]\AppData\Local\reflib</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Database</span><span class="mono" style="overflow-wrap: anywhere">library.db, 412 MB</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Thumbnails</span><span class="mono" style="overflow-wrap: anywhere">thumbs.db, 1.8 GB</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Free on this drive</span><span class="mono" style="overflow-wrap: anywhere">212 GB</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last copy of the database</span><span class="" style="overflow-wrap: anywhere">14 Nov 2026, before the last update</span></div>
+</div>
+<div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Library</span>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Library folders</span><span class="" style="overflow-wrap: anywhere">2, both connected</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Files</span><span class="mono" style="overflow-wrap: anywhere">154,246</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Missing</span><span class="mono" style="overflow-wrap: anywhere">340</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Jobs waiting</span><span class="mono" style="overflow-wrap: anywhere">116,252</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Jobs failed</span><x-import component-from-global-scope="AtelierPaper.Status" tone="danger">3</x-import></div>
+</div>
+</div>
+<div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Recent problems</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p1}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p2}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{p3}}" columns="120px 140px minmax(0, 1fr)" style="display: block"></x-import></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const p1 = [{ text: 'Today 11:40', mono: true }, 'Thumbnail', 'scan_0412.psd: this kind of file has no preview'];
+const p2 = [{ text: 'Today 10:02', mono: true }, 'Thumbnail', 'broken_upload.jpg: the file is damaged'];
+const p3 = [{ text: 'Yesterday', mono: true }, 'Folder scan', 'E:\\backup: the drive is not connected'];
+return { yes: true, p1, p2, p3 };
+}
+}
+</script>
+</body>
+</html>

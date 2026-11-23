@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.cap{font-size:12px;font-weight:600;color:var(--mute)}
+.mono{font-family:'Geist Mono',monospace;font-size:12px}
+.mute{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Pictures" default-value="Pictures"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" style="margin-left: auto; margin-bottom: 2px">Nothing to do</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" muted="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="This PC,Pictures" style="flex: 3 1 360px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 2 1 240px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" value="Name, A to Z"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div class="cap" style="padding: 4px 10px">Library folders</div>
+<span class="mute" style="padding: 4px 10px">None yet</span>
+<div style="padding: 4px 10px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Add a folder</x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div class="cap" style="padding: 4px 10px">This PC</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Desktop" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Pictures" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Local Disk (C:)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data (D:)" style="display: block"></x-import>
+</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; border-radius: 8px; background: var(--raised)">
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; line-height: 22px; font-weight: 600">This works like a file explorer everywhere</span><span class="mute">To tag pictures and search by what is in them, add the folder that holds your references to the library. The files stay where they are.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Add this folder</x-import><x-import component-from-global-scope="AtelierPaper.Button">Choose another folder</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Not now</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Folders</span><span class="mono mute">3</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><sc-for list="{{folders}}" as="f" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="{{f.name}}" count="{{f.count}}" style="display: block"></x-import></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Files</span><span class="mono mute">58</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 8px"><sc-for list="{{files}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" name="{{t.name}}" style="display: block"></x-import></sc-for></div></div>
+</div>
+</div>
+<div class="mute" style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; font-size: 12px"><span>3 folders, 58 files</span><span style="margin-left: auto">Thumbnails ready</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const folders = [{ name: 'Camera Roll', count: '212 files' }, { name: 'Screenshots', count: '1,406 files' }, { name: 'Saved Pictures', count: '37 files' }];
+const files = Array.from({ length: 14 }, (_, i) => ({ bg: pal[(i * 3 + (i >> 1)) % pal.length], name: 'IMG_' + (2041 + i * 3) + '.jpg' }));
+return { yes: true, folders, files };
+}
+}
+</script>
+</body>
+</html>

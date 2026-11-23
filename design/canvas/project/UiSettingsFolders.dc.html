@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: folders</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" default-value="Settings"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+
+<div style="flex: 1 1 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" current="true" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" style="display: block"></x-import>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div id="folders" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="font-size: 20px; font-weight: 600">Library folders</span><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" style="margin-left: auto">Add a folder</x-import></div>
+<span style="color: var(--mute)">Files in these folders, and everything under them, are tagged and searchable. Any other folder can still be browsed.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">148,212 files</span><span style="color: var(--ok)">Watching</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">C:\Users\[YOU]\Pictures\screenshots</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6,034 files</span><span style="color: var(--ok)">Watching</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">E:\archive\refs-2023</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">22,480 files</span><span style="color: var(--warn)">Folder not found</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
+<label style="display: flex; align-items: center; gap: 10px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Show hidden and system files</span></label>
+</div>
+
+<div id="exclusions" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="font-size: 20px; font-weight: 600">Excluded from the library</span><x-import component-from-global-scope="AtelierPaper.Button" style="margin-left: auto">Exclude a folder</x-import></div>
+<span style="color: var(--mute)">Folders inside a library folder that are not tagged or searched. They can still be browsed, with thumbnails.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs\_inbox\private</span><span style="color: var(--mute)">Chosen here</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Include again</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 240px; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs\Environments\raw-scans</span><span style="color: var(--mute)">Has a .ignore file</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Include again</x-import></div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Excluded names</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">_wip*</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">*.tmp</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">node_modules</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">.git</x-import><x-import component-from-global-scope="AtelierPaper.Field" placeholder="Add a name or pattern" style="flex: 1 1 200px"></x-import></div>
+<span style="color: var(--mute)">A star stands for any text. A name matches folders and files anywhere under a library folder.</span>
+</div>
+<span style="color: var(--mute)">A folder is also excluded when it holds a file named <span style="font-family: 'Geist Mono', monospace; font-size: 12px">.ignore</span>. Removing that file includes the folder again.</span>
+</div>
+
+<div id="refused" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">When a folder cannot be added</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="This folder cannot be a library folder" style="display: block">\\nas\art is on a network drive. Library folders must be on a drive inside this computer. You can still browse the folder.</x-import>
+</div>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

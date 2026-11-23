@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+.cs{padding:16px;border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:12px}
+.cl{font-size:12px;font-weight:600;color:var(--mute)}
+.cr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cn{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1300px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 8px; align-content: start; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+
+<section class="cs">
+<span class="cl">Button</span>
+<div class="cr">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Primary</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Quiet</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Plain</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="danger">Delete</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" disabled="{{yes}}">Disabled</x-import>
+</div>
+<div class="cr">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Small primary</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Small quiet</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="search" icon-only="{{yes}}" aria-label="Search"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="close" icon-only="{{yes}}" aria-label="Close"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="folder">Add folder</x-import>
+</div>
+<span class="cn">One primary per view. 32px in toolbars and footers, 28px inside cards and rows.</span>
+</section>
+
+<section class="cs">
+<span class="cl">SegmentedControl, Switch, Checkbox</span>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" aria-label="View"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Same file 212,Same picture 128" default-value="Same picture 128" fill="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}" label="Show hidden files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Pause background work on battery"></x-import>
+<div class="cr" style="gap: 20px">
+<x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Checked"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" label="Unchecked"></x-import>
+</div>
+</section>
+
+<section class="cs">
+<span class="cl">Field</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search tags, names, or describe an image" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Label" value="Typed value" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Focused" value="Typed value" focused="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="ref:final?.jpg" error="A name cannot contain : or ?" style="display: block"></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">Chip</span>
+<div class="cr" style="gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Chip">portrait</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">aemeath</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="filter">Filter on</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded">Excluded</x-import>
+</div>
+<div class="cr" style="gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">long hair</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="41" muted="{{yes}}">outdoors</x-import>
+</div>
+<span class="cn">Filled chips are tags you confirmed. Dashed chips are suggestions from a model, with how sure it is.</span>
+<span class="cl">Badge, Status</span>
+<div class="cr" style="gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Badge">12,480</x-import>
+<x-import component-from-global-scope="AtelierPaper.Badge" variant="alert">3</x-import>
+<x-import component-from-global-scope="AtelierPaper.Badge" variant="key">F2</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Up to date</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Paused</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Failed</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status">Waiting</x-import>
+</div>
+</section>
+
+<section class="cs">
+<span class="cl">Tabs</span>
+<div style="padding: 8px 8px 0; border-radius: 8px 8px 0 0; background: var(--bg)">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Environments,Review" default-value="Environments"></x-import>
+</div>
+<span class="cl">SidebarRow</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="References" count="2,104" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Environments" count="640" hovered="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="image" label="All images" count="12,480" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Sketches" count="88" level="1" style="display: block"></x-import>
+</div>
+</section>
+
+<section class="cs">
+<span class="cl">GridTile</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="8">
+<x-import component-from-global-scope="AtelierPaper.GridTile" state="{{t.state}}" tone="{{t.tone}}" badge="{{t.badge}}" label="{{t.label}}" style="display: block"></x-import>
+</sc-for>
+</div>
+</section>
+
+<section class="cs">
+<span class="cl">ListRow</span>
+<div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" muted="{{r.muted}}" style="display: block"></x-import>
+</sc-for>
+</div>
+<span class="cl">Progress</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="62" max="140" label="Tagging 62 of 140 images" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="70" tone="warn" label="Paused while you work" style="display: block"></x-import>
+<span class="cl">Icon</span>
+<div class="cr" style="gap: 14px">
+<sc-for list="{{icons}}" as="i" hint-placeholder-count="16">
+<x-import component-from-global-scope="AtelierPaper.Icon" name="{{i.name}}" label="{{i.name}}"></x-import>
+</sc-for>
+</div>
+</section>
+
+<section class="cs">
+<span class="cl">Banner</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Add it" style="display: block">This folder is not in the library yet.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Look again" style="display: block">The drive D: is not connected. Thumbnails still show.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Show them" style="display: block">3 files could not be moved.</x-import>
+<span class="cl">Toast</span>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Toast">4 files moved to the recycle bin</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Show">Saved 12 images to References</x-import></div>
+</section>
+
+<section class="cs">
+<span class="cl">Breadcrumbs, Picker, Slider</span>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs,References" badge="Library" style="display: block"></x-import>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Picker" value="Newest first"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Sort" value="Name, A to Z"></x-import><x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="55"></x-import></div>
+<span class="cl">FolderTile</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="Environments" count="640 images" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.FolderTile" name="Sketches" count="88 images" selected="{{yes}}" style="display: block"></x-import></div>
+</section>
+
+<section class="cs">
+<span class="cl">StatusPill</span>
+<div class="cr" style="padding: 10px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Tagging 62 of 140</x-import><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" action="Run now">Paused while you work</x-import><x-import component-from-global-scope="AtelierPaper.StatusPill">Nothing to do</x-import></div>
+<span class="cl">SelectionBar</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" detail="7.9 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Move to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Delete</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+</section>
+
+<section class="cs">
+<span class="cl">Menu</span>
+<div class="cr"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menu}}"></x-import></div>
+</section>
+
+<section class="cs">
+<span class="cl">Dialog</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 128 files to the recycle bin?" confirm="Move 128 files" style="display: block">Their tags and notes are kept for 30 days in case you restore them.</x-import>
+<span class="cl">EmptyState</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" title="No images match these filters" action="Clear filters" style="display: block">Remove a filter or search the whole library.</x-import>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const warm = 'var(--thumb-warm)';
+const tiles = [
+{ state: 'default', tone: '', badge: '', label: 'Default' },
+{ state: 'hover', tone: warm, badge: '', label: 'Under the pointer' },
+{ state: 'selected', tone: '', badge: '', label: 'Selected' },
+{ state: 'focus', tone: warm, badge: '', label: 'Keyboard focus' },
+{ state: 'loading', tone: '', badge: '', label: 'Loading' },
+{ state: 'error', tone: '', badge: '', label: 'Cannot be read' },
+{ state: 'cut', tone: warm, badge: '', label: 'Cut, waiting for paste' },
+{ state: 'default', tone: '', badge: 'GIF', label: 'With a badge' }
+];
+const head = ['Name', 'Size', 'Changed'];
+const rows = [
+{ cells: ['forest_path_02.png', { text: '3.1 MB', mono: true }, 'Today'], selected: false, muted: false },
+{ cells: ['aemeath_fullbody_03.jpg', { text: '2.4 MB', mono: true }, 'Today'], selected: true, muted: false },
+{ cells: ['notes.txt', { text: '2 KB', mono: true }, '12 Oct 2026'], selected: false, muted: true }
+];
+const icons = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'arrow-up', 'plus', 'pause', 'lock', 'tag', 'image', 'trash'].map(name => ({ name }));
+const menu = [
+{ label: 'Open', hint: 'Enter', active: true },
+{ label: 'Rename', hint: 'F2' },
+{ label: 'Show in Explorer', hint: 'Ctrl E' },
+{ label: 'Paste', hint: 'Ctrl V', disabled: true },
+'-',
+{ label: 'Move to the recycle bin', hint: 'Del', danger: true }
+];
+return { yes: true, tiles, head, rows, icons, menu };
+}
+}
+</script>
+</body>
+</html>

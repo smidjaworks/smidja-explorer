@@ -1,0 +1,8 @@
+{"id":20,"method":"embed_image","params":{"path":"D:\\refs\\a81f.jpg","model":"test-embed-4"}}
+{"id":20,"result":{"model":"test-embed-4","vector":[0.5,-0.5,0.5,0.5]}}
+{"id":21,"method":"embed_text","params":{"ids":[262,1855,351,2330,3771,5055,281,262,6290,1],"model":"test-embed-4"}}
+{"id":21,"result":{"model":"test-embed-4","vector":[0.1,0.7,-0.7,0.1]}}
+{"id":22,"method":"tag","params":{"path":"D:\\refs\\a81f.jpg","model":"wd-eva02-large-v3","threshold":0.35}}
+{"id":22,"result":{"model":"wd-eva02-large-v3","tags":[{"text":"1girl","ns":"general","score":0.9921},{"text":"aemeath_(wuthering_waves)","ns":"character","score":0.9342},{"text":"white_hair","ns":"general","score":0.8811},{"text":"general","ns":"rating","score":0.7402}]}}
+{"id":23,"method":"tag","params":{"path":"D:\\refs\\blank.png","model":"wd-eva02-large-v3","threshold":0.99}}
+{"id":23,"result":{"model":"wd-eva02-large-v3","tags":[]}}

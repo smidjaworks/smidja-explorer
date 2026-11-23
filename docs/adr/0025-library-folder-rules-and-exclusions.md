@@ -1,0 +1,48 @@
+# 0025: Where a library folder may be, and what it skips
+
+Status: Accepted (2026-11-23), at the owner's decision.
+
+## Context
+
+[0020](0020-explorer-navigation.md) lets any folder be browsed and lets the owner mark some as library folders, which get the scan, the watcher and the full pipeline. It left three points open: whether a network or removable drive can hold a library folder, whether part of a library folder can be left out, and how files reach a folder from outside the app.
+
+## Decision
+
+### Only fixed local drives
+
+A library folder must be on a fixed local drive. Marking a folder on a network share or a removable drive is refused, with the reason shown. Such folders can still be opened and browsed like any other folder: thumbnails, no tags, no background work.
+
+A library folder is also refused when it is the data folder, inside it, or a parent of it.
+
+A fixed drive can still be absent, for example an internal drive that failed or was unplugged. That case stays as designed: the folder is greyed out, its rows are kept and no scan runs.
+
+### Three ways to leave something out
+
+| Way | Where | Meaning |
+|---|---|---|
+| Excluded folders | Settings, per library folder | These subfolders are not part of the library |
+| Name patterns | Settings, one list for all library folders | A folder or file whose name matches is skipped. Simple wildcards: `*` and `?`, matched against the name, not the path |
+| A `.ignore` file | Inside a folder | The folder that holds it, and everything below, is skipped. In the first version its content is not read |
+
+- The scanner and the watcher skip what is excluded; nothing below it is hashed, tagged or embedded.
+- An excluded folder is still shown in the tree and can be opened. It behaves like a folder outside the library.
+- Excluding a folder that already has rows marks those rows as outside the library. Their notes are kept, in case the exclusion is undone. Nothing is deleted from disk.
+- Hidden and system folders are skipped by the scan unless the "show hidden files" setting is on.
+
+### Files dropped in from Explorer
+
+Files and folders dragged from Explorer onto a folder, the grid or a tab are copied into that folder. It is the same operation as paste, with the same progress and name-clash handling ([0020](0020-explorer-navigation.md)). Dragging files out of the app to another program is not supported.
+
+## Alternatives considered
+
+- **Library folders on removable or network drives**: wanted by some users of such tools, but it brings offline handling, slow listing and unreliable change notices. The owner does not want it.
+- **Patterns in `.ignore`, as in a `.gitignore`**: more power, and a parser to write and explain. Left for later; the file's presence is enough to start with.
+- **Excluding by tag or by file type**: that is a filter in the browser, not a rule for the scanner.
+
+## Consequences
+
+- The settings screen gains the exclusion list and the patterns. Drawn as board 19, with the message shown when a folder is refused.
+- The platform layer must tell a fixed drive from a removable or network one ([0011](0011-windows-first-portable.md)).
+- The scanner checks the exclusions before it descends, so a large excluded folder costs nothing.
+- A `.ignore` file that appears or disappears is a change the watcher must act on.
+- Phase 1a for the drive rule and the exclusions; phase 1b for files dropped in.

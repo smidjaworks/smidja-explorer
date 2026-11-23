@@ -1,0 +1,55 @@
+# Architecture decision records
+
+Decisions from the design discussion on 2026-11-22 and the UI design work of 2026-11-23. Nothing is built yet, so every record can still change; phase 0 of the [plan](../plan.md) tests the riskiest ones.
+
+Status meanings:
+
+- **Accepted**: the owner chose or explicitly agreed to it.
+- **Accepted in principle**: the owner asked for the capability; the details are a proposal.
+- **Proposed**: recommended in the discussion, not yet explicitly confirmed.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-build-a-dedicated-reference-library.md) | Build a dedicated reference library app | Accepted |
+| [0002](0002-go-wails-preact.md) | Go, Wails v3 and Preact 11 | Accepted |
+| [0003](0003-sqlite-single-store.md) | SQLite as the store, in two files | Proposed |
+| [0004](0004-thumbnail-cache-and-asset-handler.md) | Thumbnail store in one file, served by an asset handler | Proposed |
+| [0005](0005-worker-process.md) | Native work in a separate worker process, written in Zig | Accepted |
+| [0006](0006-worker-protocol.md) | JSON lines over stdin/stdout | Accepted |
+| [0007](0007-ml-runtime-without-python.md) | ML through ONNX Runtime (CUDA) and an HTTP model server, no Python | Accepted |
+| [0008](0008-two-tier-image-description.md) | Two tiers of image description | Proposed |
+| [0009](0009-source-capture.md) | Source capture at download time, enrichment for the backlog | Proposed |
+| [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification | Proposed |
+| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed |
+| [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags | Accepted in principle |
+| [0013](0013-categorisation.md) | Categorisation as two facets, from embeddings | Accepted in principle |
+| [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
+| [0015](0015-extractors-and-describers.md) | Extractors per file type, describers per kind of content | Accepted |
+| [0016](0016-privacy-local-and-remote-producers.md) | Producers are local or remote, and remote is off by default | Proposed |
+| [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed (two parts accepted) |
+| [0018](0018-build-and-dependencies.md) | Three toolchains, prebuilt native libraries | Proposed |
+| [0019](0019-ui-to-app-communication.md) | Three channels between the UI and the app | Proposed |
+| [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle |
+| [0021](0021-activity-aware-background-work.md) | Background work yields to the user and to other programs | Accepted in principle |
+| [0022](0022-tabs-and-window-chrome.md) | Tabs, drawn in place of the title bar | Accepted in principle |
+| [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
+| [0024](0024-deleted-and-missing-files.md) | What happens to the records of deleted and missing files | Accepted in principle |
+| [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted |
+| [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
+| [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
+| [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
+
+Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
+
+Changed after the first draft:
+
+- **0002** moved from Wails v2 to v3 and names Preact 11, at the owner's decision.
+- **0001** was widened by 0020: any folder can be browsed, not only chosen library folders.
+- **0005** now puts the worker in Zig with two small C shims; the first draft had it in Go with cgo.
+- **0018**, **0005** and **0007** were corrected after a fact-check on 2026-11-22: Zig 0.17 has no `@cImport`, the ONNX Runtime GitHub repository was unreachable, and gallery-dl is published on Codeberg.
+- **0004** now stores thumbnails in one SQLite file; the first draft used one file per thumbnail. 0026 adds a second size.
+- **0008**, **0009**, **0011**, **0014**, **0019**, **0020** and **0021** carry dated amendments from the owner's answers of 2026-11-23. **0004**, **0012** and **0017** were edited in place for the two thumbnail sizes ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) and `.yaml` sidecars.
+- **0003** now describes two database files; 0027 adds a third for embeddings.
+- **0009** now separates capture from enrichment and stops bundling gallery-dl.
+
+Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../design/contracts.go), diagrams in [docs/diagrams](../diagrams).

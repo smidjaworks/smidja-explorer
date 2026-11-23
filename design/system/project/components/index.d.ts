@@ -1,0 +1,344 @@
+// Atelier Paper components: window.AtelierPaper
+import type { ReactNode } from 'react';
+
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash';
+
+export interface ButtonProps {
+  /** Default quiet. */
+  variant?: 'primary' | 'quiet' | 'plain' | 'danger';
+  /** 32, 28 or 24px tall. Default md. */
+  size?: 'md' | 'sm' | 'xs';
+  /** 44px round button, for previous and next in the viewer. */
+  shape?: 'round';
+  /** Icon before the label. */
+  icon?: IconName;
+  /** Square button; give it an aria-label. */
+  iconOnly?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+  /** The label: say what happens. */
+  children?: ReactNode;
+}
+export declare function Button(props: ButtonProps): JSX.Element;
+
+export interface SegmentedControlProps {
+  /** Two to four choices. A comma-separated string also works. */
+  options?: string[] | {value, label}[];
+  /** Chosen value. Leave out to let it keep its own state. */
+  value?: string;
+  /** First option if left out. */
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  /** Stretch to the width of the container, segments equal. */
+  fill?: boolean;
+  /** What is being chosen. */
+  'aria-label'?: string;
+}
+export declare function SegmentedControl(props: SegmentedControlProps): JSX.Element;
+
+export interface SwitchProps {
+  /** Leave out to let it keep its own state. */
+  checked?: boolean;
+  defaultChecked?: boolean;
+  /** Sits to the right; part of the click target. */
+  label?: string;
+  disabled?: boolean;
+  onChange?: (checked: boolean) => void;
+}
+export declare function Switch(props: SwitchProps): JSX.Element;
+
+export interface CheckboxProps {
+  /** Leave out to let it keep its own state. */
+  checked?: boolean;
+  defaultChecked?: boolean;
+  label?: string;
+  disabled?: boolean;
+  onChange?: (checked: boolean) => void;
+}
+export declare function Checkbox(props: CheckboxProps): JSX.Element;
+
+export interface FieldProps {
+  /** Shown above in mute. Without one, pass aria-label. */
+  label?: string;
+  /** With onChange it is controlled; without, it is the starting text. */
+  value?: string;
+  /** An example, never the label. */
+  placeholder?: string;
+  /** The reason, shown under the field in danger. */
+  error?: string;
+  /** Search look: magnifier icon and radius-md. */
+  search?: boolean;
+  /** Key hint at the right edge, such as Ctrl K. */
+  keyHint?: string;
+  /** 32 or 40px tall. lg is for the one main search of a screen. */
+  size?: 'md' | 'lg';
+  /** A note field, several lines tall. */
+  multiline?: boolean;
+  /** Use on a raised surface, so the well stays visible. */
+  ground?: 'panel';
+  /** Icon at the left edge. */
+  icon?: IconName;
+  /** Chips shown inside the well before the text, for active filters. */
+  children?: ReactNode;
+  onChange?: (value: string) => void;
+}
+export declare function Field(props: FieldProps): JSX.Element;
+
+export interface ChipProps {
+  /** Default tag (confirmed by a person). */
+  variant?: 'tag' | 'suggested' | 'filter' | 'excluded';
+  /** 0 to 100; shown on a suggested tag. */
+  confidence?: number;
+  /** How many images carry the tag. */
+  count?: string | number;
+  /** For a suggestion below the review threshold. */
+  muted?: boolean;
+  /** Adds the remove button. */
+  onRemove?: () => void;
+  /** The tag name. */
+  children?: ReactNode;
+}
+export declare function Chip(props: ChipProps): JSX.Element;
+
+export interface TabsProps {
+  /** Tab titles, left to right. */
+  items?: string[];
+  /** The active tab. Leave out to let it keep its own state. */
+  value?: string;
+  onChange?: (title: string) => void;
+  /** The close button on the active tab. */
+  onClose?: (title: string) => void;
+  /** The plus button at the end. */
+  onNew?: () => void;
+}
+export declare function Tabs(props: TabsProps): JSX.Element;
+
+export interface SidebarRowProps {
+  label?: string;
+  /** Left of the label; dropped on nested rows. */
+  icon?: IconName;
+  /** Shown right in count type. */
+  count?: string | number;
+  /** The place the user is in. */
+  current?: boolean;
+  /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
+  level?: number;
+  /** Show the count as something that needs attention. */
+  alert?: boolean;
+  /** Short word at the right, such as offline. */
+  note?: string;
+  /** For a place that cannot be opened now. */
+  muted?: boolean;
+  onClick?: () => void;
+}
+export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
+
+export interface MenuProps {
+  /** '-' is a divider. Put destructive items last. */
+  items?: (string | {label, hint?, danger?, disabled?, active?} | '-')[];
+  onSelect?: (label: string) => void;
+}
+export declare function Menu(props: MenuProps): JSX.Element;
+
+export interface GridTileProps {
+  /** The thumbnail. Without one the tile is a flat placeholder. */
+  src?: string;
+  alt?: string;
+  state?: 'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut';
+  /** CSS aspect ratio of the image. Default 3 / 4. */
+  ratio?: string;
+  /** Format badge, bottom left: GIF, a video length, a page count. */
+  badge?: string;
+  /** Caption under the tile; off in the default grid. */
+  label?: string;
+  /** Placeholder colour for mockups. */
+  tone?: string;
+  /** Fixed height in px, for justified rows; replaces ratio. */
+  height?: number;
+  /** For a file that is not an image: its type, shown in place of a picture. */
+  kind?: string;
+  /** File name under the tile, in text colour. */
+  name?: string;
+  /** For error: why. Default No preview. */
+  reason?: string;
+  /** Overlay inside the image box. */
+  children?: ReactNode;
+}
+export declare function GridTile(props: GridTileProps): JSX.Element;
+
+export interface ListRowProps {
+  /** First cell is the name; mono sets numbers in count type. */
+  cells?: (string | {text, mono?})[];
+  /** CSS grid columns shared by every row of the table. */
+  columns?: string;
+  /** The header row. */
+  header?: boolean;
+  selected?: boolean;
+  /** For files the library does not manage. */
+  muted?: boolean;
+}
+export declare function ListRow(props: ListRowProps): JSX.Element;
+
+export interface BadgeProps {
+  /** Plain count, a count needing attention, or a key hint. Default count. */
+  variant?: 'count' | 'alert' | 'key';
+  /** The number or key name. */
+  children?: ReactNode;
+}
+export declare function Badge(props: BadgeProps): JSX.Element;
+
+export interface StatusProps {
+  /** Default idle. */
+  tone?: 'ok' | 'warn' | 'danger' | 'idle';
+  /** The word. Required: colour never stands alone. */
+  children?: ReactNode;
+}
+export declare function Status(props: StatusProps): JSX.Element;
+
+export interface ProgressProps {
+  /** How far, from 0 to max. */
+  value?: number;
+  /** Default 100. */
+  max?: number;
+  /** warn for a paused job. */
+  tone?: 'accent' | 'warn';
+  /** What is being done, and how many of how many. */
+  label?: string;
+}
+export declare function Progress(props: ProgressProps): JSX.Element;
+
+export interface IconProps {
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash. */
+  name?: IconName;
+  /** Default 16. */
+  size?: number;
+  /** Only when the icon stands alone and carries meaning. */
+  label?: string;
+}
+export declare function Icon(props: IconProps): JSX.Element;
+
+export interface BannerProps {
+  /** Default info. */
+  tone?: 'info' | 'warn' | 'danger';
+  /** Label of the one button. */
+  action?: string;
+  /** Optional bold lead-in. */
+  title?: string;
+  /** Make the button primary, when it is the one thing to do. */
+  primary?: boolean;
+  onAction?: () => void;
+  /** What happened and what still works. */
+  children?: ReactNode;
+}
+export declare function Banner(props: BannerProps): JSX.Element;
+
+export interface ToastProps {
+  /** Usually Undo. */
+  action?: string;
+  onAction?: () => void;
+  /** What just happened, in one line. */
+  children?: ReactNode;
+}
+export declare function Toast(props: ToastProps): JSX.Element;
+
+export interface DialogProps {
+  /** The question. */
+  title?: string;
+  /** One line on what is kept or lost. */
+  children?: ReactNode;
+  /** Label of the primary button, named after what it does. */
+  confirm?: string;
+  /** Default Cancel; none hides it. */
+  cancel?: string | 'none';
+  onConfirm?: () => void;
+  onCancel?: () => void;
+}
+export declare function Dialog(props: DialogProps): JSX.Element;
+
+export interface EmptyStateProps {
+  /** What is the case. */
+  title?: string;
+  /** What to do about it. */
+  children?: ReactNode;
+  /** Label of the one button. */
+  action?: string;
+  /** Optional icon above the title. */
+  icon?: IconName;
+  /** No fill, when it already sits on a panel. */
+  plain?: boolean;
+  onAction?: () => void;
+}
+export declare function EmptyState(props: EmptyStateProps): JSX.Element;
+
+export interface SliderProps {
+  /** Shown to the left in mute. */
+  label?: string;
+  /** With onChange it is controlled; without, it is the starting value. */
+  value?: number;
+  /** Default 0. */
+  min?: number;
+  /** Default 100. */
+  max?: number;
+  step?: number;
+  onChange?: (value: number) => void;
+}
+export declare function Slider(props: SliderProps): JSX.Element;
+
+export interface PickerProps {
+  /** The current choice. */
+  value?: string;
+  /** Shown before the value in mute, such as Sort. */
+  label?: string;
+  /** Stretch to the width of the container. */
+  fill?: boolean;
+  /** 32 or 40px tall. */
+  size?: 'md' | 'lg';
+  /** Set the value in mono type, for paths. */
+  mono?: boolean;
+  /** Opens the Menu with the choices. */
+  onClick?: () => void;
+}
+export declare function Picker(props: PickerProps): JSX.Element;
+
+export interface BreadcrumbsProps {
+  /** The path, from the drive to the current folder. */
+  items?: string[];
+  /** Short word at the right: Library when the folder is in the library. */
+  badge?: string;
+  onNavigate?: (index: number) => void;
+}
+export declare function Breadcrumbs(props: BreadcrumbsProps): JSX.Element;
+
+export interface FolderTileProps {
+  name?: string;
+  /** What is inside, such as 640 images. */
+  count?: string;
+  selected?: boolean;
+  onClick?: () => void;
+}
+export declare function FolderTile(props: FolderTileProps): JSX.Element;
+
+export interface StatusPillProps {
+  /** Colour of the dot. Default idle. */
+  tone?: 'ok' | 'warn' | 'danger' | 'idle';
+  /** Replaces the dot, such as pause or lock. */
+  icon?: IconName;
+  /** Label of the one button inside the pill. */
+  action?: string;
+  /** Use on a panel surface. Default is a panel pill for the bg strip. */
+  ground?: 'raised';
+  onAction?: () => void;
+  /** What the background work is doing, in a few words. */
+  children?: ReactNode;
+}
+export declare function StatusPill(props: StatusPillProps): JSX.Element;
+
+export interface SelectionBarProps {
+  /** How many items are selected. */
+  summary?: string;
+  /** Their total size, in mono type. */
+  detail?: string;
+  /** Buttons for what can be done with the selection. */
+  children?: ReactNode;
+}
+export declare function SelectionBar(props: SelectionBarProps): JSX.Element;

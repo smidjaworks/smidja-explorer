@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start-up dialogs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.cap{font-size:12px;font-weight:600;color:var(--mute)}
+.mono{font-family:'Geist Mono',monospace;font-size:12px}
+.mute{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">Database newer than the app</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="This library was made by a newer version" cancel="Choose another data folder" confirm="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>It needs version [X.Y] or later. This is version [A.B]. Nothing was changed.</span><span class="mono">D:\RefLibrary\library.db</span></span></x-import></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">Shown before the main window. The app never opens or changes a database newer than itself.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">Data folder cannot be reached</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The data folder cannot be reached" cancel="Choose another data folder" confirm="Try again" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>The drive may be unplugged. Your tags and notes are in this folder, so the app waits for it and does not start an empty library.</span><span class="mono">E:\RefLibrary</span><a href="#quit">Quit</a></span></x-import></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">Choosing another folder that has no library asks once more before it starts a new, empty one.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">Chose a folder with no library</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Start a new library in this folder?" cancel="Back" confirm="Start a new library" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>There is no library here. A new one starts empty: no tags, no notes. The old one is not touched and opens again when its drive is back.</span><span class="mono">D:\NewData</span></span></x-import></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">The only way a second, empty library can come about, so it is never done without asking.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">Database needs an update</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Updating the library" cancel="none" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 12px"><span>A copy of the database was saved first. This takes a moment for a large library.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="40" label="Step 2 of 5" style="display: block"></x-import></span></x-import></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">After an app update. If it fails, the copy is put back and the reason is shown with the log location.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true };
+}
+}
+</script>
+</body>
+</html>

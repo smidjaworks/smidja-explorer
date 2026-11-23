@@ -1,0 +1,40 @@
+# 0024: What happens to the records of deleted and missing files
+
+Status: Accepted in principle (the owner agreed to the 30 days and to removal by hand on 2026-11-23) (2026-11-23). Written when the owner asked for the open questions to be settled; the 30 days come from the delete dialog in the design.
+
+## Context
+
+A file's row holds things that cannot be rebuilt: confirmed tags, a note, its source. Files leave in two ways. The owner deletes them in the app, or they vanish from disk because something outside the app moved, renamed or deleted them. The plan said missing files are "hidden, never purged automatically", the delete dialog in the design promises that tags and notes are kept for 30 days, and an open question asked how missing files are ever removed.
+
+## Decision
+
+| Case | The file | The row |
+|---|---|---|
+| Deleted in the app | Moved to the Windows recycle bin | Marked deleted, with the time. Hidden everywhere. Removed for good 30 days later |
+| Restored from the recycle bin within 30 days | Back at its old path | Found by the scan and unmarked; tags, note and source are as they were |
+| Missing: gone from disk without the app | Unknown | Marked missing. Hidden by default; a filter shows missing files. Never removed automatically |
+| Missing file reappears, at the same or another path | Found by the scan | From phase 2, matched by file identity and re-attached; before that, only at the same path |
+| Missing rows the owner no longer wants | | Removed by hand from the missing-files view: one, a selection, or all |
+
+Details:
+
+- "Removed for good" deletes the row, its evidence, its tags and its thumbnail. The scheduled backup of phase 2 still holds it until that backup is rotated out.
+- The 30 days are fixed in the first version. A setting can follow if it is ever asked for.
+- A library folder that is unreachable (a drive that is unplugged) does not make its files missing. Nothing is marked until the folder can be read again.
+- The delete confirmation says how long tags and notes are kept. The toast after a delete names the recycle bin and offers no undo until phase 3 has one.
+- Files in visited folders that are not library folders hold no tags or notes, so their rows are simply dropped when the file goes.
+
+### Phases
+
+- 1a: the deleted and missing marks, the missing-files filter, removal by hand.
+- 2: the purge after 30 days, running with the backup job; re-attachment through file identity.
+
+### What the missing-files list needs
+
+The list is a filter inside a folder tab ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 18). Each row records when the file was last seen on disk, so the list can show and sort by it. "Look again" rescans the library folders. "Remove from the library" deletes the selected rows and everything attached to them.
+
+## Consequences
+
+- Deleting by mistake is recoverable for a month without any undo feature.
+- The database grows with missing rows until the owner removes them; at 150,000 files this is small.
+- A file moved in Explorer shows as one missing row and one new file until phase 2 lands. That is the main reason file identity is the first item of phase 2.

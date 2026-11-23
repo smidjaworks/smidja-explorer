@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command line browser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+body{margin:0}
+a{color:#5fd39a}a:hover{color:#8be5b8}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: #0d1110; color: #d7e0dc; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #24302c">
+<span style="color: #5fd39a; font-weight: 700">D:\refs\characters</span>
+<span style="color: #8fa39b">**</span>
+<span style="padding: 2px 8px; background: #17201d; border: 1px solid #24302c">char:aemeath</span>
+<span style="padding: 2px 8px; background: #17201d; border: 1px solid #24302c">rating:general</span>
+<span style="padding: 2px 8px; background: #17201d; border: 1px solid #24302c">sort:new</span>
+<span style="margin-left: auto; color: #8fa39b">1,204 / 41,870</span>
+<span style="padding: 2px 8px; border: 1px solid #5fd39a; color: #5fd39a">Ctrl+K</span>
+</div>
+
+<div style="flex: 1; position: relative; padding: 2px">
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="60">
+<div style="aspect-ratio: 1; background: {{t.bg}}; outline: {{t.ring}}; outline-offset: -2px"></div>
+</sc-for>
+</div>
+
+<div style="position: absolute; top: 72px; left: 50%; transform: translateX(-50%); width: min(640px, 92%); background: #121917; border: 1px solid #5fd39a; box-shadow: 0 24px 64px #000000">
+<label style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #24302c">
+<span style="color: #5fd39a; font-weight: 700">&gt;</span>
+<input aria-label="Command" value="exp" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #d7e0dc; font: inherit; font-size: 15px">
+</label>
+<div style="display: flex; flex-direction: column">
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: #1d2a25; color: #d7e0dc; text-align: left"><span>Expand folder and all subfolders</span><span style="color: #5fd39a">Ctrl+E</span></button>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Export selection as a list of paths</span><span style="color: #8fa39b">Ctrl+Shift+C</span></button>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Show in Explorer</span><span style="color: #8fa39b">Ctrl+Enter</span></button>
+<div style="padding: 8px 16px; border-top: 1px solid #24302c; color: #8fa39b; font-size: 11px">OTHER COMMANDS</div>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Go to folder</span><span style="color: #8fa39b">Ctrl+L</span></button>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Add tag to selection</span><span style="color: #8fa39b">T</span></button>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Find similar images</span><span style="color: #8fa39b">S</span></button>
+<button style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 16px; border: 0; background: transparent; color: #d7e0dc; text-align: left"><span>Run background work now</span><span style="color: #8fa39b">Ctrl+P</span></button>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 0; border-top: 1px solid #24302c; font-size: 12px">
+<span style="padding: 6px 12px; background: #5fd39a; color: #0d1110; font-weight: 700">EXPANDED</span>
+<span style="padding: 6px 12px; border-right: 1px solid #24302c">sel 3 · 14.2 MB</span>
+<span style="padding: 6px 12px; border-right: 1px solid #24302c">aemeath_fullbody_03.jpg 1920x2716</span>
+<span style="padding: 6px 12px; margin-left: auto; border-left: 1px solid #24302c; color: #8fa39b">thumbs done</span>
+<span style="padding: 6px 12px; border-left: 1px solid #24302c; color: #f0b35a">tag 31,960/148,212 paused: game</span>
+<span style="padding: 6px 12px; border-left: 1px solid #24302c; color: #8fa39b">gpu busy elsewhere</span>
+<span style="padding: 6px 12px; border-left: 1px solid #24302c; color: #5fd39a">worker ok</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#4c5f58','#665a4e','#3d5049','#5a4d60','#74695b','#34424c','#614c45','#48605f','#786f7b','#3f4a3d'];
+const sel = { 13: 1, 14: 1, 23: 1 };
+const tiles = Array.from({ length: 60 }, (_, i) => ({ bg: pal[(i * 7 + (i >> 3)) % pal.length], ring: sel[i] ? '2px solid #5fd39a' : '0 solid transparent' }));
+return { tiles };
+}
+}
+</script>
+</body>
+</html>

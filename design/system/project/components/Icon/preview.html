@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=110 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(row.apply(null,['search','close','folder','check','chevron-down','chevron-right','chevron-left','arrow-left','arrow-right','arrow-up','plus','pause','lock','tag','image','trash'].map(function(n){return h('span',{key:n,title:n,style:{display:'inline-flex',alignItems:'center',gap:6,color:'var(--text)'}},h(A.Icon,{name:n}),h('span',{style:{color:'var(--mute)'}},n));})));
+})();
+</script>
+</body>
+</html>

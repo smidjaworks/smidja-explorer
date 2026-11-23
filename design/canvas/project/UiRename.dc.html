@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rename</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.cap{font-size:12px;font-weight:600;color:var(--mute)}
+.mono{font-family:'Geist Mono',monospace;font-size:12px}
+.mute{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">In the grid</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#8c7767" name="concept_sheet_12.png" style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" state="selected" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Field" aria-label="New name" value="concept_sheet_13" focused="{{yes}}" style="display: block"></x-import></div><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#5d7568" name="concept_sheet_14.png" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#7d6a85" name="concept_sheet_15.png" style="display: block"></x-import></div>
+<span class="mute" style="margin-top: auto">The name is selected without its ending, so typing replaces only the name. <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import> saves, <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Esc</x-import> cancels, <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Tab</x-import> saves and renames the next file.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">In the list</span>
+<div><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r1}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import><div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; height: 36px; padding: 0 10px 0 4px; border-radius: 6px; background: var(--chip)"><x-import component-from-global-scope="AtelierPaper.Field" aria-label="New name" value="aemeath_fullbody_03" focused="{{yes}}" ground="panel" style="display: block"></x-import><span class="mono mute">2.4 MB</span><span class="mute">Today</span></div><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r3}}" columns="minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)" style="display: block"></x-import></div>
+<span class="mute" style="margin-top: auto">Works the same in the folder tree, on a folder.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">Name not allowed</span>
+<div style="max-width: 320px"><x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="ref:final?" error="A name cannot contain : or ?" style="display: block"></x-import></div>
+<span class="mute" style="margin-top: auto">Checked while typing. Enter does nothing until the name is allowed. Also refused: an empty name, a name ending in a dot or a space, and names Windows reserves, such as CON.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">Name already taken</span>
+<div style="max-width: 320px"><x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="concept_sheet_14" error="A file with this name is already in this folder" style="display: block"></x-import></div>
+<span class="mute" style="margin-top: auto">A rename never replaces another file. Pick another name or cancel.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">Changing the ending</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Change the ending from .png to .jpg?" cancel="Keep .png" confirm="Change it" style="display: block">The file itself is not converted. It may stop opening.</x-import>
+<span class="mute" style="margin-top: auto">Asked only when the ending changes.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">After the rename</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Try again" style="display: block">"concept_sheet_13.png" is open in another program, so it was not renamed.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" style="align-self: flex-start">Renamed to "pose_turnaround.png"</x-import>
+<span class="mute" style="margin-top: auto">In a library folder the tags, notes and source stay with the file.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const head = ['Name', 'Size', 'Changed'];
+const r1 = ['forest_path_02.png', { text: '3.1 MB', mono: true }, 'Today'];
+const r3 = ['notes.txt', { text: '2 KB', mono: true }, '12 Oct 2026'];
+return { yes: true, head, r1, r3 };
+}
+}
+</script>
+</body>
+</html>

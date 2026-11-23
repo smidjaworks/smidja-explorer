@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="The UI and the Go app talk over three channels: calls for commands and queries, events that only say what changed, and plain HTTP image requests for bytes, which skip the call bridge.">
+<title>Reference library: UI to app communication</title>
+<style>
+.bg{fill:#fbfbfd}
+.node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
+.inner{fill:#fff}
+.ext{fill:#fbfbfd;stroke:#3b4252;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#eef1f7;stroke:#3b4252;stroke-width:1.3}
+.lip{fill:none;stroke:#3b4252;stroke-width:1.3}
+.group{fill:#e9eef8;stroke:#8793ad;stroke-width:1}
+.edge{fill:none;stroke:#3b4252;stroke-width:1.4}
+.dash{stroke:#b4530a;stroke-dasharray:6 4}
+.head{fill:#3b4252}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1d2330}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.s{font-size:12px;fill:#4d5669}
+.strong{fill:#1d2330;font-weight:600}
+.l{font-size:12px;fill:#39507f}
+@media (prefers-color-scheme:dark){
+.bg{fill:#14171d}
+.node,.inner{fill:#1e232c;stroke:#b9c2d6}
+.ext{fill:#14171d;stroke:#b9c2d6}
+.store{fill:#262d39;stroke:#b9c2d6}
+.lip{stroke:#b9c2d6}
+.group{fill:#1a2030;stroke:#56617a}
+.edge{stroke:#b9c2d6}
+.dash{stroke:#f0a45b}
+.head{fill:#b9c2d6}
+text{fill:#e7ebf3}
+.s{fill:#a6afc2}
+.strong{fill:#e7ebf3}
+.l{fill:#9db6ea}
+}
+</style>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1200" height="470"/>
+
+<!-- groups -->
+<rect x="20" y="20" width="380" height="430" rx="10" class="group"/>
+<text x="36" y="42" class="g">Preact UI</text>
+<text x="36" y="59" class="s">in the webview</text>
+<rect x="620" y="20" width="560" height="430" rx="10" class="group"/>
+<text x="636" y="42" class="g">Go app</text>
+<text x="636" y="59" class="s">source of truth for all data</text>
+
+<!-- UI nodes -->
+<rect x="50" y="80" width="320" height="70" rx="6" class="node inner"/>
+<text x="210" y="111" class="t" text-anchor="middle">API module</text>
+<text x="210" y="129" class="s" text-anchor="middle">the only code that calls Go; typed</text>
+<rect x="50" y="200" width="320" height="70" rx="6" class="node inner"/>
+<text x="210" y="231" class="t" text-anchor="middle">Stores</text>
+<text x="210" y="249" class="s" text-anchor="middle">signals, per tab; refetch on events</text>
+<rect x="50" y="320" width="320" height="70" rx="6" class="node inner"/>
+<text x="210" y="351" class="t" text-anchor="middle">Grid and viewer</text>
+<text x="210" y="369" class="s" text-anchor="middle">plain img elements</text>
+
+<!-- Go nodes -->
+<rect x="650" y="80" width="220" height="70" rx="6" class="node inner"/>
+<text x="760" y="111" class="t" text-anchor="middle">Services</text>
+<text x="760" y="129" class="s" text-anchor="middle">thin; DTOs in and out</text>
+<rect x="650" y="200" width="220" height="70" rx="6" class="node inner"/>
+<text x="760" y="231" class="t" text-anchor="middle">Event hub</text>
+<text x="760" y="249" class="s" text-anchor="middle">coalesces, about 10 per second</text>
+<rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
+<text x="760" y="351" class="t" text-anchor="middle">Routes</text>
+<text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon</text>
+<rect x="940" y="80" width="220" height="70" rx="6" class="node inner"/>
+<text x="1050" y="111" class="t" text-anchor="middle">Core</text>
+<text x="1050" y="129" class="s" text-anchor="middle">library, scheduler, pipeline</text>
+<path class="store" d="M960 326 A90 6 0 0 1 1140 326 V384 A90 6 0 0 1 960 384 Z"/>
+<path class="lip" d="M960 326 A90 6 0 0 0 1140 326"/>
+<text x="1050" y="353" class="s strong" text-anchor="middle">thumbs.db, originals</text>
+<text x="1050" y="371" class="s" text-anchor="middle">bytes on disk</text>
+
+<!-- channels -->
+<path d="M370 115 H650" class="edge" marker-end="url(#arr)"/>
+<text x="510" y="107" class="l" text-anchor="middle">calls: JSON, cancellable promise</text>
+<path d="M650 235 H370" class="edge" marker-end="url(#arr)"/>
+<text x="510" y="227" class="l" text-anchor="middle">events: IDs and counters only</text>
+<path d="M370 355 H650" class="edge dash" marker-end="url(#arr)"/>
+<text x="510" y="347" class="l" text-anchor="middle">GET /thumb/id?v=version&amp;s=size</text>
+
+<!-- inside Go -->
+<path d="M870 115 H940" class="edge" marker-end="url(#arr)"/>
+<text x="905" y="107" class="l" text-anchor="middle">calls</text>
+<path d="M1050 150 V235 H870" class="edge" marker-end="url(#arr)"/>
+<text x="1058" y="200" class="l">what changed</text>
+<path d="M870 355 H960" class="edge" marker-end="url(#arr)"/>
+<text x="915" y="347" class="l" text-anchor="middle">reads</text>
+</svg>

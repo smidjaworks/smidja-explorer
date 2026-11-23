@@ -1,0 +1,8 @@
+{"id":30,"method":"thumbnail","params":{"path":"Z:\\does\\not\\exist.jpg","size":256,"quality":80}}
+{"id":30,"error":{"code":"not_found","message":"Z:\\does\\not\\exist.jpg: file not found"}}
+{"id":31,"method":"embed_image","params":{"path":"D:\\refs\\a81f.jpg","model":"siglip-so400m-384-v1"}}
+{"id":31,"error":{"code":"runtime_missing","message":"load_runtime has not succeeded"}}
+{"id":32,"method":"load_model","params":{"model":"m","family":"siglip","dir":"C:\\models\\m","image_file":"vision.onnx","dim":768,"preprocess":{"size":384,"resize":"squash","mean":[0.5,0.5,0.5],"std":[0.5,0.5,0.5]}}}
+{"id":32,"error":{"code":"runtime_missing","message":"load_runtime has not succeeded"}}
+{"id":33,"method":"load_runtime","params":{"dir":"Z:\\no\\such\\pack"}}
+{"id":33,"error":{"code":"runtime_missing","message":"Z:\\no\\such\\pack\\onnxruntime.dll: not found"}}

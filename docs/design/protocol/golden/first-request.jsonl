@@ -1,0 +1,2 @@
+{"id":60,"method":"thumbnail","params":{"path":"D:\\refs\\a81f.jpg","size":256,"quality":80}}
+{"id":60,"error":{"code":"bad_request","message":"the first request must be hello"}}

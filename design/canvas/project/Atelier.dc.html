@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atelier browser</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg: {{c.bg}}; --panel: {{c.panel}}; --raised: {{c.raised}}; --line: {{c.line}}; --text: {{c.text}}; --mute: {{c.mute}}; --chip: {{c.chip}}; --warn: {{c.warn}}; --ok: {{c.ok}}; --accent: {{c.accent}}; --on: {{c.on}}; --on-accent: {{c.on}}; --danger: {{c.danger}}; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Downloads / 2026-11,Search: backlit armour" default-value="References"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" action="Run now" style="margin-left: auto; margin-bottom: 2px">Tagging paused: a game is running</x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs,References" badge="Library" style="flex: 2 1 300px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Add a tag, a name, or describe the image" key-hint="Ctrl K" style="flex: 3 1 320px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip">character: aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip">rating: general</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" default-value="With subfolders"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Slider" label="Size" value="55"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" value="Newest first"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+
+<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Everything" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Added this week" count="611" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Not tagged yet" count="116,252" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="To review" count="12" alert="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Library folders</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="References" count="41,870" level="1" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Aemeath" count="1,204" level="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Poses" count="8,930" level="2" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Environments" count="23,405" level="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Lighting" count="9,116" level="1" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">This PC</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Pictures" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Local Disk (C:)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data (D:)" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Tags in this view</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px">
+<x-import component-from-global-scope="AtelierPaper.Chip" count="1,190">white hair</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" count="402">full body</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" count="377">portrait</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" count="96">rim light</x-import>
+</div>
+</div>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 12px 12px 16px; border-radius: 10px; background: var(--panel); display: flex; gap: 12px">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Today</span><span style="color: var(--mute)">38 new, from pixiv and 3 other sites</span><span style="margin-left: auto; color: var(--mute)">1,204 in view</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="11">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0">
+<div style="position: absolute; left: 30%; right: 30%; bottom: 0; height: 58%; border-radius: 999px 999px 0 0; background: {{t.fg}}"></div>
+<div style="position: absolute; left: 39%; right: 39%; bottom: 54%; aspect-ratio: 1; border-radius: 50%; background: {{t.fg}}"></div>
+</x-import>
+</sc-for>
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" state="loading" style="flex: 0.75 1 126px; min-width: 0"></x-import>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Yesterday</span><span style="color: var(--mute)">112 new</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{yesterday}}" as="t" hint-placeholder-count="12">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="168" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0">
+<div style="position: absolute; left: 30%; right: 30%; bottom: 0; height: 58%; border-radius: 999px 999px 0 0; background: {{t.fg}}"></div>
+<div style="position: absolute; left: 39%; right: 39%; bottom: 54%; aspect-ratio: 1; border-radius: 50%; background: {{t.fg}}"></div>
+</x-import>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Saturday 21 November</span><span style="color: var(--mute)">64 new</span></div>
+</div>
+
+<div style="flex: 0 0 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; padding-top: 2px; font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--mute)">
+<span style="padding: 1px 6px; border-radius: 8px; background: var(--accent); color: var(--on); font-weight: 500">Nov</span>
+<span>Oct</span><span>Sep</span><span>Aug</span><span>Jul</span><span>Jun</span>
+<span style="color: var(--text); font-weight: 500">2025</span>
+<span>Dec</span><span>Nov</span><span>Oct</span>
+<span style="color: var(--text); font-weight: 500">2024</span>
+<span style="color: var(--text); font-weight: 500">2023</span>
+</div>
+</div>
+
+<div style="flex: 1 1 292px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="250" tone="#6b7f93" style="display: block">
+<div style="position: absolute; left: 34%; right: 34%; bottom: 0; height: 58%; border-radius: 999px 999px 0 0; background: #c9d4de"></div>
+<div style="position: absolute; left: 42%; right: 42%; bottom: 54%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div>
+</x-import>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 14px; font-weight: 600; overflow-wrap: anywhere">aemeath_fullbody_03.jpg</div>
+<div style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1920 × 2716 · JPEG · 2.4 MB</div>
+<div style="color: var(--mute)">Added today 09:14 from <a href="#source">pixiv.net/artworks/[ID]</a></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Find similar</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Open</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Show in Explorer</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--mute)"><span>Tags</span><a href="#why">Why these?</a></div>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 66px; color: var(--mute)">Character</span><x-import component-from-global-scope="AtelierPaper.Chip">aemeath</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 66px; color: var(--mute)">Series</span><x-import component-from-global-scope="AtelierPaper.Chip">wuthering waves</x-import></div>
+<div style="display: flex; align-items: flex-start; gap: 8px"><span style="width: 66px; padding-top: 3px; color: var(--mute)">General</span><div style="flex: 1; display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Chip">white hair</x-import><x-import component-from-global-scope="AtelierPaper.Chip">full body</x-import><x-import component-from-global-scope="AtelierPaper.Chip">standing</x-import></div></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="width: 66px; color: var(--mute)">Suggested</span><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" icon="check" icon-only="{{yes}}" aria-label="Accept rim light"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" icon="close" icon-only="{{yes}}" muted="{{yes}}" aria-label="Reject rim light"></x-import></div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 600; color: var(--mute)">Note</div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" aria-label="Note" placeholder="Add a note" style="display: block"></x-import>
+</div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; color: var(--mute); font-size: 12px">
+<span>1 of 1,204 selected · 2.4 MB</span>
+<span style="margin-left: auto">Thumbnails ready</span>
+<span>Tagged 31,960 of 148,212</span>
+<span style="color: var(--ok)">Worker ready</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["graphite","ember","moss","plum","paper","sky"],"default":"graphite"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pals = {
+graphite: { bg: '#101010', panel: '#1a1a1a', raised: '#232323', line: '#474747', text: '#eeeeee', mute: '#a6a6a6', chip: '#2d2d2d', warn: '#f0b35a', ok: '#7fd6a0', accent: '#f2f2f2', on: '#101010', danger: '#ff8a80' },
+ember: { bg: '#141110', panel: '#1e1a18', raised: '#272220', line: '#4d423c', text: '#f1ece7', mute: '#b5a99f', chip: '#332c28', warn: '#f2c14e', ok: '#8fd6a3', accent: '#ff8a4c', on: '#1a0f08' },
+moss: { bg: '#0d1210', panel: '#151c19', raised: '#1c2521', line: '#3d4c44', text: '#e6ede9', mute: '#a0b1a8', chip: '#25302b', warn: '#f0b35a', ok: '#b7e36a', accent: '#b7e36a', on: '#0d1210' },
+plum: { bg: '#121018', panel: '#1b1823', raised: '#24202e', line: '#494158', text: '#ece8f3', mute: '#aca4ba', chip: '#2f293b', warn: '#f0b35a', ok: '#7fd6a0', accent: '#c9a2ff', on: '#150f20' },
+paper: { bg: '#e7e7e7', panel: '#ffffff', raised: '#f2f2f2', line: '#c4c4c4', text: '#151515', mute: '#5a5a5a', chip: '#e6e6e6', warn: '#8a5a00', ok: '#1f7a45', accent: '#151515', on: '#ffffff' },
+sky: { bg: '#e2e7ef', panel: '#fbfcfe', raised: '#edf1f6', line: '#c0c9d6', text: '#131822', mute: '#505b6c', chip: '#e1e7f0', warn: '#8a5a00', ok: '#1f7a45', accent: '#2456e6', on: '#ffffff' }
+};
+const c = Object.assign({ danger: '#b3261e' }, pals[this.props.palette] ?? pals.graphite);
+const accent = c.accent;
+const pal = [['#6b7f93', '#c9d4de'], ['#8c7767', '#e2d3c4'], ['#5d7568', '#c5d6cc'], ['#7d6a85', '#d9cde0'], ['#9a8d7b', '#ebe2d3'], ['#4f5d72', '#b9c4d6'], ['#85665c', '#e0c8bf'], ['#5f7c80', '#c6dadd']];
+const ars = [0.7, 0.75, 1.5, 0.66, 1, 0.75, 1.78, 0.7, 0.8, 1.33, 0.7, 0.75];
+const mk = (n, o, selAt) => Array.from({ length: n }, (_, i) => {
+const ar = ars[(i + o) % ars.length];
+const p = pal[(i * 3 + o) % pal.length];
+return { ar, w: Math.round(ar * 168) + 'px', bg: p[0], fg: p[1], state: i === selAt ? 'selected' : 'default' };
+});
+return { yes: true, c, accent, today: mk(11, 0, 3), yesterday: mk(12, 5, -1) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Atelier viewer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{opacity:.8}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg: {{c.bg}}; --panel: {{c.panel}}; --raised: {{c.raised}}; --line: {{c.line}}; --text: {{c.text}}; --mute: {{c.mute}}; --chip: {{c.chip}}; --warn: {{c.warn}}; --ok: {{c.ok}}; --accent: {{c.accent}}; --on: {{c.on}}; --on-accent: {{c.on}}; --danger: {{c.danger}}; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">References</x-import>
+<span style="font-weight: 600">aemeath_fullbody_03.jpg</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4 of 1,204</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,100%,Flip,Grey" default-value="Fit" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Show in Explorer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Delete</x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="flex: 1; min-height: 560px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 560px; aspect-ratio: 0.707; border-radius: 4px; overflow: hidden; background: #6b7f93">
+<div style="position: absolute; left: 32%; right: 32%; bottom: 0; height: 60%; border-radius: 999px 999px 0 0; background: #c9d4de"></div>
+<div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden">
+<sc-for list="{{strip}}" as="t" hint-placeholder-count="16">
+<x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Tags,File,Similar" default-value="Tags" fill="true" style="display: block"></x-import>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: var(--mute)">Confirmed</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: var(--raised)"><div style="display: flex; justify-content: space-between"><span style="font-weight: 600">aemeath</span><span style="color: var(--mute)">Character</span></div><div style="color: var(--mute)">Tagger 0.93 · file name · source page</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: var(--raised)"><div style="display: flex; justify-content: space-between"><span style="font-weight: 600">white hair</span><span style="color: var(--mute)">General</span></div><div style="color: var(--mute)">Tagger 0.88 · site tag</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: var(--raised)"><div style="display: flex; justify-content: space-between"><span style="font-weight: 600">full body</span><span style="color: var(--mute)">General</span></div><div style="color: var(--mute)">Tagger 0.81</div></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggested</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">rim light</span><span style="color: var(--mute)">Caption only</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Accept</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Reject</x-import></div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px dashed var(--line); border-radius: 8px"><div style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">[ARTIST]</span><span style="color: var(--warn)">Source page and file name disagree</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Review</x-import></div>
+</div>
+
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 600; color: var(--mute)">Caption</div>
+<div style="color: var(--mute)">No caption yet. Captions are written when the local caption server is set up.</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"palette":{"editor":"enum","options":["graphite","ember","moss","plum","paper","sky"],"default":"graphite"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pals = {
+graphite: { bg: '#101010', panel: '#1a1a1a', raised: '#232323', line: '#474747', text: '#eeeeee', mute: '#a6a6a6', chip: '#2d2d2d', warn: '#f0b35a', ok: '#7fd6a0', accent: '#f2f2f2', on: '#101010', danger: '#ff8a80' },
+ember: { bg: '#141110', panel: '#1e1a18', raised: '#272220', line: '#4d423c', text: '#f1ece7', mute: '#b5a99f', chip: '#332c28', warn: '#f2c14e', ok: '#8fd6a3', accent: '#ff8a4c', on: '#1a0f08' },
+moss: { bg: '#0d1210', panel: '#151c19', raised: '#1c2521', line: '#3d4c44', text: '#e6ede9', mute: '#a0b1a8', chip: '#25302b', warn: '#f0b35a', ok: '#b7e36a', accent: '#b7e36a', on: '#0d1210' },
+plum: { bg: '#121018', panel: '#1b1823', raised: '#24202e', line: '#494158', text: '#ece8f3', mute: '#aca4ba', chip: '#2f293b', warn: '#f0b35a', ok: '#7fd6a0', accent: '#c9a2ff', on: '#150f20' },
+paper: { bg: '#e7e7e7', panel: '#ffffff', raised: '#f2f2f2', line: '#c4c4c4', text: '#151515', mute: '#5a5a5a', chip: '#e6e6e6', warn: '#8a5a00', ok: '#1f7a45', accent: '#151515', on: '#ffffff' },
+sky: { bg: '#e2e7ef', panel: '#fbfcfe', raised: '#edf1f6', line: '#c0c9d6', text: '#131822', mute: '#505b6c', chip: '#e1e7f0', warn: '#8a5a00', ok: '#1f7a45', accent: '#2456e6', on: '#ffffff' }
+};
+const c = Object.assign({ danger: '#b3261e' }, pals[this.props.palette] ?? pals.graphite);
+const accent = c.accent;
+const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const ws = [50, 54, 108, 48, 72, 54, 128, 50, 58, 96, 50, 54, 108, 48, 72, 54];
+const strip = ws.map((w, i) => ({ w: w + 'px', bg: pal[(i * 3) % pal.length], state: i === 3 ? 'selected' : 'default' }));
+return { yes: true, c, accent, strip };
+}
+}
+</script>
+</body>
+</html>

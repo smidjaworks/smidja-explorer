@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase 1a details</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Window buttons in the tab strip</span>
+<div style="display: flex; align-items: flex-end; gap: 4px; padding: 8px 8px 0; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Downloads" default-value="Refs"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="plus" icon-only="{{yes}}" aria-label="New tab" style="margin-bottom: 4px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; margin-bottom: 2px">Thumbnails 380 of 412</x-import>
+<div style="display: flex; gap: 0; margin-bottom: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" aria-label="Minimise">&#8211;</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" aria-label="Maximise">&#9633;</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="close" icon-only="{{yes}}" aria-label="Close"></x-import></div></div>
+<span style="color: var(--mute)">The empty part of the strip drags the window; a double click on it maximises. The three buttons sit after the status pill. Close turns red under the pointer.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Filter by kind</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Images,Video,Other" default-value="Images"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" value="Newest first"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#85665c" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5f7c80" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="default" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="default" style="display: block"></x-import></div>
+<span style="margin-top: auto; color: var(--mute)">1,204 images · 38 files of other kinds hidden</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pause in phase 1a: one button</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="ok" action="Pause">Thumbnails 380 of 412</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause" action="Resume">Paused by you</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause">Paused: a game is running</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause">Paused: on battery</x-import></div>
+<span style="color: var(--mute)">Thumbnails for the folder on screen are still made while paused. An automatic pause ends by itself, so it has no button.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menu on a folder</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}"></x-import></div></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menu on a folder in the tree</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{treeMenu}}"></x-import></div></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menu on the empty part of the grid</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}"></x-import></div>
+<span style="color: var(--mute)">Paste works from phase 1b.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a delete</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Open the recycle bin">3 files moved to the recycle bin</x-import></div>
+<span style="color: var(--mute)">No undo in phase 1a: files are restored from the Windows recycle bin, and the app finds them again. Undo arrives in phase 3.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Worker starting</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" >Worker starting</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import></div>
+<span style="color: var(--mute)">Stored thumbnails show at once; new ones wait a moment until the worker answers.</span></div>
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The library could not be updated</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="The library could not be updated" cancel="Quit" confirm="Open the copy's folder" style="display: block">This version needs to change the library file and the change failed. Nothing was lost: the library was copied first to library-backup-2026-11-23.db. The details are in the log.</x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"folderMenu": [{"label": "Open", "hint": "Enter", "active": true}, {"label": "Open in a new tab", "hint": "Middle click"}, "Show in Explorer", {"label": "Copy path", "hint": "Ctrl Shift C"}, "-", "Add to library", "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}], "treeMenu": [{"label": "Open in a new tab", "active": true}, "Show in Explorer", "Copy path", "-", "Exclude from the library", "Remove from library folders", "-", "Look for changes now"], "emptyMenu": [{"label": "Paste", "hint": "Ctrl V", "disabled": true}, "-", "Sort by", "Show in Explorer", {"label": "Copy path of this folder", "hint": "Ctrl Shift C"}, "-", {"label": "Look for changes now", "hint": "F5"}]});
+}
+}
+</script>
+</body>
+</html>

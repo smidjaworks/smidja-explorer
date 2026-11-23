@@ -1,0 +1,71 @@
+# Atelier Paper
+
+The look of a desktop file explorer and reference-image library. The interface is monochrome so that the only colour on screen comes from the images.
+
+## Principles
+
+- **The images are the colour.** No hue in the chrome. Emphasis is a black fill, not a brand colour.
+- **Panels on a ground.** The window is a grey ground (`bg`) carrying white rounded panels (`panel`) with an 8px gap. Panels have no border and no shadow.
+- **Three steps of depth, no more.** `panel`, then `raised` for fields and wells, then `chip` for tags and the selected item.
+- **Dense, but calm.** 13px body text, 32px controls, 32px rows. Space separates groups; lines are rare.
+- **State is said in words.** `warn`, `ok` and `danger` colour a word or an icon and never stand alone.
+
+## Colour
+
+| Token | Use |
+|---|---|
+| `bg` | Window ground |
+| `panel` | Sidebar, grid, inspector, toolbar, dialogs |
+| `raised` | Address bar, search, note field, segmented-control track |
+| `chip` | Tags, filter chips, selected row, quiet buttons |
+| `line` | Dividers; dashed outline for suggested or pending items |
+| `text` / `mute` | Primary and secondary text |
+| `accent` / `on-accent` | Primary button, selection ring, active marker |
+| `warn`, `ok`, `danger` | Paused or conflict; ready or confirmed; failed or delete |
+| `thumb-cool`, `thumb-warm` | Image placeholders |
+
+There are two themes with the same token names: Paper (light, the default) and Graphite (dark).
+
+## Type
+
+Geist for text, Geist Mono for counts and key hints. Both are Google Fonts.
+
+- `title` (15/22, 600) for section and day headings.
+- `body` (13/20) for everything else; `body-strong` for the current item and file names.
+- `label` (12/16, 600, in `mute`) for group labels in the sidebar and inspector.
+- `count` (mono 12) for every number that sits beside a name.
+
+Sentence case everywhere.
+
+## Shape and space
+
+- Panels `radius-lg`; fields and grid tiles `radius-md`; chips, buttons and rows `radius-sm`; `radius-pill` only for count badges.
+- 8px between panels and controls, 12px panel padding, 16px between sections.
+
+## Components
+
+Twenty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+
+| Group | Components |
+|---|---|
+| Actions | Button, SegmentedControl, Switch, Checkbox |
+| Inputs | Field, Picker, Slider, Chip |
+| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
+| Content | GridTile, FolderTile, ListRow, Badge, Status, Progress, Icon |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
+
+To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
+
+Rules that hold across all of them:
+
+- Use the component wherever one exists; build only layout and screens in your own markup.
+- One primary button per view. Everything else is quiet.
+- Text the interface writes is in sentence case: a capital first letter, the rest lower. That covers headings, section labels, column headers, buttons and tool tabs. No all-capitals labels. Names the user owns (folders, files, tags, programs, model ids) are shown exactly as they are.
+- The current item, wherever it is (sidebar, list, menu), is a `chip` fill; a 3px `accent` bar marks the one you are in.
+- Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
+- Shadows appear only on things that float: menus, dialogs and toasts.
+- Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
+
+## Icons
+
+Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets.

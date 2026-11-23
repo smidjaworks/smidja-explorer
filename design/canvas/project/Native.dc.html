@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Native explorer browser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0f5ea8}a:hover{color:#0a4580}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: #f3f3f3; color: #1b1b1b; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px">
+<button aria-label="Back" style="width: 36px; height: 36px; border: 0; border-radius: 4px; background: transparent; color: #1b1b1b"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13 8H3M7 4 3 8l4 4"></path></svg></button>
+<button aria-label="Forward" style="width: 36px; height: 36px; border: 0; border-radius: 4px; background: transparent; color: #767676"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h10M9 4l4 4-4 4"></path></svg></button>
+<button aria-label="Up one folder" style="width: 36px; height: 36px; border: 0; border-radius: 4px; background: transparent; color: #1b1b1b"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 13V3M4 7l4-4 4 4"></path></svg></button>
+<div style="flex: 3 1 360px; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #d6d6d6; border-radius: 4px">
+<span>This PC</span><span style="color: #5f5f5f">›</span><span>Downloads</span><span style="color: #5f5f5f">›</span><span>art</span><span style="color: #5f5f5f">›</span><span style="font-weight: 600">2026-11</span>
+</div>
+<label style="flex: 1 1 220px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #ffffff; border: 1px solid #d6d6d6; border-radius: 4px; color: #5f5f5f">
+<input aria-label="Search this folder" placeholder="Search 2026-11" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: #1b1b1b">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3.5 3.5"></path></svg>
+</label>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px 8px; border-bottom: 1px solid #e0e0e0">
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">New folder</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">Rename</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">Move to</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">Copy to</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">Delete</button>
+<span style="width: 1px; height: 20px; background: #d6d6d6; margin: 0 6px"></span>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">Sort: Date created</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent">View: Large tiles</button>
+<button style="height: 34px; padding: 0 12px; border: 0; border-radius: 4px; background: #e3eefa; color: #0f5ea8; font-weight: 600">Include subfolders</button>
+<span style="margin-left: auto; color: #5f5f5f">Details</span>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+
+<div style="flex: 1 1 240px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 1px">
+<div style="padding: 7px 8px; font-weight: 600">Library</div>
+<div style="padding: 7px 8px 7px 24px">refs</div>
+<div style="padding: 7px 8px 7px 24px">screenshots</div>
+<div style="height: 1px; background: #e0e0e0; margin: 6px 0"></div>
+<div style="padding: 7px 8px; font-weight: 600">This PC</div>
+<div style="padding: 7px 8px 7px 24px">Desktop</div>
+<div style="padding: 7px 8px 7px 24px">Downloads</div>
+<div style="padding: 7px 8px 7px 40px">art</div>
+<div style="padding: 7px 8px 7px 56px; border-radius: 4px; background: #e3eefa; box-shadow: inset 3px 0 0 #0f5ea8">2026-11</div>
+<div style="padding: 7px 8px 7px 56px">2026-10</div>
+<div style="padding: 7px 8px 7px 40px">installers</div>
+<div style="padding: 7px 8px 7px 24px">Pictures</div>
+<div style="padding: 7px 8px 7px 24px">Local Disk (C:)</div>
+<div style="padding: 7px 8px 7px 24px">Data (D:)</div>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; background: #ffffff; border: 1px solid #e0e0e0; border-radius: 8px 8px 0 0; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; background: #fff6e0; border-bottom: 1px solid #ecd9a6; border-radius: 8px 8px 0 0">
+<span style="flex: 1 1 300px">This folder is not in the library. It shows thumbnails only: no tags, no search by content.</span>
+<button style="height: 32px; padding: 0 14px; border: 0; border-radius: 4px; background: #0f5ea8; color: #ffffff; font-weight: 600">Add to library</button>
+</div>
+<div style="padding: 16px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 12px">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: center">
+<div style="width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="84" height="64" viewBox="0 0 84 64"><path d="M4 10h26l8 8h42v40a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f0c04a"></path><path d="M4 22h76v36a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#f7d67a"></path></svg>
+</div>
+<div style="text-align: center">{{f.name}}</div>
+<div style="color: #5f5f5f; font-size: 12px">{{f.count}}</div>
+</div>
+</sc-for>
+<sc-for list="{{files}}" as="t" hint-placeholder-count="21">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 4px; border-radius: 4px; background: {{t.sel}}">
+<div style="width: 100%; aspect-ratio: 4 / 3; border-radius: 3px; background: {{t.bg}}"></div>
+<div style="text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.name}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 260px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="aspect-ratio: 4 / 3; border-radius: 6px; background: #8fa3b5"></div>
+<div style="font-size: 15px; font-weight: 600; overflow-wrap: anywhere">concept_sheet_14.png</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px">
+<span style="color: #5f5f5f">Type</span><span>PNG image</span>
+<span style="color: #5f5f5f">Dimensions</span><span>3840 × 2160</span>
+<span style="color: #5f5f5f">Size</span><span>8.1 MB</span>
+<span style="color: #5f5f5f">Created</span><span>23 Nov 2026 09:14</span>
+<span style="color: #5f5f5f">Downloaded from</span><a href="#source">artstation.com</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button style="height: 32px; padding: 0 12px; border: 1px solid #d6d6d6; border-radius: 4px; background: #ffffff">Open</button>
+<button style="height: 32px; padding: 0 12px; border: 1px solid #d6d6d6; border-radius: 4px; background: #ffffff">Show in Explorer</button>
+</div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 6px 16px; border-top: 1px solid #e0e0e0; color: #5f5f5f; font-size: 12px">
+<span>3 folders, 412 files · 1 selected · 8.1 MB</span>
+<span style="margin-left: auto">Library: tagging 31,960 of 148,212</span>
+<span style="color: #8a5a00">Paused while a game is running</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#8fa3b5','#b59f8f','#93a898','#a895ad','#c0b3a2','#7f8ea3','#ad8f85','#8faaae'];
+const folders = [{ name: 'poses', count: '128 items' }, { name: 'lighting', count: '64 items' }, { name: 'unsorted', count: '1,930 items' }];
+const files = Array.from({ length: 21 }, (_, i) => ({ bg: pal[(i * 3 + (i >> 1)) % pal.length], name: 'concept_sheet_' + (i + 12) + '.png', sel: i === 2 ? '#e3eefa' : 'transparent' }));
+return { folders, files };
+}
+}
+</script>
+</body>
+</html>

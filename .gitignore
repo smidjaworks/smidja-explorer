@@ -1,0 +1,30 @@
+# Zig
+.zig-cache/
+zig-cache/
+zig-out/
+
+# Go
+/bin/
+/build/bin/
+*.exe
+*.pdb
+*.test
+
+# UI
+node_modules/
+dist/
+
+# Python (design scripts)
+__pycache__/
+*.pyc
+
+# App data made while developing
+*.db
+*.db-wal
+*.db-shm
+
+# Editors and OS
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini

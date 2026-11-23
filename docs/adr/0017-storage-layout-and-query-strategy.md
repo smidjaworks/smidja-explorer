@@ -1,0 +1,63 @@
+# 0017: Storage layout and query strategy
+
+Status: Proposed (2026-11-22); the data-folder setting and the HDD deferral are accepted
+
+## Context
+
+The owner asked whether a special storage structure is needed to keep disk use low and selects over many items fast, and suggested pre-allocating a 1 to 4 GB block so that on a hard disk the head moves less.
+
+At 150k files no special engine is needed. Estimated sizes:
+
+| Data | Size at 150k images |
+|---|---|
+| Thumbnails | 1.5 to 2 GB |
+| Embeddings | about 450 MB at full precision for a 768-number model; about 690 MB for a 1,152-number one |
+| Tag evidence | 100 to 150 MB |
+| Captions and full-text index | 100 to 150 MB |
+| File index | under 50 MB |
+
+## Decision
+
+**Keep it small:**
+
+- Two thumbnail sizes, WebP, moderate quality: normal for every file, large on demand ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)). The size and quality are settings; changing them regenerates.
+- Embeddings stored at reduced precision (half precision or 8-bit), cutting them to a half or a quarter.
+- Tag names stored once and referenced by number; only tagger output above a threshold is kept.
+- Folder paths stored once; only the file name per file.
+- Caption and source text is stored once, in evidence and sources. The full-text index is contentless: it holds the search index but not a second copy of the text.
+
+**Keep selects fast:**
+
+- **IDs first, rows later.** For the current filter and sort, the app fetches only the ordered list of file IDs (about 1 MB for 150k). The grid knows its length and can jump anywhere; full rows are fetched only for what is on screen. Scrolling cost is independent of collection size.
+- **Indexes that match the sort.** Newest-first reads an index on created time in order.
+- **Two-way tag index:** tags of a file, and files with a tag.
+- **A narrow main table.** Embeddings, captions and evidence live in their own tables.
+- **Embeddings in memory** as one contiguous array.
+- **Batched writes** in large transactions.
+
+**Where it lives:**
+
+- A data-folder setting, separate from the image folders, defaulting to the app data folder on the system drive. That is usually an SSD, which removes the seek problem without any tuning.
+- A separate models-folder setting ([0014](0014-model-management.md)).
+
+**Hard disks: deferred.** The first version does nothing HDD-specific beyond what falls out of the design: thumbnails in one file ([0004](0004-thumbnail-cache-and-asset-handler.md)), written in read order on the first fill. A pre-allocated block or packed file is a later `ThumbStore` implementation, to be built only after measuring on an HDD-only machine.
+
+## Alternatives considered
+
+- **Pre-allocate a fixed block now**: real but narrow benefit (hard disks only), and the filesystem gives a contiguous run only if one is free.
+- **SQLite's chunked file growth**: would get most of the benefit cheaply, but the pure-Go driver does not expose it. Writing a large placeholder row and deleting it reserves space inside the file and is the cheap substitute if it is ever needed.
+- **A custom storage engine or key-value store**: more control, far more code, no need at this size.
+- **OFFSET-based paging**: gets slower the further the grid scrolls.
+- **Full-precision embeddings**: twice to four times the space for no visible gain in search quality.
+
+## Consequences
+
+- Total index and cache size is a few gigabytes, against a collection likely over a hundred.
+- An HDD-only machine works, with a slower first screen after a cold start and some lag when jumping far in the collection.
+- Past roughly a million files, similarity search and tag filtering need upgrading ([0003](0003-sqlite-single-store.md)).
+- A contentless full-text index cannot return the text it matched and needs care on deletes; the app reads the text from evidence when it shows a result.
+- SQLite's own measurements put small-blob reads at or above filesystem speed, with caveats: they are from 2017, vary by system, and weaken with a cold cache.
+
+## Amended 2026-11-23
+
+The `vectors` table moves out of `library.db` into `vectors.db` ([0027](0027-embeddings-in-their-own-file.md)). Where this record lists it among the tables of `library.db`, read it as that separate file.

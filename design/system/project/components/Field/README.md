@@ -1,0 +1,25 @@
+A place to type or pick a value.
+
+- `raised` fill, no border, `control` height. Search and the address bar use `radius-md`; form fields `radius-sm`.
+- Focus is a 2px `accent` inset ring. An error is a 2px `danger` inset ring with the reason in `danger` text underneath.
+- The label sits above in `mute`; a placeholder is an example, never the label.
+- A picker is the same well with the value on the left and a chevron on the right.
+
+## Props
+
+| Prop | Type | Notes |
+|---|---|---|
+| `label` | `string` | Shown above in `mute`. Without one, pass `aria-label`. |
+| `value` | `string` | With `onChange` it is controlled; without, it is the starting text. |
+| `placeholder` | `string` | An example, never the label. |
+| `error` | `string` | The reason, shown under the field in `danger`. |
+| `search` | `boolean` | Search look: magnifier icon and `radius-md`. |
+| `keyHint` | `string` | Key hint at the right edge, such as `Ctrl K`. |
+| `size` | `'md' \| 'lg'` | 32 or 40px tall. `lg` is for the one main search of a screen. |
+| `multiline` | `boolean` | A note field, several lines tall. |
+| `ground` | `'panel'` | Use on a `raised` surface, so the well stays visible. |
+| `icon` | `IconName` | Icon at the left edge. |
+| `children` | `ReactNode` | Chips shown inside the well before the text, for active filters. |
+| `onChange` | `(value: string) => void` |  |
+
+Mount it as `AtelierPaper.Field`.

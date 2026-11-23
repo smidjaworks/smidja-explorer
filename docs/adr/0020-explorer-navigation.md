@@ -1,0 +1,109 @@
+# 0020: The app is a file explorer; library folders get the full pipeline
+
+Status: Accepted in principle (2026-11-22). The owner asked for the capability; the details below are a proposal.
+
+## Context
+
+The earlier documents assumed the app indexes a few chosen "library folders" and shows their contents as one list. The owner wants it to work as a normal file explorer: go into any folder and its subfolders, and expand a folder to see everything in it and in all its subfolders.
+
+This widens [0001](0001-build-a-dedicated-reference-library.md). The original problem stays the centre: a folder of 150,000 images, newest first, instantly.
+
+## Decision
+
+### Navigation
+
+- Any folder on any drive can be opened. Nothing has to be registered first.
+- A folder tree in the sidebar: drives, the usual user folders, and library folders pinned at the top. Nodes load their children when opened.
+- An address bar with breadcrumbs that can also be typed into; back, forward and up; a history per tab ([0022](0022-tabs-and-window-chrome.md)).
+- The app starts with the tabs it had open, or in the pictures folder the first time.
+
+### Two ways to show a folder
+
+| View | Shows | Order |
+|---|---|---|
+| Folder | The folder's own subfolders as tiles, then its files | Folders first, then the chosen sort |
+| Expanded | Every file in the folder and in all its subfolders, as one flat list, with no folder tiles | The chosen sort; newest first by default |
+
+One toggle switches between them. The expanded view is the original use case made general: point it at the downloads folder and the newest file anywhere below it is at the top.
+
+The tree has the matching action: expand a node and all nodes below it.
+
+### What is shown
+
+- All files, not only media. A file the app cannot preview shows the system's icon for its type (a plain tile until phase 1b), and opens with its default program.
+- A filter narrows to media only; it is off in folder view and can be remembered per folder.
+- Hidden and system files are hidden unless a setting shows them.
+- A folder that cannot be read shows as locked, not as empty.
+
+### Two tiers of folder
+
+Every folder the user opens is listed and stored. What differs is how much work the app does for it.
+
+| | Visited folder | Library folder |
+|---|---|---|
+| How it gets there | The user opened it | The user marked it, or a parent of it, as library |
+| Listing stored in `library.db` | Yes | Yes |
+| Thumbnails | For what has been on screen | For everything, in the background |
+| Hashes, source, tagger, embeddings, captions | Only on request, or for files the user tags | For everything, in the background |
+| Watched for changes | While it is open | Always |
+| Manual tags and notes | Allowed | Allowed |
+| Search and similarity across it | Only what has been processed | Everything |
+| Removed from the database when unused | After a period, unless a file in it has tags, notes or a source | Never |
+
+One code path serves both: a folder is listed into the same tables, and a flag on the folder decides whether background jobs and the watcher apply. Marking a folder as library covers its subfolders.
+
+### Listing and the expanded view
+
+- Opening a folder that is already stored shows the stored listing at once, then re-reads the directory and corrects it.
+- Opening a folder for the first time lists it from disk; a large folder fills in progressively.
+- The expanded view of a library folder is answered from the database.
+- The expanded view of a folder that is not stored walks the tree in the background. Results arrive as they are found, the status bar shows the count and a way to stop, and the order settles when the walk ends.
+- The walk does not follow junctions or symbolic links, so it cannot loop.
+
+### Storage
+
+- `dirs` gains a parent, a library flag, when it was last listed and when it was last visited.
+- "This folder and everything below it" is resolved through the parent links.
+- Rows of visited folders that hold no user data are pruned after a period, with their thumbnails. This keeps a walk through a system drive from growing the database forever.
+
+### File operations
+
+Being an explorer makes these first-class: new folder, rename, move, copy, delete to the recycle bin, cut, copy and paste, and dragging between folders inside the app. A move or rename done inside the app keeps tags and sources, because the database is updated in the same step.
+
+### What it will not do
+
+- No shell context menu and no shell extensions. An "open in Explorer" action covers the rest.
+- No network browser, no archives opened as folders, no properties dialog.
+- Copy and paste of files between the app and Explorer, need custom Windows code and are left for later. Dragging files out is not supported (decided 2026-11-23).
+
+## Alternatives considered
+
+- **Library folders only** (the previous design): simplest, but the app is useless outside the folders registered in advance, and the owner asked for the opposite.
+- **Browse live from disk and store nothing outside library folders**: no database growth, but two code paths for every screen, no thumbnail reuse, and tags could not be put on a file outside a library folder.
+- **Process every visited folder fully**: uniform, but opening a system folder once would queue model work on thousands of unrelated files.
+
+## Consequences
+
+- Phase 1 grows: the tree, the address bar, history, folder tiles, the expanded view, system icons and the basic file operations all belong to it. It was therefore split on 2026-11-23: navigation and the expanded view of library folders are 1a; the on-demand walk, pruning, system icons and file operations other than delete are 1b ([plan](../plan.md#phases)).
+- First run needs no set-up screen: the app opens in the user's pictures folder and the owner marks library folders when they want the full pipeline.
+- The scanner becomes two things: a lister for one folder, and a walker for a subtree.
+- The grid shows folders, media and other files together, so a cell has three forms.
+- Privacy is unchanged for visited folders: models run only on library folders or on request ([0016](0016-privacy-local-and-remote-producers.md)).
+- Opening or expanding a very large tree that is not stored has a cost on first visit that the database cannot hide. It has not been measured.
+- The question "is the folder flat or does it have subfolders" no longer matters: both are handled.
+
+## Not decided
+
+| Question | Needed by |
+|---|---|
+| How long an unused visited folder is kept before pruning | Phase 1 |
+| Whether marking a parent as library can exclude a subfolder | Answered 2026-11-23: yes, by a list or name patterns in settings, or a `.ignore` file in the folder |
+| Whether network and removable drives are listed only, or can be library folders | Answered 2026-11-23: listed and browsable only; never library folders |
+| How folder sizes and item counts are shown, since computing them means walking | Phase 1 |
+| Whether tabs or two panes are wanted | Answered 2026-11-23: tabs, in phase 1a ([0022](0022-tabs-and-window-chrome.md)). History is per tab, not per window; the app restores its tabs at start; files without a preview show a plain tile in 1a and the system icon from 1b |
+
+## Amended 2026-11-23
+
+- Where a library folder may be, how parts of it are excluded, and files dropped in from Explorer: [0025](0025-library-folder-rules-and-exclusions.md).
+- Thumbnails for an opened folder are made at once, library or not: [0026](0026-thumbnail-sizes-and-on-screen-priority.md).
+- A file with no preview shows a plain tile in phase 1a and the system icon from phase 1b.

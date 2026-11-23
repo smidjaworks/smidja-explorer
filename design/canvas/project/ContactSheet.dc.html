@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact sheet timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#b23a0b}a:hover{color:#8a2c08}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: #f4f5f6; color: #16181b; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 14px 32px; background: #ffffff; border-bottom: 1px solid #16181b">
+<div style="font-family: 'IBM Plex Mono', monospace; font-weight: 500; letter-spacing: .04em">REFS</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="#timeline" style="padding: 8px 12px; color: #16181b; font-weight: 600; text-decoration: none; box-shadow: inset 0 -2px 0 #b23a0b">Timeline</a>
+<a href="#folders" style="padding: 8px 12px; color: #4d5359; text-decoration: none">Folders</a>
+<a href="#tags" style="padding: 8px 12px; color: #4d5359; text-decoration: none">Tags</a>
+<a href="#review" style="padding: 8px 12px; color: #4d5359; text-decoration: none">Review 12</a>
+<a href="#queue" style="padding: 8px 12px; color: #4d5359; text-decoration: none">Queue</a>
+</div>
+<label style="flex: 1 1 320px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 1px solid #16181b; background: #ffffff">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3.5 3.5"></path></svg>
+<input aria-label="Search" placeholder="A tag, a file name, or a description: woman in armour, backlit" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: #16181b">
+</label>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4d5359">148,212 files</div>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.01em">Today</h2>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4d5359">MON 23 NOV 2026 · 38 NEW · FROM 4 SITES</span>
+<a href="#select-day" style="margin-left: auto">Select all 38</a>
+</div>
+<div style="columns: 6; column-gap: 8px">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="18">
+<div style="break-inside: avoid; margin-bottom: 8px; height: {{t.h}}; background: {{t.bg}}; outline: {{t.ring}}; outline-offset: 2px"></div>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px">
+<h2 style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -.01em">Yesterday</h2>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4d5359">SUN 22 NOV 2026 · 112 NEW · FROM 7 SITES</span>
+<a href="#select-day" style="margin-left: auto">Select all 112</a>
+</div>
+<div style="columns: 6; column-gap: 8px">
+<sc-for list="{{yesterday}}" as="t" hint-placeholder-count="12">
+<div style="break-inside: avoid; margin-bottom: 8px; height: {{t.h}}; background: {{t.bg}}"></div>
+</sc-for>
+</div>
+</div>
+
+</div>
+
+<div style="flex: 1 1 96px; box-sizing: border-box; padding: 24px 16px; border-left: 1px solid #d3d6da; display: flex; flex-direction: column; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #4d5359">
+<div style="color: #16181b; font-weight: 500">2026</div>
+<div style="color: #b23a0b; font-weight: 500">NOV · 2,140</div>
+<div>OCT · 3,902</div>
+<div>SEP · 2,775</div>
+<div>AUG · 4,118</div>
+<div>JUL · 1,960</div>
+<div>JUN · 2,301</div>
+<div style="color: #16181b; font-weight: 500; margin-top: 8px">2025</div>
+<div>DEC · 3,480</div>
+<div>NOV · 2,912</div>
+<div>OCT · 3,055</div>
+<div style="color: #16181b; font-weight: 500; margin-top: 8px">2024</div>
+<div style="color: #16181b; font-weight: 500">2023</div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 32px; background: #16181b; color: #f4f5f6">
+<span style="font-weight: 600">1 selected</span>
+<button style="height: 32px; padding: 0 12px; border: 1px solid #8d949c; background: transparent; color: #f4f5f6">Add tag</button>
+<button style="height: 32px; padding: 0 12px; border: 1px solid #8d949c; background: transparent; color: #f4f5f6">Find similar</button>
+<button style="height: 32px; padding: 0 12px; border: 1px solid #8d949c; background: transparent; color: #f4f5f6">Show in folder</button>
+<span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #c9ced4">TAGGING 31,960 / 148,212 · PAUSED: GAME RUNNING</span>
+<button style="height: 32px; padding: 0 12px; border: 0; background: #f4f5f6; color: #16181b; font-weight: 600">Run now</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#9aa7b3','#b8a593','#8ea392','#a593ab','#c4b7a4','#76869b','#b0938a','#8aa5aa','#6f7a72','#a39a86'];
+const hs = [220, 150, 260, 180, 130, 240, 170, 200, 140, 230, 160, 190];
+const mk = (n, o) => Array.from({ length: n }, (_, i) => ({ bg: pal[(i * 3 + o) % pal.length], h: hs[(i * 5 + o) % hs.length] + 'px', ring: o === 0 && i === 4 ? '3px solid #b23a0b' : '0 solid transparent' }));
+return { today: mk(18, 0), yesterday: mk(12, 4) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{"id":40,"method":"resize","params":{}}
+{"id":40,"error":{"code":"bad_request","message":"unknown method \"resize\""}}
+{"id":41,"method":"thumbnail","params":{"size":256,"quality":80}}
+{"id":41,"error":{"code":"bad_request","message":"thumbnail: missing field \"path\""}}
+{"id":42,"method":"thumbnail","params":{"path":"D:\\refs\\a81f.jpg","size":9000,"quality":80}}
+{"id":42,"error":{"code":"bad_request","message":"thumbnail: size must be 16 to 4096"}}
+{"id":43,"method":"thumbnail","params":{"path":"D:\\refs\\a81f.jpg","size":"256","quality":80}}
+{"id":43,"error":{"code":"bad_request","message":"thumbnail: size must be an integer"}}
+{"id":44,"method":"thumbnail"}
+{"id":44,"error":{"code":"bad_request","message":"thumbnail: missing params"}}
+{"id":45,"method":"tag","params":{"path":"D:\\refs\\a81f.jpg","model":"wd-eva02-large-v3","threshold":1.5}}
+{"id":45,"error":{"code":"bad_request","message":"tag: threshold must be 0 to 1"}}
+{"id":46,"method":"hello","params":{"protocol":1}}
+{"id":46,"error":{"code":"bad_request","message":"hello was already sent"}}

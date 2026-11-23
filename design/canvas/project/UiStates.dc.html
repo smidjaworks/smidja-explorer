@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>States of the browser</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Empty folder</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="This folder is empty" style="display: block; margin: auto 0">Files you add here appear by themselves.</x-import>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">First listing of a large folder</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import></div>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">Found 18,400 files so far in 212 folders</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Stop</x-import></div>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">No results</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="Nothing matches these filters" action="Clear filters" style="display: block; margin: auto 0">character: aemeath · rating: general · "umbrella"</x-import>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Folder that cannot be read</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="lock" title="Windows does not allow reading this folder" style="display: block; margin: auto 0">C:\System Volume Information</x-import>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Library folder not connected</span>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="cut" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" state="cut" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="cut" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="cut" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" state="cut" style="display: block"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Drive E: is not connected." action="Look again" style="display: block; margin-top: auto">Thumbnails and tags are kept. Files open again when the drive is back.</x-import>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Thumbnail states in the grid</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" label="Ready" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" label="Being made" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" kind="PSD" label="No preview for this kind" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="error" reason="Damaged" label="Failed; reason in Queue" style="display: block"></x-import></div>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Status pill, every state</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="ok" action="Pause">Tagging 31,960 of 148,212</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause" action="Run now">Paused: a game is running</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause" action="Run now">Paused: on battery</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause" action="Run now">Paused until 22:00</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised">Worker restarting</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="danger" action="Restart">Worker stopped after 5 crashes</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="ok">All work done</x-import></div>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Banners</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The data drive is full." action="Try again" style="display: block">Background work has stopped.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">The worker has stopped. Stored thumbnails still show; new ones cannot be made.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Show them" style="display: block">340 files are missing from D:\Refs. They are hidden.</x-import>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Dialogs</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 3 files to the recycle bin?" confirm="Move 3 files" style="display: block">Their tags and notes are kept for 30 days in case you restore them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="This library was made by a newer version" cancel="Choose another data folder" confirm="Quit" style="display: block">It needs version [X.Y] or later. Nothing was changed.</x-import>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { yes: true };
+}
+}
+</script>
+</body>
+</html>

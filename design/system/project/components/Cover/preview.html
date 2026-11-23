@@ -1,0 +1,45 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&display=swap">
+<style>
+html,body{margin:0}
+body{width:960px;height:288px;position:relative;background:var(--bg);font-family:Geist,system-ui,sans-serif;overflow:hidden}
+svg{position:absolute;left:0;top:0}
+.t{rx:8px}
+.ink{fill:var(--text)}
+.mute{fill:var(--mute)}
+.line{fill:var(--line)}
+.cool{fill:var(--thumb-cool)}
+.warm{fill:var(--thumb-warm)}
+.ok{fill:var(--ok)}
+.warn{fill:var(--warn)}
+.name{position:absolute;left:24px;bottom:50px;margin:0;font-size:96px;line-height:.95;font-weight:600;letter-spacing:-.03em;color:var(--text)}
+.tag{position:absolute;left:28px;bottom:22px;margin:0;width:420px;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: text 136x80, 176x80, 136x80; mute 64x80; line 64x80, 128x80; thumb-cool 112x80 x2; thumb-warm 136x80; ok 64x80; warn 64x80
+     arrangement: three flush rows of unequal tiles from x=488 to the right edge, like the app's justified grid
+     pattern: tiles cut by radius-md, some two-wide, because the system is a dense modular grid of images
+     scales: gap space-2 (8px), row height 80px (ten space-2 steps), corners radius-md (8px) -->
+<rect class="t ink" x="488" y="16" width="136" height="80"></rect>
+<rect class="t line" x="632" y="16" width="64" height="80"></rect>
+<rect class="t cool" x="704" y="16" width="112" height="80"></rect>
+<rect class="t mute" x="824" y="16" width="128" height="80"></rect>
+<rect class="t mute" x="488" y="104" width="64" height="80"></rect>
+<rect class="t ink" x="560" y="104" width="176" height="80"></rect>
+<rect class="t ok" x="744" y="104" width="64" height="80"></rect>
+<rect class="t warm" x="816" y="104" width="136" height="80"></rect>
+<rect class="t cool" x="488" y="192" width="112" height="80"></rect>
+<rect class="t warn" x="608" y="192" width="64" height="80"></rect>
+<rect class="t line" x="680" y="192" width="128" height="80"></rect>
+<rect class="t ink" x="816" y="192" width="136" height="80"></rect>
+</svg>
+<h1 class="name">Atelier<br>Paper</h1>
+<p class="tag">The interface is monochrome so that the only colour on screen comes from the images.</p>
+</body>
+</html>

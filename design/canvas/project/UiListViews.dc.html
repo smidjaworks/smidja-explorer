@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Details view</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px"><div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Downloads" default-value="Refs"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; margin-bottom: 2px">Tagging 31,960 of 148,212</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 10px; background: var(--panel)"><div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="Refs,Characters" style="flex: 3 1 360px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 2 1 240px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Details"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import></div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px"><div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px"><div style="display: flex; flex-direction: column; gap: 1px"><div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Library folders</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Characters" level="1" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Environments" level="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Screenshots" count="6,034" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">This PC</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Desktop" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Pictures" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Local Disk (C:)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data (D:)" style="display: block"></x-import></div></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 1fr) 90px 150px 120px 120px" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="minmax(0, 1fr) 90px 150px 120px 120px" style="display: block"></x-import>
+</sc-for>
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">List view: small thumbnails and names in columns</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px"><div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#6b7f93" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">aemeath_fullbody_03.jpg</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#8c7767" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">aemeath_portrait_11.png</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#5d7568" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">coat_folds_study.psd</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#7d6a85" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">expression_sheet_07.png</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#9a8d7b" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">hands_ref_pack.zip</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#4f5d72" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">pose_run_cycle.gif</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#85665c" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">turnaround_front.png</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#5f7c80" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">turnaround_side.png</span></div>
+<div style="display: flex; align-items: center; gap: 8px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="#6b7f93" style="flex: 0 0 28px"></x-import>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">weapon_callouts.pdf</span></div></div></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="2 selected" detail="4.3 MB" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Move to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy to</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Rename</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Delete</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; color: var(--mute); font-size: 12px"><span>10 files</span>
+<span style="margin-left: auto">Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details</span>
+<span style="color: var(--ok)">Worker ready</span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"head": ["Name", "Size", "Kind", "Dimensions", "Changed"], "rows": [{"selected": false, "cells": ["aemeath_fullbody_03.jpg", {"text": "0.8 MB", "mono": true}, "JPEG image", {"text": "2480 \u00d7 3508", "mono": true}, "Today 11:40"]}, {"selected": true, "cells": ["aemeath_portrait_11.png", {"text": "2.5 MB", "mono": true}, "PNG image", {"text": "1600 \u00d7 1600", "mono": true}, "Today 09:12"]}, {"selected": false, "cells": ["coat_folds_study.psd", {"text": "1.3 MB", "mono": true}, "Photoshop file", {"text": "4000 \u00d7 6000", "mono": true}, "Yesterday"]}, {"selected": true, "cells": ["expression_sheet_07.png", {"text": "3.0 MB", "mono": true}, "PNG image", {"text": "3000 \u00d7 2000", "mono": true}, "Yesterday"]}, {"selected": false, "cells": ["hands_ref_pack.zip", {"text": "1.8 MB", "mono": true}, "ZIP archive", {"text": "", "mono": true}, "12 Nov 2026"]}, {"selected": false, "cells": ["pose_run_cycle.gif", {"text": "3.5 MB", "mono": true}, "GIF image", {"text": "640 \u00d7 640", "mono": true}, "12 Nov 2026"]}, {"selected": false, "cells": ["turnaround_front.png", {"text": "2.3 MB", "mono": true}, "PNG image", {"text": "2048 \u00d7 2048", "mono": true}, "8 Nov 2026"]}, {"selected": false, "cells": ["turnaround_side.png", {"text": "1.1 MB", "mono": true}, "PNG image", {"text": "2048 \u00d7 2048", "mono": true}, "8 Nov 2026"]}, {"selected": false, "cells": ["weapon_callouts.pdf", {"text": "2.8 MB", "mono": true}, "PDF document", {"text": "", "mono": true}, "2 Nov 2026"]}, {"selected": false, "cells": ["wip_lineart_02.clip", {"text": "1.6 MB", "mono": true}, "Clip Studio file", {"text": "", "mono": true}, "28 Oct 2026"]}]});
+}
+}
+</script>
+</body>
+</html>

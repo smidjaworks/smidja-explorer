@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find similar, and what was sent</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 884px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4)</span>
+<div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="flex: 0 0 54px"></x-import>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Similar to aemeath_fullbody_03.jpg</span>
+<span style="color: var(--mute)">Closest first · from the whole library</span></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Whole library,This folder" default-value="Whole library"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Slider" label="How close" value="70" min="0" max="100" style="flex: 1 1 240px"></x-import>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">64 images</span></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="97%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="94%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" label="91%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5f7c80" label="88%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#9a8d7b" label="85%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#8c7767" label="82%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#85665c" label="79%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#7d6a85" label="76%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="73%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="70%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" label="67%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5f7c80" label="64%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#9a8d7b" label="61%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#8c7767" label="58%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#85665c" label="55%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#7d6a85" label="52%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="49%" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="46%" style="display: block"></x-import></div>
+<span style="margin-top: auto; color: var(--mute)">Opened from the viewer, or from the menu on a file. It opens as its own tab.</span></div>
+<div style="min-height: 884px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy: what leaves this computer (phase 5)</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Allow servers outside this computer</span>
+<span style="color: var(--mute)">Off: nothing is sent anywhere. Reverse image lookup and remote caption servers need it.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Never send files from</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">D:\Refs\_inbox\private</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">tag: personal</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="xs" icon="plus">Add a folder or tag</x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Ask first</span>
+<div style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}"></x-import>
+<span>Ask before the first image goes to a server it has not been sent to before</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><div style="display: flex; align-items: baseline; gap: 10px; padding-bottom: 6px"><span style="font-size: 15px; font-weight: 600">Sent</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">212 images in the last 30 days</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Save the list</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{sh}}" columns="120px minmax(0, 1fr) 160px 120px" style="display: block"></x-import>
+<sc-for list="{{sent}}" as="r" hint-placeholder-count="8">
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="120px minmax(0, 1fr) 160px 120px" style="display: block"></x-import>
+</sc-for></div>
+<span style="margin-top: auto; color: var(--mute)">The list is kept on this computer only. A server on this computer, such as your Qwen server at localhost, is not listed.</span></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"sh": ["When", "File", "To", "Why"], "sent": [[{"text": "Today 11:40", "mono": true}, "concept_sheet_14.png", "saucenao.com", "Find the source"], [{"text": "Today 11:40", "mono": true}, "concept_sheet_15.png", "saucenao.com", "Find the source"], [{"text": "Today 09:02", "mono": true}, "forest_path_02.png", "saucenao.com", "Find the source"], [{"text": "Yesterday", "mono": true}, "armour_back_light.jpg", "danbooru.donmai.us", "Read the tags"], [{"text": "Yesterday", "mono": true}, "pose_run_cycle.gif", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "turnaround_side.png", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "hands_study_3.png", "[REMOTE SERVER]", "Caption"], [{"text": "20 Nov", "mono": true}, "city_night_wide.jpg", "saucenao.com", "Find the source"]]});
+}
+}
+</script>
+</body>
+</html>

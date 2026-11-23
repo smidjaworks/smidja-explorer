@@ -1,0 +1,371 @@
+# The Wails part: shell and UI
+
+Date: 2026-11-22, updated 2026-11-23 for tabs, the UI foundation and the key map. Status: design; nothing is built yet.
+
+Everything that has to be written between the user's screen and the Go core: the Preact frontend, and the thin Go layer that connects it to the rest of the app ([diagram](diagrams/wails-app.svg)).
+
+Related: the choice of Wails v3 and Preact 11 is [ADR 0002](adr/0002-go-wails-preact.md); the three channels are [ADR 0019](adr/0019-ui-to-app-communication.md), with their own [diagram](diagrams/ui-bridge.svg); the call surface is sketched in [api.go](design/api.go).
+
+## The three layers
+
+| Layer | Written by | What it is |
+|---|---|---|
+| Frontend | Us | Preact and TypeScript, built by Vite, embedded in the app binary |
+| Wails v3 runtime | Wails | The window, the webview, generated bindings, the event bus, the asset server |
+| Go shell | Us | Services, event hub, HTTP routes, lifecycle. It translates; it holds no logic |
+
+The Go core (library, scheduler, governor, worker client, pipeline) knows nothing about Wails. The shell is the only package that imports it. That keeps the core testable without a window, and keeps a later change of shell small.
+
+## Go shell: parts
+
+| # | Part | Does | Phase |
+|---|---|---|---|
+| 1 | Entry point | Builds the application: embedded UI files, the services, the routes, single instance, the main window | 1 |
+| 2 | Lifecycle | Start-up and shutdown order (below) | 1 |
+| 3 | Services | Ten structs: App, Nav, Library, FileOps, Tag, Review, Job, Model, Capture, Settings | 1 onwards |
+| 4 | DTO mapping | Store types to UI types and back; the only place that knows both | 1 |
+| 5 | Error mapping | Core errors to `APIError` codes; the `MarshalError` hook | 1 |
+| 6 | Event hub | Collects changes from the core, coalesces, numbers and emits them | 1 |
+| 7 | Routes | `/thumb/`, `/file/`, `/preview/`: services that serve HTTP; `/icon/` in 1b | 1 |
+| 8 | Window state | Creates the window without the system title bar ([ADR 0022](adr/0022-tabs-and-window-chrome.md)). Saves size, position and maximised state; restores them, and ignores a saved position that is off every screen | 1 |
+| 9 | Native actions | Mostly provided by Wails: folder picker, reveal, open with default program, context menus. Ours: the recycle bin | 1 |
+| 10 | Logging | One rotating log file for the shell, the core and the worker's stderr | 1 |
+
+### Start-up order
+
+0. (Nothing in this list needs a folder to be chosen: the app opens in the last folder shown, or the pictures folder the first time.)
+1. Take the single-instance lock. A second launch brings the first window forward and exits.
+2. Read the small bootstrap file that says where the data folder is.
+3. Open the log.
+4. Open `library.db` and `thumbs.db`; run migrations. Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; the database is newer than the app (nothing is opened); the database is older (a copy is saved, then the migration runs with progress, and the first frame waits for it) ([plan](plan.md#states-every-1a-screen-must-draw)).
+5. Reset jobs left "running" by the last session.
+6. Start the worker and send `hello`. A worker that fails to start does not stop the app: browsing works from stored thumbnails, and the UI shows the worker state.
+7. Start the scheduler, the event hub and the watcher.
+8. Show the window. The UI calls `Boot()` once, restores the saved tabs and draws the active one.
+9. List the folder being shown, then start the rescan of the library folders in the background.
+
+The window should appear before the scan starts and without waiting for the worker. Steps 1 to 5 are the only ones the first frame waits for.
+
+### Shutdown order
+
+1. Stop handing out jobs.
+2. Save the window state.
+3. Close the worker's stdin and wait up to five seconds; then kill it.
+4. Flush and close the databases.
+5. Close the log.
+
+If a long write is in progress (a first scan transaction, a model download), closing waits for the current transaction and no longer; downloads resume next time.
+
+### Services
+
+The full method list with DTOs is in [api.go](design/api.go). Rules:
+
+- **Thin.** A method validates input, calls the core, maps the result. Anything longer belongs in the core.
+- **Fast.** A call returns within tens of milliseconds. Work that takes longer is started as a job and reports through events. The exceptions are `Query` on a large filter, opening a folder for the first time, and the native folder dialog; the first two take a context and can be cancelled.
+- **Concurrent.** Calls can arrive at the same time, so services hold no state of their own.
+- **Paths enter in few places.** The UI names files and folders by ID; the shell looks up the path. The exceptions are the address bar (`NavAPI.Open`), the folder settings, and files dropped in from Explorer (`FileOpsAPI.Import`).
+
+| Service | Methods | First needed |
+|---|---|---|
+| `AppAPI` | `Boot`, `Diagnostics` | Phase 1 |
+| `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
+| `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete`, `RemoveMissing`, `Rescan` | Phase 1 |
+| `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Delete`, `Import` | Phase 1a for `Delete`; the rest in 1b |
+| `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker` | Phase 1; `RunNow` and `PauseFor` are used from phase 4 |
+| `SettingsAPI` | `Get`, `Set`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
+| `TagAPI` | `Tags`, `Complete`, `Create`, `SetState`, `Remove`, `Rename`, `Merge`, `AddAlias` | Phase 3 |
+| `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
+| `ModelAPI` | `Catalogue`, `Download`, `CancelDownload`, `Remove`, `Select`, `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 4 |
+| `CaptureAPI` | `Start`, `Cancel`, `LabelBatch` | Phase 2 for batches, 5 for capture |
+
+### Event hub
+
+| Event | Payload | Sent when | UI reaction |
+|---|---|---|---|
+| `files.changed` | Added, removed, changed IDs, or `reset` | Scan or watcher finds changes | Re-run the query if it could be affected |
+| `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
+| `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
+| `review.count` | Count | Suggestions change | Update the badge |
+| `jobs.progress` | Status per job kind | About once a second while jobs run | Update the queue screen and status bar |
+| `models.progress` | Status per download | During downloads | Progress bars |
+| `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
+| `capture.progress` | One capture's status | During a capture | Capture screen |
+| `dirs.changed` | Folder IDs | A folder's subfolders changed | Refresh those tree nodes and tiles |
+| `walk.progress` | Folders and files found, done flag | While an expanded view is being walked | Status bar count and stop button |
+
+- The hub buffers changes and emits each event name at most about ten times a second.
+- ID lists are capped (a few thousand); beyond that the hub sends `reset`.
+- Each event carries a revision number per event name. A gap makes the UI refetch its current view.
+- Nothing is emitted before the UI has called `Boot()`.
+
+### Asset routes
+
+| Route | Serves | On a miss |
+|---|---|---|
+| `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | A small placeholder marked not cacheable, and a thumbnail job is ensured for that file. A miss on the large size answers with the normal one |
+| `/file/<id>` | The original, for formats the webview can show | 404 |
+| `/icon/<extension>?size=<px>` | The system icon for a file type | A generic icon |
+| `/preview/<id>?size=<px>` | A worker-made WebP, for formats the worker can decode but the webview cannot show, and for oversized images | The request waits for the worker, with a deadline |
+
+- A thumbnail URL with a version and a size never changes its content, so it is served with a long cache lifetime.
+- The grid asks for the large size only when a cell is bigger, in device pixels, than the normal size.
+- IDs only, never paths.
+- Each is a service mounted on its path prefix. See [Constraints](#constraints-that-shape-the-code).
+
+## Explorer navigation
+
+The app browses any folder ([ADR 0020](adr/0020-explorer-navigation.md)). This adds a ninth and tenth bound service, `NavAPI` and `FileOpsAPI`, and these frontend parts:
+
+| Part | Does |
+|---|---|
+| Folder tree | Library folders pinned on top, then known folders and drives. A node asks for its children when opened. "Expand all below" opens a subtree |
+| Address bar | Breadcrumbs that turn into a text field; a typed path goes to `NavAPI.Open` |
+| History | Back, forward and up, kept in the UI, one history per tab |
+| View toggle | Folder view (subfolder tiles, then files) or expanded view (every file below, one flat list) |
+| Cell forms | Folder tile, media thumbnail, or, from 1b, the system icon from `/icon/<extension>` (a plain tile in 1a) |
+| Walk status | Count of folders and files found so far in an expanded view that is still being walked, with a stop button |
+
+How a folder opens:
+
+1. The UI calls `Open(path)` or `OpenDir(id)` and gets the folder, its breadcrumbs and its subfolders.
+2. It calls `Query` with that folder, and `recursive` set for the expanded view.
+3. A stored folder answers at once from the database; the lister then re-reads the disk and a `files.changed` event corrects the view.
+4. A folder seen for the first time fills in as it is listed.
+5. In folder view, the subfolder tiles take the first cells of the grid and the files follow, so one grid shows both.
+
+Rules that change:
+
+- **Paths.** Three calls accept paths: `NavAPI.Open`, `LibraryAPI.AddLibraryDir` and `FileOpsAPI.Import` (files dropped in). Everything else names files and folders by ID.
+- **Selection** can hold folders and files together; file operations take both.
+- **Models never run because a folder was opened.** Only library folders, or an explicit request, start that work.
+
+## Frontend: parts
+
+| # | Part | Does | Phase |
+|---|---|---|---|
+| 0 | UI foundation | Tokens, themes, fonts, the stylesheet and the 25 ported components. See [UI foundation](#ui-foundation) | 1a, first |
+| 1 | API module | The only importer of the generated bindings. Wraps every call, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. A second implementation with fake data lets the UI run in a plain browser | 1 |
+| 2 | Query store | Current filter, the ordered ID list; cancels the previous query when a new one starts. One instance per folder tab | 1 |
+| 3 | Row cache | Rows by ID, bounded; fetches missing rows in one call per frame | 1 |
+| 4 | Selection store | Anchor and range over the ID list; "select all" without copying 150,000 IDs. One instance per folder tab | 1 |
+| 5 | Virtual grid | Below | 1 |
+| 6 | Viewer | Fit, 100%, zoom, pan, previous and next, preloading neighbours, info panel | 1 |
+| 7 | Sort and filter bar | Sort key, direction, kind, text | 1 |
+| 8 | Sidebar | Folders first; sites, batches, tags and saved views as phases land | 1 onwards |
+| 9 | Keyboard map | One table of shortcuts; a help overlay generated from it. See [Key map](#key-map) | 1 |
+| 10 | Status pill and status line | The pill at the right of the tab strip says what the background work is doing and offers one pause and resume button (run now from phase 4). A line under the panels gives item and selection counts and the worker state | 1 |
+| 11 | Toasts and dialogs | Errors by code; confirm before delete | 1 |
+| 12 | Folder tree, address bar, history, view toggle | See [Explorer navigation](#explorer-navigation) | 1 |
+| 12a | Tab strip and tab store | See [Tabs and the window](#tabs-and-the-window) | 1a |
+| 13 | Queue screen | Jobs by kind, pause, failures with reasons | 1 |
+| 14 | Settings screens | Folders and exclusions, thumbnails, theme; later privacy. The caption server address is on the Models screen | 1 onwards |
+| 15 | Batch labelling, duplicates | | 2 |
+| 16 | Tag editor, tag manager, review screen, search | | 3 |
+| 17 | Model screens, clusters | | 4 |
+| 18 | Capture and privacy screens | | 5 |
+
+### UI foundation
+
+Built first, before any screen ([ADR 0023](adr/0023-ui-foundation-and-design-system.md)). The source is the design system "Atelier Paper": https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+
+| Part | In the repository | Notes |
+|---|---|---|
+| Tokens | `frontend/src/ui/tokens.json`, and a build step that writes `tokens.css` | CSS variables for colour, radius and control sizes; one block per theme |
+| Themes | Paper (light) and Graphite (dark), switched by an attribute on the root element | Follows the Windows setting; settings can force one |
+| Stylesheet | `frontend/src/ui/components.css` | The design system's `bundle.css`, copied unchanged; class prefix `ap-` |
+| Components | `frontend/src/ui/<Name>.tsx`, 25 files | Ported to Preact by hand: same names, props and class names as the design system |
+| Icons | `frontend/src/ui/Icon.tsx` | Sixteen stroke icons, 16 pixels |
+| Fonts | Geist and Geist Mono as files inside the app | Never loaded from the network |
+
+The 25 components: Button, SegmentedControl, Switch, Checkbox, Field, Picker, Slider, Chip, Tabs, Breadcrumbs, SidebarRow, Menu, GridTile, FolderTile, ListRow, Badge, Status, StatusPill, Progress, Icon, Banner, SelectionBar, Toast, Dialog, EmptyState.
+
+Rules: a screen writes only layout; every control is a component; sizes are the component sizes; text the app writes is in sentence case and names the user owns are shown as they are. A copy records the design system version it was taken from.
+
+### Tabs and the window
+
+[ADR 0022](adr/0022-tabs-and-window-chrome.md). The Go side does not know about tabs.
+
+| Part | Does |
+|---|---|
+| Tab strip | Folder tabs and tool tabs, the new-tab button, and the status pill at the right end. It replaces the system title bar and is the window's drag region |
+| Window buttons | Minimise, maximise and close, drawn at the right of the strip. Phase 0 checks dragging, double-click, snap layouts and edge resizing; the fallback is the system title bar above the strip |
+| Tab store | The list of tabs and the active one. Each folder tab owns one instance of the browser state: history, folder, view, sort, filter, scroll position, selection |
+| Tool tabs | Queue and Settings in 1a. At most one tab per tool. The missing-files list is a filter inside a folder tab, not a tab of its own |
+| Hidden tabs | Keep their ID list, drop their rendered rows, and are marked stale by change events; a stale tab refetches when shown |
+| On-screen set | `SetVisible` is sent for the active tab only |
+| Restore | The tab list is one settings value, written when it changes and read by `Boot()`. History inside a tab is not saved |
+
+### State
+
+- Go owns the data. The UI stores only what the user is looking at: filter, scroll position, selection, open panel.
+- State lives in Preact signals, in a handful of store modules. Screens read signals and call store functions; they never call the API module directly.
+- The browser stores (query, rows in view, selection, history) exist once per folder tab. The row cache is shared by all tabs, since a row is the same wherever it is shown.
+- Back and forward are per tab and kept in the tab's own history, not in the URL fragment: one fragment cannot describe several tabs. The open tabs are restored from settings at the next start.
+- Per-view conveniences (sidebar width, info panel open or closed) go in `localStorage`. Nothing that matters is kept there.
+
+### The virtual grid
+
+The grid is the part that decides whether the app feels fast, so it gets its own design.
+
+**Layout**
+
+- Square cells of one size, so the position of item *n* is arithmetic: no measuring, no layout shift when a thumbnail arrives.
+- Columns are the container width divided by the cell size. Row count is the ID count divided by columns.
+- One tall spacer element gives the scrollbar its range. Only the rows in view, plus a margin above and below, exist as elements.
+- A justified layout that respects aspect ratios needs every image's dimensions up front and is left for later. The browser design (board 1) shows justified rows grouped by day; that is the later form. Phase 1a builds square cells and no date groups.
+
+**Scroll range**
+
+- 150,000 images at eight columns and 200-pixel rows is 3.75 million pixels of height. As far as I know Chromium stops laying out correctly somewhere above 30 million pixels, so this is safe now and would need scaled scrolling at around a million images. To be confirmed in phase 0.
+
+**Loading**
+
+1. On scroll, compute the visible index range from the scroll position.
+2. Ask the row cache for those IDs; it fetches the missing ones with one `Rows` call.
+3. A cell with a row sets its image URL from the ID and the row's thumbnail version.
+4. While the user is flinging the scrollbar, cells show a placeholder and set no URL; the image is requested only after the position has been still for a moment. Otherwise a fast drag requests thousands of thumbnails nobody sees.
+5. The visible IDs are sent to `SetVisible`, debounced, so the scheduler generates what is on screen first.
+6. On `thumbs.ready`, cells on screen that still show a placeholder refetch their row.
+
+**Selection and keyboard**
+
+- Click, shift-click for a range, control-click to toggle, control-A for everything.
+- "Everything" is stored as a flag plus exceptions, not as a list.
+- Arrow keys move by cell and row; page keys by screen; Enter opens the viewer; Delete asks, then deletes.
+
+**High-density screens**
+
+- Thumbnails are stored at two pixel sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). A cell uses the normal one until its size in device pixels passes it, then the large one, which is made the first time it is asked for.
+
+### Key map
+
+One table in the UI drives both the key handling and the help overlay ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 13). The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, the same key is used. Proposed on 2026-11-23; `?` opens the overlay.
+
+| Area | Keys |
+|---|---|
+| Move around | `Enter` open; `Alt+Up` up one folder; `Alt+Left`, `Alt+Right` back and forward; `Ctrl+L` type a path; `Ctrl+K` the name filter, and search from phase 3; `F5` refresh |
+| Tabs | `Ctrl+T` new; `Ctrl+W` close; `Ctrl+Tab`, `Ctrl+Shift+Tab` next and previous; middle click opens a folder in a new tab (`Ctrl+click` stays "add to the selection") |
+| Select | Arrow keys move the focus; `Space` selects or clears one; `Shift+Arrow` extends; `Ctrl+A` everything; `Esc` clears |
+| Files | `Del` recycle bin (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
+| Viewer | `Left`, `Right` previous and next; `F` fit; `1` actual size; `H` flip; `G` greyscale; `Ctrl+wheel` zoom; `Esc` back to the grid. `T` add a tag (3) |
+| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details (1b); `Ctrl++`, `Ctrl+-` thumbnail size; `Ctrl+I` info panel; `Ctrl+,` settings |
+
+A key that belongs to a later phase is left out of the overlay until that phase. Board 13 draws the whole map, later phases included.
+
+### Viewer
+
+- Uses `/file/<id>` when the row says the webview can decode the format, `/preview/<id>` otherwise.
+- Preloads the next and previous image.
+- The info panel comes from one `Detail(id)` call: path, source, tags with who supports each, caption, note.
+- Opening the viewer does not discard the grid, so closing it returns to the same scroll position.
+
+## What Wails v3 gives and what it does not
+
+Checked on 2026-11-22 against the Wails source at tag v3.1.0, the latest stable release. Nothing was run; these are readings of the source and its documentation.
+
+| Need | Wails v3 | Our work |
+|---|---|---|
+| Call Go from the UI | Services: `application.NewService(&X{})` in the app options. `wails3 generate bindings` writes typed functions to `frontend/bindings` | The API module around them |
+| Typed data in TypeScript | Generated from the Go structs, as interfaces with the `-ts -i` flags | Keep DTOs to plain types |
+| Cancel a call | The promise has `cancel()`; a Go method that takes `context.Context` first sees it cancelled | Take a context in slow methods; cancel superseded calls in the stores |
+| Structured errors | The `MarshalError` option turns a Go error into JSON, delivered as the error's `cause` | `APIError`, and one reader in the UI |
+| Push from Go to the UI | `app.Event.Emit(name, data)`; `Events.On(name, handler)` in the UI. Events can be registered with a Go type and get generated TypeScript types | The hub: coalescing, revision numbers |
+| Serve bytes | A service that implements `ServeHTTP`, mounted with `ServiceOptions.Route` | The image routes |
+| Single instance | `Options.SingleInstance` | Bring the first window forward |
+| Folder picker | `app.Dialog.OpenFile()` with directories enabled; also callable from the UI | Called from `SettingsAPI.PickFolder` |
+| Reveal in Explorer | `app.Env.OpenFileManager(path, true)` | Nothing |
+| Open with the default program | `app.Browser.OpenFile(path)` | Nothing |
+| Native right-click menus | `app.ContextMenu`, attached with a CSS property | Menus for files, folders and the tree |
+| Keyboard shortcuts | `app.KeyBinding`, or key handling in the UI | The keyboard map; in the UI unless a key must work app-wide |
+| Several windows, system tray | Built in | Optional, later |
+| Remember window size and position | Not built in | Part 8 of the shell |
+| Recycle bin | None | A Windows call in the platform layer |
+| Copy files to and from Explorer | The clipboard is text only | Custom Windows code, later |
+| Drag files in from Explorer | Files can be dropped on the window | Copy them into the folder under the pointer (1b) |
+| Drag a file out to another app | None | Not supported; decided 2026-11-23 |
+| Developer tools | In dev builds | Nothing |
+| WebView2 runtime present | The installer includes the bootstrapper | A check at start in 1a, since the app runs without an installer until it is shared |
+
+### Constraints that shape the code
+
+- **Routes match by prefix.** A service mounted on `/thumb` also receives `/thumbnails`. Mount with a trailing slash, as `/thumb/`, and reject paths that are not an ID.
+- **Routes are checked before the UI files and before the Vite dev server,** so they work the same in dev and production. Never build a route by forwarding to Vite first and falling back, because Vite answers every path.
+- **Responses are fully buffered on Windows.** The whole body is held in memory before the webview gets it. Fine for thumbnails and images; a reason to keep previews bounded in size.
+- **Never answer 304.** On Windows a 304 becomes a 500. Wails strips the conditional headers from requests, so the standard file-serving helpers will not produce one; cache with `Cache-Control` only.
+- **Range requests reach the route** and Go's standard helpers answer them, each range buffered whole. Whether that gives smooth video seeking is not tested.
+- **The UI's origin on Windows is `http://wails.localhost`.** Use relative URLs such as `/thumb/123`, which also work in dev mode.
+- **Calls are HTTP requests to the app, not messages.** A result is one JSON response with no documented size limit. Binary data can be fetched directly from a route.
+- **Numbers.** A Go `int64` becomes a JavaScript number. IDs here are row numbers and stay small; nothing larger than 2^53 may cross as a number.
+- **A nil slice arrives as null.** Services return empty slices, not nil ones.
+- **No WebSockets on the asset server.** There is a separate streams feature if one is ever needed.
+- **Any embedded frame can call the services.** The UI embeds no remote content.
+
+### Starting the project
+
+There is no Preact template. The documented route, which becomes step 1 of the work list:
+
+1. `wails3 init` with the default template.
+2. Replace `frontend/` with a new Vite project from the Preact TypeScript template.
+3. Add `@wailsio/runtime`, pinned to the Wails version.
+4. Point Vite's dev server at the address and port Wails expects.
+
+## Development loop
+
+| Task | How |
+|---|---|
+| UI work without Go | Run Vite alone in a browser against the mock API module |
+| UI with the real app | `wails3 dev` with the Vite dev server and hot reload. The image routes work because Wails checks them before Vite |
+| Regenerate bindings | `wails3 generate bindings`, run by the dev and build tasks |
+| Production build | [build.md](build.md#build-steps) |
+
+## Tests
+
+| Test | Covers | Needs |
+|---|---|---|
+| Go unit tests on services | DTO mapping, error codes, input validation | No Wails, an in-memory library |
+| Go tests on the routes | Paths, cache headers, miss behaviour | `httptest` |
+| Go tests on the event hub | Coalescing, caps, revision numbers | Nothing |
+| UI unit tests | Grid arithmetic, selection ranges, row cache, error parsing | A test runner |
+| UI in a browser against the mock | Screens render; keyboard works | A browser |
+| Manual checklist on the real app | Scroll feel on the real folder, window restore, second launch | The built app |
+
+## Work list for phase 1
+
+In build order. Each step leaves something that runs. The split into 1a and 1b is the one in the [plan](plan.md#phases).
+
+Phase 1a:
+
+1. Wails v3 project with a Preact 11 and TypeScript frontend ([Starting the project](#starting-the-project)); 64-bit build; one service call round trip, one cancelled call, one structured error.
+2. API module, error parsing, event subscription, and the browser mock.
+2a. UI foundation: tokens, both themes, fonts, the stylesheet and the ported components, shown on one page in the browser mock.
+2b. The window without a title bar, the tab strip and the tab store, with empty tabs.
+3. A route serving a fixed test image; confirm `<img>` loads it in dev and in a production build, and that it is cached.
+4. `Boot`, `Query`, `Rows` over a synthetic 150,000-row library; measure the ID call.
+5. Virtual grid with placeholders only; measure scroll frame time.
+6. Thumbnails through `/thumb`; miss handling; `thumbs.ready`.
+7. `SetVisible` and the fling rule.
+8. Selection, keyboard map and its help overlay, delete to recycle bin.
+9. Viewer with `/file` and `/preview`.
+10. Folder tree, address bar and per-tab history; folder tiles; the expanded view of library folders.
+11. Sort and filter bar.
+12. Status pill and status line, queue screen as a tab, worker state.
+13. Settings as a tab, with the about and diagnostics page; marking a folder as library, with the drive rule and the exclusions ([ADR 0025](adr/0025-library-folder-rules-and-exclusions.md)); the first-run hint; the missing-files filter.
+14. Window state, saved tabs, single instance, log, clean shutdown; the start-up dialogs.
+
+Phase 1b:
+
+15. The expanded view of a folder not stored yet: `walk.progress` and `StopWalk`.
+16. System icons through `/icon`.
+17. File operations: new folder, rename, move, copy; files dropped in from Explorer.
+18. List and details views.
+
+## Open questions
+
+| Question | Blocks |
+|---|---|
+| How long does a call returning 150,000 IDs take? If slow, the list is fetched from a route as binary | Step 4 |
+| The real scroll-height limit of WebView2 | Only matters near a million files |
+| Does a window without the system title bar keep dragging, snap layouts and edge resizing in Wails v3 | Step 2b; decides between the strip as title bar and the fallback in ADR 0022 |
+| Do buffered range replies give working video seeking | Video, later |
+
+Answered on 2026-11-23: two stored thumbnail sizes, the larger made on demand; cell size is a slider in the toolbar; the theme follows Windows, with an override in settings ([ADR 0023](adr/0023-ui-foundation-and-design-system.md)).

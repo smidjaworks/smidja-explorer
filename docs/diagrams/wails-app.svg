@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 560" width="1400" height="560" role="img" aria-label="The Wails part has two halves we write, the Preact frontend and a thin Go shell, joined by three things Wails provides: generated bindings, an event bus and an asset server. The shell only translates between the UI and the core.">
+<title>Reference library: the Wails part</title>
+<style>
+.bg{fill:#fbfbfd}
+.node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
+.inner{fill:#fff}
+.ext{fill:#fbfbfd;stroke:#3b4252;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#eef1f7;stroke:#3b4252;stroke-width:1.3}
+.lip{fill:none;stroke:#3b4252;stroke-width:1.3}
+.group{fill:#e9eef8;stroke:#8793ad;stroke-width:1}
+.edge{fill:none;stroke:#3b4252;stroke-width:1.4}
+.dash{stroke:#b4530a;stroke-dasharray:6 4}
+.head{fill:#3b4252}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1d2330}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.s{font-size:12px;fill:#4d5669}
+.strong{fill:#1d2330;font-weight:600}
+.l{font-size:12px;fill:#39507f}
+@media (prefers-color-scheme:dark){
+.bg{fill:#14171d}
+.node,.inner{fill:#1e232c;stroke:#b9c2d6}
+.ext{fill:#14171d;stroke:#b9c2d6}
+.store{fill:#262d39;stroke:#b9c2d6}
+.lip{stroke:#b9c2d6}
+.group{fill:#1a2030;stroke:#56617a}
+.edge{stroke:#b9c2d6}
+.dash{stroke:#f0a45b}
+.head{fill:#b9c2d6}
+text{fill:#e7ebf3}
+.s{fill:#a6afc2}
+.strong{fill:#e7ebf3}
+.l{fill:#9db6ea}
+}
+</style>
+<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1400" height="560"/>
+
+<!-- groups -->
+<rect x="20" y="20" width="420" height="520" rx="10" class="group"/>
+<text x="36" y="42" class="g">Frontend</text>
+<text x="36" y="59" class="s">Preact, design-system components</text>
+<rect x="500" y="20" width="220" height="520" rx="10" class="group"/>
+<text x="516" y="42" class="g">Wails v3 runtime</text>
+<text x="516" y="59" class="s">provided, not ours</text>
+<rect x="780" y="20" width="340" height="520" rx="10" class="group"/>
+<text x="796" y="42" class="g">Go shell</text>
+<text x="796" y="59" class="s">thin, ours</text>
+
+<!-- frontend -->
+<rect x="50" y="80" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="111" class="t" text-anchor="middle">API module</text>
+<text x="230" y="129" class="s" text-anchor="middle">typed calls, error parsing, browser mock</text>
+<rect x="50" y="200" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="231" class="t" text-anchor="middle">Stores</text>
+<text x="230" y="249" class="s" text-anchor="middle">per tab: IDs, selection; row cache</text>
+<rect x="50" y="320" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="351" class="t" text-anchor="middle">Tab strip and screens</text>
+<text x="230" y="369" class="s" text-anchor="middle">folder and tool tabs, tree, address bar</text>
+<rect x="50" y="440" width="360" height="70" rx="6" class="node inner"/>
+<text x="230" y="471" class="t" text-anchor="middle">Virtual grid and viewer</text>
+<text x="230" y="489" class="s" text-anchor="middle">folders, media, other files; visible rows only</text>
+
+<!-- wails -->
+<rect x="520" y="80" width="180" height="70" rx="6" class="ext"/>
+<text x="610" y="111" class="t" text-anchor="middle">Bindings</text>
+<text x="610" y="129" class="s" text-anchor="middle">generated, cancellable</text>
+<rect x="520" y="200" width="180" height="70" rx="6" class="ext"/>
+<text x="610" y="231" class="t" text-anchor="middle">Event bus</text>
+<text x="610" y="249" class="s" text-anchor="middle">JSON, no reply</text>
+<rect x="520" y="320" width="180" height="70" rx="6" class="ext"/>
+<text x="610" y="351" class="t" text-anchor="middle">Window and dialogs</text>
+<text x="610" y="369" class="s" text-anchor="middle">WebView2 host</text>
+<rect x="520" y="440" width="180" height="70" rx="6" class="ext"/>
+<text x="610" y="471" class="t" text-anchor="middle">Asset server</text>
+<text x="610" y="489" class="s" text-anchor="middle">embedded UI files first</text>
+
+<!-- shell -->
+<rect x="810" y="80" width="280" height="70" rx="6" class="node inner"/>
+<text x="950" y="111" class="t" text-anchor="middle">Services</text>
+<text x="950" y="129" class="s" text-anchor="middle">ten structs; DTOs in and out</text>
+<rect x="810" y="200" width="280" height="70" rx="6" class="node inner"/>
+<text x="950" y="231" class="t" text-anchor="middle">Event hub</text>
+<text x="950" y="249" class="s" text-anchor="middle">coalesces, numbers each event</text>
+<rect x="810" y="320" width="280" height="70" rx="6" class="node inner"/>
+<text x="950" y="351" class="t" text-anchor="middle">Lifecycle and window</text>
+<text x="950" y="369" class="s" text-anchor="middle">start-up, shutdown, frameless window</text>
+<rect x="810" y="440" width="280" height="70" rx="6" class="node inner"/>
+<text x="950" y="471" class="t" text-anchor="middle">Asset routes</text>
+<text x="950" y="489" class="s" text-anchor="middle">thumb, file, preview, icon</text>
+
+<!-- core -->
+<rect x="1180" y="200" width="200" height="70" rx="6" class="node"/>
+<text x="1280" y="231" class="t" text-anchor="middle">Core</text>
+<text x="1280" y="249" class="s" text-anchor="middle">library, scheduler, worker</text>
+
+<!-- frontend internal -->
+<path d="M230 200 V150" class="edge" marker-end="url(#arr)"/>
+<text x="238" y="180" class="l">fetch, act</text>
+<path d="M230 320 V270" class="edge" marker-end="url(#arr)"/>
+<text x="238" y="300" class="l">read, act</text>
+<path d="M230 390 V440" class="edge" marker-end="url(#arr)"/>
+<text x="238" y="420" class="l">IDs, rows</text>
+
+<!-- row 1: calls -->
+<path d="M410 115 H520" class="edge" marker-end="url(#arr)"/>
+<text x="465" y="107" class="l" text-anchor="middle">calls</text>
+<path d="M700 115 H810" class="edge" marker-end="url(#arr)"/>
+<text x="755" y="107" class="l" text-anchor="middle">methods</text>
+<path d="M1090 115 H1280 V200" class="edge" marker-end="url(#arr)"/>
+<text x="1185" y="107" class="l" text-anchor="middle">queries, commands</text>
+
+<!-- row 2: events -->
+<path d="M1180 235 H1090" class="edge" marker-end="url(#arr)"/>
+<text x="1135" y="227" class="l" text-anchor="middle">changes</text>
+<path d="M810 235 H700" class="edge" marker-end="url(#arr)"/>
+<text x="755" y="227" class="l" text-anchor="middle">emit</text>
+<path d="M520 235 H410" class="edge" marker-end="url(#arr)"/>
+<text x="465" y="227" class="l" text-anchor="middle">events</text>
+
+<!-- row 3: lifecycle -->
+<path d="M810 355 H700" class="edge" marker-end="url(#arr)"/>
+<text x="755" y="347" class="l" text-anchor="middle">options</text>
+<path d="M1090 355 H1230 V270" class="edge" marker-end="url(#arr)"/>
+<text x="1160" y="347" class="l" text-anchor="middle">start, stop</text>
+
+<!-- row 4: bytes -->
+<path d="M410 475 H520" class="edge dash" marker-end="url(#arr)"/>
+<text x="465" y="467" class="l" text-anchor="middle">GET</text>
+<path d="M700 475 H810" class="edge dash" marker-end="url(#arr)"/>
+<text x="755" y="467" class="l" text-anchor="middle">routes</text>
+<path d="M1090 475 H1330 V270" class="edge" marker-end="url(#arr)"/>
+<text x="1210" y="467" class="l" text-anchor="middle">thumbs.db, originals</text>
+</svg>

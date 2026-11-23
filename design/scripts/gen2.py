@@ -1,0 +1,540 @@
+import os, re, sys, shutil
+
+root = sys.argv[1]
+comp = os.path.join(root, "project", "components")
+
+T = {
+    "bg": "var(--bg, #e7e7e7)", "panel": "var(--panel, #ffffff)", "raised": "var(--raised, #f2f2f2)",
+    "chip": "var(--chip, #e6e6e6)", "line": "var(--line, #c4c4c4)", "text": "var(--text, #151515)",
+    "mute": "var(--mute, #5a5a5a)", "accent": "var(--accent, #151515)", "on": "var(--on-accent, var(--on, #ffffff))",
+    "warn": "var(--warn, #8a5a00)", "ok": "var(--ok, #1f7a45)", "danger": "var(--danger, #b3261e)",
+    "rsm": "var(--radius-sm, 6px)", "rmd": "var(--radius-md, 8px)", "rlg": "var(--radius-lg, 10px)",
+    "pill": "var(--radius-pill, 999px)", "ctlsm": "var(--control-sm, 28px)", "ctl": "var(--control, 32px)",
+    "rowh": "var(--row, 32px)", "mono": 'var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace)',
+    "cool": "var(--thumb-cool, #6b7f93)",
+}
+
+CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
+.ap-icon{flex:none;display:block}
+.ap-mono{font-family:$mono;font-size:12px}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+
+.ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
+.ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
+.ap-btn--plain{background:transparent}
+.ap-btn--plain:hover{background:$chip}
+.ap-btn--danger{color:$danger;font-weight:600}
+.ap-btn--sm{height:$ctlsm;padding:0 10px}
+.ap-btn--icon{width:$ctl;padding:0}
+.ap-btn--icon.ap-btn--sm{width:$ctlsm}
+.ap-btn--xs{height:24px;padding:0 8px}
+.ap-btn--icon.ap-btn--xs{width:24px}
+.ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:$panel;box-shadow:0 0 0 1px $line}
+.ap-btn.is-muted{color:$mute}
+.ap-btn:disabled{background:$raised;color:$line;cursor:default}
+
+.ap-seg{display:inline-flex;padding:2px;border-radius:$rmd;background:$raised}
+.ap-seg button{height:$ctlsm;padding:0 12px;border:0;border-radius:$rsm;background:transparent;color:$mute;font:inherit;cursor:pointer}
+.ap-seg--fill{display:flex}
+.ap-seg--fill button{flex:1;padding:0 8px}
+.ap-seg button[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
+
+.ap-switch,.ap-check{display:inline-flex;align-items:center;gap:10px;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-switch__track{display:inline-flex;width:34px;height:20px;padding:2px;border-radius:10px;background:$mute;box-sizing:border-box}
+.ap-switch__knob{width:16px;height:16px;border-radius:8px;background:$panel}
+.ap-switch[aria-checked=true] .ap-switch__track{background:$accent;justify-content:flex-end}
+.ap-switch[aria-checked=true] .ap-switch__knob{background:$on}
+.ap-check__box{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1.5px $mute;box-sizing:border-box}
+.ap-check[aria-checked=true] .ap-check__box{background:$accent;color:$on;box-shadow:none}
+.ap-switch:disabled,.ap-check:disabled{color:$mute;cursor:default}
+
+.ap-slider{display:inline-flex;align-items:center;gap:8px;color:$mute}
+.ap-slider input{width:96px;height:4px;margin:0;accent-color:$accent}
+
+.ap-picker{display:inline-flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border:0;border-radius:$rsm;background:$raised;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
+.ap-picker--fill{display:flex;width:100%;box-sizing:border-box}
+.ap-picker--fill .ap-picker__value{flex:1;text-align:left}
+.ap-picker--lg{height:40px;padding:0 12px;border-radius:$rmd}
+.ap-picker__label{color:$mute}
+.ap-picker .ap-icon{color:$mute}
+
+.ap-field{display:flex;flex-direction:column;gap:4px}
+.ap-field__label{color:$mute}
+.ap-field__well{display:flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border-radius:$rsm;background:$raised;color:$mute}
+.ap-field__well--search{border-radius:$rmd}
+.ap-field__well--lg{height:40px;padding:0 12px}
+.ap-field__well--multi{align-items:flex-start;height:auto;min-height:72px;padding:8px 10px}
+.ap-field__well--multi .ap-field__input{min-height:56px;resize:none;line-height:20px}
+.ap-field__well--panel{background:$panel}
+.ap-field__well:focus-within,.ap-field__well.is-focus{box-shadow:inset 0 0 0 2px $accent}
+.ap-field__well.is-error{box-shadow:inset 0 0 0 2px $danger}
+.ap-field__input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:$text;font:inherit}
+.ap-field__input::placeholder{color:$mute}
+.ap-field__error{color:$danger}
+
+.ap-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:$rsm;background:$chip;color:$text;box-sizing:border-box;white-space:nowrap}
+.ap-chip--suggested{background:transparent;border:1px dashed $mute}
+.ap-chip--filter{background:$accent;color:$on;font-weight:500}
+.ap-chip--excluded{color:$mute;text-decoration:line-through}
+.ap-chip.is-muted{color:$mute}
+.ap-chip__conf{font-family:$mono;font-size:11px;color:$mute}
+.ap-chip__x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+
+.ap-badge{font-family:$mono;font-size:12px;color:$mute}
+.ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
+.ap-badge--key{padding:1px 6px;border-radius:4px;background:$chip;color:$text;font-size:11px;font-weight:500}
+
+.ap-status{display:inline-flex;align-items:center;gap:6px}
+.ap-status i{width:8px;height:8px;border-radius:4px;background:$mute}
+.ap-status--ok i{background:$ok}
+.ap-status--warn i{background:$warn}
+.ap-status--danger i{background:$danger}
+.ap-status--idle{color:$mute}
+
+.ap-pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 4px 0 12px;border-radius:15px;background:$panel;color:$text;box-sizing:border-box;white-space:nowrap}
+.ap-pill:not(:has(.ap-pill__action)){padding-right:12px}
+.ap-pill--raised{background:$raised}
+.ap-pill::before{content:"";width:8px;height:8px;border-radius:4px;background:$mute}
+.ap-pill:has(.ap-icon)::before{display:none}
+.ap-pill--ok::before{background:$ok}
+.ap-pill--warn::before{background:$warn}
+.ap-pill--danger::before{background:$danger}
+.ap-pill--warn .ap-icon{color:$warn}
+.ap-pill--danger .ap-icon{color:$danger}
+.ap-pill--idle{color:$mute}
+.ap-pill__action{height:22px;padding:0 10px;border:0;border-radius:11px;background:$chip;color:$text;font:inherit;font-weight:500;cursor:pointer}
+
+.ap-crumbs{display:flex;align-items:center;gap:2px;height:$ctl;padding:0 4px;border-radius:$rmd;background:$raised;color:$mute;box-sizing:border-box;min-width:0;overflow:hidden}
+.ap-crumb{height:24px;padding:0 8px;border:0;border-radius:$rsm;background:transparent;color:$mute;font:inherit;white-space:nowrap;cursor:pointer}
+.ap-crumb:hover{background:$chip}
+.ap-crumb.is-current{color:$text;font-weight:600}
+.ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:$pill;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
+
+.ap-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px}
+.ap-tab{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
+.ap-tab.is-active{padding-right:8px;background:$panel;color:$text;font-weight:500}
+.ap-tab__label{height:100%;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ap-tab__x,.ap-tabs__new{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;color:$mute;cursor:pointer}
+.ap-tab__x{width:18px;height:18px}
+.ap-tabs__new{width:32px;height:32px;border-radius:$rsm}
+
+.ap-row{display:flex;align-items:center;gap:8px;width:100%;height:$rowh;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-row:hover,.ap-row.is-hover{background:$raised}
+.ap-row.is-current{background:$chip;box-shadow:inset 3px 0 0 $accent;font-weight:600}
+.ap-row.is-muted{color:$mute}
+.ap-row__note{color:$mute;font-weight:400;white-space:nowrap}
+.ap-row__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-row__count{font-family:$mono;font-size:12px;font-weight:400;color:$mute}
+
+.ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
+.ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-menu button:hover,.ap-menu button.is-active{background:$chip}
+.ap-menu kbd{font-family:$mono;font-size:11px;font-weight:500;color:$mute}
+.ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:$danger}
+.ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:$mute;opacity:.55;cursor:default}
+.ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:$line}
+
+.ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ap-tile__img{position:relative;display:flex;align-items:center;justify-content:center;border-radius:$rsm;background:$cool;color:$mute;overflow:hidden}
+.ap-tile__img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ap-tile--hover .ap-tile__img,.ap-tile--default:hover .ap-tile__img{box-shadow:0 0 0 2px $line}
+.ap-tile--selected .ap-tile__img{box-shadow:0 0 0 3px $accent}
+.ap-tile--focus .ap-tile__img{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-tile--loading .ap-tile__img{background:$raised}
+.ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
+.ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
+.ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ap-tile--kind .ap-tile__img{background:$raised;color:$mute}
+.ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ap-folder{display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 12px;border:0;border-radius:$rmd;background:$raised;color:$mute;font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
+.ap-folder:hover{background:$chip}
+.ap-folder.is-selected{box-shadow:0 0 0 2px $accent}
+.ap-folder__text{display:flex;flex-direction:column;min-width:0;line-height:18px}
+.ap-folder__name{color:$text;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-folder__count{font-size:11px}
+
+.ap-lrow{display:grid;gap:12px;align-items:center;height:$rowh;padding:0 10px;border-radius:$rsm;color:$text}
+.ap-lrow span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:$mute}
+.ap-lrow span:first-child{color:inherit}
+.ap-lrow.is-header{border-bottom:1px solid $line;border-radius:0;color:$mute}
+.ap-lrow.is-selected{background:$chip;box-shadow:inset 3px 0 0 $accent}
+.ap-lrow.is-selected span:first-child{font-weight:600}
+.ap-lrow.is-muted{color:$mute}
+
+.ap-progress{display:flex;flex-direction:column;gap:6px}
+.ap-progress__track{height:6px;border-radius:3px;background:$chip;overflow:hidden}
+.ap-progress__track i{display:block;height:100%;border-radius:3px;background:$accent}
+.ap-progress__label{color:$mute}
+.ap-progress--warn .ap-progress__track i{background:$warn}
+.ap-progress--warn .ap-progress__label{color:$warn}
+
+.ap-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-radius:$rmd;background:$raised;color:$text}
+.ap-banner__text{flex:1 1 180px}
+.ap-banner--warn{box-shadow:inset 3px 0 0 $warn}
+.ap-banner--danger{box-shadow:inset 3px 0 0 $danger}
+
+.ap-selbar{display:flex;align-items:center;gap:12px;height:44px;padding:0 8px 0 14px;border-radius:$rlg;background:$accent;color:$on;box-sizing:border-box}
+.ap-selbar__summary{font-weight:600;white-space:nowrap}
+.ap-selbar .ap-mono{opacity:.75}
+.ap-selbar__actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.ap-selbar .ap-btn{height:$ctlsm;padding:0 10px;background:transparent;color:$on;box-shadow:inset 0 0 0 1px $on}
+.ap-selbar .ap-btn--primary{background:$on;color:$accent;box-shadow:none}
+
+.ap-toast{display:inline-flex;align-items:center;gap:12px;padding:10px 12px;border-radius:$rmd;background:$accent;color:$on;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.ap-toast__action{height:24px;padding:0 8px;border:0;border-radius:$rsm;background:$on;color:$accent;font:inherit;font-weight:600;cursor:pointer}
+
+.ap-dialog{display:flex;flex-direction:column;gap:12px;max-width:440px;padding:20px;border-radius:$rlg;background:$panel;color:$text;box-shadow:0 0 0 1px $line,0 16px 40px rgba(0,0,0,.18);box-sizing:border-box}
+.ap-dialog__title{font-size:15px;line-height:22px;font-weight:600}
+.ap-dialog__body{color:$mute}
+.ap-dialog__actions{display:flex;justify-content:flex-end;gap:8px}
+
+.ap-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;border-radius:$rmd;background:$raised;color:$text;text-align:center}
+.ap-empty--plain{background:transparent}
+.ap-empty .ap-icon{color:$mute}
+.ap-empty__title{font-size:15px;line-height:22px;font-weight:600}
+.ap-empty__body{color:$mute}
+"""
+css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
+assert "$" not in css and "</style" not in css
+open(os.path.join(comp, "bundle.css"), "w", encoding="utf-8", newline="\n").write(css)
+
+# name: (group, height, summary-or-None (keep existing README), props table rows, d.ts body, preview JS expression)
+P = {}
+def add(name, group, height, props, js, summary=None, rules=None):
+    P[name] = dict(group=group, height=height, props=props, js=js, summary=summary, rules=rules)
+
+add("Button", "Actions", 130, [
+    ("variant", "'primary' | 'quiet' | 'plain' | 'danger'", "Default `quiet`."),
+    ("size", "'md' | 'sm' | 'xs'", "32, 28 or 24px tall. Default `md`."),
+    ("shape", "'round'", "44px round button, for previous and next in the viewer."),
+    ("icon", "IconName", "Icon before the label."),
+    ("iconOnly", "boolean", "Square button; give it an `aria-label`."),
+    ("disabled", "boolean", ""),
+    ("onClick", "() => void", ""),
+    ("children", "ReactNode", "The label: say what happens."),
+], """col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled')),
+row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'sm'},'Small quiet'),h(A.Button,{icon:'search',iconOnly:true,'aria-label':'Search'}),h(A.Button,{variant:'plain',icon:'close',iconOnly:true,'aria-label':'Close'}),h(A.Button,{icon:'folder'},'Add folder')))""")
+
+add("SegmentedControl", "Actions", 70, [
+    ("options", "string[] | {value, label}[]", "Two to four choices. A comma-separated string also works."),
+    ("value", "string", "Chosen value. Leave out to let it keep its own state."),
+    ("defaultValue", "string", "First option if left out."),
+    ("onChange", "(value: string) => void", ""),
+    ("fill", "boolean", "Stretch to the width of the container, segments equal."),
+    ("aria-label", "string", "What is being chosen."),
+], """h(A.SegmentedControl,{options:['Grid','List','Details'],'aria-label':'View'})""")
+
+add("Switch", "Actions", 90, [
+    ("checked", "boolean", "Leave out to let it keep its own state."),
+    ("defaultChecked", "boolean", ""),
+    ("label", "string", "Sits to the right; part of the click target."),
+    ("disabled", "boolean", ""),
+    ("onChange", "(checked: boolean) => void", ""),
+], """col(h(A.Switch,{defaultChecked:true,label:'Show hidden files'}),h(A.Switch,{label:'Pause background work on battery'}))""",
+    "An on/off setting that takes effect at once.",
+    ["34 by 20px. On is `accent` with an `on-accent` knob; off is `mute` with a `panel` knob.",
+     "Use for settings that apply immediately. For a choice that applies when a button is pressed, use Checkbox."])
+
+add("Checkbox", "Actions", 90, [
+    ("checked", "boolean", "Leave out to let it keep its own state."),
+    ("defaultChecked", "boolean", ""),
+    ("label", "string", ""),
+    ("disabled", "boolean", ""),
+    ("onChange", "(checked: boolean) => void", ""),
+], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}))""",
+    "A choice that applies when a button is pressed, or one of several selected items.",
+    ["16px box, 4px corners. Checked is `accent` with an `on-accent` tick; unchecked is a 1.5px `mute` outline.",
+     "The label sits to the right and is part of the click target."])
+
+add("Field", "Inputs", 250, [
+    ("label", "string", "Shown above in `mute`. Without one, pass `aria-label`."),
+    ("value", "string", "With `onChange` it is controlled; without, it is the starting text."),
+    ("placeholder", "string", "An example, never the label."),
+    ("error", "string", "The reason, shown under the field in `danger`."),
+    ("search", "boolean", "Search look: magnifier icon and `radius-md`."),
+    ("keyHint", "string", "Key hint at the right edge, such as `Ctrl K`."),
+    ("size", "'md' | 'lg'", "32 or 40px tall. `lg` is for the one main search of a screen."),
+    ("multiline", "boolean", "A note field, several lines tall."),
+    ("ground", "'panel'", "Use on a `raised` surface, so the well stays visible."),
+    ("icon", "IconName", "Icon at the left edge."),
+    ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
+    ("onChange", "(value: string) => void", ""),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
+
+add("Chip", "Inputs", 110, [
+    ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
+    ("confidence", "number", "0 to 100; shown on a suggested tag."),
+    ("count", "string | number", "How many images carry the tag."),
+    ("muted", "boolean", "For a suggestion below the review threshold."),
+    ("onRemove", "() => void", "Adds the remove button."),
+    ("children", "ReactNode", "The tag name."),
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')))""")
+
+add("Tabs", "Navigation", 80, [
+    ("items", "string[]", "Tab titles, left to right."),
+    ("value", "string", "The active tab. Leave out to let it keep its own state."),
+    ("onChange", "(title: string) => void", ""),
+    ("onClose", "(title: string) => void", "The close button on the active tab."),
+    ("onNew", "() => void", "The plus button at the end."),
+], """h('div',{style:{padding:'8px 8px 0',borderRadius:'8px 8px 0 0',background:'var(--bg)'}},h(A.Tabs,{items:['characters','environments','Review'],defaultValue:'environments'}))""")
+
+add("SidebarRow", "Navigation", 170, [
+    ("label", "string", ""),
+    ("icon", "IconName", "Left of the label; dropped on nested rows."),
+    ("count", "string | number", "Shown right in `count` type."),
+    ("current", "boolean", "The place the user is in."),
+    ("level", "number", "Depth in the folder tree: 0, 1, 2. Each level indents 16px."),
+    ("alert", "boolean", "Show the count as something that needs attention."),
+    ("note", "string", "Short word at the right, such as `offline`."),
+    ("muted", "boolean", "For a place that cannot be opened now."),
+    ("onClick", "() => void", ""),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
+
+add("Menu", "Navigation", 220, [
+    ("items", "(string | {label, hint?, danger?, disabled?, active?} | '-')[]", "`'-'` is a divider. Put destructive items last."),
+    ("onSelect", "(label: string) => void", ""),
+], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
+
+add("GridTile", "Content", 600, [
+    ("src", "string", "The thumbnail. Without one the tile is a flat placeholder."),
+    ("alt", "string", ""),
+    ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut'", ""),
+    ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
+    ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
+    ("label", "string", "Caption under the tile; off in the default grid."),
+    ("tone", "string", "Placeholder colour for mockups."),
+    ("height", "number", "Fixed height in px, for justified rows; replaces `ratio`."),
+    ("kind", "string", "For a file that is not an image: its type, shown in place of a picture."),
+    ("name", "string", "File name under the tile, in `text` colour."),
+    ("reason", "string", "For `error`: why. Default `No preview`."),
+    ("children", "ReactNode", "Overlay inside the image box."),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
+
+add("ListRow", "Content", 170, [
+    ("cells", "(string | {text, mono?})[]", "First cell is the name; `mono` sets numbers in `count` type."),
+    ("columns", "string", "CSS grid columns shared by every row of the table."),
+    ("header", "boolean", "The header row."),
+    ("selected", "boolean", ""),
+    ("muted", "boolean", "For files the library does not manage."),
+], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:['Name','Size','Changed']}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}))""")
+
+add("Badge", "Content", 70, [
+    ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
+    ("children", "ReactNode", "The number or key name."),
+], """row(h(A.Badge,null,'12,480'),h(A.Badge,{variant:'alert'},'3'),h(A.Badge,{variant:'key'},'F2'),h(A.Badge,{variant:'key'},'Ctrl K'))""")
+
+add("Status", "Content", 70, [
+    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Default `idle`."),
+    ("children", "ReactNode", "The word. Required: colour never stands alone."),
+], """row(h(A.Status,{tone:'ok'},'Up to date'),h(A.Status,{tone:'warn'},'Paused'),h(A.Status,{tone:'danger'},'Failed'),h(A.Status,null,'Waiting'))""",
+    "A coloured dot and a word for the state of a job, a model or a drive.",
+    ["An 8px dot in `ok`, `warn`, `danger` or `mute`, always followed by a word in `text` colour.",
+     "One or two words: \"Up to date\", \"Paused\", \"Failed\", \"Waiting\"."])
+
+add("Progress", "Content", 120, [
+    ("value", "number", "How far, from 0 to `max`."),
+    ("max", "number", "Default 100."),
+    ("tone", "'accent' | 'warn'", "`warn` for a paused job."),
+    ("label", "string", "What is being done, and how many of how many."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:420}},h(A.Progress,{value:62,max:140,label:'Tagging 62 of 140 images'}),h(A.Progress,{value:70,tone:'warn',label:'Paused while you work'}))""")
+
+add("Icon", "Content", 110, [
+    ("name", "IconName", "search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash."),
+    ("size", "number", "Default 16."),
+    ("label", "string", "Only when the icon stands alone and carries meaning."),
+], """row.apply(null,['search','close','folder','check','chevron-down','chevron-right','chevron-left','arrow-left','arrow-right','arrow-up','plus','pause','lock','tag','image','trash'].map(function(n){return h('span',{key:n,title:n,style:{display:'inline-flex',alignItems:'center',gap:6,color:'var(--text)'}},h(A.Icon,{name:n}),h('span',{style:{color:'var(--mute)'}},n));}))""",
+    "The sixteen stroke icons the interface uses.",
+    ["16px, 1.5px stroke, round caps, in the colour of the text beside it.",
+     "Decorative by default (hidden from screen readers). Give a `label` only when no text says the same.",
+     "Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set."])
+
+add("Banner", "Feedback", 180, [
+    ("tone", "'info' | 'warn' | 'danger'", "Default `info`."),
+    ("action", "string", "Label of the one button."),
+    ("title", "string", "Optional bold lead-in."),
+    ("primary", "boolean", "Make the button primary, when it is the one thing to do."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "What happened and what still works."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.Banner,{action:'Add it'},'This folder is not in the library yet.'),h(A.Banner,{tone:'warn',action:'Look again'},'The drive D: is not connected. Thumbnails still show.'),h(A.Banner,{tone:'danger',action:'Show them'},'3 files could not be moved.'))""")
+
+add("Toast", "Feedback", 90, [
+    ("action", "string", "Optional. `Undo` where the app can undo it."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "What just happened, in one line."),
+], """h(A.Toast,{action:'Undo'},'4 files moved to the recycle bin')""")
+
+add("Dialog", "Feedback", 190, [
+    ("title", "string", "The question."),
+    ("children", "ReactNode", "One line on what is kept or lost."),
+    ("confirm", "string", "Label of the primary button, named after what it does."),
+    ("cancel", "string | 'none'", "Default `Cancel`; `none` hides it."),
+    ("onConfirm", "() => void", ""),
+    ("onCancel", "() => void", ""),
+], """h(A.Dialog,{title:'Move 128 files to the recycle bin?',confirm:'Move 128 files'},'Their tags and notes are kept for 30 days in case you restore them.')""")
+
+add("EmptyState", "Feedback", 160, [
+    ("title", "string", "What is the case."),
+    ("children", "ReactNode", "What to do about it."),
+    ("action", "string", "Label of the one button."),
+    ("icon", "IconName", "Optional icon above the title."),
+    ("plain", "boolean", "No fill, when it already sits on a panel."),
+    ("onAction", "() => void", ""),
+], """h(A.EmptyState,{title:'No images match these filters',action:'Clear filters'},'Remove a filter or search the whole library.')""")
+
+
+add("Slider", "Inputs", 70, [
+    ("label", "string", "Shown to the left in `mute`."),
+    ("value", "number", "With `onChange` it is controlled; without, it is the starting value."),
+    ("min", "number", "Default 0."),
+    ("max", "number", "Default 100."),
+    ("step", "number", ""),
+    ("onChange", "(value: number) => void", ""),
+], """h(A.Slider,{label:'Size',value:55})""",
+    "A small slider for a value you set by feel, such as thumbnail size.",
+    ["96px wide, in `accent`. The label sits to the left in `mute`.",
+     "Use only where the exact number does not matter. For a number that matters, use a Field."])
+
+add("Picker", "Inputs", 120, [
+    ("value", "string", "The current choice."),
+    ("label", "string", "Shown before the value in `mute`, such as `Sort`."),
+    ("fill", "boolean", "Stretch to the width of the container."),
+    ("size", "'md' | 'lg'", "32 or 40px tall."),
+    ("mono", "boolean", "Set the value in mono type, for paths."),
+    ("onClick", "() => void", "Opens the Menu with the choices."),
+], """col(row(h(A.Picker,{value:'Newest first'}),h(A.Picker,{label:'Sort',value:'Name, A to Z'})),h('div',{style:{width:320}},h(A.Picker,{fill:true,value:'WD tagger, large'})))""",
+    "A button that shows the current choice and opens a Menu with the others.",
+    ["A `raised` well, 32px tall, with a chevron at the right.",
+     "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all."])
+
+add("Breadcrumbs", "Navigation", 80, [
+    ("items", "string[]", "The path, from the drive to the current folder."),
+    ("badge", "string", "Short word at the right: `Library` when the folder is in the library."),
+    ("onNavigate", "(index: number) => void", ""),
+], """h('div',{style:{maxWidth:560}},h(A.Breadcrumbs,{items:['D:','references','environments'],badge:'Library'}))""",
+    "The address bar: the path of the current folder, each part a button.",
+    ["A `raised` well, 32px tall. The last part is the current folder, in `text` colour and semibold.",
+     "The badge says whether the folder is in the library. Clicking the empty part of the well turns it into a Field for typing a path."])
+
+add("FolderTile", "Content", 100, [
+    ("name", "string", ""),
+    ("count", "string", "What is inside, such as `640 images`."),
+    ("selected", "boolean", ""),
+    ("onClick", "() => void", ""),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,200px)',gap:8}},h(A.FolderTile,{name:'environments',count:'640 images'}),h(A.FolderTile,{name:'sketches',count:'88 images',selected:true}),h(A.FolderTile,{name:'Empty folder',count:'0 items'}))""",
+    "A folder in the grid view.",
+    ["56px tall, `raised`, with the name and what is inside. Folders come before files.",
+     "Selected is a 2px `accent` ring, the same as an image tile."])
+
+add("StatusPill", "Feedback", 130, [
+    ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Colour of the dot. Default `idle`."),
+    ("icon", "IconName", "Replaces the dot, such as `pause` or `lock`."),
+    ("action", "string", "Label of the one button inside the pill."),
+    ("ground", "'raised'", "Use on a `panel` surface. Default is a `panel` pill for the `bg` strip."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "What the background work is doing, in a few words."),
+], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause'},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
+    "The one place that says what the background work is doing, at the right of the tab strip.",
+    ["30px tall, fully rounded. A dot or an icon, a few words, and at most one button.",
+     "One pill per window. It never blocks: details open in the Queue tool."])
+
+add("SelectionBar", "Feedback", 90, [
+    ("summary", "string", "How many items are selected."),
+    ("detail", "string", "Their total size, in mono type."),
+    ("children", "ReactNode", "Buttons for what can be done with the selection."),
+], """h('div',{style:{width:640}},h(A.SelectionBar,{summary:'3 selected',detail:'7.9 MB'},h(A.Button,{size:'sm'},'Add tags'),h(A.Button,{size:'sm'},'Move to'),h(A.Button,{size:'sm'},'Delete'),h(A.Button,{size:'sm',variant:'plain',icon:'close',iconOnly:true,'aria-label':'Clear selection'})))""",
+    "A bar that appears at the bottom of the grid while items are selected.",
+    ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
+     "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar."])
+
+# Toggle is replaced by Switch and Checkbox
+shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
+
+PAGE = """<!-- @dsCard group="%(group)s" height=%(height)d -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(%(js)s);
+})();
+</script>
+</body>
+</html>
+"""
+
+dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactNode } from 'react';", "",
+       "export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash';", ""]
+for name, c in P.items():
+    d = os.path.join(comp, name)
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "preview.html"), "w", encoding="utf-8", newline="\n").write(PAGE % dict(group=c["group"], height=c["height"], js=c["js"]))
+    rp = os.path.join(d, "README.md")
+    if c["summary"]:
+        md = c["summary"] + "\n\n" + "\n".join("- " + r for r in c["rules"]) + "\n"
+    else:
+        md = open(rp, encoding="utf-8").read().split("\n## Props")[0].rstrip() + "\n"
+    md += "\n## Props\n\n| Prop | Type | Notes |\n|---|---|---|\n"
+    for n, t, note in c["props"]:
+        md += "| `%s` | `%s` | %s |\n" % (n, t.replace("|", "\\|"), note)
+    md += "\nMount it as `AtelierPaper.%s`.\n" % name
+    open(rp, "w", encoding="utf-8", newline="\n").write(md)
+    dts.append("export interface %sProps {" % name)
+    for n, t, note in c["props"]:
+        key = "'%s'" % n if "-" in n else n
+        if note:
+            dts.append("  /** %s */" % note.replace("`", ""))
+        dts.append("  %s?: %s;" % (key, t))
+    dts.append("}")
+    dts.append("export declare function %s(props: %sProps): JSX.Element;" % (name, name))
+    dts.append("")
+open(os.path.join(comp, "index.d.ts"), "w", encoding="utf-8", newline="\n").write("\n".join(dts))
+
+# README: components section
+p = os.path.join(root, "project", "README.md")
+s = open(p, encoding="utf-8").read()
+a = s.index("## Components"); b = s.index("## Icons")
+new = """## Components
+
+Twenty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+
+| Group | Components |
+|---|---|
+| Actions | Button, SegmentedControl, Switch, Checkbox |
+| Inputs | Field, Picker, Slider, Chip |
+| Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
+| Content | GridTile, FolderTile, ListRow, Badge, Status, Progress, Icon |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
+
+To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
+
+Rules that hold across all of them:
+
+- Use the component wherever one exists; build only layout and screens in your own markup.
+- One primary button per view. Everything else is quiet.
+- Text the interface writes is in sentence case: a capital first letter, the rest lower. That covers headings, section labels, column headers, buttons and tool tabs. No all-capitals labels. Names the user owns (folders, files, tags, programs, model ids) are shown exactly as they are.
+- The current item, wherever it is (sidebar, list, menu), is a `chip` fill; a 3px `accent` bar marks the one you are in.
+- Filled chips were confirmed by a person; dashed outlined chips were proposed by a model.
+- Shadows appear only on things that float: menus, dialogs and toasts.
+- Keyboard focus is a 2px `panel` gap and a 2px `accent` ring.
+
+"""
+s = s[:a] + new + s[b:]
+s = s.replace("Inline stroke icons, 16px, 1.5px stroke, in the text colour.", "Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour.")
+open(p, "w", encoding="utf-8", newline="\n").write(s)
+print(len(P), "components;", len(css), "bytes css")

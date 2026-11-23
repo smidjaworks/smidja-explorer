@@ -1,0 +1,12 @@
+{"id":1,"method":"hello","params":{"protocol":1}}
+{"id":1,"result":{"protocol":1,"version":"0.1.0","formats":["jpeg","png","webp","gif","avif","tiff"],"ort_version":"1.32.0"}}
+{"id":2,"method":"load_runtime","params":{"dir":"C:\\Users\\me\\AppData\\Local\\reflib\\runtime\\gpu-pack-1.32.0"}}
+{"id":2,"result":{"ort_version":"1.32.0","providers":["cuda","cpu"]}}
+{"id":3,"method":"load_model","params":{"model":"siglip-so400m-384-v1","family":"siglip","dir":"C:\\Users\\me\\AppData\\Local\\reflib\\models\\siglip-so400m-384-v1","image_file":"vision.onnx","text_file":"text.onnx","tokenizer_file":"tokenizer.json","dim":1152,"preprocess":{"size":384,"resize":"squash","mean":[0.5,0.5,0.5],"std":[0.5,0.5,0.5]},"device":"cuda","gpu_mem_limit_mb":3000}}
+{"id":3,"result":{}}
+{"id":4,"method":"load_model","params":{"model":"wd-eva02-large-v3","family":"wd-tagger","dir":"C:\\Users\\me\\AppData\\Local\\reflib\\models\\wd-eva02-large-v3","image_file":"model.onnx","labels_file":"selected_tags.csv","preprocess":{"size":448,"resize":"pad","mean":[0,0,0],"std":[1,1,1],"bgr":true,"nhwc":true}}}
+{"id":4,"result":{}}
+{"id":5,"method":"unload_model","params":{"model":"wd-eva02-large-v3"}}
+{"id":5,"result":{}}
+{"id":6,"method":"unload_model","params":{"model":"never-loaded"}}
+{"id":6,"result":{}}

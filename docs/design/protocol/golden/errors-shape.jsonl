@@ -1,0 +1,14 @@
+{"id":70,"method":"thumbnail","params":{"path":"D:\\refs\\truncated.jpg","size":256,"quality":80,"probe":true}}
+{"id":70,"error":{"code":"decode_failed","message":"D:\\refs\\truncated.jpg: premature end of JPEG data"}}
+{"id":71,"method":"thumbnail","params":{"path":"D:\\refs\\notes.psd","size":256,"quality":80}}
+{"id":71,"error":{"code":"unsupported","message":"D:\\refs\\notes.psd: no loader for this format"}}
+{"id":72,"method":"embed_image","params":{"path":"D:\\refs\\a81f.jpg","model":"siglip-so400m-384-v1"}}
+{"id":72,"error":{"code":"model_not_ready","message":"model \"siglip-so400m-384-v1\" is not loaded"}}
+{"id":73,"method":"embed_text","params":{"ids":[6290,1],"model":"wd-eva02-large-v3"}}
+{"id":73,"error":{"code":"unsupported","message":"model \"wd-eva02-large-v3\" has no text input"}}
+{"id":74,"method":"load_model","params":{"model":"big","family":"siglip","dir":"C:\\models\\big","image_file":"vision.onnx","dim":1152,"preprocess":{"size":384,"resize":"squash","mean":[0.5,0.5,0.5],"std":[0.5,0.5,0.5]}}}
+{"id":74,"error":{"code":"out_of_memory","message":"CUDA: failed to allocate 2147483648 bytes"}}
+{"id":75,"method":"load_model","params":{"model":"x","family":"dinov3","dir":"C:\\models\\x","image_file":"model.onnx","preprocess":{"size":384,"resize":"squash","mean":[0.5,0.5,0.5],"std":[0.5,0.5,0.5]}}}
+{"id":75,"error":{"code":"unsupported","message":"unknown model family \"dinov3\""}}
+{"id":76,"method":"tag","params":{"path":"D:\\refs\\a81f.jpg","model":"wd-eva02-large-v3","threshold":0.35}}
+{"id":76,"error":{"code":"internal","message":"onnxruntime: unexpected output shape"}}

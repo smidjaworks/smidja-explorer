@@ -1,0 +1,52 @@
+{
+  "protocol": 1,
+  "modes": {
+    "replay": "Send the requests to a real worker with no runtime and no models. Each response must have the same id and the same error code, or be a success where the transcript shows one. Messages are not compared.",
+    "shape": "Not replayed. Every line must validate against the schema, the Go client must encode each request and decode each response, and the worker must parse each request."
+  },
+  "transcripts": [
+    {
+      "file": "lifecycle.jsonl",
+      "mode": "shape",
+      "covers": "hello, load_runtime, load_model, unload_model"
+    },
+    {
+      "file": "thumbnail.jsonl",
+      "mode": "shape",
+      "covers": "thumbnail with and without probe, both formats, a non-ASCII path"
+    },
+    {
+      "file": "inference.jsonl",
+      "mode": "shape",
+      "covers": "embed_image, embed_text, tag, an empty tag list"
+    },
+    {
+      "file": "errors-shape.jsonl",
+      "mode": "shape",
+      "covers": "error codes that need real files, a runtime or a fault"
+    },
+    {
+      "file": "errors-static.jsonl",
+      "mode": "replay",
+      "covers": "not_found and runtime_missing"
+    },
+    {
+      "file": "bad-request.jsonl",
+      "mode": "replay",
+      "requests_valid": false,
+      "covers": "requests the schema rejects"
+    },
+    {
+      "file": "malformed.jsonl",
+      "mode": "replay",
+      "raw": true,
+      "covers": "lines that are not a request; the response id is 0"
+    },
+    {
+      "file": "first-request.jsonl",
+      "mode": "replay",
+      "send_hello": false,
+      "covers": "a first request that is not hello"
+    }
+  ]
+}

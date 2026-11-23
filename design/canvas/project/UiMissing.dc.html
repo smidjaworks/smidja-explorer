@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Missing files</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:inherit}
+.cap{font-size:12px;font-weight:600;color:var(--mute)}
+.mono{font-family:'Geist Mono',monospace;font-size:12px}
+.mute{color:var(--mute)}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Downloads" default-value="Refs"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; margin-bottom: 2px">Tagging 31,960 of 148,212</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" muted="{{yes}}" aria-label="Forward"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs" badge="Library" style="flex: 2 1 300px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Add a tag or a name" key-hint="Ctrl K" style="flex: 3 1 320px; min-width: 0"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">Missing files</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Details"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Sort" value="Last seen"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Everything" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Added this week" count="611" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Not tagged yet" count="116,252" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Missing files" count="340" current="{{yes}}" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<div class="cap" style="padding: 4px 10px">Library folders</div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="References" count="41,870" level="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Environments" count="23,405" level="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Lighting" count="9,116" level="1" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Screenshots" count="6,034" style="display: block"></x-import>
+</div>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="340 files are no longer where they were." style="display: block">They were moved, renamed or deleted outside the app. What the library knows about them is kept until you remove them here.</x-import>
+<div><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="20px minmax(0, 2fr) minmax(0, 3fr) 110px 90px" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="20px minmax(0, 2fr) minmax(0, 3fr) 110px 90px" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="3 selected" detail="of 340" style="display: block; margin-top: auto"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all 340</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Look again</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Remove from the library</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+</div>
+</div>
+<div class="mute" style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; font-size: 12px"><span>340 missing files, 3 selected</span><span style="margin-left: auto">Removing keeps nothing: the note and everything else stored for the file go with it</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const head = ['', 'Name', 'Where it was', 'Last seen', 'Size'];
+const names = ['aemeath_sketch_07.png', 'aemeath_turnaround.jpg', 'pose_run_014.jpg', 'pose_run_015.jpg', 'pose_sit_002.png', 'forest_path_02.png', 'forest_path_03.png', 'rim_light_study.jpg', 'night_street_11.webp', 'night_street_12.webp', 'armour_backlit_01.jpg', 'armour_backlit_02.jpg'];
+const dirs = ['references\\aemeath', 'references\\aemeath', 'references\\poses', 'references\\poses', 'references\\poses', 'Environments', 'Environments', 'Lighting', 'Environments', 'Environments', 'Lighting', 'Lighting'];
+const seen = ['21 Nov 2026', '21 Nov 2026', '19 Nov 2026', '19 Nov 2026', '19 Nov 2026', '12 Nov 2026', '12 Nov 2026', '12 Nov 2026', '3 Nov 2026', '3 Nov 2026', '28 Oct 2026', '28 Oct 2026'];
+const sel = { 2: 1, 3: 1, 4: 1 };
+const rows = names.map((n, i) => ({ selected: !!sel[i], cells: [sel[i] ? '\u2713' : '', n, { text: 'D:\\Refs\\' + dirs[i], mono: true }, seen[i], { text: ((i * 7) % 12 / 4 + 0.8).toFixed(1) + ' MB', mono: true }] }));
+return { yes: true, head, rows };
+}
+}
+</script>
+</body>
+</html>

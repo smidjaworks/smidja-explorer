@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio grey browser and viewer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#a9cdff}a:hover{color:#d0e3ff}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-wrap: wrap; background: #404040; color: #f2f2f2; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 13px">
+
+<div style="flex: 0 0 56px; box-sizing: border-box; padding: 10px 6px; background: #262626; display: flex; flex-direction: column; align-items: center; gap: 6px">
+<button aria-label="Folders" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: #4d4d4d; color: #f2f2f2"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 5h5l2 2h7v8H2z"></path></svg></button>
+<button aria-label="Tags" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #c8c8c8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2h6l8 8-6 6-8-8z"></path><circle cx="6" cy="6" r="1"></circle></svg></button>
+<button aria-label="Review, 12 waiting" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #c8c8c8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m3 9 4 4 8-9"></path></svg></button>
+<button aria-label="Queue" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #c8c8c8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h12M3 9h12M3 14h7"></path></svg></button>
+<button aria-label="Settings" style="width: 44px; height: 44px; margin-top: auto; border: 0; border-radius: 6px; background: transparent; color: #c8c8c8"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="2.5"></circle><path d="M9 1.5v3M9 13.5v3M1.5 9h3M13.5 9h3"></path></svg></button>
+</div>
+
+<div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; background: #333333; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #262626">
+<span style="color: #c8c8c8">refs /</span><span style="font-weight: 600">characters</span>
+<span style="margin-left: auto; color: #c8c8c8">41,870</span>
+<button style="height: 30px; padding: 0 10px; border: 1px solid #5c5c5c; border-radius: 4px; background: transparent; color: #f2f2f2">All subfolders</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px">
+<button style="height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: #f2f2f2; color: #262626; font-weight: 600">Similar to selected</button>
+<button style="height: 28px; padding: 0 10px; border: 1px solid #5c5c5c; border-radius: 4px; background: transparent; color: #f2f2f2">Newest</button>
+<button style="height: 28px; padding: 0 10px; border: 1px solid #5c5c5c; border-radius: 4px; background: transparent; color: #f2f2f2">Same character</button>
+</div>
+<div style="padding: 4px 12px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<div style="aspect-ratio: 3 / 4; background: {{t.bg}}; outline: {{t.ring}}; outline-offset: 1px"></div>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="flex: 1; min-height: 480px; display: flex; align-items: center; justify-content: center; padding: 24px">
+<div style="height: 100%; min-height: 440px; aspect-ratio: 3 / 4; background: #8a8f96; display: flex; align-items: center; justify-content: center; color: #262626; font-weight: 600">Image at full size</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 0; background: #333333; border-top: 1px solid #262626">
+<div style="flex: 2 1 380px; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #c8c8c8">WHY EACH TAG IS HERE</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 12px; align-items: center">
+<span style="font-weight: 600">aemeath</span><span style="color: #c8c8c8">character</span><span>Tagger 0.93, file name</span><span style="color: #9be3a8">Confirmed</span>
+<span style="font-weight: 600">white hair</span><span style="color: #c8c8c8">general</span><span>Tagger 0.88</span><span style="color: #9be3a8">Confirmed</span>
+<span style="font-weight: 600">rim light</span><span style="color: #c8c8c8">general</span><span>Caption</span><span style="color: #c8c8c8">Suggested</span>
+<span style="font-weight: 600">[ARTIST]</span><span style="color: #c8c8c8">artist</span><span>Source page</span><span style="color: #ffd27a">Needs review</span>
+</div>
+</div>
+<div style="flex: 1 1 260px; box-sizing: border-box; padding: 14px 16px; border-left: 1px solid #262626; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #c8c8c8">FILE</div>
+<div style="font-weight: 600; overflow-wrap: anywhere">aemeath_fullbody_03.jpg</div>
+<div style="color: #c8c8c8">1920 × 2716 · JPEG · 2.4 MB</div>
+<a href="#source">pixiv.net/artworks/[ID]</a>
+<div style="color: #c8c8c8">2 near-duplicates in the library</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 6px 16px; background: #262626; color: #c8c8c8; font-size: 12px">
+<span>Image 9 of 1,204</span>
+<span style="margin-left: auto; color: #ffd27a">Background work paused: a game is running</span>
+<span>Tagged 31,960 of 148,212</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#8a8f96','#96897c','#7f8c84','#8d8292','#a39a8d','#6e7783','#927d76','#7b8f92'];
+const tiles = Array.from({ length: 24 }, (_, i) => ({ bg: pal[(i * 3 + (i >> 2)) % pal.length], ring: i === 0 ? '2px solid #f2f2f2' : '0 solid transparent' }));
+return { tiles };
+}
+}
+</script>
+</body>
+</html>

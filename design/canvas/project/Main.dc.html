@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Darkroom browser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#e8a33d}a:hover{color:#f3bd6a}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-direction: column; background: #131416; color: #e6e7ea; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; background: #1a1c1f; border-bottom: 1px solid #2a2d32">
+<div style="display: flex; gap: 2px">
+<button aria-label="Back" style="width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: #e6e7ea"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 3 5 8l5 5"></path></svg></button>
+<button aria-label="Forward" style="width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: #9aa0aa"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 3 5 5-5 5"></path></svg></button>
+<button aria-label="Up one folder" style="width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: #e6e7ea"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"></path></svg></button>
+</div>
+<div style="flex: 1 1 280px; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; background: #131416; border: 1px solid #2a2d32; border-radius: 4px">
+<span style="color: #9aa0aa">D:</span><span style="color: #9aa0aa">/</span><span style="color: #9aa0aa">refs</span><span style="color: #9aa0aa">/</span><span style="font-weight: 600">characters</span>
+</div>
+<div style="display: flex; border: 1px solid #2a2d32; border-radius: 4px; overflow: hidden">
+<button style="height: 32px; padding: 0 12px; border: 0; background: transparent; color: #9aa0aa">Folder</button>
+<button style="height: 32px; padding: 0 12px; border: 0; background: #e8a33d; color: #131416; font-weight: 600">Expanded</button>
+</div>
+<label style="flex: 1 1 220px; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; background: #131416; border: 1px solid #2a2d32; border-radius: 4px; color: #9aa0aa">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3.5 3.5"></path></svg>
+<input aria-label="Search" placeholder="Search tags or describe an image" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #e6e7ea; font: inherit">
+</label>
+<button style="height: 32px; padding: 0 12px; border: 1px solid #2a2d32; border-radius: 4px; background: transparent; color: #e6e7ea">Newest first</button>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+
+<div style="flex: 1 1 220px; box-sizing: border-box; padding: 12px 8px; background: #1a1c1f; border-right: 1px solid #2a2d32; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">LIBRARY</div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px; border-radius: 4px; background: #2a2d32"><span style="font-weight: 600">refs</span><span style="color: #9aa0aa">148,212</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px 6px 22px; border-radius: 4px; background: #33373d"><span>characters</span><span style="color: #9aa0aa">41,870</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px 6px 22px"><span>environments</span><span style="color: #9aa0aa">23,405</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px 6px 22px"><span>lighting</span><span style="color: #9aa0aa">9,116</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px"><span>screenshots</span><span style="color: #9aa0aa">6,034</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">THIS PC</div>
+<div style="padding: 6px 8px">C: Windows</div>
+<div style="padding: 6px 8px">D: Data</div>
+<div style="padding: 6px 8px">Downloads</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="padding: 4px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">TAGS</div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px"><span>character</span><span style="color: #9aa0aa">412</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px"><span>artist</span><span style="color: #9aa0aa">96</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px"><span>general</span><span style="color: #9aa0aa">5,280</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 8px"><span>To review</span><span style="color: #e8a33d; font-weight: 600">12</span></div>
+</div>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #2a2d32">
+<span style="padding: 4px 10px; border-radius: 12px; background: #2a2d32">character: aemeath</span>
+<span style="padding: 4px 10px; border-radius: 12px; background: #2a2d32">rating: general</span>
+<button style="padding: 4px 10px; border: 1px dashed #5b616b; border-radius: 12px; background: transparent; color: #9aa0aa">Add filter</button>
+<span style="margin-left: auto; color: #9aa0aa">1,204 of 41,870</span>
+</div>
+<div style="padding: 4px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="42">
+<div style="aspect-ratio: 1; border-radius: 2px; background: {{t.bg}}; outline: {{t.ring}}; outline-offset: -2px"></div>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 280px; box-sizing: border-box; padding: 12px; background: #1a1c1f; border-left: 1px solid #2a2d32; display: flex; flex-direction: column; gap: 14px">
+<div style="aspect-ratio: 3 / 4; max-height: 300px; border-radius: 4px; background: #5c6b7a; display: flex; align-items: center; justify-content: center; color: #e6e7ea">Preview</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-weight: 600; font-size: 14px; overflow-wrap: anywhere">aemeath_fullbody_03.jpg</div>
+<div style="color: #9aa0aa">1920 × 2716 · JPEG · 2.4 MB</div>
+<div style="color: #9aa0aa">Added 23 Nov 2026, 09:14</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">SOURCE</div>
+<a href="#source">pixiv.net/artworks/[ID]</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">TAGS</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px">
+<span style="padding: 3px 8px; border-radius: 3px; background: #4a3a1c; color: #f3bd6a">aemeath</span>
+<span style="padding: 3px 8px; border-radius: 3px; background: #2a2d32">white hair</span>
+<span style="padding: 3px 8px; border-radius: 3px; background: #2a2d32">full body</span>
+<span style="padding: 3px 8px; border-radius: 3px; background: #2a2d32">standing</span>
+<span style="padding: 3px 8px; border-radius: 3px; background: #2a2d32">rim light</span>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #9aa0aa">NOTE</div>
+<div style="padding: 8px; min-height: 48px; border: 1px solid #2a2d32; border-radius: 4px; color: #9aa0aa">Add a note</div>
+</div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 6px 12px; background: #1a1c1f; border-top: 1px solid #2a2d32; color: #9aa0aa; font-size: 12px">
+<span>1,204 items · 1 selected</span>
+<span style="margin-left: auto; color: #e8a33d">Tagging paused: a full-screen app is running</span>
+<span>Tagged 31,960 of 148,212</span>
+<span>Worker ready</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pal = ['#5c6b7a','#7a6a5c','#4f6257','#6d5a70','#84786a','#3f4a5a','#70584f','#566b6f','#8a7f8c','#4a5246','#7d6f57','#5b5470'];
+const tiles = Array.from({ length: 42 }, (_, i) => ({ bg: pal[(i * 5 + (i >> 2)) % pal.length], ring: i === 9 ? '2px solid #e8a33d' : '0 solid transparent' }));
+return { tiles };
+}
+}
+</script>
+</body>
+</html>
