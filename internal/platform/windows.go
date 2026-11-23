@@ -13,9 +13,9 @@ import (
 	"time"
 	"unsafe"
 
-	"golang.org/x/sys/windows"
-
 	"reflib/internal/contracts"
+
+	"golang.org/x/sys/windows"
 )
 
 type native struct{}
@@ -136,7 +136,7 @@ func (native) LowerPriority(pid int) error {
 	if err != nil {
 		return err
 	}
-	defer windows.CloseHandle(h)
+	defer func() { _ = windows.CloseHandle(h) }()
 	return windows.SetPriorityClass(h, windows.BELOW_NORMAL_PRIORITY_CLASS)
 }
 
@@ -153,12 +153,22 @@ func (native) CreatedTime(path string) (time.Time, error) {
 }
 
 func (native) RevealInFileManager(path string) error {
-	// Explorer returns a non-zero exit code even when it worked, so only a
-	// failure to start it counts.
-	return exec.Command("explorer.exe", "/select,"+filepath.Clean(path)).Start()
+	// The path is quoted by hand: Go quotes an argument only when it holds a
+	// space, and Explorer splits an unquoted one at a comma. Explorer returns
+	// a non-zero exit code even when it worked, so only a failure to start it
+	// counts.
+	cmd := exec.Command("explorer.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + filepath.Clean(path) + `"`}
+	return cmd.Start()
 }
 
 func (native) DriveKind(path string) (string, error) {
+	// The long-path forms: \\?\UNC\host\share is a share, \\?\C:\ is a drive.
+	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {
+		path = `\\` + rest
+	} else if rest, ok := strings.CutPrefix(path, `\\?\`); ok {
+		path = rest
+	}
 	vol := filepath.VolumeName(path)
 	if strings.HasPrefix(vol, `\\`) {
 		return "network", nil

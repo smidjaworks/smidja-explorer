@@ -5,6 +5,7 @@ import (
 	"sync/atomic"
 
 	"reflib/internal/api"
+
 	c "reflib/internal/contracts"
 )
 
@@ -19,58 +20,42 @@ var _ api.LibraryAPI = (*LibraryService)(nil)
 func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core: core} }
 
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
-	q := c.Query{
+	found, err := s.core.Lib.QueryIDs(ctx, toQuery(f))
+	if err != nil {
+		return api.QueryResult{}, fail(api.APIUnavailable, "This search is not available yet")
+	}
+	return api.QueryResult{Token: s.token.Add(1), IDs: plain(found)}, nil
+}
+
+// toQuery is Filter with the core's types.
+func toQuery(f api.Filter) c.Query {
+	return c.Query{
 		Missing:     f.Missing,
 		Text:        f.Text,
 		Semantic:    f.Semantic,
+		Dirs:        ids[c.DirID](f.Dirs),
 		Recursive:   f.Recursive,
+		AllTags:     ids[c.TagID](f.AllTags),
+		AnyTags:     ids[c.TagID](f.AnyTags),
+		NoTags:      ids[c.TagID](f.NoTags),
+		TagStates:   names[c.TagState](f.TagStates),
 		NeedsReview: f.NeedsReview,
+		Kinds:       names[c.MediaKind](f.Kinds),
 		Site:        f.Site,
 		Batch:       c.BatchID(f.Batch),
 		SimilarTo:   c.FileID(f.SimilarTo),
 		Sort:        c.SortKey(f.Sort),
 		Ascending:   f.Ascending,
 	}
-	for _, d := range f.Dirs {
-		q.Dirs = append(q.Dirs, c.DirID(d))
-	}
-	for _, t := range f.AllTags {
-		q.AllTags = append(q.AllTags, c.TagID(t))
-	}
-	for _, t := range f.AnyTags {
-		q.AnyTags = append(q.AnyTags, c.TagID(t))
-	}
-	for _, t := range f.NoTags {
-		q.NoTags = append(q.NoTags, c.TagID(t))
-	}
-	for _, st := range f.TagStates {
-		q.TagStates = append(q.TagStates, c.TagState(st))
-	}
-	for _, k := range f.Kinds {
-		q.Kinds = append(q.Kinds, c.MediaKind(k))
-	}
-	ids, err := s.core.Lib.QueryIDs(ctx, q)
-	if err != nil {
-		return api.QueryResult{}, fail(api.APIUnavailable, "This search is not available yet")
-	}
-	out := api.QueryResult{Token: s.token.Add(1), IDs: make([]int64, len(ids))}
-	for i, id := range ids {
-		out.IDs[i] = int64(id)
-	}
-	return out, nil
 }
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
-func (s *LibraryService) Rows(ids []int64) ([]api.FileRow, error) {
-	files, err := s.core.Lib.Files(context.Background(), fileIDs(ids))
+func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
+	files, err := s.core.Lib.Files(context.Background(), ids[c.FileID](fileIDs))
 	if err != nil {
 		return nil, err
 	}
-	rows := make([]api.FileRow, len(files))
-	for i, f := range files {
-		rows[i] = fileRow(f)
-	}
-	return rows, nil
+	return mapSlice(files, fileRow), nil
 }
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
@@ -94,8 +79,8 @@ func (s *LibraryService) Sidebar() (api.Sidebar, error) {
 	return api.Sidebar{Dirs: e, Kinds: e, Sites: e, Batches: e, Medium: e, Subject: e}, nil
 }
 
-func (s *LibraryService) SetVisible(ids []int64) error {
-	s.core.Lib.SetVisible(fileIDs(ids))
+func (s *LibraryService) SetVisible(fileIDs []int64) error {
+	s.core.Lib.SetVisible(ids[c.FileID](fileIDs))
 	return nil
 }
 

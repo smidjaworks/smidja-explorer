@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -85,6 +86,40 @@ func TestDirsAndLibraryFlag(t *testing.T) {
 	}
 }
 
+func TestMarkDirsMissingTakesEverythingBelow(t *testing.T) {
+	l := New()
+	_, _, _ = fill(t, l)
+	a, _ := l.EnsureDir(ctx, p("/lib/a"))
+	must(t, l.MarkDirsMissing(ctx, []c.DirID{a.ID}))
+	if got := query(t, l, c.Query{}); len(got) != 0 {
+		t.Errorf("files still present: %v", got)
+	}
+	if got := query(t, l, c.Query{Missing: true}); len(got) != 3 {
+		t.Errorf("missing files: %v, want 3", got)
+	}
+	kids, _ := l.ChildDirs(ctx, a.ID)
+	if len(kids) != 1 || !kids[0].Missing {
+		t.Errorf("the folder below is not marked: %+v", kids)
+	}
+	if again, _ := l.EnsureDir(ctx, p("/lib/a")); again.Missing {
+		t.Errorf("EnsureDir did not clear the mark")
+	}
+}
+
+func TestShareRootIsOneFolder(t *testing.T) {
+	if filepath.VolumeName(`\host\share`) == "" {
+		t.Skip("no share paths on this system")
+	}
+	l := New()
+	below, err := l.EnsureDir(ctx, `\host\share\pics`)
+	must(t, err)
+	root, err := l.EnsureDir(ctx, `\host\share`)
+	must(t, err)
+	if below.Parent != root.ID {
+		t.Errorf("the share root was stored twice: parent %d, root %d", below.Parent, root.ID)
+	}
+}
+
 func TestRescanKeepsProbeUnlessTheFileChanged(t *testing.T) {
 	l := New()
 	a, b, _ := fill(t, l)
@@ -133,7 +168,7 @@ func TestQuery(t *testing.T) {
 	same(t, "missing files are left out", query(t, l, c.Query{Ascending: true}), []c.FileID{a, b})
 	same(t, "missing filter", query(t, l, c.Query{Missing: true}), []c.FileID{cc})
 
-	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); err != ErrUnsupported {
+	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); !errors.Is(err, ErrUnsupported) {
 		t.Errorf("similarity: got %v, want ErrUnsupported", err)
 	}
 }

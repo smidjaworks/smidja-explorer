@@ -6,8 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	c "reflib/internal/contracts"
 	"reflib/internal/library/memlib"
+
+	c "reflib/internal/contracts"
 )
 
 func write(t *testing.T, path, body string) {
@@ -86,6 +87,52 @@ func TestScanDir(t *testing.T) {
 
 	if _, err := s.ScanDir(ctx, filepath.Join(root, "nope")); err == nil {
 		t.Errorf("a folder that does not exist gave no error")
+	}
+}
+
+func TestScanDirMarksGoneSubfolders(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
+	write(t, filepath.Join(root, "stay", "s.jpg"), "s")
+
+	lib := memlib.New()
+	s := &Scanner{Store: lib}
+	dir, err := s.ScanDir(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ScanDir(ctx, filepath.Join(root, "sub")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(root, "sub")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ScanDir(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	state := func() map[string]bool {
+		kids, _ := lib.ChildDirs(ctx, dir.ID)
+		out := map[string]bool{}
+		for _, k := range kids {
+			out[k.Name] = k.Missing
+		}
+		return out
+	}
+	if got := state(); len(got) != 2 || !got["sub"] || got["stay"] {
+		t.Errorf("missing flags: %v, want only sub", got)
+	}
+	if got := names(t, lib, c.Query{Missing: true}); len(got) != 1 || got[0] != "deep.jpg" {
+		t.Errorf("files of the gone folder: %v", got)
+	}
+
+	// The folder comes back: the mark goes.
+	write(t, filepath.Join(root, "sub", "new.jpg"), "n")
+	if _, err := s.ScanDir(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	if got := state(); got["sub"] {
+		t.Errorf("a folder that is back is still marked missing")
 	}
 }
 

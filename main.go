@@ -10,12 +10,12 @@ import (
 	"log"
 	"os"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 const version = "0.1.0"

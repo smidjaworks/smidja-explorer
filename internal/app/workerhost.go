@@ -20,9 +20,10 @@ type WorkerHost struct {
 	emit Emit
 	logs io.Writer
 
-	mu     sync.Mutex
-	state  api.WorkerState
-	client *worker.Client
+	mu      sync.Mutex
+	state   api.WorkerState
+	client  *worker.Client
+	stopped bool // Stop was called; a worker that comes up after that is closed at once
 }
 
 func NewWorkerHost(emit Emit, logs io.Writer) *WorkerHost {
@@ -64,6 +65,11 @@ func (h *WorkerHost) Start(ctx context.Context) {
 		return
 	}
 	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		_ = cl.Close()
+		return
+	}
 	h.client = cl
 	h.mu.Unlock()
 	h.setState("ready", "worker "+hello.Version)
@@ -83,7 +89,7 @@ func (h *WorkerHost) Start(ctx context.Context) {
 func (h *WorkerHost) Stop() {
 	h.mu.Lock()
 	cl := h.client
-	h.client = nil
+	h.client, h.stopped = nil, true
 	h.mu.Unlock()
 	if cl != nil {
 		_ = cl.Close()

@@ -12,6 +12,8 @@ export const places = signal<api.Roots | null>(null);
 export const location = signal<api.Location | null>(null);
 /** Every file of the open folder, in order. Rows come as they scroll into view. */
 export const ids = signal<number[]>([]);
+/** Goes up whenever the list is replaced, even by an equal one: the rows held for the old one are gone. */
+export const generation = signal(0);
 /** Goes up whenever rows arrive, so the grid draws again. */
 export const rowsVersion = signal(0);
 export const sort = signal<api.SortKey>("created");
@@ -22,6 +24,9 @@ export const problem = signal<string | null>(null);
 const rowCache = new Map<number, api.FileRow>();
 const asked = new Set<number>();
 let opening = 0; // a newer open makes the answer of an older one unwanted
+type Opener = () => Promise<api.Location>;
+let current: Opener | null = null; // opens the folder on screen again
+let pending: Opener | null = null; // the open still under way, if any
 
 export const row = (id: number): api.FileRow | undefined => rowCache.get(id);
 
@@ -46,27 +51,38 @@ function report(err: unknown): void {
   problem.value = api.toApiError(err).message;
 }
 
-async function show(open: Promise<api.Location>): Promise<void> {
+/** Replaces the list and drops every row held for the old one. */
+function replace(loc: api.Location | null, list: number[]): void {
+  rowCache.clear();
+  asked.clear();
+  location.value = loc;
+  ids.value = list;
+  generation.value++;
+}
+
+async function show(open: Opener): Promise<void> {
   const mine = ++opening;
+  pending = open;
   busy.value = true;
   problem.value = null;
   try {
-    const loc = await open;
+    const loc = await open();
     const list = await api.filesIn(loc.dir.id, sort.value, ascending.value);
     if (mine !== opening) return;
-    rowCache.clear();
-    asked.clear();
-    location.value = loc;
-    ids.value = list;
+    current = open;
+    replace(loc, list);
   } catch (err) {
     if (mine === opening) report(err);
   } finally {
-    if (mine === opening) busy.value = false;
+    if (mine === opening) {
+      pending = null;
+      busy.value = false;
+    }
   }
 }
 
-export const openPath = (path: string): Promise<void> => show(api.openPath(path.trim()));
-export const openDir = (dir: number): Promise<void> => show(api.openDir(dir));
+export const openPath = (path: string): Promise<void> => show(() => api.openPath(path.trim()));
+export const openDir = (dir: number): Promise<void> => show(() => api.openDir(dir));
 
 export function goUp(): void {
   const loc = location.value;
@@ -77,8 +93,8 @@ export function goUp(): void {
 
 export function goHome(): void {
   opening++;
-  location.value = null;
-  ids.value = [];
+  current = pending = null;
+  replace(null, []);
   problem.value = null;
   busy.value = false;
 }
@@ -89,8 +105,9 @@ export function setSort(key: api.SortKey): void {
     sort.value = key;
     ascending.value = key === "name"; // names read A to Z; the rest newest or largest first
   }
-  const loc = location.value;
-  if (loc) void openDir(loc.dir.id);
+  // A navigation under way wins: sorting must not take the user back.
+  const again = pending ?? current;
+  if (again) void show(again);
 }
 
 /** Fetches the rows of these IDs that are not held yet. */
@@ -98,15 +115,18 @@ export function need(wanted: number[]): void {
   const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
   if (missing.length === 0) return;
   for (const id of missing) asked.add(id);
-  const mine = opening;
+  // The guard is the list, not the navigation: a navigation that failed
+  // left the list, and the rows asked for it, in place.
+  const mine = generation.value;
   api
     .rows(missing)
     .then((got) => {
-      if (mine !== opening) return;
+      if (mine !== generation.value) return;
       for (const r of got) rowCache.set(r.id, r);
       rowsVersion.value++;
     })
     .catch((err) => {
+      if (mine !== generation.value) return;
       for (const id of missing) asked.delete(id);
       report(err);
     });

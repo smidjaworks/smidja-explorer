@@ -1,6 +1,9 @@
 package contracts
 
-import "time"
+import (
+	"path/filepath"
+	"time"
+)
 
 // Files (ADR 0003, 0015, 0017)
 
@@ -58,6 +61,20 @@ type Dir struct {
 	Path      string // absolute
 	Library   bool   // set on this folder or inherited from a parent
 	Denied    bool   // could not be read
+	Missing   bool   // listed before, not found by the last listing of its parent
 	ListedAt  time.Time
 	VisitedAt time.Time // drives pruning of folders that hold no user data
+}
+
+// CleanDirPath is the one spelling of a folder path that is stored and
+// compared. It is filepath.Clean, except that a bare volume such as a
+// network share root (\\host\share) gets its trailing separator, which is
+// what filepath.Dir returns for anything below it. Without that, a share
+// root would be stored twice.
+func CleanDirPath(path string) string {
+	path = filepath.Clean(path)
+	if vol := filepath.VolumeName(path); vol != "" && path == vol {
+		path += string(filepath.Separator)
+	}
+	return path
 }

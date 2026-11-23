@@ -9,8 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	c "reflib/internal/contracts"
 	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
 )
 
 // Scanner lists folders into a FileStore.
@@ -25,7 +26,7 @@ type Scanner struct {
 // and every subfolder gets a row so the tree can show it. It does not go
 // into the subfolders.
 func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
-	path = filepath.Clean(path)
+	path = c.CleanDirPath(path)
 	listing, err := os.ReadDir(path)
 	if err != nil {
 		return c.Dir{}, err
@@ -34,50 +35,91 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	if err != nil {
 		return c.Dir{}, err
 	}
-
-	entries := make([]c.ScanEntry, 0, len(listing))
-	seen := make(map[string]bool, len(listing))
-	for _, e := range listing {
-		if err := ctx.Err(); err != nil {
+	files, subdirs, onDisk := s.sort(listing)
+	for _, name := range subdirs {
+		if _, err := s.Store.EnsureDir(ctx, filepath.Join(path, name)); err != nil {
 			return c.Dir{}, err
 		}
+	}
+	if err := s.markGoneDirs(ctx, dir.ID, onDisk); err != nil {
+		return c.Dir{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return c.Dir{}, err
+	}
+	if err := s.Store.UpsertScan(ctx, path, files); err != nil {
+		return c.Dir{}, err
+	}
+	if err := s.markGone(ctx, dir.ID, files); err != nil {
+		return c.Dir{}, err
+	}
+	return s.Store.Dir(ctx, dir.ID)
+}
+
+// sort splits a listing into the files to store and the names of the
+// subfolders, leaving out hidden entries and anything that is neither.
+// onDisk holds every subfolder that exists, hidden ones too, in lower case.
+func (s *Scanner) sort(listing []os.DirEntry) (files []c.ScanEntry, subdirs []string, onDisk map[string]bool) {
+	files = make([]c.ScanEntry, 0, len(listing))
+	onDisk = map[string]bool{}
+	for _, e := range listing {
 		info, err := e.Info()
 		if err != nil {
 			continue // gone between the listing and the look
 		}
-		if !s.ShowHidden && platform.Hidden(info) {
-			continue
-		}
 		if info.IsDir() {
-			if _, err := s.Store.EnsureDir(ctx, filepath.Join(path, e.Name())); err != nil {
-				return c.Dir{}, err
-			}
-			continue
+			onDisk[strings.ToLower(e.Name())] = true
 		}
-		if !info.Mode().IsRegular() {
-			continue
+		switch {
+		case !s.ShowHidden && platform.Hidden(info):
+		case info.IsDir():
+			subdirs = append(subdirs, e.Name())
+		case info.Mode().IsRegular():
+			files = append(files, c.ScanEntry{
+				Name:       e.Name(),
+				Kind:       KindOf(e.Name()),
+				Size:       info.Size(),
+				CreatedAt:  platform.Created(info),
+				ModifiedAt: info.ModTime(),
+			})
 		}
-		entries = append(entries, c.ScanEntry{
-			Name:       e.Name(),
-			Kind:       KindOf(e.Name()),
-			Size:       info.Size(),
-			CreatedAt:  platform.Created(info),
-			ModifiedAt: info.ModTime(),
-		})
-		seen[strings.ToLower(e.Name())] = true
 	}
-	if err := s.Store.UpsertScan(ctx, path, entries); err != nil {
-		return c.Dir{}, err
-	}
+	return files, subdirs, onDisk
+}
 
-	// Whatever the store still lists here that the disk no longer has.
-	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir.ID}})
+// markGoneDirs marks as missing the subfolders the store knows that the disk
+// no longer has.
+func (s *Scanner) markGoneDirs(ctx context.Context, dir c.DirID, onDisk map[string]bool) error {
+	known, err := s.Store.ChildDirs(ctx, dir)
 	if err != nil {
-		return c.Dir{}, err
+		return err
+	}
+	var gone []c.DirID
+	for _, d := range known {
+		if !d.Missing && !onDisk[strings.ToLower(d.Name)] {
+			gone = append(gone, d.ID)
+		}
+	}
+	if len(gone) == 0 {
+		return nil
+	}
+	return s.Store.MarkDirsMissing(ctx, gone)
+}
+
+// markGone marks as missing whatever the store lists in the folder that the
+// disk no longer has.
+func (s *Scanner) markGone(ctx context.Context, dir c.DirID, onDisk []c.ScanEntry) error {
+	seen := make(map[string]bool, len(onDisk))
+	for _, e := range onDisk {
+		seen[strings.ToLower(e.Name)] = true
+	}
+	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}})
+	if err != nil {
+		return err
 	}
 	known, err := s.Store.Files(ctx, ids)
 	if err != nil {
-		return c.Dir{}, err
+		return err
 	}
 	var gone []c.FileID
 	for _, f := range known {
@@ -85,12 +127,10 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 			gone = append(gone, f.ID)
 		}
 	}
-	if len(gone) > 0 {
-		if err := s.Store.MarkMissing(ctx, gone); err != nil {
-			return c.Dir{}, err
-		}
+	if len(gone) == 0 {
+		return nil
 	}
-	return s.Store.Dir(ctx, dir.ID)
+	return s.Store.MarkMissing(ctx, gone)
 }
 
 var kinds = map[string]c.MediaKind{}

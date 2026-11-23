@@ -40,6 +40,20 @@ tasks:
     cmds:
       - zig build test
 
+  fmt:
+    summary: Formats the Go code (gofumpt and goimports) and the UI code (prettier)
+    cmds:
+      - golangci-lint fmt
+      - npm --prefix frontend run -s fmt
+
+  lint:
+    summary: Runs the Go linters, the UI format check and the UI type check; fails on any finding
+    cmds:
+      - golangci-lint fmt --diff
+      - golangci-lint run
+      - npm --prefix frontend run -s fmt:check
+      - npm --prefix frontend run -s typecheck
+
   test:
     summary: Runs the Go and the worker tests
     cmds:

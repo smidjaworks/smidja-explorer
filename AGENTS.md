@@ -27,7 +27,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 wails3 build          worker, bindings, UI and app into bin/
 wails3 dev            the same, with hot reload of the UI
 wails3 task test      go vet, go test and the worker's tests
-gofmt -l .
+wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type check
+wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
 ```
 
 `go build ./...`, `go vet ./...` and `go test ./...` also work on their own. The worker alone: `zig build` and `zig build test` in `worker/`.
@@ -38,10 +39,12 @@ gofmt -l .
 
 - **Each change runs in its own git worktree, on its own branch.** Do not edit in the main checkout. Create one with `git worktree add .claude/worktrees/<name> -b <type>/<name>`, work and commit there, and remove it after the branch is merged.
 - Commit, merge and push only when the owner asks.
-- Before reporting a change as done, run `wails3 build`, `wails3 task test` and `gofmt -l .`. For a change to the UI or the shell, also start `bin/reflib.exe` and look at it.
+- Before reporting a change as done, run `wails3 task fmt`, `wails3 task lint`, `wails3 build` and `wails3 task test`. Lint must report no issues; fix the code, do not silence the linter. For a change to the UI or the shell, also start `bin/reflib.exe` and look at it.
 
 ### Code
 
+- **Keep functions short.** A function does one thing. The linter's limits are 60 lines, 40 statements and a complexity of 15; when a function nears them, split it into named steps instead of adding to it. The same goes for UI components and for Zig.
+- **Be generic where it makes sense.** When the same code would be written for several types, write it once with type parameters (see `internal/app/convert.go`). Do not add a type parameter, an interface or an option for a case that does not exist yet.
 - Go first: anything that can be Go is Go. The worker does only decoding and model inference. No Python or Rust in the product.
 - `internal/contracts` imports nothing from this module. Every other package may import it.
 - OS-specific code lives only in `internal/platform`, behind `contracts.Platform`, which is the same on every system. No other package checks the operating system or uses a build tag for it.
@@ -63,4 +66,5 @@ gofmt -l .
 
 - The 32-bit Go comes first on `PATH`; a 64-bit one is in `C:\Program Files\Go\bin`. The build tasks set `GOARCH=amd64`, so the app is 64-bit either way.
 - Zig is pinned to 0.17.1 in the plan; the installed one is 0.14-dev. `worker/build.zig` has a form for each and only the older one has been run.
+- The linter is `golangci-lint` v2.15.0, installed with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` using the 64-bit Go.
 - The Wails tools are `wails3` v3.1.0, installed with `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`.

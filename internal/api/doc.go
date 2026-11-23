@@ -17,7 +17,10 @@
 //   - Nothing here carries image bytes. Those go through the asset routes.
 package api
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+)
 
 // Errors
 
@@ -44,8 +47,8 @@ func (e *APIError) Error() string { return e.Code + ": " + e.Message }
 // MarshalAPIError has the shape of Wails' MarshalError option. Any error that
 // is not an *APIError is reported as internal, without its text.
 func MarshalAPIError(err error) []byte {
-	e, ok := err.(*APIError)
-	if !ok {
+	var e *APIError
+	if !errors.As(err, &e) {
 		e = &APIError{Code: APIInternal, Message: "internal error; see the log"}
 	}
 	b, _ := json.Marshal(e)

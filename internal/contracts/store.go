@@ -54,6 +54,11 @@ type FileStore interface {
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
+	// MarkDirsMissing marks folders that are gone from disk, with every
+	// folder and file below them. Nothing is deleted: the files may carry
+	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
+	// is asked for, and UpsertScan on the folder it lists.
+	MarkDirsMissing(ctx context.Context, ids []DirID) error
 	// PruneVisited removes folders not visited since the cutoff that are not
 	// library folders and hold no file with tags, notes or a source.
 	PruneVisited(ctx context.Context, before time.Time) (removed []FileID, err error)
