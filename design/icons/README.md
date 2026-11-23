@@ -1,6 +1,6 @@
 # App icon candidates
 
-Six concepts for the icon of Reference library (`reflib.exe`). **None is chosen yet**; the owner picks one. The app's current icon files in `build/` are unchanged.
+Six concepts for the icon of Reference library (`reflib.exe`). **`02-print-stack.svg` is the one in use** (chosen by the owner on 2026-11-23, "for now"). The files in `build/` are made from it with `python design/scripts/app_icon.py design/icons/02-print-stack.svg`.
 
 Published for review at https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24. Or open `preview.html` to see every candidate at 256, 48, 32 and 16 px on a light and a dark ground.
 
@@ -20,6 +20,6 @@ Published for review at https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24. Or op
 - No stroke is thinner than 12 units, so nothing is under about 0.75 px at 16 px.
 - For both taskbars: 01, 03 and 05 are paper shapes with an ink outline; 02 and 04 are ink plates whose paper artwork stands alone on a dark taskbar; 06 is a paper-grey plate whose ink artwork stands alone on a light one.
 
-## Still to do once one is chosen
+## Still to do
 
-- Hint the 16 and 32 px sizes to the pixel grid if needed, and build the `.ico` and `.png` files for `build/`.
+- Hint the 16 and 32 px sizes to the pixel grid if they look soft on a real taskbar.

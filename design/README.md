@@ -7,13 +7,14 @@ Local copies of what is published as Claude artifacts. The artifacts are what yo
 | `canvas/project/` | One `.dc.html` file per board and `canvas.json` with their positions. Boards 1 to 25 on the "Full UI" page; the earlier explorations on the other page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M |
 | `system/project/` | The Atelier Paper design system: `design-system.json`, `tokens.json`, and per component a preview and a README; the bundle (`bundle.js`, `bundle.css`, `index.d.ts`) | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW |
 | `diagram-page.html` | The six architecture diagrams on one page. The diagrams themselves are also in [docs/diagrams](../docs/diagrams) as separate SVG files | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 |
-| `icons/` | Six candidate app icons as SVG, with a preview page. None is chosen yet | https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 |
+| `icons/` | Six candidate app icons as SVG, with a preview page. `02-print-stack` is in use | https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 |
 | `scripts/` | The Python scripts that generated or converted these files | Not published |
 
 ## Scripts
 
 | Script | Does |
 |---|---|
+| `app_icon.py` | Builds `build/appicon.png` and `build/windows/icon.ico` from the chosen icon. Run from the repository root; needs Pillow |
 | `gen2.py` | Generates the design system (components, bundle, typings, previews). Run as `python gen2.py <output folder>` |
 | `bundletest/t.js` | Loads the bundle in Node and checks that all 25 components export |
 | `gen_screens.py`, `boards2.py`, `excl.py` | Generated boards 13 to 25. Their output was edited afterwards, so running them again overwrites those edits |
