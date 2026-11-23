@@ -1,0 +1,56 @@
+package api
+
+// HTTP routes (bytes, served by route services, never by a call)
+
+const (
+	RouteThumb   = "/thumb/"   // /thumb/<file id>?v=<thumb version>&s=<n or l>
+	RouteFile    = "/file/"    // /file/<file id>            the original
+	RoutePreview = "/preview/" // /preview/<file id>?size=<px>  worker-made, for formats the webview cannot show
+)
+
+// Events (Go to UI). Payloads say what changed; the UI refetches.
+
+const (
+	EvFilesChanged    = "files.changed"    // FilesChanged
+	EvThumbsReady     = "thumbs.ready"     // IDsChanged
+	EvTagsChanged     = "tags.changed"     // IDsChanged: files whose tags changed
+	EvReviewCount     = "review.count"     // CountChanged
+	EvJobsProgress    = "jobs.progress"    // []JobStatus
+	EvModelsProgress  = "models.progress"  // []DownloadStatus
+	EvWorkerState     = "worker.state"     // WorkerState
+	EvCaptureProgress = "capture.progress" // CaptureStatus
+	EvBackgroundState = "background.state" // BackgroundState
+)
+
+// Every event payload embeds Rev. It goes up by one per emitted event of that
+// name; a gap tells the UI it missed one and should refetch its current view.
+type Rev struct {
+	Rev int64 `json:"rev"`
+}
+
+type IDsChanged struct {
+	Rev
+	IDs []int64 `json:"ids"`
+}
+
+// FilesChanged says the result of the current query may be different. Reset
+// is set when too much changed to list (a first scan, a folder added).
+type FilesChanged struct {
+	Rev
+	Added   []int64 `json:"added"`
+	Removed []int64 `json:"removed"`
+	Changed []int64 `json:"changed"`
+	Reset   bool    `json:"reset"`
+}
+
+type CountChanged struct {
+	Rev
+	Count int `json:"count"`
+}
+
+type WorkerState struct {
+	Rev
+	State    string `json:"state"` // "starting", "ready", "restarting", "failed"
+	Restarts int    `json:"restarts"`
+	Message  string `json:"message"`
+}

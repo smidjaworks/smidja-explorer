@@ -1,0 +1,45 @@
+package contracts
+
+import "context"
+
+// Views and extractors (ADR 0015)
+
+// ViewKind is the kind of content a describer consumes.
+type ViewKind string
+
+const (
+	ViewImage ViewKind = "image"
+	ViewText  ViewKind = "text"
+)
+
+// ViewRef says which part of a file something is about.
+//
+// Index 0 means the file as a whole: the only view of an image, and the
+// aggregate of a video or document. Parts are numbered from 1 (frame, page or
+// chunk), so the aggregate and the first part never collide.
+type ViewRef struct {
+	Kind   ViewKind
+	Index  int   // 0 = whole file; 1.. = frame, page or chunk
+	TimeMs int64 // position of a video frame; 0 otherwise
+}
+
+// View is one thing a describer can look at.
+type View struct {
+	Ref       ViewRef
+	ImagePath string // for ViewImage: the original, or an extracted frame in a temp folder
+	Text      string // for ViewText
+}
+
+// Extracted is what an extractor gets out of a file.
+type Extracted struct {
+	Views    []View
+	Metadata map[string]string // embedded metadata: EXIF, XMP keywords, PNG text chunks
+}
+
+// Extractor turns a file of some kind into views. Extractors are per file
+// type; describers never see the original file.
+type Extractor interface {
+	// Kinds lists the file kinds this extractor handles.
+	Kinds() []MediaKind
+	Extract(ctx context.Context, path string, f File) (Extracted, error)
+}

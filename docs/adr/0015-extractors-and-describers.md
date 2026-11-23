@@ -29,7 +29,7 @@ Split the work into two stages, and add a third for multi-part files.
 - A thumbnail is "the preview for this file".
 - Jobs are keyed by extractor and describer, not by hard-coded image steps.
 
-The Go shapes are in [contracts.go](../design/contracts.go): `Extractor`, `View`, `Describer`, `Aggregator`.
+The Go shapes are in [internal/contracts](../../internal/contracts): `Extractor`, `View`, `Describer`, `Aggregator`.
 
 ## Alternatives considered
 

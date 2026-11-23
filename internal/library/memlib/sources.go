@@ -1,0 +1,206 @@
+package memlib
+
+import (
+	"context"
+	"sort"
+
+	c "reflib/internal/contracts"
+)
+
+// ---- origins, sources, batches ----
+
+func (l *Library) SetOrigin(_ context.Context, file c.FileID, o c.Origin) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.files[file] == nil {
+		return ErrNotFound
+	}
+	l.origins[file] = o
+	return nil
+}
+
+func (l *Library) OriginOf(_ context.Context, file c.FileID) (c.Origin, bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	o, ok := l.origins[file]
+	return o, ok, nil
+}
+
+// PutSource stores a post. A post with a PostURL already stored is replaced
+// and keeps its ID.
+func (l *Library) PutSource(_ context.Context, s c.Source) (c.SourceID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if s.ID == 0 && s.PostURL != "" {
+		for id, old := range l.sources {
+			if old.PostURL == s.PostURL && old.MediaURL == s.MediaURL {
+				s.ID = id
+				break
+			}
+		}
+	}
+	if s.ID == 0 {
+		l.nextSrc++
+		s.ID = l.nextSrc
+	}
+	l.sources[s.ID] = s
+	return s.ID, nil
+}
+
+func (l *Library) LinkSource(_ context.Context, file c.FileID, source c.SourceID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.files[file] == nil {
+		return ErrNotFound
+	}
+	if _, ok := l.sources[source]; !ok {
+		return ErrNotFound
+	}
+	for _, id := range l.links[file] {
+		if id == source {
+			return nil
+		}
+	}
+	l.links[file] = append(l.links[file], source)
+	return nil
+}
+
+func (l *Library) SourcesOf(_ context.Context, file c.FileID) ([]c.Source, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.Source, 0, len(l.links[file]))
+	for _, id := range l.links[file] {
+		out = append(out, l.sources[id])
+	}
+	return out, nil
+}
+
+// FilesToEnrich lists files with a recorded download page and no source yet,
+// lowest ID first.
+func (l *Library) FilesToEnrich(_ context.Context, limit int) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for id, o := range l.origins {
+		if o.ReferrerURL != "" && len(l.links[id]) == 0 {
+			out = append(out, id)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (c.BatchID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.nextBat++
+	b.ID, b.FileCount = l.nextBat, 0
+	for _, f := range files {
+		if l.files[f] != nil {
+			l.inBatch[f] = b.ID
+			b.FileCount++
+		}
+	}
+	l.batches[b.ID] = b
+	return b.ID, nil
+}
+
+// Batches returns the batches, newest first.
+func (l *Library) Batches(context.Context) ([]c.Batch, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.Batch, 0, len(l.batches))
+	for _, b := range l.batches {
+		out = append(out, b)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].StartedAt.Equal(out[j].StartedAt) {
+			return out[i].StartedAt.After(out[j].StartedAt)
+		}
+		return out[i].ID > out[j].ID
+	})
+	return out, nil
+}
+
+func (l *Library) LabelBatch(_ context.Context, id c.BatchID, label string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	b, ok := l.batches[id]
+	if !ok {
+		return ErrNotFound
+	}
+	b.Label = label
+	l.batches[id] = b
+	return nil
+}
+
+// ---- evidence ----
+
+func sameIdentity(a, b c.Evidence) bool {
+	return a.File == b.File && a.View == b.View && a.Producer == b.Producer &&
+		a.Model == b.Model && a.Kind == b.Kind && a.Source == b.Source
+}
+
+func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+next:
+	for _, e := range rows {
+		if l.files[e.File] == nil {
+			return ErrNotFound
+		}
+		if e.CreatedAt.IsZero() {
+			e.CreatedAt = l.Clock()
+		}
+		for i := range l.evidence {
+			if sameIdentity(l.evidence[i], e) {
+				e.ID = l.evidence[i].ID
+				l.evidence[i] = e
+				continue next
+			}
+		}
+		l.nextEv++
+		e.ID = l.nextEv
+		l.evidence = append(l.evidence, e)
+	}
+	return nil
+}
+
+func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Evidence{}
+	for _, e := range l.evidence {
+		if e.File == file {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+// ---- sent log ----
+
+func (l *Library) RecordSent(_ context.Context, r c.SentRecord) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if r.At.IsZero() {
+		r.At = l.Clock()
+	}
+	l.sent = append(l.sent, r)
+	return nil
+}
+
+func (l *Library) SentFor(_ context.Context, file c.FileID) ([]c.SentRecord, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.SentRecord{}
+	for _, r := range l.sent {
+		if r.File == file {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}

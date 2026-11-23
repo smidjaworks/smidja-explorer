@@ -4,7 +4,7 @@ Date: 2026-11-22, updated 2026-11-23 for tabs, the UI foundation and the key map
 
 Everything that has to be written between the user's screen and the Go core: the Preact frontend, and the thin Go layer that connects it to the rest of the app ([diagram](diagrams/wails-app.svg)).
 
-Related: the choice of Wails v3 and Preact 11 is [ADR 0002](adr/0002-go-wails-preact.md); the three channels are [ADR 0019](adr/0019-ui-to-app-communication.md), with their own [diagram](diagrams/ui-bridge.svg); the call surface is sketched in [api.go](design/api.go).
+Related: the choice of Wails v3 and Preact 11 is [ADR 0002](adr/0002-go-wails-preact.md); the three channels are [ADR 0019](adr/0019-ui-to-app-communication.md), with their own [diagram](diagrams/ui-bridge.svg); the call surface is sketched in [internal/api](../internal/api).
 
 ## The three layers
 
@@ -58,7 +58,7 @@ If a long write is in progress (a first scan transaction, a model download), clo
 
 ### Services
 
-The full method list with DTOs is in [api.go](design/api.go). Rules:
+The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 - **Thin.** A method validates input, calls the core, maps the result. Anything longer belongs in the core.
 - **Fast.** A call returns within tens of milliseconds. Work that takes longer is started as a job and reports through events. The exceptions are `Query` on a large filter, opening a folder for the first time, and the native folder dialog; the first two take a context and can be cancelled.

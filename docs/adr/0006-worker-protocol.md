@@ -50,7 +50,7 @@ Error codes and what the app does with each:
 | `out_of_memory` | GPU memory | Retry later |
 | `internal` | Anything else | Retry, then fail |
 
-Field tables, rules, lifecycle and log format are in [protocol.md](../design/protocol.md). The Go types are in [contracts.go](../design/contracts.go).
+Field tables, rules, lifecycle and log format are in [protocol.md](../design/protocol.md). The Go types are in [internal/contracts](../../internal/contracts/protocol.go).
 
 ## Alternatives considered
 

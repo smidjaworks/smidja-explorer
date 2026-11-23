@@ -199,9 +199,11 @@ reflib/
   Taskfile.yml              build tasks; includes the worker and staging tasks
   deps.lock.json            the single source of truth for fetched binaries
   internal/
-    contracts/              shared types and interfaces (from docs/design/contracts.go)
+    contracts/              shared types and interfaces; depends on nothing else
+    api/                    the call surface to the UI: DTOs, events, service interfaces
     app/                    Wails services, HTTP routes
     library/                library.db: schema, migrations, queries
+      memlib/               the same interface held in memory, for tests
     thumbs/                 ThumbStore implementations
     index/                  scanner, watcher, batching
     jobs/                   queue and scheduler

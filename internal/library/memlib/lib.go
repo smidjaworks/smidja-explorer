@@ -1,0 +1,356 @@
+// Package memlib is contracts.Library held in memory. It exists so the core
+// (scanner, scheduler, merge, services) can be built and tested before the
+// SQLite library is written, and stays afterwards as the fake for unit tests.
+//
+// It follows the rules written on the interfaces, so a test that passes
+// against it should pass against the real store. It does not do full-text or
+// similarity search: a Query that asks for either returns ErrUnsupported.
+package memlib
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+var (
+	ErrNotFound    = errors.New("memlib: not found")
+	ErrUnsupported = errors.New("memlib: not supported in memory")
+)
+
+type dir struct {
+	c.Dir
+	own bool // Library set on this folder itself; Dir.Library is worked out on read
+}
+
+type fileKey struct {
+	dir  c.DirID
+	name string
+}
+
+// Library implements contracts.Library. Create it with New.
+type Library struct {
+	// Clock is used for every timestamp. Tests replace it.
+	Clock func() time.Time
+
+	mu sync.Mutex
+
+	dirs      map[c.DirID]*dir
+	dirByPath map[string]c.DirID
+	files     map[c.FileID]*c.File
+	fileByKey map[fileKey]c.FileID
+	nextDir   c.DirID
+	nextFile  c.FileID
+
+	origins map[c.FileID]c.Origin
+	sources map[c.SourceID]c.Source
+	links   map[c.FileID][]c.SourceID
+	batches map[c.BatchID]c.Batch
+	inBatch map[c.FileID]c.BatchID
+	nextSrc c.SourceID
+	nextBat c.BatchID
+
+	evidence []c.Evidence
+	nextEv   c.EvidenceID
+
+	tags     map[c.TagID]c.Tag
+	aliases  map[string]c.TagID
+	assigned map[c.FileID]map[c.TagID]c.TagAssignment
+	reviews  map[c.ReviewID]c.ReviewItem
+	nextTag  c.TagID
+	nextRev  c.ReviewID
+
+	jobs    map[c.JobID]*c.Job
+	nextJob c.JobID
+	visible map[c.FileID]int // file -> position in the last SetVisible call
+
+	sent []c.SentRecord
+}
+
+var _ c.Library = (*Library)(nil)
+
+func New() *Library {
+	return &Library{
+		Clock:     time.Now,
+		dirs:      map[c.DirID]*dir{},
+		dirByPath: map[string]c.DirID{},
+		files:     map[c.FileID]*c.File{},
+		fileByKey: map[fileKey]c.FileID{},
+		origins:   map[c.FileID]c.Origin{},
+		sources:   map[c.SourceID]c.Source{},
+		links:     map[c.FileID][]c.SourceID{},
+		batches:   map[c.BatchID]c.Batch{},
+		inBatch:   map[c.FileID]c.BatchID{},
+		tags:      map[c.TagID]c.Tag{},
+		aliases:   map[string]c.TagID{},
+		assigned:  map[c.FileID]map[c.TagID]c.TagAssignment{},
+		reviews:   map[c.ReviewID]c.ReviewItem{},
+		jobs:      map[c.JobID]*c.Job{},
+		visible:   map[c.FileID]int{},
+	}
+}
+
+// pathKey is how a folder path is compared. Windows paths differ only by
+// case; the stored Path keeps the spelling it was first seen with.
+func pathKey(p string) string { return strings.ToLower(filepath.Clean(p)) }
+
+// ---- folders ----
+
+func (l *Library) ensureDir(path string) *dir {
+	path = filepath.Clean(path)
+	if id, ok := l.dirByPath[pathKey(path)]; ok {
+		return l.dirs[id]
+	}
+	var parent c.DirID
+	if up := filepath.Dir(path); up != path {
+		parent = l.ensureDir(up).ID
+	}
+	name := filepath.Base(path)
+	if parent == 0 {
+		name = path // a drive root has no last element worth showing
+	}
+	l.nextDir++
+	d := &dir{Dir: c.Dir{ID: l.nextDir, Parent: parent, Name: name, Path: path}}
+	l.dirs[d.ID] = d
+	l.dirByPath[pathKey(path)] = d.ID
+	return d
+}
+
+// isLibrary reports whether the folder or any folder above it is marked.
+func (l *Library) isLibrary(id c.DirID) bool {
+	for id != 0 {
+		d := l.dirs[id]
+		if d == nil {
+			return false
+		}
+		if d.own {
+			return true
+		}
+		id = d.Parent
+	}
+	return false
+}
+
+func (l *Library) view(d *dir) c.Dir {
+	out := d.Dir
+	out.Library = l.isLibrary(d.ID)
+	return out
+}
+
+// EnsureDir also counts as a visit: it is what opening a folder calls.
+func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d := l.ensureDir(path)
+	d.VisitedAt = l.Clock()
+	return l.view(d), nil
+}
+
+func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return c.Dir{}, ErrNotFound
+	}
+	return l.view(d), nil
+}
+
+// ChildDirs returns the subfolders sorted by name. Parent 0 lists the roots.
+func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Dir{}
+	for _, d := range l.dirs {
+		if d.Parent == parent {
+			out = append(out, l.view(d))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	return out, nil
+}
+
+func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.own = on
+	return nil
+}
+
+// hasUserData reports whether a file carries something that cannot be made
+// again: a tag the owner decided on, a note, or a source.
+func (l *Library) hasUserData(f *c.File) bool {
+	if f.Note != "" || len(l.links[f.ID]) > 0 {
+		return true
+	}
+	for _, a := range l.assigned[f.ID] {
+		if a.State != c.TagSuggested {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *Library) PruneVisited(_ context.Context, before time.Time) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	// A folder is kept if it, or anything below it, has a reason to stay.
+	keep := map[c.DirID]bool{}
+	mark := func(id c.DirID) {
+		for id != 0 && !keep[id] {
+			keep[id] = true
+			id = l.dirs[id].Parent
+		}
+	}
+	for _, d := range l.dirs {
+		if l.isLibrary(d.ID) || !d.VisitedAt.Before(before) {
+			mark(d.ID)
+		}
+	}
+	for _, f := range l.files {
+		if l.hasUserData(f) {
+			mark(f.Dir)
+		}
+	}
+
+	removed := []c.FileID{}
+	for id, f := range l.files {
+		if !keep[f.Dir] {
+			removed = append(removed, id)
+			l.dropFile(id)
+		}
+	}
+	for id, d := range l.dirs {
+		if !keep[id] {
+			delete(l.dirByPath, pathKey(d.Path))
+			delete(l.dirs, id)
+		}
+	}
+	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })
+	return removed, nil
+}
+
+// dropFile removes a file and everything stored for it.
+func (l *Library) dropFile(id c.FileID) {
+	f := l.files[id]
+	if f == nil {
+		return
+	}
+	delete(l.fileByKey, fileKey{f.Dir, strings.ToLower(f.Name)})
+	delete(l.files, id)
+	delete(l.origins, id)
+	delete(l.links, id)
+	delete(l.inBatch, id)
+	delete(l.assigned, id)
+	delete(l.visible, id)
+	kept := l.evidence[:0]
+	for _, e := range l.evidence {
+		if e.File != id {
+			kept = append(kept, e)
+		}
+	}
+	l.evidence = kept
+	for rid, r := range l.reviews {
+		if r.File == id {
+			delete(l.reviews, rid)
+		}
+	}
+	for jid, j := range l.jobs {
+		if j.File == id {
+			delete(l.jobs, jid)
+		}
+	}
+}
+
+// ---- files ----
+
+func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.ScanEntry) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d := l.ensureDir(dirPath)
+	d.ListedAt = l.Clock()
+	d.Denied = false
+	for _, e := range entries {
+		k := fileKey{d.ID, strings.ToLower(e.Name)}
+		if id, ok := l.fileByKey[k]; ok {
+			f := l.files[id]
+			if f.Size != e.Size || !f.ModifiedAt.Equal(e.ModifiedAt) {
+				f.Probed = false
+			}
+			f.ScanEntry = e
+			f.Missing = false
+			continue
+		}
+		l.nextFile++
+		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e}
+		l.fileByKey[k] = l.nextFile
+	}
+	return nil
+}
+
+func (l *Library) MarkMissing(_ context.Context, ids []c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, id := range ids {
+		if f := l.files[id]; f != nil {
+			f.Missing = true
+		}
+	}
+	return nil
+}
+
+func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil {
+		return ErrNotFound
+	}
+	f.ProbeInfo, f.Probed = p, true
+	return nil
+}
+
+func (l *Library) SetNote(_ context.Context, id c.FileID, note string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil {
+		return ErrNotFound
+	}
+	f.Note = note
+	return nil
+}
+
+// Files returns the rows in the order of ids. An unknown ID is skipped.
+func (l *Library) Files(_ context.Context, ids []c.FileID) ([]c.File, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.File, 0, len(ids))
+	for _, id := range ids {
+		if f := l.files[id]; f != nil {
+			out = append(out, *f)
+		}
+	}
+	return out, nil
+}
+
+func (l *Library) Path(_ context.Context, id c.FileID) (string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil {
+		return "", ErrNotFound
+	}
+	return filepath.Join(l.dirs[f.Dir].Path, f.Name), nil
+}

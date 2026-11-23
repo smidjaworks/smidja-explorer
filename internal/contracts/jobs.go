@@ -1,0 +1,137 @@
+package contracts
+
+import (
+	"context"
+	"time"
+)
+
+// Jobs (ADR 0005)
+
+type JobKind string
+
+const (
+	JobThumbnail JobKind = "thumbnail" // worker: thumbnail, size, hashes, embedded metadata in one read
+	JobOrigin    JobKind = "origin"    // app: read the recorded download origin
+	JobExtract   JobKind = "extract"   // file -> views; trivial for images
+	JobDescribe  JobKind = "describe"  // one describer on one file
+	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
+	JobEnrich    JobKind = "enrich"    // fetch post metadata for a known post URL
+	JobLookup    JobKind = "lookup"    // reverse lookup
+	JobCapture   JobKind = "capture"   // download a pasted URL; File is 0, Arg is the URL
+	JobMerge     JobKind = "merge"
+	JobResolve   JobKind = "resolve" // leftover resolver
+)
+
+// RunsInWorker reports whether a job runs in the worker process. Only those
+// are affected by a worker crash. A describe job runs there unless its
+// producer is the captioner, which is an HTTP call made by the app.
+func RunsInWorker(kind JobKind, producer string) bool {
+	switch kind {
+	case JobThumbnail:
+		return true
+	case JobDescribe:
+		return producer != ProducerCaptioner
+	}
+	return false
+}
+
+// WorkClass groups jobs by how much they may disturb the user (ADR 0021).
+type WorkClass int
+
+const (
+	WorkInteractive WorkClass = iota // on screen or asked for by hand: always runs
+	WorkLight                        // listing, origin, thumbnail backlog
+	WorkHeavy                        // tagger, embeddings, captions
+)
+
+type Allowance int
+
+const (
+	AllowRun     Allowance = iota
+	AllowReduced           // fewer requests in flight
+	AllowPaused
+)
+
+// Governor decides whether background work may run now. The scheduler asks it
+// before every Take. It is Go code in the app; the worker is not involved.
+type Governor interface {
+	Allow(c WorkClass) (a Allowance, reason string)
+	// RunNow and PauseFor are the owner's overrides from the status pill (phase 4).
+	RunNow(d time.Duration)
+	PauseFor(d time.Duration)
+	// OnChange is called when an allowance changes, so the scheduler can stop
+	// handing out work and unload models after a long pause.
+	OnChange(fn func(c WorkClass, a Allowance, reason string))
+}
+
+type JobState string
+
+const (
+	JobPending JobState = "pending"
+	JobRunning JobState = "running"
+	JobFailed  JobState = "failed" // permanent; needs the owner or a changed file to retry
+)
+
+// Priority orders the queue. Higher runs first. What is on screen is not a
+// stored priority: see JobQueue.SetVisible.
+type Priority int
+
+const (
+	PriorityBacklog   Priority = 0
+	PriorityNew       Priority = 10 // files that just appeared in the folder
+	PrioritySelection Priority = 20 // the owner asked for these
+)
+
+// Job is one unit of work. (File, Kind, Producer, Model) identifies it; there
+// is at most one job per identity. Done jobs are deleted.
+type Job struct {
+	ID        JobID
+	File      FileID // 0 for JobCapture
+	Kind      JobKind
+	Producer  string // for JobDescribe: which describer
+	Model     string
+	Arg       string // for JobCapture: the URL
+	Priority  Priority
+	State     JobState
+	Attempts  int
+	NotBefore time.Time // retry no earlier than this
+	Suspect   bool      // was in flight when the worker crashed; must run alone
+	LastError string
+}
+
+// JobQueue lives in the app, not in the worker. The app hands the worker a
+// few jobs at a time, so reprioritising needs no cancel message.
+type JobQueue interface {
+	// Ensure creates each job if it does not exist and raises its priority
+	// if it does. A failed job is left alone unless retryFailed is set.
+	Ensure(ctx context.Context, jobs []Job, retryFailed bool) error
+
+	// SetVisible replaces the set of files that are on screen. Their jobs run
+	// before everything else, most recently requested first; files that leave
+	// the set fall back to their stored priority. Held in memory only.
+	SetVisible(files []FileID)
+
+	// Take marks up to n runnable jobs of the given kinds as running and
+	// returns them: visible files first, then priority, then newest file. A
+	// suspect job is only ever returned alone.
+	Take(ctx context.Context, kinds []JobKind, n int) ([]Job, error)
+
+	// Complete deletes the job.
+	Complete(ctx context.Context, id JobID) error
+	// Retry puts a job back to pending for a temporary failure (out of GPU
+	// memory, model not ready, network) and counts an attempt.
+	Retry(ctx context.Context, id JobID, notBefore time.Time, reason string) error
+	// Fail marks a job permanently failed (the file cannot be decoded).
+	Fail(ctx context.Context, id JobID, reason string) error
+
+	// RequeueAfterCrash handles a worker crash for running jobs of the given
+	// kinds. A job that was alone in flight is the culprit: it gets an
+	// attempt counted and fails for good after the limit. Jobs that shared
+	// the flight are marked suspect and re-run one at a time, with no attempt
+	// counted, so one bad file cannot fail its neighbours.
+	RequeueAfterCrash(ctx context.Context, kinds []JobKind) error
+
+	// ResetRunning returns every running job to pending without counting an
+	// attempt. Called once at app start-up, after an unclean exit.
+	ResetRunning(ctx context.Context) error
+}

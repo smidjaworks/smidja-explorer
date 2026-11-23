@@ -1,0 +1,47 @@
+package api
+
+// Jobs
+
+type JobStatus struct {
+	Kind    string `json:"kind"`
+	Pending int    `json:"pending"`
+	Running int    `json:"running"`
+	Failed  int    `json:"failed"`
+	Paused  bool   `json:"paused"`
+	PerMin  int    `json:"perMin"` // recent rate, for a time estimate
+}
+
+type JobFailure struct {
+	File     int64  `json:"file"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	Attempts int    `json:"attempts"`
+}
+
+// BackgroundState says whether background work is running and, if not, why
+// (ADR 0021). Shown in the status pill.
+type BackgroundState struct {
+	Rev
+	Light   string `json:"light"` // "run", "reduced" or "paused"
+	Heavy   string `json:"heavy"`
+	Reason  string `json:"reason"`  // "game", "program:<name>", "gpu_busy", "battery", "schedule", "manual", "user_pause"
+	UntilMs int64  `json:"untilMs"` // end of a run-now or pause override; 0 if none
+}
+
+type JobAPI interface {
+	Background() (BackgroundState, error)
+	// RestartWorker starts the worker again after it was stopped for
+	// crashing repeatedly.
+	RestartWorker() error
+	RunNow(minutes int) error
+	PauseFor(minutes int) error
+	Status() ([]JobStatus, error)
+	// Pause and Resume with kind "" act on all background work: the one
+	// button phase 1a has. What is on screen is never paused (ADR 0026).
+	Pause(kind string) error
+	Resume(kind string) error
+	Failures(kind string, limit int) ([]JobFailure, error)
+	RetryFailed(kind string) error
+}

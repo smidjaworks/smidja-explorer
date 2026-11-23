@@ -8,7 +8,7 @@ Three things define the protocol, in this order of authority:
 2. [schema.json](protocol/schema.json), for the exact shape of every message.
 3. The [golden transcripts](protocol/golden), which both implementations must pass.
 
-The Go types are in [contracts.go](contracts.go). The Zig types are hand-written in the worker's `protocol.zig` ([worker.md](../worker.md)). Nothing is generated; the golden transcripts are what keeps the two in step.
+The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go). The Zig types are hand-written in the worker's `protocol.zig` ([worker.md](../worker.md)). Nothing is generated; the golden transcripts are what keeps the two in step.
 
 ## Transport
 

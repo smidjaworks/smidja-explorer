@@ -1,0 +1,184 @@
+package contracts
+
+import (
+	"context"
+	"strconv"
+	"time"
+)
+
+// Storage (ADR 0003, 0004, 0017)
+
+type SortKey string
+
+const (
+	SortCreated    SortKey = "created"
+	SortModified   SortKey = "modified"
+	SortName       SortKey = "name"
+	SortSize       SortKey = "size"
+	SortSimilarity SortKey = "similarity" // only with Query.SimilarTo or Query.Text in semantic mode
+)
+
+// Query describes one view of the library. The zero value is "everything,
+// newest first".
+type Query struct {
+	Missing     bool   // only files the last scan did not find; they are left out otherwise (ADR 0024)
+	Text        string // full-text over captions, source captions, notes and tag names
+	Semantic    bool   // treat Text as a description and search by embedding
+	Dirs        []DirID
+	Recursive   bool // include every folder below Dirs: the expanded view
+	AllTags     []TagID
+	AnyTags     []TagID
+	NoTags      []TagID
+	TagStates   []TagState // which assignment states the tag filters match; empty = confirmed only
+	NeedsReview bool       // only files with suggestions or review items
+	Kinds       []MediaKind
+	Site        string
+	Batch       BatchID // 0 = any
+	SimilarTo   FileID  // 0 = off
+	Sort        SortKey // empty = SortCreated
+	Ascending   bool
+}
+
+// FileStore is the file index.
+type FileStore interface {
+	// UpsertScan writes a scan batch in one transaction. It touches only the
+	// ScanEntry columns; a changed size or modified time clears Probed.
+	UpsertScan(ctx context.Context, dir string, entries []ScanEntry) error
+	MarkMissing(ctx context.Context, ids []FileID) error
+	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
+	SetNote(ctx context.Context, id FileID, note string) error
+
+	// EnsureDir returns the row for a folder, creating it and any missing
+	// parents. Dir, ChildDirs and SetLibrary serve the folder tree.
+	EnsureDir(ctx context.Context, path string) (Dir, error)
+	Dir(ctx context.Context, id DirID) (Dir, error)
+	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
+	SetLibrary(ctx context.Context, id DirID, on bool) error
+	// PruneVisited removes folders not visited since the cutoff that are not
+	// library folders and hold no file with tags, notes or a source.
+	PruneVisited(ctx context.Context, before time.Time) (removed []FileID, err error)
+
+	// QueryIDs returns every matching ID in order. The UI holds this list
+	// (8 bytes per file) and asks for rows only for what is on screen.
+	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	Files(ctx context.Context, ids []FileID) ([]File, error)
+	Path(ctx context.Context, id FileID) (string, error)
+}
+
+// SourceStore holds origins, sources and batches.
+type SourceStore interface {
+	SetOrigin(ctx context.Context, file FileID, o Origin) error
+	OriginOf(ctx context.Context, file FileID) (o Origin, ok bool, err error)
+
+	PutSource(ctx context.Context, s Source) (SourceID, error)
+	LinkSource(ctx context.Context, file FileID, source SourceID) error
+	SourcesOf(ctx context.Context, file FileID) ([]Source, error)
+	// FilesToEnrich lists files that have a post URL but no fetched source.
+	FilesToEnrich(ctx context.Context, limit int) ([]FileID, error)
+
+	CreateBatch(ctx context.Context, b Batch, files []FileID) (BatchID, error)
+	Batches(ctx context.Context) ([]Batch, error)
+	LabelBatch(ctx context.Context, id BatchID, label string) error
+}
+
+// EvidenceStore holds raw evidence.
+type EvidenceStore interface {
+	// PutEvidence replaces rows with the same identity (see Evidence).
+	PutEvidence(ctx context.Context, e []Evidence) error
+	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
+}
+
+// TagStore holds the tag vocabulary, assignments and review items.
+type TagStore interface {
+	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	PutTag(ctx context.Context, t Tag) (TagID, error)
+	PutAlias(ctx context.Context, a Alias) error
+	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
+
+	// ReplaceSuggestions swaps a file's suggested rows and review items for
+	// the new merge output, so suggestions that lost their support disappear.
+	// Confirmed and rejected rows are never changed.
+	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
+	// SetState is the owner confirming, rejecting or adding a tag by hand.
+	SetState(ctx context.Context, files []FileID, tag TagID, s TagState) error
+
+	ReviewItems(ctx context.Context, kind ReviewKind, limit int) ([]ReviewItem, error)
+	ResolveReview(ctx context.Context, id ReviewID) error
+}
+
+// VectorStore persists embeddings at reduced precision in vectors.db, a file
+// of its own that can be made again (ADR 0027). It is not part of Library.
+// VectorIndex is the in-memory search structure built from it.
+type VectorStore interface {
+	PutVector(ctx context.Context, model string, file FileID, view ViewRef, vec []float32) error
+	// EachVector streams every vector of one model, for building the index.
+	EachVector(ctx context.Context, model string, fn func(file FileID, view ViewRef, vec []float32) error) error
+	DeleteVectors(ctx context.Context, model string) error
+	// CountVectors is compared with the embedding markers in library.db at
+	// start; a file with a marker and no vector is queued again.
+	CountVectors(ctx context.Context, model string) (int, error)
+	// HasVectors reports which of the given files have a vector.
+	HasVectors(ctx context.Context, model string, files []FileID) (map[FileID]bool, error)
+	// DeleteFileVectors removes the vectors of files that are gone.
+	DeleteFileVectors(ctx context.Context, files []FileID) error
+}
+
+// Library is everything in library.db. It is the only component that opens
+// that file.
+type Library interface {
+	FileStore
+	SourceStore
+	EvidenceStore
+	TagStore
+	JobQueue
+	SentLog
+}
+
+// ThumbStore holds the previews of a file: a normal one, and a large one
+// made on demand (ADR 0026). Put replaces whatever was stored for that file
+// and size. The first implementation is a separate SQLite file; a packed or
+// pre-allocated store for hard disks can replace it behind this interface.
+type ThumbStore interface {
+	Put(ctx context.Context, id FileID, size ThumbSize, version string, webp []byte) error
+	// Get returns ok=false when the stored thumbnail is missing or has a
+	// different version.
+	Get(ctx context.Context, id FileID, size ThumbSize, version string) (webp []byte, ok bool, err error)
+	Delete(ctx context.Context, ids []FileID) error
+}
+
+// ThumbSize names a stored thumbnail size.
+type ThumbSize string
+
+const (
+	ThumbNormal ThumbSize = "n"
+	ThumbLarge  ThumbSize = "l" // made on demand
+)
+
+// ThumbVersion builds the version of a file's thumbnail. It changes when the
+// file changes or when the thumbnail settings change. The UI puts it in the
+// thumbnail URL, so the asset handler needs no library lookup and the webview
+// can cache by URL.
+func ThumbVersion(f File, size, quality int) string {
+	return strconv.FormatInt(f.ModifiedAt.UTC().UnixNano(), 36) + "-" +
+		strconv.FormatInt(f.Size, 36) + "-" +
+		strconv.Itoa(size) + "q" + strconv.Itoa(quality)
+}
+
+// Match is one similarity search hit.
+type Match struct {
+	File  FileID
+	View  ViewRef
+	Score float32 // cosine similarity
+}
+
+// VectorIndex searches embeddings of one model. Vectors from different models
+// are never mixed. The first implementation holds all vectors in one
+// contiguous array and scans it.
+type VectorIndex interface {
+	Model() string
+	Dim() int
+	Put(file FileID, view ViewRef, vec []float32) error
+	Remove(file FileID)
+	Vector(file FileID, view ViewRef) (vec []float32, ok bool)
+	Search(query []float32, k int, within []FileID) ([]Match, error)
+}

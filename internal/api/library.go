@@ -1,0 +1,122 @@
+package api
+
+import "context"
+
+// Library: browsing and file operations
+
+// Filter is Query with plain types.
+type Filter struct {
+	// Missing lists only files no longer found on disk (ADR 0024).
+	Missing     bool     `json:"missing"`
+	Text        string   `json:"text"`
+	Semantic    bool     `json:"semantic"`
+	Dirs        []int64  `json:"dirs"`
+	Recursive   bool     `json:"recursive"` // the expanded view
+	AllTags     []int64  `json:"allTags"`
+	AnyTags     []int64  `json:"anyTags"`
+	NoTags      []int64  `json:"noTags"`
+	TagStates   []string `json:"tagStates"`
+	NeedsReview bool     `json:"needsReview"`
+	Kinds       []string `json:"kinds"`
+	Site        string   `json:"site"`
+	Batch       int64    `json:"batch"`
+	SimilarTo   int64    `json:"similarTo"`
+	Sort        string   `json:"sort"`
+	Ascending   bool     `json:"ascending"`
+}
+
+// QueryResult is the whole ordered result as IDs. The UI cancels a query that
+// a newer one replaces; Token lets it also discard a late answer.
+type QueryResult struct {
+	Token int64   `json:"token"`
+	IDs   []int64 `json:"ids"`
+}
+
+// FileRow is what one grid cell and one list row need. Kept small: a screen
+// of rows is fetched on every scroll stop.
+type FileRow struct {
+	// LastSeen is when a missing file was last found on disk; unix seconds, 0 otherwise.
+	LastSeen   int64  `json:"lastSeen"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Kind       string `json:"kind"`
+	Width      int    `json:"width"`
+	Height     int    `json:"height"`
+	Size       int64  `json:"size"`
+	CreatedMs  int64  `json:"createdMs"`
+	ModifiedMs int64  `json:"modifiedMs"`
+	ThumbV     string `json:"thumbV"` // goes into the thumbnail URL; empty until known
+	Missing    bool   `json:"missing"`
+	HasSource  bool   `json:"hasSource"`
+	Review     int    `json:"review"`    // open suggestions on this file
+	Previewed  bool   `json:"previewed"` // the viewer must use RoutePreview, not RouteFile
+}
+
+type SourceDTO struct {
+	Site     string `json:"site"`
+	Artist   string `json:"artist"`
+	PostURL  string `json:"postUrl"`
+	Caption  string `json:"caption"`
+	PostedMs int64  `json:"postedMs"`
+}
+
+// TagOnFile is one tag on one file, with why it is there.
+type TagOnFile struct {
+	TagID     int64    `json:"tagId"`
+	Name      string   `json:"name"`
+	Type      string   `json:"type"`
+	State     string   `json:"state"` // "suggested", "confirmed", "rejected"
+	Score     float64  `json:"score"`
+	Producers []string `json:"producers"` // who supports it
+}
+
+// FileDetail is the viewer's info panel.
+type FileDetail struct {
+	Row       FileRow     `json:"row"`
+	Path      string      `json:"path"`
+	Note      string      `json:"note"`
+	MD5       string      `json:"md5"`
+	OriginURL string      `json:"originUrl"`
+	Sources   []SourceDTO `json:"sources"`
+	Tags      []TagOnFile `json:"tags"`
+	Caption   string      `json:"caption"`
+	Batch     int64       `json:"batch"`
+}
+
+type SidebarEntry struct {
+	ID    int64  `json:"id"`
+	Label string `json:"label"`
+	Count int    `json:"count"`
+}
+
+// Sidebar is the left panel's contents. Sections fill in as phases land.
+type Sidebar struct {
+	Dirs    []SidebarEntry `json:"dirs"`
+	Kinds   []SidebarEntry `json:"kinds"`
+	Sites   []SidebarEntry `json:"sites"`
+	Batches []SidebarEntry `json:"batches"`
+	Medium  []SidebarEntry `json:"medium"`
+	Subject []SidebarEntry `json:"subject"`
+}
+
+type LibraryAPI interface {
+	Query(ctx context.Context, f Filter) (QueryResult, error)
+	// Rows returns rows in the order of ids. An unknown ID is skipped.
+	Rows(ids []int64) ([]FileRow, error)
+	Detail(id int64) (FileDetail, error)
+	Sidebar() (Sidebar, error)
+	// SetVisible tells the scheduler what is on screen. The UI debounces it.
+	SetVisible(ids []int64) error
+	SetNote(id int64, note string) error
+
+	// Delete moves files to the recycle bin and removes them from the library.
+	Delete(ids []int64) error
+	// RemoveMissing deletes the rows of files that are no longer on disk,
+	// with everything stored for them (ADR 0024). It refuses a file that exists.
+	RemoveMissing(ids []int64) error
+	// Rescan looks again for missing files in the library folders.
+	Rescan() error
+	Reveal(id int64) error       // show in the file manager
+	OpenExternal(id int64) error // open with the default program
+	CopyPaths(ids []int64) error // to the clipboard, one per line
+}

@@ -8,10 +8,10 @@ Companion documents:
 - [Build and dependencies](build.md)
 - [Component inventory](components.md): every part, by layer, with its phase
 - [Design review of 2026-11-22](review.md): contradictions fixed, gaps, open questions
-- [The Wails part](wails.md): the Go shell and the UI, with the [call surface](design/api.go)
+- [The Wails part](wails.md): the Go shell and the UI, with the [call surface](../internal/api)
 - [The worker](worker.md): everything written in Zig and C
 - [Worker protocol](design/protocol.md), with its [schema](design/protocol/schema.json) and [golden transcripts](design/protocol/golden)
-- [Go interfaces and structures](design/contracts.go)
+- [Go interfaces and structures](../internal/contracts)
 - Diagrams: [architecture](diagrams/architecture.svg), [description pipeline](diagrams/pipeline.svg), [dependencies and build](diagrams/dependencies.svg), [UI to app communication](diagrams/ui-bridge.svg), [inside the worker](diagrams/worker.svg), [the Wails part](diagrams/wails-app.svg)
 
 `reflib` and `rlworker` are working names.
@@ -77,7 +77,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
-All of these are sketched in [contracts.go](design/contracts.go), which compiles and passes `go vet`. It is a first cut of the shapes, not a finished API.
+All of these are in [internal/contracts](../internal/contracts), with in-memory fakes for the library, the thumbnail store and the platform. It is a first cut of the shapes, not a finished API.
 
 ## Data model
 

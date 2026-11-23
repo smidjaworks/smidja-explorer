@@ -52,4 +52,4 @@ Changed after the first draft:
 - **0003** now describes two database files; 0027 adds a third for embeddings.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
 
-Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../design/contracts.go), diagrams in [docs/diagrams](../diagrams).
+Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

@@ -1,0 +1,53 @@
+package contracts
+
+import "time"
+
+// Tags (ADR 0010, 0013)
+
+// TagType separates the kinds of thing a tag can name. Medium and subject are
+// the two categorisation facets.
+type TagType string
+
+const (
+	TagCharacter TagType = "character"
+	TagSeries    TagType = "series"
+	TagArtist    TagType = "artist"
+	TagGeneral   TagType = "general"
+	TagMedium    TagType = "medium"  // photo, illustration, sketch, 3d, ... exactly one per file
+	TagSubject   TagType = "subject" // cosplay, portrait, nature, ... several per file
+)
+
+// Tag is a canonical tag. Names are stored once and referenced by ID.
+type Tag struct {
+	ID     TagID
+	Type   TagType
+	Name   string
+	Parent TagID // a character's series; 0 if none
+}
+
+// Alias maps a raw spelling (another language, a hashtag, a booru tag, a typo)
+// to a canonical tag.
+type Alias struct {
+	Text string // normalised: lower case, no leading '#', spaces for underscores
+	Tag  TagID
+}
+
+// TagState is where a tag on a file stands. Only the owner can confirm or
+// reject; the merge step only ever writes suggestions.
+type TagState string
+
+const (
+	TagSuggested TagState = "suggested"
+	TagConfirmed TagState = "confirmed"
+	TagRejected  TagState = "rejected"
+)
+
+// TagAssignment is a tag on a file.
+type TagAssignment struct {
+	File       FileID
+	Tag        TagID
+	State      TagState
+	Confidence float32  // 0..1; 1 for manual tags
+	Producers  []string // which evidence producers support it
+	UpdatedAt  time.Time
+}

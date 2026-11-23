@@ -1,0 +1,89 @@
+package api
+
+import "context"
+
+// Navigation and file operations (ADR 0020)
+
+// DirNode is one folder, in the tree or as a tile in the grid.
+type DirNode struct {
+	// CanBeLibrary is false on network and removable drives (ADR 0025).
+	CanBeLibrary bool `json:"canBeLibrary"`
+	// Excluded is true when a setting, a pattern or a .ignore file excludes it.
+	Excluded    bool   `json:"excluded"`
+	ID          int64  `json:"id"`
+	Parent      int64  `json:"parent"`
+	Name        string `json:"name"`
+	Path        string `json:"path"`
+	HasChildren bool   `json:"hasChildren"` // show an expander; may be a guess until listed
+	Library     bool   `json:"library"`
+	Denied      bool   `json:"denied"`
+	ModifiedMs  int64  `json:"modifiedMs"`
+}
+
+// Location is what the UI needs after opening a folder.
+type Location struct {
+	Dir    DirNode   `json:"dir"`
+	Crumbs []DirNode `json:"crumbs"` // from the drive root down to Dir
+	Dirs   []DirNode `json:"dirs"`   // subfolders, for the tiles in folder view
+}
+
+// Roots are the top of the tree.
+type Roots struct {
+	Library []DirNode `json:"library"` // pinned at the top
+	Known   []DirNode `json:"known"`   // pictures, downloads, desktop, documents
+	Drives  []DirNode `json:"drives"`
+}
+
+// WalkStatus is the payload of walk.progress: an expanded view of a folder
+// that was not stored yet is being walked.
+type WalkStatus struct {
+	Rev
+	Dir     int64 `json:"dir"`
+	Folders int   `json:"folders"`
+	Files   int   `json:"files"`
+	Done    bool  `json:"done"`
+}
+
+const (
+	EvDirsChanged  = "dirs.changed"  // IDsChanged: folders whose children changed
+	EvWalkProgress = "walk.progress" // WalkStatus
+)
+
+// RouteIcon serves the system icon for a file type: /icon/<extension>?size=<px>
+const RouteIcon = "/icon/"
+
+// NavAPI is the folder tree and the address bar. Open is the one call in the
+// whole surface that accepts a path typed by the user.
+type NavAPI interface {
+	Roots() (Roots, error)
+	// Children lists a folder's subfolders, reading the disk if needed.
+	Children(ctx context.Context, dir int64) ([]DirNode, error)
+	// Open resolves a path, lists the folder and returns it. The files come
+	// from LibraryAPI.Query with Filter.Dirs set to the returned folder.
+	Open(ctx context.Context, path string) (Location, error)
+	OpenDir(ctx context.Context, dir int64) (Location, error)
+	// SetLibrary turns the background pipeline on or off for a folder and
+	// everything below it.
+	// SetLibrary refuses a folder that is not on a fixed local drive.
+	SetLibrary(dir int64, on bool) error
+	// StopWalk ends the walk behind an expanded view.
+	StopWalk(dir int64) error
+}
+
+// FileOpsAPI changes the disk and the database together, so a file moved or
+// renamed here keeps its tags and its source.
+type FileOpsAPI interface {
+	NewFolder(parent int64, name string) (DirNode, error)
+	Rename(file int64, name string) error
+	RenameDir(dir int64, name string) error
+	// Move and Copy take files and folders. Progress for a long operation
+	// arrives as jobs.progress.
+	Move(files, dirs []int64, dest int64) error
+	Copy(files, dirs []int64, dest int64) error
+	// Delete moves files and folders to the recycle bin.
+	Delete(files, dirs []int64) error
+	// Import copies files and folders dropped from the file manager into a
+	// folder. These are the only paths besides NavAPI.Open that the UI passes
+	// in. Phase 1b (ADR 0025).
+	Import(paths []string, dest int64) error
+}

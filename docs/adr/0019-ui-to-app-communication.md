@@ -23,7 +23,7 @@ Use all three, each for one job.
 ### 1. Calls for commands and queries
 
 - A small number of service structs are registered, one per area: `AppAPI`, `NavAPI`, `LibraryAPI`, `FileOpsAPI`, `TagAPI`, `ReviewAPI`, `JobAPI`, `ModelAPI`, `CaptureAPI`, `SettingsAPI`. Each method is a few lines that call the core. No logic lives in them.
-- Inputs and outputs are plain DTO structs written for the UI: integers, strings, slices, times as Unix milliseconds. Store types from [contracts.go](../design/contracts.go) are not exposed directly, so the storage can change without breaking the UI. Wails generates the TypeScript types from the DTOs.
+- Inputs and outputs are plain DTO structs written for the UI: integers, strings, slices, times as Unix milliseconds. Store types from [internal/contracts](../../internal/contracts) are not exposed directly, so the storage can change without breaking the UI. Wails generates the TypeScript types from the DTOs.
 - Browsing is IDs first ([0017](0017-storage-layout-and-query-strategy.md)): `Query(filter)` returns the ordered ID list and a result token; `Rows(ids)` returns display rows for the hundred or so on screen. The UI keeps a small cache of rows.
 - The UI tells the scheduler what is on screen with one debounced call, `SetVisible(ids)`.
 - Errors: the app sets Wails' error-marshalling hook so that an `APIError` arrives in the UI as the rejected error's `cause`, an object with `code` and `message`. One wrapper in the UI reads it, so screens handle codes, not text.

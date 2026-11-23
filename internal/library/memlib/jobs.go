@@ -1,0 +1,218 @@
+package memlib
+
+import (
+	"context"
+	"sort"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// MaxAttempts is how many times a job may be the one in flight when the
+// worker crashes, or be retried, before it fails for good.
+const MaxAttempts = 3
+
+func sameJob(a, b *c.Job) bool {
+	return a.File == b.File && a.Kind == b.Kind && a.Producer == b.Producer &&
+		a.Model == b.Model && a.Arg == b.Arg
+}
+
+func (l *Library) Ensure(_ context.Context, jobs []c.Job, retryFailed bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+next:
+	for _, want := range jobs {
+		for _, have := range l.jobs {
+			if !sameJob(have, &want) {
+				continue
+			}
+			if have.State == c.JobFailed {
+				if !retryFailed {
+					continue next
+				}
+				have.State, have.Attempts, have.LastError = c.JobPending, 0, ""
+				have.NotBefore, have.Suspect = time.Time{}, false
+			}
+			if want.Priority > have.Priority {
+				have.Priority = want.Priority
+			}
+			continue next
+		}
+		l.nextJob++
+		j := want
+		j.ID, j.State, j.Attempts, j.Suspect, j.LastError = l.nextJob, c.JobPending, 0, false, ""
+		l.jobs[j.ID] = &j
+	}
+	return nil
+}
+
+// SetVisible takes the files in the order they should be served: the first
+// is handed out first.
+func (l *Library) SetVisible(files []c.FileID) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.visible = make(map[c.FileID]int, len(files))
+	for i, f := range files {
+		if _, seen := l.visible[f]; !seen {
+			l.visible[f] = i
+		}
+	}
+}
+
+func (l *Library) Take(_ context.Context, kinds []c.JobKind, n int) ([]c.Job, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	want := map[c.JobKind]bool{}
+	for _, k := range kinds {
+		want[k] = true
+	}
+	now := l.Clock()
+
+	var ready []*c.Job
+	running := 0
+	for _, j := range l.jobs {
+		if !want[j.Kind] {
+			continue
+		}
+		switch {
+		case j.State == c.JobRunning && j.Suspect:
+			return []c.Job{}, nil // a suspect job is in flight and must stay alone
+		case j.State == c.JobRunning:
+			running++
+		case j.State == c.JobPending && !j.NotBefore.After(now):
+			ready = append(ready, j)
+		}
+	}
+
+	sort.Slice(ready, func(a, b int) bool {
+		x, y := ready[a], ready[b]
+		vx, okx := l.visible[x.File]
+		vy, oky := l.visible[y.File]
+		if okx != oky {
+			return okx
+		}
+		if okx && vx != vy {
+			return vx < vy
+		}
+		if x.Priority != y.Priority {
+			return x.Priority > y.Priority
+		}
+		if tx, ty := l.created(x.File), l.created(y.File); !tx.Equal(ty) {
+			return tx.After(ty)
+		}
+		return x.ID < y.ID
+	})
+
+	out := []c.Job{}
+	for _, j := range ready {
+		if len(out) >= n {
+			break
+		}
+		if j.Suspect {
+			if running > 0 || len(out) > 0 {
+				continue // wait until nothing else is in flight
+			}
+			j.State = c.JobRunning
+			return []c.Job{*j}, nil
+		}
+		j.State = c.JobRunning
+		out = append(out, *j)
+	}
+	return out, nil
+}
+
+func (l *Library) created(f c.FileID) time.Time {
+	if file := l.files[f]; file != nil {
+		return file.CreatedAt
+	}
+	return time.Time{}
+}
+
+func (l *Library) Complete(_ context.Context, id c.JobID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, ok := l.jobs[id]; !ok {
+		return ErrNotFound
+	}
+	delete(l.jobs, id)
+	return nil
+}
+
+func (l *Library) Retry(_ context.Context, id c.JobID, notBefore time.Time, reason string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	j, ok := l.jobs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	j.Attempts++
+	j.LastError = reason
+	if j.Attempts >= MaxAttempts {
+		j.State = c.JobFailed
+		return nil
+	}
+	j.State, j.NotBefore = c.JobPending, notBefore
+	return nil
+}
+
+func (l *Library) Fail(_ context.Context, id c.JobID, reason string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	j, ok := l.jobs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	j.State, j.LastError = c.JobFailed, reason
+	return nil
+}
+
+func (l *Library) RequeueAfterCrash(_ context.Context, kinds []c.JobKind) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	want := map[c.JobKind]bool{}
+	for _, k := range kinds {
+		want[k] = true
+	}
+	var flight []*c.Job
+	for _, j := range l.jobs {
+		if want[j.Kind] && j.State == c.JobRunning {
+			flight = append(flight, j)
+		}
+	}
+	for _, j := range flight {
+		j.State, j.Suspect = c.JobPending, true
+	}
+	if len(flight) == 1 { // alone in flight: this one is the culprit
+		j := flight[0]
+		j.Attempts++
+		j.LastError = "the worker crashed on this file"
+		if j.Attempts >= MaxAttempts {
+			j.State = c.JobFailed
+		}
+	}
+	return nil
+}
+
+func (l *Library) ResetRunning(context.Context) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, j := range l.jobs {
+		if j.State == c.JobRunning {
+			j.State = c.JobPending
+		}
+	}
+	return nil
+}
+
+// Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests
+// use it to look at the queue.
+func (l *Library) Jobs() []c.Job {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.Job, 0, len(l.jobs))
+	for _, j := range l.jobs {
+		out = append(out, *j)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}

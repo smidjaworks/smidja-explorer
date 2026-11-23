@@ -1,0 +1,63 @@
+package contracts
+
+import "time"
+
+// Files (ADR 0003, 0015, 0017)
+
+// MediaKind is what a file is. The scanner records every kind from the first
+// version; only images are processed at first.
+type MediaKind string
+
+const (
+	KindImage    MediaKind = "image"
+	KindVideo    MediaKind = "video"
+	KindDocument MediaKind = "document" // PDF and similar
+	KindText     MediaKind = "text"
+	KindOther    MediaKind = "other"
+)
+
+// ScanEntry is what a directory listing gives without opening the file. The
+// scanner writes only these columns, so a rescan never wipes probe results.
+type ScanEntry struct {
+	Name       string // file name only
+	Kind       MediaKind
+	Size       int64
+	CreatedAt  time.Time // when the file landed on this disk; the default sort
+	ModifiedAt time.Time
+}
+
+// ProbeInfo is what the worker learns by reading the file.
+type ProbeInfo struct {
+	Width      int
+	Height     int
+	DurationMs int64  // video and audio only
+	MD5        string // hex; used for the Danbooru lookup
+	PHash      uint64 // perceptual hash
+	Format     string // from the content: "jpeg", "png", ...; decides /file or /preview
+}
+
+// File is one row of the narrow, hot table that the grid sorts and filters.
+// Nothing large belongs here: embeddings and evidence live in their own tables.
+type File struct {
+	ID  FileID
+	Dir DirID // folder path is stored once in a dirs table
+	ScanEntry
+	ProbeInfo        // zero until probed
+	Probed    bool   // false until the worker has read the file
+	Missing   bool   // seen before, not found by the last scan
+	Note      string // the owner's free-text note; searchable
+}
+
+// Dir is a folder the app has listed (ADR 0020). Any folder the owner opens
+// becomes one. Library marks a folder whose files get the background
+// pipeline and a permanent watch; it covers every folder below it.
+type Dir struct {
+	ID        DirID
+	Parent    DirID  // 0 for a drive root
+	Name      string // last path element
+	Path      string // absolute
+	Library   bool   // set on this folder or inherited from a parent
+	Denied    bool   // could not be read
+	ListedAt  time.Time
+	VisitedAt time.Time // drives pruning of folders that hold no user data
+}

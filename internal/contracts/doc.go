@@ -1,0 +1,27 @@
+// Package contracts holds the shared types and interfaces of the reference
+// library app. Every other package under internal/ depends on it; it depends
+// on nothing but the standard library.
+//
+// Files and folders are plain structs. The interfaces are the boundaries where
+// an implementation is swapped or faked: the stores, the worker, the platform.
+//
+// Reading order follows the data flow:
+//
+//	files -> views (extractors) -> evidence (producers) -> tags (merge)
+//
+// with storage, jobs, the worker protocol, models, capture and policy after.
+// The matching decisions are in docs/adr.
+package contracts
+
+// Identity
+
+type (
+	FileID     int64
+	DirID      int64
+	TagID      int64
+	SourceID   int64
+	BatchID    int64
+	EvidenceID int64
+	JobID      int64
+	ReviewID   int64
+)
