@@ -1,0 +1,21 @@
+/* The one stylesheet of the component layer. Import this file and nothing else from ui/.
+
+   tokens.css      the Atelier Paper tokens, generated from tokens.json
+   components.css  the design system's own stylesheet (bundle.css), copied unchanged
+   below           only what the design system has no stylesheet for */
+@import "./tokens.css";
+@import "./components.css";
+
+/* VirtualGrid: layout only. It fills the box it is put in and scrolls inside it. */
+.ap-vgrid {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ap-vgrid__rows {
+  display: grid;
+  align-items: start;
+  column-gap: var(--space-2);
+  will-change: transform;
+}

@@ -20,6 +20,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
 | `internal/index/` | The scanner that lists a folder into the library |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
+| `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
+| `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout) |
 | `design/` | Sources of the design canvas, design system and diagram page |

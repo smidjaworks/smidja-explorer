@@ -1,0 +1,45 @@
+import { cx, has } from "./cx";
+import { Icon, type IconName } from "./Icon";
+
+export interface SidebarRowProps {
+  label: string;
+  /** Left of the label; dropped on nested rows. */
+  icon?: IconName;
+  /** Shown right in count type. */
+  count?: string | number;
+  /** The place the user is in. */
+  current?: boolean;
+  /** Depth in the folder tree: 0, 1, 2. Each level indents 16px. */
+  level?: number;
+  /** Show the count as something that needs attention. */
+  alert?: boolean;
+  /** Short word at the right, such as offline. */
+  note?: string;
+  /** For a place that cannot be opened now. */
+  muted?: boolean;
+  /** Tooltip, such as the full path. */
+  title?: string;
+  onClick?: () => void;
+}
+
+const SIDE = 10; // the row's own side padding in components.css
+const INDENT = 16;
+
+export function SidebarRow(p: SidebarRowProps) {
+  const level = p.level ?? 0;
+  return (
+    <button
+      type="button"
+      class={cx("ap-row", p.current && "is-current", p.muted && "is-muted")}
+      style={level ? { paddingLeft: `${SIDE + INDENT * level}px` } : undefined}
+      aria-current={p.current ? "page" : undefined}
+      title={p.title}
+      onClick={p.onClick}
+    >
+      {p.icon ? <Icon name={p.icon} /> : null}
+      <span class="ap-row__label">{p.label}</span>
+      {p.note ? <span class="ap-row__note">{p.note}</span> : null}
+      {has(p.count) ? <span class={p.alert ? "ap-badge ap-badge--alert" : "ap-row__count"}>{p.count}</span> : null}
+    </button>
+  );
+}

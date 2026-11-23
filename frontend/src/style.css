@@ -1,28 +1,5 @@
-/* The base browser only. Colours are the Atelier tokens (design/system/project/tokens.json):
-   Paper is light, Graphite is dark. The design system port replaces this file. */
-:root {
-  --bg: #e7e7e7;
-  --panel: #ffffff;
-  --raised: #f2f2f2;
-  --chip: #e6e6e6;
-  --line: #c4c4c4;
-  --text: #151515;
-  --mute: #5a5a5a;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101010;
-    --panel: #1a1a1a;
-    --raised: #232323;
-    --chip: #2d2d2d;
-    --line: #474747;
-    --text: #eeeeee;
-    --mute: #a6a6a6;
-  }
-}
-
+/* Page-level layout only: where the panels sit and how they share the window.
+   Every control and its look come from ui/ (ui.css); every value here is a token. */
 html,
 body,
 #app {
@@ -34,191 +11,107 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font:
-    13px/1.4 "Segoe UI Variable Text",
-    "Segoe UI",
-    system-ui,
-    sans-serif;
+  font: var(--type-body);
   user-select: none;
 }
 
-button,
-input {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--chip);
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-button.on {
-  background: var(--text);
-  color: var(--panel);
-}
-
-.mute {
-  color: var(--mute);
+input,
+textarea {
+  user-select: text;
 }
 
 .window {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
   height: 100%;
+  padding: var(--space-2);
 }
 
-.bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 12px;
+.panel {
+  border-radius: var(--radius-lg);
   background: var(--panel);
 }
 
-.address {
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.toolbar__nav {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.toolbar__address {
   flex: 1;
   min-width: 120px;
 }
 
-.address input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--raised);
-  outline-offset: 1px;
-  user-select: text;
+.notice {
+  padding: var(--space-2);
 }
 
-.sorts {
+.main {
   display: flex;
-  gap: 4px;
-}
-
-.problem {
-  padding: 8px 14px;
-  background: var(--panel);
-  border-top: 1px dashed var(--line);
-}
-
-.places,
-.folder-view {
   flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
   min-height: 0;
-  margin: 8px;
-  padding: 12px 14px;
-  background: var(--panel);
-  border-radius: 8px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.main--scroll {
+  overflow: auto;
 }
 
 .places {
-  overflow: auto;
-}
-
-.folder-view {
   display: flex;
   flex-direction: column;
+  max-width: 360px;
 }
 
-h2 {
-  margin: 8px 0;
-  font-size: 12px;
-  font-weight: 600;
+.section-label {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
   color: var(--mute);
+  font: var(--type-label);
+  letter-spacing: var(--type-label-tracking);
 }
 
-.crumbs {
-  margin-bottom: 8px;
-}
-
-.crumb {
-  padding: 2px 6px;
-  background: none;
-}
-
-.crumb:disabled {
-  opacity: 1;
-  font-weight: 600;
-}
-
+/* Two rows of folder tiles at most; more scroll. The padding leaves room for the focus ring. */
 .folders {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 96px;
-  margin-bottom: 10px;
-  overflow: auto;
-}
-
-.folder {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.empty {
-  margin: 24px 4px;
-}
-
-.grid {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.grid-rows {
   display: grid;
-  gap: 16px;
-  will-change: transform;
+  flex: none;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+  max-height: 120px;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  overflow-y: auto;
 }
 
-.tile {
-  height: 180px;
+/* One grid row of a known height, so the file grid inside can fill it and scroll. */
+.files {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
 }
 
-.tile-pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 152px;
-  border-radius: 6px;
-  background: var(--raised);
-  overflow: hidden;
-}
-
-.tile-pic img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.tile-ext {
-  color: var(--mute);
-  font-size: 12px;
-  text-transform: uppercase;
-}
-
-.tile-name {
-  margin-top: 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.status {
+.status-line {
   display: flex;
   justify-content: space-between;
-  padding: 4px 14px 8px;
+  gap: var(--space-4);
+  padding: 0 var(--space-2);
+  color: var(--mute);
+}
+
+.status-line__end {
+  display: flex;
+  gap: var(--space-3);
 }
