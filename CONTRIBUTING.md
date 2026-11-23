@@ -1,0 +1,152 @@
+# Contributing
+
+How to set up, how a change is made, and the rules it has to follow. The short form of the rules, written for coding agents, is [AGENTS.md](AGENTS.md); where the two differ, AGENTS.md is right and this file needs fixing.
+
+## Set up
+
+You need Windows 11, 64-bit Go 1.27, Node 22.12 or later, Zig, and two Go tools:
+
+```powershell
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+```
+
+```powershell
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+```
+
+Then check that everything builds and passes:
+
+```powershell
+wails3 build
+```
+
+```powershell
+wails3 task test
+```
+
+[docs/build.md](docs/build.md) explains each tool and where the dependencies come from.
+
+## Find your way
+
+| Path | Holds |
+|---|---|
+| `main.go`, `internal/app/` | The Wails shell: window, services, routes |
+| `internal/contracts/` | Shared structs and interfaces; standard library only |
+| `internal/api/` | What the UI may call: DTOs, events, service interfaces |
+| `internal/library/sqlitelib/` | The library over SQLite; `migrations/` holds the schema |
+| `internal/library/memlib/`, `libtest/` | The in-memory library and the tests both stores run |
+| `internal/platform/` | Everything specific to an operating system |
+| `internal/index/`, `internal/worker/` | The folder scanner; the worker's client |
+| `frontend/` | The Preact UI |
+| `worker/` | The Zig worker |
+| `docs/`, `design/` | Plan, decision records, diagrams; design sources |
+
+Before a larger change, read the part of [docs/plan.md](docs/plan.md) it belongs to and the decision records it touches ([docs/adr](docs/adr/README.md)).
+
+## Making a change
+
+1. **Work in a worktree on its own branch.** Nothing is edited in the main checkout.
+
+   ```powershell
+   git worktree add .claude/worktrees/<name> -b <type>/<name>
+   ```
+
+   Branch types in use: `feat`, `fix`, `chore`, `docs`, `scaffold`.
+
+2. **Design first, for anything you can see.** A new or changed screen or component is drawn on the design canvas with the design system and agreed before UI code is written. See [Design](#design).
+
+3. **Write the change with its tests.**
+
+4. **Run the checks.** All four must pass, and lint must report no issues:
+
+   ```powershell
+   wails3 task fmt
+   ```
+
+   ```powershell
+   wails3 task lint
+   ```
+
+   ```powershell
+   wails3 build
+   ```
+
+   ```powershell
+   wails3 task test
+   ```
+
+   For a change to the UI or the shell, also start `bin\reflib.exe` and look at it.
+
+5. **Update the documents** in the same change: see [Documents](#documents).
+
+6. **Commit, then merge into `main`** with a merge commit as soon as the checks pass, remove the worktree, and run the tests on `main`. A change with a failing check is not merged. Pushing is the owner's call.
+
+### Commit messages
+
+A short summary line in the imperative ("Add the SQLite library"), a blank line, then what changed and why as a short list. No ticket numbers are needed.
+
+## Code rules
+
+### All code
+
+- **Keep functions short.** A function does one thing. The linter stops at 60 lines, 40 statements or a complexity of 15; split into named steps before you get there. The same goes for UI components and Zig.
+- **Be generic where it makes sense.** Code that would be written again for another type is written once with type parameters. Do not add a type parameter, an interface or an option for a case that does not exist yet.
+- **Fix the code, not the linter.** A `nolint` needs a reason beside it.
+- Text files use LF line endings.
+
+### Go
+
+- **Go first.** Anything that can be Go is Go. No Python or Rust in the product, and no cgo in the app.
+- `internal/contracts` imports nothing from this module. Every other package may import it.
+- **OS-specific code lives only in `internal/platform`**, behind `contracts.Platform`. No other package checks the operating system or uses a build tag for it.
+- Files and folders are plain structs. Interfaces go only where an implementation is swapped or faked: stores, worker, platform.
+- Every exported method of a type registered as a Wails service can be called from the UI. Keep anything else on a separate type.
+- Nothing in `internal/api` exposes a store type. DTOs use plain types, and times in Unix milliseconds.
+
+### The library and its schema
+
+- A new store method needs three things in one change: the SQLite version, the in-memory version in `memlib`, and a test in `libtest`.
+- **The schema changes only through migrations.** Create a pair of scripts, write both, and never edit one that has been merged:
+
+  ```powershell
+  wails3 task db:new -- add_something
+  ```
+
+  The down script is run in the tests, so it has to work.
+- Bun models and Bun types stay inside `sqlitelib`. SQL is never built by joining strings with input.
+
+### UI
+
+- `frontend/src/api.ts` is the only module that calls Go.
+- Components are generic and reusable: a component takes what it shows as properties and knows nothing about the screen it is on.
+- Colours, sizes and type come from the design system's tokens, not from values typed into a stylesheet.
+- Interface text is sentence case. Names the user owns are shown as they are.
+
+### Worker
+
+- The worker does only decoding and model inference. It speaks JSON lines over stdin and stdout; the protocol is in [docs/design/protocol.md](docs/design/protocol.md).
+- The files in `docs/design/protocol/golden/` are compared byte for byte. Keep their line endings as LF.
+
+## Design
+
+Every design is made in Claude Design before it is built.
+
+| Design | Artifact | Sources |
+|---|---|---|
+| Design canvas: every screen | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design system "Atelier Paper": tokens and 25 components | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
+| Architecture diagrams | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
+
+- A component the design system lacks is added to the design system first.
+- When the built UI has to differ from the design, the design is changed in the same change.
+- After a design changes, its sources in `design/` are brought in step.
+
+## Documents
+
+- A decision that changes or adds to a decision record gets a new record or a dated amendment, and a row in [docs/adr/README.md](docs/adr/README.md).
+- [docs/plan.md](docs/plan.md), [docs/phases.md](docs/phases.md) and the diagrams are kept in step with the code in the same change. Tick the plan's boxes as work lands.
+- Write plainly: short sentences, no filler, tables for anything with columns.
+
+## Reporting a problem
+
+Say what you did, what you expected and what happened, with the commit you built from and, for a crash, the log output. A folder or file that reproduces it helps most. Do not attach images you would not want others to see.
