@@ -28,6 +28,10 @@ The store also has needs a mapper must not get in the way of: a filter built fro
 - Text search is a substring match on the file name, the note and tag names for now. The FTS5 index over captions and source text comes with search in phase 3, as a migration.
 - `thumbs.db` and `vectors.db` get their own stores when they are built. They are expected to use the same driver and migration scheme.
 
+## Amendment, 2026-11-23: the rest of the data model
+
+At the owner's request the second migration adds every remaining table of the plan's data model, so the schema is whole before the features are built: `settings`, `models`, `model_roles`, the contentless FTS5 table `search`, `saved_views`, `collections` and `collection_files`, and an index on the content hash for duplicates. They have no store methods yet. Text search stays a substring match until phase 3 fills `search`; the index can be made again from the other tables, so its columns can still change by a later migration. Undo, clusters and favourites get tables when their shape is decided.
+
 ## Alternatives
 
 - **sqlc** (typed Go generated from SQL): the most explicit and the fastest, but the filter of `QueryIDs` is built at run time, which sqlc does not do, and its SQLite parser handles FTS5 poorly. It also adds a generation step to the build.
