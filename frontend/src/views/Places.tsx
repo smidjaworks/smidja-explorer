@@ -1,6 +1,7 @@
 // Where browsing starts when no folder is open: the known folders and the drives.
 
 import type { DirNode } from "../api";
+import { t } from "../i18n";
 import * as s from "../state";
 import { SidebarRow, Status } from "../ui";
 
@@ -14,14 +15,14 @@ export function Places() {
   if (!p) {
     return (
       <main class="panel main">
-        <Status>Loading…</Status>
+        <Status>{t("places.loading")}</Status>
       </main>
     );
   }
   return (
     <main class="panel main main--scroll">
-      <PlaceList title="Folders" dirs={p.known ?? []} />
-      <PlaceList title="Drives" dirs={p.drives ?? []} />
+      <PlaceList title={t("places.folders")} dirs={p.known ?? []} />
+      <PlaceList title={t("places.drives")} dirs={p.drives ?? []} />
     </main>
   );
 }

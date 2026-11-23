@@ -19,7 +19,8 @@ export const rowsVersion = signal(0);
 export const sort = signal<api.SortKey>("created");
 export const ascending = signal(false);
 export const busy = signal(false);
-export const problem = signal<string | null>(null);
+/** The last error. The view turns it into text, so the text follows the language. */
+export const problem = signal<api.ApiError | null>(null);
 
 const rowCache = new Map<number, api.FileRow>();
 const asked = new Set<number>();
@@ -48,7 +49,7 @@ export function start(): void {
 }
 
 function report(err: unknown): void {
-  problem.value = api.toApiError(err).message;
+  problem.value = api.toApiError(err);
 }
 
 /** Replaces the list and drops every row held for the old one. */

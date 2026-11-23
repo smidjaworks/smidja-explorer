@@ -20,6 +20,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
 | `internal/index/` | The scanner that lists a folder into the library |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
+| `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
