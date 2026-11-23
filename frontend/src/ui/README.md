@@ -49,7 +49,6 @@ Props this port adds to the design system's: `title` (a tooltip) on `Button`, `S
 ## Not ported yet
 
 - Components: `Switch`, `Checkbox`, `Slider`, `Tabs`, `Menu`, `ListRow`, `Progress`, `SelectionBar`, `Toast`, `Dialog`.
-- Fonts: Geist and Geist Mono are not shipped, so the stacks fall through to the system fonts. Their `@font-face` rules go in `fonts.css` here, with the files in `fonts/`.
 - The setting that forces a theme. The attribute it will set is in place.
 - Keyboard use of `GridTile` (focus, selection, opening with Enter) arrives with the selection model.
 - The design system has no toolbar, status bar or spinner. Those are layout in `views/` and `style.css` until it has them.

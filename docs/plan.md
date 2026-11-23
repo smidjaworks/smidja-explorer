@@ -328,7 +328,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Filter bar: by name and by kind, next to the sort. The search field of the design is this name filter until phase 3.
 - [ ] Tab strip ([0022](adr/0022-tabs-and-window-chrome.md)): several folders open at once, each with its own history and view state; tool screens as tabs; open tabs restored at start; stores written per tab from the start.
 - [ ] UI foundation from the design system ([0023](adr/0023-ui-foundation-and-design-system.md)), before any screen: the tokens as CSS variables, the Paper and Graphite themes following the system setting with an override in settings, and the 25 components ported to Preact. Started: the tokens, both themes following the system setting, and 15 of the 25 components are in `frontend/src/ui`, with the base browser rebuilt from them; the override in settings and ten components are still to come ([list](../frontend/src/ui/README.md#not-ported-yet)).
-- [ ] Geist and Geist Mono shipped inside the app, with their licence in the notices. The designs load them from the network; the app must not.
+- [x] Geist and Geist Mono shipped inside the app, with their licence in the notices. The designs load them from the network; the app must not. (`frontend/src/ui/fonts/`, variable fonts from the npm package `geist` 1.9.2.)
 - [ ] The delete toast in 1a has no "Undo"; it names the recycle bin instead. Undo arrives in phase 3.
 - [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location.
 - [ ] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4.

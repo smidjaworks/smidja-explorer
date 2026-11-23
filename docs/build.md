@@ -382,6 +382,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | Wails, Preact, Vite | MIT | Notice |
 | modernc SQLite | BSD-style | Notice |
 | Bun | BSD-2-Clause | Notice |
+| Geist and Geist Mono fonts | SIL OFL 1.1 | Ship the licence with the font files (`frontend/src/ui/fonts/OFL.txt`); do not sell the fonts on their own |
 | Models | Per model | Shown in the catalogue before download |
 
 The list a user sees is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md); keep the two in step. This is a summary for planning, not legal advice. It only becomes important if the app is distributed to others.

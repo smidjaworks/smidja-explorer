@@ -13,6 +13,7 @@ It is a summary, not legal advice. The licence text of each component is in that
 | [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) | SQLite, translated to Go | BSD-3-Clause; SQLite itself is in the public domain |
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
+| [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |
 
 These bring further modules with them (listed as indirect in `go.mod` and in `frontend/package-lock.json`). Their licences have not been reviewed one by one; that review is part of the packaging step.
