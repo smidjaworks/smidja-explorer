@@ -170,10 +170,11 @@ Built first, before any screen ([ADR 0023](adr/0023-ui-foundation-and-design-sys
 
 | Part | In the repository | Notes |
 |---|---|---|
-| Tokens | `frontend/src/ui/tokens.json`, and a build step that writes `tokens.css` | CSS variables for colour, radius and control sizes; one block per theme |
-| Themes | Paper (light) and Graphite (dark), switched by an attribute on the root element | Follows the Windows setting; settings can force one |
-| Stylesheet | `frontend/src/ui/components.css` | The design system's `bundle.css`, copied unchanged; class prefix `ap-` |
-| Components | `frontend/src/ui/<Name>.tsx`, 25 files | Ported to Preact by hand: same names, props and class names as the design system |
+| Tokens | `frontend/src/ui/tokens.json`, and a step that writes `tokens.css` (`npm run tokens`, run by hand after the JSON changes; the result is checked in) | CSS variables for colour, type, spacing, radius and control sizes; one block per theme |
+| Themes | Paper (light) and Graphite (dark), switched by the `data-theme` attribute on the root element | Follows the Windows setting; settings can force one |
+| Stylesheet | `frontend/src/ui/components.css`, imported through `ui.css` | The design system's `bundle.css`, copied unchanged; class prefix `ap-`. `ui.css` adds only what the design system has no stylesheet for (the virtual grid) |
+| Components | `frontend/src/ui/<Name>.tsx`, 25 files, exported from `index.ts` | Ported to Preact by hand: same names, props and class names as the design system. 15 are ported; `frontend/src/ui/README.md` lists them and what is left |
+| Virtual grid | `frontend/src/ui/VirtualGrid.tsx` | Generic over its item type; layout only, so it is not a design-system component |
 | Icons | `frontend/src/ui/Icon.tsx` | Sixteen stroke icons, 16 pixels |
 | Fonts | Geist and Geist Mono as files inside the app | Never loaded from the network |
 

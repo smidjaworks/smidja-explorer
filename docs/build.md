@@ -218,6 +218,10 @@ reflib/
     policy/                 local or remote check, sent log
     platform/               one file per operating system
   frontend/                 Preact, Vite
+    scripts/                tokens.mjs: writes ui/tokens.css from ui/tokens.json
+    src/
+      ui/                   the design system ported: tokens, stylesheet, one file per component
+      views/                the screens, built from ui/
   worker/
     build.zig
     build.zig.zon           generated from deps.lock.json

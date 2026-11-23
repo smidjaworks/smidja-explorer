@@ -24,12 +24,15 @@ export interface ApiError {
   message: string;
 }
 
+function isApiError(value: unknown): value is ApiError {
+  if (typeof value !== "object" || value === null || !("code" in value) || !("message" in value)) return false;
+  return typeof value.code === "string" && typeof value.message === "string";
+}
+
 /** Turns whatever a rejected call threw into an ApiError. */
 export function toApiError(err: unknown): ApiError {
-  const cause = (err as { cause?: unknown } | null)?.cause;
-  if (cause && typeof cause === "object" && "code" in cause && "message" in cause) {
-    return cause as ApiError;
-  }
+  const cause: unknown = typeof err === "object" && err !== null && "cause" in err ? err.cause : undefined;
+  if (isApiError(cause)) return cause;
   return { code: "internal", message: err instanceof Error ? err.message : String(err) };
 }
 

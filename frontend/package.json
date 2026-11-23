@@ -9,6 +9,7 @@
     "build:dev": "vite build --minify false --mode development",
     "build": "tsc && vite build --mode production",
     "typecheck": "tsc",
+    "tokens": "node scripts/tokens.mjs",
     "fmt": "prettier --write --log-level warn \"src/**/*.{ts,tsx,css}\"",
     "fmt:check": "prettier --check --log-level warn \"src/**/*.{ts,tsx,css}\""
   },
