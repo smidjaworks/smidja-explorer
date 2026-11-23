@@ -1,0 +1,45 @@
+# Read by wails3. After changing `info`, run `wails3 update build-assets`
+# in build/ to refresh the generated assets.
+version: '3'
+
+info:
+  companyName: ""
+  productName: "Reference library"
+  productIdentifier: "local.reflib"
+  description: "File explorer and reference-image library"
+  copyright: ""
+  comments: ""
+  version: "0.1.0"
+
+# `wails3 dev`: rebuild and restart on Go changes; the UI reloads by itself.
+dev_mode:
+  root_path: .
+  log_level: warn
+  debounce: 1000
+  ignore:
+    dir:
+      - .git
+      - .claude
+      - node_modules
+      - frontend
+      - bin
+      - docs
+      - design
+      - worker
+    file:
+      - .gitignore
+      - .gitkeep
+      - "*_test.go"
+    watched_extension:
+      - "*.go"
+    git_ignore: true
+  executes:
+    - cmd: wails3 task worker
+      type: blocking
+    - cmd: wails3 task windows:build DEV=true
+      type: blocking
+    - cmd: wails3 task common:dev:frontend
+      type: background
+    - cmd: wails3 task run
+      type: primary
+      exit_policy: shutdown

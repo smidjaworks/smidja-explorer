@@ -12,27 +12,31 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
 | `internal/library/memlib/` | The `Library` interface in memory, for tests |
+| `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
+| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
+| `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
+| `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout) |
 | `design/` | Sources of the design canvas, design system and diagram page |
 
 ## Commands
 
 ```
-go build ./...
-go vet ./...
-go test ./...
+wails3 build          worker, bindings, UI and app into bin/
+wails3 dev            the same, with hot reload of the UI
+wails3 task test      go vet, go test and the worker's tests
 gofmt -l .
 ```
 
-Worker tests: `zig test src/main.zig -lc` in `worker/`.
+`go build ./...`, `go vet ./...` and `go test ./...` also work on their own. The worker alone: `zig build` and `zig build test` in `worker/`.
 
 ## Rules
 
 ### Workflow
 
-- **Each change runs in its own git worktree, on its own branch.** Do not edit in the main checkout. Create one with `git worktree add ../file-explorer-<name> -b <type>/<name>`, work and commit there, and remove it after the branch is merged.
+- **Each change runs in its own git worktree, on its own branch.** Do not edit in the main checkout. Create one with `git worktree add .claude/worktrees/<name> -b <type>/<name>`, work and commit there, and remove it after the branch is merged.
 - Commit, merge and push only when the owner asks.
-- Before reporting a change as done, run build, vet, test and `gofmt`.
+- Before reporting a change as done, run `wails3 build`, `wails3 task test` and `gofmt -l .`. For a change to the UI or the shell, also start `bin/reflib.exe` and look at it.
 
 ### Code
 
@@ -41,6 +45,8 @@ Worker tests: `zig test src/main.zig -lc` in `worker/`.
 - Files and folders are plain structs. Interfaces go only where an implementation is swapped or faked: stores, worker, platform.
 - A new store method gets its in-memory version in `memlib` in the same change.
 - Nothing in `internal/api` exposes a store type; DTOs use plain types and times in Unix milliseconds.
+- Every exported method of a type registered as a Wails service is callable from the UI. Keep anything else on a separate type.
+- Text files use LF line endings (`.gitattributes`).
 - Windows first, CUDA only.
 
 ### Documents
@@ -52,5 +58,6 @@ Worker tests: `zig test src/main.zig -lc` in `worker/`.
 
 ## Known limits of this machine
 
-- Go here is 32-bit; the app needs the 64-bit install (`docs/build.md`).
-- Zig is pinned to 0.17.1 in the plan; the installed one is older, so `worker/build.zig` is unchecked.
+- The 32-bit Go comes first on `PATH`; a 64-bit one is in `C:\Program Files\Goin`. The build tasks set `GOARCH=amd64`, so the app is 64-bit either way.
+- Zig is pinned to 0.17.1 in the plan; the installed one is 0.14-dev. `worker/build.zig` has a form for each and only the older one has been run.
+- The Wails tools are `wails3` v3.1.0, installed with `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`.

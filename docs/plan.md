@@ -252,7 +252,7 @@ Each phase ends in something usable on its own. A one-page version, with what ea
 
 ### Phase 0: prove the risky parts
 
-Throwaway tests before any app code. This list and the one in [build.md](build.md#checks-for-phase-0) together are the whole of phase 0; build.md has the toolchain and linking checks in more detail.
+Throwaway tests before any app code. One exception, at the owner's decision on 2026-11-23: the base shell exists already and is kept (a Wails window, one service, one event, the worker started and greeted; `main.go`, `internal/app`, `internal/worker`, `frontend/`). The phase 0 checks that concern Wails are run on it. This list and the one in [build.md](build.md#checks-for-phase-0) together are the whole of phase 0; build.md has the toolchain and linking checks in more detail.
 
 - [ ] Install 64-bit Go. The Go found on the dev machine is the 32-bit build.
 - [ ] Zig links the worker against prebuilt libvips through the C shim and thumbnails real files, including non-ASCII names and corrupt files. Failure means falling back to a Go worker with cgo ([0005](adr/0005-worker-process.md)).

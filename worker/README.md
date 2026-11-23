@@ -28,4 +28,4 @@ zig test src/main.zig -lc
 zig build-exe src/main.zig -lc -O ReleaseSafe --name rlworker
 ```
 
-Run with the Zig on this machine, a 0.14 development build. The plan pins Zig 0.17.1, which was not available here: `build.zig` follows the sketch in [docs/build.md](../docs/build.md) and has not been run. The sources use little of the standard library on purpose (no standard I/O streams, no standard containers), so the port should be small, but it is not verified.
+Run with the Zig on this machine, a 0.14 development build. The plan pins Zig 0.17.1, which was not available here: `build.zig` has two forms, chosen at compile time: the one from the sketch in [docs/build.md](../docs/build.md) for 0.17.1, which has not been run, and one for older versions, which is what builds the worker here. The sources use little of the standard library on purpose (no standard I/O streams, no standard containers), so the port should be small, but it is not verified.

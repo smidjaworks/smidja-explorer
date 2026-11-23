@@ -1,0 +1,80 @@
+/* The base page only. Colours are the Atelier tokens (design/system/project/tokens.json):
+   Paper is light, Graphite is dark. The design system port replaces this file. */
+:root {
+  --bg: #e7e7e7;
+  --panel: #ffffff;
+  --line: #c4c4c4;
+  --text: #151515;
+  --mute: #5a5a5a;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101010;
+    --panel: #1a1a1a;
+    --line: #474747;
+    --text: #eeeeee;
+    --mute: #a6a6a6;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.shell {
+  max-width: 520px;
+  margin: 48px auto;
+  padding: 24px 28px;
+  background: var(--panel);
+  border-radius: 10px;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.mute {
+  color: var(--mute);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 8px 16px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--mute);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--text);
+}
+
+.dot.ready {
+  background: var(--text);
+}
+
+.dot.failed {
+  border-style: dashed;
+}

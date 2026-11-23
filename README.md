@@ -9,13 +9,16 @@ A Windows file explorer and reference-image library. Go core, Wails v3 shell, Pr
 | `internal/api/` | The call surface between the UI and the app: DTOs, events, service interfaces |
 | `internal/library/memlib/` | The library held in memory, for tests and until SQLite is written |
 | `internal/thumbs/`, `internal/platform/` | In-memory thumbnail store and a fake platform |
+| `main.go`, `internal/app/` | The Wails v3 shell |
+| `internal/worker/` | Starts the worker and speaks its protocol |
+| `frontend/` | The Preact UI |
 | `worker/` | The Zig worker base |
 | `design/` | Sources of the design canvas, the design system and the diagram page |
 
 ```
-go build ./...
-go vet ./...
-go test ./...
+wails3 build        builds bin/reflib.exe and bin/rlworker.exe
+wails3 dev          runs it with hot reload of the UI
+wails3 task test    go vet, go test and the worker's tests
 ```
 
-The app itself needs 64-bit Go ([docs/build.md](docs/build.md)); the packages here also build and test with a 32-bit one.
+Needs Go, Node, Zig and the `wails3` command ([docs/build.md](docs/build.md)). What exists is the base: a window that shows the app version and the worker's state.

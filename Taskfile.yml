@@ -1,0 +1,58 @@
+# Build tasks. `wails3 build`, `wails3 dev` and `wails3 task <name>` run these.
+# Windows only for now; build/windows/Taskfile.yml holds the platform part.
+version: '3'
+
+vars:
+  APP_NAME: "reflib"
+  BIN_DIR: "bin"
+  PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "npm"}}'
+  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
+
+includes:
+  common: ./build/Taskfile.yml
+  windows: ./build/windows/Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the worker and the app into bin/
+    deps:
+      - task: worker
+    cmds:
+      - task: windows:build
+
+  worker:
+    summary: Builds the Zig worker into bin/rlworker.exe
+    dir: worker
+    sources:
+      - build.zig
+      - src/**/*.zig
+    generates:
+      - ../{{.BIN_DIR}}/rlworker.exe
+    preconditions:
+      - sh: zig version
+        msg: "zig not found; see docs/build.md"
+    cmds:
+      - zig build --prefix .. --prefix-exe-dir {{.BIN_DIR}}
+
+  worker:test:
+    summary: Runs the worker's unit tests
+    dir: worker
+    cmds:
+      - zig build test
+
+  test:
+    summary: Runs the Go and the worker tests
+    cmds:
+      - go vet ./...
+      - go test ./...
+      - task: worker:test
+
+  run:
+    summary: Runs the built app
+    cmds:
+      - task: windows:run
+
+  dev:
+    summary: Runs the app in development mode, with hot reload of the UI
+    cmds:
+      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}

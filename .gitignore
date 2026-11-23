@@ -28,3 +28,15 @@ __pycache__/
 .vscode/
 Thumbs.db
 desktop.ini
+
+# Wails and Task
+.task/
+.wails/
+/bin/
+*.syso
+frontend/bindings/
+frontend/dist/*
+!frontend/dist/.gitkeep
+
+# Worktrees (one per change, see AGENTS.md)
+.claude/worktrees/
