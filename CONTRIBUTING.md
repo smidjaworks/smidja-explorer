@@ -122,6 +122,7 @@ A short summary line in the imperative ("Add the SQLite library"), a blank line,
 - **Preact components are strictly typed.** Every component has a named, exported props type (`ButtonProps`), with each prop typed exactly: unions of literals for variants, typed callbacks (`onSelect: (id: number) => void`), `ComponentChildren` for children. A component over a list is generic over its item type (`VirtualGrid<T>`).
 - No `any`, no `as` casts to get past the checker, no `// @ts-ignore`, no non-null `!` except on a ref read inside an effect. A value of unknown shape is `unknown` and is narrowed before use. Signals, hooks and event handlers carry explicit types where they are not inferred exactly.
 - `strict` stays on in `frontend/tsconfig.json`; the type check is part of `wails3 task lint`.
+- **No interface text in components or views.** Every string the app writes is in the message catalogue (`frontend/src/i18n`) and read with `t(key, values)`; components in `ui/` take their labels through props. Whole sentences with named values, never joined pieces; counts through plural forms; dates, numbers and sizes through the one formatting module. Go and the worker send codes and data, not sentences ([ADR 0030](docs/adr/0030-interface-languages.md)).
 - Colours, sizes and type come from the design system's tokens, not from values typed into a stylesheet.
 - Interface text is sentence case. Names the user owns are shown as they are.
 

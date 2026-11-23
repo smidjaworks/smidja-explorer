@@ -11,7 +11,7 @@ Date: 2026-11-23. The short form of the [plan](plan.md#phases): what each phase 
 | 3 | Tags by hand, review, search | Large |
 | 4 | Automatic tags, "find similar", groups | Large |
 | 5 | Saving from a web address; Qwen captions | Medium |
-| 6 | Video, documents, browser extension, Linux | Not planned in detail |
+| 6 | Video, documents, browser extension, Linux, other interface languages | Not planned in detail |
 | 7 | A command line (`rl ls`, `rl find`) and an MCP server | Small to medium |
 
 Sizes are relative to each other. No dates are set.

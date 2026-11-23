@@ -40,7 +40,7 @@ The work is split into phases; [docs/phases.md](docs/phases.md) has the short ve
 | 3 | Tags by hand, a review screen, search |
 | 4 | Automatic tags, "find similar", groups |
 | 5 | Saving from a web address, captions from a vision model |
-| 6 | Video, documents, a browser extension, Linux |
+| 6 | Video, documents, a browser extension, Linux, other interface languages |
 | 7 | A command line and an MCP server |
 
 ## Getting started

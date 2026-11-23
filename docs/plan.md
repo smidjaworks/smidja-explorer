@@ -44,9 +44,10 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R13 | Windows first; Linux kept possible | [0011](adr/0011-windows-first-portable.md) |
 | R15 | Background work runs only when the machine is free: not during a game or another demanding program | [0021](adr/0021-activity-aware-background-work.md) |
 | R16 | Go by default; Zig only for what needs the C libraries | [0005](adr/0005-worker-process.md) |
+| R17 | Ready for other interface languages: all text the app writes comes from a message catalogue. English only until a later phase | [0030](adr/0030-interface-languages.md) |
 | R14 | Works as a normal file explorer: any folder, subfolders, a folder tree, and a folder expanded with all its subfolders | [0020](adr/0020-explorer-navigation.md) |
 
-Explicitly not in the first versions: HDD-specific storage tuning, a browser extension, video and document support, a Linux build.
+Explicitly not in the first versions: HDD-specific storage tuning, a browser extension, video and document support, a Linux build, a second interface language.
 
 ## Architecture in brief
 
@@ -229,7 +230,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Models, clusters (4) | "Find similar" results, categories in the sidebar (4) |
 | Capture (5) | Privacy settings with the list of what was sent, caption in the viewer (5) |
 
-Every screen is built from the design system's components; only layout is drawn by hand. Text the app writes is in sentence case; names the owner gave (folders, files, tags) are shown as they are.
+Every screen is built from the design system's components; only layout is drawn by hand. Text the app writes is in sentence case; names the owner gave (folders, files, tags) are shown as they are. That text is never typed into a component: it comes from the message catalogue, and dates, numbers and sizes are formatted for the active language ([0030](adr/0030-interface-languages.md)).
 
 Not built in phase 1a although the 1a boards show it, so nobody builds it early:
 
@@ -296,6 +297,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 
 - [ ] Repository scaffold, pinned toolchains, the one-command build.
 - [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables come with the features that use them.)
+- [ ] The message catalogue (`frontend/src/i18n`): a typed `t()`, plural forms, one module for dates, numbers and sizes; the text already in the views moved into it; errors shown from their codes ([0030](adr/0030-interface-languages.md)). English only.
 - [x] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
 - [ ] Scanner and watcher for library folders: a full directory-entry rescan at every start and after a watcher overflow; a settle delay before a new file is queued; no scan of a root that is unreachable.
 - [ ] One "content changed" routine for an overwritten file: clear its probe results, re-queue its jobs, drop stale evidence.
@@ -429,6 +431,7 @@ Done when a pasted post URL arrives in the library with its source and site tags
 - HDD tuning for the thumbnail store, after measuring.
 - Approximate vector index and in-memory tag bitmaps, past a million files.
 - Linux build.
+- A second interface language: the first translation, the language setting shown, and the questions [0030](adr/0030-interface-languages.md) leaves open.
 
 ### Phase 7: command line and MCP server
 
@@ -478,7 +481,7 @@ Found in the coverage check of 2026-11-23. None blocks phase 1a; each needs a de
 | Accessibility | Keyboard access to everything and readable contrast are requirements of the UI design; screen-reader support is not planned |
 | High-density and several monitors | The grid must be tested at 100%, 150% and 200% scaling in 1a |
 | Dropping files into the window | Planned for 1b: files dropped from Explorer are copied into the folder under the pointer |
-| Localisation | English only |
+| Localisation | English only for now. The code is kept ready for other languages from phase 1a; the first translation comes with phase 6 and later ([0030](adr/0030-interface-languages.md)) |
 
 ## Open questions
 
