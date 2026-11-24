@@ -24,7 +24,7 @@ type SettingsDTO struct {
 // How far the walk of a library folder is.
 const (
 	ScanWaiting  = "waiting"  // queued behind another folder
-	ScanScanning = "scanning" //
+	ScanScanning = "scanning" // being walked
 	ScanReady    = "ready"    // walked, or not walked yet in this run; not watched
 	ScanWatching = "watching" // walked, and changes on disk are followed (ADR 0037)
 	ScanMissing  = "missing"  // the folder could not be read; its rows are kept

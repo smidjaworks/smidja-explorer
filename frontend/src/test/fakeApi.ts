@@ -51,6 +51,8 @@ export interface Controls {
   changedOnDisk: (dirs: number[]) => void;
   /** Adds a file to a folder of the fake disk, as a change on disk would. */
   addFile: (dir: number, id: number) => void;
+  /** Takes a file off the fake disk, as a change on disk would. */
+  removeFile: (id: number) => void;
   /** Sends a library.scan event to whoever listens. */
   scan: (status: ScanStatus) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -81,6 +83,8 @@ export function rejection(code: string, reason: string, values?: Record<string, 
 
 /** Files a test added to a folder, as a change on disk would. */
 const added = new Map<number, number[]>();
+/** Files a test took off the disk. */
+const gone = new Set<number>();
 
 function folder(id: number): Folder {
   const f = folders.find((x) => x.id === id);
@@ -142,7 +146,7 @@ function fileRow(id: number): FileRow {
 async function filesIn(dir: number, { ascending, text, kinds }: Listing): Promise<number[]> {
   const wanted = (r: FileRow): boolean =>
     r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
-  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => wanted(fileRow(id)));
+  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id) && wanted(fileRow(id)));
   return ascending ? files : files.reverse();
 }
 
@@ -285,6 +289,7 @@ export function fakeApi() {
       const list = added.get(dir) ?? [];
       added.set(dir, [...list, id]);
     },
+    removeFile: (id) => gone.add(id),
     scan: (status) => {
       library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
       listeners.forEach((fn) => fn(status));
@@ -309,6 +314,7 @@ export function fakeApi() {
       dirListeners.clear();
       resetListeners.clear();
       added.clear();
+      gone.clear();
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },

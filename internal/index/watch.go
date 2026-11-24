@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -87,7 +86,7 @@ func (w *Watch) Stop() {
 // add takes one change from the platform.
 func (w *Watch) add(ch c.FolderChange) {
 	w.mu.Lock()
-	key := strings.ToLower(c.CleanDirPath(ch.Dir))
+	key := c.PathKey(ch.Dir)
 	keep := func(set map[string]string) { // the first spelling stays
 		if _, ok := set[key]; !ok {
 			set[key] = ch.Dir
@@ -157,7 +156,7 @@ func sorted(set map[string]string) []string {
 	for _, p := range set {
 		out = append(out, p)
 	}
-	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i]) < strings.ToLower(out[j]) })
+	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i]) < c.PathKey(out[j]) })
 	return out
 }
 
@@ -196,7 +195,7 @@ func (s *Scanner) Refresh(ctx context.Context, r Refresh) ([]c.DirID, error) {
 			continue
 		}
 		d, err := s.ScanDir(ctx, dir)
-		if err != nil && !isPathError(err) {
+		if err != nil && !IsPathError(err) {
 			return listed, err
 		}
 		if err == nil {
@@ -214,7 +213,9 @@ func (s *Scanner) Refresh(ctx context.Context, r Refresh) ([]c.DirID, error) {
 	return listed, nil
 }
 
-func isPathError(err error) bool {
+// IsPathError reports whether listing a folder failed on the folder itself:
+// it is gone, or cannot be read.
+func IsPathError(err error) bool {
 	var pe *fs.PathError
 	return errors.As(err, &pe)
 }

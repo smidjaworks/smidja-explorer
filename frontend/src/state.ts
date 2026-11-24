@@ -284,16 +284,17 @@ function carryOver(next: api.Location, list: number[]): void {
   const oldDirs = dirs().map((d) => d.id);
   const oldFiles = ids.value;
   const before = selection.value;
-  staleRows = new Map([...staleRows, ...rowCache]);
+  const still = new Set(list);
+  const held = [...staleRows, ...rowCache].filter(([id]) => still.has(id)); // rows of files that left go
+  staleRows = new Map(held);
   rowCache.clear();
   asked.clear();
   batch(() => {
     location.value = next;
     ids.value = list;
-    const at = new Map<string, number>();
     const newDirs = dirs().map((d) => d.id);
-    newDirs.forEach((id, i) => at.set(`d${id}`, i));
-    list.forEach((id, i) => at.set(`f${id}`, newDirs.length + i));
+    const at = new Map<string, number>();
+    for (let i = 0; i < newDirs.length + list.length; i++) at.set(entryKey(newDirs, list, i) ?? "", i);
     selection.value = sel.carried(before, (i) => entryKey(oldDirs, oldFiles, i), at);
   });
   tree.opened(next, new Set(roots().map((d) => d.id)));

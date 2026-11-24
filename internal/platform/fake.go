@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"image"
 	"image/png"
-	"strings"
 	"sync"
 	"time"
 
@@ -63,7 +62,7 @@ func (f *Fake) Watch(root string, tree bool, changed func(contracts.FolderChange
 	if f.WatchErr != nil {
 		return nil, f.WatchErr
 	}
-	key := strings.ToLower(contracts.CleanDirPath(root))
+	key := contracts.PathKey(root)
 	f.watches[key] = changed
 	f.trees[key] = tree
 	return func() {
@@ -79,7 +78,7 @@ func (f *Fake) Watch(root string, tree bool, changed func(contracts.FolderChange
 func (f *Fake) Watching(root string) (on, tree bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	key := strings.ToLower(contracts.CleanDirPath(root))
+	key := contracts.PathKey(root)
 	_, on = f.watches[key]
 	return on, f.trees[key]
 }
@@ -88,7 +87,7 @@ func (f *Fake) Watching(root string) (on, tree bool) {
 // it. It reports whether such a watch was armed.
 func (f *Fake) Change(root string, ch contracts.FolderChange) bool {
 	f.mu.Lock()
-	changed := f.watches[strings.ToLower(contracts.CleanDirPath(root))]
+	changed := f.watches[contracts.PathKey(root)]
 	f.mu.Unlock()
 	if changed == nil {
 		return false

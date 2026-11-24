@@ -1,6 +1,6 @@
 // Package index keeps the library in step with the disk: it lists one
-// folder on demand, and walks a library folder with everything below it.
-// The watcher comes later in phase 1a.
+// folder on demand, walks a library folder with everything below it, and
+// gathers what a watch reports (watch.go).
 package index
 
 import (

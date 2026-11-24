@@ -48,7 +48,7 @@ The times include the test's own check, which walks the 150,000 files on disk ea
 
 ## Consequences
 
-- The open folder of a non-library folder is not watched yet. [0020](0020-explorer-navigation.md) asks for it; it can use the same watch with the same settle time, and is left for a later change.
+- The open folder of a non-library folder is not watched yet. [0020](0020-explorer-navigation.md) asks for it; it can use the same watch with the same settle time, and is left for a later change. (Since done: see the amendment below.)
 - A root renamed away is reported only to a watch on the folder above it, so the Windows watch checks every two seconds that its path still names the folder it opened.
 - Linux needs only `watch_linux.go`; nothing outside `internal/platform` changes.
 - The exclusions of [0025](0025-library-folder-rules-and-exclusions.md), when they are built, are checked where the hidden folders are checked now.

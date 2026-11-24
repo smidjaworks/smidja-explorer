@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/index"
@@ -15,24 +16,51 @@ import (
 // it has been walked; a change lists the changed folders again, and the UI
 // is told which ones.
 
+// watching is one armed watch, with the context its refreshes run under.
+// The zero value is no watch.
+type watching struct {
+	watch  *index.Watch
+	cancel context.CancelFunc
+}
+
+// startWatch arms a watch of path whose batches go to refresh, under a
+// context that stop cancels. ok is false when it could not be armed; a
+// system without watching is not worth a line in the log.
+func startWatch(
+	watcher index.Watcher, path string, tree bool, settle time.Duration,
+	refresh func(context.Context, index.Refresh),
+) (w watching, ok bool) {
+	ctx, cancel := context.WithCancel(context.Background())
+	watch, err := index.StartWatch(watcher, path, tree, settle, func(r index.Refresh) { refresh(ctx, r) })
+	if err != nil {
+		cancel()
+		if !errors.Is(err, c.ErrWatchNotSupported) {
+			log.Printf("watch of %s: %v", path, err)
+		}
+		return watching{}, false
+	}
+	return watching{watch: watch, cancel: cancel}, true
+}
+
+// stop cancels the refresh under way and ends the watch. It must not be
+// called from the watch's own refresh, which it waits for.
+func (w watching) stop() {
+	if w.watch != nil {
+		w.cancel()
+		w.watch.Stop()
+	}
+}
+
 // arm starts the watch of a folder that was just walked. A system without
 // watching leaves the folder "ready": the scans at start find its changes.
 func (s *Scans) arm(path string, p index.Progress) {
-	key := pathKey(path)
+	key := c.PathKey(path)
 	s.mu.Lock()
 	_, on := s.watches[key]
 	s.mu.Unlock()
 	if !on {
-		ctx, cancel := context.WithCancel(context.Background())
-		w, err := index.StartWatch(s.watcher, path, true, s.Settle, func(r index.Refresh) { s.refresh(ctx, path, r) })
-		if err != nil {
-			cancel()
-			if !errors.Is(err, c.ErrWatchNotSupported) {
-				log.Printf("watch of %s: %v", path, err)
-			}
-			return
-		}
-		if !s.keep(key, watching{watch: w, cancel: cancel}) {
+		w, ok := startWatch(s.watcher, path, true, s.Settle, func(ctx context.Context, r index.Refresh) { s.refresh(ctx, path, r) })
+		if !ok || !s.keep(key, w) {
 			return
 		}
 	}
@@ -50,8 +78,7 @@ func (s *Scans) keep(key string, w watching) bool {
 	}
 	s.mu.Unlock()
 	if !ok {
-		w.cancel()
-		w.watch.Stop()
+		w.stop()
 	}
 	return ok
 }
@@ -75,7 +102,7 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 // moved away: the folder is walked again, which says whether it is there,
 // and watched again if it is.
 func (s *Scans) ended(path string) {
-	key := pathKey(path)
+	key := c.PathKey(path)
 	s.mu.Lock()
 	w, on := s.watches[key]
 	delete(s.watches, key)
@@ -86,8 +113,7 @@ func (s *Scans) ended(path string) {
 	s.done.Add(1)
 	go func() { // not from the watch's own goroutine, which Stop waits for
 		defer s.done.Done()
-		w.cancel()
-		w.watch.Stop()
+		w.stop()
 		s.Queue(path)
 	}()
 }
