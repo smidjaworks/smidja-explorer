@@ -30,6 +30,10 @@ type Core struct {
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
+	// RestartWorker starts the worker again after it gave up. main.go sets
+	// it; nil means there is no worker to start.
+	RestartWorker func()
+
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog

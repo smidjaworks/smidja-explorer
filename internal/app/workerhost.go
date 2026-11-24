@@ -23,9 +23,10 @@ type WorkerHost struct {
 	// doing (ADR 0021).
 	Lower func(pid int) error
 
-	mu    sync.Mutex
-	rev   int64
-	super *worker.Supervisor
+	mu      sync.Mutex
+	rev     int64
+	super   *worker.Supervisor
+	restart sync.Mutex // one Restart at a time
 }
 
 func NewWorkerHost(emit Emit, logs io.Writer) *WorkerHost {
@@ -94,6 +95,20 @@ func (h *WorkerHost) Thumbnail(ctx context.Context, p contracts.ThumbnailParams)
 		return contracts.ThumbnailResult{}, worker.ErrStopped
 	}
 	return super.Thumbnail(ctx, p)
+}
+
+// Restart starts the worker again after its supervisor gave up, with a
+// clean count of exits; the owner asked for it (board 28). It does nothing
+// while a worker runs or starts.
+func (h *WorkerHost) Restart() {
+	h.restart.Lock()
+	defer h.restart.Unlock()
+	if h.State().State != worker.StateFailed {
+		return
+	}
+	log.Printf("worker: restarted by the owner")
+	h.Stop()
+	h.Start()
 }
 
 // Stop closes the worker at shutdown.

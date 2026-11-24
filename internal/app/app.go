@@ -7,6 +7,7 @@ package app
 
 import (
 	"context"
+	"path/filepath"
 
 	"reflib/internal/api"
 )
@@ -42,6 +43,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 		AppVersion: s.version,
 		FirstRun:   len(settings.LibraryDirs) == 0,
 		Settings:   settings,
+		DataDrive:  filepath.VolumeName(s.core.DataDir),
 		Worker:     s.worker.State(),
 		Jobs:       jobs,
 	}, nil

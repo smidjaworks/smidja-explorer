@@ -195,6 +195,11 @@ textarea {
   padding: var(--space-2);
 }
 
+/* What stops the background work sits at the foot of the open folder. */
+.stop-banner {
+  margin-top: auto;
+}
+
 /* ---- the tree beside the open folder ---- */
 
 .body {

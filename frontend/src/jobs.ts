@@ -20,14 +20,35 @@ const thumbnailsOf = (jobs: readonly api.JobStatus[]): api.JobStatus | null =>
 export type HoldReason = "game" | "battery";
 
 /**
- * What the pill says: the owner's pause, the app's own hold, how far the
- * backlog is, or nothing when there is no backlog. A hold is shown only while
- * there is work it holds.
+ * What stops the work until the owner acts, by how serious it is (board 28):
+ * the data drive is full, a write failed, the worker gave up.
+ */
+export type Stop = "disk_full" | "write_failed" | "worker";
+
+/** The most serious stop, or null when none; workerState is the worker's state. */
+export function stop(workerState: string | undefined): Stop | null {
+  const reason = background.value?.reason;
+  if (reason === api.REASON_DISK_FULL) return "disk_full";
+  if (reason === api.REASON_WRITE_FAILED) return "write_failed";
+  if (workerState === api.WORKER_FAILED) return "worker";
+  return null;
+}
+
+/**
+ * What the pill says: a stop, the owner's pause, the app's own hold, how far
+ * the backlog is, or nothing when there is no backlog. A stop shows always; a
+ * hold only while there is work it holds.
  */
 export type Pill =
-  { kind: "paused" } | { kind: "held"; reason: HoldReason } | { kind: "progress"; done: number; total: number } | null;
+  | { kind: "stopped"; stop: Stop }
+  | { kind: "paused" }
+  | { kind: "held"; reason: HoldReason }
+  | { kind: "progress"; done: number; total: number }
+  | null;
 
-export function pill(): Pill {
+export function pill(workerState?: string): Pill {
+  const stopped = stop(workerState);
+  if (stopped) return { kind: "stopped", stop: stopped };
   const reason = background.value?.reason;
   if (reason === api.REASON_USER_PAUSE) return { kind: "paused" };
   const t = thumbnails.value;
@@ -75,4 +96,14 @@ export async function pause(): Promise<void> {
 
 export async function resume(): Promise<void> {
   await api.resumeBackground().catch(() => undefined);
+}
+
+/** Writes once more after a write failed; the event that follows says whether it worked. */
+export async function tryAgain(): Promise<void> {
+  await api.tryWritesAgain().catch(() => undefined);
+}
+
+/** Starts the worker again; its worker.state events follow. */
+export async function restartWorker(): Promise<void> {
+  await api.restartWorker().catch(() => undefined);
 }

@@ -265,6 +265,23 @@ export const en = defineMessages({
   "jobs.held.battery": "Paused: on battery",
   "jobs.pause": "Pause",
   "jobs.resume": "Resume",
+  "jobs.stopped.disk_full": "Stopped: the data drive is full",
+  "jobs.stopped.write_failed": "Stopped: changes could not be saved",
+  "jobs.stopped.worker": "Worker not running",
+
+  // What stops the work until it is dealt with, as a banner at the foot of
+  // the open folder (design board 28).
+  "stop.disk_full.title": "The data drive is full.",
+  "stop.disk_full.text":
+    "Background work has stopped. Thumbnails already made still show. Free some space on {drive}, then try again.",
+  "stop.disk_full.textNoDrive":
+    "Background work has stopped. Thumbnails already made still show. Free some space on the drive of the data folder, then try again.",
+  "stop.write_failed.title": "Changes could not be saved.",
+  "stop.write_failed.text":
+    "Background work has stopped; what you see is still right. The log in the data folder says why.",
+  "stop.worker.text": "The worker has stopped. Stored thumbnails still show; new ones cannot be made.",
+  "stop.tryAgain": "Try again",
+  "stop.restart": "Restart",
 
   // Errors, by their reason (api.APIError.Reason) with the values the Go
   // side sends, then by their code (api.APIError.Code). An error the

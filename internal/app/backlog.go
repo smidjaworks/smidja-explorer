@@ -8,14 +8,17 @@ import (
 	"sync/atomic"
 	"time"
 
+	"reflib/internal/api"
+	"reflib/internal/sqlitedb"
+
 	c "reflib/internal/contracts"
 )
 
 // The thumbnail backlog: every image in the library folders gets its normal
 // thumbnail and its probe, in the background, through the job queue. What
 // is on screen does not wait for it; the thumbnail route makes that at once
-// (ADR 0026). The backlog stops for the owner's pause, and while the worker
-// is not answering.
+// (ADR 0026). The backlog stops for the owner's pause, for the governor,
+// after a write to a store failed, and while the worker is not answering.
 
 // backlogBatch is how many jobs one Take hands out. A Take sorts the whole
 // queue, so it is not done for every file.
@@ -35,6 +38,9 @@ var thumbJobs = []c.JobKind{c.JobThumbnail}
 // errWorkerGone says the worker stopped answering while a job was with it.
 var errWorkerGone = errors.New("the worker is not running")
 
+// errStopped says a write failed under a job, and the backlog stopped.
+var errStopped = errors.New("a write failed; the backlog stopped")
+
 // Backlog runs the thumbnail jobs. The zero value is not usable; call
 // NewBacklog.
 type Backlog struct {
@@ -44,6 +50,10 @@ type Backlog struct {
 	places int         // jobs with the worker at once
 	// Emit sends jobs.progress and background.state. nil sends nothing.
 	Emit Emit
+	// Fault says whether an error of a store is a failed write that stops
+	// the backlog: api.ReasonDiskFull, api.ReasonWriteFailed, or "" for an
+	// error that may pass. nil stops for none.
+	Fault func(error) string
 
 	wake chan struct{}
 	quit chan struct{}
@@ -53,6 +63,7 @@ type Backlog struct {
 	mu       sync.Mutex
 	paused   bool   // by the owner
 	held     string // by the governor: why, or empty
+	stopped  string // by a failed write: its reason, or empty
 	finished int    // jobs done since the queue was last empty
 	rev      int64  // of jobs.progress
 	bgRev    int64  // of background.state
@@ -61,7 +72,7 @@ type Backlog struct {
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
 	return &Backlog{
-		lib: lib, thumbs: thumbs, ready: ready, places: 2,
+		lib: lib, thumbs: thumbs, ready: ready, places: 2, Fault: WriteFault,
 		wake: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{}),
 	}
 }
@@ -88,10 +99,61 @@ func (b *Backlog) Hold(reason string) {
 	b.held = reason
 	b.mu.Unlock()
 	if changed {
-		b.sendBackground()
-		b.progress(true)
-		b.Kick()
+		b.changed()
 	}
+}
+
+// TryAgain lets the backlog go on after a failed write stopped it.
+func (b *Backlog) TryAgain() {
+	b.mu.Lock()
+	changed := b.stopped != ""
+	b.stopped = ""
+	b.mu.Unlock()
+	if changed {
+		log.Printf("backlog: trying the writes again")
+		b.changed()
+	}
+}
+
+// WriteFault is the reason a failed write of a store stops the backlog, or
+// "" for an error that may pass.
+func WriteFault(err error) string {
+	switch sqlitedb.FaultOf(err) {
+	case sqlitedb.DiskFull:
+		return api.ReasonDiskFull
+	case sqlitedb.WriteFailed:
+		return api.ReasonWriteFailed
+	default:
+		return ""
+	}
+}
+
+// stop stops the backlog when err is a failed write, and says whether it
+// was one.
+func (b *Backlog) stop(err error) bool {
+	if b.Fault == nil || err == nil {
+		return false
+	}
+	reason := b.Fault(err)
+	if reason == "" {
+		return false
+	}
+	b.mu.Lock()
+	changed := b.stopped != reason
+	b.stopped = reason
+	b.mu.Unlock()
+	if changed {
+		log.Printf("backlog: stopped, %s: %v", reason, err)
+		b.changed()
+	}
+	return true
+}
+
+// changed reports a change of pause, hold or stop, and wakes the loop.
+func (b *Backlog) changed() {
+	b.sendBackground()
+	b.progress(true)
+	b.Kick()
 }
 
 // Kick tells the loop that there may be new jobs.
@@ -110,9 +172,7 @@ func (b *Backlog) Pause(on bool) {
 	b.paused = on
 	b.mu.Unlock()
 	if changed {
-		b.sendBackground()
-		b.progress(true)
-		b.Kick()
+		b.changed()
 	}
 }
 
@@ -128,7 +188,7 @@ func (b *Backlog) loop() {
 		batch, err := b.lib.Take(ctx, thumbJobs, backlogBatch)
 		switch {
 		case err != nil:
-			if ctx.Err() == nil {
+			if ctx.Err() == nil && !b.stop(err) {
 				log.Printf("backlog: %v", err)
 			}
 			b.sleep(backlogIdle)
@@ -181,7 +241,7 @@ func (b *Backlog) sleep(d time.Duration) bool {
 func (b *Backlog) isPaused() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.paused || b.held != ""
+	return b.paused || b.held != "" || b.stopped != ""
 }
 
 // run hands a batch to the worker, places jobs at a time. A pause, a stop
@@ -221,8 +281,12 @@ func (b *Backlog) work(ctx context.Context, todo chan c.Job, lost *atomic.Bool) 
 			todo <- j // there is room: it was just taken out
 			return
 		}
-		if errors.Is(b.one(ctx, j), errWorkerGone) {
+		switch err := b.one(ctx, j); {
+		case errors.Is(err, errWorkerGone):
 			lost.Store(true)
+			return
+		case errors.Is(err, errStopped):
+			todo <- j // put back, to run again after Try again
 			return
 		}
 	}
