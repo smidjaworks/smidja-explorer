@@ -49,6 +49,9 @@ const (
 	ReasonRemovableDrive    = "removable_drive"    // values: path
 	ReasonLibraryInData     = "library_in_data"    // values: path; the data folder, inside it or above it
 	ReasonAlreadyLibrary    = "already_library"    // values: path, library
+	ReasonNotInLibrary      = "not_in_library"     // values: path; only a folder inside a library folder can be excluded
+	ReasonIsLibraryRoot     = "is_library_root"    // values: path; a library folder is removed, not excluded
+	ReasonPatternHasPath    = "pattern_has_path"   // values: pattern; an excluded name holds \ or /
 	ReasonSearchUnavailable = "search_unavailable" //
 	ReasonNotBuilt          = "not_built"          //
 	ReasonRevealFailed      = "reveal_failed"      // values: detail

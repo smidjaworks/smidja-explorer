@@ -500,3 +500,45 @@ func testMissingFilesAreRemovedByHand(t *testing.T, l Store) {
 		t.Errorf("removing nothing removed %v", gone)
 	}
 }
+
+// testExcludedFolderLeavesTheLibrary: a mark takes a folder and everything
+// below it out of the library, for the flag, the tree and a library query;
+// clearing it brings them back. A library folder itself stays one.
+func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	root, _ := l.EnsureDir(ctx, p("/lib/a"))
+	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
+	below, _ := l.EnsureDir(ctx, p("/lib/a/deep/below"))
+	must(t, l.SetLibrary(ctx, root.ID, true))
+	must(t, l.SetExcluded(ctx, deep.ID, c.ExcludedByIgnore))
+
+	for _, d := range []c.Dir{deep, below} {
+		if got, _ := l.Dir(ctx, d.ID); got.Library {
+			t.Errorf("%s is still in the library: %+v", d.Path, got)
+		}
+	}
+	if kids, _ := l.ChildDirs(ctx, root.ID); len(kids) != 1 || kids[0].Library || kids[0].Excluded != c.ExcludedByIgnore {
+		t.Errorf("the excluded child in the tree: %+v", kids)
+	}
+	if got, _ := l.Dir(ctx, root.ID); !got.Library {
+		t.Errorf("the library folder left the library")
+	}
+	lib := query(t, l, c.Query{Dirs: []c.DirID{root.ID}, Recursive: true, InLibrary: true, Order: oldestFirst})
+	if !slices.Equal(lib, []c.FileID{a, b}) {
+		t.Errorf("library query: %v, want %v", lib, []c.FileID{a, b})
+	}
+	if all := query(t, l, c.Query{Dirs: []c.DirID{root.ID}, Recursive: true, Order: oldestFirst}); len(all) != 3 {
+		t.Errorf("the expanded view leaves out an excluded folder: %v", all)
+	}
+	if got, _ := l.ExcludedDirs(ctx); len(got) != 1 || got[0].ID != deep.ID {
+		t.Errorf("excluded folders: %+v", got)
+	}
+
+	must(t, l.SetExcluded(ctx, deep.ID, ""))
+	if got, _ := l.Dir(ctx, below.ID); !got.Library {
+		t.Errorf("clearing the mark did not bring the folder back")
+	}
+	if lib := query(t, l, c.Query{Dirs: []c.DirID{root.ID}, Recursive: true, InLibrary: true}); !slices.Contains(lib, cc) {
+		t.Errorf("library query after clearing: %v", lib)
+	}
+}

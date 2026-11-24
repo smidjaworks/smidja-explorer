@@ -69,4 +69,29 @@ type SettingsAPI interface {
 	// (ADR 0025). The folder is then walked in the background.
 	AddLibraryDir(path string) error
 	RemoveLibraryDir(path string) error
+	// Exclusions lists what is left out of the library (ADR 0025): the
+	// folders chosen here and those holding a .ignore file, and the names.
+	Exclusions() (Exclusions, error)
+	// ExcludeDir leaves a folder inside a library folder out of it; the
+	// library folders are walked again. It refuses any other folder.
+	ExcludeDir(path string) error
+	// IncludeDir takes a folder chosen here off the list.
+	IncludeDir(path string) error
+	// SetExcludePatterns replaces the excluded names: * and ?, any case.
+	SetExcludePatterns(patterns []string) error
+	// ShowIgnoreFile shows the .ignore file of a folder in the file manager.
+	ShowIgnoreFile(path string) error
+}
+
+// Exclusions is what is left out of the library.
+type Exclusions struct {
+	Dirs     []ExcludedDir `json:"dirs"`
+	Patterns []string      `json:"patterns"`
+}
+
+// ExcludedDir is one excluded folder and why: "setting" when chosen in the
+// settings, "ignore" when it holds a .ignore file.
+type ExcludedDir struct {
+	Path string `json:"path"`
+	Why  string `json:"why"`
 }

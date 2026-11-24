@@ -34,7 +34,7 @@ Status meanings:
 | [0022](0022-tabs-and-window-chrome.md) | Tabs, drawn in place of the title bar | Accepted in principle; amended 2026-11-24 (the window without a title bar, checked; the tabs, as built) |
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
 | [0024](0024-deleted-and-missing-files.md) | What happens to the records of deleted and missing files | Accepted in principle; amended: the missing-files list as built |
-| [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted |
+| [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted; amended: exclusions as built |
 | [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |

@@ -44,6 +44,8 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	switch {
 	case len(q.Dirs) == 0:
+	case q.Recursive && q.InLibrary:
+		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(raw(q.Dirs)))
 	case q.Recursive:
 		sel = sel.Where("f.dir_id IN "+inSubtree, bun.List(raw(q.Dirs)))
 	default:

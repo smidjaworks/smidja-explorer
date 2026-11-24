@@ -128,7 +128,8 @@ func (l *Library) ensureDir(path string) *dir {
 	return d
 }
 
-// isLibrary reports whether the folder or any folder above it is marked.
+// isLibrary reports whether the folder or any folder above it is marked,
+// with no excluded folder first on the way up.
 func (l *Library) isLibrary(id c.DirID) bool {
 	for id != 0 {
 		d := l.dirs[id]
@@ -137,6 +138,9 @@ func (l *Library) isLibrary(id c.DirID) bool {
 		}
 		if d.own {
 			return true
+		}
+		if d.Excluded != "" {
+			return false
 		}
 		id = d.Parent
 	}
@@ -162,7 +166,7 @@ func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	gone := l.dirSet(ids, true)
+	gone := l.dirSet(ids, true, false)
 	for id := range gone {
 		if d := l.dirs[id]; d != nil {
 			d.Missing = true
@@ -209,6 +213,30 @@ func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
 	}
 	d.own = on
 	return nil
+}
+
+func (l *Library) SetExcluded(_ context.Context, id c.DirID, why string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.Excluded = why
+	return nil
+}
+
+func (l *Library) ExcludedDirs(context.Context) ([]c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Dir{}
+	for _, d := range l.dirs {
+		if d.Excluded != "" && !d.Missing {
+			out = append(out, l.view(d))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
+	return out, nil
 }
 
 func (l *Library) SetDirOrder(_ context.Context, id c.DirID, order []c.SortBy) error {

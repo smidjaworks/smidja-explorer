@@ -67,13 +67,21 @@ type Dir struct {
 	Parent    DirID  // 0 for a drive root
 	Name      string // last path element
 	Path      string // absolute
-	Library   bool   // set on this folder or inherited from a parent
+	Library   bool   // set on this folder or inherited from a parent, unless a folder on the way is excluded
+	Excluded  string // why the folder is left out of the library: an Excluded constant; empty when it is not
 	Denied    bool   // could not be read
 	Missing   bool   // listed before, not found by the last listing of its parent
 	ListedAt  time.Time
 	VisitedAt time.Time // drives pruning of folders that hold no user data
 	Order     []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)
 }
+
+// Why a folder inside a library folder is left out of it (ADR 0025).
+const (
+	ExcludedBySetting = "setting" // chosen in the settings
+	ExcludedByPattern = "pattern" // its name matches an excluded name
+	ExcludedByIgnore  = "ignore"  // it holds a .ignore file
+)
 
 // CleanDirPath is the one spelling of a folder path that is stored and
 // compared. It is filepath.Clean, except that a bare volume such as a

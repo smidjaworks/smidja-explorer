@@ -57,6 +57,7 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 // UseBacklog hands the backlog what the scans find.
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
+	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
 			log.Printf("backlog of %s: %v", root, err)
@@ -102,6 +103,7 @@ func (k *Core) dirNode(ctx context.Context, d c.Dir) api.DirNode {
 		Name:        d.Name,
 		Path:        d.Path,
 		Library:     d.Library,
+		Excluded:    d.Excluded != "",
 		Denied:      d.Denied,
 		HasChildren: true, // a guess until the folder has been listed
 	}

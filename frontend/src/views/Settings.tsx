@@ -1,15 +1,17 @@
 // The settings (design boards 7 and 19), as far as they are built: the
-// library folders, and the section "Files" with the switch that allows
+// library folders and what is excluded from them, and the section "Files" with the switch that allows
 // deleting. They are a tab of their own (ADR 0022); Back and Escape close
 // it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { LibraryDir } from "../api";
 import { errorText, t } from "../i18n";
+import * as ex from "../exclusions";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { Banner, Button, SidebarRow, Status, Switch } from "../ui";
+import { Exclusions } from "./Exclusions";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -27,7 +29,7 @@ export function Settings(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  const root = useTakesKeys(onKey, () => void lib.load());
+  const root = useTakesKeys(onKey, () => void Promise.all([lib.load(), ex.load()]));
   return (
     <div class="settings" ref={root} tabIndex={-1}>
       <div class="panel settings__bar">
@@ -47,7 +49,16 @@ function OpenSettings(): JSX.Element {
             />
           ))}
         </nav>
-        <div class="panel settings__content">{set.section.value === "folders" ? <Folders /> : <Files />}</div>
+        <div class="panel settings__content">
+          {set.section.value === "folders" ? (
+            <>
+              <Folders />
+              <Exclusions />
+            </>
+          ) : (
+            <Files />
+          )}
+        </div>
       </div>
     </div>
   );

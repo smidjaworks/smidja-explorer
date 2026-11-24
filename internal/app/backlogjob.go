@@ -182,7 +182,7 @@ func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error 
 		if err != nil {
 			return err
 		}
-		q.Dirs, q.Recursive, priority = []c.DirID{d.ID}, true, c.PriorityBacklog
+		q.Dirs, q.Recursive, q.InLibrary, priority = []c.DirID{d.ID}, true, true, c.PriorityBacklog
 	}
 	ids, err := b.lib.QueryIDs(ctx, q)
 	if err != nil || len(ids) == 0 {
@@ -203,7 +203,7 @@ func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error 
 // queueChunk is how many file rows Queue reads at once.
 const queueChunk = 1000
 
-// jobsFor makes a job of each file the worker can draw.
+// jobsFor makes a job of each file the worker can draw, but for an excluded name.
 func (b *Backlog) jobsFor(ctx context.Context, ids []c.FileID, priority c.Priority) ([]c.Job, error) {
 	jobs := make([]c.Job, 0, len(ids))
 	for start := 0; start < len(ids); start += queueChunk {
@@ -212,7 +212,7 @@ func (b *Backlog) jobsFor(ctx context.Context, ids []c.FileID, priority c.Priori
 			return nil, err
 		}
 		for _, f := range files {
-			if b.thumbs.Version(f) != "" {
+			if b.thumbs.Version(f) != "" && (b.Skip == nil || !b.Skip(f.Name)) {
 				jobs = append(jobs, c.Job{File: f.ID, Kind: c.JobThumbnail, Priority: priority})
 			}
 		}
