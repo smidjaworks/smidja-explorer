@@ -375,10 +375,10 @@ Done when a folder of 50,000 files that is not in the library expands with progr
 
 Asked for by the owner on 2026-11-24, who agreed that it is built first, before phase 2 ([0034](adr/0034-tags-added-by-hand.md)). It needs nothing that phases 1b and 2 build, so it follows 1a directly. Drawn on boards 24 and 26.
 
-- [ ] The "Tags" part of the viewer's panel: the tags of the file, each with a cross to take it off, and the field "Add a tag" (key `T`).
-- [ ] The field's list: tags that hold what was typed, most used first, found by their aliases too; a last line that makes a new tag of the kind "General".
-- [ ] The tag editor on a selection, from the selection bar, the file menu and `T`: tags on all, tags on some, add one to all.
-- [ ] A tag added by hand is stored as confirmed; one taken off as rejected, or removed when only the owner ever supported it. Store methods for both stores and the shared tests.
+- [x] The "Tags" part of the viewer's panel: the tags of the file, each with a cross to take it off, and the field "Add a tag" (key `T`).
+- [x] The field's list: tags that hold what was typed, most used first, found by their aliases too; a last line that makes a new tag of the kind "General".
+- [x] The tag editor on a selection, from the selection bar, the file menu and `T`: tags on all, tags on some, add one to all.
+- [x] A tag added by hand is stored as confirmed; one taken off as rejected, or removed when only the owner ever supported it. Store methods for both stores and the shared tests.
 - [ ] Filter the open folder by tag; the tags in use in the sidebar, with counts.
 - [ ] Tags in the details view as a column.
 - [ ] A description on a tag ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the `description` column (a migration), the store method in both stores with its shared test, and "Edit description" in a tag's menu (board 27). Nothing reads it until phase 4.

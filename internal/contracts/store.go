@@ -183,6 +183,17 @@ type TagStore interface {
 	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, files []FileID, tag TagID, s TagState) error
+	// TakeOff is the owner taking a tag off files by hand (ADR 0034). The tag
+	// is rejected, so nothing suggests it for those files again; a row that
+	// only the owner ever supported is removed instead.
+	TakeOff(ctx context.Context, files []FileID, tag TagID) error
+	// CountTags says, for each tag, how many of the files carry it confirmed.
+	CountTags(ctx context.Context, files []FileID) (map[TagID]int, error)
+	// CountTagsIn does the same over the files a query matches; its order
+	// does not matter.
+	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// Aliases lists every alias, by text.
+	Aliases(ctx context.Context) ([]Alias, error)
 
 	ReviewItems(ctx context.Context, kind ReviewKind, limit int) ([]ReviewItem, error)
 	ResolveReview(ctx context.Context, id ReviewID) error

@@ -27,6 +27,9 @@ import type {
   ScanStatus,
   Settings,
   SortBy,
+  Tag,
+  TagCount,
+  TagOnFile,
   SortKey,
   WorkerState,
 } from "../api";
@@ -222,6 +225,52 @@ export function fakeApi() {
   };
 
   const notes = new Map<number, string>();
+  // Tags by hand: the vocabulary, and which files carry each tag.
+  const vocabulary = new Map<number, Tag>();
+  const carried = new Map<number, Set<number>>();
+  const tagUses = (id: number): number => carried.get(id)?.size ?? 0;
+  const tagList = async (): Promise<Tag[]> =>
+    [...vocabulary.values()].map((t) => ({ ...t, count: tagUses(t.id) })).sort((a, b) => b.count - a.count);
+  const knownTag = (id: number): void => {
+    if (!vocabulary.has(id)) throw rejection("not_found", "tag_unknown");
+  };
+  const addTag = async (files: readonly number[], tag: number): Promise<void> => {
+    await act();
+    knownTag(tag);
+    const on = carried.get(tag) ?? new Set<number>();
+    files.forEach((f) => on.add(f));
+    carried.set(tag, on);
+  };
+  const addNewTag = async (files: readonly number[], name: string): Promise<Tag> => {
+    const clean = name.trim().replace(/\s+/g, " ");
+    if (clean === "") throw rejection("invalid", "tag_name_empty");
+    let tag = [...vocabulary.values()].find(
+      (t) => t.type === "general" && t.name.toLowerCase() === clean.toLowerCase(),
+    );
+    if (!tag) {
+      tag = { id: vocabulary.size + 1, name: clean, type: "general", parent: 0, count: 0, aliases: [] };
+      vocabulary.set(tag.id, tag);
+    }
+    await addTag(files, tag.id);
+    return { ...tag, count: tagUses(tag.id) };
+  };
+  const takeOffTag = async (files: readonly number[], tag: number): Promise<void> => {
+    await act();
+    knownTag(tag);
+    files.forEach((f) => carried.get(tag)?.delete(f));
+  };
+  const tagCounts = async (files: readonly number[]): Promise<TagCount[]> =>
+    [...carried.entries()]
+      .map(([tag, on]) => ({ tag, count: files.filter((f) => on.has(f)).length }))
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count || a.tag - b.tag);
+  const tagsOn = (id: number): TagOnFile[] =>
+    [...carried.entries()]
+      .filter(([, on]) => on.has(id))
+      .map(([tag]) => vocabulary.get(tag))
+      .filter((t): t is Tag => t !== undefined)
+      .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   const detail = async (id: number): Promise<FileDetail> => ({
     row: fileRow(id),
     path: `${id}`,
@@ -229,7 +278,7 @@ export function fakeApi() {
     md5: "",
     originUrl: "",
     sources: [],
-    tags: [],
+    tags: tagsOn(id),
     caption: "",
     batch: 0,
   });
@@ -359,6 +408,11 @@ export function fakeApi() {
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
     detail: vi.fn(detail),
     setNote: vi.fn(setNote),
+    tags: vi.fn(tagList),
+    tagCounts: vi.fn(tagCounts),
+    addTag: vi.fn(addTag),
+    addNewTag: vi.fn(addNewTag),
+    takeOffTag: vi.fn(takeOffTag),
   };
   const controls: Controls = {
     broken,
@@ -395,6 +449,8 @@ export function fakeApi() {
       broken.clear();
       waiting.clear();
       notes.clear();
+      vocabulary.clear();
+      carried.clear();
       changed.clear();
       allowDelete = false;
       tabs = "";

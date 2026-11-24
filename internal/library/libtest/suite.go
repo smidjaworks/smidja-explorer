@@ -32,6 +32,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
 		"SettingsAreKeptByKey":                    testSettingsAreKeptByKey,
 		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
+		"TakingATagOff":                           testTakingATagOff,
+		"CountingTags":                            testCountingTags,
 		"EvidenceIsReplacedByIdentity":            testEvidenceIsReplacedByIdentity,
 		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,
 		"Sources":                                 testSources,

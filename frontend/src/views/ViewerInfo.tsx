@@ -1,5 +1,5 @@
 // The panel beside the stage: what the file is, what can be done with it,
-// and its note.
+// its tags and its note.
 
 import type { ComponentChildren, JSX } from "preact";
 import { copyFile } from "../actions";
@@ -9,6 +9,7 @@ import * as s from "../state";
 import { Button, Field } from "../ui";
 import * as v from "../viewer";
 import { kindText } from "./kind";
+import { ViewerTags } from "./TagEditor";
 
 export interface ViewerInfoProps {
   /** The file shown. */
@@ -88,6 +89,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
           {t("viewer.openExternal")}
         </Button>
       </div>
+      <ViewerTags />
       <NoteField />
       <div class="viewer__keys">
         <span class="section-label">{t("viewer.keys")}</span>

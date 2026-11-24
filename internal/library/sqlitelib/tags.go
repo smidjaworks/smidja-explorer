@@ -160,3 +160,99 @@ func (l *Library) ReviewItems(ctx context.Context, kind c.ReviewKind, limit int)
 func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) error {
 	return changed(l.db.NewDelete().Model((*reviewRow)(nil)).Where("id = ?", int64(id)).Exec(ctx))
 }
+
+// TakeOff is the owner taking a tag off files by hand (ADR 0034). A row only
+// the owner supported goes; any other is rejected, so it is not suggested
+// again. A file without the tag is left as it is.
+func (l *Library) TakeOff(ctx context.Context, files []c.FileID, tag c.TagID) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
+			return err
+		}
+		if len(files) == 0 {
+			return nil
+		}
+		var rows []assignmentRow
+		if err := tx.NewSelect().Model(&rows).Where("tag_id = ?", int64(tag)).
+			Where("file_id IN (?)", bun.List(raw(files))).Scan(ctx); err != nil {
+			return err
+		}
+		var drop, reject []int64
+		for _, r := range rows {
+			if c.OnlyTheOwner(fromJSON[[]string](r.Producers)) {
+				drop = append(drop, r.FileID)
+			} else {
+				reject = append(reject, r.FileID)
+			}
+		}
+		if err := dropAssignments(ctx, tx, tag, drop); err != nil {
+			return err
+		}
+		return l.rejectAssignments(ctx, tx, tag, reject)
+	})
+}
+
+func dropAssignments(ctx context.Context, tx bun.Tx, tag c.TagID, files []int64) error {
+	if len(files) == 0 {
+		return nil
+	}
+	_, err := tx.NewDelete().Model((*assignmentRow)(nil)).Where("tag_id = ?", int64(tag)).
+		Where("file_id IN (?)", bun.List(files)).Exec(ctx)
+	return err
+}
+
+func (l *Library) rejectAssignments(ctx context.Context, tx bun.Tx, tag c.TagID, files []int64) error {
+	if len(files) == 0 {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*assignmentRow)(nil)).
+		Set("state = ?", c.TagRejected).Set("updated_at = ?", nanos(l.clock())).
+		Where("tag_id = ?", int64(tag)).Where("file_id IN (?)", bun.List(files)).Exec(ctx)
+	return err
+}
+
+// tagCount is one line of a count of tags.
+type tagCount struct {
+	Tag int64 `bun:"tag_id"`
+	N   int   `bun:"n"`
+}
+
+// countConfirmed counts the confirmed tags of the files the condition picks.
+func (l *Library) countConfirmed(ctx context.Context, files string, arg any) (map[c.TagID]int, error) {
+	var rows []tagCount
+	if err := l.db.NewSelect().TableExpr("file_tags AS a").ColumnExpr("a.tag_id, count(*) AS n").
+		Where("a.state = ?", c.TagConfirmed).Where(files, arg).Group("a.tag_id").Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[c.TagID]int, len(rows))
+	for _, r := range rows {
+		out[c.TagID(r.Tag)] = r.N
+	}
+	return out, nil
+}
+
+// CountTags says, for each tag, how many of the files carry it confirmed.
+func (l *Library) CountTags(ctx context.Context, files []c.FileID) (map[c.TagID]int, error) {
+	if len(files) == 0 {
+		return map[c.TagID]int{}, nil
+	}
+	return l.countConfirmed(ctx, "a.file_id IN (?)", bun.List(raw(files)))
+}
+
+// CountTagsIn counts the confirmed tags over the files a query matches.
+func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return nil, err
+	}
+	return l.countConfirmed(ctx, "a.file_id IN (?)", sel)
+}
+
+// Aliases lists every alias, by text.
+func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
+	var rows []aliasRow
+	if err := l.db.NewSelect().Model(&rows).Order("text").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, func(r aliasRow) c.Alias { return c.Alias{Text: r.Text, Tag: c.TagID(r.TagID)} }), nil
+}

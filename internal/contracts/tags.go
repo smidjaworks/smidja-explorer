@@ -42,6 +42,17 @@ const (
 	TagRejected  TagState = "rejected"
 )
 
+// OnlyTheOwner reports whether the owner alone put a tag on a file: no
+// producer but the hand supports it.
+func OnlyTheOwner(producers []string) bool {
+	for _, p := range producers {
+		if p != ProducerManual {
+			return false
+		}
+	}
+	return true
+}
+
 // TagAssignment is a tag on a file.
 type TagAssignment struct {
 	File       FileID

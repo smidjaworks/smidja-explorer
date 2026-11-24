@@ -1,0 +1,158 @@
+// Tags added by hand (ADR 0034, design boards 24 and 26). The whole
+// vocabulary is kept here and what is typed is matched against it without a
+// call; adding and taking off go to the Go side and the vocabulary is read
+// again after. The tag editor on a selection is open while `editing` holds
+// its files.
+
+import { batch, signal } from "@preact/signals";
+import * as api from "./api";
+import * as s from "./state";
+
+/** Every tag, most used first, as the Go side lists them. */
+export const vocabulary = signal<readonly api.Tag[]>([]);
+/** Goes up after every change of tags made here, so what shows tags reads them again. */
+export const changes = signal(0);
+/** Asks the tag field that is on screen to take the cursor. */
+export const fieldWanted = signal(0);
+
+/** How many lines the field's list shows before "New tag". */
+export const OFFERED = 8;
+
+/** Text as tags are compared: lower case, one space between words. */
+export const normal = (text: string): string => text.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** The alias of a tag that holds the text, when its name does not. */
+export function aliasHolding(tag: api.Tag, text: string): string | undefined {
+  const want = normal(text);
+  if (want === "" || normal(tag.name).includes(want)) return undefined;
+  return (tag.aliases ?? []).find((a) => normal(a).includes(want));
+}
+
+/** The tags whose name or an alias holds the text, most used first, without the ones already on. */
+export function offered(
+  text: string,
+  tags: readonly api.Tag[],
+  on: ReadonlySet<number>,
+  limit: number = OFFERED,
+): api.Tag[] {
+  const want = normal(text);
+  if (want === "") return [];
+  const holds = (t: api.Tag): boolean => normal(t.name).includes(want) || aliasHolding(t, want) !== undefined;
+  return tags.filter((t) => !on.has(t.id) && holds(t)).slice(0, limit);
+}
+
+/** The tag the text names exactly, by its name or an alias. Then no new tag is offered. */
+export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefined {
+  const want = normal(text);
+  return tags.find((t) => normal(t.name) === want || (t.aliases ?? []).some((a) => normal(a) === want));
+}
+
+/** Reads the vocabulary again. */
+export async function readVocabulary(): Promise<void> {
+  try {
+    vocabulary.value = await api.tags();
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
+/** After a change: the vocabulary is read again and every view of tags is told. */
+async function changed(): Promise<void> {
+  await readVocabulary();
+  changes.value++;
+}
+
+/** Puts a tag on files by hand: an existing one, or a new one of the kind General by its name. */
+export async function add(files: readonly number[], tag: api.Tag | string): Promise<boolean> {
+  if (files.length === 0) return false;
+  try {
+    if (typeof tag === "string") await api.addNewTag(files, tag);
+    else await api.addTag(files, tag.id);
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return false;
+  }
+  await changed();
+  return true;
+}
+
+/** Takes a tag off files by hand. */
+export async function takeOff(files: readonly number[], tag: number): Promise<boolean> {
+  if (files.length === 0) return false;
+  try {
+    await api.takeOffTag(files, tag);
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return false;
+  }
+  await changed();
+  return true;
+}
+
+// ---- the tag editor on a selection (board 24) ----
+
+/** The files the editor works on; null while it is closed. */
+export const editing = signal<readonly number[] | null>(null);
+/** How many of those files carry each tag. */
+export const counts = signal<readonly api.TagCount[]>([]);
+
+/** Reads how many of the edited files carry each tag. */
+export async function readCounts(): Promise<void> {
+  const files = editing.value;
+  if (!files) return;
+  try {
+    const got = await api.tagCounts(files);
+    if (editing.value === files) counts.value = got;
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
+/** Opens the editor on files. */
+export function openEditor(files: readonly number[]): void {
+  if (files.length === 0) return;
+  batch(() => {
+    editing.value = files;
+    counts.value = [];
+  });
+  void readVocabulary();
+  void readCounts();
+}
+
+export function closeEditor(): void {
+  editing.value = null;
+}
+
+/** A tag on all the edited files, or on some, with how many. */
+export interface Held {
+  tag: api.Tag;
+  count: number;
+}
+
+/** The tags of the edited files, split into those on all of them and those on some. */
+export function split(
+  found: readonly api.TagCount[],
+  tags: readonly api.Tag[],
+  total: number,
+): { all: Held[]; some: Held[] } {
+  const byId = new Map(tags.map((t) => [t.id, t]));
+  const all: Held[] = [];
+  const some: Held[] = [];
+  for (const { tag, count } of found) {
+    const known = byId.get(tag);
+    if (known) (count >= total ? all : some).push({ tag: known, count });
+  }
+  return { all, some };
+}
+
+/** In the editor: a tag goes on every edited file. */
+export async function addToAll(tag: api.Tag | string): Promise<void> {
+  const files = editing.value;
+  if (files && (await add(files, tag))) await readCounts();
+}
+
+/** In the editor: a tag comes off every edited file that has it. */
+export async function takeOffAll(tag: number): Promise<void> {
+  const files = editing.value;
+  if (files && (await takeOff(files, tag))) await readCounts();
+}

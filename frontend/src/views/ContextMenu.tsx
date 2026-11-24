@@ -9,7 +9,7 @@ import { placeInside, type Point } from "../popup";
 import { allowDelete } from "../settings";
 import { Menu, type MenuEntry } from "../ui";
 
-type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete";
+type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete" | "tags";
 
 export interface PlacedProps {
   /** Where it was asked for: the pointer. */
@@ -23,12 +23,19 @@ function deleteItems(): MenuEntry<MenuCommand>[] {
   return ["-", { value: "delete", label: t("action.recycle"), hint: t("key.delete"), danger: true }];
 }
 
+/** Tags, while a file is selected. */
+function tagItems(): MenuEntry<MenuCommand>[] {
+  if (act.selectedFiles().length === 0) return [];
+  return ["-", { value: "tags", label: t("tags.title"), hint: t("key.tag") }];
+}
+
 /** On a file or a folder: what the selection bar offers, and Open. */
 function entryItems(): MenuEntry<MenuCommand>[] {
   return [
     { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
+    ...tagItems(),
     ...deleteItems(),
   ];
 }

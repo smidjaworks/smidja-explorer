@@ -663,6 +663,70 @@ textarea {
   padding: 0;
 }
 
+/* ---- tags by hand (boards 24 and 26) ---- */
+
+.viewer__tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer__tags > .section-label,
+.tag-editor__part > .section-label {
+  padding: 0;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* The name of a tag on some of a selection: a click puts it on all. */
+.tag-list__name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tag-list__name:hover {
+  text-decoration: underline;
+}
+
+.tag-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tag-field > .ap-menu {
+  display: flex;
+}
+
+.tag-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 400px;
+  max-width: 100%;
+  color: var(--text);
+}
+
+.tag-editor__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tag-editor__none,
+.tag-editor__hint {
+  margin: 0;
+  color: var(--mute);
+}
+
 /* ---- the settings: over the browser, like the viewer ---- */
 
 .settings {

@@ -1,0 +1,122 @@
+package app
+
+import (
+	"cmp"
+	"context"
+	"slices"
+	"strings"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// TagService is api.TagAPI: tags added and taken off by hand (ADR 0034).
+type TagService struct {
+	core *Core
+}
+
+var _ api.TagAPI = (*TagService)(nil)
+
+func NewTagService(core *Core) *TagService { return &TagService{core: core} }
+
+// Tags lists every tag with its use and aliases, most used first, then by name.
+func (s *TagService) Tags() ([]api.TagDTO, error) {
+	ctx := context.Background()
+	tags, err := s.core.Lib.Tags(ctx, "")
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{})
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	aliases, err := s.core.Lib.Aliases(ctx)
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	byTag := map[c.TagID][]string{}
+	for _, a := range aliases {
+		byTag[a.Tag] = append(byTag[a.Tag], a.Text)
+	}
+	out := mapSlice(tags, func(t c.Tag) api.TagDTO {
+		d := tagDTO(t, uses[t.ID])
+		if a := byTag[t.ID]; a != nil {
+			d.Aliases = a
+		}
+		return d
+	})
+	slices.SortStableFunc(out, func(a, b api.TagDTO) int { return cmp.Compare(b.Count, a.Count) })
+	return out, nil
+}
+
+func tagDTO(t c.Tag, count int) api.TagDTO {
+	return api.TagDTO{ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(t.Parent), Count: count, Aliases: []string{}}
+}
+
+// Counts says how many of the files carry each tag, the most common first.
+func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
+	counts, err := s.core.Lib.CountTags(context.Background(), ids[c.FileID](files))
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	out := make([]api.TagCount, 0, len(counts))
+	for tag, n := range counts {
+		out = append(out, api.TagCount{Tag: int64(tag), Count: n})
+	}
+	slices.SortFunc(out, func(a, b api.TagCount) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Tag, b.Tag))
+	})
+	return out, nil
+}
+
+// Add puts a tag on files by hand: confirmed at once.
+func (s *TagService) Add(files []int64, tag int64) error {
+	err := s.core.Lib.SetState(context.Background(), ids[c.FileID](files), c.TagID(tag), c.TagConfirmed)
+	return tagError(err)
+}
+
+// AddNew puts the tag of that name on the files, making it of the kind
+// General when the library has none of that name and kind.
+func (s *TagService) AddNew(files []int64, name string) (api.TagDTO, error) {
+	name = strings.Join(strings.Fields(name), " ")
+	if name == "" {
+		return api.TagDTO{}, errTagNameEmpty()
+	}
+	ctx := context.Background()
+	id, err := s.core.Lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: name})
+	if err != nil {
+		return api.TagDTO{}, storeError(err, errTagUnknown())
+	}
+	if err := s.Add(files, int64(id)); err != nil {
+		return api.TagDTO{}, err
+	}
+	return s.tag(id)
+}
+
+// tag is one tag with its use, as the list of tags has it.
+func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {
+	tags, err := s.Tags()
+	if err != nil {
+		return api.TagDTO{}, err
+	}
+	for _, t := range tags {
+		if t.ID == int64(id) {
+			return t, nil
+		}
+	}
+	return api.TagDTO{}, errTagUnknown()
+}
+
+// TakeOff takes a tag off files by hand.
+func (s *TagService) TakeOff(files []int64, tag int64) error {
+	return tagError(s.core.Lib.TakeOff(context.Background(), ids[c.FileID](files), c.TagID(tag)))
+}
+
+// tagError is a store error of a call about a tag: a missing row is the tag.
+func tagError(err error) error {
+	if err == nil {
+		return nil
+	}
+	return storeError(err, errTagUnknown())
+}

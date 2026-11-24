@@ -182,3 +182,74 @@ func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) error {
 	delete(l.reviews, id)
 	return nil
 }
+
+// TakeOff is the owner taking a tag off files by hand (ADR 0034).
+func (l *Library) TakeOff(_ context.Context, files []c.FileID, tag c.TagID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, ok := l.tags[tag]; !ok {
+		return ErrNotFound
+	}
+	now := l.Clock()
+	for _, f := range files {
+		a, ok := l.assigned[f][tag]
+		switch {
+		case !ok:
+		case c.OnlyTheOwner(a.Producers):
+			delete(l.assigned[f], tag)
+		default:
+			a.State, a.UpdatedAt = c.TagRejected, now
+			l.assigned[f][tag] = a
+		}
+	}
+	return nil
+}
+
+// countConfirmed counts the confirmed tags of the files. The lock is held.
+func (l *Library) countConfirmed(files []c.FileID) map[c.TagID]int {
+	out := map[c.TagID]int{}
+	seen := map[c.FileID]bool{}
+	for _, f := range files {
+		if seen[f] {
+			continue
+		}
+		seen[f] = true
+		for id, a := range l.assigned[f] {
+			if a.State == c.TagConfirmed {
+				out[id]++
+			}
+		}
+	}
+	return out
+}
+
+// CountTags says, for each tag, how many of the files carry it confirmed.
+func (l *Library) CountTags(_ context.Context, files []c.FileID) (map[c.TagID]int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.countConfirmed(files), nil
+}
+
+// CountTagsIn counts the confirmed tags over the files a query matches.
+func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, error) {
+	q.Order = nil
+	ids, err := l.QueryIDs(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.countConfirmed(ids), nil
+}
+
+// Aliases lists every alias, by text.
+func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.Alias, 0, len(l.aliases))
+	for text, tag := range l.aliases {
+		out = append(out, c.Alias{Text: text, Tag: tag})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Text < out[j].Text })
+	return out, nil
+}

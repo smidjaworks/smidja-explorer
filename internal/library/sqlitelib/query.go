@@ -17,18 +17,27 @@ import (
 // text comes with search (phase 3); so do Semantic and SimilarTo, which give
 // ErrNotSupported until then.
 func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return nil, err
+	}
+	ids := []int64{}
+	if err := inOrder(sel, q).Scan(ctx, &ids); err != nil {
+		return nil, err
+	}
+	return typed[c.FileID](ids), nil
+}
+
+// matching selects the IDs of the files a query matches, in no order.
+func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
 		return nil, c.ErrNotSupported
 	}
 	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing).Where("f.deleted_at = 0")
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byText, inOrder} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byText} {
 		sel = filter(sel, q)
 	}
-	ids := []int64{}
-	if err := sel.Scan(ctx, &ids); err != nil {
-		return nil, err
-	}
-	return typed[c.FileID](ids), nil
+	return sel, nil
 }
 
 // byPlace: which folders, and which kinds of file.

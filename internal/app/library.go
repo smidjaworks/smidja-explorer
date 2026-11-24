@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -69,11 +70,46 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	f := files[0]
 	path, _ := s.core.Lib.Path(ctx, f.ID)
-	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}, Tags: []api.TagOnFile{}}
+	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
 		d.OriginURL = o.HostURL
 	}
+	tags, err := s.tagsOn(ctx, f.ID)
+	if err != nil {
+		return api.FileDetail{}, err
+	}
+	d.Tags = tags
 	return d, nil
+}
+
+// tagsOn is the tags the owner put on a file, by name. Suggestions are shown
+// from phase 3; a rejected tag is not on the file.
+func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOnFile, error) {
+	as, err := s.core.Lib.Assignments(ctx, file)
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	tags, err := s.core.Lib.Tags(ctx, "")
+	if err != nil {
+		return nil, storeError(err, errFileUnknown())
+	}
+	byID := make(map[c.TagID]c.Tag, len(tags))
+	for _, t := range tags {
+		byID[t.ID] = t
+	}
+	out := []api.TagOnFile{}
+	for _, a := range as {
+		t, ok := byID[a.Tag]
+		if !ok || a.State != c.TagConfirmed {
+			continue
+		}
+		out = append(out, api.TagOnFile{
+			TagID: int64(t.ID), Name: t.Name, Type: string(t.Type), State: string(a.State),
+			Score: float64(a.Confidence), Producers: a.Producers,
+		})
+	}
+	slices.SortFunc(out, func(a, b api.TagOnFile) int { return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)) })
+	return out, nil
 }
 
 // Sidebar has no sections yet; they fill in as phases land.

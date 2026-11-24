@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { Browser } from "./Browser";
 import { DeleteDialog } from "./DeleteDialog";
+import { TagEditor } from "./TagEditor";
 import { Settings } from "./Settings";
 import { Viewer } from "./Viewer";
 import { WindowStrip } from "./WindowStrip";
@@ -20,6 +21,7 @@ export function App(): JSX.Element {
         <Settings />
       </div>
       <DeleteDialog />
+      <TagEditor />
     </div>
   );
 }

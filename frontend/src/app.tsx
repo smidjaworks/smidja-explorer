@@ -4,12 +4,14 @@ import * as jobs from "./jobs";
 import * as library from "./library";
 import * as state from "./state";
 import * as tabs from "./tabs";
+import * as tagging from "./tagging";
 
 export { App } from "./views/App";
 
-/** Starts the state of the screens with the tabs of the last run, and the listening to the library's walks and the background work. */
+/** Starts the state of the screens with the tabs of the last run, the listening to the library's walks and the background work, and the tags. */
 export function start(): void {
   state.start(tabs.start);
   library.start();
   jobs.start();
+  void tagging.readVocabulary();
 }
