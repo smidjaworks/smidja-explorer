@@ -107,3 +107,7 @@ Being an explorer makes these first-class: new folder, rename, move, copy, delet
 - Where a library folder may be, how parts of it are excluded, and files dropped in from Explorer: [0025](0025-library-folder-rules-and-exclusions.md).
 - Thumbnails for an opened folder are made at once, library or not: [0026](0026-thumbnail-sizes-and-on-screen-priority.md).
 - A file with no preview shows a plain tile in phase 1a and the system icon from phase 1b.
+
+## Amended 2026-11-24 (sorting)
+
+[0035](0035-sorting-by-several-keys.md) makes the order of a folder a list of up to three keys, each with its own direction, with Kind and File type as new keys. One key stays the default. Only the first key can use an index.

@@ -357,6 +357,15 @@
    "title": "25 Find similar and privacy",
    "expand": "fill",
    "page": "ui"
+  },
+  "UiTagsSort.dc.html": {
+   "x": 0,
+   "y": 7140,
+   "w": 1440,
+   "h": 900,
+   "title": "26 Tags by hand, sorting by several keys",
+   "expand": "fill",
+   "page": "ui"
   }
  },
  "order": [
@@ -398,7 +407,8 @@
   "UiListViews.dc.html",
   "UiFileOps.dc.html",
   "UiOrganise.dc.html",
-  "UiSimilarPrivacy.dc.html"
+  "UiSimilarPrivacy.dc.html",
+  "UiTagsSort.dc.html"
  ],
  "notes": {
   "heading4": {

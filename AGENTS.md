@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0033; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0035; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
@@ -106,7 +106,7 @@ The designs:
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 25 on the "Full UI" page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design canvas: every screen, boards 1 to 26 on the "Full UI" page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
 | Design system "Atelier Paper": tokens and 25 components | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, six on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 

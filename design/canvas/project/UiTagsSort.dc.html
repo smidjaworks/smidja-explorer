@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tags by hand and sorting by several keys</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags by hand: on one file, in the viewer's panel</span>
+<span style="font-weight: 600">Tags</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">aemeath</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">white hair</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">rim light</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+<span style="color: var(--mute)">T puts the cursor in the field. Enter adds the tag and keeps the cursor there for the next one. Backspace in the empty field takes the last tag off. The cross on a tag takes that tag off.</span>
+<span style="color: var(--mute)">Works on any file the app shows, in a library folder or not, like the note.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags by hand: choosing a tag or making a new one</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="rim" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}"></x-import></div>
+<span style="color: var(--mute)">The list shows the tags that hold what was typed, most used first, with their kind and how many files carry them. An alias finds its tag. The last line makes a new tag.</span>
+<span style="color: var(--mute)">A new tag is of the kind "General". Its kind, its name and its other names are changed in the tag manager (board 5).</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags by hand: on a selection</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="212 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Clear</x-import></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}"></x-import></div>
+<span style="color: var(--mute)">"Tags" on the selection bar, T, and "Tags" in the menu open the tag editor of board 24: the tags on all of the selection, the tags on some of it, and the same field to add one to all.</span>
+<span style="font-weight: 600">What a tag added by hand is</span>
+<span style="color: var(--mute)">It is the owner's decision: confirmed at once, drawn as a plain tag, never changed or removed by a model. A tag taken off by hand is not suggested for that file again.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: one key, as now</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" default-value="Added ↓"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">More</x-import></div>
+<span style="color: var(--mute)">The four keys stay one click away. Choosing the chosen key again turns its order around. "More" opens the panel for sorting by several keys.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: by several keys</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added,Changed,Name,Size"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Kind ↑, then Added ↓</x-import></div>
+<div style="align-self: flex-start; min-width: 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600">Sort by</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Kind"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="A to Z,Z to A" default-value="A to Z"></x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">Then</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="close" icon-only="{{yes}}" aria-label="Take this key out"></x-import></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" icon="plus">Add a key</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Back to one key</x-import></div>
+</div>
+<span style="color: var(--mute)">Up to three keys. The keys: Added, Changed, Name, Size, Kind, File type. Each has its own direction, named after what it sorts: A to Z, newest first, largest first. With several keys in use the button names them and the four quick keys show none chosen; a click on one of them goes back to that key alone.</span>
+<span style="color: var(--mute)">The order holds for every folder and is kept between starts.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: in the details view</span>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--raised); font-size: 12px; font-weight: 600; color: var(--mute)"><span>Name</span><span>Size</span><span style="color: var(--text)">Kind 1 ↑</span><span style="color: var(--text)">Changed 2 ↓</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 6px 12px"><span>pose-01.png</span><span style="color: var(--mute)">2.1 MB</span><span style="color: var(--mute)">PNG image</span><span style="color: var(--mute)">24 Nov 2026, 09:12</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 6px 12px"><span>hands.png</span><span style="color: var(--mute)">840 KB</span><span style="color: var(--mute)">PNG image</span><span style="color: var(--mute)">23 Nov 2026, 18:40</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 6px 12px"><span>notes.txt</span><span style="color: var(--mute)">2 KB</span><span style="color: var(--mute)">TXT text file</span><span style="color: var(--mute)">24 Nov 2026, 08:02</span></div>
+<span style="color: var(--mute)">A click on a column sorts by it alone; another click turns it around. Shift and a click adds the column as the next key. The number says which key it is, the arrow which way it runs.</span></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"tagMenu": [{"label": "rim light", "hint": "General · 212", "active": true}, {"label": "rimuru tempest", "hint": "Character · 14"}, {"label": "prim (also: prim_)", "hint": "Artist · 3"}, "-", {"label": "New tag \"rim\"", "hint": "General"}], "fileMenu": [{"label": "Open", "hint": "Enter", "active": true}, "Show in Explorer", {"label": "Copy path", "hint": "Ctrl Shift C"}, "-", {"label": "Tags", "hint": "T"}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}]});
+}
+}
+</script>
+</body>
+</html>

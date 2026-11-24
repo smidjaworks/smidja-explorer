@@ -61,3 +61,7 @@ At 150k files no special engine is needed. Estimated sizes:
 ## Amended 2026-11-23
 
 The `vectors` table moves out of `library.db` into `vectors.db` ([0027](0027-embeddings-in-their-own-file.md)). Where this record lists it among the tables of `library.db`, read it as that separate file.
+
+## Amended 2026-11-24 (sorting)
+
+[0035](0035-sorting-by-several-keys.md) makes the order of a folder a list of up to three keys, each with its own direction, with Kind and File type as new keys. One key stays the default. Only the first key can use an index.

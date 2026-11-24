@@ -41,6 +41,8 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R10 | No content leaves the machine unless allowed | [0016](adr/0016-privacy-local-and-remote-producers.md) |
 | R18 | Tagging and the logic around it run on this machine. No image, and no hash of one, is sent to a service to identify it | [0032](adr/0032-no-reverse-lookup.md) |
 | R19 | A file leaves only by a trip to the recycle bin, never for good, and only once the owner has switched deleting on | [0033](adr/0033-deleting-is-an-option-with-guards.md) |
+| R20 | Tags can be added by hand to one file or a selection, before any source or model exists | [0034](adr/0034-tags-added-by-hand.md) |
+| R21 | A folder can be sorted by several keys, each with its own direction; one key stays the default | [0035](adr/0035-sorting-by-several-keys.md) |
 | R11 | Low disk use; index and thumbnails on an SSD by setting | [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | R12 | Go and Wails v3, Preact 11 UI, Zig for native parts, no Python, CUDA | [0002](adr/0002-go-wails-preact.md), [0005](adr/0005-worker-process.md), [0007](adr/0007-ml-runtime-without-python.md) |
 | R13 | Windows first; Linux kept possible | [0011](adr/0011-windows-first-portable.md) |
@@ -189,7 +191,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Settings | Library folders, data folder, hidden files, thumbnail options, appearance, background work, keyboard, about and diagnostics (1a); privacy rules with the list of what was sent (5) | 1a onwards |
 | First run | No wizard. The app opens in the pictures folder with a hint to mark a folder as library | 1a |
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
-| Tag editor | Add and remove tags on a selection | 3 |
+| Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
 | Tag manager | Rename, merge and retype tags; edit aliases | 3 |
 | Saved views and collections | A stored filter; a hand-picked set | 3 |
@@ -233,7 +235,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Browser on a library folder and on any folder, viewer, queue, settings, the 1a states, components, keyboard help, first-run hint, start-up dialogs, about and diagnostics, missing-files filter, folder exclusions in settings, the viewer's file panel, and a sheet of 1a details: window buttons, filter by kind, the three other context menus, the delete toast, "Worker starting", the migration-failed dialog (1a). Also drawn ahead of their phase: list and details views and file operations (1b), tag editor on a selection, saved views, undo and backup (2 and 3), find similar and the sent list (4 and 5) | Nothing for 1a. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Rename (1b) | Details and list views; copy and move progress, name-clash dialog, new folder (1b) |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch (2) |
-| Review, tags (3) | Tag editor on a selection, saved views and collections, search results (3) |
+| Review, tags (3). Tags by hand and sorting by several keys (board 26) | Saved views and collections, search results (3) |
 | Models, clusters (4) | "Find similar" results, categories in the sidebar (4) |
 | Capture (5) | Privacy settings with the list of what was sent, caption in the viewer (5) |
 
@@ -322,6 +324,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
 - [ ] Files with no preview show one generic tile; open with the default program.
 - [ ] Virtual grid, newest first; ID-list query; sort by created, modified, name, size.
+- [ ] Sort by several keys ([0035](adr/0035-sorting-by-several-keys.md)): up to three, each with its direction; Kind and File type as new keys; the panel behind "More" and Shift with a click on a column of the details view. Drawn on board 26; not built.
 - [ ] Services, the event hub and the UI's API module ([0019](adr/0019-ui-to-app-communication.md)).
 - [x] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show; the note. Flip and greyscale as view-only tools: they change what is shown, never the file. Its Delete button and Delete key are there while deleting is switched on.
 - [x] Selection: click, Ctrl and Shift, Ctrl+A, and a keyboard cursor through the grid, the list and the details view.
@@ -365,6 +368,21 @@ Nothing here changes the database schema or the protocol; it adds to what 1a bui
 
 Done when a folder of 50,000 files that is not in the library expands with progress and can be stopped, each file operation leaves the database matching the disk (checked by a rescan that finds nothing to change), and the app runs from a copied folder on a clean machine.
 
+#### Phase 1c: tags by hand
+
+Asked for by the owner on 2026-11-24 and placed here as a proposal ([0034](adr/0034-tags-added-by-hand.md)): it needs nothing that phases 1b and 2 build, so it can follow 1a directly. Drawn on boards 24 and 26.
+
+- [ ] The "Tags" part of the viewer's panel: the tags of the file, each with a cross to take it off, and the field "Add a tag" (key `T`).
+- [ ] The field's list: tags that hold what was typed, most used first, found by their aliases too; a last line that makes a new tag of the kind "General".
+- [ ] The tag editor on a selection, from the selection bar, the file menu and `T`: tags on all, tags on some, add one to all.
+- [ ] A tag added by hand is stored as confirmed; one taken off as rejected, or removed when only the owner ever supported it. Store methods for both stores and the shared tests.
+- [ ] Filter the open folder by tag; the tags in use in the sidebar, with counts.
+- [ ] Tags in the details view as a column.
+
+Not in it: the tag manager, the merge and suggestions, the review screen, search, undo. They stay in phase 3.
+
+Done when 500 files can be tagged by hand in a selection, found again by that tag, and the tags are still there after the folder is renamed in the app's own library (a rename outside the app is phase 2).
+
 ### Phase 2: sources
 
 Phases 2 to 5 are lists of parts, not yet work lists. Each needs a short design note before it starts; what that note must settle is listed under the phase.
@@ -387,7 +405,7 @@ Done when a sample of 200 real files shows the right site for every file that ha
 ### Phase 3: tags and search
 
 - [ ] Typed tags, aliases, tag states.
-- [ ] Manual tagging for a selection.
+- Manual tagging moved to phase 1c ([0034](adr/0034-tags-added-by-hand.md)).
 - [ ] Merge step: normalise and merge by trust (no model resolver yet).
 - [ ] Review screen.
 - [ ] Full-text search.
@@ -397,9 +415,9 @@ Done when a sample of 200 real files shows the right site for every file that ha
 - [ ] Sidecar JSON export.
 - [ ] Update path: a new version migrates the databases. An integrity check at start, and a repair path that rebuilds from the last backup.
 
-To settle first: the confidence formula of the merge; whether a manual tag is evidence or bypasses the merge; search syntax; what undo covers and for how long. The review proposed cutting this phase into 3a (tags, manual tagging, search) and 3b (the rest); decide when it starts.
+To settle first: the confidence formula of the merge; search syntax; what undo covers and for how long. The review proposed cutting this phase into 3a (tags, manual tagging, search) and 3b (the rest); decide when it starts.
 
-Done when 500 files can be tagged by hand, found again by tag and by text, the tagging undone in one step, and the library restored on another machine from the export.
+Done when the files tagged by hand in 1c can be found by tag and by text, a tagging undone in one step, and the library restored on another machine from the export.
 
 ### Phase 4: fast models
 
