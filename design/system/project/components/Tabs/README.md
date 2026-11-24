@@ -1,7 +1,8 @@
 The strip of open folders and tools at the top of the window.
 
 - Tabs sit on the `bg` ground. The active tab is a `panel` block with `radius-md` top corners that joins the panel below it; inactive tabs are `mute` text with no fill.
-- A close button shows on the active tab and on hover. The strip ends with a "+" button.
+- A close button shows on the active tab and on hover. The strip ends with a "+" button, centred on the tabs' height like everything in the strip.
+- A tab centres what it holds: a tab given a minimum width keeps its name, with the close button, in the middle.
 - Folders and tools (Review, Tags, Queue, Settings, Models, Capture, Groups, Duplicates) open as tabs alike.
 
 ## Props
