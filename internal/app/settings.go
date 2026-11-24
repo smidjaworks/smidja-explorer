@@ -61,6 +61,11 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 		return s, err
 	}
 	s.DefaultOrder = orderOut(defaultOrder(stored))
+	r, err := k.rules(ctx)
+	if err != nil {
+		return s, err
+	}
+	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
 	return k.libraryDirsIn(ctx, s)
 }
 

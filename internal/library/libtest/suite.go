@@ -31,6 +31,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"Query":                                   testQuery,
 		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
 		"MissingFilesAreRemovedByHand":            testMissingFilesAreRemovedByHand,
+		"ExcludedFolderLeavesTheLibrary":          testExcludedFolderLeavesTheLibrary,
 		"SettingsAreKeptByKey":                    testSettingsAreKeptByKey,
 		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
 		"TakingATagOff":                           testTakingATagOff,

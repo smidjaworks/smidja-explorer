@@ -48,6 +48,8 @@ type Backlog struct {
 	thumbs *Thumbs
 	ready  func() bool // whether the worker answers
 	places int         // jobs with the worker at once
+	// Skip leaves out a file by its name: the excluded names. nil skips none. Set it before Start.
+	Skip func(name string) bool
 	// Emit sends jobs.progress and background.state. nil sends nothing.
 	Emit Emit
 	// Fault says whether an error of a store is a failed write that stops

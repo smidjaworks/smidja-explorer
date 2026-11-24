@@ -89,6 +89,7 @@ type dirRow struct {
 	Path       string `bun:"path"`
 	PathKey    string `bun:"path_key"`
 	OwnLibrary bool   `bun:"own_library"`
+	Excluded   string `bun:"excluded"`
 	Denied     bool   `bun:"denied"`
 	Missing    bool   `bun:"missing"`
 	ListedAt   int64  `bun:"listed_at"`
@@ -103,7 +104,8 @@ func (r dirRow) dir(inherited bool) c.Dir {
 		Parent:    c.DirID(r.ParentID),
 		Name:      r.Name,
 		Path:      r.Path,
-		Library:   r.OwnLibrary || inherited,
+		Library:   r.OwnLibrary || (inherited && r.Excluded == ""),
+		Excluded:  r.Excluded,
 		Denied:    r.Denied,
 		Missing:   r.Missing,
 		ListedAt:  fromNanos(r.ListedAt),

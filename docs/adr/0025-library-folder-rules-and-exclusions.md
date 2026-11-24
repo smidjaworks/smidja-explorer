@@ -56,3 +56,12 @@ Decided while the library folders were built:
 - Removing a library folder deletes nothing, on disk or in the database. Its rows stay, as those of a folder that was visited.
 - A library folder is walked in full when it is added and at every start, in the background, one folder at a time. A folder below the root that cannot be read is skipped and keeps its rows.
 - Until the watcher exists, a change on disk is found by the next start, or when the folder is opened. (Replaced by [0037](0037-watching-library-folders.md): a library folder is watched once it has been walked.)
+
+## Amended 2026-11-25: exclusions as built
+
+- **The mark** is the column `dirs.excluded`: `setting`, `pattern` or `ignore`, empty when the folder is not excluded. The listing of the parent sets it, by the rules, only inside a library folder. A folder is in the library when a library folder is above it and no marked folder comes first on the way up; a library folder itself is never excluded.
+- **The walk** does not go into a marked folder, so nothing below it is listed, probed or queued. The folder keeps its row and shows in the tree; opening it lists it as any folder outside the library.
+- **Names** match a folder's or a file's own name, in any case, with `*` and `?` and no other special character. A name with `\` or `/` is refused. A matching folder is marked `pattern`. A matching file is still listed in its folder, so it can be seen and opened, but the backlog does not queue it.
+- **Changes** to the folders or the names are stored as settings and walk every library folder again, which sets the marks. Choosing a folder is refused unless it is inside a library folder and is not one.
+- **A `.ignore` file** that comes or goes is seen by the watch: when a folder's mark differs from what the rules now say, the parent is listed again, and a folder back in the library is walked. The settings list folders with a `.ignore` file; their button shows the file in Explorer. The app never deletes it ([0033](0033-deleting-is-an-option-with-guards.md)).
+- The file counts of the library folders and the backlog's walk leave out the excluded folders; the expanded view of a folder still shows them.

@@ -70,6 +70,7 @@ type Query struct {
 	Semantic    bool   // treat Text as a description and search by embedding
 	Dirs        []DirID
 	Recursive   bool // include every folder below Dirs: the expanded view
+	InLibrary   bool // with Recursive: leave out excluded folders and everything below them
 	AllTags     []TagID
 	AnyTags     []TagID
 	NoTags      []TagID
@@ -145,6 +146,13 @@ type FileStore interface {
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
+	// SetExcluded sets why a folder is left out of the library, an Excluded
+	// constant, or clears it with "". The folder and everything below it are
+	// then outside the library; nothing stored for them is removed.
+	SetExcluded(ctx context.Context, id DirID, why string) error
+	// ExcludedDirs lists the folders with an exclusion mark that are not
+	// missing, by path.
+	ExcludedDirs(ctx context.Context) ([]Dir, error)
 	// SetDirOrder stores the order the owner picked for a folder (ADR 0035);
 	// an empty one gives the folder back to the default order.
 	SetDirOrder(ctx context.Context, id DirID, order []SortBy) error

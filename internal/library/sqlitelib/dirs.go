@@ -24,15 +24,27 @@ const inSubtree = `(
 	SELECT id FROM sub
 )`
 
-// libraryAt answers whether a folder, or any folder above it, is marked as
-// a library. Its one argument is the folder's ID.
-const libraryAt = `
-	WITH RECURSIVE up (parent_id, own) AS (
-		SELECT parent_id, own_library FROM dirs WHERE id = ?
+// inLibrarySubtree is inSubtree without the excluded folders and what is
+// below them. Its one argument is bun.List(ids).
+const inLibrarySubtree = `(
+	WITH RECURSIVE sub (id) AS (
+		SELECT id FROM dirs WHERE id IN (?)
 		UNION ALL
-		SELECT d.parent_id, d.own_library FROM dirs AS d JOIN up ON d.id = up.parent_id
+		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id WHERE d.excluded = '' OR d.own_library
 	)
-	SELECT COALESCE(MAX(own), 0) FROM up`
+	SELECT id FROM sub
+)`
+
+// libraryAt answers whether a folder is in a library: it or a folder above
+// it is marked, and no excluded folder comes first on the way up. Its one
+// argument is the folder's ID.
+const libraryAt = `
+	WITH RECURSIVE up (parent_id, own, excl, depth) AS (
+		SELECT parent_id, own_library, excluded <> '', 0 FROM dirs WHERE id = ?
+		UNION ALL
+		SELECT d.parent_id, d.own_library, d.excluded <> '', up.depth + 1 FROM dirs AS d JOIN up ON d.id = up.parent_id
+	)
+	SELECT COALESCE((SELECT MIN(depth) FROM up WHERE own) <= COALESCE((SELECT MIN(depth) FROM up WHERE excl AND NOT own), 1 << 30), 0)`
 
 // keptDirs is the head of a query: the folders PruneVisited leaves alone.
 // A folder stays if it is in a library, was visited since the cutoff (its one
@@ -43,7 +55,7 @@ const keptDirs = `
 	lib (id) AS (
 		SELECT id FROM dirs WHERE own_library
 		UNION ALL
-		SELECT d.id FROM dirs AS d JOIN lib ON d.parent_id = lib.id
+		SELECT d.id FROM dirs AS d JOIN lib ON d.parent_id = lib.id WHERE d.excluded = ''
 	),
 	keep (id) AS (
 		SELECT id FROM lib
@@ -140,6 +152,28 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
 	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
 		Set("own_library = ?", on).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) error {
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("excluded = ?", why).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+func (l *Library) ExcludedDirs(ctx context.Context) ([]c.Dir, error) {
+	var rows []dirRow
+	err := l.db.NewSelect().Model(&rows).Where("excluded <> ''").Where("NOT missing").Order("path_key").Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]c.Dir, 0, len(rows))
+	for _, r := range rows {
+		d, err := view(ctx, l.db, r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }
 
 func (l *Library) SetDirOrder(ctx context.Context, id c.DirID, order []c.SortBy) error {

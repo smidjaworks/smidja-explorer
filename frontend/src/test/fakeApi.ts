@@ -17,6 +17,7 @@ import type {
   BackgroundState,
   Deleted,
   DirNode,
+  Exclusions,
   FileDetail,
   FileRow,
   JobFailure,
@@ -80,6 +81,8 @@ export interface Controls {
   fail: (rows: JobFailure[]) => void;
   /** Sends a transfer.progress event to whoever listens. */
   transfer: (t: Transfer) => void;
+  /** Folders the scanner found a .ignore file in. */
+  ignore: (paths: string[]) => void;
   /** Files the library has marked missing; one in `onDisk` is back at its path and is kept by a removal. */
   lost: (files: MissingFile[], onDisk?: number[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -437,6 +440,9 @@ function fakeLibrary({ act }: Refusals) {
   let picked = "";
   const scans = listeners<[ScanStatus]>();
   let lost: MissingFile[] = [];
+  let chosen: string[] = [];
+  let ignored: string[] = [];
+  let names: string[] = [];
   let onDisk = new Set<number>();
   const spies = {
     missing: vi.fn(async (): Promise<MissingFile[]> => [...lost]),
@@ -448,6 +454,30 @@ function fakeLibrary({ act }: Refusals) {
       return { removed, back: ids.filter((id) => onDisk.has(id)).length };
     }),
     rescan: vi.fn(async (): Promise<void> => {
+      await act();
+    }),
+    exclusions: vi.fn(async (): Promise<Exclusions> => ({
+      dirs: [...chosen.map((path) => ({ path, why: "setting" })), ...ignored.map((path) => ({ path, why: "ignore" }))],
+      patterns: [...names],
+    })),
+    excludeDir: vi.fn(async (path: string): Promise<void> => {
+      await act();
+      if (!library.some((d) => path.toLowerCase().startsWith(d.path.toLowerCase() + "\\"))) {
+        throw rejection("invalid", "not_in_library", { path });
+      }
+      chosen = [...chosen, path];
+    }),
+    includeDir: vi.fn(async (path: string): Promise<void> => {
+      await act();
+      chosen = chosen.filter((d) => d !== path);
+    }),
+    setExcludePatterns: vi.fn(async (next: string[]): Promise<void> => {
+      await act();
+      const bad = next.find((n) => /[\\/]/.test(n));
+      if (bad !== undefined) throw rejection("invalid", "pattern_has_path", { pattern: bad });
+      names = [...next];
+    }),
+    showIgnoreFile: vi.fn(async (_path: string): Promise<void> => {
       await act();
     }),
     libraryDirs: vi.fn(async (): Promise<LibraryDir[]> => library),
@@ -487,12 +517,18 @@ function fakeLibrary({ act }: Refusals) {
     lost = [];
     onDisk = new Set();
     scans.reset();
+    chosen = [];
+    ignored = [];
+    names = [];
   };
   const markLost = (files: MissingFile[], back: number[] = []): void => {
     lost = files;
     onDisk = new Set(back);
   };
-  return { spies, scan, lost: markLost, pick: (path: string) => (picked = path), reset };
+  const ignore = (paths: string[]): void => {
+    ignored = paths;
+  };
+  return { spies, scan, lost: markLost, ignore, pick: (path: string) => (picked = path), reset };
 }
 
 /** What the Go side tells without being asked: changes on disk, the jobs, the background work, the window. */
@@ -763,6 +799,7 @@ export function fakeApi() {
     fail: events.fail,
     scan: library.scan,
     lost: library.lost,
+    ignore: library.ignore,
     hold: dirs.hold,
     transfer: moves.send,
     reset: () => {

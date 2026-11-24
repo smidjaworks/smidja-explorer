@@ -50,7 +50,7 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 	m := &matcher{
 		l:      l,
 		q:      q,
-		dirs:   l.dirSet(q.Dirs, q.Recursive),
+		dirs:   l.dirSet(q.Dirs, q.Recursive, q.InLibrary),
 		states: map[c.TagState]bool{},
 		kinds:  map[c.MediaKind]bool{},
 		text:   strings.ToLower(strings.TrimSpace(q.Text)),
@@ -142,7 +142,7 @@ func compare(key c.SortKey, a, b *c.File) int {
 }
 
 // dirSet returns the folders a query covers, or nil for "every folder".
-func (l *Library) dirSet(roots []c.DirID, recursive bool) map[c.DirID]bool {
+func (l *Library) dirSet(roots []c.DirID, recursive, inLibrary bool) map[c.DirID]bool {
 	if len(roots) == 0 {
 		return nil
 	}
@@ -157,6 +157,9 @@ func (l *Library) dirSet(roots []c.DirID, recursive bool) map[c.DirID]bool {
 		for up := id; up != 0; up = l.dirs[up].Parent {
 			if set[up] {
 				set[id] = true
+				break
+			}
+			if inLibrary && l.dirs[up].Excluded != "" && !l.dirs[up].own {
 				break
 			}
 		}

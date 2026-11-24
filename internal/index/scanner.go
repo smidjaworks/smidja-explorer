@@ -20,6 +20,8 @@ type Scanner struct {
 	Store c.FileStore
 	// ShowHidden lists hidden and system files too.
 	ShowHidden bool
+
+	box ruleBox // what is left out of the library; see SetRules
 }
 
 // ScanDir reads one folder from disk and brings the store in step with it:
@@ -43,7 +45,7 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 type listed struct {
 	dir     c.DirID
 	files   int
-	subdirs []string // names
+	subdirs []string // names of the subfolders a walk goes into
 }
 
 // store brings the store in step with one folder's listing.
@@ -53,10 +55,9 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry)
 		return listed{}, err
 	}
 	files, subdirs, onDisk := s.sort(listing)
-	for _, name := range subdirs {
-		if _, err := s.Store.EnsureDir(ctx, filepath.Join(path, name)); err != nil {
-			return listed{}, err
-		}
+	walk, err := s.subfolders(ctx, dir, path, subdirs)
+	if err != nil {
+		return listed{}, err
 	}
 	if err := s.markGoneDirs(ctx, dir.ID, onDisk); err != nil {
 		return listed{}, err
@@ -70,7 +71,36 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry)
 	if err := s.markGone(ctx, dir.ID, files); err != nil {
 		return listed{}, err
 	}
-	return listed{dir: dir.ID, files: len(files), subdirs: subdirs}, nil
+	return listed{dir: dir.ID, files: len(files), subdirs: walk}, nil
+}
+
+// subfolders gives every subfolder a row. In a library folder it also marks
+// why each one is left out, by the rules, and returns only those a walk goes
+// into; elsewhere the marks are left as they are and every one is returned.
+func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, names []string) ([]string, error) {
+	rules := s.Rules()
+	walk := make([]string, 0, len(names))
+	for _, name := range names {
+		sub := filepath.Join(path, name)
+		d, err := s.Store.EnsureDir(ctx, sub)
+		if err != nil {
+			return nil, err
+		}
+		if !dir.Library {
+			walk = append(walk, name)
+			continue
+		}
+		why := rules.Folder(sub)
+		if why != d.Excluded {
+			if err := s.Store.SetExcluded(ctx, d.ID, why); err != nil {
+				return nil, err
+			}
+		}
+		if why == "" {
+			walk = append(walk, name)
+		}
+	}
+	return walk, nil
 }
 
 // Progress is how far a walk has come.

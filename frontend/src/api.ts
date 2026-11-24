@@ -27,6 +27,7 @@ import type {
   Filter,
   JobFailure,
   JobStatus,
+  ExcludedDir,
   LibraryDir,
   Location,
   MissingFile,
@@ -51,6 +52,7 @@ export type {
   FileRow,
   JobFailure,
   JobStatus,
+  ExcludedDir,
   LibraryDir,
   Location,
   MissingFile,
@@ -134,6 +136,25 @@ export const pickFolder = (title: string): Promise<string> => SettingsService.Pi
 export const addLibraryDir = (path: string): Promise<void> => SettingsService.AddLibraryDir(path);
 /** Takes a folder out of the library. Nothing is deleted. */
 export const removeLibraryDir = (path: string): Promise<void> => SettingsService.RemoveLibraryDir(path);
+
+/** What is left out of the library: the folders chosen here or holding a .ignore file, and the names. */
+export interface Exclusions {
+  dirs: ExcludedDir[];
+  patterns: string[];
+}
+/** Reads what is left out of the library. */
+export async function exclusions(): Promise<Exclusions> {
+  const res = await SettingsService.Exclusions();
+  return { dirs: res.dirs ?? [], patterns: res.patterns ?? [] };
+}
+/** Leaves a folder inside a library folder out of it. The Go side refuses any other folder. */
+export const excludeDir = (path: string): Promise<void> => SettingsService.ExcludeDir(path);
+/** Takes a folder chosen in the settings off the list of excluded folders. */
+export const includeDir = (path: string): Promise<void> => SettingsService.IncludeDir(path);
+/** Replaces the excluded names. */
+export const setExcludePatterns = (names: string[]): Promise<void> => SettingsService.SetExcludePatterns(names);
+/** Shows the .ignore file of a folder in Explorer. */
+export const showIgnoreFile = (path: string): Promise<void> => SettingsService.ShowIgnoreFile(path);
 
 /** Calls back on every library.scan event. Returns the function that stops it. */
 export function onLibraryScan(fn: (status: ScanStatus) => void): () => void {
