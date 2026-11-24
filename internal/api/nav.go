@@ -25,6 +25,8 @@ type Location struct {
 	Dir    DirNode   `json:"dir"`
 	Crumbs []DirNode `json:"crumbs"` // from the drive root down to Dir
 	Dirs   []DirNode `json:"dirs"`   // subfolders, for the tiles in folder view
+	// Order is the folder's own order; empty when it follows the default (ADR 0035).
+	Order []SortBy `json:"order"`
 }
 
 // Roots are the top of the tree.
@@ -66,6 +68,9 @@ type NavAPI interface {
 	// everything below it.
 	// SetLibrary refuses a folder that is not on a fixed local drive.
 	SetLibrary(dir int64, on bool) error
+	// SetOrder stores the order picked while the folder is open; an empty one
+	// gives it back to the default order (ADR 0035).
+	SetOrder(dir int64, order []SortBy) error
 	// Reveal shows a folder in the file manager.
 	Reveal(dir int64) error
 	// StopWalk ends the walk behind an expanded view.

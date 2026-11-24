@@ -5,8 +5,8 @@ export interface ListCell {
   text: string | number;
   /** Set a number in count type. */
   mono?: boolean;
-  /** In the header: the column sorts the table, and its cell is a button. */
-  onClick?: () => void;
+  /** In the header: the column sorts the table, and its cell is a button. The event tells whether Shift was held. */
+  onClick?: (event: MouseEvent) => void;
   /** In the header: the table is in this column's order, this way round. */
   sort?: "ascending" | "descending";
 }

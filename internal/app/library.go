@@ -45,8 +45,7 @@ func toQuery(f api.Filter) c.Query {
 		Site:        f.Site,
 		Batch:       c.BatchID(f.Batch),
 		SimilarTo:   c.FileID(f.SimilarTo),
-		Sort:        c.SortKey(f.Sort),
-		Ascending:   f.Ascending,
+		Order:       orderIn(f.Order),
 	}
 }
 

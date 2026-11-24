@@ -1,9 +1,10 @@
-// The open tabs (ADR 0022). A tab is a folder, with its own history, order,
+// The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: so far the settings,
 // at most one tab of it. The active folder tab lives in the signals of
 // state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
-// one's folder and order, is stored and comes back at the next start.
+// one's folder, is stored and comes back at the next start. The order of a
+// folder is the folder's, not the tab's (ADR 0035).
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
@@ -20,8 +21,6 @@ export interface KeptTab {
   path: string;
   /** The folder's name, for the tab's label before it is shown. */
   name: string;
-  sort: api.SortKey;
-  ascending: boolean;
 }
 
 export interface Tab extends KeptTab {
@@ -49,8 +48,8 @@ let nextId = 1;
 
 export const activeTab = (): Tab | undefined => tabs.value.find((t) => t.id === active.value);
 
-function folderTab(path: string, name: string, order: Pick<KeptTab, "sort" | "ascending">): Tab {
-  return { id: nextId++, kind: "folder", path, name, ...order, state: null };
+function folderTab(path: string, name: string): Tab {
+  return { id: nextId++, kind: "folder", path, name, state: null };
 }
 
 const settingsTab = (): Tab => ({
@@ -58,19 +57,14 @@ const settingsTab = (): Tab => ({
   kind: "settings",
   path: "",
   name: "",
-  sort: "created",
-  ascending: false,
   state: null,
 });
-
-/** The order the active folder is listed in, which a new tab starts with. */
-const order = (): Pick<KeptTab, "sort" | "ascending"> => ({ sort: s.sort.value, ascending: s.ascending.value });
 
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
   const loc = s.location.value;
-  return { ...t, ...order(), path: loc?.dir.path ?? t.path, name: loc?.dir.name ?? t.name };
+  return { ...t, path: loc?.dir.path ?? t.path, name: loc?.dir.name ?? t.name };
 }
 
 /** Puts a tab after the active one. */
@@ -96,7 +90,7 @@ function show(t: Tab): void {
     s.load(t.state);
     return;
   }
-  s.load(s.blank(t));
+  s.load(s.blank());
   if (t.path) void s.openNearest(t.path);
   else s.openStart();
 }
@@ -112,9 +106,9 @@ export function activate(id: number): void {
   show(next);
 }
 
-/** Opens a folder in a new tab after the active one, in the active folder's order. */
+/** Opens a folder in a new tab after the active one. */
 export function openFolder(path: string, name: string): void {
-  const t = folderTab(path, name, order());
+  const t = folderTab(path, name);
   insert(t);
   activate(t.id);
 }
@@ -160,7 +154,7 @@ export function close(id: number): void {
   }
   if (viewer.isOpen()) viewer.close();
   const start = s.startDir();
-  const next = successor(rest, at) ?? folderTab(start?.path ?? "", start?.name ?? "", order());
+  const next = successor(rest, at) ?? folderTab(start?.path ?? "", start?.name ?? "");
   tabs.value = rest.length > 0 ? rest : [next];
   previous = 0;
   active.value = next.id;
@@ -179,21 +173,15 @@ export function step(by: -1 | 1): void {
 
 // ---- kept between runs ----
 
-const SORT_KEYS: readonly string[] = ["created", "modified", "name", "size"] satisfies api.SortKey[];
-
-const isSortKey = (v: unknown): v is api.SortKey => typeof v === "string" && SORT_KEYS.includes(v);
-
 function keptTab(v: unknown): KeptTab | null {
   if (typeof v !== "object" || v === null) return null;
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
-  const sort: unknown = Reflect.get(v, "sort");
-  const ascending: unknown = Reflect.get(v, "ascending");
   if (kind !== "folder" && kind !== "settings") return null;
-  if (typeof path !== "string" || typeof name !== "string" || typeof ascending !== "boolean") return null;
-  if (!isSortKey(sort) || (kind === "folder" && path === "")) return null;
-  return { kind, path, name, sort, ascending };
+  if (typeof path !== "string" || typeof name !== "string") return null;
+  if (kind === "folder" && path === "") return null;
+  return { kind, path, name };
 }
 
 /** Reads a stored record; null when there is none or it does not parse. A tab that does not read is left out. */
@@ -217,7 +205,7 @@ export function parse(text: string): Stored | null {
 /** What is stored: every tab's folder and order, and which one is shown. */
 export function record(): string {
   const list = tabs.value.map(described);
-  const kept: KeptTab[] = list.map(({ kind, path, name, sort, ascending }) => ({ kind, path, name, sort, ascending }));
+  const kept: KeptTab[] = list.map(({ kind, path, name }) => ({ kind, path, name }));
   const out: Stored = {
     active: Math.max(
       0,
@@ -245,9 +233,7 @@ function keep(stored: string): void {
 export function start(boot: api.BootInfo | null): void {
   const stored = boot?.settings?.tabs ?? "";
   const kept = parse(stored);
-  const list: Tab[] = kept
-    ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null }))
-    : [folderTab("", "", { sort: s.sort.value, ascending: s.ascending.value })];
+  const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
   const first = list[kept?.active ?? 0] ?? list[0];
   if (!first) return;
   tabs.value = list;

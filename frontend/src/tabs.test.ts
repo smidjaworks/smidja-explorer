@@ -65,7 +65,7 @@ describe("folder tabs", () => {
     tabs.activate(first);
     await at(s, 5);
     expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
-    expect(s.sort.value).toBe("name");
+    expect(s.order.value).toEqual([{ key: "name", ascending: true }]);
     expect(s.selection.value).toEqual(only(3));
   });
 
@@ -135,7 +135,7 @@ describe("the settings' tab", () => {
 });
 
 describe("between runs", () => {
-  it("stores every tab's folder and order a moment after a change", async () => {
+  it("stores every tab's folder a moment after a change", async () => {
     const { api, s, tabs } = await started();
     tabs.openFolder(pathOf(7), "Downloads");
     await at(s, 7);
@@ -153,27 +153,24 @@ describe("between runs", () => {
     const record = JSON.stringify({
       active: 1,
       tabs: [
-        { kind: "folder", path: pathOf(5), name: "Art", sort: "name", ascending: true },
-        { kind: "folder", path: pathOf(7), name: "Downloads", sort: "size", ascending: false },
-        { kind: "settings", path: "", name: "", sort: "created", ascending: false },
+        { kind: "folder", path: pathOf(5), name: "Art" },
+        { kind: "folder", path: pathOf(7), name: "Downloads" },
+        { kind: "settings", path: "", name: "" },
       ],
     });
     const { api, s, tabs } = await started(record);
     await at(s, 7);
-    expect(s.sort.value).toBe("size");
     expect(tabs.tabs.value.map((t) => t.kind)).toEqual(["folder", "folder", "settings"]);
     expect(api.openPath).not.toHaveBeenCalledWith(pathOf(5));
     tabs.activate(tabs.tabs.value[0]?.id ?? 0);
     await at(s, 5);
-    expect(s.sort.value).toBe("name");
-    expect(s.ascending.value).toBe(true);
   });
 
   it("opens the nearest folder above one that is gone", async () => {
     const gone = `${pathOf(5)}\\Gone\\Deeper`;
     const record = JSON.stringify({
       active: 0,
-      tabs: [{ kind: "folder", path: gone, name: "Deeper", sort: "created", ascending: false }],
+      tabs: [{ kind: "folder", path: gone, name: "Deeper" }],
     });
     const { s } = await started(record);
     await at(s, 5);

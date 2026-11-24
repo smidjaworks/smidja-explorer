@@ -50,7 +50,7 @@ describe("Settings", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(toggle);
     await vi.waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
-    expect(api.saveSettings).toHaveBeenCalledWith({ allowDelete: true });
+    expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ allowDelete: true }));
   });
 });
 

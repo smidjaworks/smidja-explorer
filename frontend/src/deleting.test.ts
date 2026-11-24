@@ -47,7 +47,7 @@ describe("the switch", () => {
   it("is stored when it is turned on, and off again", async () => {
     const { api, set } = await started();
     await set.setAllowDelete(true);
-    expect(api.saveSettings).toHaveBeenLastCalledWith({ allowDelete: true });
+    expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ allowDelete: true }));
     expect(set.allowDelete()).toBe(true);
     await set.setAllowDelete(false);
     expect(set.allowDelete()).toBe(false);

@@ -210,6 +210,20 @@ func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
 	return nil
 }
 
+func (l *Library) SetDirOrder(_ context.Context, id c.DirID, order []c.SortBy) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.Order = nil
+	if clean := c.CleanOrder(order); len(clean) > 0 {
+		d.Order = clean
+	}
+	return nil
+}
+
 func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -131,7 +131,16 @@ export const revealDir = (dir: number): Promise<void> => NavService.Reveal(dir);
 
 // ---- files ----
 
-export type SortKey = "created" | "modified" | "name" | "size";
+export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext";
+
+/** One key of an order, with its direction (ADR 0035). */
+export interface SortBy {
+  key: SortKey;
+  ascending: boolean;
+}
+
+/** Stores the order picked in a folder; an empty one gives it back to the default. */
+export const setOrder = (dir: number, order: readonly SortBy[]): Promise<void> => NavService.SetOrder(dir, [...order]);
 
 const noFilter: Filter = {
   missing: false,
@@ -148,14 +157,12 @@ const noFilter: Filter = {
   site: "",
   batch: 0,
   similarTo: 0,
-  sort: "created",
-  ascending: false,
+  order: [],
 };
 
 /** Which of a folder's files are wanted, and in what order. No text and no kinds means all of them. */
 export interface Listing {
-  sort: SortKey;
-  ascending: boolean;
+  order: SortBy[];
   /** A part of the name. */
   text: string;
   kinds: string[];

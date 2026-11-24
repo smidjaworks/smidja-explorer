@@ -348,6 +348,84 @@ textarea {
   overflow: hidden;
 }
 
+/* ---- sorting by several keys (board 26) ---- */
+
+.toolbar__sort {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sort-more {
+  position: relative;
+}
+
+.sort-more__veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.sort-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: max-content;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  /* The menu's own lift (ap-menu), so the two read as one kind of thing. */
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.sort-panel__title {
+  font-weight: 600;
+}
+
+.sort-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sort-rows__row,
+.sort-rows__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sort-rows__place {
+  flex: 0 0 56px;
+  color: var(--mute);
+}
+
+.sort-rows__item > .ap-menu {
+  margin: var(--space-1) 0 0 64px;
+}
+
+/* The rows of the default order, on the raised ground board 26 draws. */
+.settings__order {
+  align-self: flex-start;
+  min-width: 360px;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+}
+
+.settings__subheading {
+  margin: var(--space-4) 0 0;
+  font: var(--type-label);
+}
+
 /* ---- what floats ---- */
 
 .overlay {

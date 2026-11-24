@@ -28,6 +28,23 @@ export function allowDelete(): boolean {
   return s.info.value?.settings?.allowDelete ?? false;
 }
 
+/** The order every folder without one of its own follows (ADR 0035). */
+export const defaultOrder = (): readonly api.SortBy[] => s.defaultOrder();
+
+/** Stores the default order; the open folder follows it unless it has its own. */
+export async function setDefaultOrder(next: readonly api.SortBy[]): Promise<void> {
+  const boot = s.info.value;
+  if (!boot) return;
+  const settings: api.Settings = { ...boot.settings, defaultOrder: [...next] };
+  try {
+    await api.saveSettings(settings);
+    s.info.value = { ...boot, settings };
+    s.followDefault();
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
 /** Stores the switch. It shows the new state only once the Go side has it. */
 export async function setAllowDelete(on: boolean): Promise<void> {
   const boot = s.info.value;

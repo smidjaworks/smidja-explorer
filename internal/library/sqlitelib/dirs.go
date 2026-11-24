@@ -3,6 +3,7 @@ package sqlitelib
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"time"
@@ -139,6 +140,19 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
 	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
 		Set("own_library = ?", on).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+func (l *Library) SetDirOrder(ctx context.Context, id c.DirID, order []c.SortBy) error {
+	text := ""
+	if clean := c.CleanOrder(order); len(clean) > 0 {
+		b, err := json.Marshal(clean)
+		if err != nil {
+			return err
+		}
+		text = string(b)
+	}
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("sort_order = ?", text).Where("id = ?", int64(id)).Exec(ctx))
 }
 
 func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {

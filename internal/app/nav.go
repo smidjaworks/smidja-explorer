@@ -86,7 +86,16 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		Dir:    s.core.dirNode(ctx, d),
 		Dirs:   kids,
 		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
+		Order:  orderOut(d.Order),
 	}, nil
+}
+
+// SetOrder stores the order the owner picked in a folder (ADR 0035).
+func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
+	if err := s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)); err != nil {
+		return storeError(err, errFolderUnknown())
+	}
+	return nil
 }
 
 // SetLibrary marks a folder as a library folder, or takes the mark off. It
@@ -117,3 +126,19 @@ func (s *NavService) Reveal(dir int64) error {
 
 // StopWalk has nothing to stop yet: the walk behind an expanded view is not built.
 func (s *NavService) StopWalk(int64) error { return nil }
+
+// orderIn is an order from the UI, with what an order may not hold left out.
+func orderIn(in []api.SortBy) []c.SortBy {
+	return c.CleanOrder(mapSlice(in, func(b api.SortBy) c.SortBy {
+		return c.SortBy{Key: c.SortKey(b.Key), Ascending: b.Ascending}
+	}))
+}
+
+// orderOut is an order for the UI; never nil, so it arrives as a list.
+func orderOut(in []c.SortBy) []api.SortBy {
+	out := mapSlice(in, func(b c.SortBy) api.SortBy { return api.SortBy{Key: string(b.Key), Ascending: b.Ascending} })
+	if out == nil {
+		return []api.SortBy{}
+	}
+	return out
+}

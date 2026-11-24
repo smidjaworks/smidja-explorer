@@ -41,10 +41,11 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 // again.
 func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 	_, err := tx.NewInsert().Model(&rows).
-		Column("dir_id", "name", "name_key", "kind", "size", "created_at", "modified_at").
+		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at").
 		On("CONFLICT (dir_id, name_key) DO UPDATE").
 		Set("probed = f.probed AND f.size = EXCLUDED.size AND f.modified_at = EXCLUDED.modified_at").
 		Set("name = EXCLUDED.name").
+		Set("ext = EXCLUDED.ext").
 		Set("kind = EXCLUDED.kind").
 		Set("size = EXCLUDED.size").
 		Set("created_at = EXCLUDED.created_at").

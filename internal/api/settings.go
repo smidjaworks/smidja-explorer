@@ -18,7 +18,10 @@ type SettingsDTO struct {
 	// AllowDelete lets the owner move files to the recycle bin from the app.
 	// Off until the owner turns it on (ADR 0033).
 	AllowDelete bool `json:"allowDelete"`
-	RemoteOn    bool `json:"remoteOn"`
+	// DefaultOrder is the order of every folder without one of its own;
+	// never empty: added, newest first until the owner changes it (ADR 0035).
+	DefaultOrder []SortBy `json:"defaultOrder"`
+	RemoteOn     bool     `json:"remoteOn"`
 }
 
 // How far the walk of a library folder is.

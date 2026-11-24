@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 	"time"
 
@@ -159,5 +160,44 @@ func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
 	got, err := s.Get()
 	if err != nil || got.Tabs != record || !got.AllowDelete {
 		t.Errorf("after saving: %q, %v, %v", got.Tabs, got.AllowDelete, err)
+	}
+}
+
+func TestTheDefaultOrderIsAddedNewestFirstUntilChanged(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	got, err := s.Get()
+	if err != nil || len(got.DefaultOrder) != 1 || got.DefaultOrder[0] != (api.SortBy{Key: "created"}) {
+		t.Fatalf("a new library: %+v, %v", got.DefaultOrder, err)
+	}
+	got.DefaultOrder = []api.SortBy{{Key: "kind", Ascending: true}, {Key: "nonsense"}, {Key: "name", Ascending: true}}
+	if err := s.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	want := []api.SortBy{{Key: "kind", Ascending: true}, {Key: "name", Ascending: true}}
+	if again, _ := s.Get(); !reflect.DeepEqual(again.DefaultOrder, want) {
+		t.Errorf("after storing: %+v", again.DefaultOrder)
+	}
+}
+
+func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
+	core, _, root := newCore(t)
+	nav := NewNavService(core)
+	loc, err := nav.Open(context.Background(), root)
+	if err != nil || len(loc.Order) != 0 {
+		t.Fatalf("a folder never sorted: %+v, %v", loc.Order, err)
+	}
+	order := []api.SortBy{{Key: "ext", Ascending: true}, {Key: "size"}}
+	if err := nav.SetOrder(loc.Dir.ID, order); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := nav.OpenDir(context.Background(), loc.Dir.ID); !reflect.DeepEqual(again.Order, order) {
+		t.Errorf("opened again: %+v", again.Order)
+	}
+	if err := nav.SetOrder(loc.Dir.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := nav.OpenDir(context.Background(), loc.Dir.ID); len(again.Order) != 0 {
+		t.Errorf("after going back to the default: %+v", again.Order)
 	}
 }

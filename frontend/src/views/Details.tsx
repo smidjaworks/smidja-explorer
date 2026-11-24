@@ -1,9 +1,11 @@
-// The details view (design board 12): one row per entry with its name, size,
-// kind and when it changed. A click on a column header sorts by it.
+// The details view (design boards 12 and 26): one row per entry with its
+// name, size, kind and when it changed. A click on a column header sorts by
+// it alone; Shift and a click adds it as the next key (ADR 0035).
 
 import type { JSX } from "preact";
 import type { DirNode, FileRow, SortKey } from "../api";
 import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
+import * as ord from "../order";
 import * as s from "../state";
 import { ListRow, type GridSection, type ListCell } from "../ui";
 import { kindText } from "./kind";
@@ -19,26 +21,32 @@ export function detailsSections(dirs: readonly DirNode[], files: readonly number
   return twoSections(dirs, files, { cellWidth: Infinity, rowHeight: ROW });
 }
 
-/** A header cell. With a sort key it is a button, and it shows the direction while the list is in its order. */
-function headCell(label: HeadKey, key?: SortKey): ListCell {
+/** What a header cell says: its name, with its place among several keys and its arrow while the list is in its order. */
+function headText(name: string, at: number, up: boolean, several: boolean): string {
+  if (several) return t(up ? "sort.ascendingAt" : "sort.descendingAt", { name, place: at });
+  return t(up ? "sort.ascending" : "sort.descending", { name });
+}
+
+/** A header cell: a button that sorts by its column, showing where the column is in the order. */
+function headCell(label: HeadKey, key: SortKey): ListCell {
   const name = t(label);
-  if (key === undefined) return { text: name };
-  const onClick = (): void => s.setSort(key);
-  if (key !== s.sort.value) return { text: name, onClick };
-  const up = s.ascending.value;
+  const onClick = (event: MouseEvent): void => (event.shiftKey ? s.thenSort(key) : s.setSort(key));
+  const order = s.order.value;
+  const at = ord.place(order, key);
+  if (!at) return { text: name, onClick };
   return {
-    text: t(up ? "sort.ascending" : "sort.descending", { name }),
-    sort: up ? "ascending" : "descending",
+    text: headText(name, at.at, at.ascending, order.length > 1),
+    sort: at.ascending ? "ascending" : "descending",
     onClick,
   };
 }
 
-/** The header of the table. Name, size and changed sort; kind has no order to sort by. */
+/** The header of the table. Every column sorts. */
 export function DetailsHead(): JSX.Element {
   const cells = [
     headCell("details.name", "name"),
     headCell("details.size", "size"),
-    headCell("details.kind"),
+    headCell("details.kind", "kind"),
     headCell("details.changed", "modified"),
   ];
   return (

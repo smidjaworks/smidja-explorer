@@ -26,8 +26,11 @@ import type {
   Roots,
   ScanStatus,
   Settings,
+  SortBy,
+  SortKey,
   WorkerState,
 } from "../api";
+import { valid } from "../order";
 import { toApiError, type ApiError } from "../apiError";
 
 interface Folder {
@@ -149,11 +152,33 @@ function fileRow(id: number): FileRow {
   };
 }
 
-async function filesIn(dir: number, { ascending, text, kinds }: Listing): Promise<number[]> {
+const NEWEST: readonly SortBy[] = [{ key: "created", ascending: false }];
+
+/** What a file sorts by under a key: the fake's files differ only in their ID, name and kind. */
+function sortValue(id: number, key: SortKey): string | number {
+  const r = fileRow(id);
+  if (key === "name") return r.name;
+  if (key === "kind") return r.kind;
+  if (key === "ext") return r.name.slice(r.name.lastIndexOf(".") + 1);
+  return id; // added, changed and size all grow with the ID
+}
+
+function compareBy(order: readonly SortBy[], a: number, b: number): number {
+  for (const { key, ascending } of order) {
+    const x = sortValue(a, key);
+    const y = sortValue(b, key);
+    if (x !== y) return (x < y ? -1 : 1) * (ascending ? 1 : -1);
+  }
+  const last = order[order.length - 1];
+  return (a - b) * (last?.ascending === false ? -1 : 1);
+}
+
+async function filesIn(dir: number, { order, text, kinds }: Listing): Promise<number[]> {
   const wanted = (r: FileRow): boolean =>
     r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
   const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id) && wanted(fileRow(id)));
-  return ascending ? files : files.reverse();
+  const by: readonly SortBy[] = order.length > 0 ? order : NEWEST;
+  return files.sort((a, b) => compareBy(by, a, b));
 }
 
 const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, message: "" };
@@ -168,10 +193,17 @@ export function fakeApi() {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
   };
+  // The order the owner picked in a folder, as the Go side stores it.
+  const orders = new Map<number, SortBy[]>();
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id) };
+    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [] };
+  };
+  const setOrder = async (dir: number, order: readonly SortBy[]): Promise<void> => {
+    await act();
+    if (order.length === 0) orders.delete(dir);
+    else orders.set(dir, [...order]);
   };
   const openPath = async (path: string): Promise<Location> => {
     const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
@@ -210,14 +242,19 @@ export function fakeApi() {
   let allowDelete = false;
   const changed = new Set<number>();
   let tabs = "";
+  let defaultOrder: SortBy[] = [{ key: "created", ascending: false }];
   // The tabs come only once a test has stored some, so the other settings compare as before.
-  const settings = (): Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "tabs">> => ({
+  const settings = (): Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "tabs" | "defaultOrder">> => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
+    defaultOrder,
   });
-  const saveSettings = async (next: Pick<Settings, "allowDelete">): Promise<void> => {
+  const saveSettings = async (
+    next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder">>,
+  ): Promise<void> => {
     await act();
     allowDelete = next.allowDelete;
+    if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
   };
   const deleteFiles = async (ids: number[]): Promise<Deleted> => {
     if (!allowDelete) throw rejection("denied", "delete_off");
@@ -312,6 +349,7 @@ export function fakeApi() {
     roots: vi.fn(roots),
     openPath: vi.fn(openPath),
     openDir: vi.fn(open),
+    setOrder: vi.fn(setOrder),
     children: vi.fn(children),
     filesIn: vi.fn(filesIn),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(fileRow)),
@@ -360,6 +398,8 @@ export function fakeApi() {
       changed.clear();
       allowDelete = false;
       tabs = "";
+      defaultOrder = [{ key: "created", ascending: false }];
+      orders.clear();
       library = [];
       picked = "";
       listeners.clear();

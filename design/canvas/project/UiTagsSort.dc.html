@@ -57,6 +57,15 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Use the default order</x-import></div>
 <span style="color: var(--mute)">There is one default order for all folders, set in Settings. An order picked here belongs to the open folder and is remembered for it, between starts. "Use the default order" shows only for a folder with an order of its own.</span></div>
 
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: the default order, in Settings</span>
+<span style="font-weight: 600">Default order</span>
+<span style="color: var(--mute)">In the section "Files" of Settings, under the switch for deleting.</span>
+<div style="align-self: flex-start; min-width: 360px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--raised); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 56px; color: var(--mute)">First</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Added"></x-import><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Newest first,Oldest first" default-value="Newest first"></x-import></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" icon="plus">Add a key</x-import></div>
+</div>
+<span style="color: var(--mute)">The same rows as the panel behind "More". Every folder without an order of its own follows it, so a change here shows in all of them at once. It starts as "Added, newest first".</span></div>
+
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: in the details view</span>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--raised); font-size: 12px; font-weight: 600; color: var(--mute)"><span>Name</span><span>Size</span><span style="color: var(--text)">Kind 1 ↑</span><span style="color: var(--text)">Changed 2 ↓</span></div>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 6px 12px"><span>pose-01.png</span><span style="color: var(--mute)">2.1 MB</span><span style="color: var(--mute)">PNG image</span><span style="color: var(--mute)">24 Nov 2026, 09:12</span></div>

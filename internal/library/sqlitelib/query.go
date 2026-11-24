@@ -17,7 +17,7 @@ import (
 // text comes with search (phase 3); so do Semantic and SimilarTo, which give
 // ErrNotSupported until then.
 func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
-	if q.Semantic || q.SimilarTo != 0 || q.Sort == c.SortSimilarity {
+	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
 		return nil, c.ErrNotSupported
 	}
 	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing).Where("f.deleted_at = 0")
@@ -97,22 +97,30 @@ func byText(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 			WHERE a.file_id = f.id AND a.state <> ?1 AND instr(t.name_key, ?0) > 0))`, text, c.TagRejected)
 }
 
-// sortColumns maps a sort key to its column. Anything else sorts by created.
+// sortColumns maps a sort key to its column. They are constants: no input
+// reaches the ORDER BY.
 var sortColumns = map[c.SortKey]string{
+	c.SortCreated:  "f.created_at",
+	c.SortModified: "f.modified_at",
 	c.SortName:     "f.name_key",
 	c.SortSize:     "f.size",
-	c.SortModified: "f.modified_at",
+	c.SortKind:     "f.kind",
+	c.SortExt:      "f.ext",
 }
 
-// inOrder sorts by the key, with the ID as a fixed order for ties.
+func direction(ascending bool) string {
+	if ascending {
+		return " ASC"
+	}
+	return " DESC"
+}
+
+// inOrder sorts by each key in turn, then by the ID in the direction of the
+// last key, so the order is always the same (ADR 0035).
 func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
-	column, ok := sortColumns[q.Sort]
-	if !ok {
-		column = "f.created_at"
+	order := q.Ordered()
+	for _, by := range order {
+		sel = sel.OrderExpr(sortColumns[by.Key] + direction(by.Ascending))
 	}
-	direction := " DESC"
-	if q.Ascending {
-		direction = " ASC"
-	}
-	return sel.OrderExpr(column + direction).OrderExpr("f.id" + direction)
+	return sel.OrderExpr("f.id" + direction(order[len(order)-1].Ascending))
 }

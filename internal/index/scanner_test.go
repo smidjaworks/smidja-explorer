@@ -24,7 +24,7 @@ func write(t *testing.T, path, body string) {
 func names(t *testing.T, lib *memlib.Library, q c.Query) []string {
 	t.Helper()
 	ctx := context.Background()
-	q.Sort, q.Ascending = c.SortName, true
+	q.Order = []c.SortBy{{Key: c.SortName, Ascending: true}}
 	ids, err := lib.QueryIDs(ctx, q)
 	if err != nil {
 		t.Fatal(err)

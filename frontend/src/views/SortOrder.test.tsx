@@ -1,0 +1,71 @@
+// Sorting by several keys in the toolbar's panel and in the details view's
+// header, over a fake API.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { controlsOf } from "../test/fakeApi";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+async function drawn() {
+  vi.resetModules();
+  const api = vi.mocked(await import("../api"));
+  controlsOf(api).reset();
+  const s = await import("../state");
+  const { SortMore } = await import("./SortOrder");
+  const { DetailsHead } = await import("./Details");
+  s.start();
+  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
+  render(
+    <>
+      <SortMore />
+      <DetailsHead />
+    </>,
+  );
+  return { api, s };
+}
+
+describe("the panel behind More", () => {
+  it("adds a key, names the order on its button, and goes back to one key", async () => {
+    const { api, s } = await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add a key" }));
+    expect(s.order.value).toEqual([
+      { key: "created", ascending: false },
+      { key: "modified", ascending: false },
+    ]);
+    expect(api.setOrder).toHaveBeenLastCalledWith(4, s.order.value);
+    expect(await screen.findByRole("button", { name: "Added ↓, then Changed ↓" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back to one key" }));
+    expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
+  });
+
+  it("changes a key from its menu, and its direction, and offers the default once the folder has its own", async () => {
+    const { s } = await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.queryByRole("button", { name: "Use the default order" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Added/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "File type" }));
+    expect(s.order.value).toEqual([{ key: "ext", ascending: true }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Z to A" }));
+    expect(s.order.value).toEqual([{ key: "ext", ascending: false }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Use the default order" }));
+    expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
+    expect(s.ownOrder.value).toBe(false);
+  });
+});
+
+describe("the details view's header", () => {
+  it("sorts by a column alone, and with Shift adds it as the next key, showing places and arrows", async () => {
+    const { s } = await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "Kind" }));
+    expect(s.order.value).toEqual([{ key: "kind", ascending: true }]);
+    fireEvent.click(await screen.findByRole("button", { name: "Changed" }), { shiftKey: true });
+    expect(s.order.value).toEqual([
+      { key: "kind", ascending: true },
+      { key: "modified", ascending: false },
+    ]);
+    expect(await screen.findByRole("button", { name: "Kind 1 ↑" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Changed 2 ↓" })).toBeTruthy();
+  });
+});

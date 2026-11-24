@@ -44,7 +44,7 @@ Status meanings:
 | [0032](0032-no-reverse-lookup.md) | No reverse lookup: no image or hash is sent to a service to identify it. gallery-dl is an option in settings, off by default | Accepted |
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
 | [0034](0034-tags-added-by-hand.md) | Tags added by hand: confirmed at once, around the merge; on one file and on a selection; built before phase 2 | Accepted in principle |
-| [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted in principle |
+| [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted; built in phase 1a (amendment of 2026-11-24) |
 | [0036](0036-tags-with-a-description-matched-on-demand.md) | A tag can carry a description; images are matched to it by embedding, then checked by Qwen, when asked; the result is a suggestion | Accepted in principle |
 | [0037](0037-watching-library-folders.md) | Library folders are watched with the system's own change notices behind the platform interface; a change lists the folder again | Accepted |
 

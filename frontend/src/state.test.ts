@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
+import type { SortBy } from "./api";
 import { controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -265,15 +266,24 @@ describe("the list of a folder", () => {
     const { s, api } = await started();
     s.setSort("name");
     await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "name", ascending: true })),
+      expect(api.filesIn).toHaveBeenLastCalledWith(
+        4,
+        expect.objectContaining({ order: [{ key: "name", ascending: true }] }),
+      ),
     );
     s.setSort("name");
     await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "name", ascending: false })),
+      expect(api.filesIn).toHaveBeenLastCalledWith(
+        4,
+        expect.objectContaining({ order: [{ key: "name", ascending: false }] }),
+      ),
     );
     s.setSort("size");
     await vi.waitFor(() =>
-      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "size", ascending: false })),
+      expect(api.filesIn).toHaveBeenLastCalledWith(
+        4,
+        expect.objectContaining({ order: [{ key: "size", ascending: false }] }),
+      ),
     );
   });
 });
@@ -462,5 +472,56 @@ describe("changes on disk", () => {
     await going;
     await new Promise((r) => setTimeout(r, 20));
     expect(s.location.value?.dir.id).toBe(5);
+  });
+});
+
+describe("the order of a folder", () => {
+  const kindThenName: SortBy[] = [
+    { key: "kind", ascending: true },
+    { key: "name", ascending: true },
+  ];
+
+  it("is stored with the folder and comes back when the folder is opened again", async () => {
+    const { s, api } = await started();
+    s.pickOrder(kindThenName);
+    await vi.waitFor(() =>
+      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ order: kindThenName })),
+    );
+    expect(api.setOrder).toHaveBeenLastCalledWith(4, kindThenName);
+    expect(s.ownOrder.value).toBe(true);
+    await s.openDir(5);
+    expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
+    expect(s.ownOrder.value).toBe(false);
+    s.goBack();
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
+    await vi.waitFor(() => expect(s.order.value).toEqual(kindThenName));
+    expect(s.ownOrder.value).toBe(true);
+  });
+
+  it("adds a key after the others with thenSort, and goes back to the default", async () => {
+    const { s, api } = await started();
+    s.setSort("name");
+    s.thenSort("size");
+    expect(s.order.value).toEqual([
+      { key: "name", ascending: true },
+      { key: "size", ascending: false },
+    ]);
+    s.useDefaultOrder();
+    expect(s.order.value).toEqual([{ key: "created", ascending: false }]);
+    expect(s.ownOrder.value).toBe(false);
+    expect(api.setOrder).toHaveBeenLastCalledWith(4, []);
+  });
+
+  it("follows a new default order, unless it has its own", async () => {
+    const { s } = await started();
+    const boot = s.info.value;
+    if (!boot) throw new Error("not booted");
+    s.info.value = { ...boot, settings: { ...boot.settings, defaultOrder: [{ key: "size", ascending: true }] } };
+    s.followDefault();
+    expect(s.order.value).toEqual([{ key: "size", ascending: true }]);
+    s.setSort("name");
+    s.info.value = { ...boot, settings: { ...boot.settings, defaultOrder: [{ key: "ext", ascending: true }] } };
+    s.followDefault();
+    expect(s.order.value).toEqual([{ key: "name", ascending: true }]);
   });
 });
