@@ -1,6 +1,6 @@
 # 0035: Sorting by several keys
 
-Status: Proposed (2026-11-24). The owner asked for sorting by more than one parameter as an option; the details are a proposal the owner can overturn. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
+Status: Accepted in principle (2026-11-24). The owner asked for sorting by more than one parameter as an option, and settled the scope: one order for all folders, and a folder remembers another order picked in it. The other details are a proposal the owner can overturn. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
 
 ## Context
 
@@ -16,8 +16,15 @@ A folder is sorted by one key (added, changed, name, size) and one direction. Fi
 | Levels | One to three. A key can be used once |
 | Direction | Per key, named after what it sorts: A to Z, newest first, largest first |
 | Ties | After the last key, the file's ID, so the order is always the same |
-| Scope | One order for every folder, kept between starts (a setting). Per-folder orders are not planned |
+| Scope | One order for all folders, the default. An order picked while a folder is open belongs to that folder and is remembered for it; the folder no longer follows the default |
 | Folders | Unchanged: subfolders are listed apart from the files, by name |
+
+**The default and a folder's own order** (the owner's answer of 2026-11-24):
+
+- The default order is a setting, changed in Settings. It is "Added, newest first" until then.
+- The sort controls of the toolbar and the columns of the details view change the order of the open folder only. That order is stored with the folder and kept between starts.
+- A folder with an order of its own shows it in the panel, with "Use the default order" to give it up.
+- The order is stored on the folder's row, so it goes when an unused folder is pruned. Subfolders do not inherit it.
 
 **In the interface** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 26):
 
@@ -33,6 +40,7 @@ A folder is sorted by one key (added, changed, name, size) and one direction. Fi
 
 ## Consequences
 
+- The view of a folder (grid, list, details) is already remembered per folder for the session; the order now is too, and both should be stored the same way.
 - Only the first key can use an index. The others are sorted by SQLite in memory: for a folder that is nothing; for the expanded view of 150,000 files it has to be measured against the target for opening a folder, as part of building this.
 - A new column for the file type means a migration, and a fill for the rows already stored.
 - The viewer walks the files in the order of the folder, so it follows a multi-key order without a change.

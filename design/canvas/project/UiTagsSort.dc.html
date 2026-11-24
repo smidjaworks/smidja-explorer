@@ -54,7 +54,8 @@ body{margin:0}
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" icon="plus">Add a key</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Back to one key</x-import></div>
 </div>
 <span style="color: var(--mute)">Up to three keys. The keys: Added, Changed, Name, Size, Kind, File type. Each has its own direction, named after what it sorts: A to Z, newest first, largest first. With several keys in use the button names them and the four quick keys show none chosen; a click on one of them goes back to that key alone.</span>
-<span style="color: var(--mute)">The order holds for every folder and is kept between starts.</span></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Use the default order</x-import></div>
+<span style="color: var(--mute)">There is one default order for all folders, set in Settings. An order picked here belongs to the open folder and is remembered for it, between starts. "Use the default order" shows only for a folder with an order of its own.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Sorting: in the details view</span>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px 150px; gap: 12px; padding: 8px 12px; border-radius: 8px; background: var(--raised); font-size: 12px; font-weight: 600; color: var(--mute)"><span>Name</span><span>Size</span><span style="color: var(--text)">Kind 1 ↑</span><span style="color: var(--text)">Changed 2 ↓</span></div>
