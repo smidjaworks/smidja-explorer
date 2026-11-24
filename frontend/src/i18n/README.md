@@ -4,14 +4,14 @@ Every string the app writes, in one place ([ADR 0030](../../../docs/adr/0030-int
 
 ## Files
 
-| File           | Holds                                                                                                                                                     |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `en.ts`        | The English catalogue. Its keys and the values in its texts are the type of every other language                                                          |
-| `message.ts`   | What a message is, the types that read the values out of its text, and the pure functions: `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
-| `catalogue.ts` | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn`                                               |
-| `language.ts`  | The active language (a signal), `setLanguage`, the list `languages`                                                                                       |
-| `format.ts`    | Dates, numbers and file sizes through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language                                   |
-| `index.ts`     | What views import: `t`, `textFor`, `errorText`, the formats and the language                                                                              |
+| File | Holds |
+|---|---|
+| `en.ts` | The English catalogue. Its keys and the values in its texts are the type of every other language |
+| `message.ts` | What a message is, the types that read the values out of its text, and the pure functions: `render`, `interpolate`, `chooseText`, `pluralForm`, `namesOf` |
+| `catalogue.ts` | `MessageKey`, `MessageValues`, `Catalogue`, `defineLanguage`, and the pure lookups `translate` and `textIn` |
+| `language.ts` | The active language (a signal), `setLanguage`, the list `languages` |
+| `format.ts` | Dates, numbers and file sizes through `Intl`: `numberIn(locale, n)` is pure, `formatNumber(n)` uses the active language |
+| `index.ts` | What views import: `t`, `textFor`, `errorText`, the formats and the language |
 
 ## Rules
 
