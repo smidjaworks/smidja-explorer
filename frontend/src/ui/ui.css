@@ -10,11 +10,29 @@
 @import "./components.css";
 @import "./extra.css";
 
-/* VirtualGrid: layout only. It fills the box it is put in and scrolls inside it. */
+/* VirtualGrid: layout only. It fills the box it is put in and scrolls inside it. The gutter of the
+   scrollbar is always there, so the columns do not shift when the list grows past the screen. */
 .ap-vgrid {
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
+  outline: 0;
+  scrollbar-gutter: stable;
+}
+
+.ap-vgrid__spacer {
+  position: relative;
+}
+
+.ap-vgrid__section {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.ap-vgrid__heading {
+  display: flex;
+  align-items: flex-end;
 }
 
 .ap-vgrid__rows {

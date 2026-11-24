@@ -1,35 +1,62 @@
-// Places, up, the address field and the sort.
+// Back, forward and up, the address field, the sort and the view.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { SortKey } from "../api";
+import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import * as s from "../state";
 import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 
 const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
+const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
 
-/** The bar at the top: places, up, the address field and the sort. */
+/** The bar at the top: back, forward and up, the address field, the sort and the view. */
 export function Toolbar(): JSX.Element {
-  const open = s.location.value !== null;
   return (
     <header class="panel toolbar">
-      <div class="toolbar__nav">
-        <Button variant="plain" disabled={!open} onClick={s.goHome}>
-          {t("toolbar.places")}
-        </Button>
-        <Button
-          variant="plain"
-          icon="arrow-up"
-          iconOnly
-          disabled={!open}
-          aria-label={t("toolbar.up")}
-          onClick={s.goUp}
-        />
-      </div>
+      <History />
       <Address />
       <Sort />
+      <View />
     </header>
+  );
+}
+
+/** Back, forward and up. A button that leads nowhere now is mute, as the design draws it. */
+function History(): JSX.Element {
+  const history = s.history.value;
+  const up = Boolean(s.location.value?.dir.parent);
+  return (
+    <div class="toolbar__nav">
+      <Button
+        variant="plain"
+        icon="arrow-left"
+        iconOnly
+        muted={!canGoBack(history)}
+        aria-label={t("toolbar.back")}
+        title={t("toolbar.back")}
+        onClick={s.goBack}
+      />
+      <Button
+        variant="plain"
+        icon="arrow-right"
+        iconOnly
+        muted={!canGoForward(history)}
+        aria-label={t("toolbar.forward")}
+        title={t("toolbar.forward")}
+        onClick={s.goForward}
+      />
+      <Button
+        variant="plain"
+        icon="arrow-up"
+        iconOnly
+        muted={!up}
+        aria-label={t("toolbar.up")}
+        title={t("toolbar.up")}
+        onClick={s.goUp}
+      />
+    </div>
   );
 }
 
@@ -69,6 +96,19 @@ function Sort(): JSX.Element {
       options={options}
       value={s.sort.value}
       onChange={s.setSort}
+    />
+  );
+}
+
+/** Grid, list or details. The open folder keeps the one it is given. */
+function View(): JSX.Element {
+  const options = viewModes.map((mode): SegmentOption<s.ViewMode> => ({ value: mode, label: t(`view.${mode}`) }));
+  return (
+    <SegmentedControl
+      aria-label={t("toolbar.view.label")}
+      options={options}
+      value={s.view.value}
+      onChange={s.setView}
     />
   );
 }

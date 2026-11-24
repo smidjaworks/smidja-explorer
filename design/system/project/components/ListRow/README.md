@@ -8,7 +8,7 @@ One file in the list and details views, and one row of any table.
 
 | Prop | Type | Notes |
 |---|---|---|
-| `cells` | `(string \| {text, mono?})[]` | First cell is the name; `mono` sets numbers in `count` type. |
+| `cells` | `(string \| {text, mono?, onClick?, sort?})[]` | First cell is the name; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by. |
 | `columns` | `string` | CSS grid columns shared by every row of the table. |
 | `header` | `boolean` | The header row. |
 | `selected` | `boolean` |  |

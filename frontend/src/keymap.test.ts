@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { commandFor, type KeyPress } from "./keymap";
+
+function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
+  return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
+}
+
+const alt = { altKey: true };
+const ctrl = { ctrlKey: true };
+
+describe("commandFor", () => {
+  it("goes back, forward and up with Alt and an arrow", () => {
+    expect(commandFor(press("ArrowLeft", alt))).toBe("back");
+    expect(commandFor(press("ArrowRight", alt))).toBe("forward");
+    expect(commandFor(press("ArrowUp", alt))).toBe("up");
+  });
+
+  it("goes back with Backspace", () => {
+    expect(commandFor(press("Backspace"))).toBe("back");
+  });
+
+  it("leaves the plain arrows to the grid", () => {
+    expect(commandFor(press("ArrowLeft"))).toBeUndefined();
+    expect(commandFor(press("ArrowUp"))).toBeUndefined();
+    expect(commandFor(press("ArrowDown", alt))).toBeUndefined();
+  });
+
+  it("selects everything with Ctrl+A and clears with Escape", () => {
+    expect(commandFor(press("a", ctrl))).toBe("selectAll");
+    expect(commandFor(press("Escape"))).toBe("clearSelection");
+  });
+
+  it("reads a letter the same with Caps Lock on", () => {
+    expect(commandFor(press("A", ctrl))).toBe("selectAll");
+    expect(commandFor(press("E", ctrl))).toBe("reveal");
+  });
+
+  it("copies the path with Ctrl+Shift+C but not with Ctrl+C", () => {
+    expect(commandFor(press("C", { ctrlKey: true, shiftKey: true }))).toBe("copyPath");
+    expect(commandFor(press("c", ctrl))).toBeUndefined();
+  });
+
+  it("switches the view with Ctrl and a digit", () => {
+    expect(commandFor(press("1", ctrl))).toBe("view.grid");
+    expect(commandFor(press("2", ctrl))).toBe("view.list");
+    expect(commandFor(press("3", ctrl))).toBe("view.details");
+    expect(commandFor(press("4", ctrl))).toBeUndefined();
+  });
+
+  it("looks for changes with F5", () => {
+    expect(commandFor(press("F5"))).toBe("refresh");
+  });
+
+  it("knows no command for a key held with something the map does not use", () => {
+    expect(commandFor(press("a"))).toBeUndefined();
+    expect(commandFor(press("a", { ctrlKey: true, altKey: true }))).toBeUndefined();
+    expect(commandFor(press("Backspace", ctrl))).toBeUndefined();
+    expect(commandFor(press("Escape", { shiftKey: true }))).toBeUndefined();
+    expect(commandFor(press("ArrowLeft", { altKey: true, shiftKey: true }))).toBeUndefined();
+  });
+
+  it("is not fooled by the name of an object's own method", () => {
+    expect(commandFor(press("toString"))).toBeUndefined();
+    expect(commandFor(press("constructor"))).toBeUndefined();
+  });
+});

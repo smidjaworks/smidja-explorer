@@ -6,11 +6,18 @@ import { defineMessages } from "./message";
 
 export const en = defineMessages({
   // Toolbar
-  "toolbar.places": "Places",
+  "toolbar.back": "Back",
+  "toolbar.forward": "Forward",
   "toolbar.up": "Up one folder",
   "toolbar.address.label": "Folder path",
   "toolbar.address.placeholder": "Type a folder path and press Enter",
   "toolbar.sort.label": "Sort by",
+  "toolbar.view.label": "View",
+
+  // The three ways to draw a folder
+  "view.grid": "Grid",
+  "view.list": "List",
+  "view.details": "Details",
 
   // Sort keys, and the chosen one with the direction of its order
   "sort.created": "Added",
@@ -20,19 +27,73 @@ export const en = defineMessages({
   "sort.ascending": "{name} ↑",
   "sort.descending": "{name} ↓",
 
-  // Places
-  "places.loading": "Loading…",
-  "places.folders": "Folders",
-  "places.drives": "Drives",
+  // The sidebar and its folder tree
+  "sidebar.label": "Folders",
+  "sidebar.loading": "Loading…",
+  "sidebar.library": "Library folders",
+  "sidebar.thisPc": "This PC",
+  "tree.expand": "Show the folders in {name}",
+  "tree.collapse": "Hide the folders in {name}",
 
   // The open folder
   "folder.path.label": "Folder path",
+  "folder.folders": "Folders",
+  "folder.files": "Files",
+  "folder.loading": "Reading the folder…",
   "folder.empty.title": "This folder is empty",
-  "folder.empty.onlyFolders": "No files here, only folders",
+
+  // A folder that cannot be shown, by the reason of its error (api.APIError.Reason)
+  "folder.problem.folder_unreadable": "Windows does not allow reading this folder",
+  "folder.problem.folder_missing": "This folder does not exist",
+  "folder.problem.folder_unknown": "This folder is no longer known",
+  "folder.problem.read_failed": "This folder could not be read",
+  "folder.problem.retry": "Try again",
 
   // Files
   "files.label": "Files",
   "files.count": { one: "{count} file", other: "{count} files" },
+  "folders.count": { one: "{count} folder", other: "{count} folders" },
+
+  // The details view: its columns, and the kind of a file from its code
+  // (contracts.MediaKind) and the extension of its name, or without one
+  "details.name": "Name",
+  "details.size": "Size",
+  "details.kind": "Kind",
+  "details.changed": "Changed",
+  "kind.folder": "Folder",
+  "kind.image": "{type} image",
+  "kind.video": "{type} video",
+  "kind.document": "{type} document",
+  "kind.text": "{type} text file",
+  "kind.other": "{type} file",
+  "kind.plain.image": "Image",
+  "kind.plain.video": "Video",
+  "kind.plain.document": "Document",
+  "kind.plain.text": "Text file",
+  "kind.plain.other": "File",
+
+  // The selection
+  "selection.label": "Selection",
+  "selection.count": { one: "{count} selected", other: "{count} selected" },
+  "selection.clear": "Clear",
+
+  // What can be done with a file or a folder: the context menus and the selection bar
+  "action.open": "Open",
+  "action.reveal": "Show in Explorer",
+  "action.copyPath": "Copy path",
+  "action.copyFolderPath": "Copy path of this folder",
+  "action.refresh": "Look for changes now",
+  "menu.entry.label": "Actions for the selection",
+  "menu.folder.label": "Actions for this folder",
+
+  // Key hints, as the key map writes them
+  "key.open": "Enter",
+  "key.copyPath": "Ctrl Shift C",
+  "key.refresh": "F5",
+  "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
+
+  // Toasts
+  "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
 
   // The kind of a file, by its code (contracts.MediaKind). Shown in capitals
   // on the tile of a file whose name has no extension.
@@ -60,7 +121,9 @@ export const en = defineMessages({
   "error.not_local_drive": "Library folders must be on a drive inside this computer",
   "error.search_unavailable": "This search is not available yet",
   "error.not_built": "Not built yet",
-  "error.reveal_failed": "Could not show the file: {detail}",
+  "error.reveal_failed": "Could not show it in Explorer: {detail}",
+  "error.open_failed": "Could not open the file: {detail}",
+  "error.copy_failed": "Could not copy to the clipboard",
   "error.drives_failed": "Could not list the drives: {detail}",
   "error.busy": "Something else is using this. Try again in a moment.",
 });

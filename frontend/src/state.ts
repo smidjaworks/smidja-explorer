@@ -1,35 +1,90 @@
-// What the base browser holds, and the actions that change it. Components
-// read the signals and call the actions; only this module calls the API.
+// What the browser holds, and the actions that change it. Components read
+// the signals and call the actions. Every way into a folder (the tree, the
+// breadcrumbs, a folder tile, the address field, back and forward) ends in
+// `show`, the one place that opens a folder.
+//
+// Beside this module: treeState.ts holds the folder tree, actions.ts what is
+// done with the selection. Only these three call the API.
 
-import { signal } from "@preact/signals";
+import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import * as hist from "./history";
+import * as sel from "./selection";
+import * as tree from "./treeState";
+
+export type ViewMode = "grid" | "list" | "details";
+
+/** One stop in the history: a folder, and how far down it was scrolled when it was left. */
+export interface Visit {
+  dir: number;
+  top: number;
+}
+
+/** How a folder comes on screen, which decides what the history and the scroll position do. */
+type Arrival = "visit" | "back" | "forward" | "sorted" | "refreshed";
+type Opener = () => Promise<api.Location>;
+
+interface Request {
+  open: Opener;
+  arrival: Arrival;
+}
 
 export const info = signal<api.BootInfo | null>(null);
 export const worker = signal<api.WorkerState | null>(null);
 export const places = signal<api.Roots | null>(null);
 
-/** The open folder; null shows the list of places. */
+/** The open folder; null until the first one has been read. */
 export const location = signal<api.Location | null>(null);
 /** Every file of the open folder, in order. Rows come as they scroll into view. */
 export const ids = signal<number[]>([]);
 /** Goes up whenever the list is replaced, even by an equal one: the rows held for the old one are gone. */
 export const generation = signal(0);
-/** Goes up whenever rows arrive, so the grid draws again. */
+/** Goes up whenever rows arrive, so the list draws again. */
 export const rowsVersion = signal(0);
 export const sort = signal<api.SortKey>("created");
 export const ascending = signal(false);
 export const busy = signal(false);
+/** A folder is being read and it is taking long enough to say so. */
+export const loading = signal(false);
 /** The last error. The view turns it into text, so the text follows the language. */
 export const problem = signal<api.ApiError | null>(null);
+/** The folder asked for could not be shown: it is gone or cannot be read. Drawn in place of its files. */
+export const failure = signal<api.ApiError | null>(null);
+export const history = signal<hist.History<Visit>>(hist.empty());
+/** How the open folder is drawn. Each folder keeps its own for the session. */
+export const view = signal<ViewMode>("grid");
+/** What is selected in the open folder, as positions among its entries (entries.ts). */
+export const selection = signal<sel.Selection>(sel.none);
+/** Where the list on screen starts, in px from its top: 0, or where it was left when coming back. */
+export const startTop = signal(0);
+
+/** A read slower than this shows the loading state; a faster one would only flicker. */
+export const SLOW_MS = 150;
+
+/** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
+const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
 
 const rowCache = new Map<number, api.FileRow>();
 const asked = new Set<number>();
+const views = new Map<number, ViewMode>(); // the view each folder was last given
+let lastView: ViewMode = "grid"; // a folder never seen takes the view chosen last
+let scrollTop = 0; // of the list on screen, as the grid reports it
 let opening = 0; // a newer open makes the answer of an older one unwanted
-type Opener = () => Promise<api.Location>;
 let current: Opener | null = null; // opens the folder on screen again
-let pending: Opener | null = null; // the open still under way, if any
+let pending: Request | null = null; // the open still under way, if any
+let failed: Request | null = null; // the open behind `failure`, to try again
+let slow: ReturnType<typeof setTimeout> | undefined;
 
 export const row = (id: number): api.FileRow | undefined => rowCache.get(id);
+
+/** The subfolders of the open folder. */
+export const dirs = (): readonly api.DirNode[] => location.value?.dirs ?? [];
+
+/** The top of the tree: the standard folders, then the drives. */
+export function roots(): readonly api.DirNode[] {
+  const p = places.value;
+  return p ? [...(p.known ?? []), ...(p.drives ?? [])] : [];
+}
 
 export function start(): void {
   api.onWorkerState((next) => {
@@ -42,64 +97,112 @@ export function start(): void {
       if (!worker.value || b.worker.rev > worker.value.rev) worker.value = b.worker;
     })
     .catch(report);
-  api
-    .roots()
-    .then((r) => (places.value = r))
-    .catch(report);
+  api.roots().then(openFirst).catch(report);
 }
 
-function report(err: unknown): void {
-  problem.value = api.toApiError(err);
+/** The app starts in the first standard folder (pictures), or on the first drive. */
+function openFirst(r: api.Roots): void {
+  places.value = r;
+  const first = roots()[0];
+  if (first && !location.value && !pending) void openDir(first.id);
 }
 
-/** Replaces the list and drops every row held for the old one. */
-function replace(loc: api.Location | null, list: number[]): void {
+export function report(err: unknown): void {
+  const e = api.toApiError(err);
+  if (e.reason !== undefined && FOLDER_REASONS.includes(e.reason)) failure.value = e;
+  else problem.value = e;
+}
+
+/** The history after arriving, and where the list starts. */
+function arrive(dir: number, arrival: Arrival): void {
+  const left = hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop }));
+  if (arrival === "back" || arrival === "forward") history.value = hist.step(left, arrival === "back" ? -1 : 1);
+  else if (arrival === "visit" && hist.current(left)?.dir !== dir) history.value = hist.visit(left, { dir, top: 0 });
+  else history.value = left;
+  startTop.value = arrival === "sorted" ? 0 : (hist.current(history.value)?.top ?? 0);
+  scrollTop = startTop.value;
+}
+
+/** Replaces the list and drops everything held for the old one: its rows and its selection. */
+function replace(loc: api.Location, list: number[], arrival: Arrival): void {
   rowCache.clear();
   asked.clear();
-  location.value = loc;
-  ids.value = list;
-  generation.value++;
+  batch(() => {
+    arrive(loc.dir.id, arrival);
+    location.value = loc;
+    ids.value = list;
+    selection.value = sel.none;
+    view.value = views.get(loc.dir.id) ?? lastView;
+    failure.value = null;
+    generation.value++;
+  });
+  tree.opened(loc, new Set(roots().map((d) => d.id)));
 }
 
-async function show(open: Opener): Promise<void> {
-  const mine = ++opening;
-  pending = open;
+function begin(request: Request): void {
+  pending = request;
   busy.value = true;
   problem.value = null;
+  clearTimeout(slow);
+  slow = setTimeout(() => (loading.value = true), SLOW_MS);
+}
+
+function end(): void {
+  pending = null;
+  clearTimeout(slow);
+  batch(() => {
+    busy.value = false;
+    loading.value = false;
+  });
+}
+
+/** Opens a folder and lists its files. Every navigation goes through here. */
+async function show(request: Request): Promise<void> {
+  const mine = ++opening;
+  begin(request);
   try {
-    const loc = await open();
+    const loc = await request.open();
     const list = await api.filesIn(loc.dir.id, sort.value, ascending.value);
     if (mine !== opening) return;
-    current = open;
-    replace(loc, list);
+    current = () => api.openDir(loc.dir.id);
+    replace(loc, list, request.arrival);
   } catch (err) {
-    if (mine === opening) report(err);
+    if (mine !== opening) return;
+    failed = request;
+    report(err);
   } finally {
-    if (mine === opening) {
-      pending = null;
-      busy.value = false;
-    }
+    if (mine === opening) end();
   }
 }
 
-export const openPath = (path: string): Promise<void> => show(() => api.openPath(path.trim()));
-export const openDir = (dir: number): Promise<void> => show(() => api.openDir(dir));
+export const openPath = (path: string): Promise<void> =>
+  show({ open: () => api.openPath(path.trim()), arrival: "visit" });
+export const openDir = (dir: number): Promise<void> => show({ open: () => api.openDir(dir), arrival: "visit" });
+
+function travel(arrival: "back" | "forward"): void {
+  const to = hist.peek(history.value, arrival === "back" ? -1 : 1);
+  if (to) void show({ open: () => api.openDir(to.dir), arrival });
+}
+
+export const goBack = (): void => travel("back");
+export const goForward = (): void => travel("forward");
 
 export function goUp(): void {
-  const loc = location.value;
-  if (!loc) return;
-  if (loc.dir.parent) void openDir(loc.dir.parent);
-  else goHome();
+  const parent = location.value?.dir.parent;
+  if (parent) void openDir(parent);
 }
 
-export function goHome(): void {
-  opening++;
-  current = pending = null;
-  replace(null, []);
-  problem.value = null;
-  busy.value = false;
+/** Asks again for the folder that could not be shown. */
+export function retry(): void {
+  if (failed) void show(failed);
 }
 
+/** Reads the open folder again and keeps the place in it. */
+export function refresh(): void {
+  if (current) void show({ open: current, arrival: "refreshed" });
+}
+
+/** Choosing the key that is already chosen turns the order around. */
 export function setSort(key: api.SortKey): void {
   if (sort.value === key) ascending.value = !ascending.value;
   else {
@@ -107,12 +210,49 @@ export function setSort(key: api.SortKey): void {
     ascending.value = key === "name"; // names read A to Z; the rest newest or largest first
   }
   // A navigation under way wins: sorting must not take the user back.
-  const again = pending ?? current;
+  const again: Request | null = pending ?? (current ? { open: current, arrival: "sorted" } : null);
   if (again) void show(again);
 }
 
+/** The open folder is drawn this way from now on, and so is every folder not seen yet. */
+export function setView(mode: ViewMode): void {
+  const dir = location.value?.dir.id;
+  if (dir !== undefined) views.set(dir, mode);
+  lastView = mode;
+  // The same list drawn another way has other heights: the old scroll position means nothing in it.
+  batch(() => {
+    startTop.value = 0;
+    view.value = mode;
+  });
+}
+
+/** The grid tells how far down it is, so the place can be found again when coming back. */
+export function scrolled(top: number): void {
+  scrollTop = top;
+}
+
+// What is done to files and folders. A failure shows as the problem; the
+// promise tells the caller whether it worked.
+
+function done(call: Promise<void>): Promise<boolean> {
+  return call.then(
+    () => true,
+    (err: unknown) => {
+      problem.value = api.toApiError(err);
+      return false;
+    },
+  );
+}
+
+/** Opens a file with the program Windows has for its type. */
+export const openFile = (id: number): Promise<boolean> => done(api.openExternal(id));
+export const revealFile = (id: number): Promise<boolean> => done(api.reveal(id));
+export const revealDir = (dir: number): Promise<boolean> => done(api.revealDir(dir));
+/** Puts the paths on the clipboard, one per line. */
+export const copyPaths = (files: number[], folders: number[]): Promise<boolean> => done(api.copyPaths(files, folders));
+
 /** Fetches the rows of these IDs that are not held yet. */
-export function need(wanted: number[]): void {
+export function need(wanted: readonly number[]): void {
   const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
   if (missing.length === 0) return;
   for (const id of missing) asked.add(id);
@@ -126,11 +266,9 @@ export function need(wanted: number[]): void {
       for (const r of got) rowCache.set(r.id, r);
       rowsVersion.value++;
     })
-    .catch((err) => {
+    .catch((err: unknown) => {
       if (mine !== generation.value) return;
       for (const id of missing) asked.delete(id);
       report(err);
     });
 }
-
-export const reveal = (id: number): void => void api.reveal(id).catch(report);

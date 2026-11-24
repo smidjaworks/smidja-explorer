@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"sync/atomic"
 
 	"reflib/internal/api"
@@ -105,10 +106,35 @@ func (s *LibraryService) Reveal(id int64) error {
 	return nil
 }
 
+// OpenExternal opens a file with the program the system has for its type.
+func (s *LibraryService) OpenExternal(id int64) error {
+	path, err := s.core.Lib.Path(context.Background(), c.FileID(id))
+	if err != nil {
+		return storeError(err, errFileUnknown())
+	}
+	if err := s.core.Plat.Open(path); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the file", err)
+	}
+	return nil
+}
+
+// CopyPaths puts the paths on the clipboard, one per line, folders first.
+func (s *LibraryService) CopyPaths(files, dirs []int64) error {
+	paths, err := s.core.paths(context.Background(), ids[c.FileID](files), ids[c.DirID](dirs))
+	if err != nil {
+		return storeError(err, errFileUnknown())
+	}
+	if len(paths) == 0 {
+		return errFileUnknown()
+	}
+	if s.core.Clip == nil || !s.core.Clip(strings.Join(paths, "\n")) {
+		return errCopyFailed()
+	}
+	return nil
+}
+
 var errLater = errNotBuilt()
 
 func (s *LibraryService) Delete([]int64) error        { return errLater }
 func (s *LibraryService) RemoveMissing([]int64) error { return errLater }
 func (s *LibraryService) Rescan() error               { return errLater }
-func (s *LibraryService) OpenExternal(int64) error    { return errLater }
-func (s *LibraryService) CopyPaths([]int64) error     { return errLater }

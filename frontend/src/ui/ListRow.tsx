@@ -5,6 +5,10 @@ export interface ListCell {
   text: string | number;
   /** Set a number in count type. */
   mono?: boolean;
+  /** In the header: the column sorts the table, and its cell is a button. */
+  onClick?: () => void;
+  /** In the header: the table is in this column's order, this way round. */
+  sort?: "ascending" | "descending";
 }
 
 export interface ListRowProps {
@@ -19,9 +23,28 @@ export interface ListRowProps {
   muted?: boolean;
 }
 
+export interface HeaderCellProps {
+  cell: ListCell;
+}
+
 const COLUMNS = "minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)";
 
 const asCell = (cell: string | number | ListCell): ListCell => (typeof cell === "object" ? cell : { text: cell });
+
+/** One column header: a button when the column sorts the table. */
+function HeaderCell({ cell }: HeaderCellProps): JSX.Element {
+  return (
+    <span role="columnheader" aria-sort={cell.sort} class={cell.mono ? "ap-mono" : undefined}>
+      {cell.onClick ? (
+        <button type="button" class="ap-lrow__sort" onClick={cell.onClick}>
+          {cell.text}
+        </button>
+      ) : (
+        cell.text
+      )}
+    </span>
+  );
+}
 
 /** One row of a table. Put the rows in an element with role="table". */
 export function ListRow({
@@ -39,11 +62,15 @@ export function ListRow({
       role="row"
       aria-selected={selected ? true : undefined}
     >
-      {cells.map(asCell).map((cell, i) => (
-        <span key={i} role={header ? "columnheader" : "cell"} class={cell.mono ? "ap-mono" : undefined}>
-          {cell.text}
-        </span>
-      ))}
+      {cells.map(asCell).map((cell, i) =>
+        header ? (
+          <HeaderCell key={i} cell={cell} />
+        ) : (
+          <span key={i} role="cell" class={cell.mono ? "ap-mono" : undefined}>
+            {cell.text}
+          </span>
+        ),
+      )}
     </div>
   );
 }

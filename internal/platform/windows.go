@@ -162,6 +162,25 @@ func (native) RevealInFileManager(path string) error {
 	return cmd.Start()
 }
 
+// Open hands the file to the shell with its default verb. The file is looked
+// for first, so a path that is gone is an error here and never a dialog of
+// the shell's.
+func (native) Open(path string) error {
+	path = filepath.Clean(path)
+	if _, err := os.Stat(path); err != nil {
+		return err
+	}
+	file, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	dir, err := windows.UTF16PtrFromString(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, nil, file, nil, dir, windows.SW_SHOWNORMAL)
+}
+
 func (native) DataDir() (string, error) {
 	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
 	if err != nil {

@@ -1,100 +1,43 @@
 import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeLayout, type FakeLayout } from "../test/layout";
-import { gridWindow, VirtualGrid, type BoxSize, type GridMeasure, type VirtualGridProps } from "./VirtualGrid";
+import { VirtualGrid, type BoxSize, type DrawnRange, type GridSection, type VirtualGridProps } from "./VirtualGrid";
 
 const BIG = 150_000;
 /** Five columns of 200px and six rows of 100px on screen. */
 const BOX: BoxSize = { width: 1000, height: 600 };
 
-function numbers(count: number): number[] {
-  return Array.from({ length: count }, (_, i) => i);
+type OnRange = (drawn: readonly DrawnRange[]) => void;
+type OnMove = (index: number, event: KeyboardEvent) => void;
+
+function numbers(count: number, from: number = 0): number[] {
+  return Array.from({ length: count }, (_, i) => from + i);
+}
+
+/** One section of 200px cells in 100px rows. */
+function section(count: number, more: Partial<GridSection<number>> = {}): GridSection<number> {
+  return { key: "items", items: numbers(count), cellWidth: 200, rowHeight: 100, ...more };
 }
 
 function props(count: number, more: Partial<VirtualGridProps<number>> = {}): VirtualGridProps<number> {
   return {
-    items: numbers(count),
+    sections: [section(count)],
     itemKey: (n) => n,
-    cellWidth: 200,
-    rowHeight: 100,
     renderItem: (n) => `item ${n}`,
     ...more,
   };
 }
 
-/** The measures of the same grid, with the overscan the component defaults to. */
-function measure(count: number, overscan: number = 2): GridMeasure {
-  return { count, cellWidth: 200, rowHeight: 100, overscan };
+/** Seven folders, four to a row of 50px under a 30px heading; then files, five to a row of 100px under 40px. */
+function mixed(files: number, more: Partial<VirtualGridProps<number>> = {}): VirtualGridProps<number> {
+  return props(0, {
+    sections: [
+      section(7, { key: "folders", cellWidth: 250, rowHeight: 50, heading: "Folders", headingHeight: 30 }),
+      { ...section(files, { key: "files", heading: "Files", headingHeight: 40 }), items: numbers(files, 1000) },
+    ],
+    ...more,
+  });
 }
-
-describe("gridWindow", () => {
-  it("never starts past the end when the scroll position is beyond the rows", () => {
-    const w = gridWindow(measure(100), { width: 2000, height: 600 }, 100000);
-    expect(w.first).toBeLessThanOrEqual(w.last);
-    expect(w.last).toBe(w.rowCount);
-  });
-
-  it("fits as many whole columns as the width holds", () => {
-    expect(gridWindow(measure(100), { width: 1000, height: 600 }, 0).cols).toBe(5);
-    expect(gridWindow(measure(100), { width: 999, height: 600 }, 0).cols).toBe(4);
-    expect(gridWindow(measure(100), { width: 200, height: 600 }, 0).cols).toBe(1);
-  });
-
-  it("keeps one column when the box has no width or is narrower than a cell", () => {
-    expect(gridWindow(measure(100), { width: 0, height: 0 }, 0).cols).toBe(1);
-    expect(gridWindow(measure(100), { width: 150, height: 600 }, 0).cols).toBe(1);
-  });
-
-  it("counts a partly filled last row", () => {
-    expect(gridWindow(measure(10), BOX, 0).rowCount).toBe(2);
-    expect(gridWindow(measure(11), BOX, 0).rowCount).toBe(3);
-    expect(gridWindow(measure(1), BOX, 0).rowCount).toBe(1);
-  });
-
-  it("adds the overscan above and below the rows on screen", () => {
-    const w = gridWindow(measure(1000), BOX, 1000);
-    expect([w.first, w.last]).toEqual([8, 18]);
-  });
-
-  it("takes the overscan it is given", () => {
-    const none = gridWindow(measure(1000, 0), BOX, 1000);
-    expect([none.first, none.last]).toEqual([10, 16]);
-    const five = gridWindow(measure(1000, 5), BOX, 1000);
-    expect([five.first, five.last]).toEqual([5, 21]);
-  });
-
-  it("includes a row that is only partly on screen", () => {
-    const w = gridWindow(measure(1000, 0), BOX, 1050);
-    expect([w.first, w.last]).toEqual([10, 17]);
-  });
-
-  it("does not go above the first row", () => {
-    expect(gridWindow(measure(1000), BOX, 0).first).toBe(0);
-    expect(gridWindow(measure(1000), BOX, 100).first).toBe(0);
-  });
-
-  it("does not go past the last row", () => {
-    const w = gridWindow(measure(1000), BOX, 200 * 100 - 600);
-    expect(w.rowCount).toBe(200);
-    expect([w.first, w.last]).toEqual([192, 200]);
-  });
-
-  it("draws a short list whole", () => {
-    const w = gridWindow(measure(7), BOX, 0);
-    expect([w.rowCount, w.first, w.last]).toEqual([2, 0, 2]);
-  });
-
-  it("has no rows for an empty list", () => {
-    expect(gridWindow(measure(0), BOX, 0)).toEqual({ cols: 5, rowCount: 0, first: 0, last: 0 });
-  });
-
-  it("windows a list of 150,000 items at its top, middle and end", () => {
-    const p = measure(BIG);
-    expect(gridWindow(p, BOX, 0)).toEqual({ cols: 5, rowCount: 30_000, first: 0, last: 8 });
-    expect(gridWindow(p, BOX, 1_500_000)).toEqual({ cols: 5, rowCount: 30_000, first: 14_998, last: 15_008 });
-    expect(gridWindow(p, BOX, 30_000 * 100 - 600)).toEqual({ cols: 5, rowCount: 30_000, first: 29_992, last: 30_000 });
-  });
-});
 
 describe("VirtualGrid", () => {
   let layout: FakeLayout;
@@ -154,22 +97,28 @@ describe("VirtualGrid", () => {
   });
 
   it("draws nothing for an empty list", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
+    const onRange = vi.fn<OnRange>();
     render(<VirtualGrid {...props(0)} onRange={onRange} />);
     expect(drawn()).toEqual([]);
-    expect(onRange).toHaveBeenLastCalledWith(0, 0);
+    expect(onRange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("hands each item its index to renderItem", () => {
+    render(<VirtualGrid {...props(BIG, { renderItem: (n, index) => `${n} at ${index}` })} />);
+    scrollTo(1_500_000);
+    expect(drawn()[0]).toBe("74990 at 74990");
   });
 
   it("reports the drawn range through onRange", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
+    const onRange = vi.fn<OnRange>();
     render(<VirtualGrid {...props(BIG)} onRange={onRange} />);
-    expect(onRange).toHaveBeenLastCalledWith(0, 40);
+    expect(onRange).toHaveBeenLastCalledWith([{ section: "items", start: 0, end: 40 }]);
     scrollTo(1000);
-    expect(onRange).toHaveBeenLastCalledWith(40, 90);
+    expect(onRange).toHaveBeenLastCalledWith([{ section: "items", start: 40, end: 90 }]);
   });
 
   it("does not report again while the scroll stays within the same rows", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
+    const onRange = vi.fn<OnRange>();
     render(<VirtualGrid {...props(BIG)} onRange={onRange} />);
     scrollTo(1010);
     onRange.mockClear();
@@ -178,25 +127,32 @@ describe("VirtualGrid", () => {
   });
 
   it("reports again when given a new list with the same range", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
+    const onRange = vi.fn<OnRange>();
     const view = render(<VirtualGrid {...props(BIG)} onRange={onRange} />);
     onRange.mockClear();
     view.rerender(<VirtualGrid {...props(BIG)} onRange={onRange} />);
-    expect(onRange.mock.calls).toEqual([[0, 40]]);
+    expect(onRange.mock.calls).toEqual([[[{ section: "items", start: 0, end: 40 }]]]);
   });
 
-  it("goes back to the top when given a new list", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
-    const view = render(<VirtualGrid {...props(BIG)} onRange={onRange} />);
+  it("goes back to the top when told it is a new list", () => {
+    const view = render(<VirtualGrid {...props(BIG)} listKey={1} />);
     scrollTo(1_500_000);
-    view.rerender(<VirtualGrid {...props(BIG)} onRange={onRange} />);
+    view.rerender(<VirtualGrid {...props(BIG)} listKey={2} />);
     expect(screen.getByRole("list").scrollTop).toBe(0);
     expect(drawn()[0]).toBe("item 0");
-    expect(onRange).toHaveBeenLastCalledWith(0, 40);
   });
 
-  it("keeps its place when drawn again with the same list", () => {
-    const p = props(BIG);
+  it("starts a new list where it is told to", () => {
+    const view = render(<VirtualGrid {...props(BIG)} listKey={1} initialTop={2000} />);
+    expect(screen.getByRole("list").scrollTop).toBe(2000);
+    expect(drawn()[0]).toBe("item 90");
+    view.rerender(<VirtualGrid {...props(BIG)} listKey={2} initialTop={1_500_000} />);
+    expect(screen.getByRole("list").scrollTop).toBe(1_500_000);
+    expect(drawn()[0]).toBe("item 74990");
+  });
+
+  it("keeps its place when drawn again as the same list", () => {
+    const p = props(BIG, { listKey: 1, initialTop: 300 });
     const view = render(<VirtualGrid {...p} />);
     scrollTo(1_500_000);
     view.rerender(<VirtualGrid {...p} aria-label="Files" />);
@@ -204,12 +160,19 @@ describe("VirtualGrid", () => {
     expect(drawn()[0]).toBe("item 74990");
   });
 
+  it("tells the scroll position as it changes", () => {
+    const onScroll = vi.fn<(top: number) => void>();
+    render(<VirtualGrid {...props(BIG)} onScroll={onScroll} />);
+    scrollTo(4200);
+    expect(onScroll).toHaveBeenLastCalledWith(4200);
+  });
+
   it("fits the columns again when the box changes size", () => {
-    const onRange = vi.fn<(start: number, end: number) => void>();
+    const onRange = vi.fn<OnRange>();
     render(<VirtualGrid {...props(BIG)} onRange={onRange} />);
     act(() => layout.resize({ width: 400, height: 300 }));
     expect(drawn()).toHaveLength(5 * 2);
-    expect(onRange).toHaveBeenLastCalledWith(0, 10);
+    expect(onRange).toHaveBeenLastCalledWith([{ section: "items", start: 0, end: 10 }]);
   });
 
   it("stops watching its box when removed", () => {
@@ -217,5 +180,172 @@ describe("VirtualGrid", () => {
     expect(layout.observed()).toBe(1);
     view.unmount();
     expect(layout.observed()).toBe(0);
+  });
+
+  it("can be the rows of a table instead of a list", () => {
+    render(<VirtualGrid {...props(10)} role="rowgroup" />);
+    expect(screen.getByRole("rowgroup")).toBeTruthy();
+    expect(screen.queryAllByRole("listitem")).toEqual([]);
+    expect(screen.getByRole("rowgroup").textContent).toContain("item 9");
+  });
+});
+
+describe("VirtualGrid with sections", () => {
+  let layout: FakeLayout;
+  beforeEach(() => {
+    layout = fakeLayout(BOX);
+  });
+  afterEach(() => layout.restore());
+
+  const drawn = (): (string | null)[] => screen.queryAllByRole("listitem").map((cell) => cell.textContent);
+
+  function scrollTo(top: number): void {
+    const list = screen.getByRole("list");
+    list.scrollTop = top;
+    fireEvent.scroll(list);
+  }
+
+  it("draws each section under its heading, the second below the first", () => {
+    render(<VirtualGrid {...mixed(BIG)} />);
+    const list = screen.getByRole("list");
+    expect(list.textContent).toContain("Folders");
+    expect(list.textContent).toContain("Files");
+    const cells = drawn();
+    expect(cells.slice(0, 8)).toEqual([0, 1, 2, 3, 4, 5, 6, 1000].map((n) => `item ${n}`));
+    const tops = [...list.querySelectorAll<HTMLElement>(".ap-vgrid__section")].map((s) => s.style.top);
+    expect(tops).toEqual(["0px", "130px"]);
+  });
+
+  it("counts an item's index through the sections before it", () => {
+    render(<VirtualGrid {...mixed(BIG, { renderItem: (n, index) => `${n} at ${index}` })} />);
+    expect(drawn()).toContain("6 at 6");
+    expect(drawn()).toContain("1000 at 7");
+  });
+
+  it("is as tall as every section and heading together", () => {
+    render(<VirtualGrid {...mixed(23)} />);
+    const spacer = screen.getByRole("list").firstElementChild;
+    expect(spacer instanceof HTMLElement && spacer.style.height).toBe("670px");
+  });
+
+  it("draws neither the heading nor the rows of a section without items", () => {
+    const p = mixed(23);
+    const [folders, files] = p.sections;
+    if (!folders || !files) throw new Error("no sections");
+    render(<VirtualGrid {...p} sections={[{ ...folders, items: [] }, files]} />);
+    expect(screen.getByRole("list").textContent).not.toContain("Folders");
+    expect(drawn()[0]).toBe("item 1000");
+  });
+
+  it("reports the drawn range of each section, and leaves out one that is off screen", () => {
+    const onRange = vi.fn<OnRange>();
+    render(<VirtualGrid {...mixed(BIG)} onRange={onRange} />);
+    expect(onRange).toHaveBeenLastCalledWith([
+      { section: "folders", start: 0, end: 7 },
+      { section: "files", start: 0, end: 35 },
+    ]);
+    scrollTo(100_170);
+    expect(onRange).toHaveBeenLastCalledWith([{ section: "files", start: 4990, end: 5040 }]);
+  });
+});
+
+describe("VirtualGrid with the keyboard", () => {
+  let layout: FakeLayout;
+  beforeEach(() => {
+    layout = fakeLayout(BOX);
+  });
+  afterEach(() => layout.restore());
+
+  function press(key: string, held: KeyboardEventInit = {}): boolean {
+    return fireEvent.keyDown(screen.getByRole("list"), { key, ...held });
+  }
+
+  it("asks for the cursor to move with the arrow keys, Home, End and the page keys", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...props(BIG)} cursor={7} onMove={onMove} />);
+    const asked = (key: string): number | undefined => {
+      press(key);
+      return onMove.mock.lastCall?.[0];
+    };
+    expect(asked("ArrowRight")).toBe(8);
+    expect(asked("ArrowLeft")).toBe(6);
+    expect(asked("ArrowDown")).toBe(12);
+    expect(asked("ArrowUp")).toBe(2);
+    expect(asked("PageDown")).toBe(37);
+    expect(asked("Home")).toBe(0);
+    expect(asked("End")).toBe(BIG - 1);
+  });
+
+  it("moves from one section into the next", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...mixed(BIG)} cursor={5} onMove={onMove} />);
+    press("ArrowDown");
+    expect(onMove.mock.lastCall?.[0]).toBe(8);
+  });
+
+  it("hands on the event, so the caller sees Shift", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...props(100)} cursor={0} onMove={onMove} />);
+    press("ArrowRight", { shiftKey: true });
+    expect(onMove.mock.lastCall?.[1].shiftKey).toBe(true);
+  });
+
+  it("keeps a movement key from scrolling the page, and lets every other key through", () => {
+    render(<VirtualGrid {...props(100)} cursor={0} onMove={vi.fn<OnMove>()} />);
+    expect(press("ArrowDown")).toBe(false);
+    expect(press("Enter")).toBe(true);
+    expect(press("a")).toBe(true);
+  });
+
+  it("leaves an arrow held with Alt or Ctrl to whoever else wants it", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...props(100)} cursor={0} onMove={onMove} />);
+    expect(press("ArrowLeft", { altKey: true })).toBe(true);
+    expect(press("ArrowDown", { ctrlKey: true })).toBe(true);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("starts at the first item when there is no cursor", () => {
+    const onMove = vi.fn<OnMove>();
+    render(<VirtualGrid {...props(100)} onMove={onMove} />);
+    press("ArrowDown");
+    expect(onMove.mock.lastCall?.[0]).toBe(0);
+  });
+
+  it("does not take the keyboard without onMove", () => {
+    render(<VirtualGrid {...props(100)} cursor={3} />);
+    expect(press("ArrowDown")).toBe(true);
+    expect(screen.getByRole("list").hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("scrolls to keep the cursor on screen", () => {
+    const p = props(BIG, { onMove: vi.fn<OnMove>() });
+    const view = render(<VirtualGrid {...p} cursor={0} />);
+    view.rerender(<VirtualGrid {...p} cursor={30} />);
+    expect(screen.getByRole("list").scrollTop).toBe(100);
+    view.rerender(<VirtualGrid {...p} cursor={BIG - 1} />);
+    expect(screen.getByRole("list").scrollTop).toBe(3_000_000 - 600);
+    expect(screen.queryAllByRole("listitem").at(-1)?.textContent).toBe(`item ${BIG - 1}`);
+    view.rerender(<VirtualGrid {...p} cursor={2} />);
+    expect(screen.getByRole("list").scrollTop).toBe(0);
+  });
+
+  it("does not scroll when the cursor moves to an item on screen", () => {
+    const p = props(BIG, { onMove: vi.fn<OnMove>() });
+    const view = render(<VirtualGrid {...p} cursor={0} />);
+    const list = screen.getByRole("list");
+    list.scrollTop = 150;
+    fireEvent.scroll(list);
+    view.rerender(<VirtualGrid {...p} cursor={12} />);
+    expect(list.scrollTop).toBe(150);
+  });
+
+  it("takes the keyboard focus when an item is pressed", () => {
+    render(<VirtualGrid {...props(100)} onMove={vi.fn<OnMove>()} renderItem={(n) => <button>item {n}</button>} />);
+    const list = screen.getByRole("list");
+    expect(list.tabIndex).toBe(0);
+    const kept = fireEvent.mouseDown(screen.getByText("item 3"));
+    expect(kept).toBe(false);
+    expect(document.activeElement).toBe(list);
   });
 });

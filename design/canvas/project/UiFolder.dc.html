@@ -42,21 +42,21 @@ button{font:inherit;cursor:pointer}
 <div style="flex: 1 1 228px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-direction: column; gap: 1px">
 <div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Library folders</div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Screenshots" count="6,034" style="display: block"></x-import>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Refs"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" count="148,212" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Screenshots"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Screenshots" count="6,034" level="1" style="display: block"></x-import></div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 1px">
 <div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">This PC</div>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Desktop" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Art" level="1" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="2026-11" level="2" current="{{yes}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="2026-10" level="2" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Installers" level="1" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Pictures" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Local Disk (C:)" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data (D:)" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Backup (E:)" note="Not connected" muted="{{yes}}" style="display: block"></x-import>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Desktop"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Desktop" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide the folders in Downloads"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloads" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 16px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide the folders in Art"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Art" level="2" style="display: block"></x-import></div>
+<div style="position: relative"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="2026-11" level="3" current="{{yes}}" style="display: block"></x-import></div>
+<div style="position: relative"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="2026-10" level="3" style="display: block"></x-import></div>
+<div style="position: relative"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Installers" level="2" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Pictures"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Pictures" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Local Disk (C:)"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Local Disk (C:)" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><span style="position: absolute; left: 0px; top: 4px; z-index: 1; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the folders in Data (D:)"></x-import></span><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data (D:)" level="1" style="display: block"></x-import></div>
+<div style="position: relative"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Backup (E:)" level="1" note="Not connected" muted="{{yes}}" style="display: block"></x-import></div>
 </div>
 </div>
 

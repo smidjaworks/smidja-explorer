@@ -1,6 +1,8 @@
 package platform
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,6 +48,10 @@ func TestNative(t *testing.T) {
 
 	if _, ok, err := p.ReadOrigin(file); ok || err != nil {
 		t.Errorf("ReadOrigin of a local file: ok=%v err=%v", ok, err)
+	}
+	// Only the refusal is tested: opening a real file would start a program.
+	if err := p.Open(filepath.Join(dir, "gone.txt")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Open of a file that is not there: %v", err)
 	}
 	if _, err := p.Activity(nil); err != nil {
 		t.Errorf("Activity: %v", err)

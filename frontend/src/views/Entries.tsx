@@ -1,0 +1,123 @@
+// The entries of the open folder (its subfolders, then its files) in the
+// chosen view. The three views share everything here: one virtualised list
+// of two sections, the selection, the cursor and the keys. What differs is
+// how a section is measured and how one entry is drawn.
+
+import type { ComponentChildren, JSX } from "preact";
+import * as act from "../actions";
+import type { DirNode } from "../api";
+import { t } from "../i18n";
+import { has } from "../selection";
+import * as s from "../state";
+import { VirtualGrid, type DrawnRange, type GridSection } from "../ui";
+import { DetailsHead, DetailsRow, detailsSections } from "./Details";
+import { GridCell, gridSections } from "./GridView";
+import { ListCell, listSections } from "./ListView";
+import { FILES, type CellProps, type Item } from "./sections";
+
+export interface EntryProps {
+  index: number;
+  /** The keyboard is on it. */
+  cursor: boolean;
+  children: ComponentChildren;
+}
+
+function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
+  if (mode === "details") return detailsSections(dirs, files);
+  return mode === "list" ? listSections(dirs, files) : gridSections(dirs, files);
+}
+
+function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
+  if (mode === "details") return <DetailsRow {...props} />;
+  return mode === "list" ? <ListCell {...props} /> : <GridCell {...props} />;
+}
+
+const keyOf = (item: Item): number => (typeof item === "number" ? item : item.id);
+
+/** Asks for the rows of the files that are drawn. */
+function wanted(drawn: readonly DrawnRange[]): void {
+  const files = drawn.find((d) => d.section === FILES);
+  if (files) s.need(s.ids.value.slice(files.start, files.end));
+}
+
+/** The index of the entry an event happened in, or -1 outside every entry. */
+function indexAt(target: EventTarget | null): number {
+  const box = target instanceof Element ? target.closest<HTMLElement>("[data-index]") : null;
+  return box ? Number(box.dataset["index"]) : -1;
+}
+
+/** Enter opens the entry it was pressed on, else the one under the cursor; Space selects or clears it. */
+function onKeyDown(event: KeyboardEvent): void {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    const at = indexAt(event.target);
+    act.open(at >= 0 ? at : s.selection.value.cursor);
+  } else if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
+    event.preventDefault();
+    act.toggleCursor();
+  }
+}
+
+/** A click on the empty part clears the selection. */
+function onClick(event: MouseEvent): void {
+  if (indexAt(event.target) < 0) act.clearSelection();
+}
+
+function onContextMenu(event: MouseEvent): void {
+  event.preventDefault();
+  act.openMenu(indexAt(event.target), { x: event.clientX, y: event.clientY });
+}
+
+/** One entry: what takes the clicks, and shows where the keyboard is. */
+function Entry({ index, cursor, children }: EntryProps): JSX.Element {
+  return (
+    <div
+      class={cursor ? "entry is-cursor" : "entry"}
+      data-index={index}
+      onClick={(e) => act.click(index, e)}
+      onDblClick={() => act.open(index)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** The open folder's subfolders and files, in the chosen view. */
+export function Entries(): JSX.Element {
+  const mode = s.view.value;
+  const selection = s.selection.value;
+  s.rowsVersion.value; // draw again when rows arrive
+  const table = mode === "details";
+  const renderItem = (item: Item, index: number): JSX.Element => (
+    <Entry index={index} cursor={index === selection.cursor}>
+      {cellFor(mode, { item, selected: has(selection, index) })}
+    </Entry>
+  );
+  return (
+    <div
+      class={`files files--${mode}`}
+      role={table ? "table" : undefined}
+      aria-label={table ? t("files.label") : undefined}
+      onKeyDown={onKeyDown}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+    >
+      {table ? <DetailsHead /> : null}
+      <VirtualGrid
+        key={mode}
+        sections={sectionsFor(mode, s.dirs(), s.ids.value)}
+        itemKey={keyOf}
+        renderItem={renderItem}
+        listKey={s.generation.value}
+        initialTop={s.startTop.value}
+        onScroll={s.scrolled}
+        onRange={wanted}
+        cursor={selection.cursor}
+        onMove={(index, event) => act.move(index, event.shiftKey)}
+        role={table ? "rowgroup" : "list"}
+        {...(table ? {} : { "aria-label": t("files.label") })}
+      />
+    </div>
+  );
+}

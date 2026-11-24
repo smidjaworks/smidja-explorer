@@ -66,6 +66,8 @@ type NavAPI interface {
 	// everything below it.
 	// SetLibrary refuses a folder that is not on a fixed local drive.
 	SetLibrary(dir int64, on bool) error
+	// Reveal shows a folder in the file manager.
+	Reveal(dir int64) error
 	// StopWalk ends the walk behind an expanded view.
 	StopWalk(dir int64) error
 }

@@ -5,7 +5,9 @@ package platform
 import (
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -44,6 +46,23 @@ func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
 func (native) BindLifetime(int) error               { return ErrNotImplemented }
 func (native) DriveKind(string) (string, error)     { return "fixed", nil }
+
+// Open starts the desktop's opener: `open` on macOS, `xdg-open` elsewhere.
+func (native) Open(path string) error {
+	if _, err := os.Stat(path); err != nil {
+		return err
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "open"
+	}
+	cmd := exec.Command(opener, path)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
+}
 
 // DataDir follows the XDG rule: $XDG_DATA_HOME, or ~/.local/share.
 func (native) DataDir() (string, error) {

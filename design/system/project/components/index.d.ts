@@ -196,8 +196,8 @@ export interface GridTileProps {
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; mono sets numbers in count type. */
-  cells?: (string | {text, mono?})[];
+  /** First cell is the name; mono sets numbers in count type. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
+  cells?: (string | {text, mono?, onClick?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
   /** The header row. */

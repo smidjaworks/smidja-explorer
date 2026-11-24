@@ -18,40 +18,7 @@ import type {
 
 export type { BootInfo, DirNode, FileRow, Location, Roots, WorkerState };
 
-/** The values an error's sentence needs: a path, a name, a count. */
-export type ErrorValues = Readonly<Record<string, string | number>>;
-
-/**
- * What a rejected call carries: the Go side's APIError. `code` is what a
- * screen branches on; `reason` says exactly what went wrong and, with
- * `values`, gives the sentence from the catalogue; `message` is the English
- * sentence, shown when the catalogue does not know the reason.
- */
-export interface ApiError {
-  code: string;
-  reason?: string;
-  message: string;
-  values?: ErrorValues;
-}
-
-function isErrorValues(value: unknown): value is ErrorValues {
-  if (typeof value !== "object" || value === null) return false;
-  return Object.values(value).every((v) => typeof v === "string" || typeof v === "number");
-}
-
-function isApiError(value: unknown): value is ApiError {
-  if (typeof value !== "object" || value === null || !("code" in value) || !("message" in value)) return false;
-  if ("values" in value && !isErrorValues(value.values)) return false;
-  if ("reason" in value && typeof value.reason !== "string") return false;
-  return typeof value.code === "string" && typeof value.message === "string";
-}
-
-/** Turns whatever a rejected call threw into an ApiError. */
-export function toApiError(err: unknown): ApiError {
-  const cause: unknown = typeof err === "object" && err !== null && "cause" in err ? err.cause : undefined;
-  if (isApiError(cause)) return cause;
-  return { code: "internal", message: err instanceof Error ? err.message : String(err) };
-}
+export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 export const diagnostics = (): Promise<string> => AppService.Diagnostics();
@@ -66,6 +33,10 @@ export function onWorkerState(fn: (state: WorkerState) => void): () => void {
 export const roots = (): Promise<Roots> => NavService.Roots();
 export const openPath = (path: string): Promise<Location> => NavService.Open(path);
 export const openDir = (dir: number): Promise<Location> => NavService.OpenDir(dir);
+/** The subfolders of a folder, read from the disk: what the tree shows below it. */
+export const children = (dir: number): Promise<DirNode[]> => NavService.Children(dir).then((d) => d ?? []);
+/** Shows a folder in Explorer. */
+export const revealDir = (dir: number): Promise<void> => NavService.Reveal(dir);
 
 // ---- files ----
 
@@ -97,7 +68,12 @@ export async function filesIn(dir: number, sort: SortKey, ascending: boolean): P
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
+/** Shows a file in Explorer. */
 export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
+/** Opens a file with the program Windows has for its type. */
+export const openExternal = (id: number): Promise<void> => LibraryService.OpenExternal(id);
+/** Puts the paths of files and folders on the clipboard, one per line. */
+export const copyPaths = (files: number[], dirs: number[]): Promise<void> => LibraryService.CopyPaths(files, dirs);
 
 /** The address of a file's own bytes. Only for formats the webview can draw. */
 export const fileUrl = (id: number): string => `/file/${id}`;

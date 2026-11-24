@@ -227,7 +227,9 @@
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
     }, cells.map(function (c, i) {
       var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : c;
-      return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono') }, o.text);
+      if (!p.header) return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono') }, o.text);
+      return h('span', { key: i, role: 'columnheader', 'aria-sort': o.sort, className: cx(o.mono && 'ap-mono') },
+        o.onClick ? h('button', { type: 'button', className: 'ap-lrow__sort', onClick: o.onClick }, o.text) : o.text);
     }));
   }
 

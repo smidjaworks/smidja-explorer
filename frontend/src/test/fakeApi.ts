@@ -1,0 +1,198 @@
+// A stand-in for api.ts in the tests of the state: a small disk in memory,
+// answering as the Go side does. A test file mocks "./api" with `fakeApi()`
+// and steers it through `controlsOf` of the mocked module.
+//
+//   1  C:\                      (a drive)
+//   2    Users
+//   3      me
+//   4        Pictures           (a standard folder)   files 101-103
+//   5          Art                                    files 201-260
+//   8            Poses                                files 401
+//   6          Empty
+//   7        Downloads          (a standard folder)   files 301
+//   9  D:\                      (a drive)
+
+import { vi } from "vitest";
+import type { DirNode, FileRow, Location, Roots, SortKey, WorkerState } from "../api";
+import { toApiError, type ApiError } from "../apiError";
+
+interface Folder {
+  id: number;
+  parent: number;
+  name: string;
+  files: number[];
+}
+
+/** What a test steers the fake with. */
+export interface Controls {
+  /** Folders that cannot be opened or listed, with the reason of the error. */
+  broken: Map<number, string>;
+  /** Makes the next action on a file or folder fail once with this reason. */
+  refuse: (reason: string) => void;
+  /** Makes every open of a folder wait; the returned function lets them go on. */
+  hold: (dir: number) => () => void;
+  /** Back to an untouched disk, with nothing recorded as called. */
+  reset: () => void;
+}
+
+const CONTROLS = "fakeControls";
+
+const range = (from: number, count: number): number[] => Array.from({ length: count }, (_, i) => from + i);
+
+const folders: readonly Folder[] = [
+  { id: 1, parent: 0, name: "C:", files: [] },
+  { id: 2, parent: 1, name: "Users", files: [] },
+  { id: 3, parent: 2, name: "me", files: [] },
+  { id: 4, parent: 3, name: "Pictures", files: range(101, 3) },
+  { id: 5, parent: 4, name: "Art", files: range(201, 60) },
+  { id: 6, parent: 4, name: "Empty", files: [] },
+  { id: 7, parent: 3, name: "Downloads", files: [301] },
+  { id: 8, parent: 5, name: "Poses", files: [401] },
+  { id: 9, parent: 0, name: "D:", files: [] },
+];
+
+/** What a rejected call throws: an error whose cause is the Go side's APIError. */
+export function rejection(code: string, reason: string, values?: Record<string, string>): Error {
+  const cause: ApiError = { code, reason, message: `fake ${reason}`, ...(values ? { values } : {}) };
+  return new Error(cause.message, { cause });
+}
+
+function folder(id: number): Folder {
+  const f = folders.find((x) => x.id === id);
+  if (!f) throw rejection("not_found", "folder_unknown");
+  return f;
+}
+
+export function pathOf(id: number): string {
+  const f = folder(id);
+  if (f.parent === 0) return `${f.name}\\`;
+  const above = pathOf(f.parent);
+  return above.endsWith("\\") ? above + f.name : `${above}\\${f.name}`;
+}
+
+function node(id: number): DirNode {
+  const f = folder(id);
+  return {
+    id,
+    parent: f.parent,
+    name: f.name,
+    path: pathOf(id),
+    hasChildren: folders.some((x) => x.parent === id),
+    canBeLibrary: true,
+    excluded: false,
+    library: false,
+    denied: false,
+    modifiedMs: 0,
+  };
+}
+
+const kids = (id: number): DirNode[] => folders.filter((x) => x.parent === id).map((x) => node(x.id));
+
+function crumbs(id: number): DirNode[] {
+  const f = folder(id);
+  return f.parent === 0 ? [node(id)] : [...crumbs(f.parent), node(id)];
+}
+
+function fileRow(id: number): FileRow {
+  return {
+    id,
+    name: `file_${id}.png`,
+    kind: "image",
+    size: id * 1024,
+    width: 0,
+    height: 0,
+    createdMs: 1_700_000_000_000 + id,
+    modifiedMs: 1_700_000_000_000 + id,
+    lastSeen: 0,
+    thumbV: "",
+    missing: false,
+    hasSource: false,
+    review: 0,
+    previewed: false,
+  };
+}
+
+async function filesIn(dir: number, _sort: SortKey, ascending: boolean): Promise<number[]> {
+  const files = [...folder(dir).files];
+  return ascending ? files : files.reverse();
+}
+
+const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, message: "" };
+const roots = async (): Promise<Roots> => ({ library: [], known: [node(4), node(7)], drives: [node(1), node(9)] });
+
+/** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
+export function fakeApi() {
+  const broken = new Map<number, string>();
+  const waiting = new Map<number, Promise<void>>();
+  let refused = "";
+
+  const check = (id: number): void => {
+    const reason = broken.get(id);
+    if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
+  };
+  const open = async (id: number): Promise<Location> => {
+    await waiting.get(id);
+    check(id);
+    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id) };
+  };
+  const openPath = async (path: string): Promise<Location> => {
+    const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
+    if (!found) throw rejection("not_found", "folder_missing", { path });
+    return open(found.id);
+  };
+  const children = async (dir: number): Promise<DirNode[]> => {
+    check(dir);
+    return kids(dir);
+  };
+  /** An action on a file or folder: it fails once after `refuse`. */
+  const act = async (): Promise<void> => {
+    const reason = refused;
+    refused = "";
+    if (reason) throw rejection("file_system", reason, { detail: "refused" });
+  };
+
+  const spies = {
+    boot: vi.fn(async () => ({ appVersion: "0.0.0", worker })),
+    onWorkerState: vi.fn((): (() => void) => () => undefined),
+    roots: vi.fn(roots),
+    openPath: vi.fn(openPath),
+    openDir: vi.fn(open),
+    children: vi.fn(children),
+    filesIn: vi.fn(filesIn),
+    rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(fileRow)),
+    reveal: vi.fn((_id: number): Promise<void> => act()),
+    revealDir: vi.fn((_dir: number): Promise<void> => act()),
+    openExternal: vi.fn((_id: number): Promise<void> => act()),
+    copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
+  };
+  const controls: Controls = {
+    broken,
+    refuse: (reason) => (refused = reason),
+    hold: (dir) => {
+      let release: () => void = () => undefined;
+      waiting.set(dir, new Promise<void>((done) => (release = done)));
+      return () => {
+        waiting.delete(dir);
+        release();
+      };
+    },
+    reset: () => {
+      broken.clear();
+      waiting.clear();
+      refused = "";
+      Object.values(spies).forEach((spy) => spy.mockClear());
+    },
+  };
+  return { ...spies, toApiError, fileUrl: (id: number): string => `/file/${id}`, [CONTROLS]: controls };
+}
+
+function isControls(value: unknown): value is Controls {
+  return typeof value === "object" && value !== null && "broken" in value && "hold" in value && "reset" in value;
+}
+
+/** The controls of the fake behind a mocked "./api" module. */
+export function controlsOf(mocked: object): Controls {
+  const controls: unknown = Reflect.get(mocked, CONTROLS);
+  if (!isControls(controls)) throw new Error("this module is not the fake API");
+  return controls;
+}

@@ -25,4 +25,4 @@ export { StatusPill, type StatusPillProps } from "./StatusPill";
 export { Switch, type SwitchProps } from "./Switch";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs";
 export { Toast, type ToastProps } from "./Toast";
-export { VirtualGrid, type VirtualGridProps } from "./VirtualGrid";
+export { VirtualGrid, type DrawnRange, type GridSection, type VirtualGridProps } from "./VirtualGrid";

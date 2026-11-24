@@ -17,7 +17,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -150,6 +150,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ap-folder{display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 12px;border:0;border-radius:$rmd;background:$raised;color:$mute;font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
+.ap-folder>svg{flex:none}
 .ap-folder:hover{background:$chip}
 .ap-folder.is-selected{box-shadow:0 0 0 2px $accent}
 .ap-folder__text{display:flex;flex-direction:column;min-width:0;line-height:18px}
@@ -163,6 +164,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-lrow.is-selected{background:$chip;box-shadow:inset 3px 0 0 $accent}
 .ap-lrow.is-selected span:first-child{font-weight:600}
 .ap-lrow.is-muted{color:$mute}
+.ap-lrow span:has(>.ap-lrow__sort){overflow:visible}
+.ap-lrow__sort{appearance:none;max-width:100%;margin:0 -6px;padding:2px 6px;border:0;border-radius:$rsm;background:none;color:inherit;font:inherit;text-align:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.ap-lrow__sort:hover{background:$chip;color:$text}
+.ap-lrow [aria-sort] .ap-lrow__sort{color:$text;font-weight:600}
 
 .ap-progress{display:flex;flex-direction:column;gap:6px}
 .ap-progress__track{height:6px;border-radius:3px;background:$chip;overflow:hidden}
@@ -328,12 +333,12 @@ add("GridTile", "Content", 600, [
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
-    ("cells", "(string | {text, mono?})[]", "First cell is the name; `mono` sets numbers in `count` type."),
+    ("cells", "(string | {text, mono?, onClick?, sort?})[]", "First cell is the name; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
     ("columns", "string", "CSS grid columns shared by every row of the table."),
     ("header", "boolean", "The header row."),
     ("selected", "boolean", ""),
     ("muted", "boolean", "For files the library does not manage."),
-], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:['Name','Size','Changed']}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}))""")
+], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name, A to Z',sort:'ascending',onClick:function(){}},{text:'Size',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}))""")
 
 add("Badge", "Content", 70, [
     ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
