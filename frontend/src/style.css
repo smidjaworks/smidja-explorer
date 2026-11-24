@@ -53,6 +53,33 @@ textarea {
   --wails-non-client-region: caption;
 }
 
+/* Past the width of the strip the tabs shrink, then scroll (ADR 0022). */
+.window-strip .ap-tabs {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.window-strip .ap-tab {
+  flex: 0 1 auto;
+  min-width: 72px;
+  max-width: 220px;
+}
+
+.window-strip .ap-tab__label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window-strip .ap-tabs__new {
+  flex: none;
+  margin-bottom: 2px;
+}
+
 .window-strip .ap-pill {
   margin-bottom: 2px;
 }

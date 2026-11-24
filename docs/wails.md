@@ -72,7 +72,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `RemoveMissing`, `Rescan` | Phase 1 |
 | `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Import` | Phase 1b. Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog |
-| `SettingsAPI` | `Get`, `Set`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
+| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
 | `TagAPI` | `Tags`, `Complete`, `Create`, `SetState`, `Remove`, `Rename`, `Merge`, `AddAlias` | Phase 3 |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
 | `ModelAPI` | `Catalogue`, `Download`, `CancelDownload`, `Remove`, `Select`, `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 4 |

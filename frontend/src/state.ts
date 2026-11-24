@@ -3,6 +3,10 @@
 // breadcrumbs, a folder tile, the address field, back and forward) ends in
 // `show`, the one place that opens a folder.
 //
+// The signals hold the active tab (ADR 0022). A tab that is left keeps its
+// part of them as a TabState (`save`), and gets it back when it is shown
+// again (`load`), read again from the disk; tabs.ts keeps the tabs.
+//
 // Beside this module: treeState.ts holds the folder tree, actions.ts what is
 // done with the selection, viewer.ts the viewer, settings.ts the settings and
 // deleting.ts the question before a delete. Only these call the API.
@@ -111,18 +115,32 @@ export function roots(): readonly api.DirNode[] {
   return p ? [...(p.known ?? []), ...(p.drives ?? [])] : [];
 }
 
-export function start(): void {
+/**
+ * Starts reading. Once the boot information and the top of the tree are
+ * there, `first` opens what is shown first: by default the start folder.
+ */
+export function start(first: (boot: api.BootInfo | null) => void = () => openStart()): void {
   api.onWorkerState((next) => {
     if (!worker.value || next.rev > worker.value.rev) worker.value = next;
   });
-  api
-    .boot()
-    .then((b) => {
+  const booted = api.boot().then(
+    (b) => {
       info.value = b;
       if (!worker.value || b.worker.rev > worker.value.rev) worker.value = b.worker;
+      return b;
+    },
+    (err: unknown) => {
+      report(err);
+      return null;
+    },
+  );
+  api
+    .roots()
+    .then(async (r) => {
+      places.value = r;
+      first(await booted);
     })
     .catch(report);
-  api.roots().then(openFirst).catch(report);
 }
 
 /** Reads the top of the tree again, after the library folders changed. */
@@ -130,10 +148,12 @@ export async function reloadRoots(): Promise<void> {
   places.value = await api.roots();
 }
 
-/** The app starts in the first standard folder (pictures), or on the first drive. */
-function openFirst(r: api.Roots): void {
-  places.value = r;
-  const first = roots()[0];
+/** The start folder: the first standard folder (pictures), or the first drive. */
+export const startDir = (): api.DirNode | undefined => roots()[0];
+
+/** Opens the start folder, unless a folder is open or opening. */
+export function openStart(): void {
+  const first = startDir();
   if (first && !location.value && !pending) void openDir(first.id);
 }
 
@@ -212,6 +232,31 @@ async function show(request: Request): Promise<void> {
 
 export const openPath = (path: string): Promise<void> =>
   show({ open: () => api.openPath(path.trim()), arrival: "visit" });
+
+/** The folder above a path; the same path at the top of a drive. */
+export function parentPath(path: string): string {
+  const trimmed = path.replace(/\\+$/, "");
+  const cut = trimmed.lastIndexOf("\\");
+  if (cut < 0) return path;
+  const up = trimmed.slice(0, cut);
+  return up.endsWith(":") ? `${up}\\` : up;
+}
+
+/** Opens a path, or the nearest folder above it that is still there. */
+async function nearest(path: string): Promise<api.Location> {
+  for (let at = path; ;) {
+    try {
+      return await api.openPath(at);
+    } catch (err) {
+      const up = parentPath(at);
+      if (api.toApiError(err).reason !== "folder_missing" || up === at) throw err;
+      at = up;
+    }
+  }
+}
+
+/** Opens a folder kept from an earlier run; if it is gone, the nearest one above it (ADR 0022). */
+export const openNearest = (path: string): Promise<void> => show({ open: () => nearest(path), arrival: "visit" });
 export const openDir = (dir: number): Promise<void> => show({ open: () => api.openDir(dir), arrival: "visit" });
 
 function travel(arrival: "back" | "forward"): void {
@@ -370,6 +415,97 @@ export function removed(gone: readonly number[]): void {
     ids.value = ids.value.filter((id) => !out.has(id));
     selection.value = sel.none;
   });
+}
+
+// ---- tabs ----
+
+/** A tab's part of the state, kept while another tab is shown. */
+export interface TabState {
+  location: api.Location | null;
+  ids: number[];
+  sort: api.SortKey;
+  ascending: boolean;
+  filter: flt.Filter;
+  history: hist.History<Visit>;
+  selection: sel.Selection;
+  /** How far down the list was scrolled. */
+  top: number;
+  failure: api.ApiError | null;
+  failed: Request | null;
+  /** The open that was under way when the tab was left; it runs again when the tab comes back. */
+  resume: Request | null;
+}
+
+/** The state of a new tab: nothing open yet, in the given order. */
+export function blank(order: Pick<TabState, "sort" | "ascending">): TabState {
+  return {
+    location: null,
+    ids: [],
+    ...order,
+    filter: flt.none,
+    history: hist.empty(),
+    selection: sel.none,
+    top: 0,
+    failure: null,
+    failed: null,
+    resume: null,
+  };
+}
+
+/** The active tab's part of the state, as it is now. */
+export function save(): TabState {
+  return {
+    location: location.value,
+    ids: ids.value,
+    sort: sort.value,
+    ascending: ascending.value,
+    filter: filter.value,
+    history: hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop })),
+    selection: selection.value,
+    top: scrollTop,
+    failure: failure.value,
+    failed,
+    resume: pending,
+  };
+}
+
+/** Puts a tab's state in place of the active one's, then reads its folder again: it may have changed while hidden. */
+export function load(t: TabState): void {
+  opening++; // an answer for the tab that was left is not wanted any more
+  end();
+  clearTimeout(typing);
+  rowCache.clear();
+  staleRows = new Map();
+  asked.clear();
+  forgetFailedPictures();
+  batch(() => {
+    location.value = t.location;
+    ids.value = t.ids;
+    sort.value = t.sort;
+    ascending.value = t.ascending;
+    filter.value = t.filter;
+    history.value = t.history;
+    selection.value = t.selection;
+    startTop.value = t.top;
+    view.value = t.location ? (views.get(t.location.dir.id) ?? lastView) : lastView;
+    failure.value = t.failure;
+    problem.value = null;
+    generation.value++;
+  });
+  arrived(t);
+}
+
+/** After a tab's state is back: its open runs again, or its folder is read again. */
+function arrived(t: TabState): void {
+  scrollTop = t.top;
+  failed = t.failed;
+  const loc = t.location;
+  current = loc ? () => api.openDir(loc.dir.id) : null;
+  if (t.resume) void show(t.resume);
+  else if (loc) {
+    tree.opened(loc, new Set(roots().map((d) => d.id)));
+    void readAgain();
+  }
 }
 
 // What is done to files and folders. A failure shows as the problem; the

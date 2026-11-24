@@ -11,22 +11,47 @@ async function drawn() {
   const api = vi.mocked(await import("../api"));
   controlsOf(api).reset();
   const s = await import("../state");
-  const set = await import("../settings");
+  const tabs = await import("../tabs");
   const { WindowStrip } = await import("./WindowStrip");
-  s.start();
+  s.start(tabs.start);
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   render(<WindowStrip />);
-  return { api, set };
+  return { api, s, tabs };
 }
 
 // The first test pays for importing the whole state; under the full parallel
 // run that can pass the default 5 seconds.
 describe("the strip at the top of the window", { timeout: 20_000 }, () => {
-  it("names the open folder in its tab, and the settings while they are open", async () => {
-    const { set } = await drawn();
+  it("names the open folder in its tab, and the settings in theirs", async () => {
+    const { tabs } = await drawn();
     expect(screen.getByRole("tab", { name: "Pictures" })).toBeTruthy();
-    set.show();
+    tabs.openSettings();
     expect(await screen.findByRole("tab", { name: "Settings" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Pictures" })).toBeTruthy();
+  });
+
+  it("opens a tab with its plus button and with Ctrl+T, and closes it with Ctrl+W", async () => {
+    const { s } = await drawn();
+    fireEvent.click(screen.getByRole("button", { name: "New tab" }));
+    expect(await screen.findAllByRole("tab", { name: "Pictures" })).toHaveLength(2);
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(await screen.findAllByRole("tab", { name: "Pictures" })).toHaveLength(3);
+    fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+    await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2));
+    await vi.waitFor(() => expect(s.busy.value).toBe(false));
+  });
+
+  it("closes the active tab with its close button, and shows another with a click", async () => {
+    const { s, tabs } = await drawn();
+    tabs.openSettings();
+    await screen.findByRole("tab", { name: "Settings", selected: true });
+    fireEvent.click(screen.getByRole("button", { name: "Close tab" }));
+    await vi.waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(1));
+    tabs.openSettings();
+    await screen.findByRole("tab", { name: "Settings", selected: true });
+    fireEvent.click(await screen.findByRole("tab", { name: "Pictures" }));
+    await vi.waitFor(() => expect(tabs.activeTab()?.kind).toBe("folder"));
+    await vi.waitFor(() => expect(s.busy.value).toBe(false));
   });
 
   it("has the window's three buttons, marked for the system", async () => {

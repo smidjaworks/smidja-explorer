@@ -144,3 +144,20 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 		t.Errorf("a refused file was hidden: %v", left.IDs)
 	}
 }
+
+func TestTheTabsAreStoredApartFromTheOtherSettings(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	if got, err := s.Get(); err != nil || got.Tabs != "" {
+		t.Fatalf("a new library: %q, %v", got.Tabs, err)
+	}
+	const record = `{"active":0,"tabs":[{"kind":"folder","path":"C:\\x"}]}`
+	if err := s.SaveTabs(record); err != nil {
+		t.Fatal(err)
+	}
+	allowDelete(t, core, true) // Set leaves the tabs as they are
+	got, err := s.Get()
+	if err != nil || got.Tabs != record || !got.AllowDelete {
+		t.Errorf("after saving: %q, %v, %v", got.Tabs, got.AllowDelete, err)
+	}
+}

@@ -28,7 +28,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
-| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts` |
+| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `tabs.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |

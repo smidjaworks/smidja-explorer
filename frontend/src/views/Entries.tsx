@@ -64,6 +64,17 @@ function onClick(event: MouseEvent): void {
   if (indexAt(event.target) < 0) act.clearSelection();
 }
 
+/** The middle button opens a folder in a new tab. Its press must not start the page's scrolling by mouse. */
+function onMiddleDown(event: MouseEvent): void {
+  if (event.button === 1) event.preventDefault();
+}
+
+function onAuxClick(event: MouseEvent): void {
+  if (event.button !== 1) return;
+  const at = indexAt(event.target);
+  if (at >= 0) act.openInNewTab(at);
+}
+
 function onContextMenu(event: MouseEvent): void {
   event.preventDefault();
   act.openMenu(indexAt(event.target), { x: event.clientX, y: event.clientY });
@@ -101,6 +112,8 @@ export function Entries(): JSX.Element {
       aria-label={table ? t("files.label") : undefined}
       onKeyDown={onKeyDown}
       onClick={onClick}
+      onMouseDown={onMiddleDown}
+      onAuxClick={onAuxClick}
       onContextMenu={onContextMenu}
     >
       {table ? <DetailsHead /> : null}

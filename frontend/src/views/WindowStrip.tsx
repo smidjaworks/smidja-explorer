@@ -5,18 +5,31 @@
 // the snap layouts on the maximise button. The marks are CSS in style.css.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import * as api from "../api";
+import { asking } from "../deleting";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
-import * as set from "../settings";
+import { tabCommandFor } from "../keymap";
 import * as s from "../state";
-import { Icon, StatusPill, Tabs } from "../ui";
+import * as tabs from "../tabs";
+import { Icon, StatusPill, Tabs, type TabItem } from "../ui";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 export function WindowStrip(): JSX.Element {
+  useTabKeys();
   return (
     <header class="window-strip">
-      <Tabs items={[{ value: 0, label: tabLabel() }]} value={0} aria-label={t("tabs.label")} />
+      <Tabs
+        items={tabs.tabs.value.map(item)}
+        value={tabs.active.value}
+        onChange={tabs.activate}
+        onClose={tabs.close}
+        closeLabel={t("tabs.close")}
+        onNew={tabs.newTab}
+        newLabel={t("tabs.new")}
+        aria-label={t("tabs.label")}
+      />
       <span class="window-strip__drag" />
       <BackgroundWork />
       <WindowButtons />
@@ -24,12 +37,35 @@ export function WindowStrip(): JSX.Element {
   );
 }
 
-/** What the one tab shows: the screen over the browser, or the open folder. */
-function tabLabel(): string {
-  if (set.open.value) return t("settings.title");
-  const loc = s.location.value;
-  if (!loc) return t("tabs.starting");
-  return loc.dir.name || loc.dir.path;
+/** A tab as the strip draws it. */
+function item(tab: tabs.Tab): TabItem<number> {
+  return { value: tab.id, label: labelOf(tab) };
+}
+
+/** What a tab shows: the settings' title, or the folder's name; the open folder's for the active tab. */
+function labelOf(tab: tabs.Tab): string {
+  if (tab.kind === "settings") return t("settings.title");
+  const loc = tab.id === tabs.active.value ? s.location.value : null;
+  const name = loc ? loc.dir.name || loc.dir.path : tab.name || tab.path;
+  return name || t("tabs.starting");
+}
+
+/** Ctrl+T, Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab, on every tab, unless a question is asked. */
+function onTabKey(event: KeyboardEvent): void {
+  if (event.defaultPrevented || asking.value !== null) return;
+  const command = tabCommandFor(event);
+  if (command === undefined) return;
+  event.preventDefault();
+  if (command === "tab.new") tabs.newTab();
+  else if (command === "tab.close") tabs.closeActive();
+  else tabs.step(command === "tab.next" ? 1 : -1);
+}
+
+function useTabKeys(): void {
+  useEffect(() => {
+    window.addEventListener("keydown", onTabKey);
+    return () => window.removeEventListener("keydown", onTabKey);
+  }, []);
 }
 
 /** How far the thumbnails are, with the pause button, or the owner's pause; nothing when there is no backlog. */

@@ -1,7 +1,7 @@
 // The settings (design boards 7 and 19), as far as they are built: the
 // library folders, and the section "Files" with the switch that allows
-// deleting. They lie over the browser until the tab strip exists. The only
-// markup written here is layout.
+// deleting. They are a tab of their own (ADR 0022); Back and Escape close
+// it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
@@ -10,13 +10,14 @@ import { asking } from "../deleting";
 import { errorText, t } from "../i18n";
 import * as lib from "../library";
 import * as set from "../settings";
+import { closeSettings } from "../tabs";
 import { Banner, Button, SidebarRow, Switch } from "../ui";
 
 /** Escape goes back to the folder. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.key !== "Escape" || asking.value) return;
   event.preventDefault();
-  set.hide();
+  closeSettings();
 }
 
 /** The settings over the browser, or nothing while they are closed. */
@@ -40,7 +41,7 @@ function OpenSettings(): JSX.Element {
   return (
     <div class="settings" ref={root} tabIndex={-1}>
       <div class="panel settings__bar">
-        <Button icon="chevron-left" onClick={set.hide}>
+        <Button icon="chevron-left" onClick={closeSettings}>
           {t("settings.back")}
         </Button>
         <span class="settings__title">{t("settings.title")}</span>

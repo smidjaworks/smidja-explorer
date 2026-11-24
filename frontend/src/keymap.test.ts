@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, type KeyPress } from "./keymap";
+import { commandFor, tabCommandFor, type KeyPress } from "./keymap";
 
 function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
   return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
@@ -68,5 +68,21 @@ describe("commandFor", () => {
   it("is not fooled by the name of an object's own method", () => {
     expect(commandFor(press("toString"))).toBeUndefined();
     expect(commandFor(press("constructor"))).toBeUndefined();
+  });
+});
+
+describe("tabCommandFor", () => {
+  it("opens, closes and moves between tabs with Ctrl", () => {
+    expect(tabCommandFor(press("t", ctrl))).toBe("tab.new");
+    expect(tabCommandFor(press("W", ctrl))).toBe("tab.close");
+    expect(tabCommandFor(press("Tab", ctrl))).toBe("tab.next");
+    expect(tabCommandFor(press("Tab", { ctrlKey: true, shiftKey: true }))).toBe("tab.previous");
+  });
+
+  it("leaves Tab alone, and the browser's keys to the browser", () => {
+    expect(tabCommandFor(press("Tab"))).toBeUndefined();
+    expect(tabCommandFor(press("t"))).toBeUndefined();
+    expect(tabCommandFor(press("a", ctrl))).toBeUndefined();
+    expect(commandFor(press("t", ctrl))).toBeUndefined();
   });
 });
