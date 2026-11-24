@@ -4,7 +4,7 @@ Local copies of what is published as Claude artifacts. The artifacts are what yo
 
 | Folder or file | Holds | Published as |
 |---|---|---|
-| `canvas/project/` | One `.dc.html` file per board and `canvas.json` with their positions. Boards 1 to 26 on the "Full UI" page; the earlier explorations on the other page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M |
+| `canvas/project/` | One `.dc.html` file per board and `canvas.json` with their positions. Boards 1 to 27 on the "Full UI" page; the earlier explorations on the other page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M |
 | `system/project/` | The Atelier Paper design system: `design-system.json`, `tokens.json`, and per component a preview and a README; the bundle (`bundle.js`, `bundle.css`, `index.d.ts`) | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW |
 | `diagram-page.html` | The six architecture diagrams on one page. The diagrams themselves are also in [docs/diagrams](../docs/diagrams) as separate SVG files | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 |
 | `icons/` | Six candidate app icons as SVG, with a preview page. `02-print-stack` is in use | https://claude.ai/artifact/93nNM5SHPpPZekSzARPe24 |

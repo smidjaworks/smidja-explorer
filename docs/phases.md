@@ -65,7 +65,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 1c: tags by hand
 
-**Delivers:** tags added and taken off by hand, on one file in the viewer and on a selection; a list of existing tags while typing, and new tags made in place; a filter by tag and the tags in the sidebar ([ADR 0034](adr/0034-tags-added-by-hand.md)).
+**Delivers:** tags added and taken off by hand, on one file in the viewer and on a selection; a list of existing tags while typing, and new tags made in place; a filter by tag and the tags in the sidebar ([ADR 0034](adr/0034-tags-added-by-hand.md)); a description on each tag, for the matching of phase 4 ([ADR 0036](adr/0036-tags-with-a-description-matched-on-demand.md)).
 
 **Needs:**
 
@@ -109,7 +109,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 4: fast models
 
-**Delivers:** the model manager and GPU pack; automatic tags and embeddings for every image; "find similar"; categories; character suggestions; groups of look-alike images; text search by description; the full pause rules (other programs' GPU use, a program list, set hours, run now).
+**Delivers:** the model manager and GPU pack; automatic tags and embeddings for every image; "find similar"; categories; character suggestions; "Suggest tags" and "Find images for this tag" from the descriptions of tags, when asked; groups of look-alike images; text search by description; the full pause rules (other programs' GPU use, a program list, set hours, run now).
 
 **Needs:**
 
@@ -124,7 +124,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 5: capture and captions
 
-**Delivers:** paste a post's address and the images arrive with source and site tags; privacy rules with a list of everything sent; captions from Qwen for new files and, as a pausable job, for the backlog.
+**Delivers:** paste a post's address and the images arrive with source and site tags; privacy rules with a list of everything sent; captions from Qwen for new files and, as a pausable job, for the backlog; Qwen checking the suggested tags of the files it is asked about.
 
 **Needs:**
 

@@ -366,6 +366,15 @@
    "title": "26 Tags by hand, sorting by several keys",
    "expand": "fill",
    "page": "ui"
+  },
+  "UiTagMatch.dc.html": {
+   "x": 1520,
+   "y": 7140,
+   "w": 1440,
+   "h": 900,
+   "title": "27 Tags with a description, suggested on demand",
+   "expand": "fill",
+   "page": "ui"
   }
  },
  "order": [
@@ -408,7 +417,8 @@
   "UiFileOps.dc.html",
   "UiOrganise.dc.html",
   "UiSimilarPrivacy.dc.html",
-  "UiTagsSort.dc.html"
+  "UiTagsSort.dc.html",
+  "UiTagMatch.dc.html"
  ],
  "notes": {
   "heading4": {

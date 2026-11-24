@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tags with a description, suggested on demand</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag says what it entails (1c)</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="rim light" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." style="display: block"></x-import>
+<span style="color: var(--mute)">Say what an image with this tag shows, in a sentence or two. The description is optional. Later it is what the models are given to find images for the tag.</span>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import></div>
+<span style="color: var(--mute)">Opened with "Edit description" in the menu of a tag, in the sidebar and on a file. The name is changed in the tag manager (phase 3).</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asking for suggestions (4, 5)</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Suggest tags for 420 files?" cancel="Cancel" confirm="Suggest tags" style="display: block">This will take about 25 minutes. It runs in the background and can be paused. Nothing is added without you: the results are suggestions.</x-import>
+<span style="color: var(--mute)">"Suggest tags" is on a file, a selection and a folder. Up to 20 files start at once; above that the app asks first, with the count and the time.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The suggestions on a file</span>
+<span style="font-weight: 600">Tags</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">white hair</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">rim light</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="78">low angle</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="41" muted="{{yes}}">night</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Suggest tags</x-import></div>
+<span style="color: var(--mute)">A suggestion is drawn with its score. A click confirms it; the cross rejects it, and it is not suggested for this file again. A tag set by hand is never changed.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find images for a tag</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Add the tag to all 6" style="display: block">214 images may show "rim light". The best matches are first.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="selected" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="selected" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8a7a5c" state="selected" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5f8272" state="selected" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#93706b" state="selected" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b6f93" state="selected" style="display: block"></x-import></div>
+<span style="color: var(--mute)">The result is an ordinary folder view of the matches, ordered by score. Select the right ones and add the tag; the rest stay as they are. This is also how a description is tried out.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Suggesting tags 36 of 420</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">Tags suggested for 420 files</x-import>
+<span style="color: var(--mute)">The run is a job in the queue, ahead of background work. It pauses and stops like any other. "Show them" opens the files that got a suggestion.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">When a part is missing</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Settings" style="display: block">The caption server did not answer. These suggestions come from image similarity alone and are less exact.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Add a description" style="display: block">"rim light" has no description yet, so images cannot be found for it.</x-import>
+<span style="color: var(--mute)">Without an embedding model "Suggest tags" and "Find images for this tag" are not shown at all. Running suggestions over the whole library while the machine is idle is a switch in Settings, off at first.</span></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {"fileMenu": [{"label": "Open", "hint": "Enter"}, "Show in Explorer", "-", {"label": "Tags", "hint": "T"}, {"label": "Suggest tags", "active": true}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}], "tagMenu": [{"label": "Show files with this tag"}, {"label": "Find images for this tag", "active": true}, "-", "Edit description"]});
+}
+}
+</script>
+</body>
+</html>

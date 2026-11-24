@@ -38,3 +38,7 @@ Captioning is cheap to keep cheap: short structured output, a downscaled input (
 ## Amended 2026-11-23
 
 The owner runs Qwen and exposes it through an API. The app does not start, stop or download it: it sends a downscaled image and a prompt, and reads a caption back. The assumption is an OpenAI-style endpoint; if the owner's API differs, the caption client gets a small adapter. The address and the model name are set on the Models screen, which shows whether the server answers: not set up, not running, wrong model, connected. Captions run when the tagger is idle, since both need the graphics card.
+
+## Amended 2026-11-24 (tags with a description)
+
+[0036](0036-tags-with-a-description-matched-on-demand.md): a tag can carry a description of what it entails. When the owner asks, images are matched to it, first by comparing the description's vector with the stored image vectors, then by asking Qwen to choose from the plausible tags. The result is evidence from the producer `matcher` and becomes a suggestion. The describing phrases of a category are its description.

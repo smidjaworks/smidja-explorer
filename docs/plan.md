@@ -43,6 +43,7 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R19 | A file leaves only by a trip to the recycle bin, never for good, and only once the owner has switched deleting on | [0033](adr/0033-deleting-is-an-option-with-guards.md) |
 | R20 | Tags can be added by hand to one file or a selection, before any source or model exists | [0034](adr/0034-tags-added-by-hand.md) |
 | R21 | A folder can be sorted by several keys, each with its own direction; one key stays the default | [0035](adr/0035-sorting-by-several-keys.md) |
+| R22 | A tag can say in words what it entails; on request, images are matched to that description and the tag is suggested | [0036](adr/0036-tags-with-a-description-matched-on-demand.md) |
 | R11 | Low disk use; index and thumbnails on an SSD by setting | [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | R12 | Go and Wails v3, Preact 11 UI, Zig for native parts, no Python, CUDA | [0002](adr/0002-go-wails-preact.md), [0005](adr/0005-worker-process.md), [0007](adr/0007-ml-runtime-without-python.md) |
 | R13 | Windows first; Linux kept possible | [0011](adr/0011-windows-first-portable.md) |
@@ -79,6 +80,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Capture | Recorded origin, filename parsers, gallery-dl | `OriginReader`, `FilenameParser`, `Fetcher` |
 | Model manager | Catalogues, downloads, active and pending selection, GPU pack, tools | `ModelManager`, `ModelServer` |
 | Caption client | OpenAI-compatible HTTP client | `Describer` |
+| Matcher | Scores images against the descriptions of tags: stored vectors first, then the caption client for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) | `Describer` |
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
@@ -378,6 +380,7 @@ Asked for by the owner on 2026-11-24, who agreed that it is built first, before 
 - [ ] A tag added by hand is stored as confirmed; one taken off as rejected, or removed when only the owner ever supported it. Store methods for both stores and the shared tests.
 - [ ] Filter the open folder by tag; the tags in use in the sidebar, with counts.
 - [ ] Tags in the details view as a column.
+- [ ] A description on a tag ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the `description` column (a migration), the store method in both stores with its shared test, and "Edit description" in a tag's menu (board 27). Nothing reads it until phase 4.
 
 Not in it: the tag manager, the merge and suggestions, the review screen, search, undo. They stay in phase 3.
 
@@ -429,6 +432,7 @@ Done when the files tagged by hand in 1c can be found by tag and by text, a tagg
 - [ ] Vector index; "find similar".
 - [ ] Categories: zero-shot medium and subject from phrase vectors precomputed in the model manifest, then example-based.
 - [ ] Character suggestions from examples.
+- [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), on embeddings: the producer `matcher`, "Find images for this tag" and "Suggest tags" on a file, a selection and a folder, as a job at the front of the queue (board 27). Needs `embed_text`. Category phrases move into the description field.
 - [ ] Clusters screen.
 - [ ] The colour palette of an image in the viewer, taken while the image is decoded for embedding. Search by colour is not planned.
 - [ ] The tokenizer decision ([0007](adr/0007-ml-runtime-without-python.md)), then `embed_text`: text search by description, and categories with custom names.
@@ -447,6 +451,7 @@ Done when the whole library is embedded and tagged in the background without a d
 - [ ] Hashtag and site-tag mapping through aliases.
 - [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)); new files automatically, backlog as a pausable job that runs when the tagger is idle. The server's address and model are set on the Models screen, which shows whether it answers.
 - [ ] Leftover resolver with a constrained candidate list.
+- [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): one request per image with the shortlisted tags and their descriptions; the count and the estimate before a large run; the fallback to embeddings alone when the server does not answer; the switch for running over the backlog, off at first.
 
 To settle first: the privacy rules and their defaults; whether a caption server may be on another machine ([0032](adr/0032-no-reverse-lookup.md)); the exact shape of the owner's Qwen API.
 
