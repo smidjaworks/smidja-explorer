@@ -22,6 +22,9 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		err = b.lib.Complete(ctx, j.ID)
 	case errors.Is(err, errNoThumb):
 		err = b.lib.Fail(ctx, j.ID, failReason(err))
+	case errors.Is(err, worker.ErrHung):
+		b.hung(j)
+		return errWorkerGone
 	case errors.Is(err, worker.ErrStopped) || !b.ready():
 		return errWorkerGone
 	case ctx.Err() != nil:
@@ -30,7 +33,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		return errStopped
 	default:
 		log.Printf("thumbnail of file %d: %v", j.File, err)
-		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), err.Error())
+		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
 	}
 	if b.stop(err) {
 		return errStopped
@@ -68,6 +71,26 @@ func failReason(err error) string {
 		return w.Code
 	}
 	return c.ErrDecodeFailed
+}
+
+// retryReason is the code a job keeps for a failure that may pass; the log
+// has the error itself.
+func retryReason(err error) string {
+	var w *c.WorkerError
+	if errors.As(err, &w) {
+		return w.Code
+	}
+	return c.JobErrOther
+}
+
+// hung counts an attempt on the job the worker was killed for, as taking
+// too long. It is no longer running, so the crash that follows does not
+// blame it again; the others in flight become suspects.
+func (b *Backlog) hung(j c.Job) {
+	log.Printf("thumbnail of file %d: the worker took too long and was stopped", j.File)
+	if err := b.lib.Retry(context.Background(), j.ID, time.Now().Add(backlogRetry), c.JobErrTimeout); err != nil {
+		log.Printf("backlog: job %d: %v", j.ID, err)
+	}
 }
 
 // count records a job that ended and reports the progress.

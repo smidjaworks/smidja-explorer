@@ -137,7 +137,7 @@
   function StatusPill(p) {
     return h('div', { className: cx('ap-pill', 'ap-pill--' + (p.tone || 'idle'), p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
       p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
-      h('span', null, p.children),
+      p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
       p.action ? h('button', { type: 'button', className: 'ap-pill__action', onClick: p.onAction }, p.action) : null);
   }
 

@@ -36,14 +36,15 @@ export function stop(workerState: string | undefined): Stop | null {
 
 /**
  * What the pill says: a stop, the owner's pause, the app's own hold, how far
- * the backlog is, or nothing when there is no backlog. A stop shows always; a
- * hold only while there is work it holds.
+ * the backlog is, how many files failed once it is done, or nothing. A stop
+ * shows always; a hold only while there is work it holds.
  */
 export type Pill =
   | { kind: "stopped"; stop: Stop }
   | { kind: "paused" }
   | { kind: "held"; reason: HoldReason }
   | { kind: "progress"; done: number; total: number }
+  | { kind: "failed"; count: number }
   | null;
 
 export function pill(workerState?: string): Pill {
@@ -53,7 +54,8 @@ export function pill(workerState?: string): Pill {
   if (reason === api.REASON_USER_PAUSE) return { kind: "paused" };
   const t = thumbnails.value;
   const left = t ? t.pending + t.running : 0;
-  if (!t || left === 0) return null;
+  if (!t) return null;
+  if (left === 0) return t.failed > 0 ? { kind: "failed", count: t.failed } : null;
   const held = holdReason(reason);
   if (held) return { kind: "held", reason: held };
   return { kind: "progress", done: t.done, total: t.done + left };

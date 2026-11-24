@@ -94,7 +94,7 @@ export function open(index: number): void {
 /** A middle click: a folder opens in a new tab; anything else is left alone. */
 export function openInNewTab(index: number): void {
   const e = entry(index);
-  if (e?.kind === "dir") tabs.openFolder(e.dir.path, e.dir.name);
+  if (e?.kind === "dir") void tabs.openFolder(e.dir.path, e.dir.name);
 }
 
 /** Opens the target: the menu's Open. */

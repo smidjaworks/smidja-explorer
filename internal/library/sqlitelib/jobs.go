@@ -10,9 +10,9 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// crashNote is the error recorded on the job that was alone in flight when
+// crashNote is the reason recorded on the job that was alone in flight when
 // the worker went down.
-const crashNote = "the worker crashed on this file"
+const crashNote = c.JobErrCrashed
 
 // ensureChunk is how many jobs one statement writes: SQLite takes a limited
 // number of values per statement, and a library folder can bring a job for
@@ -282,6 +282,31 @@ func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, e
 		}
 	}
 	return out, err
+}
+
+func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]c.Job, error) {
+	var rows []jobRow
+	q := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).Where("j.state = ?", c.JobFailed).
+		OrderExpr("j.id DESC")
+	if limit >= 0 {
+		q = q.Limit(int64(limit))
+	}
+	if err := q.Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, jobRow.job), nil
+}
+
+func (l *Library) RetryFailed(ctx context.Context, kind c.JobKind) (int, error) {
+	res, err := l.db.NewUpdate().Model((*jobRow)(nil)).
+		Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").
+		Set("not_before = 0").Set("suspect = ?", false).
+		Where("kind = ?", kind).Where("state = ?", c.JobFailed).Exec(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	return int(n), err
 }
 
 // Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests

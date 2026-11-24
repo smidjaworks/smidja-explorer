@@ -66,7 +66,9 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
     <div
       class="tree__line"
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
-      onAuxClick={(e) => e.button === 1 && !locked && tabs.openFolder(node.path, node.name)}
+      onAuxClick={(e) => {
+        if (e.button === 1 && !locked) void tabs.openFolder(node.path, node.name);
+      }}
     >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow

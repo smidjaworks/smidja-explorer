@@ -81,6 +81,14 @@ const (
 	PrioritySelection Priority = 20 // the owner asked for these
 )
 
+// The reasons a job keeps beside the worker's error codes (ErrDecodeFailed
+// and the rest), so the queue screen can say them in words.
+const (
+	JobErrTimeout = "timeout"        // the worker took too long over the file and was stopped
+	JobErrCrashed = "worker_crashed" // the worker went down on the file
+	JobErrOther   = "failed"         // anything else; the log has the detail
+)
+
 // MaxJobAttempts is how many times a job may be retried, or be the one in
 // flight when the worker crashes, before it fails for good.
 const MaxJobAttempts = 3
@@ -143,6 +151,12 @@ type JobQueue interface {
 
 	// CountJobs says how many jobs of a kind are in each state.
 	CountJobs(ctx context.Context, kind JobKind) (JobCounts, error)
+	// FailedJobs returns up to limit failed jobs of a kind, the latest
+	// first (by ID, highest first).
+	FailedJobs(ctx context.Context, kind JobKind, limit int) ([]Job, error)
+	// RetryFailed puts every failed job of a kind back to pending, from
+	// nothing, as Ensure with retryFailed does, and says how many.
+	RetryFailed(ctx context.Context, kind JobKind) (int, error)
 }
 
 // JobCounts is how many jobs of one kind are in each state.

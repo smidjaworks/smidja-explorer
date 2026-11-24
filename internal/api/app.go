@@ -20,4 +20,6 @@ type AppAPI interface {
 	// Diagnostics returns text for "copy diagnostics": versions, paths,
 	// worker state and the tail of the log.
 	Diagnostics() (string, error)
+	// ShowLog shows the log in the file manager, in its folder.
+	ShowLog() error
 }

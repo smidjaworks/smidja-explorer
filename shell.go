@@ -49,7 +49,7 @@ type shell struct {
 // startLog sends the log to logs/reflib.log in the data folder, as well as
 // to stderr, and a crash of the Go runtime to logs/crash.log.
 func (sh *shell) startLog() {
-	dir := filepath.Join(sh.dataDir, "logs")
+	dir := app.LogDir(sh.dataDir)
 	logs, err := app.OpenLog(dir)
 	if err != nil {
 		log.Print(err) // the log stays on stderr

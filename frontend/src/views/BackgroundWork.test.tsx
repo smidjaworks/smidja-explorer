@@ -20,8 +20,14 @@ describe("the background work's pill", () => {
   it("is not there while there is no backlog", async () => {
     const { fake } = await drawn();
     expect(screen.queryByRole("status")).toBeNull();
-    fake.jobs(1, { pending: 0, running: 0, failed: 2, done: 0, paused: false });
+    fake.jobs(1, { pending: 0, running: 0, failed: 0, done: 0, paused: false });
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("counts the files that could not be processed once the backlog is done", async () => {
+    const { fake } = await drawn();
+    fake.jobs(1, { pending: 0, running: 0, failed: 2, done: 9, paused: false });
+    expect(await screen.findByRole("button", { name: "2 files could not be processed" })).toBeTruthy();
   });
 
   it("counts the thumbnails, and leaves out an older event", async () => {
@@ -45,12 +51,17 @@ describe("the background work's pill", () => {
     expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();
   });
 
-  it("says why the app holds the work, with no button, while there is work", async () => {
+  it("says why the app holds the work, with no action, while there is work", async () => {
     const { fake } = await drawn();
     fake.jobs(1, { pending: 10, running: 0, failed: 0, done: 2, paused: true });
     fake.governor("game");
     expect(await screen.findByText("Paused: a game is running")).toBeTruthy();
-    expect(within(screen.getByRole("status")).queryByRole("button")).toBeNull();
+    // Its only button is its words, which open the queue: nothing to pause or resume.
+    expect(
+      within(screen.getByRole("status"))
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Paused: a game is running"]);
     fake.governor("battery");
     expect(await screen.findByText("Paused: on battery")).toBeTruthy();
     fake.governor("");

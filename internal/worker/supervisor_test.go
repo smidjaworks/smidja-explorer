@@ -56,8 +56,8 @@ func TestAWorkerThatCrashesIsStartedAgain(t *testing.T) {
 		t.Fatalf("after the restart: got %v, want the new worker's answer", err)
 	}
 	waitFor(t, func() bool { return w.State().State == StateReady })
-	if st := w.State(); st.Restarts != 1 {
-		t.Errorf("restarts = %d, want 1", st.Restarts)
+	if st := w.State(); st.Restarts != 1 || st.Stop != StopExited {
+		t.Errorf("after the crash: %+v, want 1 restart and the stop %q", st, StopExited)
 	}
 	want := []string{StateStarting, StateReady, StateRestarting, StateReady}
 	if got := w.seen(); !equal(got, want) {
@@ -76,8 +76,8 @@ func TestAWorkerThatKeepsExitingIsGivenUp(t *testing.T) {
 	if got := w.seen(); !equal(got, want) {
 		t.Errorf("states %v, want %v", got, want)
 	}
-	if st := w.State(); st.Message == "" {
-		t.Error("the failed state does not say what ended the worker")
+	if st := w.State(); st.Message == "" || st.Stop == "" {
+		t.Errorf("the failed state does not say what ended the worker: %+v", st)
 	}
 }
 
@@ -108,7 +108,7 @@ func TestAWorkerThatCannotBeFoundHasFailed(t *testing.T) {
 	if _, err := s.Thumbnail(context.Background(), c.ThumbnailParams{}); !errors.Is(err, ErrStopped) {
 		t.Errorf("got %v, want ErrStopped", err)
 	}
-	if len(got) != 1 || got[0].State != StateFailed || got[0].Message != "not found" {
+	if len(got) != 1 || got[0].State != StateFailed || got[0].Message != "not found" || got[0].Stop != StopNotFound {
 		t.Errorf("reported %+v", got)
 	}
 }

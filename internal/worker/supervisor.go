@@ -19,11 +19,39 @@ const (
 )
 
 // State is what a Supervisor reports after each change: its state, how many
-// times the worker was started again, and what ended the last one.
+// times the worker was started again, and what ended the last one, as a code
+// for the queue screen (Stop) and as the error's text for the log (Message).
 type State struct {
 	State    string
 	Restarts int
+	Stop     string
 	Message  string
+}
+
+// The codes of State.Stop: why the last worker went away.
+const (
+	StopHung        = "hung"         // a request passed its deadline and the worker was killed
+	StopExited      = "exited"       // the worker exited by itself
+	StopStartFailed = "start_failed" // the worker could not be started
+	StopProtocol    = "protocol"     // the worker speaks another protocol version
+	StopNotFound    = "not_found"    // there is no worker to start
+)
+
+// ErrExited is the reason for a worker that exited by itself.
+var ErrExited = errors.New("worker: the worker exited")
+
+// stopCode is the code of why.
+func stopCode(why error) string {
+	switch {
+	case errors.Is(why, ErrHung):
+		return StopHung
+	case errors.Is(why, ErrExited):
+		return StopExited
+	case errors.Is(why, ErrProtocol):
+		return StopProtocol
+	default:
+		return StopStartFailed
+	}
 }
 
 // Restart policy: a worker that went away is started again after
@@ -80,6 +108,7 @@ func Failed(why error, onState func(State)) *Supervisor {
 	s := NewSupervisor("", nil, onState)
 	s.mu.Lock()
 	s.finished = true
+	s.state.Stop = StopNotFound
 	s.release()
 	s.mu.Unlock()
 	s.report(StateFailed, why.Error())
@@ -104,7 +133,10 @@ func (s *Supervisor) Run() {
 				return
 			}
 			<-cl.Done()
-			err = errors.New("worker: the worker exited")
+			err = ErrExited
+			if cl.Hung() {
+				err = ErrHung
+			}
 		}
 		if !s.lost(err) {
 			return
@@ -158,6 +190,7 @@ func (s *Supervisor) lost(why error) bool {
 		return false
 	}
 	s.client = nil
+	s.state.Stop = stopCode(why)
 	s.reopen()
 	now := time.Now()
 	s.exits = append(recent(s.exits, now), now)

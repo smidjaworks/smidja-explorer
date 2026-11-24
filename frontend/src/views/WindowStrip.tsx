@@ -45,6 +45,7 @@ function item(tab: tabs.Tab): TabItem<number> {
 /** What a tab shows: the settings' title, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "settings") return t("settings.title");
+  if (tab.kind === "queue") return t("queue.title");
   const loc = tab.id === tabs.active.value ? s.location.value : null;
   const name = loc ? loc.dir.name || loc.dir.path : tab.name || tab.path;
   return name || t("tabs.starting");
@@ -76,29 +77,44 @@ function BackgroundWork(): JSX.Element | null {
     const text = t(`jobs.stopped.${pill.stop}`);
     // A worker that gave up has nothing paused to show: a dot, not the pause sign.
     return pill.stop === "worker" ? (
-      <StatusPill tone="danger">{text}</StatusPill>
+      <StatusPill tone="danger" onOpen={tabs.openQueue}>
+        {text}
+      </StatusPill>
     ) : (
-      <StatusPill tone="danger" icon="pause">
+      <StatusPill tone="danger" icon="pause" onOpen={tabs.openQueue}>
         {text}
       </StatusPill>
     );
   }
   if (pill.kind === "paused") {
     return (
-      <StatusPill tone="warn" icon="pause" action={t("jobs.resume")} onAction={() => void jobs.resume()}>
+      <StatusPill
+        tone="warn"
+        icon="pause"
+        action={t("jobs.resume")}
+        onAction={() => void jobs.resume()}
+        onOpen={tabs.openQueue}
+      >
         {t("jobs.paused")}
+      </StatusPill>
+    );
+  }
+  if (pill.kind === "failed") {
+    return (
+      <StatusPill tone="danger" onOpen={tabs.openQueue}>
+        {t("jobs.failed", { count: pill.count })}
       </StatusPill>
     );
   }
   if (pill.kind === "held") {
     return (
-      <StatusPill tone="warn" icon="pause">
+      <StatusPill tone="warn" icon="pause" onOpen={tabs.openQueue}>
         {t(`jobs.held.${pill.reason}`)}
       </StatusPill>
     );
   }
   return (
-    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()}>
+    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
       {t("jobs.thumbnails", { done: pill.done, total: pill.total })}
     </StatusPill>
   );

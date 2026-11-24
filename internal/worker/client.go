@@ -272,6 +272,14 @@ func (cl *Client) overdue(id int64) {
 	}
 }
 
+// Hung says whether the worker was killed for a request that passed its
+// deadline.
+func (cl *Client) Hung() bool {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	return cl.hung != 0
+}
+
 // lost is the error for a request whose worker went away: ErrHung for the
 // one it was killed for.
 func (cl *Client) lost(id int64) error {

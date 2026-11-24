@@ -69,11 +69,11 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Service | Methods | First needed |
 |---|---|---|
-| `AppAPI` | `Boot`, `Diagnostics` | Phase 1 |
+| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog` | Phase 1; `ShowLog` for the queue screen (board 29) |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `RemoveMissing`, `Rescan` | Phase 1 |
 | `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Import` | Phase 1b. Deleting is `LibraryAPI.Delete` |
-| `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28) |
+| `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28); `Failures` and `RetryFailed` for the queue screen (board 29) |
 | `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
 | `TagAPI` | `Tags`, `Counts`, `Add`, `AddNew`, `TakeOff`, `InView`, `SetDescription` (tags by hand: [0034](adr/0034-tags-added-by-hand.md)) | Phase 1c. The tag manager adds `Rename`, `Merge`, `Retype` and `AddAlias`, and the review screen confirming and rejecting, in phase 3 |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |

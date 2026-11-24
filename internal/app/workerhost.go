@@ -26,6 +26,8 @@ type WorkerHost struct {
 	mu      sync.Mutex
 	rev     int64
 	super   *worker.Supervisor
+	before  int  // restarts counted by the supervisors before this one
+	lowered bool // a worker runs below normal priority
 	restart sync.Mutex // one Restart at a time
 }
 
@@ -54,9 +56,13 @@ func (h *WorkerHost) started(pid int) {
 	if h.Lower == nil {
 		return
 	}
-	if err := h.Lower(pid); err != nil {
+	err := h.Lower(pid)
+	if err != nil {
 		log.Printf("worker %d: lowering its priority: %v", pid, err)
 	}
+	h.mu.Lock()
+	h.lowered = err == nil
+	h.mu.Unlock()
 }
 
 // PID is the running worker's process ID, or 0 when none runs.
@@ -78,7 +84,7 @@ func (h *WorkerHost) State() api.WorkerState {
 	if super == nil {
 		return api.WorkerState{Rev: api.Rev{Rev: rev}, State: worker.StateStarting}
 	}
-	return toWorkerState(super.State(), rev)
+	return h.toState(super.State(), rev)
 }
 
 // Ready is whether a worker answers now.
@@ -107,6 +113,9 @@ func (h *WorkerHost) Restart() {
 		return
 	}
 	log.Printf("worker: restarted by the owner")
+	h.mu.Lock()
+	h.before += h.super.State().Restarts + 1 // the owner's restart counts too
+	h.mu.Unlock()
 	h.Stop()
 	h.Start()
 }
@@ -124,13 +133,22 @@ func (h *WorkerHost) Stop() {
 func (h *WorkerHost) report(st worker.State) {
 	h.mu.Lock()
 	h.rev++
-	event := toWorkerState(st, h.rev)
+	rev := h.rev
 	h.mu.Unlock()
+	event := h.toState(st, rev)
 	if h.emit != nil {
 		h.emit(api.EvWorkerState, event)
 	}
 }
 
-func toWorkerState(st worker.State, rev int64) api.WorkerState {
-	return api.WorkerState{Rev: api.Rev{Rev: rev}, State: st.State, Restarts: st.Restarts, Message: st.Message}
+// toState is what the UI is told of a state: the restarts since the app
+// started, and the priority the worker runs at.
+func (h *WorkerHost) toState(st worker.State, rev int64) api.WorkerState {
+	h.mu.Lock()
+	before, lowered := h.before, h.lowered
+	h.mu.Unlock()
+	return api.WorkerState{
+		Rev: api.Rev{Rev: rev}, State: st.State, Restarts: before + st.Restarts,
+		Stop: st.Stop, Message: st.Message, Lowered: lowered,
+	}
 }

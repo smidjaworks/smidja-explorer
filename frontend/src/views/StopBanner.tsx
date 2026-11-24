@@ -19,7 +19,7 @@ function bannerFor(stop: jobs.Stop): JSX.Element {
   if (stop === "worker") {
     return (
       <Banner tone="danger" action={t("stop.restart")} primary onAction={() => void jobs.restartWorker()}>
-        {t("stop.worker.text")}
+        {stopText(stop)}
       </Banner>
     );
   }
@@ -30,9 +30,15 @@ function bannerFor(stop: jobs.Stop): JSX.Element {
       action={t("stop.tryAgain")}
       onAction={() => void jobs.tryAgain()}
     >
-      {stop === "disk_full" ? fullText() : t("stop.write_failed.text")}
+      {stopText(stop)}
     </Banner>
   );
+}
+
+/** What a stop means and what to do, as the banner and the queue say it. */
+export function stopText(stop: jobs.Stop): string {
+  if (stop === "worker") return t("stop.worker.text");
+  return stop === "disk_full" ? fullText() : t("stop.write_failed.text");
 }
 
 /** Names the drive to free, when the app knows it. */
