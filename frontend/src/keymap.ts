@@ -58,12 +58,33 @@ function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
   return shiftKey ? undefined : "";
 }
 
+export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous";
+
+/** The keys of the tabs. They work on every tab, the settings' too. */
+const tabKeys: Readonly<Record<string, TabCommand>> = {
+  "ctrl+t": "tab.new",
+  "ctrl+w": "tab.close",
+  "ctrl+Tab": "tab.next",
+  "ctrl+shift+Tab": "tab.previous",
+};
+
 /** The command a key press asks for, or undefined when it is not in the map. */
 export function commandFor(press: KeyPress): Command | undefined {
+  const name = nameOf(press);
+  return name !== undefined && Object.hasOwn(keys, name) ? keys[name] : undefined;
+}
+
+/** The tab command a key press asks for, or undefined. */
+export function tabCommandFor(press: KeyPress): TabCommand | undefined {
+  const name = nameOf(press);
+  return name !== undefined && Object.hasOwn(tabKeys, name) ? tabKeys[name] : undefined;
+}
+
+/** The press as the maps name it, such as ctrl+shift+c; undefined for keys held together that no map uses. */
+function nameOf(press: KeyPress): string | undefined {
   const with_ = held(press);
   if (with_ === undefined) return undefined;
   // A letter comes in capitals while Shift or Caps Lock is on.
   const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
-  const name = with_ === "" ? key : `${with_}+${key}`;
-  return Object.hasOwn(keys, name) ? keys[name] : undefined;
+  return with_ === "" ? key : `${with_}+${key}`;
 }

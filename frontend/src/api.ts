@@ -54,6 +54,8 @@ export const diagnostics = (): Promise<string> => AppService.Diagnostics();
 export type Settings = SettingsDTO;
 /** Stores the settings. */
 export const saveSettings = (next: Settings): Promise<void> => SettingsService.Set(next);
+/** Stores the UI's record of its open tabs; it comes back in the settings' `tabs`. */
+export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTabs(tabs);
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {

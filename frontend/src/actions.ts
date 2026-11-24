@@ -11,6 +11,7 @@ import { say } from "./notice";
 import type { Point } from "./popup";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as tabs from "./tabs";
 import * as viewer from "./viewer";
 
 /** The context menu that is open: where, and whether on an entry or on the empty part. */
@@ -87,6 +88,12 @@ function openEntry(e: Entry<DirNode> | undefined): void {
 /** Enter or a double click. */
 export function open(index: number): void {
   openEntry(entry(index));
+}
+
+/** A middle click: a folder opens in a new tab; anything else is left alone. */
+export function openInNewTab(index: number): void {
+  const e = entry(index);
+  if (e?.kind === "dir") tabs.openFolder(e.dir.path, e.dir.name);
 }
 
 /** Opens the target: the menu's Open. */

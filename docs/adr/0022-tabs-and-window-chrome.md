@@ -62,3 +62,11 @@ The check of phase 0 passed with Wails v3.1.0, so the fallback is not needed. Th
 The edges resize the window, and a maximised window fills the work area with the strip at its top. Checked in the app at 125% scaling by asking Windows' hit test at each part and sending it the messages of a double-click and of clicks on the buttons. The buttons are drawn at the size Windows gives its own, 46 by 36 pixels, flush with the top right corner.
 
 Without composition hosting, Wails answers the hit test with "client" everywhere: the drag area and the edges stop working. The option stays on.
+
+## Amended 2026-11-24 (the tabs, as built in phase 1a)
+
+**State per tab, by swapping.** The decision asked for one instance of the browser state per folder tab. As built, `state.ts` keeps one set of signals, which always hold the active tab, and every view reads them as before. A tab that is left keeps its part as a `TabState` (folder, list of files, order, filter, history, selection, scroll position, error, and an open still under way); the tab that is shown gets its own back and reads its folder again from the disk. The effect is the one the decision asks for: a hidden tab keeps its list and drops its rows, and is fresh when shown, so a change on disk while it was hidden needs no stale mark. An answer from Go for the tab that was left is dropped. `tabs.ts` keeps the list of tabs.
+
+**What is built.** Folder tabs and one Settings tab; the "+" button and `Ctrl+T` open a tab in the folder that is open; `Ctrl+W` and the close button on the active tab close it, going back to the tab shown before; `Ctrl+Tab` and `Ctrl+Shift+Tab` go round. A middle click on a folder, in the files or in the tree, opens it in a new tab. Opening a tab closes the viewer. Tabs shrink to 72 pixels, then scroll.
+
+**Kept between runs.** Each tab's folder path, name and order, and which tab is shown, as JSON in the setting `tabs`, stored half a second after a change through `SettingsAPI.SaveTabs`. It has a call of its own so that it never writes an older copy of the other settings. Only the shown tab opens at start; the others open when first shown. A folder that is gone opens its nearest parent that is still there. A record that does not read gives one tab at the start folder.

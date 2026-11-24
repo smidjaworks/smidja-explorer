@@ -7,7 +7,7 @@ import type { SortKey } from "../api";
 import { kindFilters, type KindFilter } from "../filter";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
-import { show as showSettings } from "../settings";
+import { openSettings } from "../tabs";
 import * as s from "../state";
 import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 
@@ -25,7 +25,7 @@ export function Toolbar(): JSX.Element {
         <KindFilterControl />
         <Sort />
         <View />
-        <Button variant="plain" onClick={showSettings}>
+        <Button variant="plain" onClick={openSettings}>
           {t("toolbar.settings")}
         </Button>
       </div>

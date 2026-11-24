@@ -54,7 +54,11 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
+	// Set stores the settings; Tabs is left as it is.
 	Set(s SettingsDTO) error
+	// SaveTabs stores the UI's record of its open tabs, which comes back in
+	// SettingsDTO.Tabs.
+	SaveTabs(tabs string) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

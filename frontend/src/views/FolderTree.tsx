@@ -8,6 +8,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { DirNode } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
+import * as tabs from "../tabs";
 import { visibleRows, type TreeRow } from "../tree";
 import * as tree from "../treeState";
 import { Button, SidebarRow, type SidebarRowProps } from "../ui";
@@ -62,7 +63,11 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   const locked = node.denied || tree.unreadable.value.has(node.id);
   const lock: Pick<SidebarRowProps, "icon"> = locked ? { icon: "lock" } : {};
   return (
-    <div class="tree__line">
+    <div
+      class="tree__line"
+      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+      onAuxClick={(e) => e.button === 1 && !locked && tabs.openFolder(node.path, node.name)}
+    >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow
         label={node.name}

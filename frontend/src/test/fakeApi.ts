@@ -43,6 +43,8 @@ export interface Controls {
   broken: Map<number, string>;
   /** Makes the next action on a file or folder fail once with this reason. */
   refuse: (reason: string) => void;
+  /** The record of tabs the next boot returns, as if stored by an earlier run. */
+  keptTabs: (record: string) => void;
   /** Files the next delete leaves alone, as the Go side does with one that changed on disk. */
   changed: Set<number>;
   /** Makes every open of a folder wait; the returned function lets them go on. */
@@ -207,7 +209,12 @@ export function fakeApi() {
   // Deleting is off on a new disk, as in the app. The fake refuses like the Go side.
   let allowDelete = false;
   const changed = new Set<number>();
-  const settings = (): Pick<Settings, "allowDelete"> => ({ allowDelete });
+  let tabs = "";
+  // The tabs come only once a test has stored some, so the other settings compare as before.
+  const settings = (): Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "tabs">> => ({
+    allowDelete,
+    ...(tabs ? { tabs } : {}),
+  });
   const saveSettings = async (next: Pick<Settings, "allowDelete">): Promise<void> => {
     await act();
     allowDelete = next.allowDelete;
@@ -276,6 +283,9 @@ export function fakeApi() {
     }),
     boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
     saveSettings: vi.fn(saveSettings),
+    saveTabs: vi.fn(async (next: string): Promise<void> => {
+      tabs = next;
+    }),
     deleteFiles: vi.fn(deleteFiles),
     onWorkerState: vi.fn((): (() => void) => () => undefined),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
@@ -316,6 +326,7 @@ export function fakeApi() {
     broken,
     changed,
     refuse: (reason) => (refused = reason),
+    keptTabs: (record) => (tabs = record),
     pick: (path) => (picked = path),
     changedOnDisk: (dirs) => {
       if (dirs.length === 0) resetListeners.forEach((fn) => fn());
@@ -348,6 +359,7 @@ export function fakeApi() {
       notes.clear();
       changed.clear();
       allowDelete = false;
+      tabs = "";
       library = [];
       picked = "";
       listeners.clear();

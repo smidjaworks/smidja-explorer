@@ -187,6 +187,8 @@ export const en = defineMessages({
   // The strip at the top of the window (design boards 10 and 11).
   "tabs.label": "Open folders and tools",
   "tabs.starting": "Starting",
+  "tabs.new": "New tab",
+  "tabs.close": "Close tab",
   "window.minimise": "Minimise",
   "window.maximise": "Maximise",
   "window.close": "Close",
