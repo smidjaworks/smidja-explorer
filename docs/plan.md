@@ -379,9 +379,9 @@ Asked for by the owner on 2026-11-24, who agreed that it is built first, before 
 - [x] The field's list: tags that hold what was typed, most used first, found by their aliases too; a last line that makes a new tag of the kind "General".
 - [x] The tag editor on a selection, from the selection bar, the file menu and `T`: tags on all, tags on some, add one to all.
 - [x] A tag added by hand is stored as confirmed; one taken off as rejected, or removed when only the owner ever supported it. Store methods for both stores and the shared tests.
-- [ ] Filter the open folder by tag; the tags in use in the sidebar, with counts.
-- [ ] Tags in the details view as a column.
-- [ ] A description on a tag ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the `description` column (a migration), the store method in both stores with its shared test, and "Edit description" in a tag's menu (board 27). Nothing reads it until phase 4.
+- [x] Filter the open folder by tag; the tags in use in the sidebar, with counts.
+- [x] Tags in the details view as a column.
+- [x] A description on a tag ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the `description` column (a migration), the store method in both stores with its shared test, and "Edit description" in a tag's menu (board 27). Nothing reads it until phase 4.
 
 Not in it: the tag manager, the merge and suggestions, the review screen, search, undo. They stay in phase 3.
 

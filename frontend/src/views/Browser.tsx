@@ -20,7 +20,11 @@ import { Toolbar } from "./Toolbar";
 
 /** Something lies over the browser and has the keys: the viewer, the settings, or a question. */
 const covered = (): boolean =>
-  viewerOpen() || settingsOpen.value || asking.value !== null || tagging.editing.value !== null;
+  viewerOpen() ||
+  settingsOpen.value ||
+  asking.value !== null ||
+  tagging.editing.value !== null ||
+  tagging.describing.value !== null;
 
 /** A key of the key map runs its command, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {

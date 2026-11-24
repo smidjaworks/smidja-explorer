@@ -109,7 +109,11 @@ const listing = (f: flt.Filter, by: readonly api.SortBy[] = order.value): api.Li
   order: [...by],
   text: flt.wanted(f.text),
   kinds: flt.kindsOf(f.kind),
+  allTags: [...f.tags],
 });
+
+/** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
+export const currentListing = (): api.Listing => listing(filter.value);
 
 /** How a folder is ordered: by its own order, or by the default one. */
 interface Sorted {
@@ -195,7 +199,9 @@ function arrive(dir: number, arrival: Arrival): void {
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
-  if (!stays(arrival) && filter.value.text !== "") filter.value = { ...filter.value, text: "" };
+  if (!stays(arrival) && (filter.value.text !== "" || filter.value.tags.length > 0)) {
+    filter.value = flt.forAnotherFolder(filter.value);
+  }
   rowCache.clear();
   staleRows = new Map();
   forgetFailedPictures();
@@ -238,7 +244,7 @@ async function show(request: Request): Promise<void> {
   begin(request);
   try {
     const loc = await request.open();
-    const kept: flt.Filter = stays(request.arrival) ? filter.value : { ...filter.value, text: "" };
+    const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(filter.value);
     const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
     const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order));
     if (mine !== opening) return;
@@ -431,6 +437,12 @@ export function setFilterKind(kind: flt.KindFilter): void {
   relist();
 }
 
+/** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. */
+export function toggleTagFilter(tag: number): void {
+  filter.value = flt.toggleTag(filter.value, tag);
+  relist();
+}
+
 /** Shows everything the folder holds again. */
 export function clearFilter(): void {
   filter.value = flt.none;
@@ -580,6 +592,21 @@ export const revealFile = (id: number): Promise<boolean> => done(api.reveal(id))
 export const revealDir = (dir: number): Promise<boolean> => done(api.revealDir(dir));
 /** Puts the paths on the clipboard, one per line. */
 export const copyPaths = (files: number[], folders: number[]): Promise<boolean> => done(api.copyPaths(files, folders));
+
+/** Reads the rows of these files again, held or asked for: something on them changed, such as their tags. */
+export function reread(changed: readonly number[]): void {
+  const held = changed.filter((id) => rowCache.has(id) || asked.has(id));
+  if (held.length === 0) return;
+  const mine = generation.value;
+  api
+    .rows(held)
+    .then((got) => {
+      if (mine !== generation.value) return;
+      for (const r of got) rowCache.set(r.id, r);
+      rowsVersion.value++;
+    })
+    .catch(report);
+}
 
 /** Fetches the rows of these IDs that are not held yet. */
 export function need(wanted: readonly number[]): void {

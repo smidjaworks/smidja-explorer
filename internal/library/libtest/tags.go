@@ -88,3 +88,41 @@ func testCountingTags(t *testing.T, l Store) {
 		t.Errorf("aliases: got %v, want %v", aliases, want)
 	}
 }
+
+func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	rim, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	dusk, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "dusk"})
+	const said = "Light from behind that outlines the subject."
+	must(t, l.SetTagDescription(ctx, rim, said))
+	if _, err := l.PutTag(ctx, c.Tag{ID: rim, Type: c.TagGeneral, Name: "rim lighting"}); err != nil {
+		t.Fatal(err)
+	}
+	tags, _ := l.Tags(ctx, "")
+	byID := map[c.TagID]c.Tag{}
+	for _, x := range tags {
+		byID[x.ID] = x
+	}
+	if got := byID[rim]; got.Description != said || got.Name != "rim lighting" {
+		t.Errorf("renamed tag: %+v; the description must stay", got)
+	}
+	if byID[dusk].Description != "" {
+		t.Errorf("dusk: %+v", byID[dusk])
+	}
+	if err := l.SetTagDescription(ctx, 999, "x"); err == nil {
+		t.Error("described an unknown tag")
+	}
+
+	must(t, l.SetState(ctx, []c.FileID{a, b}, rim, c.TagConfirmed))
+	must(t, l.SetState(ctx, []c.FileID{a}, dusk, c.TagConfirmed))
+	must(t, l.SetState(ctx, []c.FileID{b}, dusk, c.TagRejected))
+	got, err := l.TagsOf(ctx, []c.FileID{a, b, cc})
+	must(t, err)
+	want := map[c.FileID][]c.TagID{a: {rim, dusk}, b: {rim}}
+	if rim > dusk {
+		want[a] = []c.TagID{dusk, rim}
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("tags of: got %v, want %v", got, want)
+	}
+}

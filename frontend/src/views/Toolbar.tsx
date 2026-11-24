@@ -9,7 +9,8 @@ import { t } from "../i18n";
 import * as ord from "../order";
 import { openSettings } from "../tabs";
 import * as s from "../state";
-import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
+import * as tagging from "../tagging";
+import { Button, Chip, Field, SegmentedControl, type SegmentOption } from "../ui";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
@@ -119,8 +120,33 @@ function NameFilter(): JSX.Element {
         spellcheck={false}
         value={s.filter.value.text}
         onChange={s.setFilterText}
-      />
+      >
+        <TagFilterChips />
+      </Field>
     </div>
+  );
+}
+
+/** The tags the folder is filtered by, each with the cross that takes it out of the filter. */
+function TagFilterChips(): JSX.Element | null {
+  const tags = s.filter.value.tags;
+  if (tags.length === 0) return null;
+  return (
+    <>
+      {tags.map((id) => {
+        const name = tagging.tagById(id)?.name ?? "";
+        return (
+          <Chip
+            key={id}
+            variant="filter"
+            onRemove={() => s.toggleTagFilter(id)}
+            removeLabel={t("tags.filter.remove", { name })}
+          >
+            {name}
+          </Chip>
+        );
+      })}
+    </>
   );
 }
 

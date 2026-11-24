@@ -7,6 +7,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { asking } from "../deleting";
 import { isTyping } from "../keymap";
 import * as s from "../state";
+import * as tagging from "../tagging";
 import * as v from "../viewer";
 import { Problem } from "./Problem";
 import { ViewerBar } from "./ViewerBar";
@@ -22,7 +23,7 @@ export interface OpenViewerProps {
 
 /** A key of the viewer runs its command. In the note, only Escape is the viewer's: it leaves the note. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || asking.value) return; // a question on screen has the keys
+  if (event.defaultPrevented || asking.value || tagging.describing.value) return; // a question on screen has the keys
   const command = v.commandFor(event);
   if (command === undefined) return;
   if (isTyping(event.target)) {

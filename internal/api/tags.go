@@ -9,6 +9,8 @@ type TagDTO struct {
 	Parent  int64    `json:"parent"` // a character's series; 0 = none
 	Count   int      `json:"count"`  // files in the library that carry it, confirmed
 	Aliases []string `json:"aliases"`
+	// Description says what an image with the tag shows (ADR 0036).
+	Description string `json:"description"`
 }
 
 // TagCount is how many files of a set carry a tag, confirmed.
@@ -33,6 +35,11 @@ type TagAPI interface {
 	AddNew(files []int64, name string) (TagDTO, error)
 	// TakeOff takes a tag off files by hand. It is not suggested for them again.
 	TakeOff(files []int64, tag int64) error
+	// InView counts the tags of the files a filter matches, its own tag
+	// filters left out: the sidebar's "Tags in this view".
+	InView(f Filter) ([]TagCount, error)
+	// SetDescription stores what an image with the tag shows (ADR 0036).
+	SetDescription(tag int64, text string) error
 }
 
 type ReviewItemDTO struct {

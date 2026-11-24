@@ -9,6 +9,7 @@ const tag = (id: number, name: string, count: number, aliases: string[] = []): T
   parent: 0,
   count,
   aliases,
+  description: "",
 });
 
 // Most used first, as the Go side lists them.

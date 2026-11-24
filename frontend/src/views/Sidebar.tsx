@@ -1,11 +1,14 @@
-// The panel at the left: the folder tree, under a heading per group of roots.
+// The panel at the left: the folder tree, under a heading per group of roots,
+// and the tags of the open folder.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
-import { t } from "../i18n";
+import { formatNumber, t } from "../i18n";
 import * as s from "../state";
-import { Status } from "../ui";
+import * as tagging from "../tagging";
+import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
+import { onTagContextMenu } from "./TagMenu";
 
 export interface TreeGroupProps {
   title: string;
@@ -21,6 +24,7 @@ export function Sidebar(): JSX.Element {
         <>
           <TreeGroup title={t("sidebar.library")} roots={p.library ?? []} />
           <TreeGroup title={t("sidebar.thisPc")} roots={s.roots()} />
+          <TagsInView />
         </>
       ) : (
         <Status>{t("sidebar.loading")}</Status>
@@ -36,6 +40,42 @@ function TreeGroup({ title, roots }: TreeGroupProps): JSX.Element | null {
     <section class="sidebar__group">
       <h2 class="section-label">{title}</h2>
       <FolderTree roots={roots} />
+    </section>
+  );
+}
+
+export interface TagRowProps {
+  tag: number;
+  count: number;
+}
+
+/** One tag of the open folder: a click shows only the files with it, or all again; a right click opens its menu. */
+function TagRow({ tag, count }: TagRowProps): JSX.Element | null {
+  const known = tagging.tagById(tag);
+  if (!known) return null;
+  return (
+    <div onContextMenu={onTagContextMenu(tag)}>
+      <SidebarRow
+        label={known.name}
+        icon="tag"
+        count={formatNumber(count)}
+        current={s.filter.value.tags.includes(tag)}
+        onClick={() => s.toggleTagFilter(tag)}
+      />
+    </div>
+  );
+}
+
+/** The tags of the files the open folder shows, most common first; nothing when they have none. */
+function TagsInView(): JSX.Element | null {
+  const counts = tagging.inView.value;
+  if (counts.length === 0) return null;
+  return (
+    <section class="sidebar__group" aria-label={t("sidebar.tagsInView")}>
+      <h2 class="section-label">{t("sidebar.tagsInView")}</h2>
+      {counts.map((c) => (
+        <TagRow key={c.tag} tag={c.tag} count={c.count} />
+      ))}
     </section>
   );
 }

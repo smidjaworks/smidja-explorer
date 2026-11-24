@@ -172,6 +172,8 @@ export interface Listing {
   /** A part of the name. */
   text: string;
   kinds: string[];
+  /** Tags every file must carry. */
+  allTags: number[];
 }
 
 /** The IDs of a folder's files, in order. Rows are fetched for what is on screen. */
@@ -220,3 +222,8 @@ export const addTag = (files: readonly number[], tag: number): Promise<void> => 
 /** Puts the tag of that name on the files, making it when there is none. */
 export const addNewTag = (files: readonly number[], name: string): Promise<Tag> => TagService.AddNew([...files], name);
 export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);
+/** The tags of the files a folder's listing shows, its tag filter left out, most common first. */
+export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =>
+  TagService.InView({ ...noFilter, dirs: [dir], ...listing }).then((c) => c ?? []);
+/** Stores what an image with the tag shows (ADR 0036). */
+export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);

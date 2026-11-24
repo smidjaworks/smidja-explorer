@@ -152,6 +152,7 @@ function fileRow(id: number): FileRow {
     hasSource: false,
     review: 0,
     previewed: false,
+    tags: [],
   };
 }
 
@@ -244,13 +245,19 @@ export function fakeApi() {
   const addNewTag = async (files: readonly number[], name: string): Promise<Tag> => {
     const clean = name.trim().replace(/\s+/g, " ");
     if (clean === "") throw rejection("invalid", "tag_name_empty");
-    let tag = [...vocabulary.values()].find(
+    const found = [...vocabulary.values()].find(
       (t) => t.type === "general" && t.name.toLowerCase() === clean.toLowerCase(),
     );
-    if (!tag) {
-      tag = { id: vocabulary.size + 1, name: clean, type: "general", parent: 0, count: 0, aliases: [] };
-      vocabulary.set(tag.id, tag);
-    }
+    const tag: Tag = found ?? {
+      id: vocabulary.size + 1,
+      name: clean,
+      type: "general",
+      parent: 0,
+      count: 0,
+      aliases: [],
+      description: "",
+    };
+    vocabulary.set(tag.id, tag);
     await addTag(files, tag.id);
     return { ...tag, count: tagUses(tag.id) };
   };
@@ -271,8 +278,21 @@ export function fakeApi() {
       .filter((t): t is Tag => t !== undefined)
       .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
       .sort((a, b) => a.name.localeCompare(b.name));
+  const tagIdsOf = (id: number): number[] => [...carried.entries()].filter(([, on]) => on.has(id)).map(([tag]) => tag);
+  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tagIdsOf(id) });
+  /** The files of a listing that carry every tag it asks for. */
+  const filesTagged = async (dir: number, listing: Listing): Promise<number[]> =>
+    (await filesIn(dir, listing)).filter((id) => listing.allTags.every((tag) => carried.get(tag)?.has(id) === true));
+  const tagsInView = async (dir: number, listing: Listing): Promise<TagCount[]> =>
+    tagCounts(await filesIn(dir, { ...listing, allTags: [] }));
+  const setTagDescription = async (tag: number, text: string): Promise<void> => {
+    await act();
+    const known = vocabulary.get(tag);
+    if (!known) throw rejection("not_found", "tag_unknown");
+    vocabulary.set(tag, { ...known, description: text.trim() });
+  };
   const detail = async (id: number): Promise<FileDetail> => ({
-    row: fileRow(id),
+    row: rowWithTags(id),
     path: `${id}`,
     note: notes.get(id) ?? "",
     md5: "",
@@ -400,8 +420,8 @@ export function fakeApi() {
     openDir: vi.fn(open),
     setOrder: vi.fn(setOrder),
     children: vi.fn(children),
-    filesIn: vi.fn(filesIn),
-    rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(fileRow)),
+    filesIn: vi.fn(filesTagged),
+    rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     reveal: vi.fn((_id: number): Promise<void> => act()),
     revealDir: vi.fn((_dir: number): Promise<void> => act()),
     openExternal: vi.fn((_id: number): Promise<void> => act()),
@@ -413,6 +433,8 @@ export function fakeApi() {
     addTag: vi.fn(addTag),
     addNewTag: vi.fn(addNewTag),
     takeOffTag: vi.fn(takeOffTag),
+    tagsInView: vi.fn(tagsInView),
+    setTagDescription: vi.fn(setTagDescription),
   };
   const controls: Controls = {
     broken,

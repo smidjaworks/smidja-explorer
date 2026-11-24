@@ -4,7 +4,7 @@
 // again after. The tag editor on a selection is open while `editing` holds
 // its files.
 
-import { batch, signal } from "@preact/signals";
+import { batch, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as s from "./state";
 
@@ -56,8 +56,9 @@ export async function readVocabulary(): Promise<void> {
   }
 }
 
-/** After a change: the vocabulary is read again and every view of tags is told. */
-async function changed(): Promise<void> {
+/** After a change to files: the vocabulary and their rows are read again, and every view of tags is told. */
+async function changed(files: readonly number[]): Promise<void> {
+  s.reread(files);
   await readVocabulary();
   changes.value++;
 }
@@ -72,7 +73,7 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
     s.problem.value = api.toApiError(err);
     return false;
   }
-  await changed();
+  await changed(files);
   return true;
 }
 
@@ -85,8 +86,81 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
     s.problem.value = api.toApiError(err);
     return false;
   }
-  await changed();
+  await changed(files);
   return true;
+}
+
+// ---- the tags of the open folder: the sidebar's "Tags in this view" ----
+
+/** The tags of the files the open folder shows, its tag filter left out, most common first. */
+export const inView = signal<readonly api.TagCount[]>([]);
+
+/** Counts the tags of the open folder again. A count for a folder left meanwhile is dropped. */
+export async function readInView(): Promise<void> {
+  const dir = s.location.value?.dir.id;
+  if (dir === undefined) return;
+  try {
+    const got = await api.tagsInView(dir, s.currentListing());
+    if (s.location.value?.dir.id === dir) inView.value = got;
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
+/** Counts the tags of the open folder whenever its list or its tags change. Returns the function that stops it. */
+export function start(): () => void {
+  return effect(() => {
+    void s.ids.value; // a new list: another folder, another filter, files come and go
+    void changes.value;
+    void readInView();
+  });
+}
+
+// ---- a tag's description (ADR 0036, board 27) ----
+
+/** The tag whose description is being written; null while the dialog is closed. */
+export const describing = signal<api.Tag | null>(null);
+
+export function describe(tag: api.Tag): void {
+  describing.value = tag;
+}
+
+export function stopDescribing(): void {
+  describing.value = null;
+}
+
+/** Stores the description and closes the dialog. */
+export async function saveDescription(text: string): Promise<void> {
+  const tag = describing.value;
+  if (!tag) return;
+  try {
+    await api.setTagDescription(tag.id, text);
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return;
+  }
+  describing.value = null;
+  await readVocabulary();
+}
+
+/** A tag of the vocabulary by its ID. */
+export const tagById = (id: number): api.Tag | undefined => vocabulary.value.find((t) => t.id === id);
+
+// ---- the menu of a tag: in the sidebar and on a file ----
+
+export interface OpenTagMenu {
+  tag: number;
+  at: { x: number; y: number };
+}
+
+export const menu = signal<OpenTagMenu | null>(null);
+
+export function openMenu(tag: number, at: { x: number; y: number }): void {
+  menu.value = { tag, at };
+}
+
+export function closeMenu(): void {
+  menu.value = null;
 }
 
 // ---- the tag editor on a selection (board 24) ----

@@ -61,6 +61,7 @@ export const en = defineMessages({
   "sidebar.loading": "Loading…",
   "sidebar.library": "Library folders",
   "sidebar.thisPc": "This PC",
+  "sidebar.tagsInView": "Tags in this view",
   "tree.expand": "Show the folders in {name}",
   "tree.collapse": "Hide the folders in {name}",
 
@@ -90,6 +91,7 @@ export const en = defineMessages({
   "details.name": "Name",
   "details.size": "Size",
   "details.kind": "Kind",
+  "details.tags": "Tags",
   "details.changed": "Changed",
   "kind.folder": "Folder",
   "kind.image": "{type} image",
@@ -143,6 +145,19 @@ export const en = defineMessages({
   "tags.editor.hint":
     'A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
   "tags.editor.done": "Done",
+  // The tags of a file in a row of the details view, already joined: dusk, rim light
+  "tags.list": "{names}",
+  "tags.filter.remove": 'Stop filtering by "{name}"',
+  "tags.menu.label": "Tag {name}",
+  "tags.menu.filter": "Show files with this tag",
+  "tags.menu.unfilter": "Stop filtering by this tag",
+  "tags.menu.describe": "Edit description",
+  "tags.describe.title": 'Describe "{name}"',
+  "tags.describe.label": "Description",
+  "tags.describe.hint":
+    "Say what an image with this tag shows, in a sentence or two. The description is optional. Later it is what the models are given to find images for the tag.",
+  "tags.describe.save": "Save",
+  "tags.describe.cancel": "Cancel",
 
   "key.open": "Enter",
   "key.copyPath": "Ctrl Shift C",

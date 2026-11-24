@@ -33,9 +33,11 @@ func (l *Library) PutTag(_ context.Context, t c.Tag) (c.TagID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if t.ID != 0 {
-		if _, ok := l.tags[t.ID]; !ok {
+		old, ok := l.tags[t.ID]
+		if !ok {
 			return 0, ErrNotFound
 		}
+		t.Description = old.Description // changed only by SetTagDescription
 		l.tags[t.ID] = t
 		return t.ID, nil
 	}
@@ -251,5 +253,41 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 		out = append(out, c.Alias{Text: text, Tag: tag})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Text < out[j].Text })
+	return out, nil
+}
+
+// SetTagDescription stores what an image with the tag shows.
+func (l *Library) SetTagDescription(_ context.Context, tag c.TagID, text string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	t, ok := l.tags[tag]
+	if !ok {
+		return ErrNotFound
+	}
+	t.Description = text
+	l.tags[tag] = t
+	return nil
+}
+
+// TagsOf lists the confirmed tags of each file, by tag ID.
+func (l *Library) TagsOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := map[c.FileID][]c.TagID{}
+	for _, f := range files {
+		if _, done := out[f]; done {
+			continue
+		}
+		var on []c.TagID
+		for id, a := range l.assigned[f] {
+			if a.State == c.TagConfirmed {
+				on = append(on, id)
+			}
+		}
+		if len(on) > 0 {
+			sort.Slice(on, func(i, j int) bool { return on[i] < on[j] })
+			out[f] = on
+		}
+	}
 	return out, nil
 }

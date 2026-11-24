@@ -58,3 +58,7 @@ A vision-language model takes seconds per image. Run for every tag over 150,000 
 - A changed description makes that tag's `matcher` evidence stale; it is dropped and made again when asked.
 - The quality depends on how the description is written. The field needs a hint and an example, and "Find images for this tag" is the quick way to see what a description catches.
 - To measure when built: how many tags fit in one Qwen request before the answers get worse, and where the band between "clear match" and "clear miss" of step 1 lies.
+
+## Amendment of 2026-11-24: the description is stored from phase 1c
+
+The `description` column of `tags` and "Edit description" in a tag's menu (board 27) are built in phase 1c. The description is stored as typed, without the blanks around it, and is changed only by `SetTagDescription`: putting a tag again (a rename in the tag manager) keeps it. Matching images to it stays in phase 4.

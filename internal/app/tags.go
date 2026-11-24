@@ -51,7 +51,10 @@ func (s *TagService) Tags() ([]api.TagDTO, error) {
 }
 
 func tagDTO(t c.Tag, count int) api.TagDTO {
-	return api.TagDTO{ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(t.Parent), Count: count, Aliases: []string{}}
+	return api.TagDTO{
+		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(t.Parent),
+		Count: count, Aliases: []string{}, Description: t.Description,
+	}
 }
 
 // Counts says how many of the files carry each tag, the most common first.
@@ -60,6 +63,27 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
+	return countList(counts), nil
+}
+
+// InView counts the tags of the files a filter matches, without its tag filters.
+func (s *TagService) InView(f api.Filter) ([]api.TagCount, error) {
+	q := toQuery(f)
+	q.AllTags, q.AnyTags, q.NoTags, q.Order = nil, nil, nil, nil
+	counts, err := s.core.Lib.CountTagsIn(context.Background(), q)
+	if err != nil {
+		return nil, storeError(err, errFolderUnknown())
+	}
+	return countList(counts), nil
+}
+
+// SetDescription stores what an image with the tag shows. Blanks around it go.
+func (s *TagService) SetDescription(tag int64, text string) error {
+	return tagError(s.core.Lib.SetTagDescription(context.Background(), c.TagID(tag), strings.TrimSpace(text)))
+}
+
+// countList is a count of tags, the most common first, then by ID.
+func countList(counts map[c.TagID]int) []api.TagCount {
 	out := make([]api.TagCount, 0, len(counts))
 	for tag, n := range counts {
 		out = append(out, api.TagCount{Tag: int64(tag), Count: n})
@@ -67,7 +91,7 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 	slices.SortFunc(out, func(a, b api.TagCount) int {
 		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Tag, b.Tag))
 	})
-	return out, nil
+	return out
 }
 
 // Add puts a tag on files by hand: confirmed at once.
