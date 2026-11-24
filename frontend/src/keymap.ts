@@ -15,6 +15,10 @@ export type Command =
   | "delete"
   | "rename"
   | "newFolder"
+  | "cut"
+  | "copy"
+  | "paste"
+  | "pasteInto"
   | "tags"
   | "filter"
   | "view.grid"
@@ -52,6 +56,9 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+k": "filter",
   "ctrl+shift+c": "copyPath",
   "ctrl+shift+n": "newFolder",
+  "ctrl+x": "cut",
+  "ctrl+c": "copy",
+  "ctrl+v": "paste",
   "ctrl+1": "view.grid",
   "ctrl+2": "view.list",
   "ctrl+3": "view.details",

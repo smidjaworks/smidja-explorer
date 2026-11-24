@@ -14,7 +14,15 @@ export interface Renamed {
   name: string;
 }
 
-export type Notice = Counted | Renamed;
+/** Files copied or moved into a folder: how many, and the folder, which Show opens. */
+export interface Transferred {
+  kind: "copiedTo" | "movedTo";
+  count: number;
+  dest: string;
+  dir: number;
+}
+
+export type Notice = Counted | Renamed | Transferred;
 
 export const notice = signal<Notice | null>(null);
 

@@ -5,6 +5,7 @@ import * as library from "./library";
 import * as state from "./state";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
+import * as transfers from "./transfers";
 
 export { App } from "./views/App";
 
@@ -13,6 +14,7 @@ export function start(): void {
   state.start(tabs.start);
   library.start();
   jobs.start();
+  transfers.listen();
   void tagging.readVocabulary();
   tagging.start();
 }

@@ -98,7 +98,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 		return api.FileRow{}, renameError(err, f.Name)
 	}
 	log.Printf("rename: %s to %s", path, name)
-	if err := s.core.Lib.RenameFile(ctx, f.ID, name, index.KindOf(name)); err != nil {
+	if err := s.core.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
 		return api.FileRow{}, s.core.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
@@ -126,7 +126,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 		return api.DirNode{}, renameError(err, d.Name)
 	}
 	log.Printf("rename: %s to %s", d.Path, name)
-	err = s.core.Lib.RenameDir(ctx, d.ID, name)
+	err = s.core.Lib.MoveDir(ctx, d.ID, d.Parent, name)
 	resume(to)
 	if err != nil {
 		return api.DirNode{}, s.core.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
@@ -134,12 +134,6 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	d, err = s.core.Lib.Dir(ctx, d.ID)
 	return s.core.dirNode(ctx, d), err
 }
-
-func (s *FileOpsService) Move(_, _ []int64, _ int64) error { return errNotBuilt() }
-
-func (s *FileOpsService) Copy(_, _ []int64, _ int64) error { return errNotBuilt() }
-
-func (s *FileOpsService) Import(_ []string, _ int64) error { return errNotBuilt() }
 
 // fileAndPath is a file's row and where it is.
 func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {

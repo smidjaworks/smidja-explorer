@@ -1,0 +1,248 @@
+package transfer
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sync"
+	"time"
+)
+
+var (
+	ErrUnknown     = errors.New("no such transfer")
+	ErrNotAsking   = errors.New("the transfer is not asking")
+	ErrReplaceOff  = errors.New("replacing needs deleting switched on")
+	ErrBadChoice   = errors.New("not a choice")
+	errNothingLeft = errors.New("nothing failed")
+)
+
+// keepEnded is how many ended transfers are kept, for Retry and the list.
+const keepEnded = 8
+
+// emitEvery is the least time between two progress events of a transfer.
+const emitEvery = 100 * time.Millisecond
+
+// Engine runs the transfers one after another. Create it with New.
+type Engine struct {
+	disk    Disk
+	lib     Library
+	changed func(State) // told of every change, at most every emitEvery
+
+	mu   sync.Mutex
+	next int64
+	jobs []*job
+	wake chan struct{}
+	stop context.CancelFunc
+	done chan struct{}
+}
+
+// job is a transfer and what its run needs.
+type job struct {
+	State
+	answers chan Choice // the owner's answer while Asking
+	cancel  chan struct{}
+	once    sync.Once
+	all     Choice // the answer for every clash after, once "do the same" was ticked
+	clashes int    // counted when planned
+	asked   int
+	emitted time.Time
+}
+
+// New starts the engine's goroutine; Close ends it.
+func New(disk Disk, lib Library, changed func(State)) *Engine {
+	ctx, stop := context.WithCancel(context.Background())
+	e := &Engine{disk: disk, lib: lib, changed: changed, wake: make(chan struct{}, 1), stop: stop, done: make(chan struct{})}
+	go e.loop(ctx)
+	return e
+}
+
+// Close stops the transfer that runs, leaving what it finished, and ends
+// the engine.
+func (e *Engine) Close() {
+	e.mu.Lock()
+	for _, j := range e.jobs {
+		j.stopIt()
+	}
+	e.mu.Unlock()
+	e.stop()
+	<-e.done
+}
+
+// Start queues a transfer and returns its ID.
+func (e *Engine) Start(r Request) int64 {
+	e.mu.Lock()
+	e.next++
+	j := &job{
+		State:   State{ID: e.next, Request: r, Phase: Waiting, Started: time.Now()},
+		answers: make(chan Choice, 1), cancel: make(chan struct{}),
+	}
+	e.jobs = append(e.jobs, j)
+	s := j.snapshot()
+	e.mu.Unlock()
+	e.changed(s)
+	select {
+	case e.wake <- struct{}{}:
+	default:
+	}
+	return s.ID
+}
+
+// States are the transfers waiting, running and lately ended.
+func (e *Engine) States() []State {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]State, 0, len(e.jobs))
+	for _, j := range e.jobs {
+		out = append(out, j.snapshot())
+	}
+	return out
+}
+
+// Answer goes on after a clash. all applies it to every clash after.
+func (e *Engine) Answer(ctx context.Context, id int64, choice Choice, all bool) error {
+	if choice != Skip && choice != KeepBoth && choice != Replace {
+		return ErrBadChoice
+	}
+	if choice == Replace && !e.lib.MayReplace(ctx) {
+		return ErrReplaceOff
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.find(id)
+	if j == nil {
+		return ErrUnknown
+	}
+	if j.Phase != Asking {
+		return ErrNotAsking
+	}
+	if all {
+		j.all = choice
+	}
+	select {
+	case j.answers <- choice:
+	default:
+	}
+	return nil
+}
+
+// Cancel stops a transfer: one waiting never starts, one running stops
+// after the part of a file it is at, which is then not left behind.
+func (e *Engine) Cancel(id int64) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	j := e.find(id)
+	if j == nil {
+		return ErrUnknown
+	}
+	j.stopIt()
+	return nil
+}
+
+// Retry starts again with what failed in an ended transfer.
+func (e *Engine) Retry(id int64) (int64, error) {
+	e.mu.Lock()
+	j := e.find(id)
+	if j == nil {
+		e.mu.Unlock()
+		return 0, ErrUnknown
+	}
+	r := Request{Op: j.Op, Dest: j.Dest}
+	for _, f := range j.Failed {
+		if f.Code != CodeIntoItself {
+			r.Sources = append(r.Sources, f.Path)
+		}
+	}
+	e.mu.Unlock()
+	if len(r.Sources) == 0 {
+		return 0, errNothingLeft
+	}
+	return e.Start(r), nil
+}
+
+func (e *Engine) find(id int64) *job {
+	for _, j := range e.jobs {
+		if j.ID == id {
+			return j
+		}
+	}
+	return nil
+}
+
+func (j *job) stopIt() { j.once.Do(func() { close(j.cancel) }) }
+
+func (j *job) stopped() bool {
+	select {
+	case <-j.cancel:
+		return true
+	default:
+		return false
+	}
+}
+
+// snapshot is a copy the caller may keep. The caller holds e.mu.
+func (j *job) snapshot() State {
+	s := j.State
+	s.Sources = slices.Clone(s.Sources)
+	s.Failed = slices.Clone(s.Failed)
+	if s.Clash != nil {
+		cl := *s.Clash
+		s.Clash = &cl
+	}
+	return s
+}
+
+// update changes a job's state and tells the UI: at once for a new phase,
+// otherwise at most every emitEvery.
+func (e *Engine) update(j *job, change func(s *State)) {
+	e.mu.Lock()
+	was := j.Phase
+	change(&j.State)
+	now := time.Now()
+	send := j.Phase != was || now.Sub(j.emitted) >= emitEvery
+	var s State
+	if send {
+		j.emitted = now
+		s = j.snapshot()
+	}
+	e.mu.Unlock()
+	if send {
+		e.changed(s)
+	}
+}
+
+// loop runs the waiting transfers in turn.
+func (e *Engine) loop(ctx context.Context) {
+	defer close(e.done)
+	for {
+		if j := e.nextWaiting(); j != nil {
+			e.run(ctx, j)
+			continue
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-e.wake:
+		}
+	}
+}
+
+// nextWaiting takes the first waiting transfer, and forgets the oldest
+// ended ones.
+func (e *Engine) nextWaiting() *job {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	ended := 0
+	for i := len(e.jobs) - 1; i >= 0; i-- {
+		if p := e.jobs[i].Phase; p == Finished || p == Cancelled {
+			if ended++; ended > keepEnded {
+				e.jobs = slices.Delete(e.jobs, i, i+1)
+			}
+		}
+	}
+	for _, j := range e.jobs {
+		if j.Phase == Waiting {
+			return j
+		}
+	}
+	return nil
+}

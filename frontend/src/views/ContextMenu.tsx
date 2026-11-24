@@ -3,12 +3,37 @@
 
 import type { JSX } from "preact";
 import * as act from "../actions";
+import { canPaste } from "../clipboard";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
 import { Menu, type MenuEntry } from "../ui";
 import { Popover } from "./Popover";
 
-type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete" | "tags" | "rename" | "newFolder";
+type MenuCommand =
+  | "open"
+  | "reveal"
+  | "copyPath"
+  | "refresh"
+  | "delete"
+  | "tags"
+  | "rename"
+  | "newFolder"
+  | "cut"
+  | "copy"
+  | "paste"
+  | "pasteInto";
+
+/** Cut and Copy, and Paste into a folder while something waits to be pasted. */
+function moveItems(): MenuEntry<MenuCommand>[] {
+  const into: MenuEntry<MenuCommand>[] = act.canPasteInto()
+    ? [{ value: "pasteInto", label: t("action.pasteInto"), hint: t("key.paste") }]
+    : [];
+  return [
+    { value: "cut", label: t("action.cut"), hint: t("key.cut") },
+    { value: "copy", label: t("action.copy"), hint: t("key.copy") },
+    ...into,
+  ];
+}
 
 /** Last in the menu, and only while deleting is switched on and a file is selected. */
 function deleteItems(): MenuEntry<MenuCommand>[] {
@@ -29,15 +54,18 @@ function entryItems(): MenuEntry<MenuCommand>[] {
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
     "-",
+    ...moveItems(),
     { value: "rename", label: t("action.rename"), hint: t("key.rename") },
     ...tagItems(),
     ...deleteItems(),
   ];
 }
 
-/** On the empty part: the open folder itself. */
+/** On the empty part: Paste, greyed while nothing waits, then the open folder itself. */
 function folderItems(): MenuEntry<MenuCommand>[] {
   return [
+    { value: "paste", label: t("action.paste"), hint: t("key.paste"), disabled: !canPaste() },
+    "-",
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyFolderPath"), hint: t("key.copyPath") },
     { value: "newFolder", label: t("action.newFolder"), hint: t("key.newFolder") },

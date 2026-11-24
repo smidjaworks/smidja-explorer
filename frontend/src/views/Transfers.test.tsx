@@ -1,0 +1,187 @@
+// Copying and moving as they are drawn (design board 23), over a fake API.
+// Pictures is open: Art (5) and Empty (6), then the files 103, 102, 101.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startedApp } from "../test/app";
+import { transferOf } from "../test/fakeApi";
+import { fakeLayout, type FakeLayout } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+let layout: FakeLayout;
+beforeEach(() => {
+  layout = fakeLayout({ width: 1200, height: 800 });
+});
+afterEach(() => layout.restore());
+
+/** The app over a new fake disk, with the folder, the dialogs, the pill and the toast drawn. */
+async function started() {
+  const st = await startedApp();
+  const act = await import("../actions");
+  const sel = await import("../selection");
+  const transfers = await import("../transfers");
+  transfers.listen();
+  const { Folder } = await import("./Folder");
+  const { ClashDialog, TransferDialog, TransferPill } = await import("./Transfers");
+  const { Notice } = await import("./Notice");
+  render(
+    <>
+      <Folder />
+      <TransferDialog />
+      <ClashDialog />
+      <TransferPill />
+      <Notice />
+    </>,
+  );
+  st.s.need([101, 102, 103]);
+  await vi.waitFor(() => expect(st.s.row(103)).toBeDefined());
+  return { ...st, act, sel, transfers };
+}
+
+const button = (name: string): HTMLElement => screen.getByRole("button", { name });
+
+describe("cut, copy and paste", () => {
+  it("dims what is cut, and pastes it as a move into the open folder", async () => {
+    const { s, act, sel, api } = await started();
+    s.selection.value = sel.extendTo(sel.only(2), 3); // 103 and 102
+    act.run("cut");
+    await vi.waitFor(() => expect(document.querySelectorAll(".entry.is-cut")).toHaveLength(2));
+    await s.openDir(5);
+    act.run("paste");
+    await vi.waitFor(() => expect(api.moveTo).toHaveBeenCalledWith([103, 102], [], 5));
+    act.run("paste"); // a cut is pasted once
+    expect(api.moveTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("pastes a copy as often as wanted, into a folder from its menu", async () => {
+    const { s, act, sel, api } = await started();
+    s.selection.value = sel.only(4); // 101
+    act.run("copy");
+    s.selection.value = sel.only(0); // Art
+    expect(act.canPasteInto()).toBe(true);
+    act.run("pasteInto");
+    act.run("paste");
+    await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledTimes(2));
+    expect(api.copyTo).toHaveBeenNthCalledWith(1, [101], [], 5);
+    expect(api.copyTo).toHaveBeenNthCalledWith(2, [101], [], 4);
+  });
+
+  it("calls a cut off with Esc before it clears the selection", async () => {
+    const { s, act, sel } = await started();
+    s.selection.value = sel.only(2);
+    act.run("cut");
+    act.run("clearSelection");
+    await vi.waitFor(() => expect(document.querySelector(".entry.is-cut")).toBeNull());
+    expect(sel.size(s.selection.value)).toBe(1);
+    act.run("clearSelection");
+    expect(sel.size(s.selection.value)).toBe(0);
+  });
+});
+
+describe("a transfer under way", () => {
+  it("gives a quick one only its toast, whose Show opens the folder", async () => {
+    const { fake, api } = await started();
+    fake.transfer(transferOf({ id: 1, phase: "running", files: 3 }));
+    fake.transfer(transferOf({ id: 1, rev: 2, phase: "done", files: 3, filesDone: 3, done: 3 }));
+    await screen.findByText("3 files copied to Art");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button("Show"));
+    await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(5));
+  });
+
+  it("opens the dialog of a slow one; closing it leaves the pill, whose Show opens it again", async () => {
+    const { fake, api } = await started();
+    const slow = { id: 1, phase: "running", files: 10, filesDone: 2, bytes: 4000, bytesDone: 800 } as const;
+    fake.transfer(transferOf({ ...slow, startedMs: Date.now() - 5000 }));
+    await screen.findByRole("dialog", { name: "Copying 2 of 10 files to Art" });
+    expect(screen.getByText(/about 2[01] seconds left/)).toBeDefined();
+    fireEvent.click(button("Hide"));
+    await screen.findByText("Copying 2 of 10");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(button("Show"));
+    await screen.findByRole("dialog", { name: "Copying 2 of 10 files to Art" });
+    fireEvent.click(button("Cancel"));
+    await vi.waitFor(() => expect(api.cancelTransfer).toHaveBeenCalledWith(1));
+  });
+});
+
+describe("a name that is taken", () => {
+  const clash = {
+    name: "a.png",
+    hereSize: 2_100_000,
+    hereMs: Date.UTC(2026, 10, 8),
+    arrivingSize: 2_400_000,
+    arrivingMs: Date.UTC(2026, 10, 24),
+    keepName: "a (2).png",
+  };
+
+  it("asks, with Keep both for the clashes after it too", async () => {
+    const { fake, api } = await started();
+    fake.transfer(transferOf({ id: 1, phase: "asking", files: 6, clash, clashesLeft: 5 }));
+    await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    expect(screen.getByText(/Keeping both names the new one a \(2\)\.png/)).toBeDefined();
+    expect(screen.getByRole("checkbox", { name: "Do the same for the other 5 clashes" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Replace" })).toBeNull(); // deleting is off
+    fireEvent.click(button("Keep both"));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, "keep_both", true));
+  });
+
+  it("offers Replace only while deleting is on, and asks for this file alone when unticked", async () => {
+    const { fake, api } = await started();
+    fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 2, mayReplace: true }));
+    await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
+    fireEvent.click(button("Replace"));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, "replace", false));
+  });
+});
+
+describe("files that failed", () => {
+  it("names how many, lists why, and tries them again", async () => {
+    const { fake, api } = await started();
+    const failed = [{ name: "scan.psd", dir: "C:\\Users\\me\\Pictures", code: "in_use" }];
+    fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
+    await screen.findByText("1 of 3 files could not be copied.");
+    expect(screen.getByText("The other 2 are in Art.")).toBeDefined();
+    fireEvent.click(button("Show them"));
+    await screen.findByText("The file is open in another program");
+    fireEvent.click(button("Copy the list"));
+    await vi.waitFor(() =>
+      expect(api.copyText).toHaveBeenCalledWith(
+        "C:\\Users\\me\\Pictures\\scan.psd\tThe file is open in another program",
+      ),
+    );
+    fireEvent.click(button("Try these again"));
+    await vi.waitFor(() => expect(api.retryTransfer).toHaveBeenCalledWith(3));
+    await vi.waitFor(() => expect(screen.queryByText("1 of 3 files could not be copied.")).toBeNull());
+  });
+});
+
+describe("dragging onto a folder", () => {
+  const press = (over: Partial<DragEvent> = {}) => ({
+    ctrlKey: false,
+    clientX: 10,
+    clientY: 20,
+    dataTransfer: null,
+    preventDefault: vi.fn(),
+    ...over,
+  });
+
+  it("moves into another folder, copies with Ctrl, and never drops where the items are", async () => {
+    const { api } = await started();
+    const drag = await import("../dragging");
+    drag.begin(press(), { files: [101], dirs: [6], from: 4 });
+    const here = press();
+    drag.over(here, { id: 4, name: "Pictures" });
+    drag.over(here, { id: 6, name: "Empty" }); // a dragged folder
+    expect(here.preventDefault).not.toHaveBeenCalled();
+    const art = press();
+    drag.over(art, { id: 5, name: "Art" });
+    expect(art.preventDefault).toHaveBeenCalled();
+    expect(drag.hint.value).toEqual({ x: 10, y: 20, op: "move", count: 2, dest: "Art" });
+    drag.drop(press({ ctrlKey: true }), { id: 5, name: "Art" });
+    await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledWith([101], [6], 5));
+    expect(drag.hint.value).toBeNull();
+  });
+});

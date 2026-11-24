@@ -33,6 +33,7 @@ import type {
   TagCount,
   TagOnFile,
   SortKey,
+  Transfer,
   WorkerState,
 } from "../api";
 import { valid } from "../order";
@@ -75,6 +76,8 @@ export interface Controls {
   workerState: (state: string) => void;
   /** Sets the files the queue lists as not processed. */
   fail: (rows: JobFailure[]) => void;
+  /** Sends a transfer.progress event to whoever listens. */
+  transfer: (t: Transfer) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -657,6 +660,49 @@ function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   return { spies, reset };
 }
 
+/** A transfer as Go reports it, with what a test does not name filled in. */
+export function transferOf(t: Partial<Transfer> & Pick<Transfer, "id" | "phase">): Transfer {
+  return {
+    rev: 1,
+    op: "copy",
+    dest: 5,
+    destName: "Art",
+    files: 0,
+    filesDone: 0,
+    bytes: 0,
+    bytesDone: 0,
+    done: 0,
+    skipped: 0,
+    clash: null,
+    clashesLeft: 0,
+    mayReplace: false,
+    failed: [],
+    startedMs: Date.now(),
+    ...t,
+  };
+}
+
+/** Copying and moving: the calls are recorded; the events come from the test. */
+function fakeTransfers({ act }: Refusals) {
+  const changes = listeners<[Transfer]>();
+  let next = 0;
+  const start = async (): Promise<number> => {
+    await act();
+    return ++next;
+  };
+  const spies = {
+    copyTo: vi.fn(async (_files: readonly number[], _dirs: readonly number[], _dest: number) => start()),
+    moveTo: vi.fn(async (_files: readonly number[], _dirs: readonly number[], _dest: number) => start()),
+    transfers: vi.fn(async (): Promise<Transfer[]> => []),
+    answerClash: vi.fn(async (_id: number, _choice: string, _all: boolean): Promise<void> => act()),
+    cancelTransfer: vi.fn(async (_id: number): Promise<void> => act()),
+    retryTransfer: vi.fn(async (_id: number) => start()),
+    copyText: vi.fn(async (_text: string): Promise<void> => act()),
+    onTransfer: vi.fn(changes.on),
+  };
+  return { spies, send: changes.send, reset: (): void => void (next = 0) };
+}
+
 /** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
 export function fakeApi() {
   const refused = refusals();
@@ -667,7 +713,8 @@ export function fakeApi() {
   const library = fakeLibrary(refused);
   const events = fakeEvents();
   const renames = fakeRenames(refused, tags);
-  const parts = [refused, dirs, tags, files, settings, library, events, renames];
+  const moves = fakeTransfers(refused);
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -676,6 +723,7 @@ export function fakeApi() {
     ...library.spies,
     ...events.spies,
     ...renames.spies,
+    ...moves.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -692,6 +740,7 @@ export function fakeApi() {
     fail: events.fail,
     scan: library.scan,
     hold: dirs.hold,
+    transfer: moves.send,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

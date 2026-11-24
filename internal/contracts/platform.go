@@ -93,6 +93,12 @@ var (
 	ErrNameTaken = errors.New("another file or folder already has this name")
 	ErrInUse     = errors.New("another program has the file open")
 	ErrDenied    = errors.New("the system does not allow this change")
+	// Why Platform.CopyFile or MoveFile stopped.
+	ErrCancelled  = errors.New("stopped before it was done")
+	ErrOtherDrive = errors.New("the place is on another drive")
+	ErrDiskFull   = errors.New("the drive is full")
+	ErrTooLong    = errors.New("the path would be longer than the system allows")
+	ErrNotEmpty   = errors.New("the folder is not empty")
 )
 
 // The problems Platform.CheckName finds with a name (board 15).
@@ -162,4 +168,16 @@ type Platform interface {
 	// alone is allowed. ErrInUse when another program holds it, ErrDenied
 	// when the system refuses.
 	Rename(from, to string) error
+	// CopyFile copies a file to a path that must be free (ErrNameTaken),
+	// with its changed time. progress is told the bytes copied so far; when
+	// it returns false the copy stops, nothing is left at to, and the error
+	// is ErrCancelled.
+	CopyFile(from, to string, progress func(done int64) bool) error
+	// MoveFile moves a file to a path that must be free, also to another
+	// drive: there the system copies it and then takes it from where it
+	// was, so the file is never in neither place. Cancelled as CopyFile.
+	MoveFile(from, to string, progress func(done int64) bool) error
+	// RemoveEmptyDir removes a folder that holds nothing, after a move took
+	// out what it held. A folder holding anything stays: ErrNotEmpty.
+	RemoveEmptyDir(path string) error
 }

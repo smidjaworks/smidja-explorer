@@ -63,7 +63,7 @@ Changed after the first draft:
 - **0030** carries an amendment of 2026-11-23: errors carry a reason and values beside the code.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
 - **0032** drops reverse lookup and makes gallery-dl an option; 0009, 0010, 0012 and 0016 carry an amendment of 2026-11-24 for it.
-- **0033** makes deleting an option and binds it to the recycle bin; 0024 carries an amendment of 2026-11-24 for it.
+- **0033** makes deleting an option and binds it to the recycle bin; 0024 carries an amendment of 2026-11-24 for it. 0033 carries an amendment of 2026-11-24 for copying and moving: nothing is replaced by itself, Replace is a trip to the bin behind the switch, and a move to another drive is Windows' own.
 - **0024** carries a second amendment of 2026-11-24: a rename in the app keeps the row, and sets aside a hidden row that held the name.
 - **0034** answers what a tag added by hand is and moves tagging by hand before phase 2; 0010 and 0012 carry an amendment of 2026-11-24 for it.
 - **0035** makes the order of a folder a list of keys; 0017 and 0020 carry an amendment of 2026-11-24 for it.

@@ -1073,3 +1073,67 @@ textarea {
 .rename-banner {
   padding: 0 0 var(--space-2);
 }
+
+/* Copying and moving (board 23). */
+
+.transfer-bytes {
+  margin: var(--space-2) 0 0;
+  color: var(--mute);
+}
+
+.clash-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.clash-more .ap-btn:last-child {
+  margin-left: auto;
+}
+
+.transfer-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+}
+
+.transfer-failures {
+  display: flex;
+  flex-direction: column;
+}
+
+.transfer-failures__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+/* A cut folder or list entry; a cut tile in the grid and a cut row of the
+   details have the component's own state. */
+.entry.is-cut .ap-folder,
+.entry.is-cut .list-entry__picture {
+  opacity: 0.45;
+}
+
+.drag-hint {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 2px dashed var(--text);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  pointer-events: none;
+}
+
+.drag-hint__what {
+  font: var(--type-body-strong);
+}
+
+.drag-hint__how {
+  color: var(--mute);
+}

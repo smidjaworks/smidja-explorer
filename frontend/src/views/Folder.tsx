@@ -10,6 +10,7 @@ import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { Entries } from "./Entries";
 import { RenameBanner } from "./RenameNotices";
+import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
 import { EmptyFolder, FolderProblem, Loading, NoMatch } from "./States";
@@ -25,6 +26,7 @@ export function Folder(): JSX.Element {
     <main class="panel main">
       {loc ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
       <RenameBanner />
+      <TransferBanner />
       <Content />
       <SelectionActions />
       <StopBanner />

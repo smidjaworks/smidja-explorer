@@ -13,6 +13,8 @@ export interface CellProps {
   selected: boolean;
   /** Its name is being changed: the view draws the name field in place of the name. */
   editing: boolean;
+  /** It was cut and waits to be pasted: dimmed. */
+  cut?: boolean;
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */

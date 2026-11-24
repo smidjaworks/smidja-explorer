@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as clip from "./clipboard";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
@@ -15,6 +16,7 @@ import * as rn from "./renaming";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tagging from "./tagging";
+import type { Items } from "./transfers";
 import * as tabs from "./tabs";
 import * as viewer from "./viewer";
 
@@ -62,7 +64,9 @@ export function selectAll(): void {
   s.selection.value = sel.all(s.selection.value, count());
 }
 
+/** Esc: a cut is called off first; then the selection is cleared. */
 export function clearSelection(): void {
+  if (clip.dropCut()) return;
   s.selection.value = sel.clear(s.selection.value);
 }
 
@@ -213,6 +217,29 @@ export function closeMenu(): void {
   menu.value = null;
 }
 
+// ---- cut, copy and paste (board 23) ----
+
+/** What is selected, as a transfer takes it. */
+export function selectedItems(): Items {
+  const p = picked();
+  return { files: p.files, dirs: p.dirs, from: s.location.value?.dir.id };
+}
+
+/** Ctrl+V: into the open folder. */
+function paste(): void {
+  const dest = s.location.value?.dir.id;
+  if (dest !== undefined) void clip.paste(dest);
+}
+
+/** Paste on a folder: into that folder. */
+function pasteInto(): void {
+  const e = target();
+  if (e?.kind === "dir") void clip.paste(e.dir.id);
+}
+
+/** Whether the menu offers Paste into the folder under it. */
+export const canPasteInto = (): boolean => clip.canPaste() && target()?.kind === "dir";
+
 // ---- commands: what the key map and the menus name ----
 
 const commands: Readonly<Record<Command, () => void>> = {
@@ -227,6 +254,10 @@ const commands: Readonly<Record<Command, () => void>> = {
   delete: askDelete,
   rename,
   newFolder: () => void newFolder(),
+  cut: () => clip.cut(selectedItems()),
+  copy: () => clip.copy(selectedItems()),
+  paste,
+  pasteInto,
   tags: editTags,
   filter: s.focusFilter,
   "view.grid": () => s.setView("grid"),

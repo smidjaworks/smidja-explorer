@@ -5,8 +5,10 @@ package platform
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/png"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -27,6 +29,8 @@ type Fake struct {
 	DataFolder string                      // returned by DataDir
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
+	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
+	BinDir     string                      // when set, Trash moves the files here, as the recycle bin takes them
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -36,6 +40,8 @@ type Fake struct {
 	Lowered  []int
 	Bound    []int
 	Renamed  [][2]string // from, to
+	Copied   [][2]string
+	Moved    [][2]string
 
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
 	trees   map[string]bool                         // whether each watch takes the folders below
@@ -136,6 +142,14 @@ func (f *Fake) Trash(paths []string) error {
 		return f.Err
 	}
 	f.Trashed = append(f.Trashed, paths...)
+	if f.BinDir == "" {
+		return nil
+	}
+	for i, p := range paths {
+		if err := renameChecked(p, filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -212,4 +226,60 @@ func (f *Fake) Rename(from, to string) error {
 	}
 	f.Renamed = append(f.Renamed, [2]string{from, to})
 	return nil
+}
+
+// CopyFile copies on the real disk, refusing a taken name, and records it.
+// A source named in FailCopy fails with its error.
+func (f *Fake) CopyFile(from, to string, progress func(done int64) bool) error {
+	if err := f.failFor(from); err != nil {
+		return err
+	}
+	if err := copyChecked(from, to, progress); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Copied = append(f.Copied, [2]string{from, to})
+	return nil
+}
+
+// MoveFile renames on the real disk, refusing a taken name, and records it.
+func (f *Fake) MoveFile(from, to string, progress func(done int64) bool) error {
+	if err := f.failFor(from); err != nil {
+		return err
+	}
+	if err := renameChecked(from, to); err != nil {
+		return err
+	}
+	if progress != nil {
+		progress(0)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Moved = append(f.Moved, [2]string{from, to})
+	return nil
+}
+
+func (f *Fake) RemoveEmptyDir(path string) error {
+	if f.Error() != nil {
+		return f.Error()
+	}
+	return removeEmpty(path)
+}
+
+// failFor is the error set for a source, or the one for every method.
+func (f *Fake) failFor(from string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	return f.FailCopy[filepath.Base(from)]
+}
+
+// Error is the error set for every method.
+func (f *Fake) Error() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Err
 }

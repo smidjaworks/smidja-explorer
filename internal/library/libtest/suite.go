@@ -50,6 +50,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"RenameFileOntoATakenName":                testRenameFileOntoATakenName,
 		"RenameDirMovesThePathsBelow":             testRenameDirMovesThePathsBelow,
 		"RenameDirOntoATakenPath":                 testRenameDirOntoATakenPath,
+		"MoveFileToAnotherFolder":                 testMoveFileToAnotherFolder,
+		"MoveDirIntoAnother":                      testMoveDirIntoAnother,
 		"CrashWithSeveralInFlight":                testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                testCrashAloneCountsAndFails,
 		"ResetRunning":                            testResetRunning,

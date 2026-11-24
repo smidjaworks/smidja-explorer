@@ -49,3 +49,13 @@ As [0024](0024-deleted-and-missing-files.md) says: the row is kept and hidden, w
 - The refusal for a switched-off or too-small bin is tested as a decision over the settings read; it is not tested against a real drive set up that way.
 - The test that really moves a file to the bin leaves two small files there, so it runs only when asked for (`REFLIB_TEST_TRASH=1`).
 - Nothing purges deleted rows yet; the 30 days of [0024](0024-deleted-and-missing-files.md) start with phase 2.
+
+## Amendment 2026-11-24: copying and moving
+
+Copy and move (board 23) follow the rule this way:
+
+- **Nothing is replaced by itself.** Every copy and move uses the system's own calls without the replace flag (`CopyFileEx` with `COPY_FILE_FAIL_IF_EXISTS`, `MoveFileWithProgress` without `MOVEFILE_REPLACE_EXISTING`), so a taken name is refused by Windows, with no gap between a check and the write.
+- **Replace is a trip to the recycle bin.** It is the owner's answer to the clash question, and it is offered only while the switch that allows deleting is on; Go checks the switch again when the answer comes and when the file is replaced. The file that was there goes through `Platform.Trash`, with its guards, and its row is hidden as a deleted file's is. When the bin refuses, the arriving file is not written and is listed as failed.
+- **A move to another drive** is done by Windows (`MOVEFILE_COPY_ALLOWED`): it copies the file and then takes it from where it was. The file is never in neither place, so this is not a delete. A stopped copy or move leaves no part behind: Windows removes the part it wrote.
+- **Emptied folders.** A folder moved file by file (to another drive, or into a folder of the same name) is removed afterwards with `RemoveDirectory`, which Windows refuses for a folder that holds anything; a folder still holding a file that failed stays.
+- The linter also forbids `windows.DeleteFile`. The portable copy used on other systems and in the tests removes only the part of a copy it wrote itself (`internal/platform/copy.go`, named in `.golangci.yml`).

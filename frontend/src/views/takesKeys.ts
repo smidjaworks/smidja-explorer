@@ -7,11 +7,21 @@ import { useEffect } from "preact/hooks";
 import { asking } from "../deleting";
 import { ending } from "../renaming";
 import * as tagging from "../tagging";
+import * as transfers from "../transfers";
 import { useTakeFocus } from "../ui/focus";
 
-/** A dialog is open: the question before deleting or about a new ending, the tag editor, or a tag's description. */
+/** A transfer's dialog is open: its progress, or the question about a taken name. */
+const transferOpen = (): boolean =>
+  transfers.asking.value !== undefined ||
+  (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
+
+/** A dialog is open: the question before deleting or about a new ending, the tag editor, a tag's description, or a transfer's. */
 export const questionOpen = (): boolean =>
-  asking.value !== null || ending.value !== null || tagging.editing.value !== null || tagging.describing.value !== null;
+  asking.value !== null ||
+  ending.value !== null ||
+  tagging.editing.value !== null ||
+  tagging.describing.value !== null ||
+  transferOpen();
 
 /**
  * Focuses the element the returned ref is put on and listens to the

@@ -3,6 +3,7 @@
 import type { JSX } from "preact";
 import { t } from "../i18n";
 import { notice, type Counted, type Notice as Told } from "../notice";
+import * as s from "../state";
 import { Toast } from "../ui";
 
 const sentences = {
@@ -12,16 +13,28 @@ const sentences = {
 } as const satisfies Record<Counted["kind"], string>;
 
 /** What the toast says. */
-const sentence = (told: Told): string =>
-  told.kind === "renamed" ? t("toast.renamed", { name: told.name }) : t(sentences[told.kind], { count: told.count });
+function sentence(told: Told): string {
+  if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
+  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+    return t(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
+  }
+  return t(sentences[told.kind], { count: told.count });
+}
 
-/** The toast for the last thing done, or nothing. */
+/** The toast for the last thing done, or nothing. Files copied or moved somewhere offer to show that folder. */
 export function Notice(): JSX.Element | null {
   const now = notice.value;
   if (!now) return null;
+  const place = now.kind === "copiedTo" || now.kind === "movedTo" ? now.dir : undefined;
   return (
     <div class="toast-spot">
-      <Toast>{sentence(now)}</Toast>
+      {place === undefined ? (
+        <Toast>{sentence(now)}</Toast>
+      ) : (
+        <Toast action={t("toast.show")} onAction={() => void s.openDir(place)}>
+          {sentence(now)}
+        </Toast>
+      )}
     </div>
   );
 }

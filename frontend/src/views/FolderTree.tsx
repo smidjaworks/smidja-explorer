@@ -12,6 +12,7 @@ import * as tabs from "../tabs";
 import * as rn from "../renaming";
 import { visibleRows, type TreeRow } from "../tree";
 import * as tree from "../treeState";
+import * as drag from "../dragging";
 import { Button, SidebarRow, type SidebarRowProps } from "../ui";
 import { NameField } from "./NameField";
 
@@ -91,6 +92,9 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
         if (e.button === 1 && !locked) void tabs.openFolder(node.path, node.name);
       }}
       onKeyDown={(e) => onTreeKey(e, row, locked)}
+      onDragOver={locked ? undefined : (e) => drag.over(e, { id: node.id, name: node.name })}
+      onDragLeave={drag.leave}
+      onDrop={locked ? undefined : (e) => drag.drop(e, { id: node.id, name: node.name })}
     >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow

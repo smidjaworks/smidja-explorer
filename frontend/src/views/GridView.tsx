@@ -29,6 +29,7 @@ export interface FileTileProps {
   id: number;
   selected: boolean;
   editing: boolean;
+  cut: boolean;
 }
 
 /** The title of a section with how many it holds. */
@@ -64,10 +65,10 @@ export function gridSections(dirs: readonly DirNode[], files: readonly number[])
 }
 
 /** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
-export function GridCell({ item, selected, editing }: CellProps): JSX.Element {
+export function GridCell({ item, selected, editing, cut = false }: CellProps): JSX.Element {
   const tile =
     typeof item === "number" ? (
-      <FileTile id={item} selected={selected} editing={editing} />
+      <FileTile id={item} selected={selected} editing={editing} cut={cut} />
     ) : (
       <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} />
     );
@@ -83,10 +84,10 @@ export function GridCell({ item, selected, editing }: CellProps): JSX.Element {
 }
 
 /** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. No name while it is renamed. */
-function FileTile({ id, selected, editing }: FileTileProps): JSX.Element {
+function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
-  const state = selected ? "selected" : "default";
+  const state = selected ? "selected" : cut ? "cut" : "default";
   const named = editing ? {} : { name: r.name };
   const src = pictureUrl(r, failedPictures.value);
   if (src !== undefined) {

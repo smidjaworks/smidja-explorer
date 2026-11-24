@@ -1,0 +1,271 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/index"
+	"reflib/internal/transfer"
+
+	c "reflib/internal/contracts"
+)
+
+// Copying and moving (board 23). The engine in internal/transfer does the
+// disk; the follower here keeps the library in step, so a moved file keeps
+// its row, and Replace goes through the recycle bin (ADR 0033).
+
+// UseTransfers starts the engine that copies and moves. emit sends
+// transfer.progress; nil sends nothing.
+func (k *Core) UseTransfers(emit Emit) {
+	var rev atomic.Int64
+	k.Transfers = transfer.New(k.Plat, &follower{k: k}, func(s transfer.State) {
+		if emit == nil {
+			return
+		}
+		t := k.transferOut(context.Background(), s)
+		t.Rev = api.Rev{Rev: rev.Add(1)}
+		emit(api.EvTransfer, t)
+	})
+}
+
+// transferOut is a transfer as the UI shows it.
+func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
+	t := api.Transfer{
+		ID: s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
+		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
+		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: ms(s.Started),
+		Failed: make([]api.TransferFailure, 0, len(s.Failed)),
+	}
+	if d, err := k.Lib.EnsureDir(ctx, s.Dest); err == nil {
+		t.Dest, t.DestName = int64(d.ID), d.Name
+	}
+	for _, f := range s.Failed {
+		t.Failed = append(t.Failed, api.TransferFailure{Name: filepath.Base(f.Path), Dir: filepath.Dir(f.Path), Code: f.Code})
+	}
+	if cl := s.Clash; cl != nil {
+		t.Clash = &api.TransferClash{
+			Name: cl.Name, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
+			ArrivingSize: cl.Arriving.Size, ArrivingMs: ms(cl.Arriving.Mod), KeepName: cl.KeepName,
+		}
+		t.MayReplace = mayReplace(ctx, k.Lib)
+	}
+	return t
+}
+
+func mayReplace(ctx context.Context, lib c.Library) bool {
+	on, err := readSetting[bool](ctx, lib, keyAllowDelete)
+	return err == nil && on
+}
+
+// follower is the library side of the transfers. The engine calls it from
+// one goroutine; the lock only guards the cache.
+type follower struct {
+	k *Core
+
+	mu      sync.Mutex
+	dirPath string              // the folder whose rows are cached
+	rows    map[string]c.FileID // its files, by lower-case name
+}
+
+var _ transfer.Library = (*follower)(nil)
+
+func (f *follower) FileMoved(ctx context.Context, from, to string) error {
+	id, err := f.rowAt(ctx, from)
+	if err != nil || id == 0 {
+		return err
+	}
+	dir, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
+	if err != nil {
+		return err
+	}
+	name := filepath.Base(to)
+	return f.k.Lib.MoveFile(ctx, id, dir.ID, name, index.KindOf(name))
+}
+
+func (f *follower) DirMoved(ctx context.Context, from, to string) error {
+	d, err := f.k.Lib.EnsureDir(ctx, from)
+	if err != nil {
+		return err
+	}
+	up, err := f.k.Lib.EnsureDir(ctx, filepath.Dir(to))
+	if err != nil {
+		return err
+	}
+	f.forget()
+	return f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to))
+}
+
+func (f *follower) Hold(path string) func(now string) {
+	return f.k.releaseWatches(context.Background(), path)
+}
+
+func (f *follower) MayReplace(ctx context.Context) bool { return mayReplace(ctx, f.k.Lib) }
+
+// Replace checks the switch here, in Go, and sends the file to the
+// recycle bin; its row, when it has one, is hidden as a deleted file's is.
+func (f *follower) Replace(ctx context.Context, path string) error {
+	if !f.MayReplace(ctx) {
+		return errDeleteOff()
+	}
+	id, err := f.rowAt(ctx, path)
+	if err != nil {
+		return err
+	}
+	if err := f.k.Plat.Trash([]string{path}); err != nil {
+		return err
+	}
+	log.Printf("replace: moved to the recycle bin: %s", path)
+	f.forget()
+	if id == 0 {
+		return nil
+	}
+	return f.k.Lib.MarkDeleted(ctx, []c.FileID{id}, time.Now())
+}
+
+// Landed lists the folder again, so the files that arrived have rows.
+func (f *follower) Landed(ctx context.Context, dest string) {
+	f.forget()
+	if _, err := f.k.Scan.ScanDir(ctx, dest); err != nil && ctx.Err() == nil {
+		log.Printf("listing %s after a transfer: %v", dest, err)
+	}
+}
+
+// rowAt is the row of the file at path; 0 when it has none.
+func (f *follower) rowAt(ctx context.Context, path string) (c.FileID, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	dir := filepath.Dir(path)
+	if c.PathKey(dir) != c.PathKey(f.dirPath) {
+		rows, err := f.k.rowsIn(ctx, dir)
+		if err != nil {
+			return 0, err
+		}
+		f.dirPath, f.rows = dir, rows
+	}
+	name := strings.ToLower(filepath.Base(path))
+	id := f.rows[name]
+	delete(f.rows, name) // it moves away, or is replaced
+	return id, nil
+}
+
+func (f *follower) forget() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.dirPath, f.rows = "", nil
+}
+
+// rowsIn are the files of a folder by lower-case name.
+func (k *Core) rowsIn(ctx context.Context, dir string) (map[string]c.FileID, error) {
+	d, err := k.Lib.EnsureDir(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}})
+	if err != nil {
+		return nil, err
+	}
+	files, err := k.Lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]c.FileID, len(files))
+	for _, fl := range files {
+		out[strings.ToLower(fl.Name)] = fl.ID
+	}
+	return out, nil
+}
+
+// The service's calls.
+
+func (s *FileOpsService) Copy(files, dirs []int64, dest int64) (int64, error) {
+	return s.start(transfer.Copy, files, dirs, dest)
+}
+
+func (s *FileOpsService) Move(files, dirs []int64, dest int64) (int64, error) {
+	return s.start(transfer.Move, files, dirs, dest)
+}
+
+func (s *FileOpsService) start(op transfer.Op, files, dirs []int64, dest int64) (int64, error) {
+	ctx := context.Background()
+	to, err := s.core.Lib.Dir(ctx, c.DirID(dest))
+	if err != nil {
+		return 0, storeError(err, errFolderUnknown())
+	}
+	sources, err := s.core.sourcePaths(ctx, files, dirs)
+	if err != nil {
+		return 0, err
+	}
+	return s.core.Transfers.Start(transfer.Request{Op: op, Sources: sources, Dest: to.Path}), nil
+}
+
+// sourcePaths are the paths of the files and folders the UI named, built
+// from the library's rows: the UI sends no path. A drive is not moved.
+func (k *Core) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, error) {
+	out := make([]string, 0, len(files)+len(dirs))
+	for _, id := range files {
+		p, err := k.Lib.Path(ctx, c.FileID(id))
+		if err != nil {
+			return nil, storeError(err, errFileUnknown())
+		}
+		out = append(out, p)
+	}
+	for _, id := range dirs {
+		d, err := k.Lib.Dir(ctx, c.DirID(id))
+		if err != nil {
+			return nil, storeError(err, errFolderUnknown())
+		}
+		if d.Parent == 0 {
+			return nil, errNothingToMove()
+		}
+		out = append(out, d.Path)
+	}
+	if len(out) == 0 {
+		return nil, errNothingToMove()
+	}
+	return out, nil
+}
+
+func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
+	ctx := context.Background()
+	states := s.core.Transfers.States()
+	return mapSlice(states, func(t transfer.State) api.Transfer { return s.core.transferOut(ctx, t) }), nil
+}
+
+func (s *FileOpsService) AnswerClash(id int64, choice string, all bool) error {
+	return transferError(s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all))
+}
+
+func (s *FileOpsService) CancelTransfer(id int64) error {
+	return transferError(s.core.Transfers.Cancel(id))
+}
+
+func (s *FileOpsService) RetryTransfer(id int64) (int64, error) {
+	n, err := s.core.Transfers.Retry(id)
+	return n, transferError(err)
+}
+
+// transferError turns the engine's refusals into what the UI shows.
+func transferError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, transfer.ErrReplaceOff):
+		return errDeleteOff()
+	case errors.Is(err, transfer.ErrUnknown):
+		return fail(api.APINotFound, api.ReasonTransferUnknown, "This copy or move is no longer known", nil)
+	case errors.Is(err, transfer.ErrNotAsking):
+		return fail(api.APIInvalid, api.ReasonNotAsking, "That question was answered already", nil)
+	}
+	return fail(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
+}
+
+func errNothingToMove() error {
+	return fail(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
+}

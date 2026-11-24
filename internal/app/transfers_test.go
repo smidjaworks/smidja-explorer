@@ -1,0 +1,167 @@
+package app
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
+)
+
+// transferRig is a core with the engine running and its events kept.
+type transferRig struct {
+	core *Core
+	plat *platform.Fake
+	ops  *FileOpsService
+	root string
+	o    opened
+	mu   sync.Mutex
+	evs  []api.Transfer
+}
+
+func newTransferRig(t *testing.T) (*transferRig, func(id int64, phase string) api.Transfer) {
+	t.Helper()
+	core, plat, root := newCore(t)
+	r := &transferRig{core: core, plat: plat, ops: NewFileOpsService(core), root: root}
+	core.UseTransfers(func(name string, data any) {
+		if tr, ok := data.(api.Transfer); ok && name == api.EvTransfer {
+			r.mu.Lock()
+			r.evs = append(r.evs, tr)
+			r.mu.Unlock()
+		}
+	})
+	t.Cleanup(core.Transfers.Close)
+	r.o = openRoot(t, core, root)
+	wait := func(id int64, phase string) api.Transfer {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+			all, err := r.ops.Transfers()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tr := range all {
+				if tr.ID == id && tr.Phase == phase {
+					return tr
+				}
+			}
+		}
+		t.Fatalf("transfer %d never was %s", id, phase)
+		return api.Transfer{}
+	}
+	return r, wait
+}
+
+func (r *transferRig) dir(t *testing.T, path string) api.DirNode {
+	t.Helper()
+	d, err := r.core.Lib.EnsureDir(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return api.DirNode{ID: int64(d.ID), Path: d.Path}
+}
+
+func TestMoveKeepsTheRowAndItsNote(t *testing.T) {
+	r, wait := newTransferRig(t)
+	a := r.o.rows[0] // a.png
+	if err := r.o.lib.SetNote(a.ID, "keep"); err != nil {
+		t.Fatal(err)
+	}
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	id, err := r.ops.Move([]int64{a.ID}, nil, sub.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := wait(id, "done")
+	if tr.Done != 1 || tr.Dest != sub.ID || tr.DestName != "sub" || tr.Op != "move" {
+		t.Fatalf("the transfer: %+v", tr)
+	}
+	f, path, err := r.core.fileAndPath(context.Background(), c.FileID(a.ID))
+	if err != nil || f.Note != "keep" || path != filepath.Join(r.root, "sub", "a.png") {
+		t.Errorf("the moved row: %+v at %s, %v", f, path, err)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.evs) < 2 || r.evs[len(r.evs)-1].Phase != "done" || r.evs[0].Rev.Rev != 1 {
+		t.Errorf("the events: %+v", r.evs)
+	}
+}
+
+func TestMoveAFolderKeepsTheRowsBelow(t *testing.T) {
+	r, wait := newTransferRig(t)
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	if _, err := r.core.Scan.ScanDir(context.Background(), sub.Path); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := r.core.rowsIn(context.Background(), sub.Path)
+	if err != nil || rows["c.jpg"] == 0 {
+		t.Fatalf("rows in sub: %v, %v", rows, err)
+	}
+	other, err := r.ops.NewFolder(r.o.loc.Dir.ID, "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := r.ops.Move(nil, []int64{sub.ID}, other.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait(id, "done")
+	path, err := r.core.Lib.Path(context.Background(), rows["c.jpg"])
+	if err != nil || path != filepath.Join(r.root, "other", "sub", "c.jpg") || !exists(path) {
+		t.Errorf("c.jpg is at %s (%v)", path, err)
+	}
+}
+
+func TestReplaceNeedsDeletingOnAndUsesTheBin(t *testing.T) {
+	r, wait := newTransferRig(t)
+	bin := t.TempDir()
+	r.plat.BinDir = bin
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	there := filepath.Join(sub.Path, "a.png")
+	if err := os.WriteFile(there, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	id, err := r.ops.Copy([]int64{r.o.rows[0].ID}, nil, sub.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := wait(id, "asking")
+	if tr.Clash == nil || tr.Clash.Name != "a.png" || tr.Clash.KeepName != "a (2).png" || tr.MayReplace {
+		t.Fatalf("the question: %+v %+v", tr, tr.Clash)
+	}
+	if err := r.ops.AnswerClash(id, "replace", false); reason(err) != api.ReasonDeleteOff {
+		t.Fatalf("replace with deleting off: %v", err)
+	}
+	if err := writeSetting(context.Background(), r.core.Lib, keyAllowDelete, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.ops.AnswerClash(id, "replace", false); err != nil {
+		t.Fatal(err)
+	}
+	wait(id, "done")
+	if b, _ := os.ReadFile(there); string(b) != "png-bytes" {
+		t.Errorf("the file there holds %q", b)
+	}
+	if got, _ := os.ReadDir(bin); len(got) != 1 {
+		t.Errorf("the bin holds %d files, want the old one", len(got))
+	}
+}
+
+func TestADriveIsNotMoved(t *testing.T) {
+	r, _ := newTransferRig(t)
+	drive := r.dir(t, filepath.VolumeName(r.root)+string(filepath.Separator))
+	if _, err := r.ops.Move(nil, []int64{drive.ID}, r.o.loc.Dir.ID); reason(err) != api.ReasonNothingToMove {
+		t.Errorf("a drive: %v", err)
+	}
+	if _, err := r.ops.Copy(nil, nil, r.o.loc.Dir.ID); reason(err) != api.ReasonNothingToMove {
+		t.Errorf("nothing: %v", err)
+	}
+	if err := r.ops.AnswerClash(99, "skip", false); reason(err) != api.ReasonTransferUnknown {
+		t.Errorf("an unknown transfer: %v", err)
+	}
+}

@@ -1,0 +1,123 @@
+// Package transfer copies and moves files and folders for the owner (board
+// 23): one transfer at a time, with progress, a question for each name that
+// is taken, and a list of what failed. It never replaces a file by itself:
+// Replace is the owner's answer, and the library side sends the file that
+// was there to the recycle bin first (ADR 0033).
+package transfer
+
+import (
+	"context"
+	"time"
+)
+
+type Op string
+
+const (
+	Copy Op = "copy"
+	Move Op = "move"
+)
+
+// Choice is the owner's answer to a clash.
+type Choice string
+
+const (
+	Skip     Choice = "skip"
+	KeepBoth Choice = "keep_both"
+	Replace  Choice = "replace"
+)
+
+type Phase string
+
+const (
+	Waiting   Phase = "waiting"
+	Running   Phase = "running"
+	Asking    Phase = "asking" // a name is taken; Answer goes on
+	Finished  Phase = "done"
+	Cancelled Phase = "cancelled"
+)
+
+// Why a file was not copied or moved.
+const (
+	CodeInUse       = "in_use"
+	CodeDenied      = "denied"
+	CodeDiskFull    = "disk_full"
+	CodeTooLong     = "too_long"
+	CodeTaken       = "name_taken"
+	CodeIntoItself  = "into_itself"
+	CodeGone        = "not_found"
+	CodeNotRecycled = "not_recycled" // Replace could not send the file there to the recycle bin
+	CodeFailed      = "failed"
+)
+
+// Request is what the owner asked for: files and folders, by path, into a
+// folder.
+type Request struct {
+	Op      Op
+	Sources []string
+	Dest    string
+}
+
+// Stat is what the clash question says of a file.
+type Stat struct {
+	Size int64
+	Mod  time.Time
+}
+
+// Clash is a file arriving where a file of the same name is.
+type Clash struct {
+	Name     string
+	Here     Stat
+	Arriving Stat
+	KeepName string // the name Keep both gives the arriving file
+}
+
+type Failure struct {
+	Path string
+	Code string
+}
+
+// State is a transfer as the UI shows it.
+type State struct {
+	ID int64
+	Request
+	Phase       Phase
+	Files       int // every file it takes, once counted
+	FilesDone   int // handled: copied, moved, skipped or failed
+	Bytes       int64
+	BytesDone   int64
+	Done        int // copied or moved
+	Skipped     int
+	Clash       *Clash // while Asking
+	ClashesLeft int    // the clashes counted after this one: "the other 5"
+	Failed      []Failure
+	Started     time.Time
+}
+
+// Disk is what a transfer does on disk; contracts.Platform has it.
+type Disk interface {
+	CopyFile(from, to string, progress func(done int64) bool) error
+	MoveFile(from, to string, progress func(done int64) bool) error
+	Rename(from, to string) error
+	RemoveEmptyDir(path string) error
+}
+
+// Library keeps the library in step with what a transfer did on disk.
+type Library interface {
+	// FileMoved moves the row of the file that was at from, so it keeps its
+	// tags and notes. A file without a row is left to the listing.
+	FileMoved(ctx context.Context, from, to string) error
+	// DirMoved moves the rows of a folder and everything below it.
+	DirMoved(ctx context.Context, from, to string) error
+	// Hold stops the watches at or below path before it moves; resume
+	// starts them again at the path it then has.
+	Hold(path string) (resume func(now string))
+	// MayReplace says whether the owner allows a file to be replaced: it
+	// goes to the recycle bin, which the delete switch guards.
+	MayReplace(ctx context.Context) bool
+	// Replace sends the file at path to the recycle bin and hides its row,
+	// so the arriving file can take the name.
+	Replace(ctx context.Context, path string) error
+	// Landed is told a transfer into dest has ended, so the folder is
+	// listed again.
+	Landed(ctx context.Context, dest string)
+}

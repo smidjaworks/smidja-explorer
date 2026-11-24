@@ -25,13 +25,19 @@ func pathOf(t *testing.T, l Store, id c.FileID) string {
 	return path
 }
 
+// renameFile moves a file to another name in the folder it is in.
+func renameFile(t *testing.T, l Store, id c.FileID, name string, kind c.MediaKind) error {
+	t.Helper()
+	return l.MoveFile(ctx, id, fileOf(t, l, id).Dir, name, kind)
+}
+
 // A renamed file keeps its row, and so its note, and a listing after the
 // rename finds it under its new name.
 func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	must(t, l.SetNote(ctx, a, "the good one"))
 	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 4, Height: 3, Format: "png"}))
-	must(t, l.RenameFile(ctx, a, "pose.png", c.KindImage))
+	must(t, renameFile(t, l, a, "pose.png", c.KindImage))
 	if got := pathOf(t, l, a); got != p("/lib/a/pose.png") {
 		t.Errorf("path after the rename: %s", got)
 	}
@@ -46,15 +52,15 @@ func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 		t.Errorf("the renamed file lost its note or its probe: %+v", f)
 	}
 
-	must(t, l.RenameFile(ctx, a, "Pose.png", c.KindImage)) // a change of case alone
+	must(t, renameFile(t, l, a, "Pose.png", c.KindImage)) // a change of case alone
 	if f := fileOf(t, l, a); f.Name != "Pose.png" {
 		t.Errorf("after a change of case: %q", f.Name)
 	}
-	must(t, l.RenameFile(ctx, a, "Pose.txt", c.KindOther))
+	must(t, renameFile(t, l, a, "Pose.txt", c.KindOther))
 	if f := fileOf(t, l, a); f.Probed || f.Kind != c.KindOther {
 		t.Errorf("a new ending kept the probe or the kind: %+v", f)
 	}
-	if err := l.RenameFile(ctx, 999999, "x.png", c.KindImage); !errors.Is(err, c.ErrNoRow) {
+	if err := l.MoveFile(ctx, 999999, 1, "x.png", c.KindImage); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
 }
@@ -62,11 +68,11 @@ func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 // A file on screen keeps its name; a hidden one that had it is set aside.
 func testRenameFileOntoATakenName(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	if err := l.RenameFile(ctx, a, "B.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
+	if err := renameFile(t, l, a, "B.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("onto a file on screen: %v, want ErrNameTaken", err)
 	}
 	must(t, l.MarkDeleted(ctx, []c.FileID{b}, t0))
-	must(t, l.RenameFile(ctx, a, "b.png", c.KindImage))
+	must(t, renameFile(t, l, a, "b.png", c.KindImage))
 	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 30, t0)}))
 	if f := fileOf(t, l, a); f.Name != "b.png" || f.Missing || !f.DeletedAt.IsZero() {
 		t.Errorf("the renamed file after the listing: %+v", f)
@@ -84,7 +90,7 @@ func testRenameDirMovesThePathsBelow(t *testing.T, l Store) {
 	must(t, err)
 	inner, err := l.EnsureDir(ctx, p("/lib/a/deep"))
 	must(t, err)
-	must(t, l.RenameDir(ctx, top.ID, "Älbum"))
+	must(t, l.MoveDir(ctx, top.ID, top.Parent, "Älbum"))
 	if got := pathOf(t, l, deep); got != p("/lib/Älbum/deep/c.png") {
 		t.Errorf("a file below: %s", got)
 	}
@@ -98,7 +104,7 @@ func testRenameDirMovesThePathsBelow(t *testing.T, l Store) {
 	}
 	drive, err := l.EnsureDir(ctx, p("/"))
 	must(t, err)
-	if err := l.RenameDir(ctx, drive.ID, "x"); err == nil {
+	if err := l.MoveDir(ctx, drive.ID, drive.ID, "x"); err == nil {
 		t.Error("a drive was renamed")
 	}
 }
@@ -110,17 +116,74 @@ func testRenameDirOntoATakenPath(t *testing.T, l Store) {
 	must(t, err)
 	other, err := l.EnsureDir(ctx, p("/lib/b"))
 	must(t, err)
-	if err := l.RenameDir(ctx, top.ID, "B"); !errors.Is(err, c.ErrNameTaken) {
+	if err := l.MoveDir(ctx, top.ID, top.Parent, "B"); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("onto a folder on screen: %v, want ErrNameTaken", err)
 	}
 	below, err := l.EnsureDir(ctx, p("/lib/b/old"))
 	must(t, err)
 	must(t, l.MarkDirsMissing(ctx, []c.DirID{other.ID}))
-	must(t, l.RenameDir(ctx, top.ID, "b"))
+	must(t, l.MoveDir(ctx, top.ID, top.Parent, "b"))
 	if d, err := l.EnsureDir(ctx, p("/lib/b")); err != nil || d.ID != top.ID {
 		t.Errorf("/lib/b is row %d (%v), want the renamed folder %d", d.ID, err, top.ID)
 	}
 	if d, err := l.EnsureDir(ctx, p("/lib/b/old")); err != nil || d.ID == below.ID {
 		t.Errorf("a missing folder below the old one was found again: %+v %v", d, err)
+	}
+}
+
+// A file moved to another folder keeps its row; a name on screen there is
+// refused, and a listing of the new folder finds the same row.
+func testMoveFileToAnotherFolder(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	must(t, l.SetNote(ctx, a, "the good one"))
+	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
+	must(t, err)
+	if err := l.MoveFile(ctx, a, deep.ID, "c.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
+		t.Fatalf("onto a file on screen there: %v, want ErrNameTaken", err)
+	}
+	must(t, l.MoveFile(ctx, a, deep.ID, "a.png", c.KindImage))
+	if got := pathOf(t, l, a); got != p("/lib/a/deep/a.png") {
+		t.Errorf("path after the move: %s", got)
+	}
+	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("a.png", 30, t0), entry("c.png", 20, t0)}))
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("b.png", 10, t0.Add(time.Hour))}))
+	if f := fileOf(t, l, a); f.Note != "the good one" || f.Missing || f.Dir != deep.ID {
+		t.Errorf("the moved file after the listings: %+v", f)
+	}
+	if f := fileOf(t, l, b); f.Missing {
+		t.Errorf("the file left behind went missing: %+v", f)
+	}
+	if n := len(query(t, l, c.Query{})); n != 3 {
+		t.Errorf("after the listings: %d files, want the same 3", n)
+	}
+}
+
+// A folder moved into another takes everything below it along; it cannot
+// go into itself.
+func testMoveDirIntoAnother(t *testing.T, l Store) {
+	_, _, deepFile := fill(t, l)
+	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
+	must(t, err)
+	other, err := l.EnsureDir(ctx, p("/lib/other"))
+	must(t, err)
+	top, err := l.EnsureDir(ctx, p("/lib/a"))
+	must(t, err)
+	if err := l.MoveDir(ctx, top.ID, deep.ID, "a"); !errors.Is(err, c.ErrIntoItself) {
+		t.Fatalf("into a folder below it: %v, want ErrIntoItself", err)
+	}
+	if err := l.MoveDir(ctx, top.ID, top.ID, "a"); !errors.Is(err, c.ErrIntoItself) {
+		t.Fatalf("into itself: %v, want ErrIntoItself", err)
+	}
+	must(t, l.MoveDir(ctx, deep.ID, other.ID, "deeper"))
+	if got := pathOf(t, l, deepFile); got != p("/lib/other/deeper/c.png") {
+		t.Errorf("a file below: %s", got)
+	}
+	kids, err := l.ChildDirs(ctx, other.ID)
+	must(t, err)
+	if len(kids) != 1 || kids[0].ID != deep.ID || kids[0].Name != "deeper" {
+		t.Errorf("the folders in the new parent: %+v", kids)
+	}
+	if kids, _ := l.ChildDirs(ctx, top.ID); len(kids) != 0 {
+		t.Errorf("the old parent still holds %+v", kids)
 	}
 }
