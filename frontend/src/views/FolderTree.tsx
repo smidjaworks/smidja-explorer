@@ -86,6 +86,7 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   if (renaming?.where === "tree" && renaming.place === row.key) return <RenamingLine depth={depth} />;
   return (
     <div
+      {...(locked ? {} : drag.dropTarget({ id: node.id }))}
       class="tree__line"
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onAuxClick={(e) => {

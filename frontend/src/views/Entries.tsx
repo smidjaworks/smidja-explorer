@@ -98,6 +98,7 @@ function Entry({ index, folder, cursor, cut, children }: EntryProps): JSX.Elemen
   const target = folder ? { id: folder.id, name: folder.name } : undefined;
   return (
     <div
+      {...(folder ? drag.dropTarget({ id: folder.id }) : {})}
       class={`entry${cursor ? " is-cursor" : ""}${cut ? " is-cut" : ""}`}
       data-index={index}
       draggable

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -163,5 +164,52 @@ func TestADriveIsNotMoved(t *testing.T) {
 	}
 	if err := r.ops.AnswerClash(99, "skip", false); reason(err) != api.ReasonTransferUnknown {
 		t.Errorf("an unknown transfer: %v", err)
+	}
+}
+
+func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {
+	r, wait := newTransferRig(t)
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	outside := t.TempDir()
+	in := filepath.Join(outside, "in.png")
+	if err := os.WriteFile(in, []byte("png"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	id, err := r.core.Dropped(ctx, []string{in}, DropTarget{Dir: strconv.FormatInt(sub.ID, 10)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := wait(id, "done"); tr.Op != "copy" || tr.FilesDone != 1 {
+		t.Fatalf("a drop copies: %+v", tr)
+	}
+	other := filepath.Join(outside, "other.png")
+	if err := os.WriteFile(other, []byte("png"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	id, err = r.core.Dropped(ctx, []string{other}, DropTarget{Path: sub.Path, Move: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr := wait(id, "done"); tr.Op != "move" {
+		t.Fatalf("a drop with Shift moves, onto a tab by its path: %+v", tr)
+	}
+}
+
+func TestDropOnNoFolderIsRefused(t *testing.T) {
+	r, _ := newTransferRig(t)
+	ctx := context.Background()
+	for name, at := range map[string]DropTarget{
+		"no target":     {},
+		"relative path": {Path: "sub"},
+		"gone":          {Path: filepath.Join(r.root, "gone")},
+		"unknown id":    {Dir: "99999"},
+	} {
+		if _, err := r.core.Dropped(ctx, []string{filepath.Join(r.root, "a.png")}, at); err == nil {
+			t.Errorf("%s: the drop was taken", name)
+		}
+	}
+	if _, err := r.core.Dropped(ctx, []string{"relative.png"}, DropTarget{Path: r.root}); err == nil {
+		t.Error("a relative source was taken")
 	}
 }

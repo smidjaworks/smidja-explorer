@@ -6,8 +6,10 @@ import { count } from "../actions";
 import type { DirNode } from "../api";
 import { isActive } from "../filter";
 import { t } from "../i18n";
+import * as drag from "../dragging";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
+import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { RenameBanner } from "./RenameNotices";
 import { TransferBanner } from "./Transfers";
@@ -19,18 +21,42 @@ export interface CrumbsProps {
   crumbs: readonly DirNode[];
 }
 
-/** The panel of the open folder. */
+/** The panel of the open folder. Files dropped on it go into the folder. */
 export function Folder(): JSX.Element {
   const loc = s.location.value;
+  const here = loc ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true } : null;
   return (
-    <main class="panel main">
+    <main
+      {...(here ? drag.dropTarget({ id: here.id }) : {})}
+      class="panel main"
+      onDragOver={here ? (e) => drag.over(e, here) : undefined}
+      onDragLeave={drag.leave}
+      onDrop={here ? (e) => drag.drop(e, here) : undefined}
+    >
       {loc ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
       <RenameBanner />
       <TransferBanner />
       <Content />
       <SelectionActions />
       <StopBanner />
+      <DropOverlay />
     </main>
+  );
+}
+
+/** Over the open folder while files from Explorer are held above it: what the drop will do (board 23). */
+function DropOverlay(): JSX.Element | null {
+  const now = drag.hint.value;
+  if (!now?.whole) return null;
+  return (
+    <div class="drop-overlay">
+      <div class="drop-overlay__text">
+        <span class="drop-overlay__what">
+          {t(now.op === "copy" ? "drop.copy" : "drop.move", { count: now.count, dest: now.dest })}
+        </span>
+        <span class="drop-overlay__how">{t(howKey(now))}</span>
+      </div>
+    </div>
   );
 }
 

@@ -3,8 +3,11 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -268,4 +271,55 @@ func transferError(err error) error {
 
 func errNothingToMove() error {
 	return fail(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
+}
+
+// DropTarget is where files dragged in from Explorer were dropped, as the
+// window reports it: the folder's ID, or for a tab its path; Move when the
+// owner held Shift (board 23).
+type DropTarget struct {
+	Dir  string
+	Path string
+	Move bool
+}
+
+// Dropped copies, or moves, files and folders dragged in from Explorer.
+// The paths come from the window's drop event, not from a call of the UI.
+func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
+	dest, err := k.dropDest(ctx, at)
+	if err != nil {
+		return 0, err
+	}
+	sources := make([]string, 0, len(paths))
+	for _, p := range paths {
+		if filepath.IsAbs(p) {
+			sources = append(sources, filepath.Clean(p))
+		}
+	}
+	if len(sources) == 0 {
+		return 0, errNothingToMove()
+	}
+	op := transfer.Copy
+	if at.Move {
+		op = transfer.Move
+	}
+	log.Printf("drop: %d from Explorer into %s (%s)", len(sources), dest, op)
+	return k.Transfers.Start(transfer.Request{Op: op, Sources: sources, Dest: dest}), nil
+}
+
+// dropDest is the folder a drop goes into: by ID, else an existing folder's path.
+func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
+	if id, err := strconv.ParseInt(at.Dir, 10, 64); err == nil {
+		d, err := k.Lib.Dir(ctx, c.DirID(id))
+		if err != nil {
+			return "", storeError(err, errFolderUnknown())
+		}
+		return d.Path, nil
+	}
+	if at.Path == "" || !filepath.IsAbs(at.Path) {
+		return "", errFolderUnknown()
+	}
+	if info, err := os.Stat(at.Path); err != nil || !info.IsDir() {
+		return "", diskError(at.Path, fs.ErrNotExist)
+	}
+	return c.CleanDirPath(at.Path), nil
 }
