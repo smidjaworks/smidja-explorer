@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { all, clear, extendTo, has, moveTo, none, only, size, toggle, type Selection } from "./selection";
+import { all, carried, clear, extendTo, has, moveTo, none, only, size, toggle, type Selection } from "./selection";
 
 const BIG = 150_000;
 
@@ -170,5 +170,27 @@ describe("selection of a large list", () => {
     expect(has(s, 1998)).toBe(true);
     expect(has(s, 1999)).toBe(false);
     expect(has(s, 0)).toBe(true);
+  });
+});
+
+describe("carried", () => {
+  // The old list: a b c d e. The new one: x a c e d (b left, x came first, d and e swapped).
+  const old = ["a", "b", "c", "d", "e"];
+  const at = new Map(["x", "a", "c", "e", "d"].map((k, i) => [k, i]));
+  const keyAt = (i: number): string | undefined => old[i];
+
+  it("follows each item to its new place and drops those that left", () => {
+    const picked = carried(extendTo(only(0), 3), keyAt, at); // a b c d
+    expect(pairs(picked)).toEqual([
+      [1, 2],
+      [4, 4],
+    ]);
+    expect(picked.anchor).toBe(1);
+    expect(picked.cursor).toBe(4);
+  });
+
+  it("loses the cursor of an item that left, and keeps nothing for an empty selection", () => {
+    expect(carried(only(1), keyAt, at)).toEqual({ ranges: [], anchor: -1, cursor: -1 });
+    expect(carried(none, keyAt, at)).toEqual(none);
   });
 });

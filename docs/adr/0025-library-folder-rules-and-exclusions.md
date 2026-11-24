@@ -55,4 +55,4 @@ Decided while the library folders were built:
 - Adding a folder that holds library folders takes them in: the marks below it are removed, so the list shows the one folder.
 - Removing a library folder deletes nothing, on disk or in the database. Its rows stay, as those of a folder that was visited.
 - A library folder is walked in full when it is added and at every start, in the background, one folder at a time. A folder below the root that cannot be read is skipped and keeps its rows.
-- Until the watcher exists, a change on disk is found by the next start, or when the folder is opened.
+- Until the watcher exists, a change on disk is found by the next start, or when the folder is opened. (Replaced by [0037](0037-watching-library-folders.md): a library folder is watched once it has been walked.)

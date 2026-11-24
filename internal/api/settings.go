@@ -25,7 +25,8 @@ type SettingsDTO struct {
 const (
 	ScanWaiting  = "waiting"  // queued behind another folder
 	ScanScanning = "scanning" //
-	ScanReady    = "ready"    // walked, or not walked yet in this run
+	ScanReady    = "ready"    // walked, or not walked yet in this run; not watched
+	ScanWatching = "watching" // walked, and changes on disk are followed (ADR 0037)
 	ScanMissing  = "missing"  // the folder could not be read; its rows are kept
 	ScanFailed   = "failed"   // the walk stopped on an error; details are in the log
 )

@@ -43,12 +43,12 @@ func TestAddLibraryDirWalksTheFolder(t *testing.T) {
 	if err != nil || len(dirs) != 1 {
 		t.Fatalf("library folders: %+v, %v", dirs, err)
 	}
-	if d := dirs[0]; d.Path != root || d.Files != 4 || d.State != api.ScanReady {
-		t.Errorf("after the walk: %+v, want 4 files and ready", d)
+	if d := dirs[0]; d.Path != root || d.Files != 4 || d.State != api.ScanWatching {
+		t.Errorf("after the walk: %+v, want 4 files and watching", d)
 	}
 	got := events()
 	if n := len(got); n < 3 || got[0].State != api.ScanWaiting || got[1].State != api.ScanScanning ||
-		got[n-1].State != api.ScanReady || got[n-1].Files != 4 || got[n-1].Rev.Rev <= got[0].Rev.Rev {
+		got[n-2].State != api.ScanReady || got[n-1].State != api.ScanWatching || got[n-1].Files != 4 || got[n-1].Rev.Rev <= got[0].Rev.Rev {
 		t.Errorf("events: %+v", got)
 	}
 

@@ -37,7 +37,7 @@ type Core struct {
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
 	scan := &index.Scanner{Store: lib}
-	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: NewScans(scan)}
+	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: NewScans(scan, plat)}
 }
 
 func ms(t time.Time) int64 {

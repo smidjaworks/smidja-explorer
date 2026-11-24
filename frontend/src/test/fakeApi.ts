@@ -47,6 +47,10 @@ export interface Controls {
   hold: (dir: number) => () => void;
   /** The folder the next folder dialog answers with; empty is a cancelled dialog. */
   pick: (path: string) => void;
+  /** Sends a dirs.changed event, or with no folders a files.changed reset, to whoever listens. */
+  changedOnDisk: (dirs: number[]) => void;
+  /** Adds a file to a folder of the fake disk, as a change on disk would. */
+  addFile: (dir: number, id: number) => void;
   /** Sends a library.scan event to whoever listens. */
   scan: (status: ScanStatus) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -74,6 +78,9 @@ export function rejection(code: string, reason: string, values?: Record<string, 
   const cause: ApiError = { code, reason, message: `fake ${reason}`, ...(values ? { values } : {}) };
   return new Error(cause.message, { cause });
 }
+
+/** Files a test added to a folder, as a change on disk would. */
+const added = new Map<number, number[]>();
 
 function folder(id: number): Folder {
   const f = folders.find((x) => x.id === id);
@@ -135,7 +142,7 @@ function fileRow(id: number): FileRow {
 async function filesIn(dir: number, { ascending, text, kinds }: Listing): Promise<number[]> {
   const wanted = (r: FileRow): boolean =>
     r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
-  const files = folder(dir).files.filter((id) => wanted(fileRow(id)));
+  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => wanted(fileRow(id)));
   return ascending ? files : files.reverse();
 }
 
@@ -208,6 +215,8 @@ export function fakeApi() {
   let library: LibraryDir[] = [];
   let picked = "";
   const listeners = new Set<(status: ScanStatus) => void>();
+  const dirListeners = new Set<(dirs: number[]) => void>();
+  const resetListeners = new Set<() => void>();
   const addLibraryDir = async (path: string): Promise<void> => {
     if (path.startsWith("\\\\")) throw rejection("invalid", "network_drive", { path });
     const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
@@ -238,6 +247,14 @@ export function fakeApi() {
     addLibraryDir: vi.fn(addLibraryDir),
     removeLibraryDir: vi.fn(removeLibraryDir),
     onLibraryScan: vi.fn(onLibraryScan),
+    onDirsChanged: vi.fn((fn: (dirs: number[]) => void): (() => void) => {
+      dirListeners.add(fn);
+      return () => dirListeners.delete(fn);
+    }),
+    onFilesReset: vi.fn((fn: () => void): (() => void) => {
+      resetListeners.add(fn);
+      return () => resetListeners.delete(fn);
+    }),
     boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
     saveSettings: vi.fn(saveSettings),
     deleteFiles: vi.fn(deleteFiles),
@@ -260,6 +277,14 @@ export function fakeApi() {
     changed,
     refuse: (reason) => (refused = reason),
     pick: (path) => (picked = path),
+    changedOnDisk: (dirs) => {
+      if (dirs.length === 0) resetListeners.forEach((fn) => fn());
+      else dirListeners.forEach((fn) => fn(dirs));
+    },
+    addFile: (dir, id) => {
+      const list = added.get(dir) ?? [];
+      added.set(dir, [...list, id]);
+    },
     scan: (status) => {
       library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
       listeners.forEach((fn) => fn(status));
@@ -281,6 +306,9 @@ export function fakeApi() {
       library = [];
       picked = "";
       listeners.clear();
+      dirListeners.clear();
+      resetListeners.clear();
+      added.clear();
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },

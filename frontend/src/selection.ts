@@ -101,3 +101,36 @@ export function all(selection: Selection, count: number): Selection {
 export function clear(selection: Selection): Selection {
   return { ranges: [], anchor: selection.anchor, cursor: selection.cursor };
 }
+
+/**
+ * The same items in a list that changed on disk: `keyAt` names the item at
+ * an old position, `at` gives the new position of a name. Items that left
+ * are no longer selected; the cursor and the anchor follow their items, or
+ * are lost. Unlike the rest of this module it visits every selected
+ * position, so it is for a list replaced by a change, not for a keystroke.
+ */
+export function carried(
+  selection: Selection,
+  keyAt: (index: number) => string | undefined,
+  at: ReadonlyMap<string, number>,
+): Selection {
+  const moved = (index: number): number => {
+    const key = index < 0 ? undefined : keyAt(index);
+    return key === undefined ? -1 : (at.get(key) ?? -1);
+  };
+  const picked: number[] = [];
+  for (const r of selection.ranges) {
+    for (let i = r.from; i <= r.to; i++) {
+      const to = moved(i);
+      if (to >= 0) picked.push(to);
+    }
+  }
+  picked.sort((a, b) => a - b);
+  const ranges: Range[] = [];
+  for (const i of picked) {
+    const last = ranges[ranges.length - 1];
+    if (last && i <= last.to + 1) ranges[ranges.length - 1] = { from: last.from, to: Math.max(last.to, i) };
+    else ranges.push({ from: i, to: i });
+  }
+  return { ranges, anchor: moved(selection.anchor), cursor: moved(selection.cursor) };
+}

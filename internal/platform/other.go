@@ -25,6 +25,10 @@ func newNative() contracts.Platform { return native{} }
 // record when a file landed on disk in what a listing returns.
 func Created(info fs.FileInfo) time.Time { return info.ModTime() }
 
+// MarkHidden cannot hide a file here without renaming it: a dot in front of
+// the name is what hides it.
+func MarkHidden(string) error { return ErrNotImplemented }
+
 // Hidden reports whether a listing entry is a dot file.
 func Hidden(info fs.FileInfo) bool { return strings.HasPrefix(info.Name(), ".") }
 
@@ -46,6 +50,12 @@ func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
 func (native) BindLifetime(int) error               { return ErrNotImplemented }
 func (native) DriveKind(string) (string, error)     { return "fixed", nil }
+
+// Watch is not written for these systems yet; inotify is the plan for Linux
+// (ADR 0037). The app finds changes by its scans meanwhile.
+func (native) Watch(string, func(contracts.FolderChange)) (func(), error) {
+	return nil, contracts.ErrWatchNotSupported
+}
 
 // Open starts the desktop's opener: `open` on macOS, `xdg-open` elsewhere.
 func (native) Open(path string) error {

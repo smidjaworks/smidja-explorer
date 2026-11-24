@@ -74,6 +74,8 @@ export const FILTER_MS = 200;
 const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
 
 const rowCache = new Map<number, api.FileRow>();
+// The rows held before a change on disk: shown until each is fetched again, so nothing blinks.
+let staleRows = new Map<number, api.FileRow>();
 const asked = new Set<number>();
 const views = new Map<number, ViewMode>(); // the view each folder was last given
 let lastView: ViewMode = "grid"; // a folder never seen takes the view chosen last
@@ -88,7 +90,7 @@ let typing: ReturnType<typeof setTimeout> | undefined;
 /** The subfolders the name filter leaves; the files are filtered by the query. */
 const shownDirs = computed<readonly api.DirNode[]>(() => flt.byName(location.value?.dirs ?? [], filter.value.text));
 
-export const row = (id: number): api.FileRow | undefined => rowCache.get(id);
+export const row = (id: number): api.FileRow | undefined => rowCache.get(id) ?? staleRows.get(id);
 
 /** The subfolders of the open folder that the filter shows. */
 export const dirs = (): readonly api.DirNode[] => shownDirs.value;
@@ -155,6 +157,7 @@ function arrive(dir: number, arrival: Arrival): void {
 function replace(loc: api.Location, list: number[], arrival: Arrival): void {
   if (!stays(arrival) && filter.value.text !== "") filter.value = { ...filter.value, text: "" };
   rowCache.clear();
+  staleRows = new Map();
   forgetFailedPictures();
   asked.clear();
   batch(() => {
@@ -232,6 +235,68 @@ export function retry(): void {
 /** Reads the open folder again and keeps the place in it. */
 export function refresh(): void {
   if (current) void show({ open: current, arrival: "refreshed" });
+}
+
+/**
+ * Something in these folders changed on disk. The open folder is read
+ * again when it is one of them, and the tree's lists of their subfolders.
+ */
+export function changedOnDisk(dirIds: readonly number[]): void {
+  const changed = new Set(dirIds);
+  const open = location.value?.dir.id;
+  if (open !== undefined && changed.has(open)) void readAgain();
+  for (const id of changed) if (tree.children.value.has(id)) tree.load(id);
+}
+
+/** Too much changed on disk to name it: the open folder is read again. */
+export function reloadAfterDisk(): void {
+  void readAgain();
+}
+
+/**
+ * Reads the open folder again after a change on disk. The place in it, the
+ * filter and the selection of what is still there stay, and nothing shows
+ * as loading. A navigation under way, or one that starts meanwhile, wins.
+ */
+async function readAgain(): Promise<void> {
+  const loc = location.value;
+  if (!loc || pending) return;
+  const mine = ++opening;
+  try {
+    const next = await api.openDir(loc.dir.id);
+    const list = await api.filesIn(next.dir.id, listing(filter.value));
+    if (mine === opening && !pending) carryOver(next, list);
+  } catch {
+    // Nothing to say: the next change, or the next visit, reads it again.
+  }
+}
+
+/** The key an entry has in every list of its folder; the selection follows it. */
+function entryKey(dirIds: readonly number[], files: readonly number[], index: number): string | undefined {
+  const dir = dirIds[index];
+  if (dir !== undefined) return `d${dir}`;
+  const file = files[index - dirIds.length];
+  return file === undefined ? undefined : `f${file}`;
+}
+
+/** Puts the folder as it is now in place of the one shown, keeping what can be kept. */
+function carryOver(next: api.Location, list: number[]): void {
+  const oldDirs = dirs().map((d) => d.id);
+  const oldFiles = ids.value;
+  const before = selection.value;
+  staleRows = new Map([...staleRows, ...rowCache]);
+  rowCache.clear();
+  asked.clear();
+  batch(() => {
+    location.value = next;
+    ids.value = list;
+    const at = new Map<string, number>();
+    const newDirs = dirs().map((d) => d.id);
+    newDirs.forEach((id, i) => at.set(`d${id}`, i));
+    list.forEach((id, i) => at.set(`f${id}`, newDirs.length + i));
+    selection.value = sel.carried(before, (i) => entryKey(oldDirs, oldFiles, i), at);
+  });
+  tree.opened(next, new Set(roots().map((d) => d.id)));
 }
 
 /** Choosing the key that is already chosen turns the order around. */

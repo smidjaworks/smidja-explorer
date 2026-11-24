@@ -39,6 +39,20 @@ func Created(info fs.FileInfo) time.Time {
 	return info.ModTime()
 }
 
+// MarkHidden gives a file or folder the hidden attribute. The tests use it
+// to make what the scans must leave out.
+func MarkHidden(path string) error {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	attrs, err := windows.GetFileAttributes(name)
+	if err != nil {
+		return err
+	}
+	return windows.SetFileAttributes(name, attrs|windows.FILE_ATTRIBUTE_HIDDEN)
+}
+
 // Hidden reports whether a listing entry is hidden or a system file.
 func Hidden(info fs.FileInfo) bool {
 	if d, ok := info.Sys().(*syscall.Win32FileAttributeData); ok {
