@@ -293,7 +293,7 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
   | Opening a stored folder | 100 ms to first rows |
   | Memory, browsing with no models loaded | Under 500 MB for the app and worker together |
 
-- [ ] Fix the perceptual hash definition ([worker.md](worker.md#5-perceptual-hash-in-the-go-app)). Stored hashes are compared with new ones, so it cannot change after 1a.
+- [x] Fix the perceptual hash definition ([worker.md](worker.md#5-perceptual-hash-in-the-go-app)). Stored hashes are compared with new ones, so it cannot change after 1a. Fixed on 2026-11-24 as proposed, with a margin of 10⁻⁶ above the median so that a plain image hashes to 0; `internal/phash`, checked against a separate implementation of the definition.
 - [x] Choose the file-watching mechanism and test it on a folder of 150,000 files, including the overflow case. The system's own notices behind `Platform.Watch`, `ReadDirectoryChangesW` on Windows ([0037](adr/0037-watching-library-folders.md)). On 150,000 generated files: the walk 2.5 s, a burst of about 10,700 changes stored and matching the disk within 4 s; the overflow is reported and answered by a walk.
 - [ ] Measure the webview's largest usable scroll height, which decides how the virtual grid handles 150,000 items.
 - [ ] Generate the synthetic 150,000-row library, so every later measurement has something to run on.
@@ -319,9 +319,9 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Worker: `hello` and `thumbnail` with probing. The libvips shim. Golden transcript tests on both sides ([protocol](design/protocol.md)). Built: both methods and the shim; a probe gives the MD5, the grey image and the format. Not built: embedded metadata (the field is sent empty) and the golden-transcript runner.
 - [ ] Worker supervision: a deadline per method, an in-flight cap, restart, crash isolation, and a stop after repeated quick restarts.
 - [ ] A failed database write or a full disk pauses the queue and shows a banner.
-- [ ] Job queue with priorities and the on-screen set.
+- [ ] Job queue with priorities and the on-screen set. Built: the thumbnail backlog ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-24): a job for each image of a library folder the worker has not read, queued after every walk and, first, after every change the watcher lists; 16 taken at a time, two with the worker; failures by the worker's code, retries, and a worker that goes away treated as a crash. The on-screen set is the thumbnail route's, not the queue's. Not built: the other kinds of job, which come with their phases.
 - [x] `thumbs.db`: the store and its schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
-- [ ] The thumbnail route, miss handling and the "thumbnail ready" event. Built: `/thumb/<id>` makes a missing thumbnail on the request, stores it in `thumbs.db` and answers with it, so the folder on screen comes first; a file the worker cannot draw is refused once and the tile shows its type. Not built: the placeholder answer and the event, which the job queue's backlog needs.
+- [ ] The thumbnail route, miss handling and the "thumbnail ready" event. Built: `/thumb/<id>` makes a missing thumbnail on the request, stores it in `thumbs.db` and answers with it, so the folder on screen comes first; a file the worker cannot draw is refused once and the tile shows its type. The first normal thumbnail of a file that was never read carries its probe, so the screen and the backlog read a file once. Not built: the placeholder answer and the event; the backlog did not need them, since a tile asks the route.
 - [x] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up. Built as board 2 on 2026-11-24, with a history that restores the scroll position.
 - [ ] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored.
 - [x] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
@@ -347,7 +347,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] Geist and Geist Mono shipped inside the app, with their licence in the notices. The designs load them from the network; the app must not. (`frontend/src/ui/fonts/`, variable fonts from the npm package `geist` 1.9.2.)
 - [x] The delete toast in 1a has no "Undo"; it names the recycle bin instead. Undo arrives in phase 3.
 - [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location.
-- [ ] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4.
+- [x] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4. Built: the pill "Thumbnails 380 of 412" with Pause, and "Paused by you" with Resume, at the end of the status line until the tab strip exists.
 - [ ] Preview cache for formats the webview cannot show, with its own priority lane.
 - [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw).
 - [ ] A WebView2 check at start, since the app runs without an installer.

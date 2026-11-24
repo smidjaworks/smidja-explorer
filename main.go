@@ -36,6 +36,8 @@ func init() {
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
+	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
+	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
 }
 
 func main() {
@@ -62,19 +64,17 @@ func main() {
 		return wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
 			SetTitle(title).PromptForSingleSelection()
 	}
-	core.Thumbs = app.NewThumbs(thumbs, host)
+	core.Thumbs = app.NewThumbs(thumbs, host, lib)
+	backlog := app.NewBacklog(lib, core.Thumbs, func() bool { return host.State().State == "ready" })
+	backlog.Emit = emit
+	core.UseBacklog(backlog)
 	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
 	svc := app.NewAppService(version, host, core)
 
 	wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",
-		Services: []application.Service{
-			application.NewService(svc),
-			application.NewService(app.NewNavService(core)),
-			application.NewService(app.NewLibraryService(core)),
-			application.NewService(app.NewSettingsService(core)),
-		},
+		Services:    services(svc, core),
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
 			Middleware: core.Routes,
@@ -83,6 +83,7 @@ func main() {
 		OnShutdown: func() {
 			core.Open.Stop() // the watches before the library closes under them
 			core.Scans.Stop()
+			backlog.Stop() // before the worker, so the jobs with it end well
 			host.Stop()
 			closeStores(lib, thumbs)
 		},
@@ -90,6 +91,7 @@ func main() {
 	newWindow(wails)
 
 	go host.Start(context.Background())
+	backlog.Start(context.Background())
 	// Every library folder is walked again at each start.
 	if err := core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
@@ -97,6 +99,17 @@ func main() {
 
 	if err := wails.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+// services are the types the UI calls (docs/wails.md).
+func services(svc *app.AppService, core *app.Core) []application.Service {
+	return []application.Service{
+		application.NewService(svc),
+		application.NewService(app.NewNavService(core)),
+		application.NewService(app.NewLibraryService(core)),
+		application.NewService(app.NewSettingsService(core)),
+		application.NewService(app.NewJobService(core)),
 	}
 }
 

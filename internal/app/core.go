@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log"
 	"path/filepath"
 	"strings"
 	"time"
@@ -29,6 +30,9 @@ type Core struct {
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
+	// Backlog makes the thumbnails of the library folders in the background.
+	// nil means there is none: set it with UseBacklog.
+	Backlog *Backlog
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
@@ -41,6 +45,16 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	scan := &index.Scanner{Store: lib}
 	scans := NewScans(scan, plat)
 	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans)}
+}
+
+// UseBacklog hands the backlog what the scans find.
+func (k *Core) UseBacklog(b *Backlog) {
+	k.Backlog = b
+	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
+		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
+			log.Printf("backlog of %s: %v", root, err)
+		}
+	}
 }
 
 func ms(t time.Time) int64 {

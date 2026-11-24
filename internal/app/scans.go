@@ -31,6 +31,9 @@ type Scans struct {
 	// Settle is how long a watched folder must be quiet before its changes
 	// are listed.
 	Settle time.Duration
+	// Found is told what a walk or a refresh listed: the root with
+	// everything below it (dirs nil), or those folders. nil tells no one.
+	Found func(ctx context.Context, root string, dirs []c.DirID)
 
 	work sync.Mutex // one walk or one refresh at a time
 
@@ -68,13 +71,16 @@ func (s *Scans) Queue(paths ...string) {
 		s.waiting = append(s.waiting, path)
 		events = append(events, s.set(path, api.ScanWaiting, index.Progress{}))
 	}
-	if !s.busy && !s.stopped && len(s.waiting) > 0 {
+	start := !s.busy && !s.stopped && len(s.waiting) > 0
+	if start {
 		s.busy = true
 		s.done.Add(1)
-		go s.run()
 	}
 	s.mu.Unlock()
-	s.send(events...)
+	s.send(events...) // before the walk starts, which sends its own
+	if start {
+		go s.run()
+	}
 }
 
 // Drop forgets a folder: it leaves the queue, its walk stops, and so does
@@ -193,6 +199,7 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	case err == nil:
 		s.progress(path, api.ScanReady, p)
 		s.changed(nil, true)
+		s.found(ctx, path, nil)
 		s.arm(path, p)
 	case errors.Is(err, context.Canceled):
 		// Dropped or stopped: there is nothing to say about it.
@@ -201,6 +208,12 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	default:
 		log.Printf("scan of %s: %v", path, err)
 		s.progress(path, api.ScanFailed, p)
+	}
+}
+
+func (s *Scans) found(ctx context.Context, root string, dirs []c.DirID) {
+	if s.Found != nil {
+		s.Found(ctx, root, dirs)
 	}
 }
 

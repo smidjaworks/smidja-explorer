@@ -14,10 +14,12 @@
 
 import { vi } from "vitest";
 import type {
+  BackgroundState,
   Deleted,
   DirNode,
   FileDetail,
   FileRow,
+  JobStatus,
   LibraryDir,
   Listing,
   Location,
@@ -55,6 +57,8 @@ export interface Controls {
   removeFile: (id: number) => void;
   /** Sends a library.scan event to whoever listens. */
   scan: (status: ScanStatus) => void;
+  /** Sends a jobs.progress event with the thumbnail backlog, to whoever listens. */
+  jobs: (rev: number, thumbnails: Omit<JobStatus, "kind" | "perMin">) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -221,6 +225,17 @@ export function fakeApi() {
   const listeners = new Set<(status: ScanStatus) => void>();
   const dirListeners = new Set<(dirs: number[]) => void>();
   const resetListeners = new Set<() => void>();
+  const jobListeners = new Set<(rev: number, jobs: JobStatus[]) => void>();
+  const backgroundListeners = new Set<(state: BackgroundState) => void>();
+  let backgroundRev = 0;
+  /** Sends background.state as the Go side does after a pause or a resume. */
+  const pauseAll = async (on: boolean): Promise<void> => {
+    backgroundRev++;
+    const state: BackgroundState = on
+      ? { rev: backgroundRev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0 }
+      : { rev: backgroundRev, light: "run", heavy: "run", reason: "", untilMs: 0 };
+    backgroundListeners.forEach((fn) => fn(state));
+  };
   const addLibraryDir = async (path: string): Promise<void> => {
     if (path.startsWith("\\\\")) throw rejection("invalid", "network_drive", { path });
     const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
@@ -263,6 +278,24 @@ export function fakeApi() {
     saveSettings: vi.fn(saveSettings),
     deleteFiles: vi.fn(deleteFiles),
     onWorkerState: vi.fn((): (() => void) => () => undefined),
+    jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
+    background: vi.fn(async (): Promise<BackgroundState> => ({
+      rev: 0,
+      light: "run",
+      heavy: "run",
+      reason: "",
+      untilMs: 0,
+    })),
+    pauseBackground: vi.fn(() => pauseAll(true)),
+    resumeBackground: vi.fn(() => pauseAll(false)),
+    onJobsProgress: vi.fn((fn: (rev: number, jobs: JobStatus[]) => void): (() => void) => {
+      jobListeners.add(fn);
+      return () => jobListeners.delete(fn);
+    }),
+    onBackground: vi.fn((fn: (state: BackgroundState) => void): (() => void) => {
+      backgroundListeners.add(fn);
+      return () => backgroundListeners.delete(fn);
+    }),
     roots: vi.fn(roots),
     openPath: vi.fn(openPath),
     openDir: vi.fn(open),
@@ -290,6 +323,10 @@ export function fakeApi() {
       added.set(dir, [...list, id]);
     },
     removeFile: (id) => gone.add(id),
+    jobs: (rev, thumbnails) => {
+      const jobs: JobStatus[] = [{ kind: "thumbnail", perMin: 0, ...thumbnails }];
+      jobListeners.forEach((fn) => fn(rev, jobs));
+    },
     scan: (status) => {
       library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
       listeners.forEach((fn) => fn(status));
@@ -313,13 +350,16 @@ export function fakeApi() {
       listeners.clear();
       dirListeners.clear();
       resetListeners.clear();
+      jobListeners.clear();
+      backgroundListeners.clear();
+      backgroundRev = 0;
       added.clear();
       gone.clear();
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },
   };
-  return { ...spies, toApiError, [CONTROLS]: controls };
+  return { ...spies, REASON_USER_PAUSE: "user_pause", toApiError, [CONTROLS]: controls };
 }
 
 function isControls(value: unknown): value is Controls {

@@ -184,6 +184,12 @@ export const en = defineMessages({
   "worker.state.restarting": "Worker restarting",
   "worker.state.failed": "Worker not running",
 
+  // The background work's pill (design board 10).
+  "jobs.thumbnails": "Thumbnails {done} of {total}",
+  "jobs.paused": "Paused by you",
+  "jobs.pause": "Pause",
+  "jobs.resume": "Resume",
+
   // Errors, by their reason (api.APIError.Reason) with the values the Go
   // side sends, then by their code (api.APIError.Code). An error the
   // catalogue knows neither way shows its own English message.

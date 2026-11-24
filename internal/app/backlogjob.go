@@ -1,0 +1,188 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/worker"
+
+	c "reflib/internal/contracts"
+)
+
+// one runs one thumbnail job and records how it ended. It returns
+// errWorkerGone, leaving the job running, when the worker went away under
+// it.
+func (b *Backlog) one(ctx context.Context, j c.Job) error {
+	err := b.fill(ctx, j.File)
+	switch {
+	case err == nil:
+		err = b.lib.Complete(ctx, j.ID)
+	case errors.Is(err, errNoThumb):
+		err = b.lib.Fail(ctx, j.ID, failReason(err))
+	case errors.Is(err, worker.ErrStopped) || !b.ready():
+		return errWorkerGone
+	case ctx.Err() != nil:
+		return b.lib.Release(context.Background(), []c.JobID{j.ID})
+	default:
+		log.Printf("thumbnail of file %d: %v", j.File, err)
+		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), err.Error())
+	}
+	if err != nil && ctx.Err() == nil {
+		log.Printf("backlog: job %d: %v", j.ID, err)
+	}
+	b.count()
+	return nil
+}
+
+// fill makes what the job asks for. A file that left, or that has no
+// thumbnail to make, needs nothing: its job is done.
+func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
+	files, err := b.lib.Files(ctx, []c.FileID{id})
+	if err != nil || len(files) == 0 {
+		return err
+	}
+	f := files[0]
+	if f.Missing || !f.DeletedAt.IsZero() || b.thumbs.Version(f) == "" {
+		return nil
+	}
+	path, err := b.lib.Path(ctx, id)
+	if err != nil {
+		return err
+	}
+	return b.thumbs.Fill(ctx, f, path)
+}
+
+// failReason is the code a failed job keeps: the worker's, which the queue
+// screen turns into words.
+func failReason(err error) string {
+	var w *c.WorkerError
+	if errors.As(err, &w) {
+		return w.Code
+	}
+	return c.ErrDecodeFailed
+}
+
+// count records a job that ended and reports the progress.
+func (b *Backlog) count() {
+	b.mu.Lock()
+	b.finished++
+	b.mu.Unlock()
+	b.progress(false)
+}
+
+// Status is how far the backlog is.
+func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
+	counts, err := b.lib.CountJobs(ctx, c.JobThumbnail)
+	if err != nil {
+		return api.JobStatus{}, err
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if counts.Pending+counts.Running == 0 {
+		b.finished = 0 // the next backlog counts from nothing
+	}
+	return api.JobStatus{
+		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
+		Failed: counts.Failed, Done: b.finished, Paused: b.paused,
+	}, nil
+}
+
+// progress sends jobs.progress, at most every progressEvery unless now is
+// set.
+func (b *Backlog) progress(now bool) {
+	if b.Emit == nil {
+		return
+	}
+	b.mu.Lock()
+	due := now || time.Since(b.sent) >= progressEvery
+	if due {
+		b.sent = time.Now()
+	}
+	b.mu.Unlock()
+	if !due {
+		return
+	}
+	st, err := b.Status(context.Background())
+	if err != nil {
+		log.Printf("backlog: %v", err)
+		return
+	}
+	b.mu.Lock()
+	b.rev++
+	event := api.JobsProgress{Rev: api.Rev{Rev: b.rev}, Jobs: []api.JobStatus{st}}
+	b.mu.Unlock()
+	b.Emit(api.EvJobsProgress, event)
+}
+
+// Background is whether background work runs, and why not.
+func (b *Backlog) Background() api.BackgroundState {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	st := api.BackgroundState{Rev: api.Rev{Rev: b.bgRev}, Light: "run", Heavy: "run"}
+	if b.paused {
+		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonUserPause
+	}
+	return st
+}
+
+func (b *Backlog) sendBackground() {
+	if b.Emit == nil {
+		return
+	}
+	b.mu.Lock()
+	b.bgRev++
+	b.mu.Unlock()
+	b.Emit(api.EvBackgroundState, b.Background())
+}
+
+// Queue gives the backlog the images of a library folder that the worker
+// has not read: of the folder with everything below it when dirs is nil,
+// otherwise of those folders alone, as files that just appeared.
+func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error {
+	q := c.Query{Kinds: []c.MediaKind{c.KindImage}, Unprobed: true, Dirs: dirs}
+	priority := c.PriorityNew
+	if dirs == nil {
+		d, err := b.lib.EnsureDir(ctx, root)
+		if err != nil {
+			return err
+		}
+		q.Dirs, q.Recursive, priority = []c.DirID{d.ID}, true, c.PriorityBacklog
+	}
+	ids, err := b.lib.QueryIDs(ctx, q)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	jobs, err := b.jobsFor(ctx, ids, priority)
+	if err != nil || len(jobs) == 0 {
+		return err
+	}
+	if err := b.lib.Ensure(ctx, jobs, false); err != nil {
+		return err
+	}
+	b.Kick()
+	b.progress(true)
+	return nil
+}
+
+// queueChunk is how many file rows Queue reads at once.
+const queueChunk = 1000
+
+// jobsFor makes a job of each file the worker can draw.
+func (b *Backlog) jobsFor(ctx context.Context, ids []c.FileID, priority c.Priority) ([]c.Job, error) {
+	jobs := make([]c.Job, 0, len(ids))
+	for start := 0; start < len(ids); start += queueChunk {
+		files, err := b.lib.Files(ctx, ids[start:min(start+queueChunk, len(ids))])
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			if b.thumbs.Version(f) != "" {
+				jobs = append(jobs, c.Job{File: f.ID, Kind: c.JobThumbnail, Priority: priority})
+			}
+		}
+	}
+	return jobs, nil
+}

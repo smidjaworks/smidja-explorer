@@ -137,4 +137,17 @@ type JobQueue interface {
 	// ResetRunning returns every running job to pending without counting an
 	// attempt. Called once at app start-up, after an unclean exit.
 	ResetRunning(ctx context.Context) error
+	// Release returns these running jobs to pending without counting an
+	// attempt: they were taken but not started, as when a pause comes.
+	Release(ctx context.Context, ids []JobID) error
+
+	// CountJobs says how many jobs of a kind are in each state.
+	CountJobs(ctx context.Context, kind JobKind) (JobCounts, error)
+}
+
+// JobCounts is how many jobs of one kind are in each state.
+type JobCounts struct {
+	Pending int // suspect and waiting for a retry time included
+	Running int
+	Failed  int
 }

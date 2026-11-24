@@ -1,11 +1,14 @@
 // The line under the panels: how many folders and files, how many are
-// selected, the keys of the views, the worker's state, the version.
+// selected, the keys of the views, the background work with its pause
+// button, the worker's state, the version. The background work's pill moves
+// to the tab strip when there is one (design board 10).
 
 import type { JSX } from "preact";
 import { t, textFor } from "../i18n";
+import * as jobs from "../jobs";
 import { size } from "../selection";
 import * as s from "../state";
-import { Status, type Tone } from "../ui";
+import { Status, StatusPill, type Tone } from "../ui";
 
 const workerTone: Readonly<Record<string, Tone>> = {
   ready: "ok",
@@ -20,6 +23,7 @@ export function StatusLine(): JSX.Element {
       <Counts />
       <span class="status-line__end">
         <span>{t("key.views")}</span>
+        <BackgroundWork />
         <Worker />
         {s.info.value ? <span>{s.info.value.appVersion}</span> : null}
       </span>
@@ -38,6 +42,24 @@ function Counts(): JSX.Element {
       <span>{t("files.count", { count: s.ids.value.length })}</span>
       {selected > 0 ? <span>{t("selection.count", { count: selected })}</span> : null}
     </span>
+  );
+}
+
+/** How far the thumbnails are, with the pause button, or the owner's pause; nothing when there is no backlog. */
+function BackgroundWork(): JSX.Element | null {
+  const pill = jobs.pill();
+  if (!pill) return null;
+  if (pill.kind === "paused") {
+    return (
+      <StatusPill tone="warn" icon="pause" action={t("jobs.resume")} onAction={() => void jobs.resume()}>
+        {t("jobs.paused")}
+      </StatusPill>
+    );
+  }
+  return (
+    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()}>
+      {t("jobs.thumbnails", { done: pill.done, total: pill.total })}
+    </StatusPill>
   );
 }
 

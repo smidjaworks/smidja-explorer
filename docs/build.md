@@ -205,7 +205,7 @@ reflib/
   internal/
     contracts/              shared types and interfaces; depends on nothing else
     api/                    the call surface to the UI: DTOs, events, service interfaces
-    app/                    Wails services, HTTP routes
+    app/                    Wails services, HTTP routes, the walks and the thumbnail backlog
     library/
       sqlitelib/            library.db: models, queries, migrations/ (SQL, up and down)
       memlib/               the same interface held in memory, for tests
@@ -219,7 +219,8 @@ reflib/
       sqlitevec/            vectors.db: the store and its migrations/
       vectest/              the tests both of them run
     index/                  scanner, watcher, batching
-    jobs/                   queue and scheduler
+    jobs/                   the scheduler for every kind of job, once there is more than the thumbnail backlog
+    phash/                  the perceptual hash
     worker/                 worker process supervision and protocol client
     pipeline/               extractors, describers, aggregation, classifier, merge
     capture/                origin, filename parsers, gallery-dl

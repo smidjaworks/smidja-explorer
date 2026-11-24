@@ -353,3 +353,12 @@ func hasDir(t *testing.T, l Store, names ...string) bool {
 	}
 	return true
 }
+
+// testQueryUnprobed: the backlog asks for the files the worker has not read.
+func testQueryUnprobed(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 10, Format: "png"}))
+	same(t, "unprobed", query(t, l, c.Query{Unprobed: true, Ascending: true}), []c.FileID{a, cc})
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), entry("b.png", 99, t0.Add(time.Hour))}))
+	same(t, "a changed file is unprobed again", query(t, l, c.Query{Unprobed: true, Ascending: true}), []c.FileID{a, b, cc})
+}

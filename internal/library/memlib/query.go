@@ -80,6 +80,7 @@ func (m *matcher) place(f *c.File) bool {
 	case f.Missing != m.q.Missing, !f.DeletedAt.IsZero():
 	case m.dirs != nil && !m.dirs[f.Dir]:
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
+	case m.q.Unprobed && f.Probed:
 	default:
 		return true
 	}

@@ -71,7 +71,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `RemoveMissing`, `Rescan` | Phase 1 |
 | `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Import` | Phase 1b. Deleting is `LibraryAPI.Delete` |
-| `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker` | Phase 1; `RunNow` and `PauseFor` are used from phase 4 |
+| `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog |
 | `SettingsAPI` | `Get`, `Set`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
 | `TagAPI` | `Tags`, `Complete`, `Create`, `SetState`, `Remove`, `Rename`, `Merge`, `AddAlias` | Phase 3 |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
@@ -86,7 +86,8 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
 | `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
 | `review.count` | Count | Suggestions change | Update the badge |
-| `jobs.progress` | Status per job kind | About once a second while jobs run | Update the queue screen and status bar |
+| `jobs.progress` | Status per job kind, with the jobs done since the queue was last empty | At most four times a second while jobs run, and when the queue empties or is paused | Update the queue screen and the status pill |
+| `background.state` | Whether background work runs, and why not | The owner pauses or resumes (later: the governor) | The status pill |
 | `models.progress` | Status per download | During downloads | Progress bars |
 | `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
 | `capture.progress` | One capture's status | During a capture | Capture screen |

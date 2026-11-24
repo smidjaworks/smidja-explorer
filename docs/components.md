@@ -16,7 +16,7 @@ Phase 1 is split into 1a and 1b ([plan](plan.md#phases)). A phase of 1 in the ta
 | System icons | The icon for a file type, fetched once per extension | 1b | `Platform` |
 | Watcher | Picks up new, changed and removed files: always for library folders, and for the open folder while it is shown. Built ([0037](adr/0037-watching-library-folders.md)) | 1 | `Platform` |
 | File identity (new) | Recognises a moved or renamed file by size, time and MD5, so tags follow it | 2 | none yet |
-| Job queue and scheduler | Priorities, on-screen set, retries, crash isolation | 1 | `JobQueue`; [0005](adr/0005-worker-process.md) |
+| Job queue and scheduler | Priorities, on-screen set, retries, crash isolation | 1 | `JobQueue`; [0005](adr/0005-worker-process.md). Built for the thumbnail backlog (`internal/app/backlog.go`, [0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) |
 | Governor | Decides when background work may run: games, listed programs, GPU and CPU use by others, battery, schedule | 1, full in 4 | `Governor`, `Activity`; [0021](adr/0021-activity-aware-background-work.md) |
 | Perceptual hash | Computed in Go from the worker's small grey image | 1 | `PerceptualHash` |
 | Tokenizer | Text to token numbers for `embed_text`, in Go | 4 | `Tokenizer`; [0007](adr/0007-ml-runtime-without-python.md) |

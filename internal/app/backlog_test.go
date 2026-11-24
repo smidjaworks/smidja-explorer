@@ -1,0 +1,205 @@
+package app
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+	"reflib/internal/thumbs"
+
+	c "reflib/internal/contracts"
+)
+
+// backlogTest is the test folder with thumbnails and a backlog, not yet
+// started: a.png, b.tif and sub/c.jpg are images, notes.txt is not.
+type backlogTest struct {
+	core  *Core
+	b     *Backlog
+	maker *fakeMaker
+	lib   *memlib.Library
+	plat  *platform.Fake
+	root  string
+	ev    *events
+}
+
+func newBacklogTest(t *testing.T) *backlogTest {
+	t.Helper()
+	core, plat, root := newCore(t)
+	lib, ok := core.Lib.(*memlib.Library)
+	if !ok {
+		t.Fatal("the test core is not on memlib")
+	}
+	maker := &fakeMaker{}
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, lib)
+	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
+	ev := &events{}
+	b.Emit = ev.add
+	core.UseBacklog(b)
+	t.Cleanup(core.Scans.Stop)
+	return &backlogTest{core: core, b: b, maker: maker, lib: lib, plat: plat, root: root, ev: ev}
+}
+
+// addLibrary marks the folder and waits for its walk.
+func (bt *backlogTest) addLibrary(t *testing.T) {
+	t.Helper()
+	if err := NewSettingsService(bt.core).AddLibraryDir(bt.root); err != nil {
+		t.Fatal(err)
+	}
+	bt.core.Scans.Wait()
+}
+
+func (bt *backlogTest) start(t *testing.T) {
+	bt.b.Start(context.Background())
+	t.Cleanup(bt.b.Stop)
+}
+
+func (bt *backlogTest) counts(t *testing.T) c.JobCounts {
+	t.Helper()
+	n, err := bt.lib.CountJobs(context.Background(), c.JobThumbnail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func (bt *backlogTest) idle(t *testing.T) bool {
+	n := bt.counts(t)
+	return n.Pending+n.Running == 0
+}
+
+// files are the rows of the test folder, by name.
+func (bt *backlogTest) files(t *testing.T) map[string]c.File {
+	t.Helper()
+	ctx := context.Background()
+	d, err := bt.lib.EnsureDir(ctx, bt.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := bt.lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Recursive: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := bt.lib.Files(ctx, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]c.File{}
+	for _, f := range files {
+		out[f.Name] = f
+	}
+	return out
+}
+
+func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	if got := bt.counts(t); got.Pending != 3 {
+		t.Fatalf("jobs after the walk: %+v, want one for each of the 3 images", got)
+	}
+	bt.start(t)
+	eventually(t, "the queue is worked through", func() bool { return bt.idle(t) })
+
+	if got := bt.counts(t); got.Failed != 1 {
+		t.Errorf("failed: %+v, want the .tif", got)
+	}
+	files := bt.files(t)
+	for _, name := range []string{"a.png", "c.jpg"} {
+		if f := files[name]; !f.Probed || f.MD5 == "" || f.Format != "png" {
+			t.Errorf("%s was not probed: %+v", name, f)
+		}
+	}
+	if files["notes.txt"].Probed || files["b.tif"].Probed {
+		t.Errorf("a file with no thumbnail was probed")
+	}
+	if p, ok := bt.maker.last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != DefaultThumbSize {
+		t.Errorf("the worker was asked for %+v", bt.maker.last.Load())
+	}
+	eventually(t, "the last jobs.progress says so", func() bool {
+		last, ok := bt.ev.last(api.EvJobsProgress).(api.JobsProgress)
+		return ok && len(last.Jobs) == 1 && last.Jobs[0].Pending == 0 && last.Jobs[0].Failed == 1
+	})
+}
+
+func TestThePauseHoldsTheBacklog(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	jobs := NewJobService(bt.core)
+	if err := jobs.Pause(""); err != nil {
+		t.Fatal(err)
+	}
+	bt.start(t)
+	time.Sleep(50 * time.Millisecond)
+	if bt.maker.calls.Load() != 0 || bt.counts(t).Pending != 3 {
+		t.Fatalf("work was done while paused: %d calls, %+v", bt.maker.calls.Load(), bt.counts(t))
+	}
+	if bg, _ := jobs.Background(); bg.Light != "paused" || bg.Reason != api.ReasonUserPause {
+		t.Errorf("background while paused: %+v", bg)
+	}
+	if got, ok := bt.ev.last(api.EvBackgroundState).(api.BackgroundState); !ok || got.Reason != api.ReasonUserPause {
+		t.Errorf("background.state: %+v", bt.ev.last(api.EvBackgroundState))
+	}
+	if st, _ := jobs.Status(); len(st) != 1 || !st[0].Paused {
+		t.Errorf("status while paused: %+v", st)
+	}
+	if err := jobs.Resume(""); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the queue is worked through after resume", func() bool { return bt.idle(t) })
+}
+
+func TestAWorkerThatGoesAwayFailsNoJob(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	bt.maker.hold = make(chan struct{})
+	bt.start(t)
+	eventually(t, "a job is with the worker", func() bool { return bt.maker.calls.Load() > 0 })
+	bt.maker.gone.Store(true)
+	close(bt.maker.hold)
+	eventually(t, "the jobs are back in the queue", func() bool { return bt.counts(t).Running == 0 })
+	if got := bt.counts(t); got.Failed != 0 || got.Pending != 3 {
+		t.Errorf("after the worker went: %+v, want all 3 waiting", got)
+	}
+}
+
+func TestTheRouteProbesAFileItDrawsFirst(t *testing.T) {
+	ctx := context.Background()
+	bt := newBacklogTest(t)
+	if _, err := NewNavService(bt.core).Open(ctx, bt.root); err != nil {
+		t.Fatal(err)
+	}
+	a := bt.files(t)["a.png"]
+	if _, err := bt.core.Thumbs.Get(ctx, a, filepath.Join(bt.root, "a.png"), c.ThumbNormal); err != nil {
+		t.Fatal(err)
+	}
+	if f := bt.files(t)["a.png"]; !f.Probed || f.MD5 == "" {
+		t.Errorf("a file drawn for the screen was not probed: %+v", f)
+	}
+}
+
+func TestANewFileFromTheWatcherJoinsTheBacklogFirst(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.core.Scans.Settle = 10 * time.Millisecond
+	bt.addLibrary(t)
+	if err := os.WriteFile(filepath.Join(bt.root, "new.png"), []byte("n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !bt.plat.Change(bt.root, c.FolderChange{Dir: bt.root}) {
+		t.Fatal("no watch of the library folder")
+	}
+	eventually(t, "a job for the new file", func() bool { return bt.counts(t).Pending == 4 })
+	jobs, err := bt.lib.Jobs(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	newID := bt.files(t)["new.png"].ID
+	for _, j := range jobs {
+		if j.File == newID && j.Priority != c.PriorityNew {
+			t.Errorf("the new file's job has priority %d, want %d", j.Priority, c.PriorityNew)
+		}
+	}
+}
