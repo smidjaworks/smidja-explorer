@@ -49,6 +49,14 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 	}, nil
 }
 
+// ShowLog shows the log in the file manager, in its folder (board 29).
+func (s *AppService) ShowLog() error {
+	if err := s.core.Plat.RevealInFileManager(filepath.Join(LogDir(s.core.DataDir), LogName)); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
+	}
+	return nil
+}
+
 func (s *AppService) Diagnostics() (string, error) {
 	w := s.worker.State()
 	return "reflib " + s.version + "\nworker: " + w.State + " " + w.Message + "\n", nil

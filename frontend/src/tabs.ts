@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
-// filter, selection and place in the list, or a tool: so far the settings,
-// at most one tab of it. The active folder tab lives in the signals of
+// filter, selection and place in the list, or a tool: the settings or the
+// queue, at most one tab of each. The active folder tab lives in the signals of
 // state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -12,7 +12,7 @@ import * as set from "./settings";
 import * as s from "./state";
 import * as viewer from "./viewer";
 
-export type TabKind = "folder" | "settings";
+export type TabKind = "folder" | "settings" | "queue";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -52,13 +52,10 @@ function folderTab(path: string, name: string): Tab {
   return { id: nextId++, kind: "folder", path, name, state: null };
 }
 
-const settingsTab = (): Tab => ({
-  id: nextId++,
-  kind: "settings",
-  path: "",
-  name: "",
-  state: null,
-});
+const toolTab = (kind: "settings" | "queue"): Tab => ({ id: nextId++, kind, path: "", name: "", state: null });
+
+/** The queue is on screen: its tab is the one shown (design board 29). */
+export const queueShown = (): boolean => activeTab()?.kind === "queue";
 
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
@@ -82,54 +79,61 @@ function stash(): void {
   );
 }
 
-/** Shows a tab: the settings, or a folder with its state, or the folder a new tab opens. */
-function show(t: Tab): void {
+/** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open. */
+function show(t: Tab): Promise<void> {
   set.open.value = t.kind === "settings";
-  if (t.kind !== "folder") return;
+  if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
-    return;
+    return Promise.resolve();
   }
   s.load(s.blank());
-  if (t.path) void s.openNearest(t.path);
-  else s.openStart();
+  if (t.path) return s.openNearest(t.path);
+  s.openStart();
+  return Promise.resolve();
 }
 
-/** Shows another tab. The viewer closes first: it belongs to the tab it was opened in. */
-export function activate(id: number): void {
+/** Shows another tab. The viewer closes first: it belongs to the tab it was opened in. Resolves once it is shown. */
+export function activate(id: number): Promise<void> {
   const next = tabs.value.find((t) => t.id === id);
-  if (!next || id === active.value) return;
+  if (!next || id === active.value) return Promise.resolve();
   if (viewer.isOpen()) viewer.close();
   stash();
   previous = active.value;
   active.value = id;
-  show(next);
+  return show(next);
 }
 
-/** Opens a folder in a new tab after the active one. */
-export function openFolder(path: string, name: string): void {
+/** Opens a folder in a new tab after the active one; resolves once the folder is open. */
+export function openFolder(path: string, name: string): Promise<void> {
   const t = folderTab(path, name);
   insert(t);
-  activate(t.id);
+  return activate(t.id);
 }
 
 /** A new tab in the folder that is open (Ctrl+T). */
 export function newTab(): void {
   const here = s.location.value?.dir ?? s.startDir();
-  if (here) openFolder(here.path, here.name);
+  if (here) void openFolder(here.path, here.name);
 }
 
-/** Shows the settings, in their own tab; there is never a second one. */
-export function openSettings(): void {
-  const open = tabs.value.find((t) => t.kind === "settings");
+/** Shows a tool in its own tab; there is never a second one of it. */
+function openTool(kind: "settings" | "queue"): void {
+  const open = tabs.value.find((t) => t.kind === kind);
   if (open) {
-    activate(open.id);
+    void activate(open.id);
     return;
   }
-  const t = settingsTab();
+  const t = toolTab(kind);
   insert(t);
-  activate(t.id);
+  void activate(t.id);
 }
+
+/** Shows the settings, in their own tab. */
+export const openSettings = (): void => openTool("settings");
+
+/** Shows the queue, in its own tab (design board 29). */
+export const openQueue = (): void => openTool("queue");
 
 /** Closes the settings' tab, or only the screen when the settings were shown without one. */
 export function closeSettings(): void {
@@ -158,7 +162,7 @@ export function close(id: number): void {
   tabs.value = rest.length > 0 ? rest : [next];
   previous = 0;
   active.value = next.id;
-  show(next);
+  void show(next);
 }
 
 export const closeActive = (): void => close(active.value);
@@ -168,7 +172,7 @@ export function step(by: -1 | 1): void {
   const list = tabs.value;
   const at = list.findIndex((t) => t.id === active.value);
   const next = list[(at + by + list.length) % list.length];
-  if (next) activate(next.id);
+  if (next) void activate(next.id);
 }
 
 // ---- kept between runs ----
@@ -178,7 +182,7 @@ function keptTab(v: unknown): KeptTab | null {
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
-  if (kind !== "folder" && kind !== "settings") return null;
+  if (kind !== "folder" && kind !== "settings" && kind !== "queue") return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
   return { kind, path, name };
@@ -238,6 +242,6 @@ export function start(boot: api.BootInfo | null): void {
   if (!first) return;
   tabs.value = list;
   active.value = first.id;
-  show(first);
+  void show(first);
   keep(stored);
 }

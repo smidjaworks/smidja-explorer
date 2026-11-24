@@ -91,3 +91,6 @@ func (l *LogFile) Close() error {
 	l.f = nil
 	return err
 }
+
+// LogDir is the folder of the log in the data folder.
+func LogDir(dataDir string) string { return filepath.Join(dataDir, "logs") }

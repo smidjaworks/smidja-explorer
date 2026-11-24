@@ -19,6 +19,7 @@ import type {
   DirNode,
   FileDetail,
   FileRow,
+  JobFailure,
   JobStatus,
   LibraryDir,
   Listing,
@@ -71,6 +72,8 @@ export interface Controls {
   governor: (reason: string) => void;
   /** Sends a worker.state event with this state ("failed", "starting", "ready"). */
   workerState: (state: string) => void;
+  /** Sets the files the queue lists as not processed. */
+  fail: (rows: JobFailure[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -189,7 +192,7 @@ async function filesIn(dir: number, { order, text, kinds }: Listing): Promise<nu
   return files.sort((a, b) => compareBy(by, a, b));
 }
 
-const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, message: "" };
+const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, stop: "", message: "", lowered: true };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
 interface Refusals {
@@ -460,11 +463,12 @@ function fakeEvents() {
   const jobs = listeners<[number, JobStatus[]]>();
   const background = listeners<[BackgroundState]>();
   const workers = listeners<[WorkerState]>();
+  let failed: JobFailure[] = [];
   let rev = 0;
   let workerRev = 1;
   const workerState = (state: string): void => {
     workerRev++;
-    workers.send({ rev: workerRev, state, restarts: 0, message: "" });
+    workers.send({ rev: workerRev, state, restarts: 0, stop: "", message: "", lowered: true });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
@@ -488,6 +492,12 @@ function fakeEvents() {
     tryWritesAgain: vi.fn(async () => governor("")),
     /** Starts the worker again, which says so. */
     restartWorker: vi.fn(async () => workerState("starting")),
+    /** The files that could not be processed; Retry all empties the list. */
+    failures: vi.fn(async (): Promise<JobFailure[]> => [...failed]),
+    retryFailed: vi.fn(async () => {
+      failed = [];
+    }),
+    showLog: vi.fn(async () => undefined),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
       rev: 0,
@@ -514,8 +524,12 @@ function fakeEvents() {
     [dirs, resets, jobs, background, workers].forEach((l) => l.reset());
     rev = 0;
     workerRev = 1;
+    failed = [];
   };
-  return { spies, changedOnDisk, sendJobs, governor, workerState, reset };
+  const fail = (rows: JobFailure[]): void => {
+    failed = rows;
+  };
+  return { spies, changedOnDisk, sendJobs, governor, workerState, fail, reset };
 }
 
 /** The rows and the details of files, with their tags and notes. */
@@ -569,6 +583,7 @@ export function fakeApi() {
     jobs: events.sendJobs,
     governor: events.governor,
     workerState: events.workerState,
+    fail: events.fail,
     scan: library.scan,
     hold: dirs.hold,
     reset: () => {

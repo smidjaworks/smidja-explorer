@@ -23,6 +23,7 @@ import type {
   FileDetail,
   FileRow,
   Filter,
+  JobFailure,
   JobStatus,
   LibraryDir,
   Location,
@@ -41,6 +42,7 @@ export type {
   DirNode,
   FileDetail,
   FileRow,
+  JobFailure,
   JobStatus,
   LibraryDir,
   Location,
@@ -96,6 +98,12 @@ export const resumeBackground = (): Promise<void> => JobService.Resume("");
 export const tryWritesAgain = (): Promise<void> => JobService.TryAgain();
 /** Starts the worker again after it gave up. */
 export const restartWorker = (): Promise<void> => JobService.RestartWorker();
+/** The thumbnails that could not be made, the latest first. */
+export const failures = (limit: number): Promise<JobFailure[]> => JobService.Failures("", limit).then((f) => f ?? []);
+/** Puts every thumbnail that could not be made back in the queue. */
+export const retryFailed = (): Promise<void> => JobService.RetryFailed("");
+/** Shows the log in the file manager, in its folder. */
+export const showLog = (): Promise<void> => AppService.ShowLog();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

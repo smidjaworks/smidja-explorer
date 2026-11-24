@@ -1,7 +1,7 @@
 /* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control, 32px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-weight:600}
@@ -87,6 +87,8 @@
 .ap-pill--warn .ap-icon{color:var(--warn, #8a5a00)}
 .ap-pill--danger .ap-icon{color:var(--danger, #b3261e)}
 .ap-pill--idle{color:var(--mute, #5a5a5a)}
+.ap-pill__open{padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ap-pill__open:hover{text-decoration:underline;text-underline-offset:3px}
 .ap-pill__action{height:22px;padding:0 10px;border:0;border-radius:11px;background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;font-weight:500;cursor:pointer}
 
 .ap-crumbs{display:flex;align-items:center;gap:2px;height:var(--control, 32px);padding:0 4px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);color:var(--mute, #5a5a5a);box-sizing:border-box;min-width:0;overflow:hidden}

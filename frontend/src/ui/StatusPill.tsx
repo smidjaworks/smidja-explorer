@@ -13,16 +13,32 @@ export interface StatusPillProps {
   /** Use on a panel surface. Default is a panel pill for the bg strip. */
   ground?: "raised";
   onAction?: () => void;
+  /** Makes the words a button, which opens the details. */
+  onOpen?: () => void;
   /** What the background work is doing, in a few words. */
   children?: ComponentChildren;
 }
 
 /** What the background work is doing, with one button. */
-export function StatusPill({ tone = "idle", icon, action, ground, onAction, children }: StatusPillProps): JSX.Element {
+export function StatusPill({
+  tone = "idle",
+  icon,
+  action,
+  ground,
+  onAction,
+  onOpen,
+  children,
+}: StatusPillProps): JSX.Element {
   return (
     <div class={cx("ap-pill", `ap-pill--${tone}`, ground === "raised" && "ap-pill--raised")} role="status">
       {icon ? <Icon name={icon} size={12} /> : null}
-      <span>{children}</span>
+      {onOpen ? (
+        <button type="button" class="ap-pill__open" onClick={onOpen}>
+          {children}
+        </button>
+      ) : (
+        <span>{children}</span>
+      )}
       {action ? (
         <button type="button" class="ap-pill__action" onClick={onAction}>
           {action}

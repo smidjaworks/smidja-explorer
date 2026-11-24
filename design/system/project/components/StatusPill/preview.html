@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause'},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected'))));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected'))));
 })();
 </script>
 </body>

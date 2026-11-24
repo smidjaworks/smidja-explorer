@@ -191,7 +191,7 @@ func (l *Library) RequeueAfterCrash(_ context.Context, kinds []c.JobKind) error 
 	if len(flight) == 1 { // alone in flight: this one is the culprit
 		j := flight[0]
 		j.Attempts++
-		j.LastError = "the worker crashed on this file"
+		j.LastError = c.JobErrCrashed
 		if j.Attempts >= MaxAttempts {
 			j.State = c.JobFailed
 		}
@@ -239,6 +239,36 @@ func (l *Library) CountJobs(_ context.Context, kind c.JobKind) (c.JobCounts, err
 		}
 	}
 	return out, nil
+}
+
+func (l *Library) FailedJobs(_ context.Context, kind c.JobKind, limit int) ([]c.Job, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Job{}
+	for _, j := range l.jobs {
+		if j.Kind == kind && j.State == c.JobFailed {
+			out = append(out, *j)
+		}
+	}
+	sort.Slice(out, func(a, b int) bool { return out[a].ID > out[b].ID })
+	if limit >= 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+func (l *Library) RetryFailed(_ context.Context, kind c.JobKind) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for _, j := range l.jobs {
+		if j.Kind == kind && j.State == c.JobFailed {
+			j.State, j.Attempts, j.LastError = c.JobPending, 0, ""
+			j.NotBefore, j.Suspect = time.Time{}, false
+			n++
+		}
+	}
+	return n, nil
 }
 
 // Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests

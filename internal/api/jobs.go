@@ -29,12 +29,15 @@ const (
 	ReasonWriteFailed = "write_failed" // library.db or thumbs.db cannot be written
 )
 
+// JobFailure is a file a job could not be done for, as the queue screen
+// lists it (board 29).
 type JobFailure struct {
 	File     int64  `json:"file"`
 	Name     string `json:"name"`
+	Dir      string `json:"dir"` // the folder's path
+	DirID    int64  `json:"dirId"`
 	Kind     string `json:"kind"`
-	Code     string `json:"code"`
-	Message  string `json:"message"`
+	Code     string `json:"code"` // a worker error code, or "timeout", "worker_crashed", "failed"
 	Attempts int    `json:"attempts"`
 }
 
@@ -63,6 +66,9 @@ type JobAPI interface {
 	// button phase 1a has. What is on screen is never paused (ADR 0026).
 	Pause(kind string) error
 	Resume(kind string) error
+	// Failures lists up to limit files a job of the kind failed for, the
+	// latest first; kind "" is the thumbnails.
 	Failures(kind string, limit int) ([]JobFailure, error)
+	// RetryFailed puts every failed job of the kind back in the queue.
 	RetryFailed(kind string) error
 }

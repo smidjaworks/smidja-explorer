@@ -51,7 +51,12 @@ type CountChanged struct {
 
 type WorkerState struct {
 	Rev
-	State    string `json:"state"` // "starting", "ready", "restarting", "failed"
-	Restarts int    `json:"restarts"`
-	Message  string `json:"message"`
+	State    string `json:"state"`    // "starting", "ready", "restarting", "failed"
+	Restarts int    `json:"restarts"` // since the app started
+	// Stop is why the last worker went away: "hung", "exited",
+	// "start_failed", "protocol", "not_found"; empty while none has.
+	Stop    string `json:"stop"`
+	Message string `json:"message"` // the error's text, for the log
+	// Lowered says the worker runs below normal priority (ADR 0021).
+	Lowered bool `json:"lowered"`
 }

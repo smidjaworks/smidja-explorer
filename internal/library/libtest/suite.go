@@ -45,6 +45,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"QueryByKeys":                             testQueryByKeys,
 		"DirOrder":                                testDirOrder,
 		"RetryWaitsAndGivesUp":                    testRetryWaitsAndGivesUp,
+		"FailedJobsAreListedAndRetried":           testFailedJobs,
 		"CrashWithSeveralInFlight":                testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                testCrashAloneCountsAndFails,
 		"ResetRunning":                            testResetRunning,

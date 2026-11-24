@@ -175,3 +175,42 @@ func testEnsureManyAtOnce(t *testing.T, l Store) {
 		t.Errorf("pending: %d, want %d", counts.Pending, n)
 	}
 }
+
+func testFailedJobs(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.Ensure(ctx, []c.Job{
+		{File: a, Kind: c.JobThumbnail},
+		{File: b, Kind: c.JobThumbnail},
+		{File: cc, Kind: c.JobThumbnail},
+		{File: a, Kind: c.JobOrigin},
+	}, false))
+	for _, j := range jobs(t, l) {
+		if j.File != cc {
+			must(t, l.Fail(ctx, j.ID, c.ErrDecodeFailed))
+		}
+	}
+	failed, err := l.FailedJobs(ctx, c.JobThumbnail, 10)
+	must(t, err)
+	if len(failed) != 2 || failed[0].ID < failed[1].ID || failed[0].LastError != c.ErrDecodeFailed {
+		t.Fatalf("failed thumbnails: %+v, want a and b, the latest first, with their reason", failed)
+	}
+	if one, _ := l.FailedJobs(ctx, c.JobThumbnail, 1); len(one) != 1 || one[0].ID != failed[0].ID {
+		t.Errorf("with a limit of 1: %+v", one)
+	}
+
+	n, err := l.RetryFailed(ctx, c.JobThumbnail)
+	must(t, err)
+	if n != 2 {
+		t.Errorf("RetryFailed put back %d, want 2", n)
+	}
+	for _, f := range []c.FileID{a, b} {
+		if j := jobFor(t, l, f); j.State != c.JobPending || j.Attempts != 0 || j.LastError != "" {
+			t.Errorf("file %d after RetryFailed: %+v", f, j)
+		}
+	}
+	counts, err := l.CountJobs(ctx, c.JobOrigin)
+	must(t, err)
+	if counts.Failed != 1 {
+		t.Errorf("RetryFailed of the thumbnails touched another kind: %+v", counts)
+	}
+}

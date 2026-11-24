@@ -67,12 +67,12 @@ button{font:inherit;cursor:pointer}
 <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.file}}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{f.dir}}</span><span>{{f.reason}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; text-align: right">{{f.tries}}</span>
 </div>
 </sc-for>
-<span style="margin-top: auto; font-size: 12px; color: var(--mute)">A file is tried three times, a minute apart at least, before it is listed here. Double-click a row to show the file in its folder. Retry all puts every listed file back in the queue. With nothing listed, the panel says "Every file was processed."</span>
+<span style="margin-top: auto; font-size: 12px; color: var(--mute)">A damaged or unsupported file is listed at once; any other is tried three times, a minute apart at least, first. Double-click a row to show the file in its folder. Retry all puts every listed file back in the queue. With nothing listed, the panel says "Every file was processed."</span>
 </div>
 
 </div>
 
-<span style="padding: 0 4px; font-size: 12px; color: var(--mute)">Opened as a tab of its own: from the pill (a click on its text) and from More in the toolbar. Phase 1a has only the thumbnails; board 6 shows the queue once tagging and the models come (phase 4).</span>
+<span style="padding: 0 4px; font-size: 12px; color: var(--mute)">Opened as a tab of its own, from a click on the pill's words. Once the backlog is done, the pill shows how many files could not be processed ("2 files could not be processed", red) until they are retried. Phase 1a has only the thumbnails; board 6 shows the queue once tagging and the models come (phase 4).</span>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>

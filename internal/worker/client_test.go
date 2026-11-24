@@ -155,6 +155,9 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 	if !errors.Is(err, ErrHung) || !errors.Is(err, ErrStopped) {
 		t.Errorf("the request it hung on: got %v, want ErrHung", err)
 	}
+	if !cl.Hung() {
+		t.Error("the client does not say it was killed for a hang")
+	}
 }
 
 func TestAtMostMaxInFlightRequestsAreWithTheWorker(t *testing.T) {
