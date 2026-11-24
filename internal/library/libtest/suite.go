@@ -39,6 +39,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ReleaseAndCount":                         testReleaseAndCount,
 		"EnsureManyAtOnce":                        testEnsureManyAtOnce,
 		"QueryUnprobed":                           testQueryUnprobed,
+		"QueryByKeys":                             testQueryByKeys,
+		"DirOrder":                                testDirOrder,
 		"RetryWaitsAndGivesUp":                    testRetryWaitsAndGivesUp,
 		"CrashWithSeveralInFlight":                testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                testCrashAloneCountsAndFails,

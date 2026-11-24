@@ -93,6 +93,7 @@ type dirRow struct {
 	Missing    bool   `bun:"missing"`
 	ListedAt   int64  `bun:"listed_at"`
 	VisitedAt  int64  `bun:"visited_at"`
+	SortOrder  string `bun:"sort_order"` // JSON of []contracts.SortBy; empty = the default
 }
 
 // dir converts the row; inherited says whether a folder above is a library.
@@ -107,7 +108,20 @@ func (r dirRow) dir(inherited bool) c.Dir {
 		Missing:   r.Missing,
 		ListedAt:  fromNanos(r.ListedAt),
 		VisitedAt: fromNanos(r.VisitedAt),
+		Order:     orderFrom(r.SortOrder),
 	}
+}
+
+// orderFrom reads a stored order; text that does not read is no order.
+func orderFrom(text string) []c.SortBy {
+	var order []c.SortBy
+	if text == "" || json.Unmarshal([]byte(text), &order) != nil {
+		return nil
+	}
+	if clean := c.CleanOrder(order); len(clean) > 0 {
+		return clean
+	}
+	return nil
 }
 
 type fileRow struct {
@@ -117,6 +131,7 @@ type fileRow struct {
 	DirID      int64  `bun:"dir_id"`
 	Name       string `bun:"name"`
 	NameKey    string `bun:"name_key"`
+	Ext        string `bun:"ext"` // contracts.FileExt of the name, so the file type sorts without reading names
 	Kind       string `bun:"kind"`
 	Size       int64  `bun:"size"`
 	CreatedAt  int64  `bun:"created_at"`
@@ -164,6 +179,7 @@ func scanRow(dir int64, e c.ScanEntry) fileRow {
 		DirID:      dir,
 		Name:       e.Name,
 		NameKey:    key(e.Name),
+		Ext:        c.FileExt(e.Name),
 		Kind:       string(e.Kind),
 		Size:       e.Size,
 		CreatedAt:  nanos(e.CreatedAt),

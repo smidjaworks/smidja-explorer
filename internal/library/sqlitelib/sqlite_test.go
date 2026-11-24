@@ -171,7 +171,7 @@ func TestALargeFolder(t *testing.T) {
 		t.Fatalf("got %d IDs, want %d", len(ids), n)
 	}
 	timed("every ID, by name", func() {
-		_, err = lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Sort: c.SortName, Ascending: true})
+		_, err = lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
 		must(t, err)
 	})
 	timed("text search", func() {

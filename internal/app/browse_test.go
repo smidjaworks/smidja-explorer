@@ -60,7 +60,7 @@ func TestOpenQueryRows(t *testing.T) {
 		t.Errorf("folder flags: %+v", loc.Dir)
 	}
 
-	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestFileRoute(t *testing.T) {
 	ctx := context.Background()
 	core, _, root := newCore(t)
 	loc, _ := NewNavService(core).Open(ctx, root)
-	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 
 	h := core.Routes(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) }))
 	get := func(path string) *httptest.ResponseRecorder {

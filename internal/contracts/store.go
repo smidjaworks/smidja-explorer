@@ -3,7 +3,9 @@ package contracts
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -16,8 +18,48 @@ const (
 	SortModified   SortKey = "modified"
 	SortName       SortKey = "name"
 	SortSize       SortKey = "size"
+	SortKind       SortKey = "kind"       // the kind's name: document, image, other, text, video
+	SortExt        SortKey = "ext"        // the file type: the lower-case extension of the name
 	SortSimilarity SortKey = "similarity" // only with Query.SimilarTo or Query.Text in semantic mode
 )
+
+// SortBy is one key of an order, with its direction (ADR 0035).
+type SortBy struct {
+	Key       SortKey
+	Ascending bool
+}
+
+// MaxOrderKeys is how many keys an order may have.
+const MaxOrderKeys = 3
+
+// DefaultOrder is the order of a query that names none: added, newest first.
+var DefaultOrder = []SortBy{{Key: SortCreated}}
+
+// orderKeys are the keys an order may use; similarity stays a single key.
+var orderKeys = map[SortKey]bool{
+	SortCreated: true, SortModified: true, SortName: true, SortSize: true, SortKind: true, SortExt: true,
+}
+
+// CleanOrder keeps the keys an order may use, each once, at most
+// MaxOrderKeys of them. What is left may be empty.
+func CleanOrder(order []SortBy) []SortBy {
+	out := []SortBy{}
+	seen := map[SortKey]bool{}
+	for _, by := range order {
+		if !orderKeys[by.Key] || seen[by.Key] || len(out) == MaxOrderKeys {
+			continue
+		}
+		seen[by.Key] = true
+		out = append(out, by)
+	}
+	return out
+}
+
+// FileExt is the file type a name sorts by: its extension in lower case,
+// without the dot; empty for a name without one.
+func FileExt(name string) string {
+	return strings.ToLower(strings.TrimPrefix(filepath.Ext(name), "."))
+}
 
 // Query describes one view of the library. The zero value is "everything,
 // newest first".
@@ -35,10 +77,27 @@ type Query struct {
 	NeedsReview bool       // only files with suggestions or review items
 	Kinds       []MediaKind
 	Site        string
-	Batch       BatchID // 0 = any
-	SimilarTo   FileID  // 0 = off
-	Sort        SortKey // empty = SortCreated
-	Ascending   bool
+	Batch       BatchID  // 0 = any
+	SimilarTo   FileID   // 0 = off
+	Order       []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+}
+
+// Sorts reports whether a key of the order is this one.
+func (q Query) Sorts(key SortKey) bool {
+	for _, by := range q.Order {
+		if by.Key == key {
+			return true
+		}
+	}
+	return false
+}
+
+// Ordered is the order the query is sorted in: its own keys, or the default.
+func (q Query) Ordered() []SortBy {
+	if order := CleanOrder(q.Order); len(order) > 0 {
+		return order
+	}
+	return DefaultOrder
 }
 
 // Every store returns these, whatever it is made of.
@@ -66,6 +125,9 @@ type FileStore interface {
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
+	// SetDirOrder stores the order the owner picked for a folder (ADR 0035);
+	// an empty one gives the folder back to the default order.
+	SetDirOrder(ctx context.Context, id DirID, order []SortBy) error
 	// LibraryDirs lists the folders marked with SetLibrary themselves, not
 	// the folders below them, sorted by path.
 	LibraryDirs(ctx context.Context) ([]Dir, error)

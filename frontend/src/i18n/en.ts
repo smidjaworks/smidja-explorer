@@ -32,8 +32,29 @@ export const en = defineMessages({
   "sort.modified": "Changed",
   "sort.name": "Name",
   "sort.size": "Size",
+  "sort.kind": "Kind",
+  "sort.ext": "File type",
   "sort.ascending": "{name} ↑",
   "sort.descending": "{name} ↓",
+  // A column of the details view while the files are sorted by several keys: Kind 1 ↑.
+  "sort.ascendingAt": "{name} {place} ↑",
+  "sort.descendingAt": "{name} {place} ↓",
+  "sort.two": "{first}, then {second}",
+  "sort.three": "{first}, then {second}, then {third}",
+  "sort.more": "More",
+  "sort.first": "First",
+  "sort.then": "Then",
+  "sort.way": "Direction",
+  "sort.way.az": "A to Z",
+  "sort.way.za": "Z to A",
+  "sort.way.newest": "Newest first",
+  "sort.way.oldest": "Oldest first",
+  "sort.way.largest": "Largest first",
+  "sort.way.smallest": "Smallest first",
+  "sort.add": "Add a key",
+  "sort.remove": "Take this key out",
+  "sort.oneKey": "Back to one key",
+  "sort.useDefault": "Use the default order",
 
   // The sidebar and its folder tree
   "sidebar.label": "Folders",
@@ -159,6 +180,9 @@ export const en = defineMessages({
   "settings.files": "Files",
   "settings.allowDelete": "Allow deleting files",
   "settings.allowDelete.off": "While this is off, the app cannot remove any file.",
+  "settings.defaultOrder": "Default order",
+  "settings.defaultOrder.hint":
+    "Every folder without an order of its own follows it, so a change here shows in all of them at once. An order picked in a folder stays with that folder.",
   "settings.allowDelete.how":
     "When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.",
 

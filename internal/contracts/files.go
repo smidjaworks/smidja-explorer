@@ -69,6 +69,7 @@ type Dir struct {
 	Missing   bool   // listed before, not found by the last listing of its parent
 	ListedAt  time.Time
 	VisitedAt time.Time // drives pruning of folders that hold no user data
+	Order     []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)
 }
 
 // CleanDirPath is the one spelling of a folder path that is stored and

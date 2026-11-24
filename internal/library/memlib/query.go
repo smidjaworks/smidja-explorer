@@ -1,6 +1,7 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"sort"
 	"strings"
@@ -12,7 +13,7 @@ import (
 // of the file name, the note and the names of the file's tags; the real store
 // uses a full-text index over more fields.
 func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
-	if q.Semantic || q.SimilarTo != 0 || q.Sort == c.SortSimilarity {
+	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
 		return nil, ErrUnsupported
 	}
 	l.mu.Lock()
@@ -25,12 +26,8 @@ func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
 			hits = append(hits, f)
 		}
 	}
-	sort.Slice(hits, func(i, j int) bool {
-		if q.Ascending {
-			return less(q.Sort, hits[i], hits[j])
-		}
-		return less(q.Sort, hits[j], hits[i])
-	})
+	order := q.Ordered()
+	sort.Slice(hits, func(i, j int) bool { return before(order, hits[i], hits[j]) })
 
 	ids := make([]c.FileID, len(hits))
 	for i, f := range hits {
@@ -115,27 +112,33 @@ func (m *matcher) rest(f *c.File) bool {
 	return false
 }
 
-// less orders two files by the sort key, with the ID as a fixed order for ties.
-func less(key c.SortKey, a, b *c.File) bool {
-	switch key {
-	case c.SortName:
-		if x, y := strings.ToLower(a.Name), strings.ToLower(b.Name); x != y {
-			return x < y
-		}
-	case c.SortSize:
-		if a.Size != b.Size {
-			return a.Size < b.Size
-		}
-	case c.SortModified:
-		if !a.ModifiedAt.Equal(b.ModifiedAt) {
-			return a.ModifiedAt.Before(b.ModifiedAt)
-		}
-	default:
-		if !a.CreatedAt.Equal(b.CreatedAt) {
-			return a.CreatedAt.Before(b.CreatedAt)
+// before orders two files by each key in turn, then by the ID in the
+// direction of the last key, as the SQLite store does.
+func before(order []c.SortBy, a, b *c.File) bool {
+	for _, by := range order {
+		if n := compare(by.Key, a, b); n != 0 {
+			return (n < 0) == by.Ascending
 		}
 	}
-	return a.ID < b.ID
+	return (a.ID < b.ID) == order[len(order)-1].Ascending
+}
+
+// compare is negative when a sorts before b in ascending order, 0 when the key ties.
+func compare(key c.SortKey, a, b *c.File) int {
+	switch key {
+	case c.SortName:
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	case c.SortSize:
+		return cmp.Compare(a.Size, b.Size)
+	case c.SortModified:
+		return a.ModifiedAt.Compare(b.ModifiedAt)
+	case c.SortKind:
+		return strings.Compare(string(a.Kind), string(b.Kind))
+	case c.SortExt:
+		return strings.Compare(c.FileExt(a.Name), c.FileExt(b.Name))
+	default:
+		return a.CreatedAt.Compare(b.CreatedAt)
+	}
 }
 
 // dirSet returns the folders a query covers, or nil for "every folder".

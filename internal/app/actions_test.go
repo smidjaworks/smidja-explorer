@@ -26,7 +26,7 @@ func openRoot(t *testing.T, core *Core, root string) opened {
 	if o.loc, err = o.nav.Open(ctx, root); err != nil {
 		t.Fatal(err)
 	}
-	res, err := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}, Sort: "name", Ascending: true})
+	res, err := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}

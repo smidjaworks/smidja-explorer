@@ -12,6 +12,7 @@ import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { Banner, Button, SidebarRow, Switch } from "../ui";
+import { OrderRows } from "./SortOrder";
 
 /** Escape goes back to the folder. */
 function onKey(event: KeyboardEvent): void {
@@ -132,7 +133,7 @@ function ScanState({ folder }: ScanStateProps): JSX.Element | null {
   }
 }
 
-/** The section on what the app may do to files. */
+/** The section on what the app may do to files, and the order folders follow. */
 function Files(): JSX.Element {
   return (
     <section class="settings__section">
@@ -144,6 +145,11 @@ function Files(): JSX.Element {
       />
       <p class="settings__hint">{t("settings.allowDelete.off")}</p>
       <p class="settings__hint">{t("settings.allowDelete.how")}</p>
+      <h3 class="settings__subheading">{t("settings.defaultOrder")}</h3>
+      <div class="settings__order">
+        <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
+      </div>
+      <p class="settings__hint">{t("settings.defaultOrder.hint")}</p>
     </section>
   );
 }

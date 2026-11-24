@@ -45,3 +45,10 @@ A folder is sorted by one key (added, changed, name, size) and one direction. Fi
 - A new column for the file type means a migration, and a fill for the rows already stored.
 - The viewer walks the files in the order of the folder, so it follows a multi-key order without a change.
 - Sorting by something only a probe knows (dimensions, duration) is left out: a file that has not been read yet has no value. It can be added as a key once the backlog of 1a exists.
+
+## Amendment of 2026-11-24: as built in phase 1a
+
+- **Kind** sorts by the kind's code, A to Z (image, other, video), as board 26 says "A to Z" for it. **File type** is the lower-case text after the last dot; a name without a dot has none and comes first.
+- A folder's order is stored as JSON in `dirs.sort_order` (migration `20261124000003_sort_keys`, which also adds and fills `files.ext`). The default order is the setting `defaultOrder`, edited in Settings, section Files.
+- The order of a folder belongs to the folder, not to the tab: a tab no longer stores an order of its own.
+- Measured on the expanded view of 150,000 files in 300 folders (`sortscale_test.go`): added, newest first 122 ms; kind, file type, size 172 ms; name, then added 99 ms. Within the target for opening a folder; no index beyond the first key is needed.

@@ -15,6 +15,7 @@ import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
 import * as flt from "./filter";
 import * as hist from "./history";
+import * as ord from "./order";
 import { forgetFailedPictures } from "./picture";
 import * as sel from "./selection";
 import * as tree from "./treeState";
@@ -48,8 +49,10 @@ export const ids = signal<number[]>([]);
 export const generation = signal(0);
 /** Goes up whenever rows arrive, so the list draws again. */
 export const rowsVersion = signal(0);
-export const sort = signal<api.SortKey>("created");
-export const ascending = signal(false);
+/** The keys the open folder is listed in, each with its direction (ADR 0035). */
+export const order = signal<readonly api.SortBy[]>(ord.fallback);
+/** The open folder has an order of its own; otherwise it follows the default order. */
+export const ownOrder = signal(false);
 /** What the open folder is narrowed to. The text is for that folder alone; the kind stays. */
 export const filter = signal<flt.Filter>(flt.none);
 /** Goes up when the keys ask for the name filter, so its field takes them. */
@@ -102,12 +105,29 @@ export const dirs = (): readonly api.DirNode[] => shownDirs.value;
 /** Sorting, filtering and refreshing stay in the folder. Anything else leaves it, and the name typed for it. */
 const stays = (arrival: Arrival): boolean => arrival === "sorted" || arrival === "refreshed";
 
-const listing = (f: flt.Filter): api.Listing => ({
-  sort: sort.value,
-  ascending: ascending.value,
+const listing = (f: flt.Filter, by: readonly api.SortBy[] = order.value): api.Listing => ({
+  order: [...by],
   text: flt.wanted(f.text),
   kinds: flt.kindsOf(f.kind),
 });
+
+/** How a folder is ordered: by its own order, or by the default one. */
+interface Sorted {
+  order: readonly api.SortBy[];
+  own: boolean;
+}
+
+/** The order every folder without one of its own follows, as the settings hold it. */
+export function defaultOrder(): readonly api.SortBy[] {
+  const kept = ord.valid(info.value?.settings?.defaultOrder);
+  return kept.length > 0 ? kept : ord.fallback;
+}
+
+/** The order a folder arrives in. */
+function orderOf(loc: api.Location): Sorted {
+  const own = ord.valid(loc.order);
+  return own.length > 0 ? { order: own, own: true } : { order: defaultOrder(), own: false };
+}
 
 /** The top of the tree: the standard folders, then the drives. */
 export function roots(): readonly api.DirNode[] {
@@ -174,7 +194,7 @@ function arrive(dir: number, arrival: Arrival): void {
 }
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
-function replace(loc: api.Location, list: number[], arrival: Arrival): void {
+function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
   if (!stays(arrival) && filter.value.text !== "") filter.value = { ...filter.value, text: "" };
   rowCache.clear();
   staleRows = new Map();
@@ -184,6 +204,8 @@ function replace(loc: api.Location, list: number[], arrival: Arrival): void {
     arrive(loc.dir.id, arrival);
     location.value = loc;
     ids.value = list;
+    order.value = sorted.order;
+    ownOrder.value = sorted.own;
     selection.value = sel.none;
     view.value = views.get(loc.dir.id) ?? lastView;
     failure.value = null;
@@ -217,10 +239,11 @@ async function show(request: Request): Promise<void> {
   try {
     const loc = await request.open();
     const kept: flt.Filter = stays(request.arrival) ? filter.value : { ...filter.value, text: "" };
-    const list = await api.filesIn(loc.dir.id, listing(kept));
+    const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
+    const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order));
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
-    replace(loc, list, request.arrival);
+    replace(loc, list, request.arrival, sorted);
   } catch (err) {
     if (mine !== opening) return;
     failed = request;
@@ -345,16 +368,45 @@ function carryOver(next: api.Location, list: number[]): void {
   tree.opened(next, new Set(roots().map((d) => d.id)));
 }
 
-/** Choosing the key that is already chosen turns the order around. */
-export function setSort(key: api.SortKey): void {
-  if (sort.value === key) ascending.value = !ascending.value;
-  else {
-    sort.value = key;
-    ascending.value = key === "name"; // names read A to Z; the rest newest or largest first
-  }
-  // A navigation under way wins: sorting must not take the user back.
+/** Lists the open folder again in the order now chosen. A navigation under way wins: sorting must not take the user back. */
+function resort(): void {
   const again: Request | null = pending ?? (current ? { open: current, arrival: "sorted" } : null);
   if (again) void show(again);
+}
+
+/** The open folder is listed in this order from now on, and it is stored with the folder (ADR 0035). */
+export function pickOrder(next: readonly api.SortBy[]): void {
+  const dir = location.value?.dir.id;
+  batch(() => {
+    order.value = next;
+    ownOrder.value = true;
+  });
+  if (dir !== undefined) api.setOrder(dir, next).catch(report);
+  resort();
+}
+
+/** A quick key, or a click on a column: that key alone. Choosing the key that is already alone turns it round. */
+export const setSort = (key: api.SortKey): void => pickOrder(ord.only(order.value, key));
+
+/** Shift and a click on a column: the key goes after the others. */
+export const thenSort = (key: api.SortKey): void => pickOrder(ord.after(order.value, key));
+
+/** The open folder gives up its own order and follows the default again. */
+export function useDefaultOrder(): void {
+  const dir = location.value?.dir.id;
+  batch(() => {
+    order.value = defaultOrder();
+    ownOrder.value = false;
+  });
+  if (dir !== undefined) api.setOrder(dir, []).catch(report);
+  resort();
+}
+
+/** The default order changed: the open folder follows it unless it has its own. */
+export function followDefault(): void {
+  if (ownOrder.value || ord.same(order.value, defaultOrder())) return;
+  order.value = defaultOrder();
+  resort();
 }
 
 /**
@@ -423,8 +475,8 @@ export function removed(gone: readonly number[]): void {
 export interface TabState {
   location: api.Location | null;
   ids: number[];
-  sort: api.SortKey;
-  ascending: boolean;
+  order: readonly api.SortBy[];
+  ownOrder: boolean;
   filter: flt.Filter;
   history: hist.History<Visit>;
   selection: sel.Selection;
@@ -436,12 +488,13 @@ export interface TabState {
   resume: Request | null;
 }
 
-/** The state of a new tab: nothing open yet, in the given order. */
-export function blank(order: Pick<TabState, "sort" | "ascending">): TabState {
+/** The state of a new tab: nothing open yet. */
+export function blank(): TabState {
   return {
     location: null,
     ids: [],
-    ...order,
+    order: defaultOrder(),
+    ownOrder: false,
     filter: flt.none,
     history: hist.empty(),
     selection: sel.none,
@@ -457,8 +510,8 @@ export function save(): TabState {
   return {
     location: location.value,
     ids: ids.value,
-    sort: sort.value,
-    ascending: ascending.value,
+    order: order.value,
+    ownOrder: ownOrder.value,
     filter: filter.value,
     history: hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop })),
     selection: selection.value,
@@ -481,8 +534,8 @@ export function load(t: TabState): void {
   batch(() => {
     location.value = t.location;
     ids.value = t.ids;
-    sort.value = t.sort;
-    ascending.value = t.ascending;
+    order.value = t.order;
+    ownOrder.value = t.ownOrder;
     filter.value = t.filter;
     history.value = t.history;
     selection.value = t.selection;

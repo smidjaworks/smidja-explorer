@@ -21,8 +21,15 @@ type Filter struct {
 	Site        string   `json:"site"`
 	Batch       int64    `json:"batch"`
 	SimilarTo   int64    `json:"similarTo"`
-	Sort        string   `json:"sort"`
-	Ascending   bool     `json:"ascending"`
+	// Order is the keys in turn; empty is the default, added, newest first (ADR 0035).
+	Order []SortBy `json:"order"`
+}
+
+// SortBy is one key of an order: created, modified, name, size, kind or
+// ext, with its direction.
+type SortBy struct {
+	Key       string `json:"key"`
+	Ascending bool   `json:"ascending"`
 }
 
 // QueryResult is the whole ordered result as IDs. The UI cancels a query that

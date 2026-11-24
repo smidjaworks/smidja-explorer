@@ -3,15 +3,15 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { SortKey } from "../api";
 import { kindFilters, type KindFilter } from "../filter";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
+import * as ord from "../order";
 import { openSettings } from "../tabs";
 import * as s from "../state";
 import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
+import { keyName, SortMore, withArrow } from "./SortOrder";
 
-const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
 
 /** The bar at the top: back, forward and up, the address field, the filter, the sort, the view and the settings. */
@@ -140,20 +140,24 @@ function KindFilterControl(): JSX.Element {
   );
 }
 
-/** Choosing the key that is already chosen turns the order around; the arrow shows which way. */
+/** The four quick keys and "More". With one quick key in use it shows its arrow; with several keys none is chosen. */
 function Sort(): JSX.Element {
-  const chosen = s.ascending.value ? "sort.ascending" : "sort.descending";
-  const options = sortKeys.map((key): SegmentOption<SortKey> => {
-    const name = t(`sort.${key}`);
-    return { value: key, label: key === s.sort.value ? t(chosen, { name }) : name };
-  });
+  const alone = ord.single(s.order.value);
+  const quick = alone && ord.isQuick(alone.key) ? alone : undefined;
+  const options = ord.quickKeys.map((key): SegmentOption<ord.QuickKey | "none"> => ({
+    value: key,
+    label: quick?.key === key ? withArrow(quick) : keyName(key),
+  }));
   return (
-    <SegmentedControl
-      aria-label={t("toolbar.sort.label")}
-      options={options}
-      value={s.sort.value}
-      onChange={s.setSort}
-    />
+    <div class="toolbar__sort">
+      <SegmentedControl
+        aria-label={t("toolbar.sort.label")}
+        options={options}
+        value={quick?.key ?? "none"}
+        onChange={(key) => key !== "none" && s.setSort(key)}
+      />
+      <SortMore />
+    </div>
   );
 }
 

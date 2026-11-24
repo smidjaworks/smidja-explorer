@@ -59,7 +59,7 @@ func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
 		t.Fatal(err)
 	}
 	lib := NewLibraryService(core)
-	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 	core, _, root := newCore(t)
 	loc, _ := NewNavService(core).Open(context.Background(), root)
-	res, _ := NewLibraryService(core).Query(context.Background(), api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	res, _ := NewLibraryService(core).Query(context.Background(), api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
 	h := core.Routes(http.NotFoundHandler())
 	if got := fetch(h, api.RouteThumb+strconv.FormatInt(res.IDs[0], 10)); got.Code != 404 {
 		t.Errorf("got %d, want 404", got.Code)

@@ -12,8 +12,9 @@ import (
 
 // The keys of the settings that are stored so far.
 const (
-	keyAllowDelete = "allowDelete"
-	keyTabs        = "tabs"
+	keyAllowDelete  = "allowDelete"
+	keyTabs         = "tabs"
+	keyDefaultOrder = "defaultOrder"
 )
 
 // readSetting returns one stored setting. A key never written, or a value
@@ -55,6 +56,24 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
 		return s, err
 	}
+	stored, err := readSetting[[]api.SortBy](ctx, k.Lib, keyDefaultOrder)
+	if err != nil {
+		return s, err
+	}
+	s.DefaultOrder = orderOut(defaultOrder(stored))
+	return k.libraryDirsIn(ctx, s)
+}
+
+// defaultOrder is the stored default order, or added, newest first.
+func defaultOrder(stored []api.SortBy) []c.SortBy {
+	if order := orderIn(stored); len(order) > 0 {
+		return order
+	}
+	return c.DefaultOrder
+}
+
+// libraryDirsIn adds the library folders to the settings.
+func (k *Core) libraryDirsIn(ctx context.Context, s api.SettingsDTO) (api.SettingsDTO, error) {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	s.LibraryDirs = mapSlice(marked, func(d c.Dir) string { return d.Path })
 	return s, err
@@ -75,10 +94,15 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 	return got, nil
 }
 
-// Set stores the settings that are built so far: the switch for deleting.
-// The other fields are not read yet.
+// Set stores the settings that are built so far: the switch for deleting
+// and the default order. The other fields are not read yet.
 func (s *SettingsService) Set(next api.SettingsDTO) error {
-	if err := writeSetting(context.Background(), s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
+	ctx := context.Background()
+	if err := writeSetting(ctx, s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	order := orderOut(orderIn(next.DefaultOrder))
+	if err := writeSetting(ctx, s.core.Lib, keyDefaultOrder, order); err != nil {
 		return storeError(err, errNotBuilt())
 	}
 	return nil

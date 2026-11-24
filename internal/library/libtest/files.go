@@ -19,6 +19,9 @@ var (
 
 func p(s string) string { return filepath.FromSlash(s) }
 
+// oldestFirst is the order the files were added in.
+var oldestFirst = []c.SortBy{{Key: c.SortCreated, Ascending: true}}
+
 func entry(name string, size int64, created time.Time) c.ScanEntry {
 	return c.ScanEntry{Name: name, Kind: c.KindImage, Size: size, CreatedAt: created, ModifiedAt: created}
 }
@@ -32,7 +35,7 @@ func fill(t *testing.T, l Store) (a, b, cc c.FileID) {
 		entry("b.png", 10, t0.Add(time.Hour)),
 	}))
 	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 20, t0.Add(2*time.Hour))}))
-	ids := query(t, l, c.Query{Ascending: true})
+	ids := query(t, l, c.Query{Order: oldestFirst})
 	if len(ids) != 3 {
 		t.Fatalf("want 3 files, got %v", ids)
 	}
@@ -166,9 +169,9 @@ func testQuery(t *testing.T, l Store) {
 	dirA, _ := l.EnsureDir(ctx, p("/lib/a"))
 
 	same(t, "default is newest first", query(t, l, c.Query{}), []c.FileID{cc, b, a})
-	same(t, "one folder", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Ascending: true}), []c.FileID{a, b})
-	same(t, "expanded", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Recursive: true, Ascending: true}), []c.FileID{a, b, cc})
-	same(t, "by size", query(t, l, c.Query{Sort: c.SortSize, Ascending: true}), []c.FileID{b, cc, a})
+	same(t, "one folder", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Order: oldestFirst}), []c.FileID{a, b})
+	same(t, "expanded", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Recursive: true, Order: oldestFirst}), []c.FileID{a, b, cc})
+	same(t, "by size", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
 	same(t, "by text", query(t, l, c.Query{Text: "B.PN"}), []c.FileID{b})
 	same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
 
@@ -178,11 +181,11 @@ func testQuery(t *testing.T, l Store) {
 	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
 	same(t, "confirmed only by default", query(t, l, c.Query{AllTags: []c.TagID{tag}}), []c.FileID{a})
 	same(t, "with suggestions", query(t, l, c.Query{AnyTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagSuggested}}), []c.FileID{b, a})
-	same(t, "without the tag", query(t, l, c.Query{NoTags: []c.TagID{tag}, Ascending: true}), []c.FileID{b, cc})
+	same(t, "without the tag", query(t, l, c.Query{NoTags: []c.TagID{tag}, Order: oldestFirst}), []c.FileID{b, cc})
 	same(t, "needs review", query(t, l, c.Query{NeedsReview: true}), []c.FileID{b})
 
 	must(t, l.MarkMissing(ctx, []c.FileID{cc}))
-	same(t, "missing files are left out", query(t, l, c.Query{Ascending: true}), []c.FileID{a, b})
+	same(t, "missing files are left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b})
 	same(t, "missing filter", query(t, l, c.Query{Missing: true}), []c.FileID{cc})
 
 	if _, err := l.QueryIDs(ctx, c.Query{SimilarTo: a}); !errors.Is(err, c.ErrNotSupported) {
@@ -196,7 +199,7 @@ func testDeletedFilesAreHiddenUntilFoundAgain(t *testing.T, l Store) {
 	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(24*time.Hour)))
 	must(t, l.MarkDeleted(ctx, nil, t0))
 
-	same(t, "a deleted file is left out", query(t, l, c.Query{Ascending: true}), []c.FileID{b, cc})
+	same(t, "a deleted file is left out", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{b, cc})
 	must(t, l.MarkMissing(ctx, []c.FileID{a}))
 	same(t, "and is not among the missing ones", query(t, l, c.Query{Missing: true}), nil)
 	files, _ := l.Files(ctx, []c.FileID{a})
@@ -206,7 +209,7 @@ func testDeletedFilesAreHiddenUntilFoundAgain(t *testing.T, l Store) {
 
 	// Restored from the recycle bin: the next listing finds it at its path.
 	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0)}))
-	same(t, "a file found again is shown", query(t, l, c.Query{Ascending: true}), []c.FileID{a, b, cc})
+	same(t, "a file found again is shown", query(t, l, c.Query{Order: oldestFirst}), []c.FileID{a, b, cc})
 	files, _ = l.Files(ctx, []c.FileID{a})
 	if !files[0].DeletedAt.IsZero() || files[0].Note != "keep me" {
 		t.Errorf("the restored file: %+v", files[0])
@@ -281,7 +284,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	must(t, l.UpsertScan(ctx, p("/keep/noted"), []c.ScanEntry{entry("n.png", 1, t0)}))
 	must(t, l.UpsertScan(ctx, p("/drop/plain"), []c.ScanEntry{entry("p.png", 1, t0)}))
 	must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("x.png", 1, t0)}))
-	ids := query(t, l, c.Query{Sort: c.SortName, Ascending: true}) // n, p, x
+	ids := query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}) // n, p, x
 	must(t, l.SetNote(ctx, ids[0], "mine"))
 	lib, _ := l.EnsureDir(ctx, p("/lib"))
 	must(t, l.SetLibrary(ctx, lib.ID, true))
@@ -292,7 +295,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour))
 	must(t, err)
 	same(t, "removed", removed, []c.FileID{ids[1]})
-	same(t, "left", query(t, l, c.Query{Sort: c.SortName, Ascending: true}), []c.FileID{ids[0], ids[2]})
+	same(t, "left", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}), []c.FileID{ids[0], ids[2]})
 	if hasDir(t, l, "drop", "plain") {
 		t.Errorf("the pruned folder is still stored")
 	}
@@ -329,7 +332,7 @@ func testSources(t *testing.T, l Store) {
 	if len(bs) != 1 || bs[0].FileCount != 2 || bs[0].Label != "trip" {
 		t.Errorf("batches: %+v", bs)
 	}
-	same(t, "by batch", query(t, l, c.Query{Batch: bid, Ascending: true}), []c.FileID{a, b})
+	same(t, "by batch", query(t, l, c.Query{Batch: bid, Order: oldestFirst}), []c.FileID{a, b})
 }
 
 // hasDir walks the stored tree from the roots along the given names.
@@ -358,7 +361,76 @@ func hasDir(t *testing.T, l Store, names ...string) bool {
 func testQueryUnprobed(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
 	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 10, Format: "png"}))
-	same(t, "unprobed", query(t, l, c.Query{Unprobed: true, Ascending: true}), []c.FileID{a, cc})
+	same(t, "unprobed", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, cc})
 	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0), entry("b.png", 99, t0.Add(time.Hour))}))
-	same(t, "a changed file is unprobed again", query(t, l, c.Query{Unprobed: true, Ascending: true}), []c.FileID{a, b, cc})
+	same(t, "a changed file is unprobed again", query(t, l, c.Query{Unprobed: true, Order: oldestFirst}), []c.FileID{a, b, cc})
+}
+
+// sortedFolder makes /sort with files of two kinds and several types, all
+// added at the same time, and returns their IDs by name.
+func sortedFolder(t *testing.T, l Store) map[string]c.FileID {
+	t.Helper()
+	file := func(name string, kind c.MediaKind, size int64) c.ScanEntry {
+		return c.ScanEntry{Name: name, Kind: kind, Size: size, CreatedAt: t0, ModifiedAt: t0}
+	}
+	must(t, l.UpsertScan(ctx, p("/sort"), []c.ScanEntry{
+		file("b.PNG", c.KindImage, 30),
+		file("a.jpg", c.KindImage, 10),
+		file("c.mp4", c.KindVideo, 20),
+		file("d.png", c.KindImage, 10),
+		file("README", c.KindOther, 5),
+	}))
+	ids := query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
+	names := []string{"a.jpg", "b.PNG", "c.mp4", "d.png", "README"}
+	out := map[string]c.FileID{}
+	for i, id := range ids {
+		out[names[i]] = id
+	}
+	return out
+}
+
+func testQueryByKeys(t *testing.T, l Store) {
+	f := sortedFolder(t, l)
+	by := func(order ...c.SortBy) []c.FileID { return query(t, l, c.Query{Order: order}) }
+	same(t, "by file type, A to Z", by(c.SortBy{Key: c.SortExt, Ascending: true}, c.SortBy{Key: c.SortName, Ascending: true}),
+		[]c.FileID{f["README"], f["a.jpg"], f["c.mp4"], f["b.PNG"], f["d.png"]})
+	same(t, "kind, then largest first", by(c.SortBy{Key: c.SortKind, Ascending: true}, c.SortBy{Key: c.SortSize}),
+		[]c.FileID{f["b.PNG"], f["d.png"], f["a.jpg"], f["README"], f["c.mp4"]})
+	same(t, "a tie falls to the ID, in the last key's direction",
+		by(c.SortBy{Key: c.SortSize, Ascending: true}),
+		[]c.FileID{f["README"], f["a.jpg"], f["d.png"], f["c.mp4"], f["b.PNG"]})
+	same(t, "a key used twice counts once, and a fourth key is left out",
+		by(c.SortBy{Key: c.SortKind, Ascending: true}, c.SortBy{Key: c.SortKind}, c.SortBy{Key: c.SortSize},
+			c.SortBy{Key: c.SortCreated}, c.SortBy{Key: c.SortName}),
+		[]c.FileID{f["b.PNG"], f["d.png"], f["a.jpg"], f["README"], f["c.mp4"]})
+}
+
+func testDirOrder(t *testing.T, l Store) {
+	d, err := l.EnsureDir(ctx, p("/lib/a"))
+	must(t, err)
+	if len(d.Order) != 0 {
+		t.Fatalf("a new folder has an order: %v", d.Order)
+	}
+	want := []c.SortBy{{Key: c.SortKind, Ascending: true}, {Key: c.SortCreated}}
+	must(t, l.SetDirOrder(ctx, d.ID, append(want, c.SortBy{Key: "nonsense"})))
+	got, err := l.Dir(ctx, d.ID)
+	must(t, err)
+	if !reflect.DeepEqual(got.Order, want) {
+		t.Errorf("stored %v, read back %v", want, got.Order)
+	}
+	parent, err := l.EnsureDir(ctx, p("/lib"))
+	must(t, err)
+	if kids, _ := l.ChildDirs(ctx, parent.ID); len(kids) != 1 || !reflect.DeepEqual(kids[0].Order, want) {
+		t.Errorf("the folder in its parent's list: %+v", kids)
+	}
+	if len(parent.Order) != 0 {
+		t.Errorf("the parent took the order: %v", parent.Order)
+	}
+	must(t, l.SetDirOrder(ctx, d.ID, nil))
+	if got, _ := l.Dir(ctx, d.ID); len(got.Order) != 0 {
+		t.Errorf("after giving it back to the default: %v", got.Order)
+	}
+	if err := l.SetDirOrder(ctx, 9999, want); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown folder: %v", err)
+	}
 }
