@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -144,9 +145,16 @@ func testShareRootIsOneFolder(t *testing.T, l Store) {
 
 func testRescanKeepsProbeUnlessTheFileChanged(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 100}))
-	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 200}))
+	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 100, MD5: "aa", Format: "png"}))
+	must(t, l.SetProbe(ctx, b, c.ProbeInfo{Width: 200, Height: 50, MD5: "bb", PHash: 7, Format: "png"}))
 	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	evidence := func(file c.FileID, producer string) c.Evidence {
+		return c.Evidence{File: file, View: c.ViewRef{Kind: c.ViewImage}, Producer: producer, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		evidence(a, c.ProducerMetadata), evidence(b, c.ProducerMetadata),
+		evidence(b, c.ProducerTagger), evidence(b, c.ProducerSidecar), evidence(b, c.ProducerManual),
+	}))
 
 	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
 		entry("a.png", 30, t0),                // unchanged
@@ -156,9 +164,10 @@ func testRescanKeepsProbeUnlessTheFileChanged(t *testing.T, l Store) {
 	if !files[0].Probed || files[0].Width != 100 || files[0].Missing {
 		t.Errorf("unchanged file lost its probe or stayed missing: %+v", files[0])
 	}
-	if files[1].Probed {
-		t.Errorf("changed file is still marked probed")
+	if files[1].Probed || files[1].ProbeInfo != (c.ProbeInfo{}) {
+		t.Errorf("changed file kept its probe: %+v", files[1])
 	}
+	checkContentEvidence(t, l, a, b)
 	if path, _ := l.Path(ctx, a); path != p("/lib/a/a.png") {
 		t.Errorf("path: %s", path)
 	}
@@ -432,5 +441,28 @@ func testDirOrder(t *testing.T, l Store) {
 	}
 	if err := l.SetDirOrder(ctx, 9999, want); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown folder: %v", err)
+	}
+}
+
+// checkContentEvidence: the unchanged file a keeps its evidence; the changed
+// file b loses what was read from its bytes and keeps what came from beside
+// it.
+func checkContentEvidence(t *testing.T, l Store, a, b c.FileID) {
+	t.Helper()
+	producers := func(file c.FileID) []string {
+		rows, err := l.EvidenceFor(ctx, file)
+		must(t, err)
+		out := make([]string, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, r.Producer)
+		}
+		slices.Sort(out)
+		return out
+	}
+	if got := producers(a); !slices.Equal(got, []string{c.ProducerMetadata}) {
+		t.Errorf("evidence of the unchanged file: %v", got)
+	}
+	if got := producers(b); !slices.Equal(got, []string{c.ProducerManual, c.ProducerSidecar}) {
+		t.Errorf("evidence of the changed file: %v, want only the owner's and the sidecar's", got)
 	}
 }

@@ -71,3 +71,7 @@ The booru lookup producer is dropped ([0032](0032-no-reverse-lookup.md)). Trust 
 ## Amended 2026-11-24 (tags with a description)
 
 [0036](0036-tags-with-a-description-matched-on-demand.md): a tag can carry a description of what it entails. When the owner asks, images are matched to it, first by comparing the description's vector with the stored image vectors, then by asking Qwen to choose from the plausible tags. The result is evidence from the producer `matcher` and becomes a suggestion. The describing phrases of a category are its description.
+
+## Amended 2026-11-24 (a file whose content changes)
+
+Evidence read from a file's bytes is stale once they change. When a listing finds a stored file with another size or modified time, the library, in the same transaction as the listing, clears the file's probe (size, hashes, format) and drops the evidence of the producers that read its content: embedded metadata, the embedder, the tagger, the captioner and the classifier, and the matcher when it is built. Evidence from beside the file stays: tags the owner added or took off, sidecar files, the name, the recorded origin and source posts. The backlog then reads the file again, and the merge re-derives its tags from what is left. The vectors of such a file are replaced when it is embedded again (phase 4). A rename or a move is not a change of content.

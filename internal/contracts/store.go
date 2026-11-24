@@ -110,7 +110,10 @@ var (
 // FileStore is the file index.
 type FileStore interface {
 	// UpsertScan writes a scan batch in one transaction. It touches only the
-	// ScanEntry columns; a changed size or modified time clears Probed.
+	// ScanEntry columns, except for a file whose size or modified time
+	// changed: its content changed, so its probe is cleared (Probed false,
+	// ProbeInfo zero) and the evidence of ContentProducers is dropped, in
+	// the same transaction. The backlog then reads the file again.
 	UpsertScan(ctx context.Context, dir string, entries []ScanEntry) error
 	MarkMissing(ctx context.Context, ids []FileID) error
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
