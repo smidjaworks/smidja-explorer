@@ -42,8 +42,6 @@ func main() {
 			wails.Event.Emit(name, data)
 		}
 	}, os.Stderr)
-	svc := app.NewAppService(version, host)
-
 	plat := platform.New()
 	lib, thumbs, err := openStores(context.Background(), plat)
 	if err != nil {
@@ -52,6 +50,7 @@ func main() {
 	core := app.NewCore(lib, plat)
 	core.Thumbs = app.NewThumbs(thumbs, host)
 	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
+	svc := app.NewAppService(version, host, core)
 
 	wails = application.New(application.Options{
 		Name:        "Reference library",
@@ -60,6 +59,7 @@ func main() {
 			application.NewService(svc),
 			application.NewService(app.NewNavService(core)),
 			application.NewService(app.NewLibraryService(core)),
+			application.NewService(app.NewSettingsService(core)),
 		},
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),

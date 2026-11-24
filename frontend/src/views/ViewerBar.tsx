@@ -3,6 +3,7 @@
 
 import type { JSX } from "preact";
 import { formatNumber, t } from "../i18n";
+import { allowDelete } from "../settings";
 import * as s from "../state";
 import { Button, SegmentedControl, Switch, type SegmentOption } from "../ui";
 import * as v from "../viewer";
@@ -37,7 +38,7 @@ export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
         <Switch label={t("viewer.flip")} checked={v.flip.value} onChange={(on) => (v.flip.value = on)} />
         <Switch label={t("viewer.grey")} checked={v.grey.value} onChange={(on) => (v.grey.value = on)} />
         <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
-        <Button disabled>{t("viewer.delete")}</Button>
+        {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
       </div>
     </div>
   );

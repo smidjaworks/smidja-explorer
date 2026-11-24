@@ -38,3 +38,7 @@ The list is a filter inside a folder tab ([design](https://claude.ai/artifact/NC
 - Deleting by mistake is recoverable for a month without any undo feature.
 - The database grows with missing rows until the owner removes them; at 150,000 files this is small.
 - A file moved in Explorer shows as one missing row and one new file until phase 2 lands. That is the main reason file identity is the first item of phase 2.
+
+## Amended 2026-11-24
+
+[0033](0033-deleting-is-an-option-with-guards.md) adds to this record: deleting is off until the owner switches it on in the settings, a delete is only ever a move to the recycle bin and fails when the bin cannot take the file, and only files can be deleted. The deleted mark is the column `files.deleted_at`; it is cleared when a listing finds the file at its path again. The delete question no longer names the 30 days, because the purge does not exist before phase 2.

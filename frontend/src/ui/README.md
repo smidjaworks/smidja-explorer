@@ -4,49 +4,49 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 
 ## Files
 
-| File | Holds |
-|---|---|
-| `tokens.json` | The design system's tokens, copied |
-| `tokens.css` | The tokens as CSS variables for both themes. Generated: run `npm run tokens` in `frontend/` after replacing `tokens.json` |
-| `components.css` | The design system's `bundle.css`, copied unchanged (prettier skips it) |
-| `ui.css` | The one stylesheet to import. It pulls in the two above and adds only what the design system has no stylesheet for |
-| `extra.css` | The rules `Checkbox` and `Dialog` need because they use native elements where the design system does not |
-| `keys.ts` | Arrow-key movement of focus, shared by `Tabs` and `Menu` |
-| `<Name>.tsx` | One component each |
-| `index.ts` | Exports every component and its props type. Import from here |
+| File             | Holds                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.json`    | The design system's tokens, copied                                                                                        |
+| `tokens.css`     | The tokens as CSS variables for both themes. Generated: run `npm run tokens` in `frontend/` after replacing `tokens.json` |
+| `components.css` | The design system's `bundle.css`, copied unchanged (prettier skips it)                                                    |
+| `ui.css`         | The one stylesheet to import. It pulls in the two above and adds only what the design system has no stylesheet for        |
+| `extra.css`      | The rules `Checkbox` and `Dialog` need because they use native elements where the design system does not                  |
+| `keys.ts`        | Arrow-key movement of focus, shared by `Tabs` and `Menu`                                                                  |
+| `<Name>.tsx`     | One component each                                                                                                        |
+| `index.ts`       | Exports every component and its props type. Import from here                                                              |
 
 The theme follows the system. `data-theme="paper"` or `data-theme="graphite"` on the root element forces one.
 
 ## Components
 
-| Name | Purpose | Key props |
-|---|---|---|
-| `Badge` | A count, a count needing attention, or a key hint | `variant` |
-| `Banner` | A message that belongs to one panel and stays until dealt with | `tone`, `title`, `action`, `primary`, `onAction` |
-| `Breadcrumbs` | The path of the current folder, each part a button | `items`, `badge`, `onNavigate(index)` |
-| `Button` | Starts an action. With `icon` and `iconOnly` it is the icon button | `variant`, `size`, `icon`, `iconOnly`, `disabled`, `aria-label`, `onClick` |
-| `Checkbox` | A choice that applies when a button is pressed. A native checkbox | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
-| `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence`, `muted`, `onRemove` |
-| `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape) |
-| `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |
-| `Field` | A text field: form field, search, address or note | `label`, `value`, `onChange(text)`, `placeholder`, `error`, `search`, `rounded`, `multiline` |
-| `FolderTile` | A folder in the grid view | `name`, `count`, `selected`, `onClick` |
-| `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick` |
-| `Icon` | The sixteen stroke icons | `name`, `size`, `label` |
-| `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |
-| `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus`, `aria-label` |
-| `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `onClick` |
-| `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |
-| `SegmentedControl<V>` | A choice between two to four values | `options`, `value`, `onChange(value)`, `fill`, `aria-label` |
-| `SelectionBar` | The bar shown while items are selected; its buttons are children | `summary`, `detail`, `aria-label` |
-| `SidebarRow` | One place, folder, tag or saved search in a list | `label`, `icon`, `count`, `current`, `level`, `note`, `muted`, `onClick` |
-| `Slider` | A value set by feel. A native range input | `value`, `onChange(value)`, `min`, `max`, `step`, `label`, `aria-label` |
-| `Status` | A coloured dot and a word | `tone` |
-| `StatusPill` | What the background work is doing, with one button | `tone`, `icon`, `action`, `onAction` |
-| `Switch` | An on/off setting that takes effect at once | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
-| `Tabs<V>` | The strip of open folders and tools. Arrow keys, Home and End move between tabs | `items` (`TabItem<V>`), `value`, `onChange(value)`, `onClose(value)`, `closeLabel`, `onNew`, `newLabel`, `aria-label` |
-| `Toast` | What just happened, in one line, with at most one button | `action`, `onAction` |
-| `VirtualGrid<T>` | A grid that draws only the rows on screen. Layout only; not in the design system | `items`, `itemKey`, `cellWidth`, `rowHeight`, `renderItem`, `onRange(start, end)` |
+| Name                  | Purpose                                                                                       | Key props                                                                                                             |
+| --------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Badge`               | A count, a count needing attention, or a key hint                                             | `variant`                                                                                                             |
+| `Banner`              | A message that belongs to one panel and stays until dealt with                                | `tone`, `title`, `action`, `primary`, `onAction`                                                                      |
+| `Breadcrumbs`         | The path of the current folder, each part a button                                            | `items`, `badge`, `onNavigate(index)`                                                                                 |
+| `Button`              | Starts an action. With `icon` and `iconOnly` it is the icon button                            | `variant`, `size`, `icon`, `iconOnly`, `disabled`, `aria-label`, `onClick`                                            |
+| `Checkbox`            | A choice that applies when a button is pressed. A native checkbox                             | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled`                                                     |
+| `Chip`                | A tag, or a filter built from one                                                             | `variant`, `count`, `confidence`, `muted`, `onRemove`                                                                 |
+| `Dialog`              | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape)                                             |
+| `EmptyState`          | What a panel shows when it has nothing to list                                                | `title`, `action`, `icon`, `plain`, `onAction`                                                                        |
+| `Field`               | A text field: form field, search, address or note                                             | `label`, `value`, `onChange(text)`, `placeholder`, `error`, `search`, `rounded`, `multiline`                          |
+| `FolderTile`          | A folder in the grid view                                                                     | `name`, `count`, `selected`, `onClick`                                                                                |
+| `GridTile`            | One image or file in the grid                                                                 | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick`                                            |
+| `Icon`                | The sixteen stroke icons                                                                      | `name`, `size`, `label`                                                                                               |
+| `ListRow`             | One row of the details view, or its header                                                    | `cells`, `columns`, `header`, `selected`, `muted`                                                                     |
+| `Menu<V>`             | A list of commands or choices. Arrow keys, Home and End move; Escape closes                   | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus`, `aria-label`                      |
+| `Picker`              | A field that opens a list of choices                                                          | `value`, `label`, `fill`, `mono`, `onClick`                                                                           |
+| `Progress`            | How far a job is                                                                              | `value`, `max`, `tone`, `label`, `aria-label`                                                                         |
+| `SegmentedControl<V>` | A choice between two to four values                                                           | `options`, `value`, `onChange(value)`, `fill`, `aria-label`                                                           |
+| `SelectionBar`        | The bar shown while items are selected; its buttons are children                              | `summary`, `detail`, `aria-label`                                                                                     |
+| `SidebarRow`          | One place, folder, tag or saved search in a list                                              | `label`, `icon`, `count`, `current`, `level`, `note`, `muted`, `onClick`                                              |
+| `Slider`              | A value set by feel. A native range input                                                     | `value`, `onChange(value)`, `min`, `max`, `step`, `label`, `aria-label`                                               |
+| `Status`              | A coloured dot and a word                                                                     | `tone`                                                                                                                |
+| `StatusPill`          | What the background work is doing, with one button                                            | `tone`, `icon`, `action`, `onAction`                                                                                  |
+| `Switch`              | An on/off setting that takes effect at once                                                   | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled`                                                     |
+| `Tabs<V>`             | The strip of open folders and tools. Arrow keys, Home and End move between tabs               | `items` (`TabItem<V>`), `value`, `onChange(value)`, `onClose(value)`, `closeLabel`, `onNew`, `newLabel`, `aria-label` |
+| `Toast`               | What just happened, in one line, with at most one button                                      | `action`, `onAction`                                                                                                  |
+| `VirtualGrid<T>`      | A grid that draws only the rows on screen. Layout only; not in the design system              | `items`, `itemKey`, `cellWidth`, `rowHeight`, `renderItem`, `onRange(start, end)`                                     |
 
 Props the first port added, which the design system now has too: `title` (a tooltip) on `Button`, `SidebarRow`, `FolderTile` and `GridTile`; `onDblClick` on `GridTile`; `spellcheck` on `Field`; `removeLabel` on `Chip`; `aria-label` on `Breadcrumbs`. `muted` on `Button` and `rounded` on `Field` are in the bundle but not in its typings. `SegmentedControl` takes its options as an array only.
 

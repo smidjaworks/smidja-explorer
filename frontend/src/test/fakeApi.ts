@@ -13,7 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { DirNode, FileDetail, FileRow, Location, Roots, SortKey, WorkerState } from "../api";
+import type { Deleted, DirNode, FileDetail, FileRow, Location, Roots, Settings, SortKey, WorkerState } from "../api";
 import { toApiError, type ApiError } from "../apiError";
 
 interface Folder {
@@ -29,6 +29,8 @@ export interface Controls {
   broken: Map<number, string>;
   /** Makes the next action on a file or folder fail once with this reason. */
   refuse: (reason: string) => void;
+  /** Files the next delete leaves alone, as the Go side does with one that changed on disk. */
+  changed: Set<number>;
   /** Makes every open of a folder wait; the returned function lets them go on. */
   hold: (dir: number) => () => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -170,8 +172,25 @@ export function fakeApi() {
     notes.set(id, note);
   };
 
+  // Deleting is off on a new disk, as in the app. The fake refuses like the Go side.
+  let allowDelete = false;
+  const changed = new Set<number>();
+  const settings = (): Pick<Settings, "allowDelete"> => ({ allowDelete });
+  const saveSettings = async (next: Pick<Settings, "allowDelete">): Promise<void> => {
+    await act();
+    allowDelete = next.allowDelete;
+  };
+  const deleteFiles = async (ids: number[]): Promise<Deleted> => {
+    if (!allowDelete) throw rejection("denied", "delete_off");
+    await act();
+    const recycled = ids.filter((id) => !changed.has(id));
+    return { recycled, skipped: ids.length - recycled.length };
+  };
+
   const spies = {
-    boot: vi.fn(async () => ({ appVersion: "0.0.0", worker })),
+    boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
+    saveSettings: vi.fn(saveSettings),
+    deleteFiles: vi.fn(deleteFiles),
     onWorkerState: vi.fn((): (() => void) => () => undefined),
     roots: vi.fn(roots),
     openPath: vi.fn(openPath),
@@ -188,6 +207,7 @@ export function fakeApi() {
   };
   const controls: Controls = {
     broken,
+    changed,
     refuse: (reason) => (refused = reason),
     hold: (dir) => {
       let release: () => void = () => undefined;
@@ -201,6 +221,8 @@ export function fakeApi() {
       broken.clear();
       waiting.clear();
       notes.clear();
+      changed.clear();
+      allowDelete = false;
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },

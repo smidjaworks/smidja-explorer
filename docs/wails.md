@@ -69,8 +69,8 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 |---|---|---|
 | `AppAPI` | `Boot`, `Diagnostics` | Phase 1 |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
-| `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete`, `RemoveMissing`, `Rescan` | Phase 1 |
-| `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Delete`, `Import` | Phase 1a for `Delete`; the rest in 1b |
+| `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `RemoveMissing`, `Rescan` | Phase 1 |
+| `FileOpsAPI` | `NewFolder`, `Rename`, `RenameDir`, `Move`, `Copy`, `Import` | Phase 1b. Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker` | Phase 1; `RunNow` and `PauseFor` are used from phase 4 |
 | `SettingsAPI` | `Get`, `Set`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
 | `TagAPI` | `Tags`, `Complete`, `Create`, `SetState`, `Remove`, `Rename`, `Merge`, `AddAlias` | Phase 3 |
@@ -232,7 +232,7 @@ The grid is the part that decides whether the app feels fast, so it gets its own
 
 - Click, shift-click for a range, control-click to toggle, control-A for everything.
 - "Everything" is stored as a flag plus exceptions, not as a list.
-- Arrow keys move by cell and row; page keys by screen; Enter opens the viewer; Delete asks, then deletes.
+- Arrow keys move by cell and row; page keys by screen; Enter opens the viewer; Delete asks, then moves the selected files to the recycle bin, while deleting is switched on in the settings.
 
 **High-density screens**
 
@@ -247,7 +247,7 @@ One table in the UI drives both the key handling and the help overlay ([design](
 | Move around | `Enter` open; `Alt+Up` up one folder; `Alt+Left`, `Alt+Right` back and forward; `Ctrl+L` type a path; `Ctrl+K` the name filter, and search from phase 3; `F5` refresh |
 | Tabs | `Ctrl+T` new; `Ctrl+W` close; `Ctrl+Tab`, `Ctrl+Shift+Tab` next and previous; middle click opens a folder in a new tab (`Ctrl+click` stays "add to the selection") |
 | Select | Arrow keys move the focus; `Space` selects or clears one; `Shift+Arrow` extends; `Ctrl+A` everything; `Esc` clears |
-| Files | `Del` recycle bin (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
+| Files | `Del` recycle bin, in the browser and the viewer, only while deleting is switched on; there is no `Shift+Del` (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
 | Viewer | As the viewer's board writes them: `Left`, `Right` previous and next; `F` flip; `G` grey; `Esc` back to the folder. Not built yet: `Ctrl+wheel` zoom. `T` add a tag (3) |
 | View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details (1b); `Ctrl++`, `Ctrl+-` thumbnail size; `Ctrl+I` info panel; `Ctrl+,` settings |
 

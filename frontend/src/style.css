@@ -453,3 +453,78 @@ textarea {
 .viewer__keys > .section-label {
   padding: 0;
 }
+
+/* ---- the settings: over the browser, like the viewer ---- */
+
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  background: var(--bg);
+  outline: none;
+}
+
+.settings__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.settings__title {
+  font: var(--type-body-strong);
+}
+
+.settings__body {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.settings__sections {
+  flex: 0 0 220px;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-2);
+}
+
+.settings__content {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+.settings__section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 820px;
+}
+
+.settings__heading {
+  margin: 0;
+  font: var(--type-heading);
+}
+
+.settings__hint {
+  margin: 0;
+  color: var(--mute);
+}
+
+/* ---- the question before a delete ---- */
+
+.ap-dialog__body > p {
+  margin: 0 0 var(--space-2);
+}
+
+.delete__names {
+  overflow-wrap: anywhere;
+}

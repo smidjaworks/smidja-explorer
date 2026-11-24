@@ -5,6 +5,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import * as del from "./deleting";
 import type { KeyPress } from "./keymap";
 import * as sel from "./selection";
 import * as s from "./state";
@@ -12,7 +13,7 @@ import * as s from "./state";
 /** Fit: the whole picture in the stage. Full: one pixel of it per pixel of the screen. */
 export type Zoom = "fit" | "full";
 
-export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close";
+export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close" | "delete";
 
 /** The note of a file as the field shows it. */
 export interface Note {
@@ -123,6 +124,30 @@ export function close(): void {
   });
 }
 
+/** Asks whether the file shown may go to the recycle bin. */
+export function askDelete(): void {
+  const id = file();
+  if (id !== undefined) del.ask([id]);
+}
+
+/**
+ * The list of the folder changed under the viewer, as after a delete: the
+ * file now at its position is shown, the last one when it was at the end,
+ * and with no file left the viewer closes.
+ */
+export function refill(): void {
+  const index = at.value;
+  if (index === null) return;
+  const last = s.ids.value.length - 1;
+  if (last >= 0) return show(Math.min(index, last));
+  saveNote();
+  batch(() => {
+    at.value = null;
+    note.value = null;
+    natural.value = null;
+  });
+}
+
 /** The picture has loaded: this is its size. */
 export function measured(size: Size): void {
   natural.value = size;
@@ -157,11 +182,14 @@ const keys: Readonly<Record<string, ViewerCommand>> = {
   f: "flip",
   g: "grey",
   Escape: "close",
+  Delete: "delete",
 };
 
 /** The command a key asks of the viewer. A key held with Ctrl or Alt is not the viewer's. */
 export function commandFor(press: KeyPress): ViewerCommand | undefined {
   if (press.ctrlKey || press.altKey) return undefined;
+  // Shift+Delete deletes for good in Explorer. The app has no such thing (ADR 0033).
+  if (press.key === "Delete" && press.shiftKey) return undefined;
   const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
   return Object.hasOwn(keys, key) ? keys[key] : undefined;
 }
@@ -172,6 +200,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   flip: () => (flip.value = !flip.value),
   grey: () => (grey.value = !grey.value),
   close,
+  delete: askDelete,
 };
 
 export function run(command: ViewerCommand): void {

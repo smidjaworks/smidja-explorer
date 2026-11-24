@@ -5,7 +5,9 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { run } from "../actions";
+import { asking } from "../deleting";
 import { commandFor, isTyping } from "../keymap";
+import { open as settingsOpen } from "../settings";
 import { isOpen as viewerOpen } from "../viewer";
 import { ContextMenu } from "./ContextMenu";
 import { Folder } from "./Folder";
@@ -15,9 +17,12 @@ import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
 
-/** A key of the key map runs its command, unless something nearer has used the key or the viewer has the keys. */
+/** Something lies over the browser and has the keys: the viewer, the settings, or a question. */
+const covered = (): boolean => viewerOpen() || settingsOpen.value || asking.value !== null;
+
+/** A key of the key map runs its command, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || viewerOpen() || isTyping(event.target)) return;
+  if (event.defaultPrevented || covered() || isTyping(event.target)) return;
   const command = commandFor(event);
   if (command === undefined) return;
   event.preventDefault();
@@ -32,11 +37,11 @@ function useKeyMap(): void {
   }, []);
 }
 
-/** The browser: the toolbar, the tree beside the open folder, the status line. Out of reach while the viewer is over it. */
+/** The browser: the toolbar, the tree beside the open folder, the status line. Out of reach while the viewer or the settings are over it. */
 export function Browser(): JSX.Element {
   useKeyMap();
   return (
-    <div class="window" inert={viewerOpen()}>
+    <div class="window" inert={viewerOpen() || settingsOpen.value}>
       <Toolbar />
       <Problem />
       <div class="body">

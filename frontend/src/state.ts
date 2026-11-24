@@ -4,7 +4,8 @@
 // `show`, the one place that opens a folder.
 //
 // Beside this module: treeState.ts holds the folder tree, actions.ts what is
-// done with the selection. Only these three call the API.
+// done with the selection, viewer.ts the viewer, settings.ts the settings and
+// deleting.ts the question before a delete. Only these call the API.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -231,6 +232,16 @@ export function setView(mode: ViewMode): void {
 /** The grid tells how far down it is, so the place can be found again when coming back. */
 export function scrolled(top: number): void {
   scrollTop = top;
+}
+
+/** Files left the open folder: they go from its list, and the selection with them. */
+export function removed(gone: readonly number[]): void {
+  if (gone.length === 0) return;
+  const out = new Set(gone);
+  batch(() => {
+    ids.value = ids.value.filter((id) => !out.has(id));
+    selection.value = sel.none;
+  });
 }
 
 // What is done to files and folders. A failure shows as the problem; the

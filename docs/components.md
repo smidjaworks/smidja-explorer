@@ -21,7 +21,7 @@ Phase 1 is split into 1a and 1b ([plan](plan.md#phases)). A phase of 1 in the ta
 | Perceptual hash | Computed in Go from the worker's small grey image | 1 | `PerceptualHash` |
 | Tokenizer | Text to token numbers for `embed_text`, in Go | 4 | `Tokenizer`; [0007](adr/0007-ml-runtime-without-python.md) |
 | Worker client | Starts, supervises and restarts the worker; deadlines | 1 | `Worker`; [0006](adr/0006-worker-protocol.md) |
-| File operations | New folder, rename, move, copy, delete to the recycle bin, keeping the database in step | 1a for delete; the rest in 1b | `FileOpsAPI` |
+| File operations | New folder, rename, move, copy, keeping the database in step. Delete to the recycle bin, for files, as an option ([0033](adr/0033-deleting-is-an-option-with-guards.md)) | 1a for delete; the rest in 1b | `FileOpsAPI`; `LibraryAPI.Delete` |
 | Origin reader | Recorded download origin | 2 | `OriginReader`; [0009](adr/0009-source-capture.md) |
 | Batcher | Groups downloads by time gap and site | 2 | `Batch` |
 | Filename parsers | Post ID or hash from known name patterns | 2 | `FilenameParser` |

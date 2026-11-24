@@ -23,6 +23,8 @@ linters:
     - funlen
     - gocyclo
     - nestif
+    # the owner's files leave only by the recycle bin (ADR 0033)
+    - forbidigo
     # style that prevents mistakes
     - misspell
     - revive
@@ -35,6 +37,12 @@ linters:
       min-complexity: 15
     nestif:
       min-complexity: 5
+    forbidigo:
+      forbid:
+        - pattern: ^os\.(Remove|RemoveAll)$
+          msg: "The app never deletes a file for good: a file of the owner's goes through Platform.Trash (ADR 0033). Code that removes a file the app made itself is listed under exclusions in .golangci.yml."
+        - pattern: SHEmptyRecycleBin|SHFileOperation
+          msg: "The app never empties the recycle bin and moves files to it only in internal/platform (ADR 0033)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -55,6 +63,15 @@ linters:
         linters: [funlen, gocyclo, errcheck, unparam]
       - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest)/ # test code that is shared, so not in _test files
         linters: [funlen, gocyclo, errcheck, unparam]
+      # The only places that may remove a file, each one a file the app or its
+      # build made: tests, the development tools, and the copy of a database
+      # taken before a migration.
+      - path: _test\.go
+        linters: [forbidigo]
+      - path: ^cmd/(fetchdeps|dbtool)/
+        linters: [forbidigo]
+      - path: ^internal/sqlitedb/migrate\.go$
+        linters: [forbidigo]
     paths:
       - frontend
       - worker

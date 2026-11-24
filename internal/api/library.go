@@ -99,6 +99,13 @@ type Sidebar struct {
 	Subject []SidebarEntry `json:"subject"`
 }
 
+// DeleteResult says what a delete did. With an error it still lists what
+// went to the recycle bin before the error.
+type DeleteResult struct {
+	Recycled []int64 `json:"recycled"` // the files now in the recycle bin
+	Skipped  int     `json:"skipped"`  // files left alone: unknown, gone or changed on disk
+}
+
 type LibraryAPI interface {
 	Query(ctx context.Context, f Filter) (QueryResult, error)
 	// Rows returns rows in the order of ids. An unknown ID is skipped.
@@ -109,8 +116,11 @@ type LibraryAPI interface {
 	SetVisible(ids []int64) error
 	SetNote(id int64, note string) error
 
-	// Delete moves files to the recycle bin and removes them from the library.
-	Delete(ids []int64) error
+	// Delete moves files to the recycle bin and hides them in the library.
+	// It is refused unless the owner switched deleting on in the settings,
+	// and it never deletes for good (ADR 0033). A file that changed on disk
+	// since it was listed is skipped. Folders cannot be deleted.
+	Delete(ids []int64) (DeleteResult, error)
 	// RemoveMissing deletes the rows of files that are no longer on disk,
 	// with everything stored for them (ADR 0024). It refuses a file that exists.
 	RemoveMissing(ids []int64) error

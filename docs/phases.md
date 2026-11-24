@@ -34,7 +34,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 1a: browse and view
 
-**Delivers:** the app you use daily. Open any folder; tabs; folder tree and address bar; a fast grid, newest first; a viewer with flip and greyscale; delete to the recycle bin; notes; library folders with exclusions; thumbnails in two sizes, made at once for what is on screen; the queue and settings screens; automatic pause for games and on battery, and one pause and resume button.
+**Delivers:** the app you use daily. Open any folder; tabs; folder tree and address bar; a fast grid, newest first; a viewer with flip and greyscale; delete to the recycle bin, once it is switched on in the settings; notes; library folders with exclusions; thumbnails in two sizes, made at once for what is on screen; the queue and settings screens; automatic pause for games and on battery, and one pause and resume button.
 
 **Needs:**
 

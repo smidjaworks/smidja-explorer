@@ -194,3 +194,52 @@ describe("opening an entry", () => {
     expect(act.notice.value).toEqual({ kind: "copied", count: 1 });
   });
 });
+
+describe("after a delete", () => {
+  /** Art open in the viewer at a position, with deleting switched on. */
+  async function viewing(index: number) {
+    const all = await started();
+    const set = await import("./settings");
+    const del = await import("./deleting");
+    all.s.start();
+    await vi.waitFor(() => expect(all.s.info.value).not.toBeNull());
+    await set.setAllowDelete(true);
+    await all.s.openDir(5);
+    all.v.open(260);
+    all.v.goTo(index);
+    return { ...all, del };
+  }
+
+  it("asks about the file shown, and not with Shift held", async () => {
+    const { v, del } = await viewing(2);
+    expect(v.commandFor(key("Delete"))).toBe("delete");
+    expect(v.commandFor(key("Delete", { shiftKey: true }))).toBeUndefined();
+    v.run("delete");
+    expect(del.asking.value?.ids).toEqual([258]);
+  });
+
+  it("shows the file that took the place of the deleted one", async () => {
+    const { v, del } = await viewing(2);
+    v.run("delete");
+    await del.confirm();
+    v.refill();
+    expect(v.at.value).toBe(2);
+    expect(v.file()).toBe(257);
+  });
+
+  it("steps back when the last file of the folder was deleted", async () => {
+    const { v, del } = await viewing(59);
+    v.run("delete");
+    await del.confirm();
+    v.refill();
+    expect(v.at.value).toBe(58);
+    expect(v.file()).toBe(202);
+  });
+
+  it("closes when the folder has no file left", async () => {
+    const { s, v } = await viewing(0);
+    s.removed(s.ids.value);
+    v.refill();
+    expect(v.isOpen()).toBe(false);
+  });
+});

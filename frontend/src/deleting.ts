@@ -1,0 +1,60 @@
+// Deleting (ADR 0033): files go to the Windows recycle bin, only after the
+// owner has switched deleting on in the settings, and only after a yes to
+// the question this module holds. Only file IDs are sent; the Go side checks
+// the switch again and builds the paths itself.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import { say } from "./notice";
+import { allowDelete } from "./settings";
+import * as s from "./state";
+
+/** The files the owner is being asked about. */
+export interface Asking {
+  ids: readonly number[];
+  /** The names of the first few, as far as their rows are loaded. */
+  names: readonly string[];
+}
+
+/** How many names the question shows before it counts the rest. */
+export const NAMES_SHOWN = 3;
+
+/** The question on screen, or null. */
+export const asking = signal<Asking | null>(null);
+
+/** Asks whether these files may go to the recycle bin. Nothing happens while deleting is off. */
+export function ask(ids: readonly number[]): void {
+  if (!allowDelete() || ids.length === 0) return;
+  const names: string[] = [];
+  for (const id of ids.slice(0, NAMES_SHOWN)) {
+    const name = s.row(id)?.name;
+    if (name !== undefined) names.push(name);
+  }
+  asking.value = { ids: [...ids], names };
+}
+
+/** The answer was no. */
+export function cancel(): void {
+  asking.value = null;
+}
+
+/** What the delete did, as a toast. Files left alone are the news when there are any. */
+function tell(recycled: number, skipped: number): void {
+  if (skipped > 0) say({ kind: "skipped", count: skipped });
+  else if (recycled > 0) say({ kind: "deleted", count: recycled });
+}
+
+/** The answer was yes: the files go, and leave the list of the open folder. */
+export async function confirm(): Promise<void> {
+  const now = asking.value;
+  if (!now) return;
+  asking.value = null;
+  try {
+    const done = await api.deleteFiles([...now.ids]);
+    s.removed(done.recycled);
+    tell(done.recycled.length, done.skipped);
+  } catch (err) {
+    s.refresh(); // some may have gone before the error
+    s.problem.value = api.toApiError(err); // after: reading a folder clears the last problem
+  }
+}

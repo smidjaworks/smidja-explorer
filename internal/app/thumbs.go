@@ -164,6 +164,11 @@ func (t *Thumbs) run(key thumbKey, call *thumbCall, path string) {
 func (t *Thumbs) make(key thumbKey, path string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), thumbDeadline)
 	defer cancel()
+	// A request that looked in the store just before an earlier call wrote to
+	// it starts a call of its own. It finds the thumbnail here.
+	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || ok {
+		return data, err
+	}
 	res, err := t.Maker.Thumbnail(ctx, c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Quality})
 	if err != nil {
 		return nil, thumbError(err)

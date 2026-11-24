@@ -20,7 +20,7 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sort == c.SortSimilarity {
 		return nil, c.ErrNotSupported
 	}
-	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing)
+	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing).Where("f.deleted_at = 0")
 	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byText, inOrder} {
 		sel = filter(sel, q)
 	}

@@ -77,7 +77,7 @@ func (m *matcher) matches(f *c.File) bool {
 // place: which folder, which kind, present or missing.
 func (m *matcher) place(f *c.File) bool {
 	switch {
-	case f.Missing != m.q.Missing:
+	case f.Missing != m.q.Missing, !f.DeletedAt.IsZero():
 	case m.dirs != nil && !m.dirs[f.Dir]:
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	default:

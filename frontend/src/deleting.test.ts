@@ -1,0 +1,131 @@
+// Deleting over a fake API. The open folder is Pictures: the folders Art (0)
+// and Empty (1), then the files 103 (2), 102 (3) and 101 (4).
+
+import { describe, expect, it, vi } from "vitest";
+import { size } from "./selection";
+import { controlsOf } from "./test/fakeApi";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
+
+/** The app started, with Pictures open and the rows of its files read. */
+async function started() {
+  vi.resetModules();
+  const api = vi.mocked(await import("./api"));
+  const fake = controlsOf(api);
+  fake.reset();
+  const s = await import("./state");
+  const act = await import("./actions");
+  const del = await import("./deleting");
+  const set = await import("./settings");
+  s.start();
+  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
+  await vi.waitFor(() => expect(s.info.value).not.toBeNull());
+  s.need([103, 102, 101]);
+  await vi.waitFor(() => expect(s.row(101)).toBeDefined());
+  return { fake, api, s, act, del, set };
+}
+
+/** The same, with deleting switched on. */
+async function allowed() {
+  const all = await started();
+  await all.set.setAllowDelete(true);
+  return all;
+}
+
+describe("the switch", () => {
+  it("is off until the owner turns it on, and then nothing can be deleted", async () => {
+    const { api, act, del, set } = await started();
+    expect(set.allowDelete()).toBe(false);
+    act.run("selectAll");
+    act.run("delete");
+    del.ask([101]);
+    expect(del.asking.value).toBeNull();
+    await del.confirm();
+    expect(api.deleteFiles).not.toHaveBeenCalled();
+  });
+
+  it("is stored when it is turned on, and off again", async () => {
+    const { api, set } = await started();
+    await set.setAllowDelete(true);
+    expect(api.saveSettings).toHaveBeenLastCalledWith({ allowDelete: true });
+    expect(set.allowDelete()).toBe(true);
+    await set.setAllowDelete(false);
+    expect(set.allowDelete()).toBe(false);
+  });
+
+  it("stays as it was when it could not be stored", async () => {
+    const { fake, s, set } = await started();
+    fake.refuse("write_failed");
+    await set.setAllowDelete(true);
+    expect(set.allowDelete()).toBe(false);
+    expect(s.problem.value?.reason).toBe("write_failed");
+  });
+});
+
+describe("the question", () => {
+  it("asks about the selected files and leaves folders out", async () => {
+    const { api, act, del } = await allowed();
+    act.run("selectAll");
+    act.run("delete");
+    expect(del.asking.value?.ids).toEqual([103, 102, 101]);
+    expect(del.asking.value?.names).toEqual(["file_103.png", "file_102.png", "file_101.png"]);
+    expect(api.deleteFiles).not.toHaveBeenCalled();
+  });
+
+  it("names only the first few files", async () => {
+    const { del } = await allowed();
+    del.ask([103, 102, 101, 999, 998]);
+    expect(del.asking.value?.ids.length).toBe(5);
+    expect(del.asking.value?.names.length).toBe(del.NAMES_SHOWN);
+  });
+
+  it("asks nothing when only folders are selected", async () => {
+    const { act, del } = await allowed();
+    act.click(0, { ctrlKey: false, shiftKey: false });
+    act.run("delete");
+    expect(del.asking.value).toBeNull();
+  });
+
+  it("deletes nothing on a no", async () => {
+    const { api, s, del } = await allowed();
+    del.ask([102]);
+    del.cancel();
+    await del.confirm();
+    expect(api.deleteFiles).not.toHaveBeenCalled();
+    expect(s.ids.value).toEqual([103, 102, 101]);
+  });
+});
+
+describe("a yes", () => {
+  it("moves the files, takes them from the list and says so", async () => {
+    const { api, s, act, del } = await allowed();
+    del.ask([103, 101]);
+    await del.confirm();
+    expect(api.deleteFiles.mock.calls).toEqual([[[103, 101]]]);
+    expect(s.ids.value).toEqual([102]);
+    expect(size(s.selection.value)).toBe(0);
+    expect(del.asking.value).toBeNull();
+    expect(act.notice.value).toEqual({ kind: "deleted", count: 2 });
+  });
+
+  it("keeps a file the Go side left alone, and says how many", async () => {
+    const { fake, s, act, del } = await allowed();
+    fake.changed.add(102);
+    del.ask([103, 102]);
+    await del.confirm();
+    expect(s.ids.value).toEqual([102, 101]);
+    expect(act.notice.value).toEqual({ kind: "skipped", count: 1 });
+  });
+
+  it("shows a refusal as the problem and reads the folder again", async () => {
+    const { fake, api, s, act, del } = await allowed();
+    api.openDir.mockClear();
+    fake.refuse("no_recycle_bin");
+    del.ask([103]);
+    await del.confirm();
+    expect(s.problem.value?.reason).toBe("no_recycle_bin");
+    expect(act.notice.value).toBeNull();
+    await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(4));
+    expect(s.ids.value).toEqual([103, 102, 101]);
+  });
+});
