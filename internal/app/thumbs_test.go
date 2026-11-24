@@ -42,6 +42,9 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}
 	if p.Probe {
 		res.MD5, res.SourceFormat, res.Grey = "md5 of "+p.Path, "png", make([]byte, 32*32)
+		if strings.HasSuffix(p.Path, ".jpg") {
+			res.Metadata = map[string]string{"exif.Make": "Canon", "xmp.packet": "<x:xmpmeta/>"}
+		}
 	}
 	return res, nil
 }

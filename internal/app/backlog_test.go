@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -116,6 +117,7 @@ func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
 	if files["notes.txt"].Probed || files["b.tif"].Probed {
 		t.Errorf("a file with no thumbnail was probed")
 	}
+	bt.checkMetadata(t, files)
 	if p, ok := bt.maker.last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != DefaultThumbSize {
 		t.Errorf("the worker was asked for %+v", bt.maker.last.Load())
 	}
@@ -201,5 +203,26 @@ func TestANewFileFromTheWatcherJoinsTheBacklogFirst(t *testing.T) {
 		if j.File == newID && j.Priority != c.PriorityNew {
 			t.Errorf("the new file's job has priority %d, want %d", j.Priority, c.PriorityNew)
 		}
+	}
+}
+
+// checkMetadata: the probe of c.jpg read metadata, kept as its evidence;
+// a.png had none, and gets no row.
+func (bt *backlogTest) checkMetadata(t *testing.T, files map[string]c.File) {
+	t.Helper()
+	ctx := context.Background()
+	got, err := bt.lib.EvidenceFor(ctx, files["c.jpg"].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Producer != c.ProducerMetadata || got[0].Kind != c.EvidenceMetadata {
+		t.Fatalf("evidence of c.jpg: %+v", got)
+	}
+	var meta map[string]string
+	if err := json.Unmarshal(got[0].Payload, &meta); err != nil || meta["exif.Make"] != "Canon" {
+		t.Errorf("metadata of c.jpg: %s (%v)", got[0].Payload, err)
+	}
+	if none, err := bt.lib.EvidenceFor(ctx, files["a.png"].ID); err != nil || len(none) != 0 {
+		t.Errorf("evidence of a.png, which has no metadata: %+v (%v)", none, err)
 	}
 }

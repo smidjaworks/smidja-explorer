@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -38,10 +39,11 @@ type ThumbMaker interface {
 	Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error)
 }
 
-// ProbeStore keeps what the worker learns by reading a file. The library is
-// one.
+// ProbeStore keeps what the worker learns by reading a file: the probe on
+// the file's row, the embedded metadata as evidence. The library is one.
 type ProbeStore interface {
 	SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) error
+	PutEvidence(ctx context.Context, e []c.Evidence) error
 }
 
 // errNoThumb says the worker cannot draw this file. It is remembered, so a
@@ -227,12 +229,35 @@ func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
 		return nil, err
 	}
 	if probe {
-		if err := t.Probes.SetProbe(ctx, key.id, probeInfo(res)); err != nil {
+		if err := t.keepProbe(ctx, key.id, res); err != nil {
 			log.Printf("probe of file %d: %v", key.id, err)
 			return res.Data, err
 		}
 	}
 	return res.Data, nil
+}
+
+// keepProbe stores what a probe read: the size, hashes and format on the
+// file's row, and the embedded metadata, when there is any, as evidence, so
+// phase 2 does not read the file again (docs/plan.md).
+func (t *Thumbs) keepProbe(ctx context.Context, id c.FileID, res c.ThumbnailResult) error {
+	if err := t.Probes.SetProbe(ctx, id, probeInfo(res)); err != nil {
+		return err
+	}
+	if len(res.Metadata) == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(res.Metadata)
+	if err != nil {
+		return err
+	}
+	return t.Probes.PutEvidence(ctx, []c.Evidence{{
+		File:     id,
+		View:     c.ViewRef{Kind: c.ViewImage},
+		Producer: c.ProducerMetadata,
+		Kind:     c.EvidenceMetadata,
+		Payload:  payload,
+	}})
 }
 
 // probeInfo is what a thumbnail made with the probe says about the file.

@@ -27,6 +27,8 @@ pub extern fn rl_thumbnail(
     orig_h: *c_int,
     source_format: *[format_name_len]u8,
     grey: ?*[grey_len]u8,
+    meta: ?*?[*]u8,
+    meta_len: ?*usize,
 ) c_int;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
