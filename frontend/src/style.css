@@ -248,6 +248,7 @@ textarea {
 /* ---- the open folder ---- */
 
 .main {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1136,4 +1137,42 @@ textarea {
 
 .drag-hint__how {
   color: var(--mute);
+}
+
+/* Files from Explorer held over the open folder (board 23). */
+.drop-overlay {
+  position: absolute;
+  inset: var(--space-2);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--text);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  pointer-events: none;
+}
+
+.drop-overlay__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.drop-overlay__what {
+  font: var(--type-title);
+}
+
+.drop-overlay__how {
+  color: var(--mute);
+}
+
+/* A folder entry, a tree folder or a tab under files from Explorer. */
+.entry.file-drop-target-active,
+.tree__line.file-drop-target-active,
+.ap-tab.file-drop-target-active {
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
 }

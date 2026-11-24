@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"sync"
 
@@ -28,6 +29,9 @@ func (sh *shell) newWindow() {
 		// then treats as its own: snap layouts, double-click, edge resizing.
 		Frameless: true,
 		Windows:   application.WindowsWindow{WebView2CompositionHosting: true},
+		// Files dragged in from Explorer reach Go with the element they were
+		// dropped on (board 23); the page marks the folders that take them.
+		EnableFileDrop: true,
 	}
 	place, ok := app.LoadWindowPlace(sh.dataDir)
 	if ok {
@@ -37,6 +41,7 @@ func (sh *shell) newWindow() {
 	}
 	sh.window = sh.wails.Window.NewWithOptions(opts)
 	sh.followWindow()
+	sh.window.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	if ok {
 		// When the page first runs, the window and the screens are known.
 		var once sync.Once
@@ -146,4 +151,22 @@ func (k *placeKeeper) save(dataDir string) error {
 		return nil
 	}
 	return p.Save(dataDir)
+}
+
+// dropped starts the copy, or the move, of files dragged in from Explorer
+// onto a folder the page marked with data-drop-dir or data-drop-path.
+func (sh *shell) dropped(e *application.WindowEvent) {
+	files := e.Context().DroppedFiles()
+	target := e.Context().DropTargetDetails()
+	if target == nil || len(files) == 0 || sh.core == nil {
+		return
+	}
+	at := app.DropTarget{
+		Dir:  target.Attributes["data-drop-dir"],
+		Path: target.Attributes["data-drop-path"],
+		Move: target.Attributes["data-drop-move"] == "1",
+	}
+	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
+		log.Printf("drop: %v", err)
+	}
 }

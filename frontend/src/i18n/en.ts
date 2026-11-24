@@ -311,6 +311,9 @@ export const en = defineMessages({
   "drop.move": { one: "Move {count} item to {dest}", other: "Move {count} items to {dest}" },
   "drop.copy": { one: "Copy {count} item to {dest}", other: "Copy {count} items to {dest}" },
   "drop.holdCtrl": "Hold Ctrl to copy instead",
+  "drop.releaseCtrl": "Let go of Ctrl to move instead",
+  "drop.holdShift": "Hold Shift to move them instead",
+  "drop.releaseShift": "Let go of Shift to copy instead",
 
   // Toasts
   "toast.renamed": 'Renamed to "{name}"',

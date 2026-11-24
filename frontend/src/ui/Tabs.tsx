@@ -7,6 +7,17 @@ export interface TabItem<V extends string | number> {
   /** What tells this tab from the others; two tabs may share a label. */
   value: V;
   label: string;
+  /** Makes the tab a place things can be dropped on. */
+  drop?: TabDrop;
+}
+
+/** A tab that takes drops: the attributes that mark it, and the drag handlers. */
+export interface TabDrop {
+  /** Attributes put on the tab, such as data-* marks for the window's file drop. */
+  attributes: Readonly<Record<string, string>>;
+  onDragOver: (event: DragEvent) => void;
+  onDragLeave: (event: DragEvent) => void;
+  onDrop: (event: DragEvent) => void;
 }
 
 export interface TabsProps<V extends string | number> {
@@ -30,6 +41,7 @@ export interface TabsProps<V extends string | number> {
 
 export interface TabProps {
   label: string;
+  drop: TabDrop | undefined;
   active: boolean;
   /** The one tab the Tab key stops at; the arrow keys reach the others. */
   reachable: boolean;
@@ -41,9 +53,16 @@ export interface TabProps {
 const TAB = '[role="tab"]';
 
 /** One tab, with its close button while it is the active one. */
-function Tab({ label, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
+function Tab({ label, drop, active, reachable, closeLabel, onSelect, onClose }: TabProps): JSX.Element {
   return (
-    <div class={cx("ap-tab", active && "is-active")} role="presentation">
+    <div
+      {...drop?.attributes}
+      class={cx("ap-tab", active && "is-active")}
+      role="presentation"
+      onDragOver={drop?.onDragOver}
+      onDragLeave={drop?.onDragLeave}
+      onDrop={drop?.onDrop}
+    >
       <button
         type="button"
         role="tab"
@@ -81,6 +100,7 @@ export function Tabs<V extends string | number>({
         <Tab
           key={item.value}
           label={item.label}
+          drop={item.drop}
           active={item.value === value}
           reachable={item.value === reachable}
           closeLabel={closeLabel}

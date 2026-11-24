@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as api from "../api";
+import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import { tabCommandFor } from "../keymap";
@@ -39,9 +40,29 @@ export function WindowStrip(): JSX.Element {
   );
 }
 
-/** A tab as the strip draws it. */
+/** A tab as the strip draws it. A folder's tab takes files dragged in from Explorer. */
 function item(tab: tabs.Tab): TabItem<number> {
-  return { value: tab.id, label: labelOf(tab) };
+  const label = labelOf(tab);
+  const path = folderOf(tab);
+  if (!path) return { value: tab.id, label };
+  const dest = { name: label };
+  return {
+    value: tab.id,
+    label,
+    drop: {
+      attributes: drag.dropTarget({ path }),
+      onDragOver: (e) => drag.over(e, dest),
+      onDragLeave: drag.leave,
+      onDrop: (e) => drag.drop(e, dest),
+    },
+  };
+}
+
+/** The folder a tab shows; the open folder's for the active tab, none for a tool. */
+function folderOf(tab: tabs.Tab): string {
+  if (tab.kind !== "folder") return "";
+  const loc = tab.id === tabs.active.value ? s.location.value : null;
+  return loc ? loc.dir.path : tab.path;
 }
 
 /** What a tab shows: the settings' title, or the folder's name; the open folder's for the active tab. */

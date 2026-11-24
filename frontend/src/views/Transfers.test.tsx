@@ -4,6 +4,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
+import type { DragData, DragPress } from "../dragging";
 import { transferOf } from "../test/fakeApi";
 import { fakeLayout, type FakeLayout } from "../test/layout";
 
@@ -159,13 +160,24 @@ describe("files that failed", () => {
 });
 
 describe("dragging onto a folder", () => {
-  const press = (over: Partial<DragEvent> = {}) => ({
+  const press = (over: Partial<DragPress> = {}) => ({
     ctrlKey: false,
+    shiftKey: false,
     clientX: 10,
     clientY: 20,
     dataTransfer: null,
+    currentTarget: null,
+    defaultPrevented: false,
     preventDefault: vi.fn(),
     ...over,
+  });
+  /** What a drag of files from Explorer carries: their count, under the type "Files". */
+  const files = (count: number): DragData => ({
+    types: ["Files"],
+    items: { length: count },
+    dropEffect: "none",
+    effectAllowed: "all",
+    setData: vi.fn(),
   });
 
   it("moves into another folder, copies with Ctrl, and never drops where the items are", async () => {
@@ -179,9 +191,47 @@ describe("dragging onto a folder", () => {
     const art = press();
     drag.over(art, { id: 5, name: "Art" });
     expect(art.preventDefault).toHaveBeenCalled();
-    expect(drag.hint.value).toEqual({ x: 10, y: 20, op: "move", count: 2, dest: "Art" });
+    expect(drag.hint.value).toEqual({ x: 10, y: 20, op: "move", count: 2, dest: "Art", outside: false, whole: false });
     drag.drop(press({ ctrlKey: true }), { id: 5, name: "Art" });
     await vi.waitFor(() => expect(api.copyTo).toHaveBeenCalledWith([101], [6], 5));
     expect(drag.hint.value).toBeNull();
+  });
+
+  it("copies files from Explorer, moves them with Shift, and leaves the drop to Go", async () => {
+    const { api } = await started();
+    const drag = await import("../dragging");
+    const place = document.createElement("div");
+    const copy = press({ dataTransfer: files(3), currentTarget: place });
+    drag.over(copy, { id: 5, name: "Art", whole: true });
+    expect(copy.preventDefault).toHaveBeenCalled();
+    expect(place.getAttribute("data-drop-move")).toBe("0");
+    expect(drag.hint.value).toMatchObject({ op: "copy", count: 3, dest: "Art", outside: true, whole: true });
+    drag.over(press({ dataTransfer: files(3), currentTarget: place, shiftKey: true }), { id: 5, name: "Art" });
+    expect(place.getAttribute("data-drop-move")).toBe("1");
+    expect(drag.hint.value).toMatchObject({ op: "move", whole: false });
+    drag.drop(press({ dataTransfer: files(3) }), { id: 5, name: "Art" });
+    expect(drag.hint.value).toBeNull();
+    expect(api.copyTo).not.toHaveBeenCalled();
+    expect(api.moveTo).not.toHaveBeenCalled();
+  });
+
+  it("lets an inner folder answer first, and keeps the hint while the pointer moves inside", async () => {
+    const drag = await import("../dragging");
+    const outer = document.createElement("div");
+    const inner = outer.appendChild(document.createElement("div"));
+    const event = press({ dataTransfer: files(1), defaultPrevented: true, currentTarget: outer });
+    drag.over(event, { id: 4, name: "Pictures", whole: true });
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    drag.over(press({ dataTransfer: files(1), currentTarget: outer }), { id: 4, name: "Pictures", whole: true });
+    drag.leave({ currentTarget: outer, relatedTarget: inner });
+    expect(drag.hint.value).not.toBeNull();
+    drag.leave({ currentTarget: outer, relatedTarget: null });
+    expect(drag.hint.value).toBeNull();
+  });
+
+  it("marks a place that takes Explorer's files, by folder or by path", async () => {
+    const drag = await import("../dragging");
+    expect(drag.dropTarget({ id: 7 })).toEqual({ "data-file-drop-target": "", "data-drop-dir": "7" });
+    expect(drag.dropTarget({ path: "C:\Art" })).toEqual({ "data-file-drop-target": "", "data-drop-path": "C:\Art" });
   });
 });

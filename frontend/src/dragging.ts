@@ -1,6 +1,9 @@
-// Dragging the selection onto a folder inside the app (design board 23): a
-// folder entry or a folder in the tree. It moves; Ctrl copies. Drops from
-// Explorer go to Go by another way.
+// Dragging onto a folder (design board 23). The selection, dragged inside
+// the app onto a folder entry or a folder in the tree, moves; Ctrl copies.
+// Files dragged in from Explorer, onto the open folder, a folder entry, a
+// folder in the tree or a tab, are copied; Shift moves. Those reach Go by
+// the window's drop, with the attributes of the place they land on: this
+// module keeps data-drop-move on it in step with Shift.
 
 import { signal } from "@preact/signals";
 import * as transfers from "./transfers";
@@ -12,12 +15,18 @@ export interface Hint {
   op: "copy" | "move";
   count: number;
   dest: string;
+  /** Files from Explorer, where Shift moves; else the app's own items, where Ctrl copies. */
+  outside: boolean;
+  /** The open folder itself: it is drawn over the folder, not by the pointer. */
+  whole: boolean;
 }
 
-/** A folder the items can be dropped on. */
+/** A folder the items can be dropped on: by its ID, or for a tab by its path, which only Explorer's files take. */
 export interface Target {
-  id: number;
+  id?: number;
   name: string;
+  /** The open folder, whose hint covers it. */
+  whole?: boolean;
 }
 
 export const hint = signal<Hint | null>(null);
@@ -27,13 +36,32 @@ export const TYPE = "application/x-reflib-items";
 
 let carried: transfers.Items | null = null;
 
+/** What of a drag's DataTransfer is read and set here. */
+export interface DragData {
+  readonly types: readonly string[];
+  readonly items: { readonly length: number };
+  dropEffect: DataTransfer["dropEffect"];
+  effectAllowed: DataTransfer["effectAllowed"];
+  setData: (format: string, data: string) => void;
+}
+
 /** What a drag event reads: the keys held, where the pointer is, and the transfer data. */
 export interface DragPress {
   ctrlKey: boolean;
+  shiftKey: boolean;
   clientX: number;
   clientY: number;
-  dataTransfer: DataTransfer | null;
+  dataTransfer: DragData | null;
+  /** The place the handler is on; Explorer's drop reads its attributes. */
+  currentTarget: EventTarget | null;
+  defaultPrevented: boolean;
   preventDefault: () => void;
+}
+
+/** What a leave reads: the place left, and where the pointer went. */
+export interface DragExit {
+  currentTarget: EventTarget | null;
+  relatedTarget: EventTarget | null;
 }
 
 /** A drag of these items starts. */
@@ -45,34 +73,71 @@ export function begin(event: DragPress, items: transfers.Items): void {
 }
 
 /** Whether the items may go into a folder: not into one of them, nor where they are. */
-const takes = (dest: Target): boolean =>
-  carried !== null && !carried.dirs.includes(dest.id) && carried.from !== dest.id;
+const takes = (dest: Target): dest is Target & { id: number } =>
+  carried !== null && dest.id !== undefined && !carried.dirs.includes(dest.id) && carried.from !== dest.id;
 
-const opOf = (event: DragPress): "copy" | "move" => (event.ctrlKey ? "copy" : "move");
+/** Whether files are dragged in from Explorer, not items of the app. */
+const fromOutside = (event: DragPress): boolean =>
+  carried === null && (event.dataTransfer?.types.includes("Files") ?? false);
 
-/** The pointer is over a folder: allow the drop there and say what it would do. */
+/** The pointer is over a folder: allow the drop there and say what it would do. An inner folder answers first. */
 export function over(event: DragPress, dest: Target): void {
+  if (event.defaultPrevented) return;
+  if (fromOutside(event)) {
+    overFromOutside(event, dest);
+    return;
+  }
   if (!carried || !takes(dest)) return;
   event.preventDefault();
-  const op = opOf(event);
+  const op = event.ctrlKey ? "copy" : "move";
   if (event.dataTransfer) event.dataTransfer.dropEffect = op;
   const count = carried.files.length + carried.dirs.length;
-  hint.value = { x: event.clientX, y: event.clientY, op, count, dest: dest.name };
+  hint.value = { ...where(event, dest), op, count, outside: false };
 }
 
-/** The pointer left a folder. */
-export function leave(): void {
+/** Files from Explorer over a folder: copied, or moved while Shift is held. */
+function overFromOutside(event: DragPress, dest: Target): void {
+  event.preventDefault();
+  const op = event.shiftKey ? "move" : "copy";
+  if (event.dataTransfer) event.dataTransfer.dropEffect = op;
+  if (event.currentTarget instanceof Element)
+    event.currentTarget.setAttribute("data-drop-move", op === "move" ? "1" : "0");
+  const count = event.dataTransfer?.items.length ?? 0;
+  hint.value = { ...where(event, dest), op, count, outside: true };
+}
+
+const where = (event: DragPress, dest: Target): Pick<Hint, "x" | "y" | "dest" | "whole"> => ({
+  x: event.clientX,
+  y: event.clientY,
+  dest: dest.name,
+  whole: dest.whole ?? false,
+});
+
+/** The pointer left a folder, not for a place inside it. */
+export function leave(event: DragExit): void {
+  const { currentTarget: place, relatedTarget: to } = event;
+  if (place instanceof Node && to instanceof Node && place.contains(to)) return;
   hint.value = null;
 }
 
-/** The items are dropped on a folder. */
+/** The items are dropped on a folder. Explorer's files go to Go by the window's drop. */
 export function drop(event: DragPress, dest: Target): void {
+  if (event.defaultPrevented) return;
   const items = carried;
-  if (!items || !takes(dest)) return;
+  if (!items || !takes(dest)) {
+    hint.value = null;
+    return;
+  }
   event.preventDefault();
-  const op = opOf(event);
+  const op = event.ctrlKey ? "copy" : "move";
   end();
   void transfers.start(op, items, dest.id);
+}
+
+/** The attributes that make a place take files from Explorer; the window's drop hands them to Go. */
+export function dropTarget(dest: { id: number } | { path: string }): Record<string, string> {
+  const at = "id" in dest ? { "data-drop-dir": String(dest.id) } : { "data-drop-path": dest.path };
+  return { "data-file-drop-target": "", ...at };
 }
 
 /** The drag ended, dropped or not. */

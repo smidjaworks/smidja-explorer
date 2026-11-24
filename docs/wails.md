@@ -140,7 +140,7 @@ How a folder opens:
 
 Rules that change:
 
-- **Paths.** Two calls accept paths: `NavAPI.Open` and `LibraryAPI.AddLibraryDir`. Files dropped in from Explorer reach Go from the window's drop event. Everything else names files and folders by ID.
+- **Paths.** Two calls accept paths: `NavAPI.Open` and `LibraryAPI.AddLibraryDir`. Files dropped in from Explorer reach Go from the window's drop event (`WindowFilesDropped`), with the attributes of the place they land on: `data-drop-dir` (a folder's ID) or `data-drop-path` (a tab's folder), and `data-drop-move`, which the page keeps in step with Shift. Go checks the folder before it starts the copy or move. Everything else names files and folders by ID.
 - **Selection** can hold folders and files together; file operations take both.
 - **Models never run because a folder was opened.** Only library folders, or an explicit request, start that work.
 
