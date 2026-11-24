@@ -57,3 +57,29 @@ func TestATagNeedsANameAndMustExist(t *testing.T) {
 		t.Errorf("an unknown tag: %v", err)
 	}
 }
+
+func TestTheTagsOfAViewOfRowsAndADescription(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags := NewTagService(core)
+	a, b := o.rows[0].ID, o.rows[1].ID
+	red, _ := tags.AddNew([]int64{a, b}, "red")
+	blue, _ := tags.AddNew([]int64{a}, "blue")
+
+	view := api.Filter{Dirs: []int64{o.loc.Dir.ID}, AllTags: []int64{blue.ID}}
+	counts, err := tags.InView(view)
+	if want := []api.TagCount{{Tag: red.ID, Count: 2}, {Tag: blue.ID, Count: 1}}; err != nil || !reflect.DeepEqual(counts, want) {
+		t.Errorf("in view, its own tag filter left out: got %v, %v; want %v", counts, err, want)
+	}
+	rows, _ := o.lib.Rows([]int64{a, b, o.rows[2].ID})
+	if len(rows) != 3 || len(rows[0].Tags) != 2 || !reflect.DeepEqual(rows[1].Tags, []int64{red.ID}) || rows[2].Tags == nil || len(rows[2].Tags) != 0 {
+		t.Errorf("rows' tags: %v / %v / %v", rows[0].Tags, rows[1].Tags, rows[2].Tags)
+	}
+	if err := tags.SetDescription(red.ID, "  The colour of a stop sign. "); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := tags.Tags()
+	if list[0].ID != red.ID || list[0].Description != "The colour of a stop sign." {
+		t.Errorf("description: %+v", list[0])
+	}
+}

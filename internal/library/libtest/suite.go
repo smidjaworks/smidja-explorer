@@ -34,6 +34,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
 		"TakingATagOff":                           testTakingATagOff,
 		"CountingTags":                            testCountingTags,
+		"TagDescriptionAndTagsOf":                 testTagDescriptionAndTagsOf,
 		"EvidenceIsReplacedByIdentity":            testEvidenceIsReplacedByIdentity,
 		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,
 		"Sources":                                 testSources,

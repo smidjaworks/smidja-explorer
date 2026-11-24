@@ -57,6 +57,8 @@ type FileRow struct {
 	HasSource  bool   `json:"hasSource"`
 	Review     int    `json:"review"`    // open suggestions on this file
 	Previewed  bool   `json:"previewed"` // the viewer must use RoutePreview, not RouteFile
+	// Tags are the IDs of the tags the owner put on the file, for the details view.
+	Tags []int64 `json:"tags"`
 }
 
 type SourceDTO struct {

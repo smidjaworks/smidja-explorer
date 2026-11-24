@@ -256,3 +256,27 @@ func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	}
 	return mapSlice(rows, func(r aliasRow) c.Alias { return c.Alias{Text: r.Text, Tag: c.TagID(r.TagID)} }), nil
 }
+
+// SetTagDescription stores what an image with the tag shows.
+func (l *Library) SetTagDescription(ctx context.Context, tag c.TagID, text string) error {
+	return changed(l.db.NewUpdate().Model((*tagRow)(nil)).
+		Set("description = ?", text).Where("id = ?", int64(tag)).Exec(ctx))
+}
+
+// TagsOf lists the confirmed tags of each file, by tag ID.
+func (l *Library) TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	out := map[c.FileID][]c.TagID{}
+	if len(files) == 0 {
+		return out, nil
+	}
+	var rows []assignmentRow
+	if err := l.db.NewSelect().Model(&rows).Column("file_id", "tag_id").
+		Where("state = ?", c.TagConfirmed).Where("file_id IN (?)", bun.List(raw(files))).
+		Order("file_id", "tag_id").Scan(ctx); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[c.FileID(r.FileID)] = append(out[c.FileID(r.FileID)], c.TagID(r.TagID))
+	}
+	return out, nil
+}

@@ -63,7 +63,7 @@ function choose(command: MenuCommand): void {
 }
 
 /** Puts its children at a point, moved as far as needed to be on screen whole. */
-function Placed({ at, children }: PlacedProps): JSX.Element {
+export function Placed({ at, children }: PlacedProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<Point>(at);
   useLayoutEffect(() => {

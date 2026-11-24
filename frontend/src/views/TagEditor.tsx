@@ -9,6 +9,7 @@ import * as tagging from "../tagging";
 import { Chip, Dialog } from "../ui";
 import * as v from "../viewer";
 import { TagField } from "./TagField";
+import { onTagContextMenu } from "./TagMenu";
 
 export interface FileTagProps {
   tag: TagOnFile;
@@ -17,9 +18,11 @@ export interface FileTagProps {
 /** A tag on the file shown, with the cross that takes it off. */
 function FileTag({ tag }: FileTagProps): JSX.Element {
   return (
-    <Chip onRemove={() => void v.untag(tag.tagId)} removeLabel={t("tags.takeOff", { name: tag.name })}>
-      {tag.name}
-    </Chip>
+    <span class="tag-list__item" onContextMenu={onTagContextMenu(tag.tagId)}>
+      <Chip onRemove={() => void v.untag(tag.tagId)} removeLabel={t("tags.takeOff", { name: tag.name })}>
+        {tag.name}
+      </Chip>
+    </span>
   );
 }
 

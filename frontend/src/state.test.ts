@@ -328,7 +328,23 @@ describe("the filter of a folder", () => {
     s.setFilterText("102");
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     await s.openDir(5);
-    expect(s.filter.value).toEqual({ text: "", kind: "image" });
+    expect(s.filter.value).toEqual({ text: "", kind: "image", tags: [] });
+    expect(s.ids.value.length).toBe(60);
+  });
+
+  it("shows only the files with the tags chosen, and drops them when another folder is opened", async () => {
+    const { s, api } = await started();
+    await api.addNewTag([102, 103], "dusk");
+    await api.addNewTag([103], "pose");
+    s.toggleTagFilter(1);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
+    s.toggleTagFilter(2);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
+    s.toggleTagFilter(1);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
+    expect(s.filter.value.tags).toEqual([2]);
+    await s.openDir(5);
+    expect(s.filter.value.tags).toEqual([]);
     expect(s.ids.value.length).toBe(60);
   });
 

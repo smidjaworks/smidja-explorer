@@ -53,7 +53,7 @@ function labelOf(tab: tabs.Tab): string {
 
 /** Ctrl+T, Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || asking.value !== null || tagging.editing.value !== null) return;
+  if (event.defaultPrevented || asking.value !== null || tagging.editing.value || tagging.describing.value) return;
   const command = tabCommandFor(event);
   if (command === undefined) return;
   event.preventDefault();

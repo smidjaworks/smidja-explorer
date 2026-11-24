@@ -1,5 +1,5 @@
 // The details view (design boards 12 and 26): one row per entry with its
-// name, size, kind and when it changed. A click on a column header sorts by
+// name, size, kind, tags and when it changed. A click on a column header sorts by
 // it alone; Shift and a click adds it as the next key (ADR 0035).
 
 import type { JSX } from "preact";
@@ -7,12 +7,13 @@ import type { DirNode, FileRow, SortKey } from "../api";
 import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import * as s from "../state";
+import * as tagging from "../tagging";
 import { ListRow, type GridSection, type ListCell } from "../ui";
 import { kindText } from "./kind";
 import { twoSections, type CellProps, type Item } from "./sections";
 
 /** Name, size, kind, changed. The header and every row share them. */
-const COLUMNS = "minmax(0, 1fr) 90px 150px 170px";
+const COLUMNS = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
 const ROW = 32 + 2; // the `row` token and the space under it
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
@@ -28,8 +29,9 @@ function headText(name: string, at: number, up: boolean, several: boolean): stri
 }
 
 /** A header cell: a button that sorts by its column, showing where the column is in the order. */
-function headCell(label: HeadKey, key: SortKey): ListCell {
+function headCell(label: HeadKey, key?: SortKey): ListCell {
   const name = t(label);
+  if (key === undefined) return { text: name };
   const onClick = (event: MouseEvent): void => (event.shiftKey ? s.thenSort(key) : s.setSort(key));
   const order = s.order.value;
   const at = ord.place(order, key);
@@ -41,12 +43,13 @@ function headCell(label: HeadKey, key: SortKey): ListCell {
   };
 }
 
-/** The header of the table. Every column sorts. */
+/** The header of the table. Every column but the tags sorts. */
 export function DetailsHead(): JSX.Element {
   const cells = [
     headCell("details.name", "name"),
     headCell("details.size", "size"),
     headCell("details.kind", "kind"),
+    headCell("details.tags"),
     headCell("details.changed", "modified"),
   ];
   return (
@@ -63,18 +66,25 @@ function fileCells(r: FileRow): ListCell[] {
     { text: r.name },
     { text: formatSize(r.size), mono: true },
     { text: kindText(r) },
+    { text: tagNames(r) },
     { text: time(r.modifiedMs) },
   ];
 }
 
+/** The names of the owner's tags on a file, A to Z. */
+function tagNames(r: FileRow): string {
+  const names = (r.tags ?? []).map((id) => tagging.tagById(id)?.name ?? "").filter((n) => n !== "");
+  return t("tags.list", { names: names.sort((a, b) => a.localeCompare(b)).join(", ") });
+}
+
 function folderCells(d: DirNode): ListCell[] {
-  return [{ text: d.name }, { text: "" }, { text: t("kind.folder") }, { text: time(d.modifiedMs) }];
+  return [{ text: d.name }, { text: "" }, { text: t("kind.folder") }, { text: "" }, { text: time(d.modifiedMs) }];
 }
 
 /** One entry as a row of the table. A file whose row has not arrived yet is an empty row. */
 export function DetailsRow({ item, selected }: CellProps): JSX.Element {
   if (typeof item !== "number") return <ListRow columns={COLUMNS} selected={selected} cells={folderCells(item)} />;
   const r = s.row(item);
-  if (!r) return <ListRow columns={COLUMNS} selected={selected} muted cells={["", "", "", ""]} />;
+  if (!r) return <ListRow columns={COLUMNS} selected={selected} muted cells={["", "", "", "", ""]} />;
   return <ListRow columns={COLUMNS} selected={selected} cells={fileCells(r)} />;
 }

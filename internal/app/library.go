@@ -52,11 +52,29 @@ func toQuery(f api.Filter) c.Query {
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
 func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
-	files, err := s.core.Lib.Files(context.Background(), ids[c.FileID](fileIDs))
+	ctx := context.Background()
+	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(files, s.core.fileRow), nil
+	rows := mapSlice(files, s.core.fileRow)
+	return rows, s.withTags(ctx, rows)
+}
+
+// withTags puts the IDs of the owner's tags on each row.
+func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error {
+	files := make([]c.FileID, len(rows))
+	for i, r := range rows {
+		files[i] = c.FileID(r.ID)
+	}
+	on, err := s.core.Lib.TagsOf(ctx, files)
+	if err != nil {
+		return storeError(err, errFileUnknown())
+	}
+	for i := range rows {
+		rows[i].Tags = plain(on[c.FileID(rows[i].ID)])
+	}
+	return nil
 }
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
@@ -79,6 +97,9 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 		return api.FileDetail{}, err
 	}
 	d.Tags = tags
+	for _, tag := range tags {
+		d.Row.Tags = append(d.Row.Tags, tag.TagID)
+	}
 	return d, nil
 }
 

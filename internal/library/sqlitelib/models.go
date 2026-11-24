@@ -350,19 +350,23 @@ func (r sentRow) record() c.SentRecord {
 type tagRow struct {
 	bun.BaseModel `bun:"table:tags,alias:t"`
 
-	ID       int64  `bun:"id,pk,autoincrement"`
-	Type     string `bun:"type"`
-	Name     string `bun:"name"`
-	NameKey  string `bun:"name_key"`
-	ParentID int64  `bun:"parent_id,nullzero"`
+	ID          int64  `bun:"id,pk,autoincrement"`
+	Type        string `bun:"type"`
+	Name        string `bun:"name"`
+	NameKey     string `bun:"name_key"`
+	ParentID    int64  `bun:"parent_id,nullzero"`
+	Description string `bun:"description"`
 }
 
 func (r tagRow) tag() c.Tag {
-	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Parent: c.TagID(r.ParentID)}
+	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Parent: c.TagID(r.ParentID), Description: r.Description}
 }
 
 func newTagRow(t c.Tag) tagRow {
-	return tagRow{ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: key(t.Name), ParentID: int64(t.Parent)}
+	return tagRow{
+		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: key(t.Name),
+		ParentID: int64(t.Parent), Description: t.Description,
+	}
 }
 
 type aliasRow struct {

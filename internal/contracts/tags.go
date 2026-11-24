@@ -23,6 +23,9 @@ type Tag struct {
 	Type   TagType
 	Name   string
 	Parent TagID // a character's series; 0 if none
+	// Description says what an image with the tag shows (ADR 0036). PutTag
+	// stores it with a new tag and never changes it; SetTagDescription does.
+	Description string
 }
 
 // Alias maps a raw spelling (another language, a hashtag, a booru tag, a typo)

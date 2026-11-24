@@ -194,6 +194,11 @@ type TagStore interface {
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
+	// SetTagDescription stores what an image with the tag shows (ADR 0036).
+	SetTagDescription(ctx context.Context, tag TagID, text string) error
+	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
+	// one is left out.
+	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)
 
 	ReviewItems(ctx context.Context, kind ReviewKind, limit int) ([]ReviewItem, error)
 	ResolveReview(ctx context.Context, id ReviewID) error

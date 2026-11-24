@@ -73,6 +73,7 @@ var shownByWebview = map[string]bool{
 
 func (k *Core) fileRow(f c.File) api.FileRow {
 	return api.FileRow{
+		Tags:       []int64{},
 		ID:         int64(f.ID),
 		Name:       f.Name,
 		Kind:       string(f.Kind),

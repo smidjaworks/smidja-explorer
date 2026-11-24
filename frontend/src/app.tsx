@@ -14,4 +14,5 @@ export function start(): void {
   library.start();
   jobs.start();
   void tagging.readVocabulary();
+  tagging.start();
 }
