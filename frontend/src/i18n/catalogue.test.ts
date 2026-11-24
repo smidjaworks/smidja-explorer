@@ -6,7 +6,7 @@ import { namesOf } from "./message";
 
 describe("translate", () => {
   it("returns the text under a key", () => {
-    expect(translate(en, "en", "toolbar.places")).toBe("Places");
+    expect(translate(en, "en", "toolbar.back")).toBe("Back");
   });
 
   it("fills values and chooses the plural form", () => {

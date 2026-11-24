@@ -118,5 +118,7 @@ type LibraryAPI interface {
 	Rescan() error
 	Reveal(id int64) error       // show in the file manager
 	OpenExternal(id int64) error // open with the default program
-	CopyPaths(ids []int64) error // to the clipboard, one per line
+	// CopyPaths puts the paths of files and folders on the clipboard, one per
+	// line, folders first. An unknown ID is skipped.
+	CopyPaths(files, dirs []int64) error
 }

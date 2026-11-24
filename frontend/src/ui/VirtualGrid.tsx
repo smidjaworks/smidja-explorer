@@ -1,23 +1,72 @@
 // A grid that draws only the rows on screen, so a list of 150,000 items costs
-// the same as one of 50. Rows have one height; the scroll height is set by an
-// empty spacer. It is layout only: what a cell looks like is the caller's.
+// the same as one of 50. It is made of sections, each a run of equal cells
+// under an optional heading: folders above files, or one section for a plain
+// list (a cell wider than the box gives one column, which is a list of rows).
+// The scroll height is set by an empty spacer. It is layout and movement
+// only: what a cell looks like, and what is selected, is the caller's.
 
-import type { ComponentChildren, CSSProperties, JSX, RefObject } from "preact";
+import type { ComponentChildren, CSSProperties, JSX, RefObject, TargetedEvent } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import {
+  isMoveKey,
+  layoutGrid,
+  moveIndex,
+  rowsInView,
+  scrollToShow,
+  type GridLayout,
+  type RowWindow,
+  type SectionBox,
+  type SectionMeasure,
+} from "./gridLayout";
 
-export interface VirtualGridProps<T> {
-  /** The whole list. A new array is a new list: the scroll goes back to the top. */
+export interface GridSection<T> {
+  /** Names the section among the others. It stays the same while the section does. */
+  key: string;
   items: readonly T[];
-  itemKey: (item: T) => string | number;
   /** The narrowest a cell may be, in px, with the gap beside it. Columns share the width equally. */
   cellWidth: number;
   /** Height of a row in px, with the space under it. */
   rowHeight: number;
-  renderItem: (item: T) => ComponentChildren;
-  /** Told which items are drawn, as positions in `items`: from `start` up to, not including, `end`. */
-  onRange?: (start: number, end: number) => void;
+  /** Drawn above the rows. A section without items has no heading. */
+  heading?: ComponentChildren;
+  /** Height of the heading in px, with the space around it. */
+  headingHeight?: number;
+}
+
+/** The items of one section that are drawn: from `start` up to, not including, `end`, as positions in its `items`. */
+export interface DrawnRange {
+  section: string;
+  start: number;
+  end: number;
+}
+
+export interface VirtualGridProps<T> {
+  /** One under the other. An item's index counts through all of them. */
+  sections: readonly GridSection<T>[];
+  itemKey: (item: T) => string | number;
+  /** `index` is the item's place counting through every section. */
+  renderItem: (item: T, index: number) => ComponentChildren;
+  /** Says which list this is. A new value is a new list: the scroll goes to `initialTop`. */
+  listKey?: string | number;
+  /** Where a new list starts, in px from its top. Default 0. */
+  initialTop?: number;
+  /** Told the scroll position whenever it changes. */
+  onScroll?: (top: number) => void;
+  /** Told which items are drawn, per section that has any on screen. */
+  onRange?: (drawn: readonly DrawnRange[]) => void;
+  /** The item the keyboard is on, kept on screen; -1 for none. */
+  cursor?: number;
+  /**
+   * With it the grid takes the keyboard: the arrow keys, Home, End, Page Up
+   * and Page Down ask for the cursor to go to `index`, and a press of the
+   * pointer puts the keyboard focus on the grid. The event tells whether
+   * Shift was held.
+   */
+  onMove?: (index: number, event: KeyboardEvent) => void;
   /** Rows drawn above and below the screen. Default 2. */
   overscan?: number;
+  /** "rowgroup" inside a table, whose rows the items are. Default "list". */
+  role?: "list" | "rowgroup";
   /** Names the list. */
   "aria-label"?: string;
 }
@@ -27,20 +76,14 @@ export interface BoxSize {
   height: number;
 }
 
-/** What a window is worked out from: how many items there are, and the measures the props give. */
-export interface GridMeasure {
-  count: number;
-  cellWidth: number;
-  rowHeight: number;
-  overscan: number;
-}
-
-/** What is drawn: the columns, the rows in all, and the first and last row (the last not included). */
-export interface GridWindow {
-  cols: number;
-  rowCount: number;
-  first: number;
-  last: number;
+export interface SectionRowsProps<T> {
+  section: GridSection<T>;
+  box: SectionBox;
+  /** The rows to draw. */
+  rows: RowWindow;
+  itemKey: (item: T) => string | number;
+  renderItem: (item: T, index: number) => ComponentChildren;
+  itemRole: "listitem" | "none";
 }
 
 /** The size of an element's content box, kept current as it changes. */
@@ -57,68 +100,152 @@ function useBoxSize(box: RefObject<HTMLElement | null>): BoxSize {
   return size;
 }
 
-/** Which rows are on screen, with the overscan, for a scroll position. */
-export function gridWindow(
-  { count, cellWidth, rowHeight, overscan }: GridMeasure,
-  size: BoxSize,
-  top: number,
-): GridWindow {
-  const cols = Math.max(1, Math.floor(size.width / cellWidth));
-  const rowCount = Math.ceil(count / cols);
-  const last = Math.min(rowCount, Math.ceil((top + size.height) / rowHeight) + overscan);
-  // Never past the end: the box can widen while it is scrolled to the bottom.
-  const first = Math.min(last, Math.max(0, Math.floor(top / rowHeight) - overscan));
-  return { cols, rowCount, first, last };
+/** The measures of the sections, which their places are worked out from. */
+function measuresOf<T>(sections: readonly GridSection<T>[]): SectionMeasure[] {
+  return sections.map((s) => ({
+    count: s.items.length,
+    cellWidth: s.cellWidth,
+    rowHeight: s.rowHeight,
+    headingHeight: s.heading === undefined ? 0 : (s.headingHeight ?? 0),
+  }));
 }
 
-/** A grid that draws only the rows on screen. */
-export function VirtualGrid<T>({
-  items,
+/** Where a key press takes the cursor; undefined for a key that does not move it. */
+function destination(event: KeyboardEvent, layout: GridLayout, cursor: number, height: number): number | undefined {
+  if (event.ctrlKey || event.altKey || event.metaKey || !isMoveKey(event.key)) return undefined;
+  return moveIndex(layout, cursor, event.key, height);
+}
+
+/** The items each section draws for a scroll position. */
+function drawnRanges<T>(
+  sections: readonly GridSection<T>[],
+  layout: GridLayout,
+  top: number,
+  height: number,
+  overscan: number,
+): DrawnRange[] {
+  return sections.flatMap((section, i) => {
+    const box = layout.sections[i];
+    if (box === undefined || box.count === 0) return [];
+    const rows = rowsInView(box, top, height, overscan);
+    const start = rows.first * box.cols;
+    const end = Math.min(box.count, rows.last * box.cols);
+    return start < end ? [{ section: section.key, start, end }] : [];
+  });
+}
+
+/** One section: its heading, then the rows of it that are on screen. */
+function SectionRows<T>({
+  section,
+  box,
+  rows: { first, last },
   itemKey,
-  cellWidth,
-  rowHeight,
   renderItem,
+  itemRole,
+}: SectionRowsProps<T>): JSX.Element {
+  const start = first * box.cols;
+  const placed: CSSProperties = {
+    transform: `translateY(${first * box.rowHeight}px)`,
+    gridTemplateColumns: `repeat(${box.cols}, minmax(0, 1fr))`,
+    gridAutoRows: `${box.rowHeight}px`,
+  };
+  return (
+    <div class="ap-vgrid__section" style={{ top: `${box.top}px` }}>
+      {section.heading !== undefined ? (
+        <div class="ap-vgrid__heading" style={{ height: `${box.bodyTop - box.top}px` }}>
+          {section.heading}
+        </div>
+      ) : null}
+      <div class="ap-vgrid__rows" style={placed}>
+        {section.items.slice(start, Math.min(box.count, last * box.cols)).map((item, i) => (
+          <div key={itemKey(item)} role={itemRole}>
+            {renderItem(item, box.start + start + i)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A grid of sections that draws only the rows on screen. */
+export function VirtualGrid<T>({
+  sections,
+  itemKey,
+  renderItem,
+  listKey,
+  initialTop = 0,
+  onScroll,
   onRange,
+  cursor = -1,
+  onMove,
   overscan = 2,
+  role = "list",
   "aria-label": ariaLabel,
 }: VirtualGridProps<T>): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const size = useBoxSize(box);
-  const [top, setTop] = useState<number>(0);
+  const [top, setTop] = useState<number>(initialTop);
+  const layout = layoutGrid(measuresOf(sections), size.width);
+  const scrollTo = (to: number): void => {
+    box.current!.scrollTop = to;
+    setTop(to);
+  };
 
-  // A new list starts at its top.
-  useEffect(() => {
-    box.current!.scrollTop = 0;
-    setTop(0);
-  }, [items]);
+  // A new list starts where it is told to: at its top, or where it was left.
+  useLayoutEffect(() => scrollTo(initialTop), [listKey]);
+  // The cursor stays on screen. Having a size is a dependency: the first layout has none.
+  useLayoutEffect(() => {
+    if (cursor >= 0 && size.height > 0) scrollTo(scrollToShow(layout, cursor, box.current!.scrollTop, size.height));
+  }, [cursor, size.height > 0]);
 
-  const w = gridWindow({ count: items.length, cellWidth, rowHeight, overscan }, size, top);
-  const start = w.first * w.cols;
-  const end = Math.min(items.length, w.last * w.cols);
-  // The list is a dependency: a new one with the same range still has to be reported.
-  useEffect(() => onRange?.(start, end), [start, end, items]);
+  const drawn = drawnRanges(sections, layout, top, size.height, overscan);
+  const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
+  // The lists are dependencies: a new one with the same range still has to be reported.
+  useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
 
-  const rows: CSSProperties = {
-    transform: `translateY(${w.first * rowHeight}px)`,
-    gridTemplateColumns: `repeat(${w.cols}, minmax(0, 1fr))`,
-    gridAutoRows: `${rowHeight}px`,
+  const onKeyDown = (event: KeyboardEvent): void => {
+    const to = onMove ? destination(event, layout, cursor, size.height) : undefined;
+    if (to === undefined) return;
+    event.preventDefault();
+    onMove?.(to, event);
+  };
+  // A press on an item would give the item the focus; a press on the grid itself needs no help.
+  const takeFocus = (event: MouseEvent): void => {
+    if (!onMove || event.target === event.currentTarget) return;
+    event.preventDefault();
+    box.current!.focus({ preventScroll: true });
+  };
+  const onScrolled = (event: TargetedEvent<HTMLDivElement>): void => {
+    setTop(event.currentTarget.scrollTop);
+    onScroll?.(event.currentTarget.scrollTop);
   };
   return (
     <div
       class="ap-vgrid"
       ref={box}
-      role="list"
+      role={role}
       aria-label={ariaLabel}
-      onScroll={(e) => setTop(e.currentTarget.scrollTop)}
+      tabIndex={onMove ? 0 : undefined}
+      onScroll={onScrolled}
+      onKeyDown={onKeyDown}
+      onMouseDown={takeFocus}
     >
-      <div style={{ height: `${w.rowCount * rowHeight}px` }}>
-        <div class="ap-vgrid__rows" style={rows}>
-          {items.slice(start, end).map((item) => (
-            <div key={itemKey(item)} role="listitem">
-              {renderItem(item)}
-            </div>
-          ))}
-        </div>
+      <div class="ap-vgrid__spacer" style={{ height: `${layout.height}px` }}>
+        {sections.map((section, i) => {
+          const at = layout.sections[i];
+          if (at === undefined || at.count === 0) return null;
+          return (
+            <SectionRows
+              key={section.key}
+              section={section}
+              box={at}
+              rows={rowsInView(at, top, size.height, overscan)}
+              itemKey={itemKey}
+              renderItem={renderItem}
+              itemRole={role === "list" ? "listitem" : "none"}
+            />
+          );
+        })}
       </div>
     </div>
   );

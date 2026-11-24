@@ -49,6 +49,7 @@ func main() {
 		log.Fatal(err) // the start-up dialog for this comes with the settings screen
 	}
 	core := app.NewCore(lib, plat)
+	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
 
 	wails = application.New(application.Options{
 		Name:        "Reference library",

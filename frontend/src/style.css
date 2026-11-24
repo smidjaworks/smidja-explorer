@@ -1,5 +1,5 @@
 /* Page-level layout only: where the panels sit and how they share the window.
-   Every control and its look come from ui/ (ui.css); every value here is a token. */
+   Every control and its look come from ui/ (ui.css); every colour, space and radius here is a token. */
 html,
 body,
 #app {
@@ -34,6 +34,8 @@ textarea {
   background: var(--panel);
 }
 
+/* ---- toolbar ---- */
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -56,23 +58,29 @@ textarea {
   padding: var(--space-2);
 }
 
-.main {
+/* ---- the tree beside the open folder ---- */
+
+.body {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
   min-height: 0;
-  padding: var(--space-3) var(--space-4);
 }
 
-.main--scroll {
-  overflow: auto;
+.sidebar {
+  display: flex;
+  flex: 0 0 228px;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow-y: auto;
 }
 
-.places {
+.sidebar__group,
+.tree {
   display: flex;
   flex-direction: column;
-  max-width: 360px;
 }
 
 .section-label {
@@ -83,25 +91,156 @@ textarea {
   letter-spacing: var(--type-label-tracking);
 }
 
-/* Two rows of folder tiles at most; more scroll. The padding leaves room for the focus ring. */
-.folders {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-2);
-  max-height: 120px;
-  margin: calc(-1 * var(--space-1));
-  padding: var(--space-1);
-  overflow-y: auto;
+/* The expander lies over the indent its row leaves at the left: one level of the row's own indent. */
+.tree__line {
+  position: relative;
 }
 
-/* One grid row of a known height, so the file grid inside can fill it and scroll. */
-.files {
-  display: grid;
+.tree__expander {
+  position: absolute;
+  top: var(--space-1);
+  z-index: 1;
+  color: var(--mute);
+}
+
+/* ---- the open folder ---- */
+
+.main {
+  display: flex;
   flex: 1;
-  grid-template-rows: minmax(0, 1fr);
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+/* The entries fill what the path above and the selection bar below leave, and scroll inside. */
+.files {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-height: 0;
 }
+
+.files > .ap-vgrid {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font: var(--type-title);
+}
+
+.section-head__count {
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+/* One entry. The ring shows where the keyboard is while the list has the focus; it is drawn inside
+   the entry, where the edge of the list cannot cut it off. */
+.entry {
+  border-radius: var(--radius-sm);
+}
+
+.files:focus-within .entry.is-cursor {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* List view: a small picture and the name. The selected one is marked as a selected row is. */
+.list-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.list-entry.is-selected {
+  background: var(--chip);
+  box-shadow: inset 3px 0 0 var(--accent);
+  font-weight: 600;
+}
+
+.list-entry__picture {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  color: var(--mute);
+}
+
+.list-entry__picture > .ap-tile {
+  width: 100%;
+}
+
+.list-entry__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Details view: the header keeps the room of the scrollbar the rows have, so the columns line up. */
+.details-head {
+  flex: none;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* ---- what stands in for the entries ---- */
+
+.state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.state--loading {
+  justify-content: flex-start;
+}
+
+.state__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+/* ---- what floats ---- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.overlay__box {
+  position: absolute;
+}
+
+.toast-spot {
+  position: fixed;
+  right: 0;
+  bottom: var(--space-6);
+  left: 0;
+  z-index: 9;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ---- status line ---- */
 
 .status-line {
   display: flex;
@@ -111,6 +250,7 @@ textarea {
   color: var(--mute);
 }
 
+.status-line__start,
 .status-line__end {
   display: flex;
   gap: var(--space-3);

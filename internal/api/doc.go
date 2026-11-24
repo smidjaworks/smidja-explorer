@@ -49,6 +49,8 @@ const (
 	ReasonNotBuilt          = "not_built"          //
 	ReasonRevealFailed      = "reveal_failed"      // values: detail
 	ReasonDrivesFailed      = "drives_failed"      // values: detail
+	ReasonOpenFailed        = "open_failed"        // values: detail
+	ReasonCopyFailed        = "copy_failed"        // the clipboard refused the text
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

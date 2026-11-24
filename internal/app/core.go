@@ -19,6 +19,9 @@ type Core struct {
 	Lib  c.Library
 	Plat c.Platform
 	Scan *index.Scanner
+	// Clip puts text on the clipboard and reports whether it worked. main.go
+	// passes the one of the window system; nil means there is no clipboard.
+	Clip func(text string) bool
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
@@ -94,6 +97,41 @@ func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, er
 		}
 	}
 	return k.dirNodes(ctx, present), nil
+}
+
+// paths returns the full paths of folders, then of files, in the order
+// given. An ID the library does not know is left out. The folder of a file
+// is looked up once per folder, so a whole folder of files costs two reads.
+func (k *Core) paths(ctx context.Context, files []c.FileID, dirs []c.DirID) ([]string, error) {
+	out := make([]string, 0, len(files)+len(dirs))
+	known := map[c.DirID]string{}
+	dirPath := func(id c.DirID) (string, bool) {
+		if p, ok := known[id]; ok {
+			return p, p != ""
+		}
+		d, err := k.Lib.Dir(ctx, id)
+		if err != nil {
+			known[id] = ""
+			return "", false
+		}
+		known[id] = d.Path
+		return d.Path, true
+	}
+	for _, id := range dirs {
+		if p, ok := dirPath(id); ok {
+			out = append(out, p)
+		}
+	}
+	rows, err := k.Lib.Files(ctx, files)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range rows {
+		if p, ok := dirPath(f.Dir); ok {
+			out = append(out, filepath.Join(p, f.Name))
+		}
+	}
+	return out, nil
 }
 
 // ancestors returns the folders from the drive root down to d, d included.

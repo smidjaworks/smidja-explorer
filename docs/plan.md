@@ -315,14 +315,15 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Job queue with priorities and the on-screen set.
 - [x] `thumbs.db`: the store and its schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
 - [ ] The thumbnail route, miss handling and the "thumbnail ready" event.
-- [ ] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up.
+- [x] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up. Built as board 2 on 2026-11-24, with a history that restores the scroll position.
 - [ ] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored.
 - [ ] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
 - [ ] Files with no preview show one generic tile; open with the default program.
 - [ ] Virtual grid, newest first; ID-list query; sort by created, modified, name, size.
 - [ ] Services, the event hub and the UI's API module ([0019](adr/0019-ui-to-app-communication.md)).
 - [ ] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show. Flip and greyscale as view-only tools: they change what is shown, never the file.
-- [ ] Selection; delete to the recycle bin.
+- [x] Selection: click, Ctrl and Shift, Ctrl+A, and a keyboard cursor through the grid, the list and the details view.
+- [ ] Delete to the recycle bin.
 - [ ] Settings: library folders, data folder, hidden files.
 - [ ] Queue screen with failures and their reasons.
 - [ ] Log file, worker stderr capture, single instance, remembered window, clean shutdown.
@@ -331,7 +332,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Thumbnail size and quality settings, and the background refill after a change. Two stored sizes; the larger one is made on demand ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
 - [ ] Library folders only on fixed local drives; marking a folder on a network or removable drive is refused with the reason ([0025](adr/0025-library-folder-rules-and-exclusions.md)).
 - [ ] Exclusions inside a library folder: excluded folders and name patterns in settings, and a `.ignore` file in a folder. The scanner and the watcher skip what is excluded.
-- [ ] Status bar; banners, toasts and dialogs; context menus; the keyboard map and its help overlay.
+- [ ] Status bar; banners, toasts and dialogs; context menus; the keyboard map and its help overlay. Built: the status line, the context menus for a file, a folder and the empty area (open, show in Explorer, copy path), and the keys for navigation, selection and the three views. Not built: toasts, the tree's menu, the help overlay.
 - [ ] Filter bar: by name and by kind, next to the sort. The search field of the design is this name filter until phase 3.
 - [ ] Tab strip ([0022](adr/0022-tabs-and-window-chrome.md)): several folders open at once, each with its own history and view state; tool screens as tabs; open tabs restored at start; stores written per tab from the start.
 - [ ] UI foundation from the design system ([0023](adr/0023-ui-foundation-and-design-system.md)), before any screen: the tokens as CSS variables, the Paper and Graphite themes following the system setting with an override in settings, and the 25 components ported to Preact. Started: the tokens, both themes following the system setting, and all 25 components are in `frontend/src/ui`, with the base browser rebuilt from the first 15; the override in settings is still to come ([list](../frontend/src/ui/README.md#not-ported-yet)).
@@ -354,7 +355,7 @@ Nothing here changes the database schema or the protocol; it adds to what 1a bui
 - [ ] Pruning of visited folders that have not been opened for a while.
 - [ ] System icons for files that have no preview.
 - [ ] File operations: new folder, rename, move, copy, keeping the database in step. Progress for long copies, and one dialog for a name clash, a file in use and a failed item, with "apply to all". Rename is done in place and shows its errors under the field; the dialog is for copy and move.
-- [ ] List and details views of the browser, next to the grid.
+- [x] List and details views of the browser, next to the grid. Pulled forward into 1a at the owner's request (2026-11-23), with open with the default program, show in Explorer and copy path.
 - [ ] Cut, copy and paste, and drag between folders, inside the app.
 - [ ] Files dragged in from Explorer onto a folder, the grid or a tab are copied there, with the same progress and name-clash handling. Dragging out is not supported.
 - [ ] The media-only filter, remembered per folder.

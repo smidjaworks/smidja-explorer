@@ -100,5 +100,17 @@ func (s *NavService) SetLibrary(dir int64, on bool) error {
 	return s.core.Lib.SetLibrary(ctx, d.ID, on)
 }
 
+// Reveal shows a folder in the file manager.
+func (s *NavService) Reveal(dir int64) error {
+	d, err := s.core.Lib.Dir(context.Background(), c.DirID(dir))
+	if err != nil {
+		return storeError(err, errFolderUnknown())
+	}
+	if err := s.core.Plat.RevealInFileManager(d.Path); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
+	}
+	return nil
+}
+
 // StopWalk has nothing to stop yet: the walk behind an expanded view is not built.
 func (s *NavService) StopWalk(int64) error { return nil }

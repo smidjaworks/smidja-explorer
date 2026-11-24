@@ -39,6 +39,10 @@ func errNotBuilt() error {
 	return fail(api.APIUnavailable, api.ReasonNotBuilt, "Not built yet", nil)
 }
 
+func errCopyFailed() error {
+	return fail(api.APIInternal, api.ReasonCopyFailed, "Could not copy to the clipboard", nil)
+}
+
 // withDetail is an error whose sentence ends in what the system said.
 func withDetail(code, reason, message string, err error) error {
 	return fail(code, reason, message+": "+err.Error(), map[string]string{"detail": err.Error()})

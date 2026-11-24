@@ -30,6 +30,7 @@ type Fake struct {
 	// What the fake was asked to do.
 	Trashed  []string
 	Revealed []string
+	Opened   []string
 	Lowered  []int
 	Bound    []int
 }
@@ -99,9 +100,20 @@ func (f *Fake) RevealInFileManager(path string) error {
 	return f.Err
 }
 
-// DriveKind answers from the longest matching prefix in DriveKinds.
+// Open records the path; it starts nothing.
+func (f *Fake) Open(path string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	f.Opened = append(f.Opened, path)
+	return nil
+}
+
 func (f *Fake) DataDir() (string, error) { return f.DataFolder, f.Err }
 
+// DriveKind answers from the longest matching prefix in DriveKinds.
 func (f *Fake) DriveKind(path string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

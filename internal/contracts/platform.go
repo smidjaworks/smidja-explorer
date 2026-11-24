@@ -78,6 +78,10 @@ type Platform interface {
 	// modified time where the filesystem does not record it.
 	CreatedTime(path string) (time.Time, error)
 	RevealInFileManager(path string) error
+	// Open opens a file with the program the system has for its type, as a
+	// double click in the file manager does. A file that is not there is an
+	// error and starts nothing.
+	Open(path string) error
 	// DriveKind returns "fixed", "removable" or "network" for the drive a
 	// path is on. Only fixed drives may hold library folders (ADR 0025).
 	DriveKind(path string) (string, error)
