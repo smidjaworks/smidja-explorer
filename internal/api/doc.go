@@ -45,6 +45,10 @@ const (
 	ReasonFileUnknown       = "file_unknown"       //
 	ReasonPathNotFull       = "path_not_full"      //
 	ReasonNotLocalDrive     = "not_local_drive"    //
+	ReasonNetworkDrive      = "network_drive"      // values: path
+	ReasonRemovableDrive    = "removable_drive"    // values: path
+	ReasonLibraryInData     = "library_in_data"    // values: path; the data folder, inside it or above it
+	ReasonAlreadyLibrary    = "already_library"    // values: path, library
 	ReasonSearchUnavailable = "search_unavailable" //
 	ReasonNotBuilt          = "not_built"          //
 	ReasonRevealFailed      = "reveal_failed"      // values: detail

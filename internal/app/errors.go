@@ -35,6 +35,21 @@ func errNotLocalDrive() error {
 	return fail(api.APIInvalid, api.ReasonNotLocalDrive, "Library folders must be on a drive inside this computer", nil)
 }
 
+// errOtherDrive is the refusal of a folder on a network or removable drive.
+func errOtherDrive(reason, path string) error {
+	return fail(api.APIInvalid, reason, "Library folders must be on a drive inside this computer: "+path, map[string]string{"path": path})
+}
+
+func errDataFolder(path string) error {
+	return fail(api.APIInvalid, api.ReasonLibraryInData,
+		"The app keeps its own data here, so it cannot be a library folder: "+path, map[string]string{"path": path})
+}
+
+func errAlreadyLibrary(path, library string) error {
+	return fail(api.APIInvalid, api.ReasonAlreadyLibrary,
+		path+" is already in the library, inside "+library, map[string]string{"path": path, "library": library})
+}
+
 func errNotBuilt() error {
 	return fail(api.APIUnavailable, api.ReasonNotBuilt, "Not built yet", nil)
 }

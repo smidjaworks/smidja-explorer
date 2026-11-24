@@ -33,21 +33,33 @@ var assets embed.FS
 func init() {
 	// Registered events get typed bindings on the UI side.
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
+	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 }
 
 func main() {
 	var wails *application.App
-	host := app.NewWorkerHost(func(name string, data any) {
+	emit := func(name string, data any) {
 		if wails != nil {
 			wails.Event.Emit(name, data)
 		}
-	}, os.Stderr)
+	}
+	host := app.NewWorkerHost(emit, os.Stderr)
 	plat := platform.New()
-	lib, thumbs, err := openStores(context.Background(), plat)
+	dataDir, err := dataFolder(plat)
 	if err != nil {
 		log.Fatal(err) // the start-up dialog for this comes with the settings screen
 	}
+	lib, thumbs, err := openStores(context.Background(), dataDir)
+	if err != nil {
+		log.Fatal(err)
+	}
 	core := app.NewCore(lib, plat)
+	core.DataDir = dataDir
+	core.Scans.Emit = emit
+	core.Pick = func(title string) (string, error) {
+		return wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
+			SetTitle(title).PromptForSingleSelection()
+	}
 	core.Thumbs = app.NewThumbs(thumbs, host)
 	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
 	svc := app.NewAppService(version, host, core)
@@ -67,16 +79,25 @@ func main() {
 		},
 		MarshalError: api.MarshalAPIError,
 		OnShutdown: func() {
+			core.Scans.Stop() // before the library closes under a walk
 			host.Stop()
-			if err := thumbs.Close(); err != nil {
-				log.Print("closing the thumbnails: ", err)
-			}
-			if err := lib.Close(); err != nil {
-				log.Print("closing the library: ", err)
-			}
+			closeStores(lib, thumbs)
 		},
 	})
+	newWindow(wails)
 
+	go host.Start(context.Background())
+	// Every library folder is walked again at each start.
+	if err := core.ScanLibrary(context.Background()); err != nil {
+		log.Print("listing the library folders: ", err)
+	}
+
+	if err := wails.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func newWindow(wails *application.App) {
 	wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Reference library",
 		Width:            1280,
@@ -86,24 +107,31 @@ func main() {
 		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"
 		URL:              "/",
 	})
+}
 
-	go host.Start(context.Background())
-
-	if err := wails.Run(); err != nil {
-		log.Fatal(err)
+func closeStores(lib *sqlitelib.Library, thumbs *sqlitethumbs.Store) {
+	if err := thumbs.Close(); err != nil {
+		log.Print("closing the thumbnails: ", err)
+	}
+	if err := lib.Close(); err != nil {
+		log.Print("closing the library: ", err)
 	}
 }
 
-// openStores opens library.db and thumbs.db in the data folder: the one
-// REFLIB_DATA names, or the system's default.
-func openStores(ctx context.Context, plat contracts.Platform) (*sqlitelib.Library, *sqlitethumbs.Store, error) {
-	dir := os.Getenv("REFLIB_DATA")
-	if dir == "" {
-		var err error
-		if dir, err = plat.DataDir(); err != nil {
-			return nil, nil, fmt.Errorf("find the data folder: %w", err)
-		}
+// dataFolder is the one REFLIB_DATA names, or the default of the system.
+func dataFolder(plat contracts.Platform) (string, error) {
+	if dir := os.Getenv("REFLIB_DATA"); dir != "" {
+		return filepath.Abs(dir)
 	}
+	dir, err := plat.DataDir()
+	if err != nil {
+		return "", fmt.Errorf("find the data folder: %w", err)
+	}
+	return dir, nil
+}
+
+// openStores opens library.db and thumbs.db in the data folder.
+func openStores(ctx context.Context, dir string) (*sqlitelib.Library, *sqlitethumbs.Store, error) {
 	lib, err := openLibrary(ctx, dir)
 	if err != nil {
 		return nil, nil, err

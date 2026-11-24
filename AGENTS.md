@@ -22,12 +22,12 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
-| `internal/index/` | The scanner that lists a folder into the library |
+| `internal/index/` | The scanner: it lists a folder into the library, and walks a library folder with everything below it |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
-| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `deleting.ts`, `notice.ts` |
+| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `deleting.ts`, `notice.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |

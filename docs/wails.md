@@ -91,6 +91,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
 | `capture.progress` | One capture's status | During a capture | Capture screen |
 | `dirs.changed` | Folder IDs | A folder's subfolders changed | Refresh those tree nodes and tiles |
+| `library.scan` | A library folder's path, its state (waiting, scanning, ready, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
 | `walk.progress` | Folders and files found, done flag | While an expanded view is being walked | Status bar count and stop button |
 
 - The hub buffers changes and emits each event name at most about ten times a second.

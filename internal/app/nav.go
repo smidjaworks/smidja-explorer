@@ -16,11 +16,15 @@ var _ api.NavAPI = (*NavService)(nil)
 
 func NewNavService(core *Core) *NavService { return &NavService{core} }
 
-// Roots lists the standard folders and the drives. The library folders
-// arrive with settings.
+// Roots lists the library folders, the standard folders and the drives.
 func (s *NavService) Roots() (api.Roots, error) {
 	ctx := context.Background()
 	roots := api.Roots{Library: []api.DirNode{}, Known: []api.DirNode{}, Drives: []api.DirNode{}}
+	marked, err := s.core.Lib.LibraryDirs(ctx)
+	if err != nil {
+		return roots, storeError(err, errFolderUnknown())
+	}
+	roots.Library = s.core.dirNodes(ctx, marked)
 	places, err := s.core.Plat.Places()
 	if err != nil {
 		return roots, withDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
@@ -84,7 +88,8 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 	}, nil
 }
 
-// SetLibrary refuses a folder that is not on a fixed local drive (ADR 0025).
+// SetLibrary marks a folder as a library folder, or takes the mark off. It
+// refuses what the settings refuse (ADR 0025).
 func (s *NavService) SetLibrary(dir int64, on bool) error {
 	ctx := context.Background()
 	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
@@ -92,12 +97,9 @@ func (s *NavService) SetLibrary(dir int64, on bool) error {
 		return storeError(err, errFolderUnknown())
 	}
 	if on {
-		kind, err := s.core.Plat.DriveKind(d.Path)
-		if err != nil || kind != "fixed" {
-			return errNotLocalDrive()
-		}
+		return s.core.addLibrary(ctx, d.Path)
 	}
-	return s.core.Lib.SetLibrary(ctx, d.ID, on)
+	return s.core.removeLibrary(ctx, d.Path)
 }
 
 // Reveal shows a folder in the file manager.

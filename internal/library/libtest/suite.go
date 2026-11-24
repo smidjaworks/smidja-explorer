@@ -24,6 +24,7 @@ type Store interface {
 func Run(t *testing.T, open func(t *testing.T) Store) {
 	tests := map[string]func(*testing.T, Store){
 		"DirsAndLibraryFlag":                      testDirsAndLibraryFlag,
+		"LibraryDirsAreTheMarkedFoldersOnly":      testLibraryDirsAreTheMarkedFoldersOnly,
 		"MarkDirsMissingTakesEverythingBelow":     testMarkDirsMissingTakesEverythingBelow,
 		"ShareRootIsOneFolder":                    testShareRootIsOneFolder,
 		"RescanKeepsProbeUnlessTheFileChanged":    testRescanKeepsProbeUnlessTheFileChanged,

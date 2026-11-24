@@ -8,6 +8,13 @@ import * as s from "./state";
 /** The settings screen lies over the browser. */
 export const open = signal(false);
 
+/** The sections of the screen, in the order of their list. */
+export const sections = ["folders", "files"] as const;
+export type Section = (typeof sections)[number];
+
+/** The section that is shown. */
+export const section = signal<Section>("folders");
+
 export function show(): void {
   open.value = true;
 }

@@ -21,13 +21,44 @@ type SettingsDTO struct {
 	RemoteOn    bool `json:"remoteOn"`
 }
 
+// How far the walk of a library folder is.
+const (
+	ScanWaiting  = "waiting"  // queued behind another folder
+	ScanScanning = "scanning" //
+	ScanReady    = "ready"    // walked, or not walked yet in this run
+	ScanMissing  = "missing"  // the folder could not be read; its rows are kept
+	ScanFailed   = "failed"   // the walk stopped on an error; details are in the log
+)
+
+// ScanStatus is the payload of library.scan: the walk of one library folder
+// moved on.
+type ScanStatus struct {
+	Rev
+	Path    string `json:"path"`
+	State   string `json:"state"`
+	Folders int    `json:"folders"` // listed so far
+	Files   int    `json:"files"`   // found in them
+}
+
+// LibraryDir is one library folder, as the settings list it.
+type LibraryDir struct {
+	ID      int64  `json:"id"`
+	Path    string `json:"path"`
+	Files   int    `json:"files"`   // stored for it and everything below; missing files left out
+	State   string `json:"state"`   // a Scan constant
+	Scanned int    `json:"scanned"` // files found so far by the walk in progress
+}
+
 type SettingsAPI interface {
+	// LibraryDirs lists the library folders.
+	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
 	Set(s SettingsDTO) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
-	// AddLibraryDir refuses a folder on a network or removable drive, and
-	// the data folder or a parent of it (ADR 0025).
+	// AddLibraryDir refuses a folder on a network or removable drive, the
+	// data folder, a parent of it, and a folder inside a library folder
+	// (ADR 0025). The folder is then walked in the background.
 	AddLibraryDir(path string) error
 	RemoveLibraryDir(path string) error
 }

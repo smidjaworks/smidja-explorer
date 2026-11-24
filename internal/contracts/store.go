@@ -65,6 +65,9 @@ type FileStore interface {
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
+	// LibraryDirs lists the folders marked with SetLibrary themselves, not
+	// the folders below them, sorted by path.
+	LibraryDirs(ctx context.Context) ([]Dir, error)
 	// MarkDirsMissing marks folders that are gone from disk, with every
 	// folder and file below them. Nothing is deleted: the files may carry
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it

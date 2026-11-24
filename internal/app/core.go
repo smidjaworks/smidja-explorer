@@ -25,10 +25,19 @@ type Core struct {
 	// Thumbs makes and keeps the thumbnails. nil means there are none: file
 	// rows then carry no thumbnail address and the route answers 404.
 	Thumbs *Thumbs
+	// Scans walks the library folders in the background.
+	Scans *Scans
+	// DataDir is where the app keeps its databases. A library folder may not
+	// touch it. Empty means unknown: the check is then skipped.
+	DataDir string
+	// Pick asks the owner for a folder with the dialog of the system; an
+	// empty answer means cancelled. nil means there is no dialog.
+	Pick func(title string) (string, error)
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
-	return &Core{Lib: lib, Plat: plat, Scan: &index.Scanner{Store: lib}}
+	scan := &index.Scanner{Store: lib}
+	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: NewScans(scan)}
 }
 
 func ms(t time.Time) int64 {

@@ -33,6 +33,7 @@ describe("Settings", () => {
     const view = render(<Settings />);
     expect(view.container.firstChild).toBeNull();
     set.show();
+    set.section.value = "files";
     await screen.findByRole("switch", { name: "Allow deleting files" });
     await vi.waitFor(() => expect(document.activeElement?.className).toBe("settings")); // it has taken the keys
     press("Escape");
@@ -43,6 +44,7 @@ describe("Settings", () => {
     const { api, set } = await started();
     const { Settings } = await import("./Settings");
     set.show();
+    set.section.value = "files";
     render(<Settings />);
     const toggle = await screen.findByRole("switch", { name: "Allow deleting files" });
     expect(toggle.getAttribute("aria-checked")).toBe("false");

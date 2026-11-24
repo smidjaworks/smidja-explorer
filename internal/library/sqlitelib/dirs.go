@@ -141,6 +141,14 @@ func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
 		Set("own_library = ?", on).Where("id = ?", int64(id)).Exec(ctx))
 }
 
+func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
+	var rows []dirRow
+	if err := l.db.NewSelect().Model(&rows).Where("own_library").Order("path_key").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, func(r dirRow) c.Dir { return r.dir(true) }), nil
+}
+
 func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 	if len(ids) == 0 {
 		return nil
