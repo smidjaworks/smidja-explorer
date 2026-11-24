@@ -471,6 +471,27 @@ export function scrolled(top: number): void {
   scrollTop = top;
 }
 
+/** A file was renamed: its row is the one Go returned. It keeps its place until the folder is sorted again. */
+export function renamedFile(r: api.FileRow): void {
+  rowCache.set(r.id, r);
+  staleRows.delete(r.id);
+  rowsVersion.value++;
+}
+
+/**
+ * A folder was renamed: the folder it is in is read again, and the open
+ * folder when the renamed one is it or lies above it, so its path is new.
+ */
+export function renamedDir(d: api.DirNode): Promise<void> {
+  const loc = location.value;
+  const above = loc?.crumbs?.some((c) => c.id === d.id) ?? false;
+  if (tree.children.value.has(d.parent)) tree.load(d.parent);
+  return loc && (loc.dir.id === d.parent || above) ? readAgain() : Promise.resolve();
+}
+
+/** Reads the open folder again now, as after a change on disk: a new folder shows. */
+export const readOpenAgain = (): Promise<void> => readAgain();
+
 /** Files left the open folder: they go from its list, and the selection with them. */
 export function removed(gone: readonly number[]): void {
   if (gone.length === 0) return;

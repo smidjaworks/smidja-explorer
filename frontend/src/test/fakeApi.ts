@@ -24,6 +24,7 @@ import type {
   LibraryDir,
   Listing,
   Location,
+  NameCheck,
   Roots,
   ScanStatus,
   Settings,
@@ -100,15 +101,24 @@ export function rejection(code: string, reason: string, values?: Record<string, 
   return new Error(cause.message, { cause });
 }
 
+/** Folders made by NewFolder, and names given by a rename, over the fixed disk. */
+const made: Folder[] = [];
+const fileNames = new Map<number, string>();
+const dirNames = new Map<number, string>();
+let nextFolder = 100;
+
 /** Files a test added to a folder, as a change on disk would. */
 const added = new Map<number, number[]>();
 /** Files a test took off the disk. */
 const gone = new Set<number>();
 
+const allFolders = (): Folder[] => [...folders, ...made];
+
+/** A folder with the name it has now. */
 function folder(id: number): Folder {
-  const f = folders.find((x) => x.id === id);
+  const f = allFolders().find((x) => x.id === id);
   if (!f) throw rejection("not_found", "folder_unknown");
-  return f;
+  return { ...f, name: dirNames.get(id) ?? f.name };
 }
 
 export function pathOf(id: number): string {
@@ -125,7 +135,7 @@ function node(id: number): DirNode {
     parent: f.parent,
     name: f.name,
     path: pathOf(id),
-    hasChildren: folders.some((x) => x.parent === id),
+    hasChildren: allFolders().some((x) => x.parent === id),
     canBeLibrary: true,
     excluded: false,
     library: false,
@@ -134,7 +144,10 @@ function node(id: number): DirNode {
   };
 }
 
-const kids = (id: number): DirNode[] => folders.filter((x) => x.parent === id).map((x) => node(x.id));
+const kids = (id: number): DirNode[] =>
+  allFolders()
+    .filter((x) => x.parent === id)
+    .map((x) => node(x.id));
 
 function crumbs(id: number): DirNode[] {
   const f = folder(id);
@@ -146,7 +159,7 @@ function fileRow(id: number): FileRow {
   const text = id === 301;
   return {
     id,
-    name: text ? `file_${id}.txt` : `file_${id}.png`,
+    name: fileNames.get(id) ?? (text ? `file_${id}.txt` : `file_${id}.png`),
     kind: text ? "text" : "image",
     size: id * 1024,
     width: 0,
@@ -560,6 +573,90 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   return { spies, reset: () => notes.clear() };
 }
 
+const NOT_IN_NAMES = '<>:"/\|?*';
+const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i;
+
+/** Windows' rules, as Go checks them. */
+function nameProblem(name: string): NameCheck | null {
+  const chars = [...new Set(Array.from(name).filter((c) => NOT_IN_NAMES.includes(c)))].join("");
+  if (name.trim() === "") return { problem: "name_empty", chars: "" };
+  if (chars) return { problem: "name_chars", chars };
+  if (/[. ]$/.test(name)) return { problem: "name_end", chars: "" };
+  if (RESERVED.test(name)) return { problem: "name_reserved", chars: "" };
+  return null;
+}
+
+/** The names in a folder: its files' and its folders'. */
+function namesIn(dir: number): string[] {
+  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
+  return [...files.map((id) => fileRow(id).name), ...kids(dir).map((d) => d.name)];
+}
+
+function check(dir: number, name: string, current: string): NameCheck {
+  const found = nameProblem(name);
+  if (found) return found;
+  const taken =
+    name.toLowerCase() !== current.toLowerCase() && namesIn(dir).some((n) => n.toLowerCase() === name.toLowerCase());
+  return { problem: taken ? "name_taken" : "", chars: "" };
+}
+
+/** Throws as Go does when a name is refused. */
+function refuseName(dir: number, name: string, current: string): void {
+  const found = check(dir, name, current);
+  if (found.problem) throw rejection("invalid", found.problem, { name: current, chars: found.chars });
+}
+
+/** The folder a file is in. */
+const dirOf = (id: number): number =>
+  allFolders().find((f) => f.files.includes(id) || (added.get(f.id) ?? []).includes(id))?.id ?? 0;
+
+/** Renaming and new folders; `refuse` makes the next one fail as the disk would. */
+function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
+  /** A refusal of the disk names the file, as Go's does. */
+  const actOn = async (name: string): Promise<void> => {
+    try {
+      await act();
+    } catch (err) {
+      const reason = toApiError(err).reason ?? "rename_failed";
+      throw rejection("file_system", reason, { name, detail: "refused" });
+    }
+  };
+  const spies = {
+    checkName: vi.fn(async (dir: number, name: string, current: string): Promise<NameCheck> =>
+      check(dir, name, current),
+    ),
+    rename: vi.fn(async (id: number, name: string): Promise<FileRow> => {
+      refuseName(dirOf(id), name, fileRow(id).name);
+      await actOn(fileRow(id).name);
+      fileNames.set(id, name);
+      return { ...fileRow(id), tags: tags.idsOn(id) };
+    }),
+    renameDir: vi.fn(async (id: number, name: string): Promise<DirNode> => {
+      const f = folder(id);
+      if (f.parent === 0) throw rejection("invalid", "drive_name");
+      refuseName(f.parent, name, f.name);
+      await actOn(f.name);
+      dirNames.set(id, name);
+      return node(id);
+    }),
+    newFolder: vi.fn(async (parent: number, name: string): Promise<DirNode> => {
+      await act();
+      const taken = new Set(namesIn(parent).map((n) => n.toLowerCase()));
+      let free = name;
+      for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${name} (${n})`;
+      made.push({ id: ++nextFolder, parent, name: free, files: [] });
+      return node(nextFolder);
+    }),
+  };
+  const reset = (): void => {
+    made.length = 0;
+    fileNames.clear();
+    dirNames.clear();
+    nextFolder = 100;
+  };
+  return { spies, reset };
+}
+
 /** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
 export function fakeApi() {
   const refused = refusals();
@@ -569,8 +666,17 @@ export function fakeApi() {
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
   const events = fakeEvents();
-  const parts = [refused, dirs, tags, files, settings, library, events];
-  const spies = { ...dirs.spies, ...tags.spies, ...files.spies, ...settings.spies, ...library.spies, ...events.spies };
+  const renames = fakeRenames(refused, tags);
+  const parts = [refused, dirs, tags, files, settings, library, events, renames];
+  const spies = {
+    ...dirs.spies,
+    ...tags.spies,
+    ...files.spies,
+    ...settings.spies,
+    ...library.spies,
+    ...events.spies,
+    ...renames.spies,
+  };
   const controls: Controls = {
     broken: dirs.broken,
     changed: settings.changed,
@@ -599,6 +705,7 @@ export function fakeApi() {
     REASON_DISK_FULL: "disk_full",
     REASON_WRITE_FAILED: "write_failed",
     WORKER_FAILED: "failed",
+    NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
     toApiError,
     [CONTROLS]: controls,
   };

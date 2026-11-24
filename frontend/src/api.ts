@@ -8,6 +8,7 @@ import * as LibraryService from "../bindings/reflib/internal/app/libraryservice"
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
 import * as JobService from "../bindings/reflib/internal/app/jobservice";
 import * as TagService from "../bindings/reflib/internal/app/tagservice";
+import * as FileOpsService from "../bindings/reflib/internal/app/fileopsservice";
 import {
   BackgroundState as BackgroundStateEvent,
   DirsChanged as DirsChangedEvent,
@@ -27,6 +28,7 @@ import type {
   JobStatus,
   LibraryDir,
   Location,
+  NameCheck,
   Roots,
   ScanStatus,
   SettingsDTO,
@@ -46,6 +48,7 @@ export type {
   JobStatus,
   LibraryDir,
   Location,
+  NameCheck,
   Roots,
   ScanStatus,
   TagCount,
@@ -245,3 +248,25 @@ export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =
   TagService.InView({ ...noFilter, dirs: [dir], ...listing }).then((c) => c ?? []);
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
+
+// ---- renaming and new folders (board 15) ----
+
+/** A rename the owner can fix by typing: the reason is one of these, as the name check gives it. */
+export const NAME_PROBLEMS: readonly string[] = [
+  "name_empty",
+  "name_chars",
+  "name_end",
+  "name_reserved",
+  "name_long",
+  "name_taken",
+];
+
+/** What is wrong with a name in a folder; no problem when it may be used. current is the name being changed. */
+export const checkName = (dir: number, name: string, current: string): Promise<NameCheck> =>
+  FileOpsService.CheckName(dir, name, current);
+/** Makes a folder; when the name is taken, the first free "name (2)". */
+export const newFolder = (parent: number, name: string): Promise<DirNode> => FileOpsService.NewFolder(parent, name);
+/** Renames a file without ever replacing another; the row as it now is. */
+export const rename = (file: number, name: string): Promise<FileRow> => FileOpsService.Rename(file, name);
+/** Renames a folder without ever replacing another; the folder as it now is. */
+export const renameDir = (dir: number, name: string): Promise<DirNode> => FileOpsService.RenameDir(dir, name);

@@ -33,6 +33,10 @@ const sizes = cached((locale) =>
 );
 
 const lists = cached((locale) => new Intl.ListFormat(locale, { style: "short", type: "unit" }));
+const choices = cached((locale) => new Intl.ListFormat(locale, { style: "long", type: "disjunction" }));
+
+/** Things of which any one will do, or any one is meant: ": or ?". */
+export const choicesIn = (locale: string, items: readonly string[]): string => choices(locale).format(items);
 
 /** Names in a row, set apart as the language does it, with no "and". */
 export const listIn = (locale: string, items: readonly string[]): string => lists(locale).format(items);

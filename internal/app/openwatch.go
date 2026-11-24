@@ -67,6 +67,19 @@ func (o *OpenWatch) Stop() {
 	o.take("").stop()
 }
 
+// Release ends the watch when the folder watched is path or lies below it,
+// so that path can be renamed. Opening the folder again watches it anew.
+func (o *OpenWatch) Release(path string) {
+	o.follow.Lock()
+	defer o.follow.Unlock()
+	o.mu.Lock()
+	key := o.key
+	o.mu.Unlock()
+	if key != "" && c.Within(key, path) {
+		o.take(key).stop()
+	}
+}
+
 // take hands over the watch there is and forgets it; with a key, only when
 // it is the watch of that folder.
 func (o *OpenWatch) take(key string) watching {

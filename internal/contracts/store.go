@@ -118,6 +118,16 @@ type FileStore interface {
 	// bin. The rows stay, hidden from every query (ADR 0024, 0033).
 	// UpsertScan clears the mark of a file it finds at its path again.
 	MarkDeleted(ctx context.Context, ids []FileID, when time.Time) error
+	// RenameFile gives a file's row the name it now has on disk, and the
+	// kind that goes with it; a new ending clears the probe. A hidden row
+	// (missing or deleted) that held the name is set aside: it keeps its
+	// tags and notes, and no listing finds it at that path again. A row on
+	// screen that holds it is ErrNameTaken.
+	RenameFile(ctx context.Context, id FileID, name string, kind MediaKind) error
+	// RenameDir gives a folder's row its new name, and the folders below it
+	// their new paths; their files follow. Missing folder rows at those
+	// paths are set aside as RenameFile does. A drive is not renamed.
+	RenameDir(ctx context.Context, id DirID, name string) error
 
 	// EnsureDir returns the row for a folder, creating it and any missing
 	// parents. Dir, ChildDirs and SetLibrary serve the folder tree.

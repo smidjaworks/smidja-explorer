@@ -1024,3 +1024,52 @@ textarea {
   margin: auto 0 0;
   color: var(--mute);
 }
+
+/* Renaming in place (board 15): the name field over a tile, in a list entry,
+   in a row of the table, in the tree. Over a tile it floats, with the panel
+   under it so its error reads over the row below. */
+.renaming {
+  position: relative;
+}
+
+.name-field {
+  font-weight: 400; /* a selected row is bold; the name typed is not */
+}
+
+.name-spot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+}
+
+.name-spot--tile {
+  top: calc(var(--tile) + var(--space-1));
+}
+
+.name-spot--folder {
+  top: var(--space-2);
+  left: calc(22px + var(--space-3) * 2);
+  right: var(--space-2);
+}
+
+.list-entry__field {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-width: 0;
+}
+
+.details-renaming {
+  overflow: visible;
+}
+
+.tree__rename {
+  padding: 2px var(--space-1) 2px 0;
+}
+
+.rename-banner {
+  padding: 0 0 var(--space-2);
+}

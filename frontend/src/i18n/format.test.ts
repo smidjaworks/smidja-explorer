@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cached, dateIn, numberIn, sizeIn } from "./format";
+import { cached, choicesIn, dateIn, numberIn, sizeIn } from "./format";
 
 describe("numbers", () => {
   it("groups digits the way the language does", () => {
@@ -40,5 +40,13 @@ describe("cached", () => {
     const get = cached((locale) => ({ locale, n: ++made }));
     expect(get("en")).toBe(get("en"));
     expect(get("de").n).toBe(2);
+  });
+});
+
+describe("choices", () => {
+  it("joins with or, as the language does", () => {
+    expect(choicesIn("en", [":"])).toBe(":");
+    expect(choicesIn("en", [":", "?"])).toBe(": or ?");
+    expect(choicesIn("en", [":", "?", "*"])).toBe(":, ?, or *");
   });
 });

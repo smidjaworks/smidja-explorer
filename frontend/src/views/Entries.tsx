@@ -7,6 +7,7 @@ import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import type { DirNode } from "../api";
 import { t } from "../i18n";
+import * as rn from "../renaming";
 import { has } from "../selection";
 import * as s from "../state";
 import { VirtualGrid, type DrawnRange, type GridSection } from "../ui";
@@ -100,9 +101,14 @@ export function Entries(): JSX.Element {
   const selection = s.selection.value;
   s.rowsVersion.value; // draw again when rows arrive
   const table = mode === "details";
+  const renaming = rn.target.value;
+  const editing = (item: Item): boolean =>
+    renaming?.where === "entries" &&
+    renaming.id === keyOf(item) &&
+    (renaming.kind === "file") === (typeof item === "number");
   const renderItem = (item: Item, index: number): JSX.Element => (
     <Entry index={index} cursor={index === selection.cursor}>
-      {cellFor(mode, { item, selected: has(selection, index) })}
+      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item) })}
     </Entry>
   );
   return (

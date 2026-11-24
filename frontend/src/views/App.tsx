@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { Browser } from "./Browser";
 import { DeleteDialog } from "./DeleteDialog";
 import { Queue } from "./Queue";
+import { EndingDialog } from "./RenameNotices";
 import { TagEditor } from "./TagEditor";
 import { DescribeTag, TagMenu } from "./TagMenu";
 import { Settings } from "./Settings";
@@ -24,6 +25,7 @@ export function App(): JSX.Element {
         <Queue />
       </div>
       <DeleteDialog />
+      <EndingDialog />
       <TagEditor />
       <TagMenu />
       <DescribeTag />

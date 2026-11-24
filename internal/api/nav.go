@@ -77,12 +77,28 @@ type NavAPI interface {
 	StopWalk(dir int64) error
 }
 
+// NameCheck is what is wrong with a name (board 15). Problem is a reason
+// code: ReasonNameEmpty, ReasonNameChars, ReasonNameEnd, ReasonNameReserved,
+// ReasonNameLong or ReasonNameTaken; empty when the name may be used.
+type NameCheck struct {
+	Problem string `json:"problem"`
+	Chars   string `json:"chars"` // for ReasonNameChars: the characters not allowed, as typed
+}
+
 // FileOpsAPI changes the disk and the database together, so a file moved or
 // renamed here keeps its tags and its source.
 type FileOpsAPI interface {
+	// CheckName says what is wrong with a name for a file or folder in dir,
+	// while the owner types it: no Problem when it may be used. current is
+	// the name being changed, so a change of case alone is not "taken".
+	CheckName(dir int64, name, current string) (NameCheck, error)
+	// NewFolder makes a folder in parent. When the name is taken it takes
+	// the first free "name (2)", "name (3)"; the owner names it next.
 	NewFolder(parent int64, name string) (DirNode, error)
-	Rename(file int64, name string) error
-	RenameDir(dir int64, name string) error
+	// Rename and RenameDir never replace: a taken name is ReasonNameTaken.
+	// They return the row as it now is.
+	Rename(file int64, name string) (FileRow, error)
+	RenameDir(dir int64, name string) (DirNode, error)
 	// Move and Copy take files and folders. Progress for a long operation
 	// arrives as jobs.progress.
 	Move(files, dirs []int64, dest int64) error

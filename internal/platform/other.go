@@ -110,3 +110,20 @@ func knownDirs() []contracts.Place {
 	}
 	return out
 }
+
+// CheckName refuses what no system of this kind allows in a name.
+func (native) CheckName(name string) contracts.NameCheck {
+	switch {
+	case strings.TrimSpace(name) == "":
+		return contracts.NameCheck{Problem: contracts.NameEmpty}
+	case name == "." || name == "..":
+		return contracts.NameCheck{Problem: contracts.NameReserved}
+	case strings.ContainsAny(name, "/\x00"):
+		return contracts.NameCheck{Problem: contracts.NameChars, Chars: "/"}
+	}
+	return contracts.NameCheck{}
+}
+
+// Rename checks the name is free, then renames. The gap between the two is
+// left until this system has an implementation of its own.
+func (native) Rename(from, to string) error { return renameChecked(from, to) }

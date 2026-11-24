@@ -42,7 +42,7 @@ describe("the tags of the open folder", () => {
     const { DetailsRow } = await import("./Details");
     s.need([103]);
     await vi.waitFor(() => expect(s.row(103)).toBeDefined());
-    const row = render(<DetailsRow item={103} selected={false} />);
+    const row = render(<DetailsRow item={103} selected={false} editing={false} />);
     expect(row.getAllByText("dusk, pose").length).toBeGreaterThan(0);
   });
 

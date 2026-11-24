@@ -26,6 +26,7 @@ type Fake struct {
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
+	RenameErr  error                       // returned by Rename when set, as when a file is in use
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -34,6 +35,7 @@ type Fake struct {
 	Opened   []string
 	Lowered  []int
 	Bound    []int
+	Renamed  [][2]string // from, to
 
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
 	trees   map[string]bool                         // whether each watch takes the folders below
@@ -190,3 +192,24 @@ var onePixelPNG = func() []byte {
 	}
 	return b.Bytes()
 }()
+
+// CheckName applies the rules of Windows, so tests see what the owner sees.
+func (f *Fake) CheckName(name string) contracts.NameCheck { return windowsName(name) }
+
+// Rename renames on the real disk, refusing a taken name, and records it.
+// RenameErr, when set, is returned instead and nothing is renamed.
+func (f *Fake) Rename(from, to string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if f.RenameErr != nil {
+		return f.RenameErr
+	}
+	if err := renameChecked(from, to); err != nil {
+		return err
+	}
+	f.Renamed = append(f.Renamed, [2]string{from, to})
+	return nil
+}

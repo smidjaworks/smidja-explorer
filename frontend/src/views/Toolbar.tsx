@@ -3,6 +3,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { newFolder } from "../actions";
 import { kindFilters, type KindFilter } from "../filter";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
@@ -26,6 +27,9 @@ export function Toolbar(): JSX.Element {
         <KindFilterControl />
         <Sort />
         <View />
+        <Button icon="plus" onClick={() => void newFolder()}>
+          {t("action.newFolder")}
+        </Button>
         <Button variant="plain" onClick={openSettings}>
           {t("toolbar.settings")}
         </Button>

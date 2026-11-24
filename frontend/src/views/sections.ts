@@ -11,6 +11,8 @@ export type Item = DirNode | number;
 export interface CellProps {
   item: Item;
   selected: boolean;
+  /** Its name is being changed: the view draws the name field in place of the name. */
+  editing: boolean;
 }
 
 /** How a view measures its cells: the same for folders and files unless it says otherwise. */

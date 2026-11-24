@@ -3,6 +3,7 @@
 // it alone; Shift and a click adds it as the next key (ADR 0035).
 
 import type { JSX } from "preact";
+import { renameNext } from "../actions";
 import type { DirNode, FileRow, SortKey } from "../api";
 import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
@@ -10,6 +11,7 @@ import * as s from "../state";
 import * as tagging from "../tagging";
 import { ListRow, type GridSection, type ListCell } from "../ui";
 import { kindText } from "./kind";
+import { NameField } from "./NameField";
 import { twoSections, type CellProps, type Item } from "./sections";
 
 /** Name, size, kind, changed. The header and every row share them. */
@@ -81,10 +83,37 @@ function folderCells(d: DirNode): ListCell[] {
   return [{ text: d.name }, { text: "" }, { text: t("kind.folder") }, { text: "" }, { text: time(d.modifiedMs) }];
 }
 
-/** One entry as a row of the table. A file whose row has not arrived yet is an empty row. */
-export function DetailsRow({ item, selected }: CellProps): JSX.Element {
-  if (typeof item !== "number") return <ListRow columns={COLUMNS} selected={selected} cells={folderCells(item)} />;
-  const r = s.row(item);
-  if (!r) return <ListRow columns={COLUMNS} selected={selected} muted cells={["", "", "", "", ""]} />;
-  return <ListRow columns={COLUMNS} selected={selected} cells={fileCells(r)} />;
+/**
+ * One entry as a row of the table. A file whose row has not arrived yet is
+ * an empty row. While it is renamed the name field stands in its first cell,
+ * as board 15 draws it.
+ */
+export function DetailsRow({ item, selected, editing }: CellProps): JSX.Element {
+  const r = typeof item === "number" ? s.row(item) : undefined;
+  if (typeof item === "number" && !r) {
+    return <ListRow columns={COLUMNS} selected={selected} muted cells={["", "", "", "", ""]} />;
+  }
+  const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
+  if (editing) return <RenamingRow cells={cells} />;
+  return <ListRow columns={COLUMNS} selected={selected} cells={cells} />;
+}
+
+export interface RenamingRowProps {
+  cells: readonly ListCell[];
+}
+
+/** A row with the name field in place of its name, laid out as the table's rows are. */
+function RenamingRow({ cells }: RenamingRowProps): JSX.Element {
+  return (
+    <div class="ap-lrow is-selected details-renaming" style={{ gridTemplateColumns: COLUMNS }} role="row">
+      <span role="cell">
+        <NameField ground="panel" onTab={renameNext} />
+      </span>
+      {cells.slice(1).map((cell, i) => (
+        <span key={i} role="cell" class={cell.mono ? "ap-mono" : undefined}>
+          {cell.text}
+        </span>
+      ))}
+    </div>
+  );
 }

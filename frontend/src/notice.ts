@@ -3,10 +3,18 @@
 import { signal } from "@preact/signals";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone. */
-export interface Notice {
+export interface Counted {
   kind: "copied" | "deleted" | "skipped";
   count: number;
 }
+
+/** A file or folder renamed: its new name. */
+export interface Renamed {
+  kind: "renamed";
+  name: string;
+}
+
+export type Notice = Counted | Renamed;
 
 export const notice = signal<Notice | null>(null);
 

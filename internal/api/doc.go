@@ -61,6 +61,16 @@ const (
 	ReasonDeleteFailed      = "delete_failed"      // values: detail
 	ReasonTagUnknown        = "tag_unknown"        // a tag the library no longer has
 	ReasonTagNameEmpty      = "tag_name_empty"     // a new tag needs a name
+	ReasonNameEmpty         = "name_empty"         // a name needs more than spaces
+	ReasonNameChars         = "name_chars"         // values: chars; empty when only control characters
+	ReasonNameEnd           = "name_end"           // a name cannot end in a dot or a space
+	ReasonNameReserved      = "name_reserved"      // values: name; one Windows keeps, such as CON
+	ReasonNameLong          = "name_long"          // longer than Windows allows
+	ReasonNameTaken         = "name_taken"         // values: name; a rename never replaces
+	ReasonInUse             = "in_use"             // values: name; another program has it open
+	ReasonRenameDenied      = "rename_denied"      // values: name
+	ReasonRenameFailed      = "rename_failed"      // values: name, detail
+	ReasonDriveName         = "drive_name"         // a drive is not renamed here
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

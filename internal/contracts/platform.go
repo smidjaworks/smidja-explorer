@@ -88,6 +88,29 @@ var (
 	ErrNotRecycled    = errors.New("the system did not move the file to the recycle bin")
 )
 
+// Why Platform.Rename did not rename.
+var (
+	ErrNameTaken = errors.New("another file or folder already has this name")
+	ErrInUse     = errors.New("another program has the file open")
+	ErrDenied    = errors.New("the system does not allow this change")
+)
+
+// The problems Platform.CheckName finds with a name (board 15).
+const (
+	NameEmpty    = "name_empty"    // nothing, or only spaces
+	NameChars    = "name_chars"    // has characters the system does not allow; NameCheck.Chars lists them
+	NameEnd      = "name_end"      // ends in a dot or a space
+	NameReserved = "name_reserved" // a name the system keeps for itself, such as CON or ..
+	NameLong     = "name_long"     // longer than the system allows
+)
+
+// NameCheck is what Platform.CheckName says of a name: no Problem when the
+// name may be used.
+type NameCheck struct {
+	Problem string
+	Chars   string // for NameChars: the visible characters not allowed, each once, in the order typed; empty when only control characters are
+}
+
 // Platform is the small set of OS-specific operations. The interface is the
 // same on every operating system; internal/platform has one implementation
 // per system and a fake. Nothing outside that package may ask which system
@@ -132,4 +155,11 @@ type Platform interface {
 	Watch(root string, tree bool, changed func(FolderChange)) (stop func(), err error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
+	// CheckName says whether name may name a file or folder on this system.
+	CheckName(name string) NameCheck
+	// Rename gives a file or folder another name or place, and never
+	// replaces what is there: ErrNameTaken when to exists. A change of case
+	// alone is allowed. ErrInUse when another program holds it, ErrDenied
+	// when the system refuses.
+	Rename(from, to string) error
 }

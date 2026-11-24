@@ -2,11 +2,13 @@
 // columns as fit. Folders come first, on rows of their own.
 
 import type { JSX } from "preact";
+import { renameNext } from "../actions";
 import type { DirNode } from "../api";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { GridTile, Icon, type GridSection } from "../ui";
 import { tileType } from "./kind";
+import { NameField } from "./NameField";
 import { twoSections, type CellProps, type Item } from "./sections";
 
 const PICTURE = 28; // the small picture of the design
@@ -40,15 +42,21 @@ function ListPicture({ item }: ListPictureProps): JSX.Element {
   return <GridTile kind={NO_TEXT} height={PICTURE} title={tileType(r)} />;
 }
 
-/** One entry of the list: its small picture and its name. */
-export function ListCell({ item, selected }: CellProps): JSX.Element {
+/** One entry of the list: its small picture and its name, or the name field while it is renamed. */
+export function ListCell({ item, selected, editing }: CellProps): JSX.Element {
   const name = nameOf(item);
   return (
     <div class={selected ? "list-entry is-selected" : "list-entry"} title={name}>
       <span class="list-entry__picture">
         <ListPicture item={item} />
       </span>
-      <span class="list-entry__name">{name}</span>
+      {editing ? (
+        <span class="list-entry__field">
+          <NameField ground="panel" onTab={renameNext} />
+        </span>
+      ) : (
+        <span class="list-entry__name">{name}</span>
+      )}
     </div>
   );
 }
