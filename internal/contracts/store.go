@@ -23,6 +23,7 @@ const (
 // newest first".
 type Query struct {
 	Missing     bool   // only files the last scan did not find; they are left out otherwise (ADR 0024)
+	Unprobed    bool   // only files the worker has not read yet
 	Text        string // full-text over captions, source captions, notes and tag names
 	Semantic    bool   // treat Text as a description and search by embedding
 	Dirs        []DirID

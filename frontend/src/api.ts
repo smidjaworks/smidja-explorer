@@ -6,18 +6,23 @@ import * as AppService from "../bindings/reflib/internal/app/appservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
+import * as JobService from "../bindings/reflib/internal/app/jobservice";
 import {
+  BackgroundState as BackgroundStateEvent,
   DirsChanged as DirsChangedEvent,
+  JobsProgress as JobsProgressEvent,
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import type {
+  BackgroundState,
   BootInfo,
   DirNode,
   FileDetail,
   FileRow,
   Filter,
+  JobStatus,
   LibraryDir,
   Location,
   Roots,
@@ -26,7 +31,19 @@ import type {
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
-export type { BootInfo, DirNode, FileDetail, FileRow, LibraryDir, Location, Roots, ScanStatus, WorkerState };
+export type {
+  BackgroundState,
+  BootInfo,
+  DirNode,
+  FileDetail,
+  FileRow,
+  JobStatus,
+  LibraryDir,
+  Location,
+  Roots,
+  ScanStatus,
+  WorkerState,
+};
 
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
@@ -41,6 +58,29 @@ export const saveSettings = (next: Settings): Promise<void> => SettingsService.S
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {
   return Events.On(WorkerStateEvent, (event) => fn(event.data));
+}
+
+// ---- background work ----
+
+/** The reason of a pause the owner asked for (api.ReasonUserPause). */
+export const REASON_USER_PAUSE = "user_pause";
+
+/** How far each kind of background work is. */
+export const jobStatus = (): Promise<JobStatus[]> => JobService.Status().then((s) => s ?? []);
+/** Whether background work runs, and why not. */
+export const background = (): Promise<BackgroundState> => JobService.Background();
+/** Holds all background work. What is on screen is made all the same (ADR 0026). */
+export const pauseBackground = (): Promise<void> => JobService.Pause("");
+export const resumeBackground = (): Promise<void> => JobService.Resume("");
+
+/** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
+export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {
+  return Events.On(JobsProgressEvent, (event) => fn(event.data.rev, event.data.jobs ?? []));
+}
+
+/** Calls back on every background.state event. Returns the function that stops it. */
+export function onBackground(fn: (state: BackgroundState) => void): () => void {
+  return Events.On(BackgroundStateEvent, (event) => fn(event.data));
 }
 
 // ---- library folders ----

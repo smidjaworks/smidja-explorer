@@ -210,6 +210,37 @@ func (l *Library) ResetRunning(context.Context) error {
 	return nil
 }
 
+func (l *Library) Release(_ context.Context, ids []c.JobID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, id := range ids {
+		if j, ok := l.jobs[id]; ok && j.State == c.JobRunning {
+			j.State = c.JobPending
+		}
+	}
+	return nil
+}
+
+func (l *Library) CountJobs(_ context.Context, kind c.JobKind) (c.JobCounts, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var out c.JobCounts
+	for _, j := range l.jobs {
+		if j.Kind != kind {
+			continue
+		}
+		switch j.State {
+		case c.JobPending:
+			out.Pending++
+		case c.JobRunning:
+			out.Running++
+		case c.JobFailed:
+			out.Failed++
+		}
+	}
+	return out, nil
+}
+
 // Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests
 // use it to look at the queue.
 func (l *Library) Jobs(context.Context) ([]c.Job, error) {

@@ -13,6 +13,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/thumbs"
+	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
 )
@@ -23,6 +24,7 @@ type fakeMaker struct {
 	calls atomic.Int32
 	last  atomic.Value  // the last c.ThumbnailParams
 	hold  chan struct{} // when set, a call waits here
+	gone  atomic.Bool   // the worker has stopped
 }
 
 func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
@@ -31,10 +33,17 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 	if m.hold != nil {
 		<-m.hold
 	}
-	if strings.HasSuffix(p.Path, ".tif") {
+	switch {
+	case m.gone.Load():
+		return c.ThumbnailResult{}, worker.ErrStopped
+	case strings.HasSuffix(p.Path, ".tif"):
 		return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not a TIFF"}
 	}
-	return c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}, nil
+	res := c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}
+	if p.Probe {
+		res.MD5, res.SourceFormat, res.Grey = "md5 of "+p.Path, "png", make([]byte, 32*32)
+	}
+	return res, nil
 }
 
 // thumbCore is the test folder opened, with thumbnails on. rows holds
@@ -44,7 +53,7 @@ func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
 	ctx := context.Background()
 	core, _, root := newCore(t)
 	maker := &fakeMaker{}
-	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker)
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker, core.Lib)
 	loc, err := NewNavService(core).Open(ctx, root)
 	if err != nil {
 		t.Fatal(err)

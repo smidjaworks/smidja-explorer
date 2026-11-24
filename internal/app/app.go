@@ -29,16 +29,21 @@ func NewAppService(version string, w *WorkerHost, core *Core) *AppService {
 
 // Boot is everything the UI needs to draw its first frame.
 func (s *AppService) Boot() (api.BootInfo, error) {
-	settings, err := s.core.settings(context.Background())
+	ctx := context.Background()
+	settings, err := s.core.settings(ctx)
 	if err != nil {
 		return api.BootInfo{}, storeError(err, errNotBuilt())
+	}
+	jobs, err := s.core.jobStatus(ctx)
+	if err != nil {
+		return api.BootInfo{}, err
 	}
 	return api.BootInfo{
 		AppVersion: s.version,
 		FirstRun:   len(settings.LibraryDirs) == 0,
 		Settings:   settings,
 		Worker:     s.worker.State(),
-		Jobs:       []api.JobStatus{},
+		Jobs:       jobs,
 	}, nil
 }
 

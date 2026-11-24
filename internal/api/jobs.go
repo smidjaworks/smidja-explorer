@@ -7,9 +7,19 @@ type JobStatus struct {
 	Pending int    `json:"pending"`
 	Running int    `json:"running"`
 	Failed  int    `json:"failed"`
+	Done    int    `json:"done"` // since the queue of this kind was last empty: "380 of 412"
 	Paused  bool   `json:"paused"`
 	PerMin  int    `json:"perMin"` // recent rate, for a time estimate
 }
+
+// JobsProgress is the jobs.progress event: the status of each kind that runs.
+type JobsProgress struct {
+	Rev
+	Jobs []JobStatus `json:"jobs"`
+}
+
+// ReasonUserPause is the reason of a pause the owner asked for.
+const ReasonUserPause = "user_pause"
 
 type JobFailure struct {
 	File     int64  `json:"file"`

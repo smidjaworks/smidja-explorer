@@ -133,3 +133,45 @@ func jobs(t *testing.T, l Store) []c.Job {
 	must(t, err)
 	return out
 }
+
+func testReleaseAndCount(t *testing.T, l Store) {
+	a, b, f := fill(t, l)
+	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobThumbnail}, {File: b, Kind: c.JobThumbnail}, {File: f, Kind: c.JobThumbnail}}, false))
+	must(t, l.Ensure(ctx, []c.Job{{File: a, Kind: c.JobOrigin}}, false))
+	got := take(t, l, 2)
+	j := jobFor(t, l, got[0])
+	must(t, l.Fail(ctx, j.ID, "decode_failed"))
+	counts, err := l.CountJobs(ctx, c.JobThumbnail)
+	must(t, err)
+	if counts != (c.JobCounts{Pending: 1, Running: 1, Failed: 1}) {
+		t.Errorf("counts: %+v", counts)
+	}
+	must(t, l.Release(ctx, []c.JobID{jobFor(t, l, got[1]).ID, j.ID}))
+	if r := jobFor(t, l, got[1]); r.State != c.JobPending || r.Attempts != 0 {
+		t.Errorf("released: %+v", r)
+	}
+	if r := jobFor(t, l, got[0]); r.State != c.JobFailed {
+		t.Errorf("a failed job was released: %+v", r)
+	}
+	counts, err = l.CountJobs(ctx, c.JobThumbnail)
+	must(t, err)
+	if counts != (c.JobCounts{Pending: 2, Failed: 1}) {
+		t.Errorf("counts after release: %+v", counts)
+	}
+}
+
+// testEnsureManyAtOnce: a library folder brings a job for every file.
+func testEnsureManyAtOnce(t *testing.T, l Store) {
+	const n = 2000
+	want := make([]c.Job, n)
+	for i := range want {
+		want[i] = c.Job{File: c.FileID(i + 1), Kind: c.JobThumbnail}
+	}
+	must(t, l.Ensure(ctx, want, false))
+	must(t, l.Ensure(ctx, want, false)) // again: nothing doubles
+	counts, err := l.CountJobs(ctx, c.JobThumbnail)
+	must(t, err)
+	if counts.Pending != n {
+		t.Errorf("pending: %d, want %d", counts.Pending, n)
+	}
+}

@@ -14,15 +14,34 @@ import (
 // the worker went down.
 const crashNote = "the worker crashed on this file"
 
+// ensureChunk is how many jobs one statement writes: SQLite takes a limited
+// number of values per statement, and a library folder can bring a job for
+// every file it holds.
+const ensureChunk = 500
+
 // Ensure creates each job that does not exist and raises the priority of one
 // that does. A failed job is left alone unless retryFailed is set; then it
-// starts again from nothing.
+// starts again from nothing. All of it is one transaction.
 func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) error {
 	if len(jobs) == 0 {
 		return nil
 	}
-	rows := mapSlice(jobs, newJobRow)
-	_, err := l.db.NewInsert().Model(&rows).
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for start := 0; start < len(jobs); start += ensureChunk {
+			rows := mapSlice(jobs[start:min(start+ensureChunk, len(jobs))], newJobRow)
+			if err := ensureRows(ctx, tx, rows, retryFailed); err != nil {
+				return err
+			}
+		}
+		_, err := tx.NewUpdate().Model((*jobRow)(nil)).
+			Set("file_created = COALESCE((SELECT f.created_at FROM files AS f WHERE f.id = j.file_id), 0)").
+			Where("j.file_created = 0").Where("j.file_id <> 0").Exec(ctx)
+		return err
+	})
+}
+
+func ensureRows(ctx context.Context, tx bun.Tx, rows []jobRow, retryFailed bool) error {
+	_, err := tx.NewInsert().Model(&rows).
 		On("CONFLICT (file_id, kind, producer, model, arg) DO UPDATE").
 		Set("priority = MAX(j.priority, EXCLUDED.priority)").
 		Set("state = CASE WHEN j.state = ?0 THEN ?1 ELSE j.state END", c.JobFailed, c.JobPending).
@@ -47,12 +66,6 @@ func (l *Library) SetVisible(files []c.FileID) {
 	l.mu.Lock()
 	l.visible = visible
 	l.mu.Unlock()
-}
-
-// candidate is a job that could be handed out, with what orders it.
-type candidate struct {
-	jobRow  `bun:",extend"`
-	Created int64 `bun:"created"` // when its file was created; 0 without a file
 }
 
 func (l *Library) Take(ctx context.Context, kinds []c.JobKind, n int) ([]c.Job, error) {
@@ -105,19 +118,17 @@ func inFlight(ctx context.Context, db bun.IDB, kinds []c.JobKind) (running int, 
 // small reads cover every job that can be chosen: the jobs of the files on
 // screen, the first n of the rest, and the first suspect (only a suspect at
 // the very front is ever handed out).
-func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind, n int) ([]candidate, error) {
+func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind, n int) ([]jobRow, error) {
 	l.mu.Lock()
 	visible := l.visible
 	l.mu.Unlock()
 
 	now := nanos(l.clock())
 	ready := func() *bun.SelectQuery {
-		return db.NewSelect().Model((*candidate)(nil)).
-			ColumnExpr("j.*").ColumnExpr("COALESCE(f.created_at, 0) AS created").
-			Join("LEFT JOIN files AS f ON f.id = j.file_id").
+		return db.NewSelect().Model((*jobRow)(nil)).
 			Where("j.state = ?", c.JobPending).Where("j.kind IN (?)", bun.List(kinds)).
 			Where("j.not_before <= ?", now).
-			OrderExpr("j.priority DESC, created DESC, j.id ASC")
+			OrderExpr("j.priority DESC, j.file_created DESC, j.id ASC")
 	}
 	reads := []*bun.SelectQuery{
 		ready().Where("j.suspect = ?", false).Limit(int64(n)),
@@ -131,9 +142,9 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 		reads = append(reads, ready().Where("j.file_id IN (?)", bun.List(onScreen)))
 	}
 
-	byID := map[int64]candidate{}
+	byID := map[int64]jobRow{}
 	for _, q := range reads {
-		var rows []candidate
+		var rows []jobRow
 		if err := q.Scan(ctx, &rows); err != nil {
 			return nil, err
 		}
@@ -141,7 +152,7 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 			byID[r.ID] = r
 		}
 	}
-	all := make([]candidate, 0, len(byID))
+	all := make([]jobRow, 0, len(byID))
 	for _, r := range byID {
 		all = append(all, r)
 	}
@@ -150,7 +161,7 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 }
 
 // before is the order jobs are handed out in.
-func before(visible map[c.FileID]int, x, y candidate) bool {
+func before(visible map[c.FileID]int, x, y jobRow) bool {
 	vx, okx := visible[c.FileID(x.FileID)]
 	vy, oky := visible[c.FileID(y.FileID)]
 	switch {
@@ -160,15 +171,15 @@ func before(visible map[c.FileID]int, x, y candidate) bool {
 		return vx < vy
 	case x.Priority != y.Priority:
 		return x.Priority > y.Priority
-	case x.Created != y.Created:
-		return x.Created > y.Created
+	case x.FileCreated != y.FileCreated:
+		return x.FileCreated > y.FileCreated
 	}
 	return x.ID < y.ID
 }
 
 // choose takes up to n jobs from the front. A suspect is only ever handed
 // out alone, and only when nothing else is in flight.
-func choose(ready []candidate, n, running int) []jobRow {
+func choose(ready []jobRow, n, running int) []jobRow {
 	var out []jobRow
 	for _, r := range ready {
 		if len(out) >= n {
@@ -178,9 +189,9 @@ func choose(ready []candidate, n, running int) []jobRow {
 			if running > 0 || len(out) > 0 {
 				continue
 			}
-			return []jobRow{r.jobRow}
+			return []jobRow{r}
 		}
-		out = append(out, r.jobRow)
+		out = append(out, r)
 	}
 	return out
 }
@@ -241,6 +252,36 @@ func (l *Library) ResetRunning(ctx context.Context) error {
 	_, err := l.db.NewUpdate().Model((*jobRow)(nil)).
 		Set("state = ?", c.JobPending).Where("state = ?", c.JobRunning).Exec(ctx)
 	return err
+}
+
+func (l *Library) Release(ctx context.Context, ids []c.JobID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := l.db.NewUpdate().Model((*jobRow)(nil)).Set("state = ?", c.JobPending).
+		Where("state = ?", c.JobRunning).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
+	return err
+}
+
+func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, error) {
+	var rows []struct {
+		State string `bun:"state"`
+		N     int    `bun:"n"`
+	}
+	err := l.db.NewSelect().Model((*jobRow)(nil)).Column("state").ColumnExpr("COUNT(*) AS n").
+		Where("kind = ?", kind).Group("state").Scan(ctx, &rows)
+	var out c.JobCounts
+	for _, r := range rows {
+		switch c.JobState(r.State) {
+		case c.JobPending:
+			out.Pending = r.N
+		case c.JobRunning:
+			out.Running = r.N
+		case c.JobFailed:
+			out.Failed = r.N
+		}
+	}
+	return out, err
 }
 
 // Jobs returns every job, by ID. It is not part of contracts.JobQueue; tests

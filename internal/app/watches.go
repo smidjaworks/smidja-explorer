@@ -96,6 +96,12 @@ func (s *Scans) refresh(ctx context.Context, path string, r index.Refresh) {
 		log.Printf("refresh of %s: %v", path, err)
 	}
 	s.changed(listed, r.All)
+	if r.All || len(r.Trees) > 0 {
+		s.found(ctx, path, nil)
+	}
+	if len(listed) > 0 {
+		s.found(ctx, path, listed)
+	}
 }
 
 // ended answers a watch that stopped by itself, as when the folder was

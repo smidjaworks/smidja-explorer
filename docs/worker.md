@@ -109,12 +109,12 @@ Not part of the worker. The worker returns the 32 by 32 grey image and the app c
 4. Compare each value with the median of the block; one bit each, 64 bits in total.
 5. Format as 16 hexadecimal characters.
 
-Proposed exact definition, to be confirmed before phase 1 and never changed afterwards, because stored hashes are compared with new ones:
+The exact definition, fixed on 2026-11-24 when the first hashes were stored (`internal/phash`), and never changed afterwards, because stored hashes are compared with new ones:
 
 - The transform is the type II cosine transform, unscaled.
 - The block is rows 0 to 7 and columns 0 to 7 of the result.
 - The median is taken over the 63 values that are left after dropping the first (the average brightness).
-- A bit is 1 when its value is greater than the median. The first value's bit is always 0.
+- A bit is 1 when its value is greater than the median by more than 10⁻⁶. The first value's bit is always 0. The margin keeps the rounding of the transform from setting bits for a plain image, which hashes to 0.
 - Bits are written row by row, the first as the most significant bit.
 
 The grey image comes from libvips, so a different libvips version may shift a few bits. Near-duplicates are found by counting differing bits, which tolerates that; exact equality of hashes is never relied on.

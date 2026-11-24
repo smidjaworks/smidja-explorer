@@ -15,7 +15,7 @@ const (
 	EvThumbsReady     = "thumbs.ready"     // IDsChanged
 	EvTagsChanged     = "tags.changed"     // IDsChanged: files whose tags changed
 	EvReviewCount     = "review.count"     // CountChanged
-	EvJobsProgress    = "jobs.progress"    // []JobStatus
+	EvJobsProgress    = "jobs.progress"    // JobsProgress
 	EvModelsProgress  = "models.progress"  // []DownloadStatus
 	EvWorkerState     = "worker.state"     // WorkerState
 	EvCaptureProgress = "capture.progress" // CaptureStatus

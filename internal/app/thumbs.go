@@ -3,11 +3,15 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
 	"time"
+
+	"reflib/internal/phash"
 
 	c "reflib/internal/contracts"
 )
@@ -34,8 +38,15 @@ type ThumbMaker interface {
 	Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error)
 }
 
+// ProbeStore keeps what the worker learns by reading a file. The library is
+// one.
+type ProbeStore interface {
+	SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) error
+}
+
 // errNoThumb says the worker cannot draw this file. It is remembered, so a
-// broken file is decoded once and not at every scroll.
+// broken file is decoded once and not at every scroll. The worker's error
+// is wrapped with it, for its code.
 var errNoThumb = errors.New("no thumbnail can be made of this file")
 
 // thumbFormats lists the extensions the worker decodes. An image with
@@ -47,14 +58,17 @@ var thumbFormats = map[string]bool{
 }
 
 // Thumbs makes a thumbnail the first time it is asked for and keeps it in
-// the store. Only what the UI asks for is made, and the newest request goes
-// to the worker first: after a fast scroll the pictures now on screen are not
-// kept waiting by the ones that scrolled past. The backlog of a library
-// folder is the job queue's.
+// the store. The newest request goes to the worker first: after a fast
+// scroll the pictures now on screen are not kept waiting by the ones that
+// scrolled past. The backlog of the library folders comes through Fill.
+//
+// The first normal thumbnail of a file that was never read is made with the
+// probe (ADR 0026): the worker reads the file once for both.
 type Thumbs struct {
 	Store   c.ThumbStore
 	Maker   ThumbMaker
-	Size    int // longest side of the normal size, pixels; the large one is twice this
+	Probes  ProbeStore // nil reads no probes
+	Size    int        // longest side of the normal size, pixels; the large one is twice this
 	Quality int
 
 	turns *turns // how many images are with the worker at once
@@ -78,10 +92,11 @@ type thumbCall struct {
 	err  error
 }
 
-func NewThumbs(store c.ThumbStore, maker ThumbMaker) *Thumbs {
+func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore) *Thumbs {
 	return &Thumbs{
 		Store:   store,
 		Maker:   maker,
+		Probes:  probes,
 		Size:    DefaultThumbSize,
 		Quality: DefaultThumbQuality,
 		turns:   newTurns(max(2, runtime.NumCPU()/2)),
@@ -119,7 +134,7 @@ func (t *Thumbs) Get(ctx context.Context, f c.File, path string, size c.ThumbSiz
 		return nil, errNoThumb
 	}
 	if mine {
-		go t.run(key, call, path)
+		go t.run(key, call, path, t.probes(f, size))
 	}
 	select {
 	case <-call.done:
@@ -145,11 +160,42 @@ func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 	return call, true
 }
 
+// Fill makes what the backlog wants of a file: its normal thumbnail, and
+// its probe when it was never read. It returns at once when both are
+// there, and fails with errNoThumb for a file the worker cannot draw.
+func (t *Thumbs) Fill(ctx context.Context, f c.File, path string) error {
+	key := thumbKey{f.ID, c.ThumbNormal, c.ThumbVersion(f, t.Size, t.Quality)}
+	probe := t.probes(f, c.ThumbNormal)
+	if !probe {
+		if _, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || ok {
+			return err
+		}
+	}
+	call, mine := t.join(key)
+	if call == nil {
+		return errNoThumb
+	}
+	if mine {
+		t.run(key, call, path, probe)
+	}
+	select {
+	case <-call.done:
+		return call.err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// probes says whether making this thumbnail reads the file's probe too.
+func (t *Thumbs) probes(f c.File, size c.ThumbSize) bool {
+	return t.Probes != nil && size == c.ThumbNormal && !f.Probed
+}
+
 // run makes one thumbnail and stores it. It does not stop when the request
 // that started it goes away: the image is wanted again at the next scroll.
-func (t *Thumbs) run(key thumbKey, call *thumbCall, path string) {
+func (t *Thumbs) run(key thumbKey, call *thumbCall, path string, probe bool) {
 	t.turns.take()
-	call.data, call.err = t.make(key, path)
+	call.data, call.err = t.make(key, path, probe)
 	t.turns.give()
 
 	t.mu.Lock()
@@ -161,22 +207,41 @@ func (t *Thumbs) run(key thumbKey, call *thumbCall, path string) {
 	close(call.done)
 }
 
-func (t *Thumbs) make(key thumbKey, path string) ([]byte, error) {
+// make asks the worker for one thumbnail, with the probe when probe is
+// set, and stores what it answers.
+func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), thumbDeadline)
 	defer cancel()
 	// A request that looked in the store just before an earlier call wrote to
-	// it starts a call of its own. It finds the thumbnail here.
-	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || ok {
+	// it starts a call of its own. It finds the thumbnail here. A probe is
+	// read even then: the store has the picture, not what the file holds.
+	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || (ok && !probe) {
 		return data, err
 	}
-	res, err := t.Maker.Thumbnail(ctx, c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Quality})
+	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Quality, Probe: probe}
+	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
 	}
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
 	}
+	if probe {
+		if err := t.Probes.SetProbe(ctx, key.id, probeInfo(res)); err != nil {
+			log.Printf("probe of file %d: %v", key.id, err)
+			return res.Data, err
+		}
+	}
 	return res.Data, nil
+}
+
+// probeInfo is what a thumbnail made with the probe says about the file.
+func probeInfo(res c.ThumbnailResult) c.ProbeInfo {
+	p := c.ProbeInfo{Width: res.Width, Height: res.Height, MD5: res.MD5, Format: res.SourceFormat}
+	if len(res.Grey) == phash.Side*phash.Side {
+		p.PHash = phash.Hash([phash.Side * phash.Side]byte(res.Grey))
+	}
+	return p
 }
 
 // Preview makes a large JPEG of the image at path. It takes a turn with the
@@ -203,7 +268,7 @@ func thumbError(err error) error {
 	if errors.As(err, &w) {
 		switch w.Code {
 		case c.ErrDecodeFailed, c.ErrUnsupported, c.ErrNotFound:
-			return errNoThumb
+			return fmt.Errorf("%w: %w", errNoThumb, err)
 		}
 	}
 	return err
