@@ -21,7 +21,7 @@ Status meanings:
 | [0009](0009-source-capture.md) | Source capture at download time, enrichment for the backlog | Proposed |
 | [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification | Proposed |
 | [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed |
-| [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags | Accepted in principle |
+| [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags | Accepted in principle; amended 2026-11-24 (evidence read from a file's bytes is dropped when they change) |
 | [0013](0013-categorisation.md) | Categorisation as two facets, from embeddings | Accepted in principle |
 | [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
 | [0015](0015-extractors-and-describers.md) | Extractors per file type, describers per kind of content | Accepted |

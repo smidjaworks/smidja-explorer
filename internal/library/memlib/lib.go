@@ -10,6 +10,7 @@ package memlib
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -340,7 +341,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		if id, ok := l.fileByKey[k]; ok {
 			f := l.files[id]
 			if f.Size != e.Size || !f.ModifiedAt.Equal(e.ModifiedAt) {
-				f.Probed = false
+				l.contentChanged(f)
 			}
 			f.ScanEntry = e
 			f.Missing = false
@@ -352,6 +353,15 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		l.fileByKey[k] = l.nextFile
 	}
 	return nil
+}
+
+// contentChanged clears the probe of a file whose content changed and
+// drops the evidence read from its bytes (c.ContentProducers).
+func (l *Library) contentChanged(f *c.File) {
+	f.Probed, f.ProbeInfo = false, c.ProbeInfo{}
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
+		return e.File == f.ID && slices.Contains(c.ContentProducers, e.Producer)
+	})
 }
 
 func (l *Library) MarkMissing(_ context.Context, ids []c.FileID) error {

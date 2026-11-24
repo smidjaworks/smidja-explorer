@@ -26,7 +26,7 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 		rows := mapSlice(entries, func(e c.ScanEntry) fileRow { return scanRow(dir.ID, e) })
 		for len(rows) > 0 {
 			n := min(scanChunk, len(rows))
-			if err := upsertFiles(ctx, tx, rows[:n]); err != nil {
+			if err := upsertChunk(ctx, tx, dir.ID, rows[:n]); err != nil {
 				return err
 			}
 			rows = rows[n:]
@@ -35,15 +35,68 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 	})
 }
 
+// upsertChunk writes one chunk of a listing, and forgets what was read from
+// the files among them whose content changed.
+func upsertChunk(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) error {
+	changed, err := changedFiles(ctx, tx, dir, rows)
+	if err != nil {
+		return err
+	}
+	if err := upsertFiles(ctx, tx, rows); err != nil {
+		return err
+	}
+	return contentChanged(ctx, tx, changed)
+}
+
+// changedFiles are the stored files of the listing whose size or modified
+// time is not what the listing says: their content changed.
+func changedFiles(ctx context.Context, tx bun.Tx, dir int64, rows []fileRow) ([]int64, error) {
+	listed := make(map[string]fileRow, len(rows))
+	keys := make([]string, 0, len(rows))
+	for _, r := range rows {
+		listed[r.NameKey] = r
+		keys = append(keys, r.NameKey)
+	}
+	var stored []fileRow
+	err := tx.NewSelect().Model(&stored).Column("id", "name_key", "size", "modified_at").
+		Where("dir_id = ?", dir).Where("name_key IN (?)", bun.List(keys)).Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var changed []int64
+	for _, s := range stored {
+		if now := listed[s.NameKey]; now.Size != s.Size || now.ModifiedAt != s.ModifiedAt {
+			changed = append(changed, s.ID)
+		}
+	}
+	return changed, nil
+}
+
+// contentChanged clears the probe of files whose content changed and drops
+// the evidence read from their bytes (c.ContentProducers).
+func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*fileRow)(nil)).
+		Set("probed = ?", false).Set("width = 0").Set("height = 0").Set("duration_ms = 0").
+		Set("md5 = ''").Set("phash = 0").Set("format = ''").
+		Where("id IN (?)", bun.List(ids)).Exec(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = tx.NewDelete().Model((*evidenceRow)(nil)).
+		Where("file_id IN (?)", bun.List(ids)).
+		Where("producer IN (?)", bun.List(c.ContentProducers)).Exec(ctx)
+	return err
+}
+
 // upsertFiles writes what a listing knows about each file and nothing else:
-// a file already stored keeps its probe results, note and ID. A changed size
-// or modified time means the content changed, so the file is to be probed
-// again.
+// a file already stored keeps its probe results, note and ID.
 func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 	_, err := tx.NewInsert().Model(&rows).
 		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at").
 		On("CONFLICT (dir_id, name_key) DO UPDATE").
-		Set("probed = f.probed AND f.size = EXCLUDED.size AND f.modified_at = EXCLUDED.modified_at").
 		Set("name = EXCLUDED.name").
 		Set("ext = EXCLUDED.ext").
 		Set("kind = EXCLUDED.kind").
