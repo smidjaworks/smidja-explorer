@@ -82,8 +82,6 @@ type FileOpsAPI interface {
 	// arrives as jobs.progress.
 	Move(files, dirs []int64, dest int64) error
 	Copy(files, dirs []int64, dest int64) error
-	// Delete moves files and folders to the recycle bin.
-	Delete(files, dirs []int64) error
 	// Import copies files and folders dropped from the file manager into a
 	// folder. These are the only paths besides NavAPI.Open that the UI passes
 	// in. Phase 1b (ADR 0025).

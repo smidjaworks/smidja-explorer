@@ -1,0 +1,126 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"os"
+	"path/filepath"
+	"time"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// Deleting (ADR 0033). A file of the owner's leaves only by a trip to the
+// recycle bin, and only when the owner has switched deleting on. The UI
+// sends file IDs; every path is built here, from the library's own rows.
+
+// doomed is a file about to be moved to the recycle bin.
+type doomed struct {
+	id   c.FileID
+	path string
+}
+
+// Delete moves files to the recycle bin and hides their rows. A file that is
+// no longer what the library listed (gone, changed, not a plain file) is
+// skipped, not deleted.
+func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
+	ctx := context.Background()
+	none := api.DeleteResult{Recycled: []int64{}}
+	if on, err := readSetting[bool](ctx, s.core.Lib, keyAllowDelete); err != nil || !on {
+		return none, errDeleteOff()
+	}
+	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
+	if err != nil {
+		return none, storeError(err, errFileUnknown())
+	}
+	ready := s.core.unchanged(ctx, files)
+	moved, err := s.core.recycle(ctx, ready)
+	res := api.DeleteResult{Recycled: plain(moved), Skipped: len(fileIDs) - len(ready)}
+	if err != nil {
+		return res, trashError(err)
+	}
+	return res, nil
+}
+
+// unchanged returns the files that may be deleted: each is still on disk as
+// a plain file with the size and the changed time the library holds.
+func (k *Core) unchanged(ctx context.Context, files []c.File) []doomed {
+	out := make([]doomed, 0, len(files))
+	for _, f := range files {
+		path, err := k.Lib.Path(ctx, f.ID)
+		if err != nil {
+			continue
+		}
+		if why := differs(f, path); why != "" {
+			log.Printf("delete: skipped %s: %s", path, why)
+			continue
+		}
+		out = append(out, doomed{id: f.ID, path: path})
+	}
+	return out
+}
+
+// differs says why a file must not be deleted; empty means it may.
+func differs(f c.File, path string) string {
+	if !f.DeletedAt.IsZero() || f.Missing {
+		return "already gone from the library"
+	}
+	info, err := os.Lstat(path)
+	switch {
+	case err != nil:
+		return "not on disk: " + err.Error()
+	case !info.Mode().IsRegular():
+		return "not a plain file"
+	case info.Size() != f.Size, !info.ModTime().Equal(f.ModifiedAt):
+		return "changed on disk since it was listed"
+	case filepath.Base(path) != f.Name:
+		return "the path does not end in the file's name"
+	}
+	return ""
+}
+
+// recycle hands the files to the system and marks the rows of the ones that
+// went. When the system fails part of the way, what did go is still marked,
+// so the library keeps matching the disk.
+func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) {
+	if len(files) == 0 {
+		return []c.FileID{}, nil
+	}
+	paths := mapSlice(files, func(d doomed) string { return d.path })
+	trashErr := k.Plat.Trash(paths)
+	moved := make([]c.FileID, 0, len(files))
+	for _, d := range files {
+		if trashErr == nil || gone(d.path) {
+			moved = append(moved, d.id)
+			log.Printf("delete: moved to the recycle bin: %s", d.path)
+		}
+	}
+	if err := k.Lib.MarkDeleted(ctx, moved, time.Now()); err != nil {
+		return moved, err
+	}
+	return moved, trashErr
+}
+
+func gone(path string) bool {
+	_, err := os.Lstat(path)
+	return errors.Is(err, os.ErrNotExist)
+}
+
+// trashError turns a refusal of the recycle bin into what the UI shows.
+func trashError(err error) error {
+	switch {
+	case errors.Is(err, c.ErrNoRecycleBin):
+		return fail(api.APIFileSystem, api.ReasonNoRecycleBin, "This drive has no recycle bin, so nothing was deleted", nil)
+	case errors.Is(err, c.ErrTooLargeForBin):
+		return fail(api.APIFileSystem, api.ReasonTooLargeForBin, "A file is too large for the recycle bin, so nothing was deleted", nil)
+	}
+	log.Printf("delete: %v", err)
+	return withDetail(api.APIFileSystem, api.ReasonDeleteFailed, "Could not move to the recycle bin", err)
+}
+
+func errDeleteOff() error {
+	return fail(api.APIDenied, api.ReasonDeleteOff, "Deleting files is switched off in Settings", nil)
+}

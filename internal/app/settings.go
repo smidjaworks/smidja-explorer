@@ -1,0 +1,78 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// The keys of the settings that are stored so far.
+const keyAllowDelete = "allowDelete"
+
+// readSetting returns one stored setting. A key never written, or a value
+// that does not parse, gives the zero value: for a switch, off.
+func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) (T, error) {
+	text, ok, err := store.Setting(ctx, key)
+	if err != nil || !ok {
+		var zero T
+		return zero, err
+	}
+	return parsed[T](text), nil
+}
+
+// parsed reads a stored value; text that is not one gives the zero value.
+func parsed[T any](text string) T {
+	var v T
+	if json.Unmarshal([]byte(text), &v) != nil {
+		var zero T
+		return zero
+	}
+	return v
+}
+
+func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string, v T) error {
+	text, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return store.PutSetting(ctx, key, string(text))
+}
+
+// settings is what the UI gets: the defaults, with what is stored over them.
+func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
+	s := api.SettingsDTO{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
+	var err error
+	s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete)
+	return s, err
+}
+
+// SettingsService is api.SettingsAPI.
+type SettingsService struct{ core *Core }
+
+var _ api.SettingsAPI = (*SettingsService)(nil)
+
+func NewSettingsService(core *Core) *SettingsService { return &SettingsService{core: core} }
+
+func (s *SettingsService) Get() (api.SettingsDTO, error) {
+	got, err := s.core.settings(context.Background())
+	if err != nil {
+		return got, storeError(err, errNotBuilt())
+	}
+	return got, nil
+}
+
+// Set stores the settings that are built so far: the switch for deleting.
+// The other fields are not read yet.
+func (s *SettingsService) Set(next api.SettingsDTO) error {
+	if err := writeSetting(context.Background(), s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	return nil
+}
+
+func (s *SettingsService) PickFolder(string) (string, error) { return "", errLater }
+func (s *SettingsService) AddLibraryDir(string) error        { return errLater }
+func (s *SettingsService) RemoveLibraryDir(string) error     { return errLater }

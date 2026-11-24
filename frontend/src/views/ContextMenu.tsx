@@ -6,14 +6,21 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import * as act from "../actions";
 import { t } from "../i18n";
 import { placeInside, type Point } from "../popup";
+import { allowDelete } from "../settings";
 import { Menu, type MenuEntry } from "../ui";
 
-type MenuCommand = "open" | "reveal" | "copyPath" | "refresh";
+type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete";
 
 export interface PlacedProps {
   /** Where it was asked for: the pointer. */
   at: Point;
   children: ComponentChildren;
+}
+
+/** Last in the menu, and only while deleting is switched on and a file is selected. */
+function deleteItems(): MenuEntry<MenuCommand>[] {
+  if (!allowDelete() || act.selectedFiles().length === 0) return [];
+  return ["-", { value: "delete", label: t("action.recycle"), hint: t("key.delete"), danger: true }];
 }
 
 /** On a file or a folder: what the selection bar offers, and Open. */
@@ -22,6 +29,7 @@ function entryItems(): MenuEntry<MenuCommand>[] {
     { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
+    ...deleteItems(),
   ];
 }
 

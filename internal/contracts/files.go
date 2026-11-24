@@ -45,9 +45,13 @@ type File struct {
 	ID  FileID
 	Dir DirID // folder path is stored once in a dirs table
 	ScanEntry
-	ProbeInfo        // zero until probed
-	Probed    bool   // false until the worker has read the file
-	Missing   bool   // seen before, not found by the last scan
+	ProbeInfo      // zero until probed
+	Probed    bool // false until the worker has read the file
+	Missing   bool // seen before, not found by the last scan
+	// DeletedAt is when the owner moved the file to the recycle bin in the
+	// app; zero otherwise. A deleted file is hidden from every query, and its
+	// row stays so that a restore finds its tags and note again (ADR 0024).
+	DeletedAt time.Time
 	Note      string // the owner's free-text note; searchable
 }
 

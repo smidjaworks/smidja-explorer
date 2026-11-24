@@ -28,6 +28,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ShareRootIsOneFolder":                    testShareRootIsOneFolder,
 		"RescanKeepsProbeUnlessTheFileChanged":    testRescanKeepsProbeUnlessTheFileChanged,
 		"Query":                                   testQuery,
+		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
+		"SettingsAreKeptByKey":                    testSettingsAreKeptByKey,
 		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
 		"EvidenceIsReplacedByIdentity":            testEvidenceIsReplacedByIdentity,
 		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,

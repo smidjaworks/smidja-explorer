@@ -3,6 +3,7 @@ package sqlitelib
 import (
 	"context"
 	"path/filepath"
+	"time"
 
 	"github.com/uptrace/bun"
 
@@ -49,6 +50,7 @@ func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 		Set("created_at = EXCLUDED.created_at").
 		Set("modified_at = EXCLUDED.modified_at").
 		Set("missing = ?", false).
+		Set("deleted_at = 0"). // back at its path: restored from the recycle bin
 		Exec(ctx)
 	return err
 }
@@ -59,6 +61,15 @@ func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
 	}
 	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
 		Set("missing = ?", true).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
+	return err
+}
+
+func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
+		Set("deleted_at = ?", nanos(when)).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
 	return err
 }
 

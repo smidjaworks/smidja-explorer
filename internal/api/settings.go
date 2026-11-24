@@ -14,8 +14,11 @@ type SettingsDTO struct {
 	ExcludePatterns []string `json:"excludePatterns"` // name wildcards, * and ?
 	// Tabs is the UI's own record of the open tabs (ADR 0022). The Go side
 	// stores and returns it without reading it.
-	Tabs     string `json:"tabs"`
-	RemoteOn bool   `json:"remoteOn"`
+	Tabs string `json:"tabs"`
+	// AllowDelete lets the owner move files to the recycle bin from the app.
+	// Off until the owner turns it on (ADR 0033).
+	AllowDelete bool `json:"allowDelete"`
+	RemoteOn    bool `json:"remoteOn"`
 }
 
 type SettingsAPI interface {

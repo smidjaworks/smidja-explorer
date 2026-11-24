@@ -51,8 +51,9 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}"></x-import></div>
 <span style="color: var(--mute)">Paste works from phase 1b.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a delete</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Open the recycle bin">3 files moved to the recycle bin</x-import></div>
-<span style="color: var(--mute)">No undo in phase 1a: files are restored from the Windows recycle bin, and the app finds them again. Undo arrives in phase 3.</span></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">3 files moved to the recycle bin</x-import></div>
+<span style="color: var(--mute)">No undo in phase 1a: files are restored from the Windows recycle bin, and the app finds them again. Undo arrives in phase 3.</span>
+<span style="color: var(--mute)">The Delete button of the viewer, the Del key and "Move to the recycle bin" in a file's menu are there only while "Allow deleting files" is on in Settings. Folders cannot be deleted, and nothing is ever deleted for good.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Worker starting</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" >Worker starting</x-import></div>
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import>

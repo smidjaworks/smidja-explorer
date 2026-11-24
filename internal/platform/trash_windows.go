@@ -1,0 +1,280 @@
+//go:build windows
+
+package platform
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"syscall"
+	"unsafe"
+
+	"reflib/internal/contracts"
+
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+// Trash moves files to the recycle bin through the shell, as Explorer does.
+// It never deletes for good (ADR 0033): every path is checked first, and if
+// the bin could not take one of them nothing is moved at all.
+func (native) Trash(paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+	clean := make([]string, len(paths))
+	for i, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return err
+		}
+		if err := canRecycle(abs); err != nil {
+			return fmt.Errorf("%s: %w", abs, err)
+		}
+		clean[i] = abs
+	}
+	if err := onShellThread(func() error { return recycle(clean) }); err != nil {
+		return err
+	}
+	return allGone(clean)
+}
+
+// allGone is the check after the move: a path still there was not recycled.
+func allGone(paths []string) error {
+	for _, p := range paths {
+		if _, err := os.Lstat(p); err == nil {
+			return fmt.Errorf("%s: %w", p, contracts.ErrNotRecycled)
+		}
+	}
+	return nil
+}
+
+// ---- may this file go to the bin? ----
+
+// bin is what Windows is set to do with deleted files on one drive.
+type bin struct {
+	fixed      bool  // a drive inside this computer
+	off        bool  // the bin is switched off, by a policy or for this drive
+	capacityMB int64 // the largest the bin may grow; a larger file would be deleted for good
+}
+
+// accepts reports whether a file of this size would land in the bin.
+func (b bin) accepts(size int64) error {
+	switch {
+	case !b.fixed, b.off:
+		return contracts.ErrNoRecycleBin
+	case b.capacityMB <= 0, size > b.capacityMB<<20:
+		return contracts.ErrTooLargeForBin
+	}
+	return nil
+}
+
+func canRecycle(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return contracts.ErrNotAFile
+	}
+	root := filepath.VolumeName(path) + `\`
+	return binOf(root).accepts(info.Size())
+}
+
+// binOf reads the bin's settings for a drive root such as C:\. Anything it
+// cannot find out counts against the bin, never for it.
+func binOf(root string) bin {
+	rootPtr, err := windows.UTF16PtrFromString(root)
+	if err != nil || strings.HasPrefix(root, `\\`) || windows.GetDriveType(rootPtr) != windows.DRIVE_FIXED {
+		return bin{}
+	}
+	b := bin{fixed: true, off: policyOff(), capacityMB: defaultCapacityMB(rootPtr)}
+	key, err := registry.OpenKey(registry.CURRENT_USER, binKey+`\`+volumeGUID(rootPtr), registry.QUERY_VALUE)
+	if err != nil {
+		return b // never set for this drive: Windows uses its defaults
+	}
+	defer key.Close()
+	if nuke, _, err := key.GetIntegerValue("NukeOnDelete"); err == nil && nuke != 0 {
+		b.off = true
+	}
+	if mb, _, err := key.GetIntegerValue("MaxCapacity"); err == nil {
+		b.capacityMB = int64(mb)
+	}
+	return b
+}
+
+const (
+	binKey    = `Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume`
+	policyKey = `Software\Microsoft\Windows\CurrentVersion\Policies\Explorer`
+)
+
+// policyOff reports the policy "do not move deleted files to the recycle bin".
+func policyOff() bool {
+	for _, hive := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
+		key, err := registry.OpenKey(hive, policyKey, registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		off, _, err := key.GetIntegerValue("NoRecycleFiles")
+		key.Close()
+		if err == nil && off != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// volumeGUID returns the {…} name of a drive, which is how the bin's settings
+// are keyed. Empty when it cannot be read; no settings are then found.
+func volumeGUID(root *uint16) string {
+	var name [windows.MAX_PATH]uint16
+	if err := windows.GetVolumeNameForVolumeMountPoint(root, &name[0], uint32(len(name))); err != nil {
+		return ""
+	}
+	s := windows.UTF16ToString(name[:])
+	from, to := strings.IndexByte(s, '{'), strings.IndexByte(s, '}')
+	if from < 0 || to < from {
+		return ""
+	}
+	return s[from : to+1]
+}
+
+// defaultCapacityMB is the size Windows gives a bin nobody has set: a tenth
+// of the first 40 GB of the drive and a twentieth of the rest. Half of that
+// is used here, to stay on the safe side of the real limit.
+func defaultCapacityMB(root *uint16) int64 {
+	var free, total, totalFree uint64
+	if err := windows.GetDiskFreeSpaceEx(root, &free, &total, &totalFree); err != nil {
+		return 0
+	}
+	mb := int64(total >> 20)
+	const first = 40 << 10
+	if mb <= first {
+		return mb / 10 / 2
+	}
+	return (first/10 + (mb-first)/20) / 2
+}
+
+// ---- the move itself, through the shell's IFileOperation ----
+
+var (
+	ole32                           = windows.NewLazySystemDLL("ole32.dll")
+	shell32                         = windows.NewLazySystemDLL("shell32.dll")
+	procCoCreateInstance            = ole32.NewProc("CoCreateInstance")
+	procSHCreateItemFromParsingName = shell32.NewProc("SHCreateItemFromParsingName")
+
+	clsidFileOperation = windows.GUID{Data1: 0x3ad05575, Data2: 0x8857, Data3: 0x4850, Data4: [8]byte{0x92, 0x77, 0x11, 0xb8, 0x5b, 0xdb, 0x8e, 0x09}}
+	iidFileOperation   = windows.GUID{Data1: 0x947aab5f, Data2: 0x0a5c, Data3: 0x4c13, Data4: [8]byte{0xb4, 0xd6, 0x4b, 0xf7, 0x83, 0x6f, 0xc9, 0xf8}}
+	iidShellItem       = windows.GUID{Data1: 0x43826d1e, Data2: 0xe718, Data3: 0x42ee, Data4: [8]byte{0xbc, 0x55, 0xa1, 0xe2, 0x61, 0xc3, 0x7b, 0xfe}}
+)
+
+// Positions in the method tables of IUnknown and IFileOperation.
+const (
+	vtRelease                 = 2
+	vtSetOperationFlags       = 5
+	vtDeleteItem              = 18
+	vtPerformOperations       = 21
+	vtGetAnyOperationsAborted = 22
+)
+
+// The flags of the operation. "Recycle" is asked for twice (the old flag and
+// the new one). The shell shows no progress and no error box. It is NOT told
+// to answer its questions with yes: the one question it could still have is
+// "delete this for good?", and that must never be answered by the app.
+const (
+	fofSilent           = 0x0004
+	fofAllowUndo        = 0x0040
+	fofNoErrorUI        = 0x0400
+	fofWantNukeWarning  = 0x4000
+	fofxRecycleOnDelete = 0x00080000
+	fofxEarlyFailure    = 0x00100000
+	recycleFlags        = fofSilent | fofAllowUndo | fofNoErrorUI | fofWantNukeWarning | fofxRecycleOnDelete | fofxEarlyFailure
+
+	clsctxAll = 0x17
+)
+
+// onShellThread runs fn on a thread of its own that has COM set up, which
+// the shell's objects need.
+func onShellThread(fn func() error) error {
+	done := make(chan error, 1)
+	go func() {
+		runtime.LockOSThread() // never unlocked: the thread ends with the goroutine
+		const apartment = windows.COINIT_APARTMENTTHREADED | windows.COINIT_DISABLE_OLE1DDE
+		if err := windows.CoInitializeEx(0, apartment); err != nil {
+			done <- fmt.Errorf("start COM: %w", err)
+			return
+		}
+		defer windows.CoUninitialize()
+		done <- fn()
+	}()
+	return <-done
+}
+
+// comCall calls method n of a COM object and turns a failed result into an
+// error.
+func comCall(what string, obj unsafe.Pointer, n int, args ...uintptr) error {
+	table := *(**[32]uintptr)(obj)
+	hr, _, _ := syscall.SyscallN(table[n], append([]uintptr{uintptr(obj)}, args...)...)
+	return failed(what, hr)
+}
+
+func failed(what string, hr uintptr) error {
+	if int32(hr) < 0 {
+		return fmt.Errorf("%s: %w (0x%08X)", what, contracts.ErrNotRecycled, uint32(hr))
+	}
+	return nil
+}
+
+func release(obj unsafe.Pointer) {
+	if obj != nil {
+		_ = comCall("release", obj, vtRelease)
+	}
+}
+
+func recycle(paths []string) error {
+	var op unsafe.Pointer
+	hr, _, _ := procCoCreateInstance.Call(
+		uintptr(unsafe.Pointer(&clsidFileOperation)), 0, clsctxAll,
+		uintptr(unsafe.Pointer(&iidFileOperation)), uintptr(unsafe.Pointer(&op)))
+	if err := failed("create the file operation", hr); err != nil {
+		return err
+	}
+	defer release(op)
+	if err := comCall("set the flags", op, vtSetOperationFlags, recycleFlags); err != nil {
+		return err
+	}
+	for _, p := range paths {
+		if err := addDelete(op, p); err != nil {
+			return err
+		}
+	}
+	if err := comCall("move to the recycle bin", op, vtPerformOperations); err != nil {
+		return err
+	}
+	var aborted int32
+	if err := comCall("ask the outcome", op, vtGetAnyOperationsAborted, uintptr(unsafe.Pointer(&aborted))); err != nil {
+		return err
+	}
+	if aborted != 0 {
+		return contracts.ErrNotRecycled
+	}
+	return nil
+}
+
+// addDelete queues one file on the operation.
+func addDelete(op unsafe.Pointer, path string) error {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	var item unsafe.Pointer
+	hr, _, _ := procSHCreateItemFromParsingName.Call(
+		uintptr(unsafe.Pointer(name)), 0, uintptr(unsafe.Pointer(&iidShellItem)), uintptr(unsafe.Pointer(&item)))
+	if err := failed("find "+path, hr); err != nil {
+		return err
+	}
+	defer release(item)
+	return comCall("queue "+path, op, vtDeleteItem, uintptr(item), 0)
+}

@@ -130,6 +130,7 @@ type fileRow struct {
 	Probed     bool   `bun:"probed"`
 	Missing    bool   `bun:"missing"`
 	Note       string `bun:"note"`
+	DeletedAt  int64  `bun:"deleted_at"`
 }
 
 func (r fileRow) file() c.File {
@@ -151,9 +152,10 @@ func (r fileRow) file() c.File {
 			PHash:      uint64(r.PHash),
 			Format:     r.Format,
 		},
-		Probed:  r.Probed,
-		Missing: r.Missing,
-		Note:    r.Note,
+		Probed:    r.Probed,
+		Missing:   r.Missing,
+		Note:      r.Note,
+		DeletedAt: fromNanos(r.DeletedAt),
 	}
 }
 

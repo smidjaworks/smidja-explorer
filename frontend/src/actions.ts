@@ -5,7 +5,9 @@
 import { signal } from "@preact/signals";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
+import * as del from "./deleting";
 import type { Command } from "./keymap";
+import { say } from "./notice";
 import type { Point } from "./popup";
 import * as sel from "./selection";
 import * as s from "./state";
@@ -17,12 +19,6 @@ export interface OpenMenu {
   on: "entry" | "empty";
 }
 
-/** What just happened, for the toast. */
-export interface Notice {
-  kind: "copied";
-  count: number;
-}
-
 /** What a click reads of its event. */
 export interface Held {
   ctrlKey: boolean;
@@ -30,11 +26,7 @@ export interface Held {
 }
 
 export const menu = signal<OpenMenu | null>(null);
-export const notice = signal<Notice | null>(null);
-
-/** How long a toast stays. */
-export const NOTICE_MS = 3000;
-let fading: ReturnType<typeof setTimeout> | undefined;
+export { notice, NOTICE_MS, type Notice } from "./notice";
 
 /** Folders and files of the open folder together. */
 export const count = (): number => s.dirs().length + s.ids.value.length;
@@ -111,12 +103,6 @@ export function reveal(): void {
   else if (here !== undefined) void s.revealDir(here);
 }
 
-function say(next: Notice): void {
-  notice.value = next;
-  clearTimeout(fading);
-  fading = setTimeout(() => (notice.value = null), NOTICE_MS);
-}
-
 /** Copies the paths of everything selected, or of the open folder when nothing is. */
 export async function copyPath(): Promise<void> {
   const chosen = picked();
@@ -129,6 +115,14 @@ export async function copyPath(): Promise<void> {
 /** Copies the path of one file: the viewer's button. */
 export async function copyFile(id: number): Promise<void> {
   if (await s.copyPaths([id], [])) say({ kind: "copied", count: 1 });
+}
+
+/** The files among what is selected. Folders cannot be deleted. */
+export const selectedFiles = (): number[] => picked().files;
+
+/** Asks whether the selected files may go to the recycle bin. */
+export function askDelete(): void {
+  del.ask(selectedFiles());
 }
 
 // ---- the context menu ----
@@ -161,6 +155,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   clearSelection,
   copyPath: () => void copyPath(),
   reveal,
+  delete: askDelete,
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),

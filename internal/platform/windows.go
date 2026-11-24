@@ -142,8 +142,6 @@ func (native) LowerPriority(pid int) error {
 
 func (native) FileIcon(string, int) ([]byte, error) { return nil, ErrNotImplemented }
 
-func (native) Trash([]string) error { return ErrNotImplemented }
-
 func (native) CreatedTime(path string) (time.Time, error) {
 	info, err := os.Stat(path)
 	if err != nil {

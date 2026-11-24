@@ -54,6 +54,10 @@ type FileStore interface {
 	MarkMissing(ctx context.Context, ids []FileID) error
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
 	SetNote(ctx context.Context, id FileID, note string) error
+	// MarkDeleted records that the owner moved these files to the recycle
+	// bin. The rows stay, hidden from every query (ADR 0024, 0033).
+	// UpsertScan clears the mark of a file it finds at its path again.
+	MarkDeleted(ctx context.Context, ids []FileID, when time.Time) error
 
 	// EnsureDir returns the row for a folder, creating it and any missing
 	// parents. Dir, ChildDirs and SetLibrary serve the folder tree.
@@ -135,6 +139,14 @@ type VectorStore interface {
 	DeleteFileVectors(ctx context.Context, files []FileID) error
 }
 
+// SettingsStore holds one value per setting, as JSON. What the keys are and
+// what their values mean is the app layer's business.
+type SettingsStore interface {
+	// Setting returns the stored JSON; ok is false for a key never written.
+	Setting(ctx context.Context, key string) (value string, ok bool, err error)
+	PutSetting(ctx context.Context, key, value string) error
+}
+
 // Library is everything in library.db. It is the only component that opens
 // that file.
 type Library interface {
@@ -144,6 +156,7 @@ type Library interface {
 	TagStore
 	JobQueue
 	SentLog
+	SettingsStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

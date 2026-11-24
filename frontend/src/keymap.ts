@@ -12,6 +12,7 @@ export type Command =
   | "clearSelection"
   | "copyPath"
   | "reveal"
+  | "delete"
   | "view.grid"
   | "view.list"
   | "view.details";
@@ -39,6 +40,7 @@ const keys: Readonly<Record<string, Command>> = {
   Backspace: "back",
   F5: "refresh",
   Escape: "clearSelection",
+  Delete: "delete",
   "ctrl+a": "selectAll",
   "ctrl+e": "reveal",
   "ctrl+shift+c": "copyPath",

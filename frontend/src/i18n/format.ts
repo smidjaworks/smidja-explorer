@@ -32,6 +32,11 @@ const sizes = cached((locale) =>
   ),
 );
 
+const lists = cached((locale) => new Intl.ListFormat(locale, { style: "short", type: "unit" }));
+
+/** Names in a row, set apart as the language does it, with no "and". */
+export const listIn = (locale: string, items: readonly string[]): string => lists(locale).format(items);
+
 export const numberIn = (locale: string, value: number): string => numbers(locale).format(value);
 
 /** A day, from a time in Unix milliseconds. */

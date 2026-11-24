@@ -6,6 +6,8 @@
 package app
 
 import (
+	"context"
+
 	"reflib/internal/api"
 )
 
@@ -16,20 +18,25 @@ type Emit func(name string, data any)
 type AppService struct {
 	version string
 	worker  *WorkerHost
+	core    *Core
 }
 
 var _ api.AppAPI = (*AppService)(nil)
 
-func NewAppService(version string, w *WorkerHost) *AppService {
-	return &AppService{version: version, worker: w}
+func NewAppService(version string, w *WorkerHost, core *Core) *AppService {
+	return &AppService{version: version, worker: w, core: core}
 }
 
 // Boot is everything the UI needs to draw its first frame.
 func (s *AppService) Boot() (api.BootInfo, error) {
+	settings, err := s.core.settings(context.Background())
+	if err != nil {
+		return api.BootInfo{}, storeError(err, errNotBuilt())
+	}
 	return api.BootInfo{
 		AppVersion: s.version,
 		FirstRun:   true,
-		Settings:   api.SettingsDTO{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"},
+		Settings:   settings,
 		Worker:     s.worker.State(),
 		Jobs:       []api.JobStatus{},
 	}, nil

@@ -13,6 +13,7 @@ export const en = defineMessages({
   "toolbar.address.placeholder": "Type a folder path and press Enter",
   "toolbar.sort.label": "Sort by",
   "toolbar.view.label": "View",
+  "toolbar.settings": "Settings",
 
   // The three ways to draw a folder
   "view.grid": "Grid",
@@ -83,6 +84,7 @@ export const en = defineMessages({
   "action.copyPath": "Copy path",
   "action.copyFolderPath": "Copy path of this folder",
   "action.refresh": "Look for changes now",
+  "action.recycle": "Move to the recycle bin",
   "menu.entry.label": "Actions for the selection",
   "menu.folder.label": "Actions for this folder",
 
@@ -90,6 +92,7 @@ export const en = defineMessages({
   "key.open": "Enter",
   "key.copyPath": "Ctrl Shift C",
   "key.refresh": "F5",
+  "key.delete": "Del",
   "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
 
   // The viewer
@@ -116,8 +119,31 @@ export const en = defineMessages({
   "viewer.keys": "Keys",
   "viewer.keys.hint": "Left and Right: previous and next · F: flip · G: grey · Esc: back to the folder",
 
+  // The question before a delete (ADR 0033). {names} is the first few names;
+  // {count} in "delete.more" is how many files come after them.
+  "delete.title": { one: "Move {count} file to the recycle bin?", other: "Move {count} files to the recycle bin?" },
+  "delete.more": { one: "{names} and {count} other file", other: "{names} and {count} other files" },
+  "delete.body": "You can put them back from the Windows recycle bin. Their notes are kept in case you do.",
+  "delete.confirm": { one: "Move {count} file", other: "Move {count} files" },
+  "delete.cancel": "Cancel",
+
+  // Settings
+  "settings.title": "Settings",
+  "settings.back": "Back",
+  "settings.sections": "Sections of the settings",
+  "settings.files": "Files",
+  "settings.allowDelete": "Allow deleting files",
+  "settings.allowDelete.off": "While this is off, the app cannot remove any file.",
+  "settings.allowDelete.how":
+    "When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.",
+
   // Toasts
   "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
+  "toast.deleted": { one: "{count} file moved to the recycle bin", other: "{count} files moved to the recycle bin" },
+  "toast.skipped": {
+    one: "{count} file was left where it is: it changed on disk",
+    other: "{count} files were left where they are: they changed on disk",
+  },
 
   // The kind of a file, by its code (contracts.MediaKind). Shown in capitals
   // on the tile of a file whose name has no extension.
@@ -149,5 +175,9 @@ export const en = defineMessages({
   "error.open_failed": "Could not open the file: {detail}",
   "error.copy_failed": "Could not copy to the clipboard",
   "error.drives_failed": "Could not list the drives: {detail}",
+  "error.delete_off": "Deleting files is switched off in Settings",
+  "error.no_recycle_bin": "This drive has no recycle bin, so nothing was deleted",
+  "error.too_large_for_bin": "A file is too large for the recycle bin, so nothing was deleted",
+  "error.delete_failed": "Could not move to the recycle bin: {detail}",
   "error.busy": "Something else is using this. Try again in a moment.",
 });

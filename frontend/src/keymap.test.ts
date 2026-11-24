@@ -47,6 +47,11 @@ describe("commandFor", () => {
     expect(commandFor(press("4", ctrl))).toBeUndefined();
   });
 
+  it("asks to delete with Delete, and knows no Shift+Delete", () => {
+    expect(commandFor(press("Delete"))).toBe("delete");
+    expect(commandFor(press("Delete", { shiftKey: true }))).toBeUndefined();
+  });
+
   it("looks for changes with F5", () => {
     expect(commandFor(press("F5"))).toBe("refresh");
   });

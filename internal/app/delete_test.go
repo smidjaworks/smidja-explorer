@@ -1,0 +1,146 @@
+package app
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+func allowDelete(t *testing.T, core *Core, on bool) {
+	t.Helper()
+	s := NewSettingsService(core)
+	got, err := s.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got.AllowDelete = on
+	if err := s.Set(got); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDeleteIsOffUntilSwitchedOn(t *testing.T) {
+	core, plat, root := newCore(t)
+	o := openRoot(t, core, root)
+
+	if got, _ := NewSettingsService(core).Get(); got.AllowDelete {
+		t.Fatalf("deleting is on in a new library")
+	}
+	res, err := o.lib.Delete([]int64{o.rows[0].ID})
+	if reason(err) != api.ReasonDeleteOff || code(err) != api.APIDenied || len(res.Recycled) != 0 {
+		t.Errorf("with the switch off: %+v, %v", res, err)
+	}
+	allowDelete(t, core, true)
+	allowDelete(t, core, false)
+	if _, err := o.lib.Delete([]int64{o.rows[0].ID}); reason(err) != api.ReasonDeleteOff {
+		t.Errorf("after switching it off again: %v", err)
+	}
+	if len(plat.Trashed) != 0 {
+		t.Errorf("something reached the recycle bin: %v", plat.Trashed)
+	}
+	if boot, err := NewAppService("t", NewWorkerHost(func(string, any) {}, os.Stderr), core).Boot(); err != nil || boot.Settings.AllowDelete {
+		t.Errorf("boot: %+v, %v", boot.Settings, err)
+	}
+}
+
+func TestDeleteMovesFilesToTheBinAndHidesThem(t *testing.T) {
+	ctx := context.Background()
+	core, plat, root := newCore(t)
+	o := openRoot(t, core, root)
+	allowDelete(t, core, true)
+	a, b := o.rows[0], o.rows[1] // a.png, b.tif
+	if err := o.lib.SetNote(a.ID, "keep"); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := o.lib.Delete([]int64{a.ID, b.ID})
+	if err != nil || len(res.Recycled) != 2 || res.Skipped != 0 {
+		t.Fatalf("delete: %+v, %v", res, err)
+	}
+	want := []string{filepath.Join(root, "a.png"), filepath.Join(root, "b.tif")}
+	if len(plat.Trashed) != 2 || plat.Trashed[0] != want[0] || plat.Trashed[1] != want[1] {
+		t.Errorf("the recycle bin got %v, want %v", plat.Trashed, want)
+	}
+	left, _ := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}})
+	if len(left.IDs) != 1 || left.IDs[0] != o.rows[2].ID {
+		t.Errorf("still listed: %v", left.IDs)
+	}
+	rows, _ := core.Lib.Files(ctx, []c.FileID{c.FileID(a.ID)})
+	if len(rows) != 1 || rows[0].DeletedAt.IsZero() || rows[0].Note != "keep" {
+		t.Errorf("the row must stay with its note and a time: %+v", rows)
+	}
+
+	// A second delete of the same file finds nothing to do.
+	res, err = o.lib.Delete([]int64{a.ID, 9999})
+	if err != nil || len(res.Recycled) != 0 || res.Skipped != 2 || len(plat.Trashed) != 2 {
+		t.Errorf("deleting again: %+v, %v, bin %v", res, err, plat.Trashed)
+	}
+
+	// The fake left the file on disk, which is what a restore looks like:
+	// the next listing shows it again, note and all.
+	if _, err := o.nav.Open(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	back, _ := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}})
+	if len(back.IDs) != 3 {
+		t.Errorf("after the restore: %v", back.IDs)
+	}
+}
+
+func TestDeleteSkipsWhatIsNotAsListed(t *testing.T) {
+	core, plat, root := newCore(t)
+	o := openRoot(t, core, root)
+	allowDelete(t, core, true)
+	a, b, notes := o.rows[0], o.rows[1], o.rows[2]
+
+	// a.png gets new content, b.tif is replaced by a folder of that name.
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(os.WriteFile(filepath.Join(root, "a.png"), []byte("other bytes, other size"), 0o644))
+	must(os.Remove(filepath.Join(root, "b.tif")))
+	must(os.Mkdir(filepath.Join(root, "b.tif"), 0o755))
+	// notes.txt keeps its size and gets another time.
+	later := time.Now().Add(time.Hour)
+	must(os.Chtimes(filepath.Join(root, "notes.txt"), later, later))
+
+	res, err := o.lib.Delete([]int64{a.ID, b.ID, notes.ID})
+	if err != nil || len(res.Recycled) != 0 || res.Skipped != 3 {
+		t.Errorf("changed files: %+v, %v", res, err)
+	}
+	if len(plat.Trashed) != 0 {
+		t.Errorf("a changed file reached the recycle bin: %v", plat.Trashed)
+	}
+}
+
+func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
+	ctx := context.Background()
+	core, plat, root := newCore(t)
+	o := openRoot(t, core, root)
+	allowDelete(t, core, true)
+
+	for want, cause := range map[string]error{
+		api.ReasonNoRecycleBin:   c.ErrNoRecycleBin,
+		api.ReasonTooLargeForBin: c.ErrTooLargeForBin,
+		api.ReasonDeleteFailed:   c.ErrNotRecycled,
+	} {
+		plat.Err = cause
+		res, err := o.lib.Delete([]int64{o.rows[0].ID})
+		if reason(err) != want || len(res.Recycled) != 0 {
+			t.Errorf("%v: got %+v, %v", cause, res, err)
+		}
+	}
+	plat.Err = nil
+	if left, _ := o.lib.Query(ctx, api.Filter{Dirs: []int64{o.loc.Dir.ID}}); len(left.IDs) != 3 {
+		t.Errorf("a refused file was hidden: %v", left.IDs)
+	}
+}

@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0032; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0033; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
@@ -27,7 +27,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
-| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts` |
+| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `deleting.ts`, `notice.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |
@@ -74,6 +74,7 @@ wails3 task db:status -- -store thumbs     the same tasks for thumbs.db or vecto
 - Nothing in `internal/api` exposes a store type; DTOs use plain types and times in Unix milliseconds.
 - Every exported method of a type registered as a Wails service is callable from the UI. Keep anything else on a separate type.
 - Text files use LF line endings (`.gitattributes`).
+- **A file of the owner's leaves only by a trip to the recycle bin** ([ADR 0033](docs/adr/0033-deleting-is-an-option-with-guards.md)): through `Platform.Trash`, after the switch in the settings has been checked in Go. No code deletes a file for good or empties the recycle bin; the linter forbids `os.Remove` and `os.RemoveAll` outside the places named in `.golangci.yml`.
 - Windows first, CUDA only.
 - The code is MIT (`LICENSE`). A new dependency must have a licence MIT code can ship (no GPL in the app or the worker; LGPL only as a separate library) and gets a row in `THIRD-PARTY-NOTICES.md` and in `docs/build.md` in the same change.
 

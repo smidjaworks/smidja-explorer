@@ -40,6 +40,7 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R9 | Generic over file types; images first | [0015](adr/0015-extractors-and-describers.md) |
 | R10 | No content leaves the machine unless allowed | [0016](adr/0016-privacy-local-and-remote-producers.md) |
 | R18 | Tagging and the logic around it run on this machine. No image, and no hash of one, is sent to a service to identify it | [0032](adr/0032-no-reverse-lookup.md) |
+| R19 | A file leaves only by a trip to the recycle bin, never for good, and only once the owner has switched deleting on | [0033](adr/0033-deleting-is-an-option-with-guards.md) |
 | R11 | Low disk use; index and thumbnails on an SSD by setting | [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | R12 | Go and Wails v3, Preact 11 UI, Zig for native parts, no Python, CUDA | [0002](adr/0002-go-wails-preact.md), [0005](adr/0005-worker-process.md), [0007](adr/0007-ml-runtime-without-python.md) |
 | R13 | Windows first; Linux kept possible | [0011](adr/0011-windows-first-portable.md) |
@@ -88,7 +89,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | Table | Holds | Notes |
 |---|---|---|
 | `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Unused non-library folders are pruned |
-| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
+| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
@@ -106,7 +107,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `saved_views` | A stored filter under a name | Phase 3 |
 | `collections`, `collection_files` | Hand-picked sets of files | Phase 3 |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `settings`, `saved_views` and the collections have no store methods yet and are empty until the feature that uses them is built. Not in the schema, because their shape is not decided: undo (phase 3), clusters (phase 4) and favourites.
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `saved_views` and the collections have no store methods yet and are empty until the feature that uses them is built. Not in the schema, because their shape is not decided: undo (phase 3), clusters (phase 4) and favourites.
 
 ### `thumbs.db`
 
@@ -308,7 +309,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] The evidence table, so the metadata read during the first thumbnail pass is kept and phase 2 does not re-read 150,000 files.
 - [ ] Scanner and watcher for library folders: a full directory-entry rescan at every start and after a watcher overflow; a settle delay before a new file is queued; no scan of a root that is unreachable.
 - [ ] One "content changed" routine for an overwritten file: clear its probe results, re-queue its jobs, drop stale evidence.
-- [ ] Deleted and missing marks on a file's row ([0024](adr/0024-deleted-and-missing-files.md)): a file deleted in the app keeps its row, hidden; a missing file is hidden, shown by a filter, and removed only by hand.
+- [ ] Deleted and missing marks on a file's row ([0024](adr/0024-deleted-and-missing-files.md)): a file deleted in the app keeps its row, hidden; a missing file is hidden, shown by a filter, and removed only by hand. Built: both marks, and a deleted file is shown again when a listing finds it back at its path. Not built: the missing-files filter and removal by hand.
 - [ ] The governor, first version ([0021](adr/0021-activity-aware-background-work.md)): pause the thumbnail backlog during a full-screen game and on battery; worker at below-normal priority; the reason shown in the status bar.
 - [ ] Worker: `hello` and `thumbnail` with probing. The libvips shim. Golden transcript tests on both sides ([protocol](design/protocol.md)). Built: both methods and the shim; a probe gives the MD5, the grey image and the format. Not built: embedded metadata (the field is sent empty) and the golden-transcript runner.
 - [ ] Worker supervision: a deadline per method, an in-flight cap, restart, crash isolation, and a stop after repeated quick restarts.
@@ -322,23 +323,23 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Files with no preview show one generic tile; open with the default program.
 - [ ] Virtual grid, newest first; ID-list query; sort by created, modified, name, size.
 - [ ] Services, the event hub and the UI's API module ([0019](adr/0019-ui-to-app-communication.md)).
-- [x] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show; the note. Flip and greyscale as view-only tools: they change what is shown, never the file. Its Delete button waits for the file operations.
+- [x] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show; the note. Flip and greyscale as view-only tools: they change what is shown, never the file. Its Delete button and Delete key are there while deleting is switched on.
 - [x] Selection: click, Ctrl and Shift, Ctrl+A, and a keyboard cursor through the grid, the list and the details view.
-- [ ] Delete to the recycle bin.
-- [ ] Settings: library folders, data folder, hidden files.
+- [x] Delete to the recycle bin, for files, off until the owner switches it on, and never for good ([0033](adr/0033-deleting-is-an-option-with-guards.md)).
+- [ ] Settings: library folders, data folder, hidden files. Built: the settings store, and the screen with one section, "Files", holding the switch that allows deleting. It lies over the browser until the tab strip exists.
 - [ ] Queue screen with failures and their reasons.
 - [ ] Log file, worker stderr capture, single instance, remembered window, clean shutdown.
-- [ ] The Windows code behind the `Platform` interface: recycle bin, activity signals, process priority, long paths; nothing else in the app calls Windows directly.
+- [ ] The Windows code behind the `Platform` interface: recycle bin, activity signals, process priority, long paths; nothing else in the app calls Windows directly. Built: the recycle bin, idle time and battery, process priority.
 - [ ] Data folder: the bootstrap file that records where it is, and moving it from settings.
 - [ ] Thumbnail size and quality settings, and the background refill after a change. Two stored sizes; the larger one is made on demand ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
 - [ ] Library folders only on fixed local drives; marking a folder on a network or removable drive is refused with the reason ([0025](adr/0025-library-folder-rules-and-exclusions.md)).
 - [ ] Exclusions inside a library folder: excluded folders and name patterns in settings, and a `.ignore` file in a folder. The scanner and the watcher skip what is excluded.
-- [ ] Status bar; banners, toasts and dialogs; context menus; the keyboard map and its help overlay. Built: the status line, the context menus for a file, a folder and the empty area (open, show in Explorer, copy path), and the keys for navigation, selection and the three views. Not built: toasts, the tree's menu, the help overlay.
+- [ ] Status bar; banners, toasts and dialogs; context menus; the keyboard map and its help overlay. Built: the status line, the context menus for a file, a folder and the empty area (open, show in Explorer, copy path), and the keys for navigation, selection and the three views. Also built: the toast, the confirm dialog, and "Move to the recycle bin" in a file's menu. Not built: the tree's menu, the help overlay.
 - [ ] Filter bar: by name and by kind, next to the sort. The search field of the design is this name filter until phase 3.
 - [ ] Tab strip ([0022](adr/0022-tabs-and-window-chrome.md)): several folders open at once, each with its own history and view state; tool screens as tabs; open tabs restored at start; stores written per tab from the start.
 - [ ] UI foundation from the design system ([0023](adr/0023-ui-foundation-and-design-system.md)), before any screen: the tokens as CSS variables, the Paper and Graphite themes following the system setting with an override in settings, and the 25 components ported to Preact. Started: the tokens, both themes following the system setting, and all 25 components are in `frontend/src/ui`, with the base browser rebuilt from the first 15; the override in settings is still to come ([list](../frontend/src/ui/README.md#not-ported-yet)).
 - [x] Geist and Geist Mono shipped inside the app, with their licence in the notices. The designs load them from the network; the app must not. (`frontend/src/ui/fonts/`, variable fonts from the npm package `geist` 1.9.2.)
-- [ ] The delete toast in 1a has no "Undo"; it names the recycle bin instead. Undo arrives in phase 3.
+- [x] The delete toast in 1a has no "Undo"; it names the recycle bin instead. Undo arrives in phase 3.
 - [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location.
 - [ ] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4.
 - [ ] Preview cache for formats the webview cannot show, with its own priority lane.
@@ -465,7 +466,7 @@ Parts that no earlier document covered. Each now has a row in the [component inv
 |---|---|---|
 | UI to app contract | Every screen depends on it | Proposed in [0019](adr/0019-ui-to-app-communication.md) |
 | File identity across moves and renames | Without it, tidying the folder in Explorer silently drops tags and sources | 2 |
-| File operations inside the app | A browser that cannot delete or move is only half a replacement for Explorer | 1a (delete), 1b (the rest) |
+| File operations inside the app | A browser that cannot delete or move is only half a replacement for Explorer | 1a (delete, as an option: [0033](adr/0033-deleting-is-an-option-with-guards.md)), 1b (the rest) |
 | Formats the webview cannot display | The viewer would show a broken image for formats only the worker can decode. Formats neither can decode, PSD among them, show a file-type tile | 1a |
 | Backup of what the owner typed | Thumbnails and model output can be rebuilt; confirmed tags and notes cannot | 2 |
 | Undo | Bulk tagging 500 files by mistake needs a way back | 3 |

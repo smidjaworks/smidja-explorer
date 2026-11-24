@@ -5,6 +5,7 @@ import { Events } from "@wailsio/runtime";
 import * as AppService from "../bindings/reflib/internal/app/appservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
+import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
 import { WorkerState as WorkerStateEvent } from "../bindings/events";
 import type {
   BootInfo,
@@ -14,6 +15,7 @@ import type {
   Filter,
   Location,
   Roots,
+  SettingsDTO,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
@@ -23,6 +25,11 @@ export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 export const diagnostics = (): Promise<string> => AppService.Diagnostics();
+
+/** The settings, as the boot information carries them. */
+export type Settings = SettingsDTO;
+/** Stores the settings. */
+export const saveSettings = (next: Settings): Promise<void> => SettingsService.Set(next);
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {
@@ -75,6 +82,21 @@ export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 export const openExternal = (id: number): Promise<void> => LibraryService.OpenExternal(id);
 /** Puts the paths of files and folders on the clipboard, one per line. */
 export const copyPaths = (files: number[], dirs: number[]): Promise<void> => LibraryService.CopyPaths(files, dirs);
+/** What a delete did: the files now in the recycle bin, and how many were left alone. */
+export interface Deleted {
+  recycled: number[];
+  skipped: number;
+}
+
+/**
+ * Moves files to the Windows recycle bin. The Go side refuses unless deleting
+ * is switched on in the settings, and never deletes for good (ADR 0033).
+ */
+export async function deleteFiles(ids: number[]): Promise<Deleted> {
+  const res = await LibraryService.Delete(ids);
+  return { recycled: res.recycled ?? [], skipped: res.skipped };
+}
+
 /** Everything about one file: the viewer reads its note here. */
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
 /** Stores the note of a file. An empty text removes it. */

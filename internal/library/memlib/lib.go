@@ -71,6 +71,8 @@ type Library struct {
 	visible map[c.FileID]int // file -> position in the last SetVisible call
 
 	sent []c.SentRecord
+
+	settings map[string]string
 }
 
 var _ c.Library = (*Library)(nil)
@@ -96,6 +98,7 @@ func New() *Library {
 		reviews:   map[c.ReviewID]c.ReviewItem{},
 		jobs:      map[c.JobID]*c.Job{},
 		visible:   map[c.FileID]int{},
+		settings:  map[string]string{},
 	}
 }
 
@@ -311,6 +314,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 			}
 			f.ScanEntry = e
 			f.Missing = false
+			f.DeletedAt = time.Time{}
 			continue
 		}
 		l.nextFile++
@@ -326,6 +330,17 @@ func (l *Library) MarkMissing(_ context.Context, ids []c.FileID) error {
 	for _, id := range ids {
 		if f := l.files[id]; f != nil {
 			f.Missing = true
+		}
+	}
+	return nil
+}
+
+func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, id := range ids {
+		if f := l.files[id]; f != nil {
+			f.DeletedAt = when
 		}
 	}
 	return nil

@@ -1,17 +1,18 @@
-// Back, forward and up, the address field, the sort and the view.
+// Back, forward and up, the address field, the sort, the view and the way to the settings.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import type { SortKey } from "../api";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
+import { show as showSettings } from "../settings";
 import * as s from "../state";
 import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 
 const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
 
-/** The bar at the top: back, forward and up, the address field, the sort and the view. */
+/** The bar at the top: back, forward and up, the address field, the sort, the view and the settings. */
 export function Toolbar(): JSX.Element {
   return (
     <header class="panel toolbar">
@@ -19,6 +20,9 @@ export function Toolbar(): JSX.Element {
       <Address />
       <Sort />
       <View />
+      <Button variant="plain" onClick={showSettings}>
+        {t("toolbar.settings")}
+      </Button>
     </header>
   );
 }

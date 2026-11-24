@@ -25,6 +25,11 @@ type Settings struct {
 
 	AllowRemote bool // master switch for remote producers
 
+	// AllowDelete lets the owner move files to the recycle bin from the app.
+	// Off until the owner turns it on; with it off the app removes nothing
+	// (ADR 0033).
+	AllowDelete bool
+
 	// gallery-dl is an option (ADR 0032). Both are off until the owner turns
 	// them on, and neither means anything before the program is downloaded.
 	Downloader           bool // paste-a-URL capture and "fetch this post's details"

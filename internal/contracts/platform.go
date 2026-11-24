@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -57,6 +58,14 @@ type Place struct {
 	Path string // absolute
 }
 
+// Why Platform.Trash moved nothing.
+var (
+	ErrNoRecycleBin   = errors.New("this drive has no recycle bin")
+	ErrTooLargeForBin = errors.New("the file is too large for the recycle bin")
+	ErrNotAFile       = errors.New("only files can be moved to the recycle bin")
+	ErrNotRecycled    = errors.New("the system did not move the file to the recycle bin")
+)
+
 // Platform is the small set of OS-specific operations. The interface is the
 // same on every operating system; internal/platform has one implementation
 // per system and a fake. Nothing outside that package may ask which system
@@ -72,7 +81,11 @@ type Platform interface {
 	LowerPriority(pid int) error
 	// FileIcon returns the system icon for a file type as PNG.
 	FileIcon(ext string, size int) ([]byte, error)
-	// Trash moves files and folders to the recycle bin.
+	// Trash moves files to the recycle bin, and only there: it never deletes
+	// for good (ADR 0033). Every path is checked first, and if the bin could
+	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin, ErrNotAFile)
+	// nothing is moved at all. ErrNotRecycled means the system refused or
+	// left a file where it was.
 	Trash(paths []string) error
 	// CreatedTime returns when the file landed on disk, falling back to the
 	// modified time where the filesystem does not record it.

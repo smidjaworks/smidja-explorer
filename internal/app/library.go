@@ -135,6 +135,5 @@ func (s *LibraryService) CopyPaths(files, dirs []int64) error {
 
 var errLater = errNotBuilt()
 
-func (s *LibraryService) Delete([]int64) error        { return errLater }
 func (s *LibraryService) RemoveMissing([]int64) error { return errLater }
 func (s *LibraryService) Rescan() error               { return errLater }

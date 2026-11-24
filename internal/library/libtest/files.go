@@ -169,6 +169,44 @@ func testQuery(t *testing.T, l Store) {
 	}
 }
 
+func testDeletedFilesAreHiddenUntilFoundAgain(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	must(t, l.SetNote(ctx, a, "keep me"))
+	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(24*time.Hour)))
+	must(t, l.MarkDeleted(ctx, nil, t0))
+
+	same(t, "a deleted file is left out", query(t, l, c.Query{Ascending: true}), []c.FileID{b, cc})
+	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	same(t, "and is not among the missing ones", query(t, l, c.Query{Missing: true}), nil)
+	files, _ := l.Files(ctx, []c.FileID{a})
+	if len(files) != 1 || !files[0].DeletedAt.Equal(t0.Add(24*time.Hour)) || files[0].Note != "keep me" {
+		t.Fatalf("the deleted row lost something: %+v", files)
+	}
+
+	// Restored from the recycle bin: the next listing finds it at its path.
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 30, t0)}))
+	same(t, "a file found again is shown", query(t, l, c.Query{Ascending: true}), []c.FileID{a, b, cc})
+	files, _ = l.Files(ctx, []c.FileID{a})
+	if !files[0].DeletedAt.IsZero() || files[0].Note != "keep me" {
+		t.Errorf("the restored file: %+v", files[0])
+	}
+}
+
+func testSettingsAreKeptByKey(t *testing.T, l Store) {
+	if _, ok, err := l.Setting(ctx, "allowDelete"); ok || err != nil {
+		t.Fatalf("a setting never written: ok=%v err=%v", ok, err)
+	}
+	must(t, l.PutSetting(ctx, "allowDelete", "true"))
+	must(t, l.PutSetting(ctx, "theme", `"dark"`))
+	must(t, l.PutSetting(ctx, "allowDelete", "false"))
+	if v, ok, err := l.Setting(ctx, "allowDelete"); v != "false" || !ok || err != nil {
+		t.Errorf("allowDelete = %q, %v, %v", v, ok, err)
+	}
+	if v, _, _ := l.Setting(ctx, "theme"); v != `"dark"` {
+		t.Errorf("theme = %q", v)
+	}
+}
+
 func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	yes, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "yes"})
