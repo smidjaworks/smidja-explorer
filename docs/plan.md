@@ -324,7 +324,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
 - [ ] Files with no preview show one generic tile; open with the default program.
 - [ ] Virtual grid, newest first; ID-list query; sort by created, modified, name, size.
-- [ ] Sort by several keys ([0035](adr/0035-sorting-by-several-keys.md)): up to three, each with its direction; Kind and File type as new keys; the panel behind "More" and Shift with a click on a column of the details view. Drawn on board 26; not built.
+- [ ] Sort by several keys ([0035](adr/0035-sorting-by-several-keys.md)): up to three, each with its direction; Kind and File type as new keys; one default order for all folders, set in Settings, and a folder remembers another order picked in it; the panel behind "More" and Shift with a click on a column of the details view. Drawn on board 26; not built.
 - [ ] Services, the event hub and the UI's API module ([0019](adr/0019-ui-to-app-communication.md)).
 - [x] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show; the note. Flip and greyscale as view-only tools: they change what is shown, never the file. Its Delete button and Delete key are there while deleting is switched on.
 - [x] Selection: click, Ctrl and Shift, Ctrl+A, and a keyboard cursor through the grid, the list and the details view.
@@ -370,7 +370,7 @@ Done when a folder of 50,000 files that is not in the library expands with progr
 
 #### Phase 1c: tags by hand
 
-Asked for by the owner on 2026-11-24 and placed here as a proposal ([0034](adr/0034-tags-added-by-hand.md)): it needs nothing that phases 1b and 2 build, so it can follow 1a directly. Drawn on boards 24 and 26.
+Asked for by the owner on 2026-11-24, who agreed that it is built first, before phase 2 ([0034](adr/0034-tags-added-by-hand.md)). It needs nothing that phases 1b and 2 build, so it follows 1a directly. Drawn on boards 24 and 26.
 
 - [ ] The "Tags" part of the viewer's panel: the tags of the file, each with a cross to take it off, and the field "Add a tag" (key `T`).
 - [ ] The field's list: tags that hold what was typed, most used first, found by their aliases too; a last line that makes a new tag of the kind "General".

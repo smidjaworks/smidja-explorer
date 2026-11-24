@@ -73,7 +73,6 @@ Sizes are relative to each other. No dates are set.
 |---|---|
 | Phase 1a | The viewer, the selection, the context menu. Not 1b and not phase 2 |
 | Design | Boards 24 and 26 |
-| You | Agreement that it comes before phase 2 |
 
 **Not in it:** the tag manager, suggestions and their review, search, undo.
 
