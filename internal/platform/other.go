@@ -53,7 +53,7 @@ func (native) DriveKind(string) (string, error)     { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
 // (ADR 0037). The app finds changes by its scans meanwhile.
-func (native) Watch(string, func(contracts.FolderChange)) (func(), error) {
+func (native) Watch(string, bool, func(contracts.FolderChange)) (func(), error) {
 	return nil, contracts.ErrWatchNotSupported
 }
 

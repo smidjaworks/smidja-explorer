@@ -15,8 +15,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Watch follows a folder tree with ReadDirectoryChangesW (ADR 0037): one
-// handle per root with the subtree flag, read with overlapped I/O so that
+// Watch follows a folder, or a folder tree, with ReadDirectoryChangesW
+// (ADR 0037): one handle per root, with the subtree flag for a tree, read with overlapped I/O so that
 // stop ends a wait at once.
 
 // watchBuffer is what the system fills between two reads. When more changes
@@ -33,6 +33,7 @@ const watchMask = windows.FILE_NOTIFY_CHANGE_FILE_NAME | windows.FILE_NOTIFY_CHA
 
 type dirWatch struct {
 	root    string
+	tree    bool           // the subtree flag
 	dir     windows.Handle // the root, opened for listing
 	io      windows.Handle // set when a read completes
 	quit    windows.Handle // set by stop
@@ -42,12 +43,12 @@ type dirWatch struct {
 	pin     runtime.Pinner // the system writes into buf and ov after the call returns
 }
 
-func (native) Watch(root string, changed func(contracts.FolderChange)) (func(), error) {
+func (native) Watch(root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err
 	}
-	w := &dirWatch{root: contracts.CleanDirPath(root), changed: changed, buf: make([]byte, watchBuffer)}
+	w := &dirWatch{root: contracts.CleanDirPath(root), tree: tree, changed: changed, buf: make([]byte, watchBuffer)}
 	if err := w.open(); err != nil {
 		w.close()
 		return nil, err
@@ -98,7 +99,7 @@ func (w *dirWatch) read() error {
 		return err
 	}
 	w.ov = windows.Overlapped{HEvent: w.io}
-	return windows.ReadDirectoryChanges(w.dir, &w.buf[0], uint32(len(w.buf)), true, watchMask, nil, &w.ov, 0)
+	return windows.ReadDirectoryChanges(w.dir, &w.buf[0], uint32(len(w.buf)), w.tree, watchMask, nil, &w.ov, 0)
 }
 
 // close gives back the handles the goroutine owns. quit is stop's to close.

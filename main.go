@@ -81,7 +81,8 @@ func main() {
 		},
 		MarshalError: api.MarshalAPIError,
 		OnShutdown: func() {
-			core.Scans.Stop() // before the library closes under a walk
+			core.Open.Stop() // the watches before the library closes under them
+			core.Scans.Stop()
 			host.Stop()
 			closeStores(lib, thumbs)
 		},

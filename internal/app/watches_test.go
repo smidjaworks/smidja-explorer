@@ -26,8 +26,8 @@ func watched(t *testing.T) (*Core, *platform.Fake, string, *events) {
 	}
 	core.Scans.Wait()
 	t.Cleanup(core.Scans.Stop)
-	if !plat.Watching(root) {
-		t.Fatal("the folder is not watched after its walk")
+	if on, tree := plat.Watching(root); !on || !tree {
+		t.Fatal("the folder and everything below it are not watched after its walk")
 	}
 	return core, plat, root, ev
 }
@@ -128,7 +128,7 @@ func TestAWatchThatEndsLeadsToAWalk(t *testing.T) {
 	defer func() { _ = os.Rename(root+"-away", root) }()
 	plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
 	eventually(t, "the folder is found missing", func() bool { return core.Scans.Status(root).State == api.ScanMissing })
-	if plat.Watching(root) {
+	if on, _ := plat.Watching(root); on {
 		t.Errorf("a folder that is away is still watched")
 	}
 	if n := filesUnder(t, core, root); n != 4 {
@@ -141,7 +141,7 @@ func TestRemovingAFolderStopsItsWatch(t *testing.T) {
 	if err := NewSettingsService(core).RemoveLibraryDir(root); err != nil {
 		t.Fatal(err)
 	}
-	if plat.Watching(root) {
+	if on, _ := plat.Watching(root); on {
 		t.Errorf("still watched after it left the library")
 	}
 }
@@ -149,7 +149,7 @@ func TestRemovingAFolderStopsItsWatch(t *testing.T) {
 func TestStopEndsEveryWatch(t *testing.T) {
 	core, plat, root, _ := watched(t)
 	core.Scans.Stop()
-	if plat.Watching(root) {
+	if on, _ := plat.Watching(root); on {
 		t.Errorf("still watched after Stop")
 	}
 }

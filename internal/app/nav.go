@@ -77,6 +77,7 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 	if err != nil {
 		return api.Location{}, diskError(path, err)
 	}
+	s.core.Open.Follow(d)
 	kids, err := s.core.childDirs(ctx, d.ID)
 	if err != nil {
 		return api.Location{}, err

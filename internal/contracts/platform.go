@@ -124,12 +124,12 @@ type Platform interface {
 	// and vectors.db are kept unless the owner chose another place (ADR 0017).
 	// It is per user and does not roam between machines.
 	DataDir() (string, error)
-	// Watch follows root and every folder below it (ADR 0037). It returns
-	// once the watch is armed, and calls changed from a goroutine of its own,
-	// one call at a time. stop ends the watch and returns once changed will
-	// not be called again; it must be called even after a change that says
-	// Ended.
-	Watch(root string, changed func(FolderChange)) (stop func(), err error)
+	// Watch follows root (ADR 0037): with tree, root and every folder below
+	// it; without, root's own entries only. It returns once the watch is
+	// armed, and calls changed from a goroutine of its own, one call at a
+	// time. stop ends the watch and returns once changed will not be called
+	// again; it must be called even after a change that says Ended.
+	Watch(root string, tree bool, changed func(FolderChange)) (stop func(), err error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
 }

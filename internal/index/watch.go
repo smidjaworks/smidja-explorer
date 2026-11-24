@@ -22,7 +22,7 @@ import (
 
 // Watcher arms a watch of a folder tree; contracts.Platform is one.
 type Watcher interface {
-	Watch(root string, changed func(c.FolderChange)) (stop func(), err error)
+	Watch(root string, tree bool, changed func(c.FolderChange)) (stop func(), err error)
 }
 
 // Refresh is what a watch gathered: the folders to list again.
@@ -57,15 +57,15 @@ type Watch struct {
 	dirs  map[string]string
 }
 
-// StartWatch arms a watch of root. apply is called with each batch, from
-// one goroutine, one call at a time; after a batch that says Ended it is
-// not called again.
-func StartWatch(plat Watcher, root string, settle time.Duration, apply func(Refresh)) (*Watch, error) {
+// StartWatch arms a watch of root: with tree, of everything below it too.
+// apply is called with each batch, from one goroutine, one call at a time;
+// after a batch that says Ended it is not called again.
+func StartWatch(plat Watcher, root string, tree bool, settle time.Duration, apply func(Refresh)) (*Watch, error) {
 	w := &Watch{
 		root: c.CleanDirPath(root), quit: make(chan struct{}), done: make(chan struct{}), poke: make(chan struct{}, 1),
 		trees: map[string]string{}, dirs: map[string]string{},
 	}
-	stop, err := plat.Watch(w.root, w.add)
+	stop, err := plat.Watch(w.root, tree, w.add)
 	if err != nil {
 		return nil, err
 	}

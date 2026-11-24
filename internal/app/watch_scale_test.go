@@ -27,7 +27,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 		t.Skip("skipped with -short")
 	}
 	plat := platform.New()
-	if stop, err := plat.Watch(t.TempDir(), func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
+	if stop, err := plat.Watch(t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
 		t.Skip("no watcher on this system")
 	} else if err == nil {
 		stop()
