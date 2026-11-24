@@ -42,3 +42,7 @@ The list is a filter inside a folder tab ([design](https://claude.ai/artifact/NC
 ## Amended 2026-11-24
 
 [0033](0033-deleting-is-an-option-with-guards.md) adds to this record: deleting is off until the owner switches it on in the settings, a delete is only ever a move to the recycle bin and fails when the bin cannot take the file, and only files can be deleted. The deleted mark is the column `files.deleted_at`; it is cleared when a listing finds the file at its path again. The delete question no longer names the 30 days, because the purge does not exist before phase 2.
+
+## Amended 2026-11-24: renames in the app
+
+A file or folder renamed in the app keeps its row: the disk is renamed first, the row at once after, so the watch's listing finds nothing to change and tags, notes and sources stay. A rename never replaces another file ([0033](0033-deleting-is-an-option-with-guards.md)), but the name may still belong to a hidden row, missing or deleted. Such a row is set aside: its key gets a mark no name or path can hold (`//aside/<id>`), so no listing matches it again, and it keeps its tags and notes until it is removed as any missing row is. A row on screen with the name refuses the rename. Renaming a folder moves the paths of every folder below it in the same transaction; their files follow by their folder.

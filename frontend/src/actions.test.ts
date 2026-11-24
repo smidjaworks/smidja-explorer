@@ -141,7 +141,7 @@ describe("copying paths", () => {
     const { api, act } = await started();
     await act.copyPath();
     expect(api.copyPaths).toHaveBeenCalledWith([], [4]);
-    expect(act.notice.value?.count).toBe(1);
+    expect(act.notice.value).toEqual({ kind: "copied", count: 1 });
   });
 
   it("says nothing when the clipboard refuses, and shows the problem", async () => {

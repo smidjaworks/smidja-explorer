@@ -1,0 +1,189 @@
+// Renaming in place (design board 15). One thing is renamed at a time: a
+// file or folder of the open folder, or a folder of the tree. The name is
+// checked by Go while it is typed; Enter saves, Escape cancels. A rename
+// never replaces another file: Go refuses a taken name.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import type { NameCheck } from "./api";
+import { say } from "./notice";
+import * as s from "./state";
+
+/** Where the field is: among the entries of the open folder, or in the tree. */
+export type Where = "entries" | "tree";
+
+/** What is being renamed. */
+export interface Target {
+  kind: "file" | "dir";
+  id: number;
+  /** The folder it is in, where its name is checked. */
+  parent: number;
+  name: string;
+  where: Where;
+  /** In the tree, the row's place: a folder can show in two places, and only one gets the field. */
+  place: string;
+}
+
+/** The question when the ending changes: from and to, each with its dot, or empty for none. */
+export interface EndingQuestion {
+  from: string;
+  to: string;
+}
+
+/** A rename the disk refused, shown as a banner with Try again. */
+export interface Refused {
+  target: Target;
+  name: string;
+  error: api.ApiError;
+}
+
+export const target = signal<Target | null>(null);
+/** The name as typed so far. */
+export const draft = signal("");
+/** What is wrong with the name typed, or null while nothing is. */
+export const problem = signal<NameCheck | null>(null);
+export const ending = signal<EndingQuestion | null>(null);
+export const refused = signal<Refused | null>(null);
+
+/** How long typing rests before the name is checked. */
+export const CHECK_MS = 150;
+
+let checking = 0; // a newer check makes the answer of an older one unwanted
+let timer: ReturnType<typeof setTimeout> | undefined;
+let saving = false;
+
+/** The ending of a name with its dot, or empty. A name that starts with its only dot has none. */
+export function endingOf(name: string): string {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot) : "";
+}
+
+/** The part of a name the field selects: all of a folder's, a file's without its ending. */
+export function stemLength(t: Target): number {
+  return t.kind === "file" ? t.name.length - endingOf(t.name).length : t.name.length;
+}
+
+/** Opens the field on a file or folder, holding its name. */
+export function start(next: Target): void {
+  refused.value = null;
+  ending.value = null;
+  problem.value = null;
+  draft.value = next.name;
+  target.value = next;
+}
+
+/** Escape: the name stays as it was. */
+export function cancel(): void {
+  clearTimeout(timer);
+  checking++;
+  target.value = null;
+  problem.value = null;
+  ending.value = null;
+}
+
+/** The owner typed: the name is checked once typing rests. */
+export function type(text: string): void {
+  draft.value = text;
+  clearTimeout(timer);
+  const now = target.value;
+  if (!now) return;
+  const mine = ++checking;
+  timer = setTimeout(() => void checkNow(now, text, mine), CHECK_MS);
+}
+
+async function checkNow(now: Target, text: string, mine: number): Promise<void> {
+  try {
+    const found = await api.checkName(now.parent, text, now.name);
+    if (mine === checking && target.value === now) problem.value = found.problem ? found : null;
+  } catch {
+    // The check is a help while typing; saving checks again.
+  }
+}
+
+/** The question to ask before the rename, if any: only a file whose ending changes. */
+function endingChange(now: Target, name: string): EndingQuestion | null {
+  const from = endingOf(now.name);
+  const to = endingOf(name);
+  return now.kind === "file" && from.toLowerCase() !== to.toLowerCase() ? { from, to } : null;
+}
+
+/**
+ * Enter, Tab, or the field losing the focus: saves the name typed. True
+ * when the field is done with, false when it stays open, on a problem or
+ * a question.
+ */
+export async function commit(): Promise<boolean> {
+  const now = target.value;
+  if (!now || saving || ending.value) return false;
+  const name = draft.value;
+  if (name === now.name) {
+    cancel();
+    return true;
+  }
+  saving = true;
+  try {
+    const found = await api.checkName(now.parent, name, now.name);
+    if (target.value !== now) return false;
+    if (found.problem) {
+      problem.value = found;
+      return false;
+    }
+    ending.value = endingChange(now, name);
+    return ending.value ? false : await apply(now, name);
+  } catch (err) {
+    return failed(now, name, err);
+  } finally {
+    saving = false;
+  }
+}
+
+/** The answer to the question about the ending: change it, or keep the old one on the new name. */
+export async function answerEnding(change: boolean): Promise<boolean> {
+  const q = ending.value;
+  const now = target.value;
+  ending.value = null;
+  if (!q || !now) return false;
+  const typed = draft.value;
+  const name = change ? typed : typed.slice(0, typed.length - q.to.length) + q.from;
+  draft.value = name;
+  if (name === now.name) {
+    cancel();
+    return true;
+  }
+  return apply(now, name);
+}
+
+/** Renames on disk and in the library, then shows the result. */
+async function apply(now: Target, name: string): Promise<boolean> {
+  try {
+    if (now.kind === "file") s.renamedFile(await api.rename(now.id, name));
+    else await s.renamedDir(await api.renameDir(now.id, name));
+  } catch (err) {
+    return failed(now, name, err);
+  }
+  if (target.value === now) cancel();
+  say({ kind: "renamed", name });
+  return true;
+}
+
+/** A problem with the name stays under the field; anything else closes it and shows the banner. */
+function failed(now: Target, name: string, err: unknown): false {
+  const e = api.toApiError(err);
+  if (e.reason !== undefined && api.NAME_PROBLEMS.includes(e.reason)) {
+    if (target.value !== now) start(now); // after Try again the field opens once more
+    draft.value = name;
+    problem.value = { problem: e.reason, chars: String(e.values?.["chars"] ?? "") };
+    return false;
+  }
+  if (target.value === now) cancel();
+  refused.value = { target: now, name, error: e };
+  return false;
+}
+
+/** The banner's Try again: the same rename once more. */
+export async function tryAgain(): Promise<boolean> {
+  const r = refused.value;
+  if (!r) return false;
+  refused.value = null;
+  return apply(r.target, r.name);
+}

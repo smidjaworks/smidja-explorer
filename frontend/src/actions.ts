@@ -3,12 +3,15 @@
 // menu. Views and the key map call these; the state is in state.ts.
 
 import { signal } from "@preact/signals";
+import * as api from "./api";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
+import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
 import type { Point } from "./popup";
+import * as rn from "./renaming";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tagging from "./tagging";
@@ -133,6 +136,59 @@ export function askDelete(): void {
   del.ask(selectedFiles());
 }
 
+// ---- renaming and new folders (board 15) ----
+
+/** An entry of the open folder as something to rename; undefined while a file's row has not arrived. */
+function renameTarget(e: Entry<DirNode> | undefined): rn.Target | undefined {
+  const here = s.location.value?.dir.id;
+  if (!e || here === undefined) return undefined;
+  const at = { parent: here, where: "entries", place: "" } as const;
+  if (e.kind === "dir") return { kind: "dir", id: e.dir.id, name: e.dir.name, ...at };
+  const r = s.row(e.id);
+  return r ? { kind: "file", id: e.id, name: r.name, ...at } : undefined;
+}
+
+/** F2: the target's name becomes a field. */
+export function rename(): void {
+  const next = renameTarget(target());
+  if (next) rn.start(next);
+}
+
+/** Where an entry renamed in the open folder now is in its list, or -1. */
+function indexOf(from: rn.Target): number {
+  const folders = s.dirs();
+  if (from.kind === "dir") return folders.findIndex((d) => d.id === from.id);
+  const at = s.ids.value.indexOf(from.id);
+  return at < 0 ? -1 : folders.length + at;
+}
+
+/** Tab in the name field: the entry after the one just renamed is renamed next. */
+export function renameNext(from: rn.Target): void {
+  const at = indexOf(from);
+  const next = at < 0 ? undefined : renameTarget(entry(at + 1));
+  if (!next) return;
+  s.selection.value = sel.only(at + 1);
+  rn.start(next);
+}
+
+/** Ctrl+Shift+N: a folder named "New folder", or the first free "New folder (2)", whose name becomes a field. */
+export async function newFolder(): Promise<void> {
+  const here = s.location.value?.dir.id;
+  if (here === undefined) return;
+  let made: DirNode;
+  try {
+    made = await api.newFolder(here, t("rename.newFolder"));
+  } catch (err) {
+    s.report(err);
+    return;
+  }
+  await s.readOpenAgain();
+  const at = s.dirs().findIndex((d) => d.id === made.id);
+  if (at < 0 || s.location.value?.dir.id !== here) return;
+  s.selection.value = sel.only(at);
+  rn.start({ kind: "dir", id: made.id, parent: here, name: made.name, where: "entries", place: "" });
+}
+
 // ---- the context menu ----
 
 /**
@@ -169,6 +225,8 @@ const commands: Readonly<Record<Command, () => void>> = {
   copyPath: () => void copyPath(),
   reveal,
   delete: askDelete,
+  rename,
+  newFolder: () => void newFolder(),
   tags: editTags,
   filter: s.focusFilter,
   "view.grid": () => s.setView("grid"),

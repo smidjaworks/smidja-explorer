@@ -283,7 +283,9 @@ func (l *Library) PruneVisited(_ context.Context, before time.Time) ([]c.FileID,
 	}
 	for id, d := range l.dirs {
 		if !keep[id] {
-			delete(l.dirByPath, c.PathKey(d.Path))
+			if l.dirByPath[c.PathKey(d.Path)] == id {
+				delete(l.dirByPath, c.PathKey(d.Path)) // a row set aside no longer holds its path
+			}
 			delete(l.dirs, id)
 		}
 	}
@@ -297,7 +299,9 @@ func (l *Library) dropFile(id c.FileID) {
 	if f == nil {
 		return
 	}
-	delete(l.fileByKey, fileKey{f.Dir, strings.ToLower(f.Name)})
+	if k := (fileKey{f.Dir, strings.ToLower(f.Name)}); l.fileByKey[k] == id {
+		delete(l.fileByKey, k) // a row set aside no longer holds its name
+	}
 	delete(l.files, id)
 	delete(l.origins, id)
 	delete(l.links, id)

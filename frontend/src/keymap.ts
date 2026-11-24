@@ -13,6 +13,8 @@ export type Command =
   | "copyPath"
   | "reveal"
   | "delete"
+  | "rename"
+  | "newFolder"
   | "tags"
   | "filter"
   | "view.grid"
@@ -43,11 +45,13 @@ const keys: Readonly<Record<string, Command>> = {
   F5: "refresh",
   Escape: "clearSelection",
   Delete: "delete",
+  F2: "rename",
   t: "tags",
   "ctrl+a": "selectAll",
   "ctrl+e": "reveal",
   "ctrl+k": "filter",
   "ctrl+shift+c": "copyPath",
+  "ctrl+shift+n": "newFolder",
   "ctrl+1": "view.grid",
   "ctrl+2": "view.list",
   "ctrl+3": "view.details",

@@ -41,13 +41,22 @@ a{color:inherit}
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span class="cap">Name already taken</span>
 <div style="max-width: 320px"><x-import component-from-global-scope="AtelierPaper.Field" label="New name" value="concept_sheet_14" error="A file with this name is already in this folder" style="display: block"></x-import></div>
-<span class="mute" style="margin-top: auto">A rename never replaces another file. Pick another name or cancel.</span>
+<span class="mute" style="margin-top: auto">A rename never replaces another file. Pick another name or cancel. For a folder: "Something with this name is already in this folder".</span>
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span class="cap">Changing the ending</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Change the ending from .png to .jpg?" cancel="Keep .png" confirm="Change it" style="display: block">The file itself is not converted. It may stop opening.</x-import>
-<span class="mute" style="margin-top: auto">Asked only when the ending changes.</span>
+<span class="mute" style="margin-top: auto">Asked only when the ending changes; also "Add the ending .jpg?" and "Remove the ending .png?". Never for a folder.</span>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span class="cap">A new folder</span>
+<div style="position: relative; max-width: 240px">
+<x-import component-from-global-scope="AtelierPaper.FolderTile" name="" selected="{{yes}}" style="display: block"></x-import>
+<div style="position: absolute; top: 8px; left: 46px; right: 8px"><x-import component-from-global-scope="AtelierPaper.Field" aria-label="New name" value="New folder (2)" focused="{{yes}}" style="display: block"></x-import></div>
+</div>
+<span class="mute" style="margin-top: auto">New folder in the toolbar, <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Shift N</x-import> or the menu of the folder makes "New folder", or the first free "New folder (2)", and opens its name at once.</span>
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

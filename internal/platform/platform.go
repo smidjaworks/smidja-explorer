@@ -14,6 +14,8 @@ package platform
 
 import (
 	"errors"
+	"fmt"
+	"os"
 
 	"reflib/internal/contracts"
 )
@@ -27,3 +29,18 @@ var ErrNotImplemented = errors.New("platform: not implemented on this system yet
 
 // New returns the platform for the running system.
 func New() contracts.Platform { return newNative() }
+
+// renameChecked renames from to to unless to names another file or folder.
+// A change of case alone is the same file, and goes ahead.
+func renameChecked(from, to string) error {
+	if there, err := os.Lstat(to); err == nil {
+		here, err := os.Lstat(from)
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(here, there) {
+			return fmt.Errorf("rename %s to %s: %w", from, to, contracts.ErrNameTaken)
+		}
+	}
+	return os.Rename(from, to)
+}

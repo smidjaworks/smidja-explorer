@@ -362,7 +362,8 @@ Nothing here changes the database schema or the protocol; it adds to what 1a bui
 - [ ] The expanded view of a folder that is not stored yet: the walker runs on demand, reports progress, and can be stopped.
 - [ ] Pruning of visited folders that have not been opened for a while.
 - [ ] System icons for files that have no preview.
-- [ ] File operations: new folder, rename, move, copy, keeping the database in step. Progress for long copies, and one dialog for a name clash, a file in use and a failed item, with "apply to all". Rename is done in place and shows its errors under the field; the dialog is for copy and move.
+- [x] Rename and new folder, keeping the database in step (board 15). Rename is done in place in the grid, the list, the details and the tree, checks the name while it is typed and shows its errors under the field; it never replaces another file, asks before an ending changes, and a refusal of the disk shows a banner with Try again. F2, Ctrl+Shift+N, the menus and a toolbar button. The row keeps its tags and notes; a folder's rows below it follow.
+- [ ] Move and copy, keeping the database in step. Progress for long copies, and one dialog for a name clash, a file in use and a failed item, with "apply to all". What a copy or move replaces goes to the recycle bin ([0033](adr/0033-deleting-is-an-option-with-guards.md)).
 - [x] List and details views of the browser, next to the grid. Pulled forward into 1a at the owner's request (2026-11-23), with open with the default program, show in Explorer and copy path.
 - [ ] Cut, copy and paste, and drag between folders, inside the app.
 - [ ] Files dragged in from Explorer onto a folder, the grid or a tab are copied there, with the same progress and name-clash handling. Dragging out is not supported.

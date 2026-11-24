@@ -9,9 +9,11 @@ import type { DirNode } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
 import * as tabs from "../tabs";
+import * as rn from "../renaming";
 import { visibleRows, type TreeRow } from "../tree";
 import * as tree from "../treeState";
 import { Button, SidebarRow, type SidebarRowProps } from "../ui";
+import { NameField } from "./NameField";
 
 export interface FolderTreeProps {
   roots: readonly DirNode[];
@@ -57,11 +59,30 @@ export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   );
 }
 
+/** F2 on a folder of the tree, not a drive: its name becomes a field in its row. */
+function onTreeKey(event: KeyboardEvent, row: TreeRow<DirNode>, locked: boolean): void {
+  const { node } = row;
+  if (event.key !== "F2" || event.ctrlKey || event.altKey || event.shiftKey || locked || node.parent === 0) return;
+  event.preventDefault();
+  rn.start({ kind: "dir", id: node.id, parent: node.parent, name: node.name, where: "tree", place: row.key });
+}
+
+/** The row of a folder being renamed: the name field, indented as the row is. */
+function RenamingLine({ depth }: Pick<TreeRow<DirNode>, "depth">): JSX.Element {
+  return (
+    <div class="tree__rename" style={{ paddingLeft: `${(depth + 1) * INDENT}px` }}>
+      <NameField ground="panel" />
+    </div>
+  );
+}
+
 /** One folder of the tree: its row, and the expander when it has folders inside. */
 function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   const { node, depth, expanded } = row;
   const locked = node.denied || tree.unreadable.value.has(node.id);
   const lock: Pick<SidebarRowProps, "icon"> = locked ? { icon: "lock" } : {};
+  const renaming = rn.target.value;
+  if (renaming?.where === "tree" && renaming.place === row.key) return <RenamingLine depth={depth} />;
   return (
     <div
       class="tree__line"
@@ -69,6 +90,7 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
       onAuxClick={(e) => {
         if (e.button === 1 && !locked) void tabs.openFolder(node.path, node.name);
       }}
+      onKeyDown={(e) => onTreeKey(e, row, locked)}
     >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow

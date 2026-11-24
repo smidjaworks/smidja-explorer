@@ -2,12 +2,14 @@
 // per file under "Files".
 
 import type { JSX } from "preact";
+import { renameNext } from "../actions";
 import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
+import { NameField } from "./NameField";
 import { FILES, FOLDERS, type CellProps, type Item } from "./sections";
 
 const PICTURE = 168; // the `tile` token: height of the picture
@@ -26,6 +28,7 @@ export interface SectionHeadProps {
 export interface FileTileProps {
   id: number;
   selected: boolean;
+  editing: boolean;
 }
 
 /** The title of a section with how many it holds. */
@@ -60,21 +63,35 @@ export function gridSections(dirs: readonly DirNode[], files: readonly number[])
   ];
 }
 
-/** One entry of the grid: a folder tile or a file tile. */
-export function GridCell({ item, selected }: CellProps): JSX.Element {
-  if (typeof item === "number") return <FileTile id={item} selected={selected} />;
-  return <FolderTile name={item.name} title={item.path} selected={selected} />;
+/** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
+export function GridCell({ item, selected, editing }: CellProps): JSX.Element {
+  const tile =
+    typeof item === "number" ? (
+      <FileTile id={item} selected={selected} editing={editing} />
+    ) : (
+      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} />
+    );
+  if (!editing) return tile;
+  return (
+    <div class="renaming">
+      {tile}
+      <div class={typeof item === "number" ? "name-spot name-spot--tile" : "name-spot name-spot--folder"}>
+        <NameField onTab={renameNext} />
+      </div>
+    </div>
+  );
 }
 
-/** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. */
-function FileTile({ id, selected }: FileTileProps): JSX.Element {
+/** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. No name while it is renamed. */
+function FileTile({ id, selected, editing }: FileTileProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
   const state = selected ? "selected" : "default";
+  const named = editing ? {} : { name: r.name };
   const src = pictureUrl(r, failedPictures.value);
   if (src !== undefined) {
     const failed = (): void => pictureFailed(src);
-    return <GridTile src={src} state={state} height={PICTURE} name={r.name} title={r.name} onPictureError={failed} />;
+    return <GridTile src={src} state={state} height={PICTURE} title={r.name} onPictureError={failed} {...named} />;
   }
-  return <GridTile kind={tileType(r)} state={state} height={PICTURE} name={r.name} title={r.name} />;
+  return <GridTile kind={tileType(r)} state={state} height={PICTURE} title={r.name} {...named} />;
 }

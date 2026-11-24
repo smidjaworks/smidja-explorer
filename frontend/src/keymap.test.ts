@@ -55,6 +55,12 @@ describe("commandFor", () => {
     expect(commandFor(press("Delete", { shiftKey: true }))).toBeUndefined();
   });
 
+  it("renames with F2 and makes a folder with Ctrl+Shift+N", () => {
+    expect(commandFor(press("F2"))).toBe("rename");
+    expect(commandFor(press("N", { ctrlKey: true, shiftKey: true }))).toBe("newFolder");
+    expect(commandFor(press("n", { ctrlKey: true }))).toBeUndefined();
+  });
+
   it("looks for changes with F5", () => {
     expect(commandFor(press("F5"))).toBe("refresh");
   });

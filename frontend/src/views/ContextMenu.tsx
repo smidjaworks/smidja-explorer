@@ -8,7 +8,7 @@ import { allowDelete } from "../settings";
 import { Menu, type MenuEntry } from "../ui";
 import { Popover } from "./Popover";
 
-type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete" | "tags";
+type MenuCommand = "open" | "reveal" | "copyPath" | "refresh" | "delete" | "tags" | "rename" | "newFolder";
 
 /** Last in the menu, and only while deleting is switched on and a file is selected. */
 function deleteItems(): MenuEntry<MenuCommand>[] {
@@ -28,6 +28,8 @@ function entryItems(): MenuEntry<MenuCommand>[] {
     { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
+    "-",
+    { value: "rename", label: t("action.rename"), hint: t("key.rename") },
     ...tagItems(),
     ...deleteItems(),
   ];
@@ -38,6 +40,7 @@ function folderItems(): MenuEntry<MenuCommand>[] {
   return [
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyFolderPath"), hint: t("key.copyPath") },
+    { value: "newFolder", label: t("action.newFolder"), hint: t("key.newFolder") },
     "-",
     { value: "refresh", label: t("action.refresh"), hint: t("key.refresh") },
   ];

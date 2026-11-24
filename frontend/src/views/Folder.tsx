@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { Entries } from "./Entries";
+import { RenameBanner } from "./RenameNotices";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
 import { EmptyFolder, FolderProblem, Loading, NoMatch } from "./States";
@@ -23,6 +24,7 @@ export function Folder(): JSX.Element {
   return (
     <main class="panel main">
       {loc ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
+      <RenameBanner />
       <Content />
       <SelectionActions />
       <StopBanner />

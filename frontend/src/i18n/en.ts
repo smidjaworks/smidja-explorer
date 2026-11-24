@@ -117,6 +117,8 @@ export const en = defineMessages({
   "action.copyFolderPath": "Copy path of this folder",
   "action.refresh": "Look for changes now",
   "action.recycle": "Move to the recycle bin",
+  "action.rename": "Rename",
+  "action.newFolder": "New folder",
   "menu.entry.label": "Actions for the selection",
   "menu.folder.label": "Actions for this folder",
 
@@ -163,6 +165,8 @@ export const en = defineMessages({
   "key.copyPath": "Ctrl Shift C",
   "key.refresh": "F5",
   "key.delete": "Del",
+  "key.rename": "F2",
+  "key.newFolder": "Ctrl Shift N",
   "key.tag": "T",
   "key.filter": "Ctrl K",
   "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
@@ -227,7 +231,28 @@ export const en = defineMessages({
   "settings.allowDelete.how":
     "When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.",
 
+  // Renaming in place and new folders (board 15)
+  "rename.label": "New name",
+  "rename.newFolder": "New folder",
+  "rename.problem.name_empty": "A name cannot be empty",
+  "rename.problem.name_chars": "A name cannot contain {chars}",
+  "rename.problem.name_control": "A name cannot contain tabs or other control characters",
+  "rename.problem.name_end": "A name cannot end in a dot or a space",
+  "rename.problem.name_reserved": "Windows keeps this name for itself",
+  "rename.problem.name_long": "This name is too long",
+  "rename.problem.name_taken.file": "A file with this name is already in this folder",
+  "rename.problem.name_taken.dir": "Something with this name is already in this folder",
+  "rename.ending.change": "Change the ending from {from} to {to}?",
+  "rename.ending.add": "Add the ending {to}?",
+  "rename.ending.remove": "Remove the ending {from}?",
+  "rename.ending.body": "The file itself is not converted. It may stop opening.",
+  "rename.ending.keep": "Keep {from}",
+  "rename.ending.leaveOff": "Leave it off",
+  "rename.ending.confirm": "Change it",
+  "rename.tryAgain": "Try again",
+
   // Toasts
+  "toast.renamed": 'Renamed to "{name}"',
   "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
   "toast.deleted": { one: "{count} file moved to the recycle bin", other: "{count} files moved to the recycle bin" },
   "toast.skipped": {
@@ -365,5 +390,9 @@ export const en = defineMessages({
   "error.delete_failed": "Could not move to the recycle bin: {detail}",
   "error.tag_unknown": "This tag is no longer known",
   "error.tag_name_empty": "A tag needs a name",
+  "error.in_use": '"{name}" is open in another program, so it was not renamed.',
+  "error.rename_denied": 'Windows did not allow renaming "{name}".',
+  "error.rename_failed": '"{name}" was not renamed: {detail}',
+  "error.drive_name": "A drive is not renamed here",
   "error.busy": "Something else is using this. Try again in a moment.",
 });
