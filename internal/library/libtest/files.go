@@ -466,3 +466,37 @@ func checkContentEvidence(t *testing.T, l Store, a, b c.FileID) {
 		t.Errorf("evidence of the changed file: %v, want only the owner's and the sidecar's", got)
 	}
 }
+
+// testMissingFilesAreRemovedByHand: a listing records when it saw each file;
+// a missing file keeps that time; removing takes only missing rows, with
+// what was stored for them.
+func testMissingFilesAreRemovedByHand(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	files, _ := l.Files(ctx, []c.FileID{a, b})
+	if files[0].SeenAt.IsZero() {
+		t.Fatalf("a listed file has no time it was seen: %+v", files[0])
+	}
+	seen := files[0].SeenAt
+	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	must(t, l.SetNote(ctx, a, "gone"))
+	must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerSidecar, Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}}))
+	if f, _ := l.Files(ctx, []c.FileID{a}); !f[0].SeenAt.Equal(seen) {
+		t.Errorf("a missing file lost when it was last seen: %v, want %v", f[0].SeenAt, seen)
+	}
+
+	gone, err := l.RemoveMissing(ctx, []c.FileID{a, b, 9999})
+	must(t, err)
+	if !slices.Equal(gone, []c.FileID{a}) {
+		t.Errorf("removed %v, want only the missing file %d", gone, a)
+	}
+	left, _ := l.Files(ctx, []c.FileID{a, b})
+	if len(left) != 1 || left[0].ID != b {
+		t.Errorf("rows after the removal: %+v", left)
+	}
+	if ev, _ := l.EvidenceFor(ctx, a); len(ev) != 0 {
+		t.Errorf("the evidence of a removed file stayed: %+v", ev)
+	}
+	if gone, _ := l.RemoveMissing(ctx, nil); len(gone) != 0 {
+		t.Errorf("removing nothing removed %v", gone)
+	}
+}

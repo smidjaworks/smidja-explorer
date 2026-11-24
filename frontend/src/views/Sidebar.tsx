@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
+import * as missing from "../missing";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
@@ -22,6 +23,7 @@ export function Sidebar(): JSX.Element {
     <nav class="panel sidebar" aria-label={t("sidebar.label")}>
       {p ? (
         <>
+          <MissingRow />
           <TreeGroup title={t("sidebar.library")} roots={p.library ?? []} />
           <TreeGroup title={t("sidebar.thisPc")} roots={s.roots()} />
           <TagsInView />
@@ -30,6 +32,24 @@ export function Sidebar(): JSX.Element {
         <Status>{t("sidebar.loading")}</Status>
       )}
     </nav>
+  );
+}
+
+/** The missing files of the library (board 18): a click shows them over the open folder, or the folder again. Nothing while none is missing. */
+function MissingRow(): JSX.Element | null {
+  const count = missing.count.value;
+  const shown = missing.shown.value;
+  if (count === 0 && !shown) return null;
+  return (
+    <section class="sidebar__group">
+      <SidebarRow
+        label={t("missing.label")}
+        count={formatNumber(count)}
+        alert={count > 0}
+        current={shown}
+        onClick={missing.toggle}
+      />
+    </section>
   );
 }
 

@@ -23,7 +23,12 @@ func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.Sc
 		if _, err := tx.NewUpdate().Model(&dir).Column("listed_at", "denied", "missing").WherePK().Exec(ctx); err != nil {
 			return err
 		}
-		rows := mapSlice(entries, func(e c.ScanEntry) fileRow { return scanRow(dir.ID, e) })
+		seen := nanos(l.clock())
+		rows := mapSlice(entries, func(e c.ScanEntry) fileRow {
+			r := scanRow(dir.ID, e)
+			r.SeenAt = seen
+			return r
+		})
 		for len(rows) > 0 {
 			n := min(scanChunk, len(rows))
 			if err := upsertChunk(ctx, tx, dir.ID, rows[:n]); err != nil {
@@ -95,7 +100,7 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 // a file already stored keeps its probe results, note and ID.
 func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 	_, err := tx.NewInsert().Model(&rows).
-		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at").
+		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at", "seen_at").
 		On("CONFLICT (dir_id, name_key) DO UPDATE").
 		Set("name = EXCLUDED.name").
 		Set("ext = EXCLUDED.ext").
@@ -103,6 +108,7 @@ func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 		Set("size = EXCLUDED.size").
 		Set("created_at = EXCLUDED.created_at").
 		Set("modified_at = EXCLUDED.modified_at").
+		Set("seen_at = EXCLUDED.seen_at").
 		Set("missing = ?", false).
 		Set("deleted_at = 0"). // back at its path: restored from the recycle bin
 		Exec(ctx)
@@ -116,6 +122,31 @@ func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
 	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
 		Set("missing = ?", true).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
 	return err
+}
+
+func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+	var gone []int64
+	if len(ids) == 0 {
+		return []c.FileID{}, nil
+	}
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
+			Where("f.id IN (?)", bun.List(raw(ids))).Where("f.missing").Order("f.id").Scan(ctx, &gone)
+		if err != nil || len(gone) == 0 {
+			return err
+		}
+		// Everything stored for a file goes with it through the foreign keys,
+		// except its jobs, which have none.
+		if _, err := tx.NewDelete().Model((*jobRow)(nil)).Where("file_id IN (?)", bun.List(gone)).Exec(ctx); err != nil {
+			return err
+		}
+		_, err = tx.NewDelete().Model((*fileRow)(nil)).Where("id IN (?)", bun.List(gone)).Exec(ctx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return typed[c.FileID](gone), nil
 }
 
 func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) error {

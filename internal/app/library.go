@@ -191,8 +191,6 @@ func (s *LibraryService) CopyPaths(files, dirs []int64) error {
 
 var errLater = errNotBuilt()
 
-func (s *LibraryService) RemoveMissing([]int64) error { return errLater }
-
 // Rescan walks every library folder again, in the background.
 func (s *LibraryService) Rescan() error {
 	if err := s.core.ScanLibrary(context.Background()); err != nil {

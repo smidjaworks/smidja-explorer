@@ -10,6 +10,8 @@ const sentences = {
   copied: "toast.pathsCopied",
   deleted: "toast.deleted",
   skipped: "toast.skipped",
+  removed: "toast.missingRemoved",
+  back: "toast.missingBack",
 } as const satisfies Record<Counted["kind"], string>;
 
 /** What the toast says. */

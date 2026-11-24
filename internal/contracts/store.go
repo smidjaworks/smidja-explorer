@@ -116,6 +116,10 @@ type FileStore interface {
 	// the same transaction. The backlog then reads the file again.
 	UpsertScan(ctx context.Context, dir string, entries []ScanEntry) error
 	MarkMissing(ctx context.Context, ids []FileID) error
+	// RemoveMissing deletes the rows of missing files with everything stored
+	// for them: evidence, tags, sources, the note, jobs (ADR 0024). A file
+	// that is not marked missing is left alone. It returns the files removed.
+	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
 	SetNote(ctx context.Context, id FileID, note string) error
 	// MarkDeleted records that the owner moved these files to the recycle

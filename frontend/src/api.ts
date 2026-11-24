@@ -29,6 +29,7 @@ import type {
   JobStatus,
   LibraryDir,
   Location,
+  MissingFile,
   NameCheck,
   Roots,
   ScanStatus,
@@ -52,6 +53,7 @@ export type {
   JobStatus,
   LibraryDir,
   Location,
+  MissingFile,
   NameCheck,
   Roots,
   ScanStatus,
@@ -228,6 +230,23 @@ export async function deleteFiles(ids: number[]): Promise<Deleted> {
   const res = await LibraryService.Delete(ids);
   return { recycled: res.recycled ?? [], skipped: res.skipped };
 }
+
+/** The files a listing no longer found, last seen first (ADR 0024). */
+export const missing = (): Promise<MissingFile[]> => LibraryService.Missing().then((r) => r ?? []);
+/** How many files are missing. */
+export const missingCount = (): Promise<number> => LibraryService.MissingCount();
+/** What a removal of missing files did: the rows removed, and how many files were on disk again and kept. */
+export interface Removed {
+  removed: number[];
+  back: number;
+}
+/** Removes the rows of missing files, with everything stored for them; never a file on disk. */
+export async function removeMissing(ids: number[]): Promise<Removed> {
+  const res = await LibraryService.RemoveMissing(ids);
+  return { removed: res.removed ?? [], back: res.back };
+}
+/** Walks every library folder again, in the background. */
+export const rescan = (): Promise<void> => LibraryService.Rescan();
 
 /** Everything about one file: the viewer reads its note here. */
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);

@@ -2,9 +2,9 @@
 
 import { signal } from "@preact/signals";
 
-/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone. */
+/** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again. */
 export interface Counted {
-  kind: "copied" | "deleted" | "skipped";
+  kind: "copied" | "deleted" | "skipped" | "removed" | "back";
   count: number;
 }
 

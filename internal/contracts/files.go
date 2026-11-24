@@ -53,7 +53,10 @@ type File struct {
 	// app; zero otherwise. A deleted file is hidden from every query, and its
 	// row stays so that a restore finds its tags and note again (ADR 0024).
 	DeletedAt time.Time
-	Note      string // the owner's free-text note; searchable
+	// SeenAt is when a listing last found the file on disk: for a missing
+	// file, when it was last seen (ADR 0024).
+	SeenAt time.Time
+	Note   string // the owner's free-text note; searchable
 }
 
 // Dir is a folder the app has listed (ADR 0020). Any folder the owner opens

@@ -7,10 +7,12 @@ import type { DirNode } from "../api";
 import { isActive } from "../filter";
 import { t } from "../i18n";
 import * as drag from "../dragging";
+import * as missing from "../missing";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
+import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
@@ -60,8 +62,9 @@ function DropOverlay(): JSX.Element | null {
   );
 }
 
-/** The entries, or what stands in for them: being read, cannot be shown, empty, all filtered out. */
+/** The entries, or what stands in for them: being read, cannot be shown, empty, all filtered out, or the missing files. */
 function Content(): JSX.Element | null {
+  if (missing.shown.value) return <MissingFiles />;
   if (s.loading.value) return <Loading />;
   const failed = s.failure.value;
   if (failed) return <FolderProblem error={failed} />;

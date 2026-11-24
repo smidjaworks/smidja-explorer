@@ -46,3 +46,9 @@ The list is a filter inside a folder tab ([design](https://claude.ai/artifact/NC
 ## Amended 2026-11-24: renames in the app
 
 A file or folder renamed in the app keeps its row: the disk is renamed first, the row at once after, so the watch's listing finds nothing to change and tags, notes and sources stay. A rename never replaces another file ([0033](0033-deleting-is-an-option-with-guards.md)), but the name may still belong to a hidden row, missing or deleted. Such a row is set aside: its key gets a mark no name or path can hold (`//aside/<id>`), so no listing matches it again, and it keeps its tags and notes until it is removed as any missing row is. A row on screen with the name refuses the rename. Renaming a folder moves the paths of every folder below it in the same transaction; their files follow by their folder.
+
+## Amended 2026-11-24: the missing-files list as built
+
+- **Last seen** is the column `files.seen_at`, set by every listing that finds the file. A missing file keeps the time of the last listing that found it. Rows stored before the column existed take the time their folder was last listed.
+- **The list** is library-wide: missing files from every library folder, newest last-seen first. It is opened from the row "Missing files" in the sidebar, which shows while any file is missing. It is drawn over the open folder's tab as a filter chip; its cross, the sidebar row again or opening another folder goes back to the folder. Its order is fixed, so the sort control does not apply to it.
+- **Remove from the library** never touches the disk. Each chosen file is looked for at its path first. A file found there again is kept, and the toast says how many were kept, because the next listing will find it. The rest lose their rows with their tags, note, sources, evidence, jobs and thumbnail. A row not marked missing is never removed this way.
