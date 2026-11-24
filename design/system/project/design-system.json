@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-23T22:30:00Z",
+    "at": "2026-11-24T07:00:00Z",
     "via": "Claude Code",
-    "note": "Props the app's port added: title, onDblClick, spellcheck, removeLabel, aria-label, Tabs and Menu item values, onClose."
+    "note": "ListRow changes for the details view; the folder tile's icon keeps its size beside a long name."
   }
 }
