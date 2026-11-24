@@ -104,13 +104,12 @@ func New() *Library {
 
 // pathKey is how a folder path is compared. Windows paths differ only by
 // case; the stored Path keeps the spelling it was first seen with.
-func pathKey(p string) string { return strings.ToLower(c.CleanDirPath(p)) }
 
 // ---- folders ----
 
 func (l *Library) ensureDir(path string) *dir {
 	path = c.CleanDirPath(path)
-	if id, ok := l.dirByPath[pathKey(path)]; ok {
+	if id, ok := l.dirByPath[c.PathKey(path)]; ok {
 		return l.dirs[id]
 	}
 	var parent c.DirID
@@ -124,7 +123,7 @@ func (l *Library) ensureDir(path string) *dir {
 	l.nextDir++
 	d := &dir{Dir: c.Dir{ID: l.nextDir, Parent: parent, Name: name, Path: path}}
 	l.dirs[d.ID] = d
-	l.dirByPath[pathKey(path)] = d.ID
+	l.dirByPath[c.PathKey(path)] = d.ID
 	return d
 }
 
@@ -220,7 +219,7 @@ func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 			out = append(out, l.view(d))
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return pathKey(out[i].Path) < pathKey(out[j].Path) })
+	sort.Slice(out, func(i, j int) bool { return c.PathKey(out[i].Path) < c.PathKey(out[j].Path) })
 	return out, nil
 }
 
@@ -270,7 +269,7 @@ func (l *Library) PruneVisited(_ context.Context, before time.Time) ([]c.FileID,
 	}
 	for id, d := range l.dirs {
 		if !keep[id] {
-			delete(l.dirByPath, pathKey(d.Path))
+			delete(l.dirByPath, c.PathKey(d.Path))
 			delete(l.dirs, id)
 		}
 	}

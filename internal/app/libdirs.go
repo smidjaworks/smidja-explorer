@@ -57,7 +57,7 @@ func (k *Core) addLibrary(ctx context.Context, path string) error {
 		return storeError(err, errFolderUnknown())
 	}
 	for _, m := range marked {
-		if pathKey(m.Path) == pathKey(path) {
+		if c.PathKey(m.Path) == c.PathKey(path) {
 			return nil
 		}
 		if c.Within(path, m.Path) {
@@ -85,7 +85,7 @@ func (k *Core) removeLibrary(ctx context.Context, path string) error {
 	if err != nil {
 		return storeError(err, errFolderUnknown())
 	}
-	return k.unmark(ctx, marked, func(m c.Dir) bool { return pathKey(m.Path) == pathKey(path) })
+	return k.unmark(ctx, marked, func(m c.Dir) bool { return c.PathKey(m.Path) == c.PathKey(path) })
 }
 
 // unmark takes the mark off the chosen folders and stops their walks.

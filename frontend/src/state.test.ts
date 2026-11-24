@@ -426,6 +426,17 @@ describe("changes on disk", () => {
     expect(api.openDir).toHaveBeenLastCalledWith(4);
   });
 
+  it("keeps the rows of files still there, and lets those of files that left go", async () => {
+    const { fake, s } = await started();
+    s.need([103, 102, 101]);
+    await vi.waitFor(() => expect(s.row(101)).toBeDefined());
+    fake.removeFile(101);
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102]));
+    expect(s.row(103)).toBeDefined(); // held until it is fetched again, so nothing blinks
+    expect(s.row(101)).toBeUndefined();
+  });
+
   it("leaves the open folder alone when another folder changed", async () => {
     const { api, s } = await started();
     const before = api.openDir.mock.calls.length;

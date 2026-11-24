@@ -109,8 +109,12 @@ function LibraryFolder({ folder }: LibraryFolderProps): JSX.Element {
   );
 }
 
+export interface ScanStateProps {
+  folder: LibraryDir;
+}
+
 /** How far the walk of a library folder is, or that it is watched; nothing when it is neither. */
-function ScanState({ folder }: LibraryFolderProps): JSX.Element | null {
+function ScanState({ folder }: ScanStateProps): JSX.Element | null {
   switch (folder.state) {
     case "scanning":
       return <span class="settings__state">{t("settings.library.scanning", { count: folder.scanned })}</span>;

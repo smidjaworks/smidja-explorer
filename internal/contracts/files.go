@@ -84,10 +84,13 @@ func CleanDirPath(path string) string {
 	return path
 }
 
-// Within reports whether path is root or lies below it. Paths are compared
-// as CleanDirPath spells them, without regard to case.
+// PathKey is what two spellings of one folder path share: CleanDirPath,
+// without regard to case.
+func PathKey(path string) string { return strings.ToLower(CleanDirPath(path)) }
+
+// Within reports whether path is root or lies below it, compared by PathKey.
 func Within(path, root string) bool {
-	p, r := strings.ToLower(CleanDirPath(path)), strings.ToLower(CleanDirPath(root))
+	p, r := PathKey(path), PathKey(root)
 	if p == r {
 		return true
 	}

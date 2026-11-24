@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -49,12 +48,6 @@ type Scans struct {
 	done     sync.WaitGroup
 }
 
-// watching is one armed watch, with the context its refreshes run under.
-type watching struct {
-	watch  *index.Watch
-	cancel context.CancelFunc
-}
-
 func NewScans(scan *index.Scanner, watcher index.Watcher) *Scans {
 	return &Scans{
 		scan: scan, watcher: watcher, Settle: settleTime,
@@ -62,15 +55,13 @@ func NewScans(scan *index.Scanner, watcher index.Watcher) *Scans {
 	}
 }
 
-func pathKey(path string) string { return strings.ToLower(c.CleanDirPath(path)) }
-
 // Queue asks for a walk of each folder. A folder already waiting or being
 // walked is not queued twice.
 func (s *Scans) Queue(paths ...string) {
 	s.mu.Lock()
 	var events []api.ScanStatus
 	for _, path := range paths {
-		key := pathKey(path)
+		key := c.PathKey(path)
 		if st := s.status[key].State; st == api.ScanWaiting || st == api.ScanScanning {
 			continue
 		}
@@ -89,11 +80,11 @@ func (s *Scans) Queue(paths ...string) {
 // Drop forgets a folder: it leaves the queue, its walk stops, and so does
 // its watch.
 func (s *Scans) Drop(path string) {
-	key := pathKey(path)
+	key := c.PathKey(path)
 	s.mu.Lock()
 	kept := s.waiting[:0]
 	for _, w := range s.waiting {
-		if pathKey(w) != key {
+		if c.PathKey(w) != key {
 			kept = append(kept, w)
 		}
 	}
@@ -106,8 +97,7 @@ func (s *Scans) Drop(path string) {
 	delete(s.watches, key)
 	s.mu.Unlock()
 	if on {
-		w.cancel()
-		w.watch.Stop()
+		w.stop()
 	}
 }
 
@@ -116,7 +106,7 @@ func (s *Scans) Drop(path string) {
 func (s *Scans) Status(path string) api.ScanStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.status[pathKey(path)]
+	return s.status[c.PathKey(path)]
 }
 
 // Wait returns when nothing is queued or running.
@@ -134,8 +124,7 @@ func (s *Scans) Stop() {
 	s.watches = map[string]watching{}
 	s.mu.Unlock()
 	for _, w := range all {
-		w.cancel()
-		w.watch.Stop()
+		w.stop()
 	}
 	s.done.Wait()
 }
@@ -145,7 +134,7 @@ func (s *Scans) Stop() {
 func (s *Scans) set(path, state string, p index.Progress) api.ScanStatus {
 	s.rev++
 	st := api.ScanStatus{Rev: api.Rev{Rev: s.rev}, Path: path, State: state, Folders: p.Folders, Files: p.Files}
-	s.status[pathKey(path)] = st
+	s.status[c.PathKey(path)] = st
 	return st
 }
 
@@ -168,7 +157,7 @@ func (s *Scans) next() (path string, ctx context.Context, ok bool) {
 	}
 	path, s.waiting = s.waiting[0], s.waiting[1:]
 	ctx, s.cancel = context.WithCancel(context.Background())
-	s.running = pathKey(path)
+	s.running = c.PathKey(path)
 	return path, ctx, true
 }
 
@@ -218,7 +207,7 @@ func (s *Scans) walk(ctx context.Context, path string) {
 // progress records and sends a state, unless the folder was dropped meanwhile.
 func (s *Scans) progress(path, state string, p index.Progress) {
 	s.mu.Lock()
-	if _, known := s.status[pathKey(path)]; !known {
+	if _, known := s.status[c.PathKey(path)]; !known {
 		s.mu.Unlock()
 		return
 	}

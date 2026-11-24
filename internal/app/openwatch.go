@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"io/fs"
 	"log"
 	"sync"
 
@@ -24,9 +23,8 @@ type OpenWatch struct {
 	follow sync.Mutex // one Follow or Stop at a time
 
 	mu      sync.Mutex
-	key     string // path key of the folder watched; empty when none
-	watch   *index.Watch
-	cancel  context.CancelFunc
+	key     string   // path key of the folder watched; empty when none
+	on      watching // its watch
 	stopped bool
 }
 
@@ -39,28 +37,23 @@ func newOpenWatch(watcher index.Watcher, scan *index.Scanner, scans *Scans) *Ope
 func (o *OpenWatch) Follow(d c.Dir) {
 	o.follow.Lock()
 	defer o.follow.Unlock()
-	key := pathKey(d.Path)
+	key := c.PathKey(d.Path)
 	o.mu.Lock()
-	if o.stopped || (key == o.key && !d.Library) {
-		o.mu.Unlock()
+	same := o.stopped || (key == o.key && !d.Library)
+	o.mu.Unlock()
+	if same {
 		return
 	}
-	o.mu.Unlock()
-	o.end()
+	o.take("").stop()
 	if d.Library {
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	w, err := index.StartWatch(o.watcher, d.Path, false, o.scans.Settle, func(r index.Refresh) { o.refresh(ctx, d.Path, r) })
-	if err != nil {
-		cancel()
-		if !errors.Is(err, c.ErrWatchNotSupported) {
-			log.Printf("watch of the open folder %s: %v", d.Path, err)
-		}
+	w, ok := startWatch(o.watcher, d.Path, false, o.scans.Settle, func(ctx context.Context, r index.Refresh) { o.refresh(ctx, d.Path, r) })
+	if !ok {
 		return
 	}
 	o.mu.Lock()
-	o.key, o.watch, o.cancel = key, w, cancel
+	o.key, o.on = key, w
 	o.mu.Unlock()
 }
 
@@ -71,40 +64,34 @@ func (o *OpenWatch) Stop() {
 	o.mu.Lock()
 	o.stopped = true
 	o.mu.Unlock()
-	o.end()
+	o.take("").stop()
 }
 
-// end stops the watch there is. The caller holds follow.
-func (o *OpenWatch) end() {
+// take hands over the watch there is and forgets it; with a key, only when
+// it is the watch of that folder.
+func (o *OpenWatch) take(key string) watching {
 	o.mu.Lock()
-	w, cancel := o.watch, o.cancel
-	o.key, o.watch, o.cancel = "", nil, nil
-	o.mu.Unlock()
-	if w != nil {
-		cancel()
-		w.Stop()
+	defer o.mu.Unlock()
+	if key != "" && key != o.key {
+		return watching{}
 	}
+	w := o.on
+	o.key, o.on = "", watching{}
+	return w
 }
 
 // refresh lists the open folder again and tells the UI. A watch that ended
 // is let go: the folder went away, and opening it again says so.
 func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 	if r.Ended {
-		o.mu.Lock()
-		var w *index.Watch
-		if o.key == pathKey(path) { // a folder opened since has a watch of its own
-			w = o.watch
-			o.key, o.watch, o.cancel = "", nil, nil
-		}
-		o.mu.Unlock()
-		if w != nil {
-			go w.Stop() // not from the watch's own goroutine, which Stop waits for
-		}
+		// A folder opened since has a watch of its own. Not stopped from
+		// here: this is the watch's own goroutine, which stop waits for.
+		go o.take(c.PathKey(path)).stop()
 		return
 	}
 	d, err := o.scan.ScanDir(ctx, path)
 	if err != nil {
-		if !errors.Is(err, context.Canceled) && !errors.As(err, new(*fs.PathError)) {
+		if !errors.Is(err, context.Canceled) && !index.IsPathError(err) {
 			log.Printf("refresh of the open folder %s: %v", path, err)
 		}
 		return

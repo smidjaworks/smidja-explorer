@@ -16,8 +16,8 @@ import (
 )
 
 // Watch follows a folder, or a folder tree, with ReadDirectoryChangesW
-// (ADR 0037): one handle per root, with the subtree flag for a tree, read with overlapped I/O so that
-// stop ends a wait at once.
+// (ADR 0037): one handle per root, with the subtree flag for a tree, read
+// with overlapped I/O so that stop ends a wait at once.
 
 // watchBuffer is what the system fills between two reads. When more changes
 // come than it holds, the read reports none and the root is walked again.
@@ -51,6 +51,9 @@ func (native) Watch(root string, tree bool, changed func(contracts.FolderChange)
 	w := &dirWatch{root: contracts.CleanDirPath(root), tree: tree, changed: changed, buf: make([]byte, watchBuffer)}
 	if err := w.open(); err != nil {
 		w.close()
+		if w.quit != 0 {
+			_ = windows.CloseHandle(w.quit)
+		}
 		return nil, err
 	}
 	done := make(chan struct{})
