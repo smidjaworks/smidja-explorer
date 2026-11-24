@@ -15,6 +15,7 @@ import {
   JobsProgress as JobsProgressEvent,
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
+  TransferProgress as TransferEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import type {
@@ -35,6 +36,9 @@ import type {
   TagCount,
   TagDTO,
   TagOnFile,
+  Transfer,
+  TransferClash,
+  TransferFailure,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
@@ -270,3 +274,34 @@ export const newFolder = (parent: number, name: string): Promise<DirNode> => Fil
 export const rename = (file: number, name: string): Promise<FileRow> => FileOpsService.Rename(file, name);
 /** Renames a folder without ever replacing another; the folder as it now is. */
 export const renameDir = (dir: number, name: string): Promise<DirNode> => FileOpsService.RenameDir(dir, name);
+
+// ---- copying and moving (board 23) ----
+
+export type { Transfer, TransferClash, TransferFailure };
+/** The owner's answer to a name that is taken. */
+export type ClashChoice = "skip" | "keep_both" | "replace";
+/** Where a transfer is. */
+export type TransferPhase = "waiting" | "running" | "asking" | "done" | "cancelled";
+
+/** Copies files and folders into a folder; the transfer's ID. Its progress arrives with onTransfer. */
+export const copyTo = (files: readonly number[], dirs: readonly number[], dest: number): Promise<number> =>
+  FileOpsService.Copy([...files], [...dirs], dest);
+/** Moves files and folders into a folder; they keep their tags and notes. */
+export const moveTo = (files: readonly number[], dirs: readonly number[], dest: number): Promise<number> =>
+  FileOpsService.Move([...files], [...dirs], dest);
+/** The transfers waiting, running and lately ended. */
+export const transfers = (): Promise<Transfer[]> => FileOpsService.Transfers().then((t) => t ?? []);
+/** Goes on after a taken name; all answers every clash after it the same. Replace needs deleting switched on. */
+export const answerClash = (transfer: number, choice: ClashChoice, all: boolean): Promise<void> =>
+  FileOpsService.AnswerClash(transfer, choice, all);
+/** Stops a transfer; what it finished stays. */
+export const cancelTransfer = (transfer: number): Promise<void> => FileOpsService.CancelTransfer(transfer);
+/** Starts a new transfer of what failed in one; its ID. */
+export const retryTransfer = (transfer: number): Promise<number> => FileOpsService.RetryTransfer(transfer);
+/** Puts text on the clipboard. */
+export const copyText = (text: string): Promise<void> => navigator.clipboard.writeText(text);
+
+/** Calls back on every change of a transfer. Returns the function that stops it. */
+export function onTransfer(fn: (transfer: Transfer) => void): () => void {
+  return Events.On(TransferEvent, (event) => fn(event.data));
+}

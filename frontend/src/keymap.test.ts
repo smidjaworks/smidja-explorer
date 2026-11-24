@@ -35,9 +35,11 @@ describe("commandFor", () => {
     expect(commandFor(press("E", ctrl))).toBe("reveal");
   });
 
-  it("copies the path with Ctrl+Shift+C but not with Ctrl+C", () => {
+  it("copies the path with Ctrl+Shift+C, and the entries with Ctrl+C", () => {
     expect(commandFor(press("C", { ctrlKey: true, shiftKey: true }))).toBe("copyPath");
-    expect(commandFor(press("c", ctrl))).toBeUndefined();
+    expect(commandFor(press("c", ctrl))).toBe("copy");
+    expect(commandFor(press("x", ctrl))).toBe("cut");
+    expect(commandFor(press("v", ctrl))).toBe("paste");
   });
 
   it("switches the view with Ctrl and a digit", () => {

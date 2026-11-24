@@ -44,6 +44,8 @@ func renameError(err error) error {
 		return fmt.Errorf("%w (%w)", contracts.ErrInUse, err)
 	case errors.Is(err, windows.ERROR_ACCESS_DENIED), errors.Is(err, windows.ERROR_WRITE_PROTECT):
 		return fmt.Errorf("%w (%w)", contracts.ErrDenied, err)
+	case errors.Is(err, windows.ERROR_NOT_SAME_DEVICE):
+		return fmt.Errorf("%w (%w)", contracts.ErrOtherDrive, err)
 	}
 	return err
 }

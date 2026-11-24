@@ -20,21 +20,21 @@ import (
 // listing matches it again.
 func asideKey(k string, id int64) string { return k + "//aside/" + strconv.FormatInt(id, 10) }
 
-func (l *Library) RenameFile(ctx context.Context, id c.FileID, name string, kind c.MediaKind) error {
+func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
 			return noRow(err)
 		}
 		k := key(name)
-		if k != row.NameKey {
-			if err := setFileAside(ctx, tx, row.DirID, k); err != nil {
+		if k != row.NameKey || int64(dir) != row.DirID {
+			if err := setFileAside(ctx, tx, int64(dir), k); err != nil {
 				return err
 			}
 		}
 		ext := c.FileExt(name)
 		q := tx.NewUpdate().Model((*fileRow)(nil)).
-			Set("name = ?", name).Set("name_key = ?", k).Set("ext = ?", ext).Set("kind = ?", kind).
+			Set("dir_id = ?", int64(dir)).Set("name = ?", name).Set("name_key = ?", k).Set("ext = ?", ext).Set("kind = ?", kind).
 			Where("id = ?", row.ID)
 		if ext != row.Ext {
 			q = q.Set("probed = ?", false)
@@ -63,22 +63,29 @@ func setFileAside(ctx context.Context, tx bun.Tx, dir int64, k string) error {
 	return err
 }
 
-func (l *Library) RenameDir(ctx context.Context, id c.DirID, name string) error {
+func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		var row dirRow
+		var row, up dirRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
 			return noRow(err)
 		}
-		if row.ParentID == 0 {
-			return fmt.Errorf("rename %s: a drive keeps its name", row.Path)
+		if err := tx.NewSelect().Model(&up).Where("id = ?", int64(parent)).Scan(ctx); err != nil {
+			return noRow(err)
 		}
-		newPath := c.CleanDirPath(filepath.Join(filepath.Dir(row.Path), name))
+		if row.ParentID == 0 {
+			return fmt.Errorf("move %s: a drive keeps its name and place", row.Path)
+		}
+		if c.Within(up.Path, row.Path) {
+			return fmt.Errorf("move %s into %s: %w", row.Path, up.Path, c.ErrIntoItself)
+		}
+		newPath := c.CleanDirPath(filepath.Join(up.Path, name))
 		if newKey := c.PathKey(newPath); newKey != row.PathKey {
 			if err := setDirsAside(ctx, tx, newKey); err != nil {
 				return err
 			}
 		}
-		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).Set("name = ?", name).Where("id = ?", row.ID).Exec(ctx); err != nil {
+		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).Set("name = ?", name).Set("parent_id = ?", up.ID).
+			Where("id = ?", row.ID).Exec(ctx); err != nil {
 			return err
 		}
 		return movePaths(ctx, tx, row.Path, newPath)

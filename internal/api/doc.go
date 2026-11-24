@@ -71,6 +71,9 @@ const (
 	ReasonRenameDenied      = "rename_denied"      // values: name
 	ReasonRenameFailed      = "rename_failed"      // values: name, detail
 	ReasonDriveName         = "drive_name"         // a drive is not renamed here
+	ReasonTransferUnknown   = "transfer_unknown"   // a transfer that ended long ago, or never was
+	ReasonNotAsking         = "not_asking"         // the clash was answered already
+	ReasonNothingToMove     = "nothing_to_move"    // no files or folders, or a drive among them
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

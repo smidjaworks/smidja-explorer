@@ -1,0 +1,351 @@
+package transfer
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/platform"
+)
+
+// fakeLib records what the library was told.
+type fakeLib struct {
+	mu       sync.Mutex
+	replace  bool
+	moved    [][2]string
+	dirs     [][2]string
+	held     []string
+	resumed  []string
+	replaced []string
+	landed   []string
+	bin      string
+}
+
+func (l *fakeLib) FileMoved(_ context.Context, from, to string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.moved = append(l.moved, [2]string{from, to})
+	return nil
+}
+
+func (l *fakeLib) DirMoved(_ context.Context, from, to string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.dirs = append(l.dirs, [2]string{from, to})
+	return nil
+}
+
+func (l *fakeLib) Hold(path string) func(string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.held = append(l.held, path)
+	return func(now string) {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		l.resumed = append(l.resumed, now)
+	}
+}
+
+func (l *fakeLib) MayReplace(context.Context) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.replace
+}
+
+// Replace takes the file away as the recycle bin would.
+func (l *fakeLib) Replace(_ context.Context, path string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.replaced = append(l.replaced, path)
+	return os.Rename(path, filepath.Join(l.bin, filepath.Base(path)))
+}
+
+func (l *fakeLib) Landed(_ context.Context, dest string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.landed = append(l.landed, dest)
+}
+
+type rig struct {
+	t    *testing.T
+	root string
+	src  string
+	dest string
+	disk *platform.Fake
+	lib  *fakeLib
+	e    *Engine
+}
+
+func newRig(t *testing.T) *rig {
+	root := t.TempDir()
+	r := &rig{
+		t: t, root: root, src: filepath.Join(root, "src"), dest: filepath.Join(root, "dest"),
+		disk: platform.NewFake(), lib: &fakeLib{bin: filepath.Join(root, "bin")},
+	}
+	for _, d := range []string{r.src, r.dest, r.lib.bin} {
+		must(t, os.MkdirAll(d, 0o755))
+	}
+	r.e = New(r.disk, r.lib, func(State) {})
+	t.Cleanup(r.e.Close)
+	return r
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (r *rig) put(path, text string) string {
+	r.t.Helper()
+	must(r.t, os.MkdirAll(filepath.Dir(path), 0o755))
+	must(r.t, os.WriteFile(path, []byte(text), 0o600))
+	return path
+}
+
+func (r *rig) read(path string) string {
+	r.t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "<" + err.Error() + ">"
+	}
+	return string(b)
+}
+
+// wait waits until the transfer's state passes the test.
+func (r *rig) wait(id int64, ok func(State) bool) State {
+	r.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		for _, s := range r.e.States() {
+			if s.ID == id && ok(s) {
+				return s
+			}
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	r.t.Fatalf("transfer %d did not get there: %+v", id, r.e.States())
+	return State{}
+}
+
+func ended(s State) bool  { return s.Phase == Finished || s.Phase == Cancelled }
+func asking(s State) bool { return s.Phase == Asking }
+
+func names(t *testing.T, dir string) string {
+	t.Helper()
+	var out []string
+	must(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && p != dir {
+			rel, _ := filepath.Rel(dir, p)
+			out = append(out, filepath.ToSlash(rel))
+		}
+		return err
+	}))
+	sort.Strings(out)
+	return strings.Join(out, " ")
+}
+
+func TestCopyFilesAndAFolder(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "a")
+	r.put(filepath.Join(r.src, "set", "b.png"), "bb")
+	r.put(filepath.Join(r.src, "set", "deep", "c.png"), "ccc")
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, filepath.Join(r.src, "set")}, Dest: r.dest})
+	s := r.wait(id, ended)
+	if s.Phase != Finished || s.Done != 3 || s.Files != 3 || s.Bytes != 6 || s.BytesDone != 6 || len(s.Failed) != 0 {
+		t.Fatalf("after the copy: %+v", s)
+	}
+	if got := names(t, r.dest); got != "a.png set set/b.png set/deep set/deep/c.png" {
+		t.Errorf("dest holds %s", got)
+	}
+	if got := names(t, r.src); got != "a.png set set/b.png set/deep set/deep/c.png" {
+		t.Errorf("a copy changed the source: %s", got)
+	}
+	if len(r.lib.landed) != 1 || r.lib.landed[0] != r.dest {
+		t.Errorf("landed: %v", r.lib.landed)
+	}
+}
+
+func TestACopyIntoItsOwnFolderTakesAFreeName(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.dest, "a.png"), "a")
+	set := filepath.Join(r.dest, "set.v2")
+	r.put(filepath.Join(set, "b.png"), "b")
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, set}, Dest: r.dest})
+	s := r.wait(id, ended)
+	if s.Done != 2 || s.Skipped != 0 {
+		t.Fatalf("after the copy: %+v", s)
+	}
+	if got := names(t, r.dest); got != "a (2).png a.png set.v2 set.v2 (2) set.v2 (2)/b.png set.v2/b.png" {
+		t.Errorf("dest holds %s", got)
+	}
+}
+
+func TestAClashAsksAndKeepBothForAll(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "new a")
+	b := r.put(filepath.Join(r.src, "b.png"), "new b")
+	r.put(filepath.Join(r.dest, "a.png"), "old a")
+	r.put(filepath.Join(r.dest, "b.png"), "old b")
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, b}, Dest: r.dest})
+	s := r.wait(id, asking)
+	if s.Clash == nil || s.Clash.Name != "a.png" || s.Clash.KeepName != "a (2).png" || s.ClashesLeft != 1 ||
+		s.Clash.Here.Size != 5 || s.Clash.Arriving.Size != 5 {
+		t.Fatalf("the question: %+v %+v", s, s.Clash)
+	}
+	must(t, r.e.Answer(context.Background(), id, KeepBoth, true))
+	s = r.wait(id, ended)
+	if s.Done != 2 || r.read(filepath.Join(r.dest, "a.png")) != "old a" || r.read(filepath.Join(r.dest, "b (2).png")) != "new b" {
+		t.Fatalf("after keep both: %+v, %s", s, names(t, r.dest))
+	}
+}
+
+func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "new")
+	r.put(filepath.Join(r.dest, "a.png"), "old")
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	if err := r.e.Answer(context.Background(), id, Replace, false); !errors.Is(err, ErrReplaceOff) {
+		t.Fatalf("replace with deleting off: %v", err)
+	}
+	r.lib.mu.Lock()
+	r.lib.replace = true
+	r.lib.mu.Unlock()
+	must(t, r.e.Answer(context.Background(), id, Replace, false))
+	s := r.wait(id, ended)
+	if s.Done != 1 || r.read(filepath.Join(r.dest, "a.png")) != "new" {
+		t.Fatalf("after replace: %+v", s)
+	}
+	if len(r.lib.replaced) != 1 || r.read(filepath.Join(r.lib.bin, "a.png")) != "old" {
+		t.Errorf("the old file did not go through Replace: %v", r.lib.replaced)
+	}
+}
+
+func TestSkipLeavesTheFileThere(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "new")
+	r.put(filepath.Join(r.dest, "a.png"), "old")
+	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	must(t, r.e.Answer(context.Background(), id, Skip, false))
+	s := r.wait(id, ended)
+	if s.Skipped != 1 || s.Done != 0 || r.read(filepath.Join(r.dest, "a.png")) != "old" || r.read(a) != "new" {
+		t.Fatalf("after skip: %+v", s)
+	}
+}
+
+func TestMoveAFolderByOneRename(t *testing.T) {
+	r := newRig(t)
+	set := filepath.Join(r.src, "set")
+	r.put(filepath.Join(set, "b.png"), "b")
+	r.put(filepath.Join(set, "deep", "c.png"), "c")
+	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
+	s := r.wait(id, ended)
+	to := filepath.Join(r.dest, "set")
+	if s.Done != 2 || names(t, r.dest) != "set set/b.png set/deep set/deep/c.png" || exists(set) {
+		t.Fatalf("after the move: %+v, %s", s, names(t, r.dest))
+	}
+	if len(r.lib.dirs) != 1 || r.lib.dirs[0] != [2]string{set, to} || len(r.lib.moved) != 0 {
+		t.Errorf("the library was told %v and %v", r.lib.dirs, r.lib.moved)
+	}
+	if len(r.lib.held) != 1 || r.lib.held[0] != set || len(r.lib.resumed) != 1 || r.lib.resumed[0] != to {
+		t.Errorf("watches held %v, resumed %v", r.lib.held, r.lib.resumed)
+	}
+}
+
+func TestMoveIntoAFolderOfTheSameNameMerges(t *testing.T) {
+	r := newRig(t)
+	set := filepath.Join(r.src, "set")
+	b := r.put(filepath.Join(set, "b.png"), "b")
+	r.put(filepath.Join(set, "deep", "c.png"), "c")
+	r.put(filepath.Join(r.dest, "set", "old.png"), "old")
+	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
+	s := r.wait(id, ended)
+	if s.Done != 2 || names(t, r.dest) != "set set/b.png set/deep set/deep/c.png set/old.png" {
+		t.Fatalf("after the move: %+v, %s", s, names(t, r.dest))
+	}
+	if exists(set) {
+		t.Errorf("the emptied folder stayed: %s", names(t, set))
+	}
+	if len(r.lib.moved) != 2 || r.lib.moved[0][0] != b {
+		t.Errorf("the library was told %v", r.lib.moved)
+	}
+}
+
+func TestAMoveLeavesAFolderThatStillHoldsAFile(t *testing.T) {
+	r := newRig(t)
+	set := filepath.Join(r.src, "set")
+	r.put(filepath.Join(set, "b.png"), "b")
+	r.put(filepath.Join(set, "held.png"), "h")
+	r.put(filepath.Join(r.dest, "set", "x.png"), "x")
+	r.disk.FailCopy = map[string]error{"held.png": c.ErrInUse}
+	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: r.dest})
+	s := r.wait(id, ended)
+	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0].Code != CodeInUse {
+		t.Fatalf("after the move: %+v", s)
+	}
+	if got := names(t, set); got != "held.png" {
+		t.Errorf("the source folder holds %q, want the held file", got)
+	}
+}
+
+func TestIntoItselfFails(t *testing.T) {
+	r := newRig(t)
+	set := filepath.Join(r.src, "set")
+	r.put(filepath.Join(set, "b.png"), "b")
+	id := r.e.Start(Request{Op: Move, Sources: []string{set}, Dest: filepath.Join(set)})
+	s := r.wait(id, ended)
+	if len(s.Failed) != 1 || s.Failed[0].Code != CodeIntoItself || s.Done != 0 {
+		t.Fatalf("into itself: %+v", s)
+	}
+	id = r.e.Start(Request{Op: Copy, Sources: []string{r.src}, Dest: set})
+	s = r.wait(id, ended)
+	if len(s.Failed) != 1 || s.Failed[0].Code != CodeIntoItself {
+		t.Fatalf("into a folder below it: %+v", s)
+	}
+}
+
+func TestFailuresAreListedAndTriedAgain(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "a")
+	held := r.put(filepath.Join(r.src, "held.png"), "h")
+	r.disk.FailCopy = map[string]error{"held.png": c.ErrInUse}
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest})
+	s := r.wait(id, ended)
+	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0] != (Failure{Path: held, Code: CodeInUse}) || s.FilesDone != 2 {
+		t.Fatalf("after the copy: %+v", s)
+	}
+	r.disk.FailCopy = nil
+	again, err := r.e.Retry(id)
+	must(t, err)
+	s = r.wait(again, ended)
+	if s.Done != 1 || len(s.Sources) != 1 || r.read(filepath.Join(r.dest, "held.png")) != "h" {
+		t.Fatalf("after trying again: %+v", s)
+	}
+}
+
+func TestCancelWhileAskingStops(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "new")
+	b := r.put(filepath.Join(r.src, "b.png"), "b")
+	r.put(filepath.Join(r.dest, "a.png"), "old")
+	id := r.e.Start(Request{Op: Copy, Sources: []string{a, b}, Dest: r.dest})
+	r.wait(id, asking)
+	must(t, r.e.Cancel(id))
+	s := r.wait(id, ended)
+	if s.Phase != Cancelled || exists(filepath.Join(r.dest, "b.png")) {
+		t.Fatalf("after cancel: %+v, %s", s, names(t, r.dest))
+	}
+	if err := r.e.Answer(context.Background(), id, Skip, false); !errors.Is(err, ErrNotAsking) {
+		t.Errorf("an answer after the end: %v", err)
+	}
+}

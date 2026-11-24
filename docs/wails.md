@@ -65,14 +65,14 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 - **Thin.** A method validates input, calls the core, maps the result. Anything longer belongs in the core.
 - **Fast.** A call returns within tens of milliseconds. Work that takes longer is started as a job and reports through events. The exceptions are `Query` on a large filter, opening a folder for the first time, and the native folder dialog; the first two take a context and can be cancelled.
 - **Concurrent.** Calls can arrive at the same time, so services hold no state of their own.
-- **Paths enter in few places.** The UI names files and folders by ID; the shell looks up the path. The exceptions are the address bar (`NavAPI.Open`), the folder settings, and files dropped in from Explorer (`FileOpsAPI.Import`).
+- **Paths enter in few places.** The UI names files and folders by ID; the shell looks up the path. The exceptions are the address bar (`NavAPI.Open`), the folder settings, and files dropped in from Explorer, which reach Go from the window itself, not through a call.
 
 | Service | Methods | First needed |
 |---|---|---|
 | `AppAPI` | `Boot`, `Diagnostics`, `ShowLog` | Phase 1; `ShowLog` for the queue screen (board 29) |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `RemoveMissing`, `Rescan` | Phase 1 |
-| `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir` (1b, built); `Move`, `Copy`, `Import` (1b, answer `not_built` until then) | A rename never replaces: a taken name is `name_taken`. `CheckName` gives the reasons `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; the disk's refusals are `in_use`, `rename_denied`, `rename_failed`. Deleting is `LibraryAPI.Delete` |
+| `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir`; `Copy`, `Move`, `Transfers`, `AnswerClash`, `CancelTransfer`, `RetryTransfer` (1b, built) | A rename never replaces: a taken name is `name_taken`. `CheckName` gives the reasons `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; the disk's refusals are `in_use`, `rename_denied`, `rename_failed`. `Copy` and `Move` return a transfer's ID; its changes arrive as `transfer.progress`. `AnswerClash` takes `skip`, `keep_both` or `replace`; Replace needs deleting on (`delete_off`). Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28); `Failures` and `RetryFailed` for the queue screen (board 29) |
 | `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `AddLibraryDir`, `RemoveLibraryDir` | Phase 1 |
 | `TagAPI` | `Tags`, `Counts`, `Add`, `AddNew`, `TakeOff`, `InView`, `SetDescription` (tags by hand: [0034](adr/0034-tags-added-by-hand.md)) | Phase 1c. The tag manager adds `Rename`, `Merge`, `Retype` and `AddAlias`, and the review screen confirming and rejecting, in phase 3 |
@@ -88,6 +88,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
 | `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
 | `review.count` | Count | Suggestions change | Update the badge |
+| `transfer.progress` | A copy or move: its phase, files and bytes done, the clash it asks about, what failed | At every change of phase, and at most ten times a second while it runs | The progress dialog or pill, the clash question, the toast and the failure banner |
 | `jobs.progress` | Status per job kind, with the jobs done since the queue was last empty | At most four times a second while jobs run, and when the queue empties or is paused | Update the queue screen and the status pill |
 | `background.state` | Whether background work runs, and why not | The owner pauses or resumes (later: the governor) | The status pill |
 | `models.progress` | Status per download | During downloads | Progress bars |
@@ -139,7 +140,7 @@ How a folder opens:
 
 Rules that change:
 
-- **Paths.** Three calls accept paths: `NavAPI.Open`, `LibraryAPI.AddLibraryDir` and `FileOpsAPI.Import` (files dropped in). Everything else names files and folders by ID.
+- **Paths.** Two calls accept paths: `NavAPI.Open` and `LibraryAPI.AddLibraryDir`. Files dropped in from Explorer reach Go from the window's drop event. Everything else names files and folders by ID.
 - **Selection** can hold folders and files together; file operations take both.
 - **Models never run because a folder was opened.** Only library folders, or an explicit request, start that work.
 

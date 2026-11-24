@@ -11,16 +11,17 @@ const (
 // Events (Go to UI). Payloads say what changed; the UI refetches.
 
 const (
-	EvFilesChanged    = "files.changed"    // FilesChanged
-	EvThumbsReady     = "thumbs.ready"     // IDsChanged
-	EvTagsChanged     = "tags.changed"     // IDsChanged: files whose tags changed
-	EvReviewCount     = "review.count"     // CountChanged
-	EvJobsProgress    = "jobs.progress"    // JobsProgress
-	EvModelsProgress  = "models.progress"  // []DownloadStatus
-	EvWorkerState     = "worker.state"     // WorkerState
-	EvCaptureProgress = "capture.progress" // CaptureStatus
-	EvBackgroundState = "background.state" // BackgroundState
-	EvLibraryScan     = "library.scan"     // ScanStatus
+	EvFilesChanged    = "files.changed"     // FilesChanged
+	EvThumbsReady     = "thumbs.ready"      // IDsChanged
+	EvTagsChanged     = "tags.changed"      // IDsChanged: files whose tags changed
+	EvReviewCount     = "review.count"      // CountChanged
+	EvJobsProgress    = "jobs.progress"     // JobsProgress
+	EvModelsProgress  = "models.progress"   // []DownloadStatus
+	EvWorkerState     = "worker.state"      // WorkerState
+	EvCaptureProgress = "capture.progress"  // CaptureStatus
+	EvBackgroundState = "background.state"  // BackgroundState
+	EvLibraryScan     = "library.scan"      // ScanStatus
+	EvTransfer        = "transfer.progress" // Transfer
 )
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that

@@ -127,3 +127,14 @@ func (native) CheckName(name string) contracts.NameCheck {
 // Rename checks the name is free, then renames. The gap between the two is
 // left until this system has an implementation of its own.
 func (native) Rename(from, to string) error { return renameChecked(from, to) }
+
+func (native) CopyFile(from, to string, progress func(done int64) bool) error {
+	return copyChecked(from, to, progress)
+}
+
+// MoveFile renames; a move to another drive is not built for these systems.
+func (native) MoveFile(from, to string, _ func(done int64) bool) error {
+	return renameChecked(from, to)
+}
+
+func (native) RemoveEmptyDir(path string) error { return removeEmpty(path) }

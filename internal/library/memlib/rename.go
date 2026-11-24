@@ -9,14 +9,14 @@ import (
 	c "reflib/internal/contracts"
 )
 
-func (l *Library) RenameFile(_ context.Context, id c.FileID, name string, kind c.MediaKind) error {
+func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	f := l.files[id]
 	if f == nil {
 		return ErrNotFound
 	}
-	from, to := fileKey{f.Dir, strings.ToLower(f.Name)}, fileKey{f.Dir, strings.ToLower(name)}
+	from, to := fileKey{f.Dir, strings.ToLower(f.Name)}, fileKey{dir, strings.ToLower(name)}
 	if from != to {
 		if other, ok := l.fileByKey[to]; ok {
 			o := l.files[other]
@@ -31,28 +31,31 @@ func (l *Library) RenameFile(_ context.Context, id c.FileID, name string, kind c
 	if c.FileExt(name) != c.FileExt(f.Name) {
 		f.Probed = false
 	}
-	f.Name, f.Kind = name, kind
+	f.Dir, f.Name, f.Kind = dir, name, kind
 	return nil
 }
 
-func (l *Library) RenameDir(_ context.Context, id c.DirID, name string) error {
+func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	d := l.dirs[id]
-	if d == nil {
+	d, up := l.dirs[id], l.dirs[parent]
+	if d == nil || up == nil {
 		return ErrNotFound
 	}
 	if d.Parent == 0 {
-		return fmt.Errorf("rename %s: a drive keeps its name", d.Path)
+		return fmt.Errorf("move %s: a drive keeps its name and place", d.Path)
+	}
+	if c.Within(up.Path, d.Path) {
+		return fmt.Errorf("move %s into %s: %w", d.Path, up.Path, c.ErrIntoItself)
 	}
 	from := d.Path
-	to := c.CleanDirPath(filepath.Join(filepath.Dir(from), name))
+	to := c.CleanDirPath(filepath.Join(up.Path, name))
 	if c.PathKey(to) != c.PathKey(from) {
 		if err := l.setDirsAside(to); err != nil {
 			return err
 		}
 	}
-	d.Name = name
+	d.Name, d.Parent = name, up.ID
 	moved := []*dir{}
 	for _, sub := range l.subtree(from) {
 		if l.dirByPath[c.PathKey(sub.Path)] == sub.ID {

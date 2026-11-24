@@ -6,6 +6,8 @@
 import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import type { DirNode } from "../api";
+import { isCutDir, isCutFile } from "../clipboard";
+import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as rn from "../renaming";
 import { has } from "../selection";
@@ -18,8 +20,12 @@ import { FILES, type CellProps, type Item } from "./sections";
 
 export interface EntryProps {
   index: number;
+  /** The folder it is, which takes what is dropped on it; undefined for a file. */
+  folder: DirNode | undefined;
   /** The keyboard is on it. */
   cursor: boolean;
+  /** It was cut: dimmed until pasted. */
+  cut: boolean;
   children: ComponentChildren;
 }
 
@@ -81,19 +87,34 @@ function onContextMenu(event: MouseEvent): void {
   act.openMenu(indexAt(event.target), { x: event.clientX, y: event.clientY });
 }
 
-/** One entry: what takes the clicks, and shows where the keyboard is. */
-function Entry({ index, cursor, children }: EntryProps): JSX.Element {
+/** A drag starts on an entry: the selection goes, or this entry alone when it is not selected. */
+function startDrag(index: number, event: DragEvent): void {
+  if (!has(s.selection.value, index)) act.click(index, { ctrlKey: false, shiftKey: false });
+  drag.begin(event, act.selectedItems());
+}
+
+/** One entry: what takes the clicks and the drags, and shows where the keyboard is. A folder takes drops. */
+function Entry({ index, folder, cursor, cut, children }: EntryProps): JSX.Element {
+  const target = folder ? { id: folder.id, name: folder.name } : undefined;
   return (
     <div
-      class={cursor ? "entry is-cursor" : "entry"}
+      class={`entry${cursor ? " is-cursor" : ""}${cut ? " is-cut" : ""}`}
       data-index={index}
+      draggable
       onClick={(e) => act.click(index, e)}
       onDblClick={() => act.open(index)}
+      onDragStart={(e) => startDrag(index, e)}
+      onDragEnd={drag.end}
+      onDragOver={target ? (e) => drag.over(e, target) : undefined}
+      onDragLeave={target ? drag.leave : undefined}
+      onDrop={target ? (e) => drag.drop(e, target) : undefined}
     >
       {children}
     </div>
   );
 }
+
+const isCut = (item: Item): boolean => (typeof item === "number" ? isCutFile(item) : isCutDir(item.id));
 
 /** The open folder's subfolders and files, in the chosen view. */
 export function Entries(): JSX.Element {
@@ -107,8 +128,13 @@ export function Entries(): JSX.Element {
     renaming.id === keyOf(item) &&
     (renaming.kind === "file") === (typeof item === "number");
   const renderItem = (item: Item, index: number): JSX.Element => (
-    <Entry index={index} cursor={index === selection.cursor}>
-      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item) })}
+    <Entry
+      index={index}
+      folder={typeof item === "number" ? undefined : item}
+      cursor={index === selection.cursor}
+      cut={isCut(item)}
+    >
+      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: isCut(item) })}
     </Entry>
   );
   return (

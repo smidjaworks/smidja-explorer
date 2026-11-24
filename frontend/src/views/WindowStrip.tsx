@@ -14,6 +14,7 @@ import * as s from "../state";
 import * as tabs from "../tabs";
 import { Icon, StatusPill, Tabs, type TabItem } from "../ui";
 import { questionOpen } from "./takesKeys";
+import { TransferPill } from "./Transfers";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 export function WindowStrip(): JSX.Element {
@@ -31,6 +32,7 @@ export function WindowStrip(): JSX.Element {
         aria-label={t("tabs.label")}
       />
       <span class="window-strip__drag" />
+      <TransferPill />
       <BackgroundWork />
       <WindowButtons />
     </header>

@@ -112,6 +112,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Scans.Emit = sh.emit
+	core.UseTransfers(sh.emit)
 	core.Pick = func(title string) (string, error) {
 		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
 			SetTitle(title).PromptForSingleSelection()
@@ -194,7 +195,8 @@ func (sh *shell) shutdownOnce() {
 // stop ends what runs, each part before what it uses.
 func (sh *shell) stop() {
 	sh.gov.Stop()
-	sh.core.Open.Stop() // the watches before the library closes under them
+	sh.core.Transfers.Close() // what it copies stops at a whole file
+	sh.core.Open.Stop()       // the watches before the library closes under them
 	sh.core.Scans.Stop()
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.host.Stop()

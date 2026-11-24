@@ -1,0 +1,168 @@
+// Copies and moves as the screens show them (design board 23): the one that
+// runs, its dialog or pill, the question when a name is taken, the toast at
+// the end, and the banner when some files failed. Go does the work; this
+// keeps the last state of each transfer it reported.
+
+import { computed, signal } from "@preact/signals";
+import * as api from "./api";
+import { t } from "./i18n";
+import { say } from "./notice";
+import * as s from "./state";
+
+/** The last state of each transfer Go reported, oldest first. */
+export const all = signal<readonly api.Transfer[]>([]);
+/** The transfer whose progress dialog is open; it can be closed while the work goes on. */
+export const shown = signal<number | null>(null);
+/** The ended transfer whose failures the banner shows, and whether the list is open. */
+export const failedOf = signal<number | null>(null);
+export const listOpen = signal(false);
+
+/** A transfer that runs this long gets its dialog; a quick one only its toast. */
+export const SHOW_AFTER_MS = 600;
+
+const ended = (p: string): boolean => p === "done" || p === "cancelled";
+
+/** The transfer the pill and the dialog are about: the first that has not ended. */
+export const current = computed<api.Transfer | undefined>(() => all.value.find((tr) => !ended(tr.phase)));
+/** The transfer asking about a taken name, if one is. */
+export const asking = computed<api.Transfer | undefined>(() => all.value.find((tr) => tr.phase === "asking"));
+/** The transfer the banner is about. */
+export const failed = computed<api.Transfer | undefined>(() => all.value.find((tr) => tr.id === failedOf.value));
+
+const dismissed = new Set<number>();
+/** The folder each transfer was started from, so its list is read again at the end. */
+const origins = new Map<number, number>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** Reads the transfers Go has and listens for their changes. */
+export function listen(): () => void {
+  void api.transfers().then((list) => (all.value = list), s.report);
+  return api.onTransfer(take);
+}
+
+/** One change of a transfer. */
+export function take(next: api.Transfer): void {
+  const before = all.value.find((tr) => tr.id === next.id);
+  if (before && before.rev > next.rev) return; // an older event, late
+  all.value = before ? all.value.map((tr) => (tr.id === next.id ? next : tr)) : [...all.value, next];
+  if (ended(next.phase)) {
+    if (!before || !ended(before.phase)) finished(next);
+    return;
+  }
+  if (shown.value === null && !dismissed.has(next.id)) showLater(next);
+}
+
+/** Opens the dialog of a transfer still running after SHOW_AFTER_MS. */
+function showLater(tr: api.Transfer): void {
+  clearTimeout(timer);
+  const wait = Math.max(0, tr.startedMs + SHOW_AFTER_MS - Date.now());
+  timer = setTimeout(() => {
+    const now = all.value.find((x) => x.id === tr.id);
+    if (now && !ended(now.phase) && !dismissed.has(now.id)) shown.value = now.id;
+  }, wait);
+}
+
+/** The end of a transfer: the toast, or the banner when files failed, and the open folder read again. */
+function finished(tr: api.Transfer): void {
+  if (shown.value === tr.id) shown.value = null;
+  if ((tr.failed ?? []).length > 0) {
+    failedOf.value = tr.id;
+    listOpen.value = false;
+  } else if (tr.done > 0) {
+    say({ kind: tr.op === "move" ? "movedTo" : "copiedTo", count: tr.done, dest: tr.destName, dir: tr.dest });
+  }
+  const from = origins.get(tr.id);
+  origins.delete(tr.id);
+  s.changedOnDisk(from === undefined ? [tr.dest] : [tr.dest, from]);
+  void s.readOpenAgain();
+}
+
+/** What a transfer takes: files and folders, by ID, and the folder they are in. */
+export interface Items {
+  files: readonly number[];
+  dirs: readonly number[];
+  from: number | undefined;
+}
+
+/** Copies or moves the items into a folder. */
+export async function start(op: "copy" | "move", items: Items, dest: number): Promise<void> {
+  try {
+    const id = await (op === "copy" ? api.copyTo : api.moveTo)(items.files, items.dirs, dest);
+    if (items.from !== undefined) origins.set(id, items.from);
+  } catch (err) {
+    s.report(err);
+  }
+}
+
+/** Opens the dialog of the transfer that runs: the pill's Show. */
+export function show(): void {
+  const tr = current.value;
+  if (!tr) return;
+  dismissed.delete(tr.id);
+  shown.value = tr.id;
+}
+
+/** Closes the dialog; the work goes on and the pill shows it. */
+export function hide(): void {
+  if (shown.value !== null) dismissed.add(shown.value);
+  shown.value = null;
+}
+
+export function cancel(): void {
+  const tr = current.value;
+  if (tr) void api.cancelTransfer(tr.id).catch(s.report);
+}
+
+/** Answers the question about a taken name. */
+export function answer(choice: api.ClashChoice, forAll: boolean): void {
+  const tr = asking.value;
+  if (tr) void api.answerClash(tr.id, choice, forAll).catch(s.report);
+}
+
+/** Starts the failed files again and closes the banner. */
+export function tryAgain(): void {
+  const id = failedOf.value;
+  closeBanner();
+  if (id !== null) void api.retryTransfer(id).catch(s.report);
+}
+
+export function closeBanner(): void {
+  failedOf.value = null;
+  listOpen.value = false;
+}
+
+/** The failures as lines of text: the path, then why. */
+export function failureText(tr: api.Transfer): string {
+  return (tr.failed ?? []).map((f) => `${f.dir}\\${f.name}\t${t(`transfer.code.${codeOf(f.code)}`)}`).join("\n");
+}
+
+/** Puts the list of failures on the clipboard. */
+export function copyList(): void {
+  const tr = failed.value;
+  if (tr) void api.copyText(failureText(tr)).catch(s.report);
+}
+
+const CODES = [
+  "in_use",
+  "denied",
+  "disk_full",
+  "too_long",
+  "name_taken",
+  "into_itself",
+  "not_found",
+  "not_recycled",
+  "failed",
+] as const;
+export type FailureCode = (typeof CODES)[number];
+
+/** A failure's code as the catalogue knows it; one it does not know is "failed". */
+export function codeOf(code: string): FailureCode {
+  return CODES.find((c) => c === code) ?? "failed";
+}
+
+/** The time left at the rate so far, in seconds; undefined until it can be told. */
+export function secondsLeft(tr: api.Transfer, now: number): number | undefined {
+  const spent = (now - tr.startedMs) / 1000;
+  if (tr.bytesDone <= 0 || spent < 1 || tr.bytes <= tr.bytesDone) return undefined;
+  return Math.ceil(((tr.bytes - tr.bytesDone) / tr.bytesDone) * spent);
+}

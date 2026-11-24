@@ -99,12 +99,73 @@ type FileOpsAPI interface {
 	// They return the row as it now is.
 	Rename(file int64, name string) (FileRow, error)
 	RenameDir(dir int64, name string) (DirNode, error)
-	// Move and Copy take files and folders. Progress for a long operation
-	// arrives as jobs.progress.
-	Move(files, dirs []int64, dest int64) error
-	Copy(files, dirs []int64, dest int64) error
-	// Import copies files and folders dropped from the file manager into a
-	// folder. These are the only paths besides NavAPI.Open that the UI passes
-	// in. Phase 1b (ADR 0025).
-	Import(paths []string, dest int64) error
+	// Copy and Move take files and folders into a folder and return the
+	// transfer's ID. They run one after another; each change arrives as
+	// transfer.progress (board 23).
+	Copy(files, dirs []int64, dest int64) (int64, error)
+	Move(files, dirs []int64, dest int64) (int64, error)
+	// Transfers are the ones waiting, running and lately ended.
+	Transfers() ([]Transfer, error)
+	// AnswerClash goes on after a taken name: "skip", "keep_both" or
+	// "replace". all answers every clash after it the same. Replace sends
+	// the file there to the recycle bin and needs deleting switched on
+	// (ReasonDeleteOff).
+	AnswerClash(transfer int64, choice string, all bool) error
+	// CancelTransfer stops a transfer; what it finished stays.
+	CancelTransfer(transfer int64) error
+	// RetryTransfer starts a new transfer of what failed in one.
+	RetryTransfer(transfer int64) (int64, error)
 }
+
+// Transfer is a copy or a move as the UI shows it: the transfer.progress
+// event and FileOpsAPI.Transfers.
+type Transfer struct {
+	Rev
+	ID          int64             `json:"id"`
+	Op          string            `json:"op"`   // "copy" or "move"
+	Dest        int64             `json:"dest"` // the folder
+	DestName    string            `json:"destName"`
+	Phase       string            `json:"phase"` // "waiting", "running", "asking", "done", "cancelled"
+	Files       int               `json:"files"` // every file it takes, once counted
+	FilesDone   int               `json:"filesDone"`
+	Bytes       int64             `json:"bytes"`
+	BytesDone   int64             `json:"bytesDone"`
+	Done        int               `json:"done"` // copied or moved
+	Skipped     int               `json:"skipped"`
+	Clash       *TransferClash    `json:"clash"` // while asking
+	ClashesLeft int               `json:"clashesLeft"`
+	MayReplace  bool              `json:"mayReplace"` // deleting is on, so Replace may be offered
+	Failed      []TransferFailure `json:"failed"`
+	StartedMs   int64             `json:"startedMs"`
+}
+
+// TransferClash is a file arriving where one of the same name is.
+type TransferClash struct {
+	Name         string `json:"name"`
+	HereSize     int64  `json:"hereSize"`
+	HereMs       int64  `json:"hereMs"`
+	ArrivingSize int64  `json:"arrivingSize"`
+	ArrivingMs   int64  `json:"arrivingMs"`
+	KeepName     string `json:"keepName"` // what Keep both names the arriving file
+}
+
+// TransferFailure is a file that was not copied or moved, and why: one of
+// the Transfer codes.
+type TransferFailure struct {
+	Name string `json:"name"`
+	Dir  string `json:"dir"`
+	Code string `json:"code"`
+}
+
+// Why a file was not copied or moved (TransferFailure.Code).
+const (
+	TransferInUse       = "in_use"
+	TransferDenied      = "denied"
+	TransferDiskFull    = "disk_full"
+	TransferTooLong     = "too_long"
+	TransferTaken       = "name_taken"
+	TransferIntoItself  = "into_itself"
+	TransferGone        = "not_found"
+	TransferNotRecycled = "not_recycled"
+	TransferFailed      = "failed"
+)

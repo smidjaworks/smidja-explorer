@@ -5,11 +5,13 @@
 import type { JSX } from "preact";
 import { Browser } from "./Browser";
 import { DeleteDialog } from "./DeleteDialog";
+import { DragHint } from "./DragHint";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
 import { TagEditor } from "./TagEditor";
 import { DescribeTag, TagMenu } from "./TagMenu";
 import { Settings } from "./Settings";
+import { ClashDialog, TransferDialog } from "./Transfers";
 import { Viewer } from "./Viewer";
 import { WindowStrip } from "./WindowStrip";
 
@@ -26,6 +28,9 @@ export function App(): JSX.Element {
       </div>
       <DeleteDialog />
       <EndingDialog />
+      <TransferDialog />
+      <ClashDialog />
+      <DragHint />
       <TagEditor />
       <TagMenu />
       <DescribeTag />

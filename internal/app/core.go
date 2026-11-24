@@ -9,6 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/index"
+	"reflib/internal/transfer"
 
 	c "reflib/internal/contracts"
 )
@@ -43,6 +44,8 @@ type Core struct {
 	// Pick asks the owner for a folder with the dialog of the system; an
 	// empty answer means cancelled. nil means there is no dialog.
 	Pick func(title string) (string, error)
+	// Transfers copies and moves for the owner. Set it with UseTransfers.
+	Transfers *transfer.Engine
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {

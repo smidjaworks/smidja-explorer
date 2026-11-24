@@ -41,6 +41,8 @@ linters:
       forbid:
         - pattern: ^os\.(Remove|RemoveAll)$
           msg: "The app never deletes a file for good: a file of the owner's goes through Platform.Trash (ADR 0033). Code that removes a file the app made itself is listed under exclusions in .golangci.yml."
+        - pattern: ^windows\.DeleteFile$
+          msg: "The app never deletes a file for good: a file of the owner's goes through Platform.Trash (ADR 0033)."
         - pattern: SHEmptyRecycleBin|SHFileOperation
           msg: "The app never empties the recycle bin and moves files to it only in internal/platform (ADR 0033)."
     errcheck:
@@ -71,6 +73,9 @@ linters:
       - path: ^cmd/(fetchdeps|dbtool)/
         linters: [forbidigo]
       - path: ^internal/sqlitedb/migrate\.go$
+        linters: [forbidigo]
+      # The part of a copy that failed or was stopped, which the copy wrote.
+      - path: ^internal/platform/copy\.go$
         linters: [forbidigo]
     paths:
       - frontend

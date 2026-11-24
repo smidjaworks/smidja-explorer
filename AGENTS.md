@@ -23,12 +23,13 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `main.go`, `shell.go`, `window.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime, the log, the shutdown |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `watch_windows.go`, `trash_windows.go`, `other.go`, `fake.go` |
+| `internal/transfer/` | Copy and move (board 23): one transfer at a time, the clash question, progress, what failed; the library side is behind its `Library` interface |
 | `internal/index/` | The scanner: it lists a folder into the library, walks a library folder with everything below it, and gathers what a watch reports (`watch.go`) |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
-| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `tabs.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts`, `order.ts`, `tagging.ts` |
+| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `tabs.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts`, `order.ts`, `tagging.ts`, `renaming.ts`, `transfers.ts`, `clipboard.ts`, `dragging.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |
