@@ -72,6 +72,8 @@ export interface FieldProps {
   placeholder?: string;
   /** The reason, shown under the field in danger. */
   error?: string;
+  /** Shown under the field in mute; hidden while there is an error. */
+  hint?: string;
   /** Search look: magnifier icon and radius-md. */
   search?: boolean;
   /** Key hint at the right edge, such as Ctrl K. */

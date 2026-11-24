@@ -30,8 +30,8 @@ The theme follows the system. `data-theme="paper"` or `data-theme="graphite"` on
 | `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence` (formatted), `muted`, `onRemove`, `onContextMenu` |
 | `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape; default `onCancel`) |
 | `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |
-| `Field` | A text field: form field, search, address or note | `label`, `value`, `onChange(text)`, `placeholder`, `error`, `search`, `rounded`, `multiline` |
-| `FolderTile` | A folder in the grid view | `name`, `count`, `selected`, `onClick` |
+| `Field` | A text field: form field, search, address or note, with a hint or an error under it | `label`, `value`, `onChange(text)`, `placeholder`, `hint`, `error`, `search`, `rounded`, `multiline` |
+| `FolderTile` | A folder in the grid view; a button of its own only with `onClick` | `name`, `count`, `selected`, `onClick` |
 | `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick` |
 | `Icon` | The sixteen stroke icons | `name`, `size`, `label` |
 | `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |

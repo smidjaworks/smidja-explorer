@@ -66,10 +66,13 @@ function Facts({ row }: FactsProps): JSX.Element {
 /** The note of the file. Until it has been read the field is empty; typing then starts a new note. */
 function NoteField(): JSX.Element {
   return (
-    <>
-      <Field multiline label={t("viewer.note")} value={v.note.value?.text ?? ""} onChange={v.setNote} />
-      <p class="viewer__hint">{t("viewer.note.hint")}</p>
-    </>
+    <Field
+      multiline
+      label={t("viewer.note")}
+      hint={t("viewer.note.hint")}
+      value={v.note.value?.text ?? ""}
+      onChange={v.setNote}
+    />
   );
 }
 

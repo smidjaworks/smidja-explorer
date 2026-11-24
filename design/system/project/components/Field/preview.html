@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'})));
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'})));
 })();
 </script>
 </body>

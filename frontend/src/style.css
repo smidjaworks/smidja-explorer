@@ -20,6 +20,13 @@ textarea {
   user-select: text;
 }
 
+/* ---- a sentence or two on what a part of a screen does, under its heading or its control ---- */
+
+.hint {
+  margin: 0;
+  color: var(--mute);
+}
+
 /* ---- the frame: the strip, then the screens under it ---- */
 
 .frame {
@@ -647,11 +654,6 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__hint {
-  margin: 0;
-  color: var(--mute);
-}
-
 .viewer__keys {
   display: flex;
   flex-direction: column;
@@ -715,11 +717,6 @@ textarea {
   max-width: 100%;
 }
 
-.tag-describe__hint {
-  margin: 0;
-  color: var(--mute);
-}
-
 .tag-editor {
   display: flex;
   flex-direction: column;
@@ -736,11 +733,6 @@ textarea {
 }
 
 .tag-editor__none,
-.tag-editor__hint {
-  margin: 0;
-  color: var(--mute);
-}
-
 /* ---- the settings (placed with the viewer, above) ---- */
 
 .settings__bar {
@@ -822,23 +814,6 @@ textarea {
 .settings__count {
   color: var(--mute);
   font: var(--type-count);
-}
-
-.settings__state {
-  color: var(--mute);
-}
-
-.settings__state--warn {
-  color: var(--warn);
-}
-
-.settings__state--ok {
-  color: var(--ok);
-}
-
-.settings__hint {
-  margin: 0;
-  color: var(--mute);
 }
 
 /* ---- the question before a delete ---- */

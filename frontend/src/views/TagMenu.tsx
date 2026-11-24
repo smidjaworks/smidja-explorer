@@ -65,8 +65,13 @@ function Describe({ tag }: DescribeProps): JSX.Element {
       onCancel={tagging.stopDescribing}
     >
       <div class="tag-describe">
-        <Field multiline aria-label={t("tags.describe.label")} value={text} onChange={setText} />
-        <p class="tag-describe__hint">{t("tags.describe.hint")}</p>
+        <Field
+          multiline
+          aria-label={t("tags.describe.label")}
+          hint={t("tags.describe.hint")}
+          value={text}
+          onChange={setText}
+        />
       </div>
     </Dialog>
   );
