@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,6 +26,7 @@ type Fake struct {
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
+	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -33,6 +35,8 @@ type Fake struct {
 	Opened   []string
 	Lowered  []int
 	Bound    []int
+
+	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
 }
 
 var _ contracts.Platform = (*Fake)(nil)
@@ -43,7 +47,48 @@ func NewFake() *Fake {
 		Origins:    map[string]contracts.Origin{},
 		Created:    map[string]time.Time{},
 		DriveKinds: map[string]string{},
+		watches:    map[string]func(contracts.FolderChange){},
 	}
+}
+
+// Watch arms a watch that reports only what a test plays with Change.
+func (f *Fake) Watch(root string, changed func(contracts.FolderChange)) (func(), error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return nil, f.Err
+	}
+	if f.WatchErr != nil {
+		return nil, f.WatchErr
+	}
+	key := strings.ToLower(contracts.CleanDirPath(root))
+	f.watches[key] = changed
+	return func() {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		delete(f.watches, key)
+	}, nil
+}
+
+// Watching reports whether a watch of root is armed.
+func (f *Fake) Watching(root string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, ok := f.watches[strings.ToLower(contracts.CleanDirPath(root))]
+	return ok
+}
+
+// Change plays a change to the watch of root, as the system would report
+// it. It reports whether such a watch was armed.
+func (f *Fake) Change(root string, ch contracts.FolderChange) bool {
+	f.mu.Lock()
+	changed := f.watches[strings.ToLower(contracts.CleanDirPath(root))]
+	f.mu.Unlock()
+	if changed == nil {
+		return false
+	}
+	changed(ch)
+	return true
 }
 
 func (f *Fake) ReadOrigin(path string) (contracts.Origin, bool, error) {

@@ -34,6 +34,8 @@ func init() {
 	// Registered events get typed bindings on the UI side.
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
+	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
+	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 }
 
 func main() {

@@ -67,7 +67,9 @@ export function onScan(status: api.ScanStatus): void {
   if (!known || ended(status.state)) void load();
 }
 
-/** Starts listening to the walks. */
+/** Starts listening to the walks, and to the changes on disk they find. */
 export function start(): void {
   api.onLibraryScan(onScan);
+  api.onDirsChanged(s.changedOnDisk);
+  api.onFilesReset(s.reloadAfterDisk);
 }

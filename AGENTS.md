@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0036; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0037; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
@@ -21,8 +21,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches the prebuilt libraries the worker links (libvips) into `worker/deps/`, checked by size and SHA-256 |
 | `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
-| `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
-| `internal/index/` | The scanner: it lists a folder into the library, and walks a library folder with everything below it |
+| `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `watch_windows.go`, `trash_windows.go`, `other.go`, `fake.go` |
+| `internal/index/` | The scanner: it lists a folder into the library, walks a library folder with everything below it, and gathers what a watch reports (`watch.go`) |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |

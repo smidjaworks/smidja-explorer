@@ -1,7 +1,8 @@
 // Package platform holds the OS-specific operations behind
 // contracts.Platform. The rest of the app sees only that interface:
 //
-//	windows.go   the Windows implementation
+//	windows.go   the Windows implementation; watch_windows.go and
+//	             trash_windows.go hold its two larger parts
 //	other.go     every other system, until one is written
 //	fake.go      the stand-in for tests
 //

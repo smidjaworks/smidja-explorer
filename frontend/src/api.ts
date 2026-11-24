@@ -6,7 +6,12 @@ import * as AppService from "../bindings/reflib/internal/app/appservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
-import { LibraryScan as LibraryScanEvent, WorkerState as WorkerStateEvent } from "../bindings/events";
+import {
+  DirsChanged as DirsChangedEvent,
+  FilesChanged as FilesChangedEvent,
+  LibraryScan as LibraryScanEvent,
+  WorkerState as WorkerStateEvent,
+} from "../bindings/events";
 import type {
   BootInfo,
   DirNode,
@@ -52,6 +57,18 @@ export const removeLibraryDir = (path: string): Promise<void> => SettingsService
 /** Calls back on every library.scan event. Returns the function that stops it. */
 export function onLibraryScan(fn: (status: ScanStatus) => void): () => void {
   return Events.On(LibraryScanEvent, (event) => fn(event.data));
+}
+
+/** Calls back with the folders a change on disk was listed in again. Returns the function that stops it. */
+export function onDirsChanged(fn: (dirs: number[]) => void): () => void {
+  return Events.On(DirsChangedEvent, (event) => fn(event.data.ids ?? []));
+}
+
+/** Calls back when too much changed on disk to name it. Returns the function that stops it. */
+export function onFilesReset(fn: () => void): () => void {
+  return Events.On(FilesChangedEvent, (event) => {
+    if (event.data.reset) fn();
+  });
 }
 
 // ---- navigation ----

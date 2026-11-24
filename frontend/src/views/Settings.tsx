@@ -109,13 +109,15 @@ function LibraryFolder({ folder }: LibraryFolderProps): JSX.Element {
   );
 }
 
-/** How far the walk of a library folder is; nothing once it is done. */
+/** How far the walk of a library folder is, or that it is watched; nothing when it is neither. */
 function ScanState({ folder }: LibraryFolderProps): JSX.Element | null {
   switch (folder.state) {
     case "scanning":
       return <span class="settings__state">{t("settings.library.scanning", { count: folder.scanned })}</span>;
     case "waiting":
       return <span class="settings__state">{t("settings.library.waiting")}</span>;
+    case "watching":
+      return <span class="settings__state settings__state--ok">{t("settings.library.watching")}</span>;
     case "missing":
       return <span class="settings__state settings__state--warn">{t("settings.library.missing")}</span>;
     case "failed":

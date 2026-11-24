@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -81,4 +82,17 @@ func CleanDirPath(path string) string {
 		path += string(filepath.Separator)
 	}
 	return path
+}
+
+// Within reports whether path is root or lies below it. Paths are compared
+// as CleanDirPath spells them, without regard to case.
+func Within(path, root string) bool {
+	p, r := strings.ToLower(CleanDirPath(path)), strings.ToLower(CleanDirPath(root))
+	if p == r {
+		return true
+	}
+	if !strings.HasSuffix(r, string(filepath.Separator)) {
+		r += string(filepath.Separator)
+	}
+	return strings.HasPrefix(p, r)
 }

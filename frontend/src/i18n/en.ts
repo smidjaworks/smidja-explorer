@@ -153,6 +153,7 @@ export const en = defineMessages({
   "settings.library.dismiss": "Close",
   "settings.library.scanning": { one: "Scanning: {count} file so far", other: "Scanning: {count} files so far" },
   "settings.library.waiting": "Waiting to be scanned",
+  "settings.library.watching": "Watching",
   "settings.library.missing": "Folder not found",
   "settings.library.failed": "Could not be scanned",
   "settings.files": "Files",

@@ -410,3 +410,46 @@ describe("the folder tree", () => {
     expect(s.failure.value).toBeNull();
   });
 });
+
+describe("changes on disk", () => {
+  it("reads the open folder again, and the selection follows its file", async () => {
+    const { fake, api, s } = await started();
+    s.selection.value = only(3); // file 102, after the two subfolders and file 103
+    const visits = s.history.value;
+    fake.addFile(4, 104);
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([104, 103, 102, 101]));
+    expect(s.selection.value.ranges).toEqual([{ from: 4, to: 4 }]);
+    expect(s.selection.value.cursor).toBe(4);
+    expect(s.history.value).toBe(visits);
+    expect(s.busy.value).toBe(false);
+    expect(api.openDir).toHaveBeenLastCalledWith(4);
+  });
+
+  it("leaves the open folder alone when another folder changed", async () => {
+    const { api, s } = await started();
+    const before = api.openDir.mock.calls.length;
+    s.changedOnDisk([7]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(api.openDir.mock.calls.length).toBe(before);
+  });
+
+  it("reads the open folder again when too much changed to name it", async () => {
+    const { fake, s } = await started();
+    fake.addFile(4, 104);
+    s.reloadAfterDisk();
+    await vi.waitFor(() => expect(s.ids.value).toHaveLength(4));
+  });
+
+  it("gives way to a navigation under way", async () => {
+    const { fake, s } = await started();
+    const release = fake.hold(5);
+    const going = s.openDir(5);
+    fake.addFile(4, 104);
+    s.changedOnDisk([4]);
+    release();
+    await going;
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s.location.value?.dir.id).toBe(5);
+  });
+});

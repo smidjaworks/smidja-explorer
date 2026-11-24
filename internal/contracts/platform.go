@@ -58,6 +58,28 @@ type Place struct {
 	Path string // absolute
 }
 
+// FolderChange is what a watch reports (ADR 0037): which folder changed, not
+// what happened to which file. Every system can report that much, and the
+// app answers it the same way everywhere, by listing the folder again.
+type FolderChange struct {
+	// Dir is a folder whose entries changed: one was added, removed, renamed
+	// or written to.
+	Dir string
+	// New means Dir itself appeared below the root, created or moved in: it
+	// must be walked with everything below it.
+	New bool
+	// Lost means changes were dropped, as when the system's buffer ran over.
+	// Dir is the root, and all of it must be walked again.
+	Lost bool
+	// Ended means the watch stopped by itself, as when the root went away.
+	// Nothing more is reported.
+	Ended bool
+}
+
+// ErrWatchNotSupported is returned by Platform.Watch on a system without an
+// implementation. The app then finds changes by its scans alone.
+var ErrWatchNotSupported = errors.New("watching folders is not supported on this system")
+
 // Why Platform.Trash moved nothing.
 var (
 	ErrNoRecycleBin   = errors.New("this drive has no recycle bin")
@@ -102,6 +124,12 @@ type Platform interface {
 	// and vectors.db are kept unless the owner chose another place (ADR 0017).
 	// It is per user and does not roam between machines.
 	DataDir() (string, error)
+	// Watch follows root and every folder below it (ADR 0037). It returns
+	// once the watch is armed, and calls changed from a goroutine of its own,
+	// one call at a time. stop ends the watch and returns once changed will
+	// not be called again; it must be called even after a change that says
+	// Ended.
+	Watch(root string, changed func(FolderChange)) (stop func(), err error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
 }

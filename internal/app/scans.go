@@ -17,26 +17,49 @@ import (
 // scanEvery is the shortest time between two progress events of one walk.
 const scanEvery = 250 * time.Millisecond
 
-// Scans walks library folders in the background, one at a time, and knows
-// how far each one is. The zero value is not usable; call NewScans.
-type Scans struct {
-	scan *index.Scanner
-	// Emit sends the library.scan events. nil sends nothing.
-	Emit Emit
+// settleTime is how long a watched folder must be quiet before its changes
+// are listed (ADR 0037).
+const settleTime = 2 * time.Second
 
-	mu      sync.Mutex
-	waiting []string                  // folders still to walk, in order
-	status  map[string]api.ScanStatus // by path key; no entry means not walked in this run
-	running string                    // path key of the walk in progress
-	cancel  context.CancelFunc        // stops that walk
-	busy    bool                      // the goroutine is alive
-	stopped bool
-	rev     int64
-	done    sync.WaitGroup
+// Scans walks library folders in the background, one at a time, and then
+// watches each, listing again what changes. The zero value is not usable;
+// call NewScans.
+type Scans struct {
+	scan    *index.Scanner
+	watcher index.Watcher
+	// Emit sends the events of the walks and of what they changed. nil sends nothing.
+	Emit Emit
+	// Settle is how long a watched folder must be quiet before its changes
+	// are listed.
+	Settle time.Duration
+
+	work sync.Mutex // one walk or one refresh at a time
+
+	mu       sync.Mutex
+	waiting  []string                  // folders still to walk, in order
+	status   map[string]api.ScanStatus // by path key; no entry means not walked in this run
+	watches  map[string]watching       // by path key
+	running  string                    // path key of the walk in progress
+	cancel   context.CancelFunc        // stops that walk
+	busy     bool                      // the goroutine is alive
+	stopped  bool
+	rev      int64 // of library.scan
+	dirsRev  int64 // of dirs.changed
+	filesRev int64 // of files.changed
+	done     sync.WaitGroup
 }
 
-func NewScans(scan *index.Scanner) *Scans {
-	return &Scans{scan: scan, status: map[string]api.ScanStatus{}}
+// watching is one armed watch, with the context its refreshes run under.
+type watching struct {
+	watch  *index.Watch
+	cancel context.CancelFunc
+}
+
+func NewScans(scan *index.Scanner, watcher index.Watcher) *Scans {
+	return &Scans{
+		scan: scan, watcher: watcher, Settle: settleTime,
+		status: map[string]api.ScanStatus{}, watches: map[string]watching{},
+	}
 }
 
 func pathKey(path string) string { return strings.ToLower(c.CleanDirPath(path)) }
@@ -63,11 +86,11 @@ func (s *Scans) Queue(paths ...string) {
 	s.send(events...)
 }
 
-// Drop forgets a folder: it leaves the queue, and its walk stops.
+// Drop forgets a folder: it leaves the queue, its walk stops, and so does
+// its watch.
 func (s *Scans) Drop(path string) {
 	key := pathKey(path)
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	kept := s.waiting[:0]
 	for _, w := range s.waiting {
 		if pathKey(w) != key {
@@ -79,6 +102,13 @@ func (s *Scans) Drop(path string) {
 		s.cancel()
 	}
 	delete(s.status, key)
+	w, on := s.watches[key]
+	delete(s.watches, key)
+	s.mu.Unlock()
+	if on {
+		w.cancel()
+		w.watch.Stop()
+	}
 }
 
 // Status is how far a folder is. The zero value means it was not walked in
@@ -92,14 +122,21 @@ func (s *Scans) Status(path string) api.ScanStatus {
 // Wait returns when nothing is queued or running.
 func (s *Scans) Wait() { s.done.Wait() }
 
-// Stop ends the walk in progress, starts no other, and waits for it.
+// Stop ends the walk in progress and every watch, starts nothing more, and
+// waits for them.
 func (s *Scans) Stop() {
 	s.mu.Lock()
 	s.stopped = true
 	if s.cancel != nil {
 		s.cancel()
 	}
+	all := s.watches
+	s.watches = map[string]watching{}
 	s.mu.Unlock()
+	for _, w := range all {
+		w.cancel()
+		w.watch.Stop()
+	}
 	s.done.Wait()
 }
 
@@ -150,19 +187,24 @@ func (s *Scans) run() {
 	}
 }
 
-// walk scans one folder with everything below it and keeps its status.
+// walk scans one folder with everything below it, keeps its status, and
+// watches it once it has been walked.
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
 	last := time.Now()
+	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
 		if time.Since(last) >= scanEvery {
 			last = time.Now()
 			s.progress(path, api.ScanScanning, p)
 		}
 	})
+	s.work.Unlock()
 	switch {
 	case err == nil:
 		s.progress(path, api.ScanReady, p)
+		s.changed(nil, true)
+		s.arm(path, p)
 	case errors.Is(err, context.Canceled):
 		// Dropped or stopped: there is nothing to say about it.
 	case errors.Is(err, index.ErrRootUnreadable):

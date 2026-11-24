@@ -40,7 +40,7 @@ describe("Settings, library folders", () => {
     expect(screen.getByText("Waiting to be scanned")).toBeTruthy();
   });
 
-  it("shows how far the walk is, and nothing once it is done", async () => {
+  it("shows how far the walk is, that the folder is watched, and nothing when it is neither", async () => {
     const { fake, add } = await opened();
     fake.pick(ART);
     fireEvent.click(add);
@@ -50,9 +50,11 @@ describe("Settings, library folders", () => {
     await screen.findByText("Scanning: 1 file so far");
     fake.scan({ rev: 3, path: ART, state: "missing", folders: 0, files: 0 });
     await screen.findByText("Folder not found");
-    fake.scan({ rev: 4, path: ART, state: "ready", folders: 2, files: 61 });
-    await vi.waitFor(() => expect(screen.queryByText("Folder not found")).toBeNull());
-    expect(screen.queryByText(/Scanning/)).toBeNull();
+    fake.scan({ rev: 4, path: ART, state: "watching", folders: 2, files: 61 });
+    await screen.findByText("Watching");
+    fake.scan({ rev: 5, path: ART, state: "ready", folders: 2, files: 61 });
+    await vi.waitFor(() => expect(screen.queryByText("Watching")).toBeNull());
+    expect(screen.queryByText(/Scanning|Folder not found/)).toBeNull();
   });
 
   it("says why a folder was refused, until the banner is closed", async () => {

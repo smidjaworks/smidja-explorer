@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"reflib/internal/api"
 
@@ -14,18 +13,6 @@ import (
 
 // The library folders: which folders are marked, what may be marked
 // (ADR 0025), and the walks that follow a change.
-
-// within reports whether path is root or lies below it.
-func within(path, root string) bool {
-	p, r := pathKey(path), pathKey(root)
-	if p == r {
-		return true
-	}
-	if !strings.HasSuffix(r, string(filepath.Separator)) {
-		r += string(filepath.Separator)
-	}
-	return strings.HasPrefix(p, r)
-}
 
 // mayBeLibrary is the rule of ADR 0025: a folder that exists, on a fixed
 // local drive, and neither the data folder, inside it, nor above it.
@@ -47,7 +34,7 @@ func (k *Core) mayBeLibrary(path string) error {
 	case kind != "fixed":
 		return errNotLocalDrive()
 	}
-	if k.DataDir != "" && (within(path, k.DataDir) || within(k.DataDir, path)) {
+	if k.DataDir != "" && (c.Within(path, k.DataDir) || c.Within(k.DataDir, path)) {
 		return errDataFolder(path)
 	}
 	return nil
@@ -73,7 +60,7 @@ func (k *Core) addLibrary(ctx context.Context, path string) error {
 		if pathKey(m.Path) == pathKey(path) {
 			return nil
 		}
-		if within(path, m.Path) {
+		if c.Within(path, m.Path) {
 			return errAlreadyLibrary(path, m.Path)
 		}
 	}
@@ -84,7 +71,7 @@ func (k *Core) addLibrary(ctx context.Context, path string) error {
 	if err != nil {
 		return storeError(err, errFolderUnknown())
 	}
-	if err := k.unmark(ctx, marked, func(m c.Dir) bool { return within(m.Path, path) }); err != nil {
+	if err := k.unmark(ctx, marked, func(m c.Dir) bool { return c.Within(m.Path, path) }); err != nil {
 		return err
 	}
 	k.Scans.Queue(path)

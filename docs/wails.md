@@ -82,7 +82,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Event | Payload | Sent when | UI reaction |
 |---|---|---|---|
-| `files.changed` | Added, removed, changed IDs, or `reset` | Scan or watcher finds changes | Re-run the query if it could be affected |
+| `files.changed` | Added, removed, changed IDs, or `reset` | Scan or watcher finds changes. Sent so far only with `reset`, after a whole library folder was walked | Re-run the query if it could be affected |
 | `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
 | `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
 | `review.count` | Count | Suggestions change | Update the badge |
@@ -90,8 +90,8 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `models.progress` | Status per download | During downloads | Progress bars |
 | `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
 | `capture.progress` | One capture's status | During a capture | Capture screen |
-| `dirs.changed` | Folder IDs | A folder's subfolders changed | Refresh those tree nodes and tiles |
-| `library.scan` | A library folder's path, its state (waiting, scanning, ready, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
+| `dirs.changed` | Folder IDs | The watcher listed these folders again ([ADR 0037](adr/0037-watching-library-folders.md)) | Read the open folder again if it is one, keeping the place and the selection; read those tree nodes again |
+| `library.scan` | A library folder's path, its state (waiting, scanning, ready, watching, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
 | `walk.progress` | Folders and files found, done flag | While an expanded view is being walked | Status bar count and stop button |
 
 - The hub buffers changes and emits each event name at most about ten times a second.

@@ -64,7 +64,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | Wails v3 | App | `go mod` | Go module proxy | MIT |
 | `modernc.org/sqlite` (pure-Go SQLite, FTS5 included) | App | `go mod` | Go module proxy | BSD-style |
 | Bun and its SQLite dialect (`github.com/uptrace/bun`), the mapper and migration runner ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | `go mod` | Go module proxy | BSD-2-Clause |
-| File watcher (`fsnotify` or direct Windows API) | App | `go mod` | Go module proxy | BSD-style |
+| File watcher: the Windows API through `golang.org/x/sys` ([ADR 0037](adr/0037-watching-library-folders.md)); no library of its own | App | `go mod` | Go module proxy | BSD-style |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 | UI | `npm ci` | npm registry | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | Nothing: they run the UI's unit tests (`wails3 task test`) | `npm ci` | npm registry | MIT |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |

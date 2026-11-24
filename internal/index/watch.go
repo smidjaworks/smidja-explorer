@@ -1,0 +1,242 @@
+package index
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
+)
+
+// The part of the watcher that is the same on every system (ADR 0037): the
+// platform reports which folders changed, this gathers the reports and
+// lists those folders again once they have been quiet for a moment.
+
+// Watcher arms a watch of a folder tree; contracts.Platform is one.
+type Watcher interface {
+	Watch(root string, changed func(c.FolderChange)) (stop func(), err error)
+}
+
+// Refresh is what a watch gathered: the folders to list again.
+type Refresh struct {
+	Root  string
+	All   bool     // changes were lost: walk the whole root again
+	Ended bool     // the watch stopped by itself; nothing more comes from it
+	Trees []string // folders that appeared: walk each with everything below
+	Dirs  []string // folders whose entries changed: list each again
+}
+
+// maxWait is how many settle times changes that keep coming may wait
+// before they are handed on anyway.
+const maxWait = 5
+
+// Watch gathers the changes of one platform watch and hands them on: once
+// no change has come for the settle time, and while changes keep coming, at
+// least every five settle times. The settle time also keeps a file that is
+// still being written from being listed many times over.
+type Watch struct {
+	stopPlat func()
+	quit     chan struct{}
+	done     chan struct{}
+	poke     chan struct{}
+	once     sync.Once
+
+	mu    sync.Mutex
+	root  string
+	all   bool
+	ended bool
+	trees map[string]string // by lower-case path
+	dirs  map[string]string
+}
+
+// StartWatch arms a watch of root. apply is called with each batch, from
+// one goroutine, one call at a time; after a batch that says Ended it is
+// not called again.
+func StartWatch(plat Watcher, root string, settle time.Duration, apply func(Refresh)) (*Watch, error) {
+	w := &Watch{
+		root: c.CleanDirPath(root), quit: make(chan struct{}), done: make(chan struct{}), poke: make(chan struct{}, 1),
+		trees: map[string]string{}, dirs: map[string]string{},
+	}
+	stop, err := plat.Watch(w.root, w.add)
+	if err != nil {
+		return nil, err
+	}
+	w.stopPlat = stop
+	go w.loop(settle, apply)
+	return w, nil
+}
+
+// Stop ends the watch and returns once apply is not running and will not
+// be called again. It may be called more than once, but not from apply.
+func (w *Watch) Stop() {
+	w.once.Do(func() {
+		close(w.quit)
+		w.stopPlat()
+		<-w.done
+	})
+}
+
+// add takes one change from the platform.
+func (w *Watch) add(ch c.FolderChange) {
+	w.mu.Lock()
+	key := strings.ToLower(c.CleanDirPath(ch.Dir))
+	keep := func(set map[string]string) { // the first spelling stays
+		if _, ok := set[key]; !ok {
+			set[key] = ch.Dir
+		}
+	}
+	switch {
+	case ch.Lost:
+		w.all = true
+	case ch.New:
+		keep(w.trees)
+	default:
+		keep(w.dirs)
+	}
+	w.ended = w.ended || ch.Ended
+	w.mu.Unlock()
+	select {
+	case w.poke <- struct{}{}:
+	default:
+	}
+}
+
+func (w *Watch) loop(settle time.Duration, apply func(Refresh)) {
+	defer close(w.done)
+	quiet := time.NewTimer(time.Hour)
+	quiet.Stop()
+	var first time.Time
+	for {
+		select {
+		case <-w.quit:
+			return
+		case <-w.poke:
+			if first.IsZero() {
+				first = time.Now()
+			}
+			quiet.Reset(min(settle, max(time.Until(first.Add(maxWait*settle)), 0)))
+		case <-quiet.C:
+			first = time.Time{}
+			r := w.take()
+			apply(r)
+			if r.Ended {
+				return
+			}
+		}
+	}
+}
+
+// take hands on what was gathered and starts afresh. A folder inside one
+// that is walked is left out: the walk lists it.
+func (w *Watch) take() Refresh {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	r := Refresh{Root: w.root, All: w.all, Ended: w.ended}
+	if !r.All {
+		r.Trees = outermost(w.trees)
+		for _, d := range sorted(w.dirs) {
+			if !inAny(d, r.Trees) {
+				r.Dirs = append(r.Dirs, d)
+			}
+		}
+	}
+	w.all, w.trees, w.dirs = false, map[string]string{}, map[string]string{}
+	return r
+}
+
+func sorted(set map[string]string) []string {
+	out := make([]string, 0, len(set))
+	for _, p := range set {
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i]) < strings.ToLower(out[j]) })
+	return out
+}
+
+// outermost leaves out the folders that lie inside another of the set.
+func outermost(set map[string]string) []string {
+	var out []string
+	for _, p := range sorted(set) {
+		if !inAny(p, out) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func inAny(path string, roots []string) bool {
+	for _, r := range roots {
+		if c.Within(path, r) {
+			return true
+		}
+	}
+	return false
+}
+
+// Refresh lists again what a watch gathered and returns the folders it
+// listed. A folder that is gone by now, cannot be read, lies outside the
+// root or below a hidden folder is passed over: the listing of its parent
+// takes care of it.
+func (s *Scanner) Refresh(ctx context.Context, r Refresh) ([]c.DirID, error) {
+	if r.All {
+		_, err := s.ScanTree(ctx, r.Root, nil)
+		return nil, err
+	}
+	var listed []c.DirID
+	for _, dir := range r.Dirs {
+		if s.passOver(r.Root, dir) {
+			continue
+		}
+		d, err := s.ScanDir(ctx, dir)
+		if err != nil && !isPathError(err) {
+			return listed, err
+		}
+		if err == nil {
+			listed = append(listed, d.ID)
+		}
+	}
+	for _, dir := range r.Trees {
+		if s.passOver(r.Root, dir) {
+			continue
+		}
+		if _, err := s.ScanTree(ctx, dir, nil); err != nil && !errors.Is(err, ErrRootUnreadable) {
+			return listed, err
+		}
+	}
+	return listed, nil
+}
+
+func isPathError(err error) bool {
+	var pe *fs.PathError
+	return errors.As(err, &pe)
+}
+
+// passOver reports whether a folder is outside the root, or below a hidden
+// folder that the scans leave out.
+func (s *Scanner) passOver(root, dir string) bool {
+	if !c.Within(dir, root) {
+		return true
+	}
+	if s.ShowHidden {
+		return false
+	}
+	root = c.CleanDirPath(root)
+	for at := c.CleanDirPath(dir); !c.Within(root, at); at = filepath.Dir(at) {
+		info, err := os.Lstat(at)
+		if err == nil && platform.Hidden(info) {
+			return true
+		}
+		if filepath.Dir(at) == at {
+			break
+		}
+	}
+	return false
+}

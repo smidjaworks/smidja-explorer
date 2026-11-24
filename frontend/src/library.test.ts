@@ -93,3 +93,12 @@ describe("library folders", () => {
     await vi.waitFor(() => expect(lib.folders.value.map((f) => f.path)).toEqual([ART]));
   });
 });
+
+describe("changes on disk", () => {
+  it("reads the open folder again when the Go side names it", async () => {
+    const { fake, s } = await started();
+    fake.addFile(4, 104);
+    fake.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toContain(104));
+  });
+});
