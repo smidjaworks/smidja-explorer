@@ -67,6 +67,8 @@ export interface Controls {
   scan: (status: ScanStatus) => void;
   /** Sends a jobs.progress event with the thumbnail backlog, to whoever listens. */
   jobs: (rev: number, thumbnails: Omit<JobStatus, "kind" | "perMin">) => void;
+  /** Sends background.state as the governor does: held for a reason, or let go with "". */
+  governor: (reason: string) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -464,6 +466,12 @@ function fakeEvents() {
       : { rev, light: "run", heavy: "run", reason: "", untilMs: 0 };
     background.send(state);
   };
+  /** Sends background.state as the governor does when it holds the work, or lets it go. */
+  const governor = (reason: string): void => {
+    rev++;
+    const light = reason === "" ? "run" : "paused";
+    background.send({ rev, light, heavy: light, reason, untilMs: 0 });
+  };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
     onFilesReset: vi.fn(resets.on),
@@ -494,7 +502,7 @@ function fakeEvents() {
     [dirs, resets, jobs, background].forEach((l) => l.reset());
     rev = 0;
   };
-  return { spies, changedOnDisk, sendJobs, reset };
+  return { spies, changedOnDisk, sendJobs, governor, reset };
 }
 
 /** The rows and the details of files, with their tags and notes. */
@@ -546,6 +554,7 @@ export function fakeApi() {
     addFile: (dir, id) => added.set(dir, [...(added.get(dir) ?? []), id]),
     removeFile: (id) => gone.add(id),
     jobs: events.sendJobs,
+    governor: events.governor,
     scan: library.scan,
     hold: dirs.hold,
     reset: () => {
@@ -553,7 +562,14 @@ export function fakeApi() {
       Object.values(spies).forEach((spy) => spy.mockClear());
     },
   };
-  return { ...spies, REASON_USER_PAUSE: "user_pause", toApiError, [CONTROLS]: controls };
+  return {
+    ...spies,
+    REASON_USER_PAUSE: "user_pause",
+    REASON_GAME: "game",
+    REASON_BATTERY: "battery",
+    toApiError,
+    [CONTROLS]: controls,
+  };
 }
 
 function isControls(value: unknown): value is Controls {

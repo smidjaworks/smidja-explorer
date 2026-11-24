@@ -86,7 +86,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	}
 	return api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
-		Failed: counts.Failed, Done: b.finished, Paused: b.paused,
+		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "",
 	}, nil
 }
 
@@ -122,8 +122,11 @@ func (b *Backlog) Background() api.BackgroundState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	st := api.BackgroundState{Rev: api.Rev{Rev: b.bgRev}, Light: "run", Heavy: "run"}
-	if b.paused {
+	switch {
+	case b.paused: // the owner's pause is the one to undo first
 		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonUserPause
+	case b.held != "":
+		st.Light, st.Heavy, st.Reason = "paused", "paused", b.held
 	}
 	return st
 }

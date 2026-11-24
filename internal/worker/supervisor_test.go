@@ -124,3 +124,28 @@ func equal(a, b []string) bool {
 	}
 	return true
 }
+
+func TestEachWorkerStartedIsReportedBeforeUse(t *testing.T) {
+	var mu sync.Mutex
+	var pids []int
+	s := NewSupervisor(fake(t, "1"), io.Discard, nil)
+	s.delay = 10 * time.Millisecond
+	s.OnStart = func(pid int) {
+		mu.Lock()
+		pids = append(pids, pid)
+		mu.Unlock()
+	}
+	go s.Run()
+	t.Cleanup(s.Stop)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, _ = s.Thumbnail(ctx, c.ThumbnailParams{Path: fakeCrash})
+	if _, err := s.Client(ctx); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(pids) != 2 || pids[1] != s.PID() || pids[0] == pids[1] {
+		t.Errorf("reported %v; the running worker is %d", pids, s.PID())
+	}
+}

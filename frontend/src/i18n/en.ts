@@ -261,6 +261,8 @@ export const en = defineMessages({
   // The background work's pill (design board 10).
   "jobs.thumbnails": "Thumbnails {done} of {total}",
   "jobs.paused": "Paused by you",
+  "jobs.held.game": "Paused: a game is running",
+  "jobs.held.battery": "Paused: on battery",
   "jobs.pause": "Pause",
   "jobs.resume": "Resume",
 

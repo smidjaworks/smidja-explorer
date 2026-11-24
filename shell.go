@@ -40,6 +40,7 @@ type shell struct {
 	host    *app.WorkerHost
 	core    *app.Core
 	backlog *app.Backlog
+	gov     *app.Governor
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	down    sync.Once
@@ -107,6 +108,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	sh.lib, sh.thumbs = lib, thumbs
 	sh.host = app.NewWorkerHost(sh.emit, log.Writer())
+	sh.host.Lower = plat.LowerPriority
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Scans.Emit = sh.emit
@@ -118,6 +120,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.backlog = app.NewBacklog(lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
+	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	sh.core = core
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
@@ -138,10 +141,20 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 	}
 }
 
-// start runs the worker and the backlog, and walks every library folder
-// again, as at each start.
+// ownPIDs are the app's processes: this one and the worker.
+func (sh *shell) ownPIDs() []int {
+	pids := []int{os.Getpid()}
+	if pid := sh.host.PID(); pid != 0 {
+		pids = append(pids, pid)
+	}
+	return pids
+}
+
+// start runs the worker, the backlog and its governor, and walks every
+// library folder again, as at each start.
 func (sh *shell) start() {
 	sh.host.Start()
+	sh.gov.Start()
 	sh.backlog.Start(context.Background())
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
@@ -178,6 +191,7 @@ func (sh *shell) shutdownOnce() {
 
 // stop ends what runs, each part before what it uses.
 func (sh *shell) stop() {
+	sh.gov.Stop()
 	sh.core.Open.Stop() // the watches before the library closes under them
 	sh.core.Scans.Stop()
 	sh.backlog.Stop() // before the worker, so the jobs with it end well

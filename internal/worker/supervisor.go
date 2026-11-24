@@ -48,6 +48,10 @@ type Supervisor struct {
 	onState func(State)
 	delay   time.Duration // restartDelay; shorter in tests
 
+	// OnStart, when set before Run, is told the process ID of each worker
+	// started, before it is used.
+	OnStart func(pid int)
+
 	mu       sync.Mutex
 	state    State
 	client   *Client
@@ -113,6 +117,9 @@ func (s *Supervisor) launch() (*Client, string, error) {
 	cl, err := Start(s.exe, s.logs)
 	if err != nil {
 		return nil, "", err
+	}
+	if s.OnStart != nil {
+		s.OnStart(cl.PID())
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), deadlines[c.MethodHello])
 	defer cancel()
@@ -216,6 +223,16 @@ func (s *Supervisor) retire(cl *Client) {
 		s.client = nil
 		s.reopen()
 	}
+}
+
+// PID is the running worker's process ID, or 0 when none runs.
+func (s *Supervisor) PID() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.client == nil {
+		return 0
+	}
+	return s.client.PID()
 }
 
 // Thumbnail asks the running worker for a preview, waiting while one starts.

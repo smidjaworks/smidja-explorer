@@ -1,6 +1,6 @@
 // The background work's pill in the strip at the top, over a fake API.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "../test/app";
 
@@ -43,5 +43,20 @@ describe("the background work's pill", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(api.resumeBackground).toHaveBeenCalled();
     expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();
+  });
+
+  it("says why the app holds the work, with no button, while there is work", async () => {
+    const { fake } = await drawn();
+    fake.jobs(1, { pending: 10, running: 0, failed: 0, done: 2, paused: true });
+    fake.governor("game");
+    expect(await screen.findByText("Paused: a game is running")).toBeTruthy();
+    expect(within(screen.getByRole("status")).queryByRole("button")).toBeNull();
+    fake.governor("battery");
+    expect(await screen.findByText("Paused: on battery")).toBeTruthy();
+    fake.governor("");
+    expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();
+    fake.governor("game");
+    fake.jobs(2, { pending: 0, running: 0, failed: 0, done: 12, paused: true });
+    await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 });
