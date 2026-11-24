@@ -37,11 +37,3 @@ type Fetcher interface {
 	// Metadata fetches post metadata only, for enriching existing files.
 	Metadata(ctx context.Context, postURL string) ([]Source, error)
 }
-
-// ReverseLookup finds the post an image came from (SauceNAO, Danbooru). It is
-// a remote producer and subject to the privacy policy.
-type ReverseLookup interface {
-	Locality() Locality
-	ByMD5(ctx context.Context, md5 string) (src Source, ok bool, err error)
-	ByImage(ctx context.Context, path string) (src Source, ok bool, err error)
-}

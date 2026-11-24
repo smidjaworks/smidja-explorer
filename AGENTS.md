@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0030; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0032; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |

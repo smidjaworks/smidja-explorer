@@ -30,6 +30,7 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloader" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Keyboard" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="About and diagnostics" style="display: block"></x-import>
@@ -68,6 +69,21 @@ button{font:inherit;cursor:pointer}
 <span style="font-size: 20px; font-weight: 600">Appearance</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Theme</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Paper,Graphite,Same as Windows" default-value="Same as Windows"></x-import></div>
+</div>
+
+<div id="downloader" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 20px; font-weight: 600">Downloader</span>
+<span style="color: var(--mute)">Saves images from a post or an artist page together with the post's address, artist and tags. It is gallery-dl, a separate free program: this app fetches it when you ask and never sends it your files.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span>gallery-dl</span><span style="color: var(--mute)">Not downloaded · [SIZE] from its project page</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Download</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span>Use the downloader</span><span style="color: var(--mute)">Off: the app never contacts a site. On: it does when you paste an address or ask for a post's details.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Switch" disabled="true"></x-import></div>
+<label style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" disabled="true"></x-import><span>Also fetch the details of posts on its own, for files whose post is known</span></label>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Once it is downloaded</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span>gallery-dl <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">[VERSION]</span></span><span style="color: var(--mute)">Downloaded · [SIZE] in the data folder</span></div>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Look for a newer one</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Use the downloader</span>
+<x-import component-from-global-scope="AtelierPaper.Switch" default-checked="true"></x-import></div>
 </div>
 
 </div>

@@ -34,7 +34,7 @@ type ProbeInfo struct {
 	Width      int
 	Height     int
 	DurationMs int64  // video and audio only
-	MD5        string // hex; used for the Danbooru lookup
+	MD5        string // hex; finds exact duplicates and matches a file name that is a hash
 	PHash      uint64 // perceptual hash
 	Format     string // from the content: "jpeg", "png", ...; decides /file or /preview
 }

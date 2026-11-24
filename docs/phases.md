@@ -116,8 +116,8 @@ Sizes are relative to each other. No dates are set.
 |---|---|
 | Phase 4 | The model screens and the governor |
 | You | Your Qwen API running: its address, model name and request shape; sign-ins for sites that need them, kept in the downloader's own settings |
-| Downloads | gallery-dl, fetched by the app |
-| A design note | Privacy defaults; quotas for reverse lookup |
+| Downloads | gallery-dl, fetched when the owner asks and switched on in settings |
+| A design note | Privacy defaults |
 
 **Done when:** a pasted address lands in the library with its source, a new file gets a caption from your server, and the sent list shows that nothing excluded left the machine.
 

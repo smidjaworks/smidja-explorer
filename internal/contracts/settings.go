@@ -24,5 +24,10 @@ type Settings struct {
 	CaptionNewFiles bool          // caption new downloads automatically
 
 	AllowRemote bool // master switch for remote producers
-	RemoteRules []RemoteRule
+
+	// gallery-dl is an option (ADR 0032). Both are off until the owner turns
+	// them on, and neither means anything before the program is downloaded.
+	Downloader           bool // paste-a-URL capture and "fetch this post's details"
+	DownloaderBackground bool // also enrich files with a known post URL on its own
+	RemoteRules          []RemoteRule
 }

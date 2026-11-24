@@ -19,13 +19,13 @@ The owner wants to find all art of one character across many artists, for exampl
 
 Suggestions never become confirmed tags without the owner's action.
 
-**Reverse image lookup is optional.** SauceNAO to find the post and Danbooru to fetch its tags, for new downloads and for one representative image per backlog cluster, plus a free Danbooru lookup by file MD5 that needs no upload. Danbooru's MD5 lookup works without an account. Gelbooru's API needs a key. SauceNAO reports the remaining quota in each response, and the app reads it from there.
+**There is no reverse image lookup** ([0032](0032-no-reverse-lookup.md)). No image and no hash of one is sent to a service to identify it.
 
 ## Alternatives considered
 
 - **A flat tag list**: cannot express "all art from this series" or separate artists from characters.
 - **Relying on the VLM for names**: it describes appearance but does not know recent characters.
-- **Reverse lookup as the main method**: about 100 free lookups a day makes the backlog infeasible, it only matches art posted to those sites, and it uploads images to a third party.
+- **Reverse lookup**, as the main method or as an option: about 100 free lookups a day makes the backlog infeasible, it only matches art posted to those sites, and it uploads images to a third party. Dropped altogether by [0032](0032-no-reverse-lookup.md).
 - **Training a classifier per character**: more accurate at scale, but needs retraining for each new character.
 
 ## Consequences
@@ -33,4 +33,7 @@ Suggestions never become confirmed tags without the owner's action.
 - A review screen for confirming and rejecting suggestions is a core part of the UI.
 - Embedding choice matters: an anime-specific model separates characters better than general CLIP. To be compared on real data.
 - The alias table needs seeding and upkeep.
-- SauceNAO's current free limits could not be confirmed; the design does not depend on a particular number.
+
+## Amended 2026-11-24
+
+Reverse lookup (SauceNAO by image, Danbooru by MD5) was an optional fourth way to name a character. It is dropped ([0032](0032-no-reverse-lookup.md)).

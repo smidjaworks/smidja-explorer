@@ -4,7 +4,7 @@ Status: Accepted in principle (2026-11-22); the trust order and resolver details
 
 ## Context
 
-Many things can say something about a file: its embedded metadata, its name, where it was downloaded from, the post it came from, a booru entry, a tagger, a caption model, a classifier, and the owner. They disagree, they use different spellings and languages for the same thing, and the rules for combining them will keep improving. The owner asked for "smart post-processing" that joins tags from all of these.
+Many things can say something about a file: its embedded metadata, its name, where it was downloaded from, the post it came from, a tagger, a caption model, a classifier, and the owner. They disagree, they use different spellings and languages for the same thing, and the rules for combining them will keep improving. The owner asked for "smart post-processing" that joins tags from all of these.
 
 ## Decision
 
@@ -20,7 +20,6 @@ Two separate steps.
 | Filename | Site and post recovered from name patterns |
 | Recorded origin | Host and referrer URL |
 | Source post | Author, caption, hashtags, site tags |
-| Booru lookup | Curated character, series, artist and general tags |
 | Embedder | Vector (stored in the vector table) |
 | Tagger | Raw tags with scores |
 | Captioner | Caption text and any structured fields |
@@ -34,7 +33,7 @@ Two separate steps.
    | Rank | Producers | Why |
    |---|---|---|
    | 1 | Manual | The owner said so |
-   | 2 | Source post, sidecar files, booru lookup | Written by the artist or curated by people |
+   | 2 | Source post, sidecar files | Written by the artist or curated by people |
    | 3 | Embedded metadata, filename, recorded origin | Factual but narrow |
    | 4 | Tagger | Trained on curated tags; blind to anything newer than its training |
    | 5 | Classifier | Built from the owner's examples and category phrases |
@@ -60,3 +59,7 @@ Embeddings are stored in the vector table, not in the evidence payload; the clas
 - Every suggestion can show why it exists (which producers support it), which makes the review screen explainable.
 - A new producer is an addition: it writes evidence, and the merge picks it up through the trust order.
 - The leftover resolver needs a local text-capable model; without one, leftovers simply stay unresolved.
+
+## Amended 2026-11-24
+
+The booru lookup producer is dropped ([0032](0032-no-reverse-lookup.md)). Trust rank 2 is the source post and sidecar files.

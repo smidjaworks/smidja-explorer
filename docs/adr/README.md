@@ -41,6 +41,7 @@ Status meanings:
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
 | [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens and migrates every file, no copy of a file that can be made again, vectors at half precision | Accepted |
+| [0032](0032-no-reverse-lookup.md) | No reverse lookup: no image or hash is sent to a service to identify it. gallery-dl is an option in settings, off by default | Accepted |
 
 Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
 
@@ -56,5 +57,6 @@ Changed after the first draft:
 - **0029** carries an amendment of 2026-11-23: the second migration adds the rest of the data model.
 - **0030** carries an amendment of 2026-11-23: errors carry a reason and values beside the code.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
+- **0032** drops reverse lookup and makes gallery-dl an option; 0009, 0010, 0012 and 0016 carry an amendment of 2026-11-24 for it.
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

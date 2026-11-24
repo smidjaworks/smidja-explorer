@@ -30,7 +30,7 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>Reference library</h1>
-<p class="lede">Six views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what is inside the worker, how a file becomes tags, and where every dependency comes from. Nothing is built yet.</p>
+<p class="lede">Six views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what is inside the worker, how a file becomes tags, and where every dependency comes from. The file explorer and thumbnails are built; the rest is planned.</p>
 
 <h2>Processes and data</h2>
 <figure>
@@ -82,12 +82,9 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
 
 <!-- externals -->
-<rect x="20" y="450" width="170" height="50" rx="25" class="ext"/>
-<text x="105" y="471" class="t" text-anchor="middle">SauceNAO, Danbooru</text>
-<text x="105" y="489" class="s" text-anchor="middle">reverse lookup, tags</text>
 <rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
 <text x="300" y="471" class="t" text-anchor="middle">gallery-dl.exe</text>
-<text x="300" y="489" class="s" text-anchor="middle">posts + captions</text>
+<text x="300" y="489" class="s" text-anchor="middle">optional: posts, captions</text>
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
 <text x="1480" y="471" class="t" text-anchor="middle">Caption server</text>
 <text x="1480" y="489" class="s" text-anchor="middle">owner's API: Qwen VL</text>
@@ -136,8 +133,6 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="998" y="592" class="l">embeddings</text>
 
 <!-- edges: capture -->
-<path d="M240 300 V380 H105 V450" class="edge" marker-end="url(#arr-architecture)"/>
-<text x="172" y="372" class="l" text-anchor="middle">HTTPS lookup</text>
 <path d="M300 300 V450" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="308" y="420" class="l">run, read metadata</text>
 <path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
@@ -462,7 +457,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="569" y="244" class="s" text-anchor="middle">Zone.Identifier</text>
 <rect x="652" y="195" width="142" height="70" rx="6" class="node inner"/>
 <text x="723" y="226" class="t" text-anchor="middle">Source post</text>
-<text x="723" y="244" class="s" text-anchor="middle">via gallery-dl, booru</text>
+<text x="723" y="244" class="s" text-anchor="middle">via gallery-dl</text>
 
 <!-- extractor and describers -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
