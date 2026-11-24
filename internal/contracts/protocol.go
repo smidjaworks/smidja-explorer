@@ -168,7 +168,8 @@ type TagResult struct {
 // The implementation puts a deadline on every request. A request that passes
 // it means a hung decoder or GPU call: the worker is killed and restarted, and
 // the queue is told through RequeueAfterCrash. After any restart the client
-// replays load_runtime and load_model for whatever was loaded.
+// replays load_runtime and load_model for whatever was loaded (from phase
+// 4, when there is something to load).
 type Worker interface {
 	Hello(ctx context.Context, p HelloParams) (HelloResult, error)
 	Thumbnail(ctx context.Context, p ThumbnailParams) (ThumbnailResult, error)

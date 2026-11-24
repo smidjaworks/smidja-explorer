@@ -2,9 +2,10 @@
 // it starts rlworker.exe, writes one JSON request per line to its stdin and
 // matches the replies on its stdout by ID.
 //
-// This is the base. Still to come: a deadline on every request, restart
-// after a crash with the queue told about it, and replay of load_runtime and
-// load_model after a restart.
+// Every request has a deadline of its own, kept even when its caller stops
+// waiting: one that passes it means a hung decoder, and the worker is
+// killed. At most MaxInFlight requests are with the worker at once.
+// Supervisor restarts a worker that went away.
 package worker
 
 import (
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,6 +31,27 @@ const ExeName = "rlworker.exe"
 // ErrStopped is returned for a request that was waiting when the worker
 // exited, and for every request after that.
 var ErrStopped = errors.New("worker: the worker process has stopped")
+
+// ErrHung is returned for a request that passed its deadline. The worker
+// was killed for it, so it is also ErrStopped.
+var ErrHung = fmt.Errorf("%w: a request passed its deadline", ErrStopped)
+
+// MaxInFlight is how many requests the worker holds at once. A request over
+// it waits for one to end.
+const MaxInFlight = 4
+
+// deadlines is how long each method may take. A file the decoder takes
+// longer over is treated as one that crashed it.
+var deadlines = map[string]time.Duration{
+	c.MethodHello:       10 * time.Second,
+	c.MethodThumbnail:   60 * time.Second,
+	c.MethodLoadRuntime: 2 * time.Minute,
+	c.MethodLoadModel:   5 * time.Minute,
+	c.MethodUnloadModel: 30 * time.Second,
+	c.MethodEmbedImage:  60 * time.Second,
+	c.MethodEmbedText:   30 * time.Second,
+	c.MethodTag:         60 * time.Second,
+}
 
 // Locate finds the worker: the REFLIB_WORKER variable if set, else the file
 // beside the running program, else bin/ under the current folder (which is
@@ -57,12 +80,23 @@ type Client struct {
 
 	writeMu sync.Mutex // one request line at a time
 
+	deadlines map[string]time.Duration // a copy, for tests to shorten
+	slots     chan struct{}             // one per request with the worker
+
 	mu      sync.Mutex
 	nextID  int64
-	pending map[int64]chan c.Response
+	pending map[int64]flight
 	stopped bool
+	hung    int64 // the request the worker was killed for
 
 	done chan struct{} // closed when the process has exited
+}
+
+// flight is a request with the worker: where its reply goes, and the timer
+// that kills the worker if the reply does not come.
+type flight struct {
+	reply chan c.Response // buffered: a reply nobody waits for is dropped
+	timer *time.Timer
 }
 
 var _ c.Worker = (*Client)(nil)
@@ -84,7 +118,10 @@ func Start(exe string, logs io.Writer, args ...string) (*Client, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("worker: cannot start %s: %w", exe, err)
 	}
-	cl := &Client{cmd: cmd, stdin: stdin, pending: map[int64]chan c.Response{}, done: make(chan struct{})}
+	cl := &Client{
+		cmd: cmd, stdin: stdin, deadlines: maps.Clone(deadlines), slots: make(chan struct{}, MaxInFlight),
+		pending: map[int64]flight{}, done: make(chan struct{}),
+	}
 	go cl.read(stdout)
 	return cl, nil
 }
@@ -99,16 +136,10 @@ func (cl *Client) read(stdout io.Reader) {
 	r := bufio.NewReaderSize(stdout, 64<<10)
 	for {
 		line, err := r.ReadBytes('\n')
-		if len(line) > 1 {
-			var resp c.Response
-			if json.Unmarshal(line, &resp) == nil {
-				cl.mu.Lock()
-				ch := cl.pending[resp.ID]
-				delete(cl.pending, resp.ID)
-				cl.mu.Unlock()
-				if ch != nil {
-					ch <- resp
-				}
+		var resp c.Response
+		if len(line) > 1 && json.Unmarshal(line, &resp) == nil {
+			if f, ok := cl.land(resp.ID); ok {
+				f.reply <- resp
 			}
 		}
 		if err != nil {
@@ -117,49 +148,60 @@ func (cl *Client) read(stdout io.Reader) {
 	}
 	cl.mu.Lock()
 	cl.stopped = true
-	for id, ch := range cl.pending {
-		close(ch)
+	for id, f := range cl.pending {
+		f.timer.Stop()
+		close(f.reply)
 		delete(cl.pending, id)
+		<-cl.slots
 	}
 	cl.mu.Unlock()
 	_ = cl.cmd.Wait()
 	close(cl.done)
 }
 
+// ended is whether the worker has gone away, or is going.
+func (cl *Client) ended() bool {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	return cl.stopped
+}
+
+// land ends the flight of a request whose reply came, and frees its slot.
+func (cl *Client) land(id int64) (flight, bool) {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	f, ok := cl.pending[id]
+	if ok {
+		f.timer.Stop()
+		delete(cl.pending, id)
+		<-cl.slots
+	}
+	return f, ok
+}
+
 // call sends one request and waits for its reply. A cancelled context stops
-// the waiting; the worker still finishes the request and its reply is dropped.
+// the waiting; the request stays with the worker, keeps its slot and its
+// deadline, and its reply is dropped.
 func (cl *Client) call(ctx context.Context, method string, params, result any) error {
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return err
 	}
-	ch := make(chan c.Response, 1)
-	cl.mu.Lock()
-	if cl.stopped {
-		cl.mu.Unlock()
+	select {
+	case cl.slots <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-cl.done:
 		return ErrStopped
 	}
-	cl.nextID++
-	id := cl.nextID
-	cl.pending[id] = ch
-	cl.mu.Unlock()
-
-	line, err := json.Marshal(c.Request{ID: id, Method: method, Params: raw})
+	id, reply, err := cl.send(method, raw)
 	if err != nil {
 		return err
 	}
-	cl.writeMu.Lock()
-	_, err = cl.stdin.Write(append(line, '\n'))
-	cl.writeMu.Unlock()
-	if err != nil {
-		cl.forget(id)
-		return ErrStopped
-	}
-
 	select {
-	case resp, ok := <-ch:
+	case resp, ok := <-reply:
 		if !ok {
-			return ErrStopped
+			return cl.lost(id)
 		}
 		if resp.Error != nil {
 			return resp.Error
@@ -169,15 +211,66 @@ func (cl *Client) call(ctx context.Context, method string, params, result any) e
 		}
 		return json.Unmarshal(resp.Result, result)
 	case <-ctx.Done():
-		cl.forget(id)
 		return ctx.Err()
 	}
 }
 
-func (cl *Client) forget(id int64) {
+// send puts a request in flight, with the slot already taken, and writes it.
+func (cl *Client) send(method string, params json.RawMessage) (int64, chan c.Response, error) {
 	cl.mu.Lock()
-	delete(cl.pending, id)
+	if cl.stopped {
+		cl.mu.Unlock()
+		<-cl.slots
+		return 0, nil, ErrStopped
+	}
+	cl.nextID++
+	id := cl.nextID
+	f := flight{reply: make(chan c.Response, 1), timer: time.AfterFunc(cl.deadline(method), func() { cl.overdue(id) })}
+	cl.pending[id] = f
 	cl.mu.Unlock()
+
+	line, err := json.Marshal(c.Request{ID: id, Method: method, Params: params})
+	if err == nil {
+		cl.writeMu.Lock()
+		_, err = cl.stdin.Write(append(line, '\n'))
+		cl.writeMu.Unlock()
+	}
+	if err != nil {
+		cl.land(id)
+		return 0, nil, ErrStopped
+	}
+	return id, f.reply, nil
+}
+
+func (cl *Client) deadline(method string) time.Duration {
+	if d, ok := cl.deadlines[method]; ok {
+		return d
+	}
+	return time.Minute
+}
+
+// overdue kills the worker for a request that passed its deadline.
+func (cl *Client) overdue(id int64) {
+	cl.mu.Lock()
+	_, waiting := cl.pending[id]
+	if waiting && cl.hung == 0 {
+		cl.hung = id
+	}
+	cl.mu.Unlock()
+	if waiting {
+		_ = cl.cmd.Process.Kill()
+	}
+}
+
+// lost is the error for a request whose worker went away: ErrHung for the
+// one it was killed for.
+func (cl *Client) lost(id int64) error {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	if cl.hung == id {
+		return ErrHung
+	}
+	return ErrStopped
 }
 
 func (cl *Client) Hello(ctx context.Context, p c.HelloParams) (r c.HelloResult, err error) {
