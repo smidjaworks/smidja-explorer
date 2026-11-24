@@ -1,0 +1,270 @@
+package worker
+
+import (
+	"context"
+	"errors"
+	"io"
+	"sync"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The states a Supervisor reports.
+const (
+	StateStarting   = "starting"
+	StateReady      = "ready"
+	StateRestarting = "restarting"
+	StateFailed     = "failed"
+)
+
+// State is what a Supervisor reports after each change: its state, how many
+// times the worker was started again, and what ended the last one.
+type State struct {
+	State    string
+	Restarts int
+	Message  string
+}
+
+// Restart policy: a worker that went away is started again after
+// restartDelay, unless giveUpAfter of them went away within quickWindow.
+// Then the supervisor stops and reports StateFailed, since a worker that
+// cannot stay up would only take the queue's jobs down with it.
+const (
+	restartDelay = time.Second
+	giveUpAfter  = 3
+	quickWindow  = time.Minute
+)
+
+// ErrProtocol is the reason for a worker that speaks another protocol.
+var ErrProtocol = errors.New("worker: the worker speaks another protocol version")
+
+// Supervisor keeps one worker running: it starts it, says hello, and starts
+// it again when it goes away, until Stop or until it went away too often.
+// Requests made while a worker is starting wait for it.
+type Supervisor struct {
+	exe     string
+	logs    io.Writer
+	onState func(State)
+	delay   time.Duration // restartDelay; shorter in tests
+
+	mu       sync.Mutex
+	state    State
+	client   *Client
+	up       chan struct{} // closed when a worker is ready, or when none will be
+	upOpen   bool
+	exits    []time.Time // when recent workers went away, for the policy
+	stopped  bool
+	finished bool // gave up or stopped: no worker will come
+	quit     chan struct{}
+}
+
+// NewSupervisor makes a supervisor for the worker at exe. It reports each
+// change of state to onState, which may be nil. Run starts it.
+func NewSupervisor(exe string, logs io.Writer, onState func(State)) *Supervisor {
+	s := &Supervisor{
+		exe: exe, logs: logs, onState: onState, delay: restartDelay,
+		state: State{State: StateStarting}, quit: make(chan struct{}),
+	}
+	s.reopen()
+	return s
+}
+
+// Failed is a supervisor that has no worker to run, for a worker that could
+// not be found. It reports StateFailed with why.
+func Failed(why error, onState func(State)) *Supervisor {
+	s := NewSupervisor("", nil, onState)
+	s.mu.Lock()
+	s.finished = true
+	s.release()
+	s.mu.Unlock()
+	s.report(StateFailed, why.Error())
+	return s
+}
+
+// State returns the last reported state.
+func (s *Supervisor) State() State {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.state
+}
+
+// Run starts the worker and starts it again each time it goes away. It
+// returns after Stop, or when it gave up.
+func (s *Supervisor) Run() {
+	s.report(StateStarting, "")
+	for {
+		cl, version, err := s.launch()
+		if err == nil {
+			if !s.use(cl, version) {
+				return
+			}
+			<-cl.Done()
+			err = errors.New("worker: the worker exited")
+		}
+		if !s.lost(err) {
+			return
+		}
+	}
+}
+
+// launch starts a worker and says hello to it.
+func (s *Supervisor) launch() (*Client, string, error) {
+	cl, err := Start(s.exe, s.logs)
+	if err != nil {
+		return nil, "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), deadlines[c.MethodHello])
+	defer cancel()
+	hello, err := cl.Hello(ctx, c.HelloParams{Protocol: c.ProtocolVersion})
+	if err == nil && hello.Protocol != c.ProtocolVersion {
+		err = ErrProtocol
+	}
+	if err != nil {
+		_ = cl.Close()
+		return nil, "", err
+	}
+	return cl, hello.Version, nil
+}
+
+// use makes cl the worker that answers requests, unless Stop came first.
+func (s *Supervisor) use(cl *Client, version string) bool {
+	s.mu.Lock()
+	if s.stopped {
+		s.mu.Unlock()
+		_ = cl.Close()
+		return false
+	}
+	s.client = cl
+	s.release()
+	s.mu.Unlock()
+	s.report(StateReady, version)
+	return true
+}
+
+// lost answers a worker that went away, or one that did not start: it waits
+// and returns true to start another, or gives up and returns false.
+func (s *Supervisor) lost(why error) bool {
+	s.mu.Lock()
+	if s.stopped {
+		s.mu.Unlock()
+		return false
+	}
+	s.client = nil
+	s.reopen()
+	now := time.Now()
+	s.exits = append(recent(s.exits, now), now)
+	if len(s.exits) >= giveUpAfter {
+		s.finished = true
+		s.release()
+		s.mu.Unlock()
+		s.report(StateFailed, why.Error())
+		return false
+	}
+	s.state.Restarts++
+	s.mu.Unlock()
+	s.report(StateRestarting, why.Error())
+	select {
+	case <-s.quit:
+		return false
+	case <-time.After(s.delay):
+		return true
+	}
+}
+
+// recent keeps the times within quickWindow of now.
+func recent(times []time.Time, now time.Time) []time.Time {
+	kept := times[:0]
+	for _, t := range times {
+		if now.Sub(t) < quickWindow {
+			kept = append(kept, t)
+		}
+	}
+	return kept
+}
+
+// Client returns the running worker, waiting while one starts. It fails
+// with ErrStopped when there is none and none will come.
+func (s *Supervisor) Client(ctx context.Context) (*Client, error) {
+	for {
+		s.mu.Lock()
+		cl, up, finished := s.client, s.up, s.finished
+		s.mu.Unlock()
+		switch {
+		case cl != nil && !cl.ended():
+			return cl, nil
+		case cl != nil:
+			s.retire(cl) // it went away; Run has not seen it yet
+			continue
+		case finished:
+			return nil, ErrStopped
+		}
+		select {
+		case <-up:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+// retire stops handing out a worker that went away, so requests wait for
+// the next one.
+func (s *Supervisor) retire(cl *Client) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.client == cl {
+		s.client = nil
+		s.reopen()
+	}
+}
+
+// Thumbnail asks the running worker for a preview, waiting while one starts.
+func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
+	cl, err := s.Client(ctx)
+	if err != nil {
+		return c.ThumbnailResult{}, err
+	}
+	return cl.Thumbnail(ctx, p)
+}
+
+// Stop closes the worker and starts no other.
+func (s *Supervisor) Stop() {
+	s.mu.Lock()
+	if s.stopped {
+		s.mu.Unlock()
+		return
+	}
+	cl := s.client
+	s.client, s.stopped, s.finished = nil, true, true
+	s.release()
+	close(s.quit)
+	s.mu.Unlock()
+	if cl != nil {
+		_ = cl.Close()
+	}
+}
+
+// reopen and release open and close the gate requests wait at. Both are
+// called with mu held.
+func (s *Supervisor) reopen() {
+	if !s.upOpen {
+		s.up, s.upOpen = make(chan struct{}), true
+	}
+}
+
+func (s *Supervisor) release() {
+	if s.upOpen {
+		close(s.up)
+		s.upOpen = false
+	}
+}
+
+func (s *Supervisor) report(state, message string) {
+	s.mu.Lock()
+	s.state.State, s.state.Message = state, message
+	snapshot := s.state
+	s.mu.Unlock()
+	if s.onState != nil {
+		s.onState(snapshot)
+	}
+}

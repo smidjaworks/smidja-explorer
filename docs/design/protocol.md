@@ -57,8 +57,9 @@ Exactly one of `result` and `error` is present.
 - **Responses arrive in any order.** The app matches them by `id`.
 - **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally, so one bad file fails only its own request.
 - **Control methods are serial.** The worker handles `hello`, `load_runtime`, `load_model` and `unload_model` one at a time, in arrival order. The app waits for the response to `load_model` before sending work for that model.
-- **No cancellation.** The app puts a deadline on every request. A request that passes it means the worker is hung; the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)).
-- **Flow control** is the pipe: a full pipe blocks the writer. The app also caps how many requests it has in flight.
+- **No cancellation.** The app puts a deadline on every request: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime` and 5 for `load_model`. The deadline holds when the caller stops waiting. A request that passes it means the worker is hung; the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)).
+- **Flow control** is the pipe: a full pipe blocks the writer. The app also has at most 4 requests in flight; a fifth waits for one to end.
+- **Restart.** A worker that exits or is killed is started again after a second. After the third exit within a minute the app stops trying and shows the worker as not running.
 - **Paths** are absolute, in the operating system's native form, as JSON strings. The worker opens them itself and handles long Windows paths.
 - **Binary data** is base64 (standard alphabet, with padding) in a JSON string.
 - **Hashes** are lower-case hexadecimal strings. The 64-bit perceptual hash is a 16-character string, not a JSON number, so no tool in between can round it.

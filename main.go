@@ -65,7 +65,7 @@ func main() {
 			SetTitle(title).PromptForSingleSelection()
 	}
 	core.Thumbs = app.NewThumbs(thumbs, host, lib)
-	backlog := app.NewBacklog(lib, core.Thumbs, func() bool { return host.State().State == "ready" })
+	backlog := app.NewBacklog(lib, core.Thumbs, host.Ready)
 	backlog.Emit = emit
 	core.UseBacklog(backlog)
 	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
@@ -90,7 +90,7 @@ func main() {
 	})
 	newWindow(wails)
 
-	go host.Start(context.Background())
+	host.Start()
 	backlog.Start(context.Background())
 	// Every library folder is walked again at each start.
 	if err := core.ScanLibrary(context.Background()); err != nil {
