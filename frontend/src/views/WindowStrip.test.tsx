@@ -19,9 +19,7 @@ async function drawn() {
   return { api, s, tabs };
 }
 
-// The first test pays for importing the whole state; under the full parallel
-// run that can pass the default 5 seconds.
-describe("the strip at the top of the window", { timeout: 20_000 }, () => {
+describe("the strip at the top of the window", () => {
   it("names the open folder in its tab, and the settings in theirs", async () => {
     const { tabs } = await drawn();
     expect(screen.getByRole("tab", { name: "Pictures" })).toBeTruthy();
