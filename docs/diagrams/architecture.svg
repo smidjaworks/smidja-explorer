@@ -80,12 +80,9 @@ text{fill:#e7ebf3}
 <text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
 
 <!-- externals -->
-<rect x="20" y="450" width="170" height="50" rx="25" class="ext"/>
-<text x="105" y="471" class="t" text-anchor="middle">SauceNAO, Danbooru</text>
-<text x="105" y="489" class="s" text-anchor="middle">reverse lookup, tags</text>
 <rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
 <text x="300" y="471" class="t" text-anchor="middle">gallery-dl.exe</text>
-<text x="300" y="489" class="s" text-anchor="middle">posts + captions</text>
+<text x="300" y="489" class="s" text-anchor="middle">optional: posts, captions</text>
 <rect x="1380" y="450" width="200" height="50" rx="25" class="ext"/>
 <text x="1480" y="471" class="t" text-anchor="middle">Caption server</text>
 <text x="1480" y="489" class="s" text-anchor="middle">owner's API: Qwen VL</text>
@@ -134,8 +131,6 @@ text{fill:#e7ebf3}
 <text x="998" y="592" class="l">embeddings</text>
 
 <!-- edges: capture -->
-<path d="M240 300 V380 H105 V450" class="edge" marker-end="url(#arr)"/>
-<text x="172" y="372" class="l" text-anchor="middle">HTTPS lookup</text>
 <path d="M300 300 V450" class="edge" marker-end="url(#arr)"/>
 <text x="308" y="420" class="l">run, read metadata</text>
 <path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr)"/>

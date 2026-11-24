@@ -39,6 +39,7 @@ A file explorer for Windows that is also a reference library. It browses any fol
 | R8 | Models downloaded and selectable, not bundled | [0014](adr/0014-model-management.md) |
 | R9 | Generic over file types; images first | [0015](adr/0015-extractors-and-describers.md) |
 | R10 | No content leaves the machine unless allowed | [0016](adr/0016-privacy-local-and-remote-producers.md) |
+| R18 | Tagging and the logic around it run on this machine. No image, and no hash of one, is sent to a service to identify it | [0032](adr/0032-no-reverse-lookup.md) |
 | R11 | Low disk use; index and thumbnails on an SSD by setting | [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | R12 | Go and Wails v3, Preact 11 UI, Zig for native parts, no Python, CUDA | [0002](adr/0002-go-wails-preact.md), [0005](adr/0005-worker-process.md), [0007](adr/0007-ml-runtime-without-python.md) |
 | R13 | Windows first; Linux kept possible | [0011](adr/0011-windows-first-portable.md) |
@@ -72,7 +73,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
 | Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
 | Pipeline | Extractors, describers, aggregation, classifier, merge, leftover resolver | `Extractor`, `Describer`, `Aggregator`, `Merger`, `LeftoverResolver` |
-| Capture | Recorded origin, filename parsers, gallery-dl, reverse lookup | `OriginReader`, `FilenameParser`, `Fetcher`, `ReverseLookup` |
+| Capture | Recorded origin, filename parsers, gallery-dl | `OriginReader`, `FilenameParser`, `Fetcher` |
 | Model manager | Catalogues, downloads, active and pending selection, GPU pack, tools | `ModelManager`, `ModelServer` |
 | Caption client | OpenAI-compatible HTTP client | `Describer` |
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
@@ -150,7 +151,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 
 1. An extractor turns the file into views and embedded metadata. For an image, the view is the image.
 2. Cheap producers run on every file: embedded metadata, sidecar files, filename patterns, recorded origin, embedder, tagger.
-3. Expensive or optional producers run on demand or in the background: source enrichment, reverse lookup, captioner.
+3. Expensive or optional producers run on demand or in the background: source enrichment, captioner.
 4. Each writes raw evidence. For files with several views, per-view results are also aggregated into one whole-file result.
 5. The classifier scores categories and known characters from the stored embedding and writes that as evidence too.
 6. The merge normalises, combines by the trust order in [0012](adr/0012-evidence-and-merge-pipeline.md), and replaces the file's suggestions and review items.
@@ -160,7 +161,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 ### Capture
 
 1. The owner pastes a post or artist URL.
-2. The app runs gallery-dl into a chosen folder and reads the metadata it writes.
+2. The app runs gallery-dl into a chosen folder and reads the metadata it writes. gallery-dl is an option: it has to be downloaded and switched on in settings first ([0032](adr/0032-no-reverse-lookup.md)).
 3. Files are indexed with their source already attached, and the describe flow runs with top priority.
 
 ### Models
@@ -421,14 +422,14 @@ Done when the whole library is embedded and tagged in the background without a d
 ### Phase 5: capture and captions
 
 - [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.
-- [ ] gallery-dl download and update; paste-a-URL capture. An image already in the library is not stored twice: the existing copy gains the new source. Sign-ins stay in the downloader's own settings.
-- [ ] Enrich job for files with a known post URL.
+- [ ] The Downloader section of settings ([0032](adr/0032-no-reverse-lookup.md)): download, update and remove gallery-dl; "Use the downloader", off by default; "Also fetch the details of posts on its own", off by default. With the first switch off the app contacts no site.
+- [ ] Paste-a-URL capture, when the downloader is on. An image already in the library is not stored twice: the existing copy gains the new source. Sign-ins stay in the downloader's own settings.
+- [ ] "Fetch this post's details" for a file with a known post URL, when the downloader is on; the same as a background job only with the second switch.
 - [ ] Hashtag and site-tag mapping through aliases.
 - [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)); new files automatically, backlog as a pausable job that runs when the tagger is idle. The server's address and model are set on the Models screen, which shows whether it answers.
 - [ ] Leftover resolver with a constrained candidate list.
-- [ ] Optional reverse lookup within quota.
 
-To settle first: the privacy rules and their defaults; quotas; the exact shape of the owner's Qwen API.
+To settle first: the privacy rules and their defaults; whether a caption server may be on another machine ([0032](adr/0032-no-reverse-lookup.md)); the exact shape of the owner's Qwen API.
 
 Done when a pasted post URL arrives in the library with its source and site tags, a caption is written for a new file by the local server, and nothing leaves the machine for a file the policy excludes, shown by the sent list.
 
@@ -546,7 +547,7 @@ The first three were read from the development machine. The rest were settled wh
 | Corrupt files crash native decoders | Certain at 150k files | Worker isolation, requeue with attempt count |
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
 | Text tokenizer has no ready answer | Medium | Three options listed; blocks only text search |
-| gallery-dl breaks when a site changes | High over time | Optional path; updatable download |
+| gallery-dl breaks when a site changes | High over time | An option, off by default; updatable download |
 | VRAM contention with other GPU work | Medium | Captioning is opt-in and pausable; models unload when idle |
 | Language model invents names in the leftover resolver | High if unconstrained | Candidate list only; new names are proposals |
 | Wails v3 and Preact 11 are both recent releases (2026-10 and 2026-09) | Medium | Exact version pins; the Go core does not import Wails; the shell is thin |

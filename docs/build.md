@@ -222,7 +222,7 @@ reflib/
     jobs/                   queue and scheduler
     worker/                 worker process supervision and protocol client
     pipeline/               extractors, describers, aggregation, classifier, merge
-    capture/                origin, filename parsers, gallery-dl, reverse lookup
+    capture/                origin, filename parsers, gallery-dl
     models/                 catalogue, downloader, GPU pack, tools
     caption/                OpenAI-compatible client
     policy/                 local or remote check, sent log

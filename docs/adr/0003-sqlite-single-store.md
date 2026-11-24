@@ -34,7 +34,7 @@ Schema principles are in [0017](0017-storage-layout-and-query-strategy.md); the 
 
 - Sorting newest-first is a single indexed query.
 - The originals folder stays untouched. `thumbs.db` can be deleted at any time and refills on demand.
-- `library.db` needs backing up. Three kinds of content in it cannot be recreated: the owner's work (manual tags, confirmations, rejections, labels, notes, aliases), captured source posts (the post may be gone later), and reverse-lookup results (quota-limited). The file index, embeddings, tagger output and captions can be recomputed, at the cost of GPU time.
+- `library.db` needs backing up. Two kinds of content in it cannot be recreated: the owner's work (manual tags, confirmations, rejections, labels, notes, aliases) and captured source posts (the post may be gone later). The file index, embeddings, tagger output and captions can be recomputed, at the cost of GPU time.
 - The pure-Go driver is somewhat slower than the C one. Acceptable at this scale; revisit if profiling says otherwise.
 - Past roughly a million files, or once video frames multiply the vector count, brute-force search needs an approximate index and tag filtering needs in-memory bitmaps. Neither changes the schema.
 

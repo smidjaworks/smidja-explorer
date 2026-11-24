@@ -19,8 +19,6 @@ What each remote producer sends:
 
 | Producer | Sends |
 |---|---|
-| Reverse lookup by MD5 (Danbooru) | A hash only |
-| Reverse lookup by image (SauceNAO) | The image |
 | gallery-dl download or enrich | A post URL, with the owner's cookies for that site |
 | Captioner or resolver on a non-local endpoint | The image or text |
 
@@ -28,7 +26,7 @@ Pasting a URL into the capture screen is the owner asking for that request, so c
 
 ## Alternatives considered
 
-- **No remote producers at all**: simplest and safest, but loses reverse lookup and the option of a GPU box on the local network.
+- **No remote producers at all**: simplest and safest, but loses the option of a GPU box on the local network. (It also lost reverse lookup, which [0032](0032-no-reverse-lookup.md) has since dropped.)
 - **Trust the user to configure it correctly**: one mistyped endpoint sends documents off the machine.
 
 ## Consequences
@@ -37,3 +35,7 @@ Pasting a URL into the capture screen is the owner asking for that request, so c
 - A model server on another machine on the local network counts as remote and must be allowed explicitly.
 - The databases hold extracted text, captions and summaries, so they are as sensitive as the files they describe. The data folder should not sit in a synced or shared location if the originals would not.
 - One more check on every job, and a small amount of UI.
+
+## Amended 2026-11-24
+
+Reverse lookup by image and by MD5 no longer exist ([0032](0032-no-reverse-lookup.md)), so nothing in the plan uploads an image any more. gallery-dl is allowed by its own switch in settings, off by default, in place of a rule. The one producer a rule still names is a caption or resolver model on another machine; whether that stays is open.

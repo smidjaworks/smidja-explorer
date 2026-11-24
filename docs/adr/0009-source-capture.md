@@ -21,7 +21,6 @@ Capturing at download is more reliable: the post URL is known, it survives delet
 4. **Filename patterns.** Site-specific parsers recover a post from the file name where the name carries an ID or hash (Pixiv artwork IDs, Danbooru MD5 names).
 5. **Sidecar files.** A file next to an image with the same name (`.txt` tags, `.json` or `.yaml` metadata) is read as evidence.
 6. **Enrich job.** For any file with a known post URL, a background job runs gallery-dl in metadata-only mode (`-j`) and stores the result. The same job serves captures and recovered files.
-7. **Reverse lookup**, optional and quota-limited: for new downloads, and for one representative image per cluster in the backlog ([0010](0010-typed-tags-and-character-identification.md)).
 
 **Where metadata lives.** In the database, as evidence ([0012](0012-evidence-and-merge-pipeline.md)). Image files are never modified, because that changes their hash and breaks duplicate detection and MD5 lookups. A sidecar JSON per image is available as an export.
 
@@ -39,7 +38,7 @@ A browser extension (right-click, save to library) is deferred.
 
 ## Consequences
 
-- For Twitter images already in the collection, expect the image host and little else unless reverse lookup finds them.
+- For Twitter images already in the collection, expect the image host and little else.
 - gallery-dl needs the owner's login cookies for some sites and can break when a site changes. It is an optional path, and being a download makes it easy to update.
 - gallery-dl is GPL-licensed; running it as a separate program that the app downloads keeps it apart from the app's own code.
 - How much `Zone.Identifier` data the existing files hold is unknown until checked on real files.
@@ -47,3 +46,7 @@ A browser extension (right-click, save to library) is deferred.
 ## Amended 2026-11-23
 
 The owner saves images mostly with "Save as" in the browser. So the recorded origin (point 1) is the main source of where a file came from for the existing collection and for new files until phase 5, and phase 0 checks how much of it the real files hold. A browser extension is acceptable where it helps, and stays in phase 6. Files can also arrive by being dropped on the app from Explorer ([0025](0025-library-folder-rules-and-exclusions.md)); they keep whatever origin Windows recorded.
+
+## Amended 2026-11-24
+
+Reverse lookup, point 7 of the backlog list, is dropped ([0032](0032-no-reverse-lookup.md)). gallery-dl is an option: it is downloaded and switched on in settings, off by default, and the enrich job of point 6 runs in the background only with a second switch, also off by default.

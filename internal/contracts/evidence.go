@@ -16,7 +16,6 @@ const (
 	ProducerFilename   = "filename"    // site-specific name patterns
 	ProducerOrigin     = "origin"      // Zone.Identifier
 	ProducerSourcePost = "source_post" // gallery-dl capture or enrichment
-	ProducerBooru      = "booru"       // reverse lookup
 	ProducerEmbedder   = "embedder"
 	ProducerTagger     = "tagger"
 	ProducerCaptioner  = "captioner"

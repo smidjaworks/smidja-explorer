@@ -40,10 +40,9 @@ Phase 1 is split into 1a and 1b ([plan](plan.md#phases)). A phase of 1 in the ta
 | Classifier | Categories and known characters from embeddings | 4 | [0013](adr/0013-categorisation.md) |
 | Clusterer | Groups similar untagged files | 4 | none yet |
 | Extractors and describers | Views per file type, descriptions per content kind | 4 | [0015](adr/0015-extractors-and-describers.md) |
-| Fetcher | Runs gallery-dl; capture and enrichment | 5 | `Fetcher` |
+| Fetcher | Runs gallery-dl, when the owner has downloaded it and switched it on; capture and enrichment | 5 | `Fetcher` |
 | Caption client | OpenAI-compatible HTTP client | 5 | `Describer`; [0008](adr/0008-two-tier-image-description.md) |
 | Leftover resolver | Local LLM picks from a candidate list | 5 | `LeftoverResolver` |
-| Reverse lookup | Danbooru by MD5, SauceNAO by image | 5 | `ReverseLookup` |
 | Privacy policy and sent log | Check before each remote job; record of what left | 5 | `PrivacyPolicy`, `SentLog`; [0016](adr/0016-privacy-local-and-remote-producers.md) |
 
 ## Go app: shell

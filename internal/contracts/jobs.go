@@ -16,7 +16,6 @@ const (
 	JobDescribe  JobKind = "describe"  // one describer on one file
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobEnrich    JobKind = "enrich"    // fetch post metadata for a known post URL
-	JobLookup    JobKind = "lookup"    // reverse lookup
 	JobCapture   JobKind = "capture"   // download a pasted URL; File is 0, Arg is the URL
 	JobMerge     JobKind = "merge"
 	JobResolve   JobKind = "resolve" // leftover resolver
