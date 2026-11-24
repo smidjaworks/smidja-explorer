@@ -51,10 +51,11 @@ type Backlog struct {
 	once sync.Once
 
 	mu       sync.Mutex
-	paused   bool  // by the owner
-	finished int   // jobs done since the queue was last empty
-	rev      int64 // of jobs.progress
-	bgRev    int64 // of background.state
+	paused   bool   // by the owner
+	held     string // by the governor: why, or empty
+	finished int    // jobs done since the queue was last empty
+	rev      int64  // of jobs.progress
+	bgRev    int64  // of background.state
 	sent     time.Time
 }
 
@@ -77,6 +78,20 @@ func (b *Backlog) Start(ctx context.Context) {
 func (b *Backlog) Stop() {
 	b.once.Do(func() { close(b.quit) })
 	<-b.done
+}
+
+// Hold holds the backlog for the governor's reason, or lets it go on when
+// reason is empty. The owner's pause stays as it is either way.
+func (b *Backlog) Hold(reason string) {
+	b.mu.Lock()
+	changed := b.held != reason
+	b.held = reason
+	b.mu.Unlock()
+	if changed {
+		b.sendBackground()
+		b.progress(true)
+		b.Kick()
+	}
 }
 
 // Kick tells the loop that there may be new jobs.
@@ -166,7 +181,7 @@ func (b *Backlog) sleep(d time.Duration) bool {
 func (b *Backlog) isPaused() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.paused
+	return b.paused || b.held != ""
 }
 
 // run hands a batch to the worker, places jobs at a time. A pause, a stop

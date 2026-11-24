@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -23,11 +24,12 @@ type native struct{}
 func newNative() contracts.Platform { return native{} }
 
 var (
-	user32               = windows.NewLazySystemDLL("user32.dll")
-	kernel32             = windows.NewLazySystemDLL("kernel32.dll")
-	procGetLastInputInfo = user32.NewProc("GetLastInputInfo")
-	procGetTickCount     = kernel32.NewProc("GetTickCount")
-	procGetPowerStatus   = kernel32.NewProc("GetSystemPowerStatus")
+	user32                = windows.NewLazySystemDLL("user32.dll")
+	kernel32              = windows.NewLazySystemDLL("kernel32.dll")
+	procGetLastInputInfo  = user32.NewProc("GetLastInputInfo")
+	procGetTickCount      = kernel32.NewProc("GetTickCount")
+	procGetPowerStatus    = kernel32.NewProc("GetSystemPowerStatus")
+	procNotificationState = shell32.NewProc("SHQueryUserNotificationState")
 )
 
 // Created returns when a file landed on this disk, from what a directory
@@ -119,30 +121,67 @@ func (native) ReadOrigin(path string) (contracts.Origin, bool, error) {
 	return o, o.HostURL != "" || o.ReferrerURL != "", sc.Err()
 }
 
-// Activity fills in what is cheap to ask: idle time and battery. Full-screen
-// programs, listed programs and GPU and CPU use by other processes are phase
-// 0 checks and report "unknown" until then.
-func (native) Activity([]int) (contracts.Activity, error) {
+// Activity fills in what is cheap to ask: a full-screen program in front,
+// idle time and battery. Listed programs and GPU and CPU use by other
+// processes come with phase 4 and report "unknown" until then.
+func (native) Activity(ownPIDs []int) (contracts.Activity, error) {
 	a := contracts.Activity{GPUUtil: -1, GPUMemFreeMB: -1}
+	a.FullScreenBusy = fullScreenBusy(ownPIDs)
+	a.IdleFor = idleFor()
+	a.OnBattery = onBattery()
+	return a, nil
+}
 
+// The states of SHQueryUserNotificationState that mean a full-screen
+// program, a game or a presentation is in front.
+const (
+	qunsBusy          = 2 // a full-screen program, borderless ones included
+	qunsD3DFullScreen = 3 // a game in exclusive full-screen mode
+	qunsPresentation  = 4
+)
+
+// fullScreenBusy asks the shell whether notifications would be held back
+// for a full-screen program. A window of one of ownPIDs in front does not
+// count: the app's own viewer must not pause the app.
+func fullScreenBusy(ownPIDs []int) bool {
+	var state uint32
+	if r, _, _ := procNotificationState.Call(uintptr(unsafe.Pointer(&state))); r != 0 { // an HRESULT; 0 is S_OK
+		return false
+	}
+	switch state {
+	case qunsBusy, qunsD3DFullScreen, qunsPresentation:
+	default:
+		return false
+	}
+	var pid uint32
+	if _, err := windows.GetWindowThreadProcessId(windows.GetForegroundWindow(), &pid); err == nil && slices.Contains(ownPIDs, int(pid)) {
+		return false
+	}
+	return true
+}
+
+func idleFor() time.Duration {
 	var last struct {
 		size uint32
 		tick uint32
 	}
 	last.size = uint32(unsafe.Sizeof(last))
-	if r, _, _ := procGetLastInputInfo.Call(uintptr(unsafe.Pointer(&last))); r != 0 {
-		now, _, _ := procGetTickCount.Call()
-		a.IdleFor = time.Duration(uint32(now)-last.tick) * time.Millisecond
+	if r, _, _ := procGetLastInputInfo.Call(uintptr(unsafe.Pointer(&last))); r == 0 {
+		return 0
 	}
+	now, _, _ := procGetTickCount.Call()
+	return time.Duration(uint32(now)-last.tick) * time.Millisecond
+}
 
+func onBattery() bool {
 	var power struct {
 		acLine, batteryFlag, batteryPercent, systemStatus byte
 		lifetime, fullLifetime                            uint32
 	}
-	if r, _, _ := procGetPowerStatus.Call(uintptr(unsafe.Pointer(&power))); r != 0 {
-		a.OnBattery = power.acLine == 0
+	if r, _, _ := procGetPowerStatus.Call(uintptr(unsafe.Pointer(&power))); r == 0 {
+		return false
 	}
-	return a, nil
+	return power.acLine == 0
 }
 
 func (native) LowerPriority(pid int) error {

@@ -68,7 +68,7 @@ function useTabKeys(): void {
   }, []);
 }
 
-/** How far the thumbnails are, with the pause button, or the owner's pause; nothing when there is no backlog. */
+/** How far the thumbnails are, with the pause button, or why they wait; nothing when there is no backlog. */
 function BackgroundWork(): JSX.Element | null {
   const pill = jobs.pill();
   if (!pill) return null;
@@ -76,6 +76,13 @@ function BackgroundWork(): JSX.Element | null {
     return (
       <StatusPill tone="warn" icon="pause" action={t("jobs.resume")} onAction={() => void jobs.resume()}>
         {t("jobs.paused")}
+      </StatusPill>
+    );
+  }
+  if (pill.kind === "held") {
+    return (
+      <StatusPill tone="warn" icon="pause">
+        {t(`jobs.held.${pill.reason}`)}
       </StatusPill>
     );
   }

@@ -18,8 +18,13 @@ type JobsProgress struct {
 	Jobs []JobStatus `json:"jobs"`
 }
 
-// ReasonUserPause is the reason of a pause the owner asked for.
-const ReasonUserPause = "user_pause"
+// The reasons of a pause (BackgroundState.Reason) in phase 1a: the owner's,
+// and the governor's (ADR 0021).
+const (
+	ReasonUserPause = "user_pause"
+	ReasonGame      = "game"    // a full-screen program is in front
+	ReasonBattery   = "battery" // the machine runs on battery
+)
 
 type JobFailure struct {
 	File     int64  `json:"file"`

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"io"
+	"log"
 	"sync"
 
 	"reflib/internal/api"
@@ -17,6 +18,10 @@ import (
 type WorkerHost struct {
 	emit Emit
 	logs io.Writer
+	// Lower, when set before Start, is called for each worker started: the
+	// platform's LowerPriority, so the worker gives way to what the owner is
+	// doing (ADR 0021).
+	Lower func(pid int) error
 
 	mu    sync.Mutex
 	rev   int64
@@ -36,11 +41,32 @@ func (h *WorkerHost) Start() {
 		super = worker.Failed(err, h.report)
 	} else {
 		super = worker.NewSupervisor(exe, h.logs, h.report)
+		super.OnStart = h.started
 		go super.Run()
 	}
 	h.mu.Lock()
 	h.super = super
 	h.mu.Unlock()
+}
+
+func (h *WorkerHost) started(pid int) {
+	if h.Lower == nil {
+		return
+	}
+	if err := h.Lower(pid); err != nil {
+		log.Printf("worker %d: lowering its priority: %v", pid, err)
+	}
+}
+
+// PID is the running worker's process ID, or 0 when none runs.
+func (h *WorkerHost) PID() int {
+	h.mu.Lock()
+	super := h.super
+	h.mu.Unlock()
+	if super == nil {
+		return 0
+	}
+	return super.PID()
 }
 
 // State returns the last reported state.

@@ -16,15 +16,32 @@ let progressRev = 0;
 const thumbnailsOf = (jobs: readonly api.JobStatus[]): api.JobStatus | null =>
   jobs.find((j) => j.kind === "thumbnail") ?? null;
 
-/** What the pill says: the owner's pause, how far the backlog is, or nothing when there is no backlog. */
-export type Pill = { kind: "paused" } | { kind: "progress"; done: number; total: number } | null;
+/** Why the app holds the work by itself: a full-screen program in front, or the battery (ADR 0021). */
+export type HoldReason = "game" | "battery";
+
+/**
+ * What the pill says: the owner's pause, the app's own hold, how far the
+ * backlog is, or nothing when there is no backlog. A hold is shown only while
+ * there is work it holds.
+ */
+export type Pill =
+  { kind: "paused" } | { kind: "held"; reason: HoldReason } | { kind: "progress"; done: number; total: number } | null;
 
 export function pill(): Pill {
-  if (background.value?.reason === api.REASON_USER_PAUSE) return { kind: "paused" };
+  const reason = background.value?.reason;
+  if (reason === api.REASON_USER_PAUSE) return { kind: "paused" };
   const t = thumbnails.value;
   const left = t ? t.pending + t.running : 0;
   if (!t || left === 0) return null;
+  const held = holdReason(reason);
+  if (held) return { kind: "held", reason: held };
   return { kind: "progress", done: t.done, total: t.done + left };
+}
+
+function holdReason(reason: string | undefined): HoldReason | null {
+  if (reason === api.REASON_GAME) return "game";
+  if (reason === api.REASON_BATTERY) return "battery";
+  return null;
 }
 
 /** Listens to the progress and the pause, and asks for both once. */

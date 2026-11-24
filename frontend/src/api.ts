@@ -76,8 +76,10 @@ export const closeWindow = (): Promise<void> => Window.Close();
 
 // ---- background work ----
 
-/** The reason of a pause the owner asked for (api.ReasonUserPause). */
+/** The reasons of a pause (api.ReasonUserPause, ReasonGame, ReasonBattery). */
 export const REASON_USER_PAUSE = "user_pause";
+export const REASON_GAME = "game";
+export const REASON_BATTERY = "battery";
 
 /** How far each kind of background work is. */
 export const jobStatus = (): Promise<JobStatus[]> => JobService.Status().then((s) => s ?? []);
