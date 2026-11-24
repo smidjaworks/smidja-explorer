@@ -4,24 +4,20 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The app over a new fake disk, with two tags on files of Pictures. */
 async function drawn() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  controlsOf(api).reset();
-  await api.addNewTag([102, 103], "dusk");
-  await api.addNewTag([103], "pose");
-  const s = await import("../state");
+  const { api, s } = await startedApp(async (fake) => {
+    await fake.addNewTag([102, 103], "dusk");
+    await fake.addNewTag([103], "pose");
+  });
   const tagging = await import("../tagging");
   const { App } = await import("./App");
-  s.start();
   await tagging.readVocabulary();
   tagging.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   render(<App />);
   return { api, s, tagging };
 }

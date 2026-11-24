@@ -7,14 +7,13 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import * as api from "../api";
-import { asking } from "../deleting";
-import * as tagging from "../tagging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import { tabCommandFor } from "../keymap";
 import * as s from "../state";
 import * as tabs from "../tabs";
 import { Icon, StatusPill, Tabs, type TabItem } from "../ui";
+import { questionOpen } from "./takesKeys";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 export function WindowStrip(): JSX.Element {
@@ -53,7 +52,7 @@ function labelOf(tab: tabs.Tab): string {
 
 /** Ctrl+T, Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || asking.value !== null || tagging.editing.value || tagging.describing.value) return;
+  if (event.defaultPrevented || questionOpen()) return;
   const command = tabCommandFor(event);
   if (command === undefined) return;
   event.preventDefault();

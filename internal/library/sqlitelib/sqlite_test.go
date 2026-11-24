@@ -10,6 +10,7 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb/dbtest"
 )
 
 var ctx = context.Background()
@@ -145,19 +146,10 @@ func TestALargeFolder(t *testing.T) {
 	}
 	const n = 150_000
 	lib := open(t)
-	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	entries := make([]c.ScanEntry, n)
-	for i := range entries {
-		at := base.Add(time.Duration(i) * time.Second)
-		entries[i] = c.ScanEntry{Name: fmt.Sprintf("pic-%06d.png", i), Kind: c.KindImage, Size: int64(i), CreatedAt: at, ModifiedAt: at}
-	}
+	entries := manyImages(n)
 	dir := filepath.Join(t.TempDir(), "big")
 
-	timed := func(what string, fn func()) {
-		start := time.Now()
-		fn()
-		t.Logf("%-28s %v", what, time.Since(start).Round(time.Millisecond))
-	}
+	timed := func(what string, fn func()) { dbtest.Timed(t, what, 0, fn) }
 	timed("first listing", func() { must(t, lib.UpsertScan(ctx, dir, entries)) })
 	timed("listing again, unchanged", func() { must(t, lib.UpsertScan(ctx, dir, entries)) })
 	d, err := lib.EnsureDir(ctx, dir)
@@ -188,4 +180,16 @@ func TestALargeFolder(t *testing.T) {
 			t.Errorf("rows: %d, first %q", len(rows), rows[0].Name)
 		}
 	})
+}
+
+// manyImages is the listing of a folder of n images, one a second from the
+// start of 2026, named and sized in order.
+func manyImages(n int) []c.ScanEntry {
+	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	entries := make([]c.ScanEntry, n)
+	for i := range entries {
+		at := base.Add(time.Duration(i) * time.Second)
+		entries[i] = c.ScanEntry{Name: fmt.Sprintf("pic-%06d.png", i), Kind: c.KindImage, Size: int64(i), CreatedAt: at, ModifiedAt: at}
+	}
+	return entries
 }

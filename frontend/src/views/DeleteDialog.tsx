@@ -31,7 +31,6 @@ export function DeleteDialog(): JSX.Element | null {
       cancel={t("delete.cancel")}
       confirm={t("delete.confirm", { count })}
       onCancel={del.cancel}
-      onClose={del.cancel}
       onConfirm={() => void confirmed()}
     >
       <p class="delete__names">{named(asked)}</p>

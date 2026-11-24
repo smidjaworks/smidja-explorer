@@ -120,15 +120,9 @@ func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) 
 		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 			return err
 		}
-		var known []int64
-		if len(files) > 0 {
-			if err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-				Where("id IN (?)", bun.List(raw(files))).Scan(ctx, &known); err != nil {
-				return err
-			}
-		}
-		if len(known) == 0 {
-			return nil
+		known, err := storedFiles(ctx, tx, files)
+		if err != nil || len(known) == 0 {
+			return err
 		}
 		members := mapSlice(known, func(id int64) batchFileRow { return batchFileRow{FileID: id, BatchID: row.ID} })
 		if _, err := tx.NewInsert().Model(&members).
@@ -136,7 +130,7 @@ func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) 
 			return err
 		}
 		row.FileCount = len(known)
-		_, err := tx.NewUpdate().Model(&row).Column("file_count").WherePK().Exec(ctx)
+		_, err = tx.NewUpdate().Model(&row).Column("file_count").WherePK().Exec(ctx)
 		return err
 	})
 	return c.BatchID(row.ID), err
@@ -211,4 +205,15 @@ func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, e
 		return nil, err
 	}
 	return mapSlice(rows, sentRow.record), nil
+}
+
+// storedFiles is those of the files that are stored, as raw IDs.
+func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, error) {
+	var known []int64
+	if len(files) == 0 {
+		return known, nil
+	}
+	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
+		Where("id IN (?)", bun.List(raw(files))).Scan(ctx, &known)
+	return known, err
 }

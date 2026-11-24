@@ -18,11 +18,13 @@ export interface FileTagProps {
 /** A tag on the file shown, with the cross that takes it off. */
 function FileTag({ tag }: FileTagProps): JSX.Element {
   return (
-    <span class="tag-list__item" onContextMenu={onTagContextMenu(tag.tagId)}>
-      <Chip onRemove={() => void v.untag(tag.tagId)} removeLabel={t("tags.takeOff", { name: tag.name })}>
-        {tag.name}
-      </Chip>
-    </span>
+    <Chip
+      onRemove={() => void v.untag(tag.tagId)}
+      removeLabel={t("tags.takeOff", { name: tag.name })}
+      onContextMenu={onTagContextMenu(tag.tagId)}
+    >
+      {tag.name}
+    </Chip>
   );
 }
 

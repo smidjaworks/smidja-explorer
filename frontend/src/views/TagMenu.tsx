@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Dialog, Field, Menu, type MenuEntry } from "../ui";
-import { Placed } from "./ContextMenu";
+import { Popover } from "./Popover";
 
 type TagCommand = "filter" | "describe";
 
@@ -36,23 +36,16 @@ function choose(tag: number, command: TagCommand): void {
 export function TagMenu(): JSX.Element | null {
   const open = tagging.menu.value;
   if (!open) return null;
-  const outside = (event: MouseEvent): void => {
-    if (event.target !== event.currentTarget) return;
-    event.preventDefault();
-    tagging.closeMenu();
-  };
   return (
-    <div class="overlay" onMouseDown={outside} onContextMenu={outside}>
-      <Placed at={open.at}>
-        <Menu
-          autoFocus
-          aria-label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
-          items={items(open.tag)}
-          onSelect={(command) => choose(open.tag, command)}
-          onClose={tagging.closeMenu}
-        />
-      </Placed>
-    </div>
+    <Popover at={open.at} onClose={tagging.closeMenu}>
+      <Menu
+        autoFocus
+        aria-label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
+        items={items(open.tag)}
+        onSelect={(command) => choose(open.tag, command)}
+        onClose={tagging.closeMenu}
+      />
+    </Popover>
   );
 }
 
@@ -70,7 +63,6 @@ function Describe({ tag }: DescribeProps): JSX.Element {
       cancel={t("tags.describe.cancel")}
       onConfirm={() => void tagging.saveDescription(text)}
       onCancel={tagging.stopDescribing}
-      onClose={tagging.stopDescribing}
     >
       <div class="tag-describe">
         <Field multiline aria-label={t("tags.describe.label")} value={text} onChange={setText} />

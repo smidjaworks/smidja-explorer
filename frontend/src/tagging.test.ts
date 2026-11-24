@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Tag } from "./api";
 import * as tagging from "./tagging";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 const tag = (id: number, name: string, count: number, aliases: string[] = []): Tag => ({
   id,

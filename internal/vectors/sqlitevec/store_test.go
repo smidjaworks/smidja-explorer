@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
-	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/sqlitedb"
@@ -18,19 +17,11 @@ import (
 
 var ctx = context.Background()
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
+var must = dbtest.Must
 
 func open(t *testing.T, path string) *Store {
 	t.Helper()
-	s, err := Open(ctx, path)
-	must(t, err)
-	t.Cleanup(func() { _ = s.Close() })
-	return s
+	return dbtest.Opened(t, Open, path)
 }
 
 func TestConformance(t *testing.T) {
@@ -117,12 +108,7 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 	}
 	whole := c.ViewRef{Kind: c.ViewImage}
 
-	timed := func(what string, fn func()) {
-		start := time.Now()
-		fn()
-		took := time.Since(start)
-		t.Logf("%-36s %8v  (%v each)", what, took.Round(time.Millisecond), (took / n).Round(100*time.Nanosecond))
-	}
+	timed := func(what string, fn func()) { dbtest.Timed(t, what, n, fn) }
 	timed("write, one PutVector per file", func() {
 		for file := c.FileID(1); file <= n; file++ {
 			vec[0] = float32(file%1024) / 1024 // exact as a half; tells the rows apart

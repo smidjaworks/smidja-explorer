@@ -12,6 +12,7 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 | `ui.css` | The one stylesheet to import. It pulls in the two above and adds only what the design system has no stylesheet for |
 | `extra.css` | The rules `Checkbox` and `Dialog` need because they use native elements where the design system does not |
 | `keys.ts` | Arrow-key movement of focus, shared by `Tabs` and `Menu` |
+| `focus.ts` | `useTakeFocus`: focus moved into an element when it appears and given back when it goes, unless taken since |
 | `<Name>.tsx` | One component each |
 | `index.ts` | Exports every component and its props type. Import from here |
 
@@ -26,20 +27,20 @@ The theme follows the system. `data-theme="paper"` or `data-theme="graphite"` on
 | `Breadcrumbs` | The path of the current folder, each part a button | `items`, `badge`, `onNavigate(index)` |
 | `Button` | Starts an action. With `icon` and `iconOnly` it is the icon button | `variant`, `size`, `icon`, `iconOnly`, `disabled`, `aria-label`, `onClick` |
 | `Checkbox` | A choice that applies when a button is pressed. A native checkbox | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
-| `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence`, `muted`, `onRemove` |
-| `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape) |
+| `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence` (formatted), `muted`, `onRemove`, `onContextMenu` |
+| `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape; default `onCancel`) |
 | `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |
 | `Field` | A text field: form field, search, address or note | `label`, `value`, `onChange(text)`, `placeholder`, `error`, `search`, `rounded`, `multiline` |
 | `FolderTile` | A folder in the grid view | `name`, `count`, `selected`, `onClick` |
 | `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick` |
 | `Icon` | The sixteen stroke icons | `name`, `size`, `label` |
 | `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |
-| `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus`, `aria-label` |
-| `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `onClick` |
+| `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus` (and back after), `aria-label` |
+| `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `expanded`, `onClick` |
 | `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |
 | `SegmentedControl<V>` | A choice between two to four values | `options`, `value`, `onChange(value)`, `fill`, `aria-label` |
 | `SelectionBar` | The bar shown while items are selected; its buttons are children | `summary`, `detail`, `aria-label` |
-| `SidebarRow` | One place, folder, tag or saved search in a list | `label`, `icon`, `count`, `current`, `level`, `note`, `muted`, `onClick` |
+| `SidebarRow` | One place, folder, tag or saved search in a list | `label`, `icon`, `count`, `current`, `level`, `note`, `muted`, `onClick`, `onContextMenu` |
 | `Slider` | A value set by feel. A native range input | `value`, `onChange(value)`, `min`, `max`, `step`, `label`, `aria-label` |
 | `Status` | A coloured dot and a word | `tone` |
 | `StatusPill` | What the background work is doing, with one button | `tone`, `icon`, `action`, `onAction` |

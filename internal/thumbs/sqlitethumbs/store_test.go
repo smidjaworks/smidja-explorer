@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	c "reflib/internal/contracts"
 	"reflib/internal/sqlitedb"
@@ -17,19 +16,11 @@ import (
 
 var ctx = context.Background()
 
-func must(t *testing.T, err error) {
-	t.Helper()
-	if err != nil {
-		t.Fatal(err)
-	}
-}
+var must = dbtest.Must
 
 func open(t *testing.T, path string) *Store {
 	t.Helper()
-	s, err := Open(ctx, path)
-	must(t, err)
-	t.Cleanup(func() { _ = s.Close() })
-	return s
+	return dbtest.Opened(t, Open, path)
 }
 
 func TestConformance(t *testing.T) {
@@ -103,12 +94,7 @@ func TestManyThumbnails(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
 	webp := make([]byte, size)
 
-	timed := func(what string, fn func()) {
-		start := time.Now()
-		fn()
-		took := time.Since(start)
-		t.Logf("%-34s %8v  (%v each)", what, took.Round(time.Millisecond), (took / n).Round(time.Microsecond))
-	}
+	timed := func(what string, fn func()) { dbtest.Timed(t, what, n, fn) }
 	timed("write, one Put per thumbnail", func() {
 		for id := c.FileID(1); id <= n; id++ {
 			rng.Read(webp) // random bytes, like WebP, do not compress or repeat

@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { failedPictures, fullUrl, pictureFailed, pictureUrl } from "../picture";
 import * as s from "../state";
 import { Button, GridTile } from "../ui";
+import { cx } from "../ui/cx";
 import * as v from "../viewer";
 import { tileType } from "./kind";
 import type { OpenViewerProps } from "./Viewer";
@@ -18,13 +19,14 @@ export interface PictureProps {
   row: FileRow | undefined;
 }
 
+export interface StripProps {
+  /** The place in the folder of the file shown. */
+  index: number;
+}
+
 export interface StripTileProps {
   index: number;
   current: boolean;
-}
-
-function classes(...names: readonly (string | false)[]): string {
-  return names.filter(Boolean).join(" ");
 }
 
 /** The file itself: its picture, or its type when it has none or the picture failed. */
@@ -39,7 +41,7 @@ function Picture({ row }: PictureProps): JSX.Element {
   return (
     <img
       key={src}
-      class={classes("viewer__picture", v.flip.value && "is-flipped", v.grey.value && "is-grey")}
+      class={cx("viewer__picture", v.flip.value && "is-flipped", v.grey.value && "is-grey")}
       src={src}
       alt={row.name}
       draggable={false}
@@ -70,7 +72,7 @@ function StripTile({ index, current }: StripTileProps): JSX.Element {
 }
 
 /** The files near the one shown, in the folder's order. */
-function Strip({ index }: Pick<OpenViewerProps, "index">): JSX.Element {
+function Strip({ index }: StripProps): JSX.Element {
   const { from, to } = v.stripAround(index, s.ids.value.length);
   const positions = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   return (
@@ -97,7 +99,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
           disabled={index <= 0}
           onClick={() => v.step(-1)}
         />
-        <div class={classes("viewer__frame", v.zoom.value === "full" && "is-full")}>
+        <div class={cx("viewer__frame", v.zoom.value === "full" && "is-full")}>
           <Picture row={s.row(id)} />
         </div>
         <Button

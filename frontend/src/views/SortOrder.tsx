@@ -11,6 +11,7 @@ import { t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import * as s from "../state";
 import { Button, Menu, Picker, SegmentedControl, type SegmentOption } from "../ui";
+import { useTakeFocus } from "../ui/focus";
 
 type Way = "asc" | "desc";
 type WayKey = Extract<MessageKey, `sort.way.${string}`>;
@@ -73,7 +74,7 @@ function OrderRow({ order, row, by, onChange }: OrderRowProps): JSX.Element {
     <div class="sort-rows__item">
       <div class="sort-rows__row">
         <span class="sort-rows__place">{t(row === 0 ? "sort.first" : "sort.then")}</span>
-        <Picker value={keyName(by.key)} onClick={() => setChoosing(!choosing)} />
+        <Picker value={keyName(by.key)} expanded={choosing} onClick={() => setChoosing(!choosing)} />
         <SegmentedControl
           aria-label={t("sort.way")}
           options={ways(by.key)}
@@ -132,8 +133,16 @@ function onPanelKey(event: KeyboardEvent): void {
 /** The panel behind "More": the open folder's order, and the way back to one key and to the default. */
 function SortPanel(): JSX.Element {
   const order = s.order.value;
+  const panel = useTakeFocus<HTMLDivElement>();
   return (
-    <div class="sort-panel" role="dialog" aria-label={t("toolbar.sort.label")} onKeyDown={onPanelKey}>
+    <div
+      ref={panel}
+      class="sort-panel"
+      role="dialog"
+      tabIndex={-1}
+      aria-label={t("toolbar.sort.label")}
+      onKeyDown={onPanelKey}
+    >
       <span class="sort-panel__title">{t("toolbar.sort.label")}</span>
       <OrderRows order={order} onChange={s.pickOrder} />
       <div class="sort-rows__actions">

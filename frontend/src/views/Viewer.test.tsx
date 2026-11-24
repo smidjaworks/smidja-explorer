@@ -2,15 +2,13 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { freshApi } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The viewer drawn on file 260, the first of Art. */
 async function opened() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  controlsOf(api).reset();
+  const { api } = await freshApi();
   const s = await import("../state");
   const v = await import("../viewer");
   const { Viewer } = await import("./Viewer");

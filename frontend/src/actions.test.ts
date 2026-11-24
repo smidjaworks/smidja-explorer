@@ -3,22 +3,15 @@
 // 103 (2), 102 (3) and 101 (4).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { startedApp } from "./test/app";
 import { has, size } from "./selection";
-import { controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 /** The app started, with Pictures open. */
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("./api"));
-  const fake = controlsOf(api);
-  fake.reset();
-  const s = await import("./state");
-  const act = await import("./actions");
-  s.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
-  return { fake, api, s, act };
+  const app = await startedApp();
+  return { ...app, act: await import("./actions") };
 }
 
 const plain = { ctrlKey: false, shiftKey: false };

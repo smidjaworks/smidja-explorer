@@ -21,6 +21,8 @@ export interface SidebarRowProps {
   /** Tooltip, such as the full path. */
   title?: string;
   onClick?: () => void;
+  /** A right click, such as for the menu of a tag. */
+  onContextMenu?: (event: MouseEvent) => void;
 }
 
 const SIDE = 10; // the row's own side padding in components.css
@@ -38,6 +40,7 @@ export function SidebarRow({
   muted = false,
   title,
   onClick,
+  onContextMenu,
 }: SidebarRowProps): JSX.Element {
   return (
     <button
@@ -47,6 +50,7 @@ export function SidebarRow({
       aria-current={current ? "page" : undefined}
       title={title}
       onClick={onClick}
+      onContextMenu={onContextMenu}
     >
       {icon ? <Icon name={icon} /> : null}
       <span class="ap-row__label">{label}</span>

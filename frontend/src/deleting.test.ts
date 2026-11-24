@@ -2,27 +2,22 @@
 // and Empty (1), then the files 103 (2), 102 (3) and 101 (4).
 
 import { describe, expect, it, vi } from "vitest";
+import { startedApp } from "./test/app";
 import { size } from "./selection";
-import { controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 /** The app started, with Pictures open and the rows of its files read. */
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("./api"));
-  const fake = controlsOf(api);
-  fake.reset();
-  const s = await import("./state");
+  const app = await startedApp();
+  const { s } = app;
   const act = await import("./actions");
   const del = await import("./deleting");
   const set = await import("./settings");
-  s.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(s.info.value).not.toBeNull());
   s.need([103, 102, 101]);
   await vi.waitFor(() => expect(s.row(101)).toBeDefined());
-  return { fake, api, s, act, del, set };
+  return { ...app, act, del, set };
 }
 
 /** The same, with deleting switched on. */

@@ -114,15 +114,9 @@ func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
 		}
-		var known []int64
-		if len(files) > 0 {
-			if err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-				Where("id IN (?)", bun.List(raw(files))).Scan(ctx, &known); err != nil {
-				return err
-			}
-		}
-		if len(known) == 0 {
-			return nil
+		known, err := storedFiles(ctx, tx, files)
+		if err != nil || len(known) == 0 {
+			return err
 		}
 		now := l.clock()
 		rows := mapSlice(known, func(id int64) assignmentRow {
@@ -131,7 +125,7 @@ func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s
 				Producers: []string{c.ProducerManual}, UpdatedAt: now,
 			})
 		})
-		_, err := tx.NewInsert().Model(&rows).
+		_, err = tx.NewInsert().Model(&rows).
 			On("CONFLICT (file_id, tag_id) DO UPDATE").
 			Set("state = EXCLUDED.state").
 			Set("updated_at = EXCLUDED.updated_at").
