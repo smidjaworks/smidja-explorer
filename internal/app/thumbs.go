@@ -40,15 +40,17 @@ var thumbFormats = map[string]bool{
 }
 
 // Thumbs makes a thumbnail the first time it is asked for and keeps it in
-// the store. Only what the UI asks for is made, so the folder on screen
-// always comes first; the backlog of a library folder is the job queue's.
+// the store. Only what the UI asks for is made, and the newest request goes
+// to the worker first: after a fast scroll the pictures now on screen are not
+// kept waiting by the ones that scrolled past. The backlog of a library
+// folder is the job queue's.
 type Thumbs struct {
 	Store   c.ThumbStore
 	Maker   ThumbMaker
 	Size    int // longest side of the normal size, pixels; the large one is twice this
 	Quality int
 
-	slots chan struct{} // how many images are with the worker at once
+	turns *turns // how many images are with the worker at once
 
 	mu      sync.Mutex
 	making  map[thumbKey]*thumbCall
@@ -75,7 +77,7 @@ func NewThumbs(store c.ThumbStore, maker ThumbMaker) *Thumbs {
 		Maker:   maker,
 		Size:    DefaultThumbSize,
 		Quality: DefaultThumbQuality,
-		slots:   make(chan struct{}, max(2, runtime.NumCPU()/2)),
+		turns:   newTurns(max(2, runtime.NumCPU()/2)),
 		making:  map[thumbKey]*thumbCall{},
 		refused: map[thumbKey]bool{},
 	}
@@ -139,9 +141,9 @@ func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 // run makes one thumbnail and stores it. It does not stop when the request
 // that started it goes away: the image is wanted again at the next scroll.
 func (t *Thumbs) run(key thumbKey, call *thumbCall, path string) {
-	t.slots <- struct{}{}
+	t.turns.take()
 	call.data, call.err = t.make(key, path)
-	<-t.slots
+	t.turns.give()
 
 	t.mu.Lock()
 	delete(t.making, key)
@@ -177,4 +179,41 @@ func thumbError(err error) error {
 		}
 	}
 	return err
+}
+
+// turns lets a fixed number of callers work at once. When all places are
+// taken, the caller that came last is the next to get one.
+type turns struct {
+	mu      sync.Mutex
+	free    int
+	waiting []chan struct{} // oldest first
+}
+
+func newTurns(places int) *turns { return &turns{free: places} }
+
+// take returns when the caller has a place.
+func (q *turns) take() {
+	q.mu.Lock()
+	if q.free > 0 {
+		q.free--
+		q.mu.Unlock()
+		return
+	}
+	mine := make(chan struct{})
+	q.waiting = append(q.waiting, mine)
+	q.mu.Unlock()
+	<-mine
+}
+
+// give hands the caller's place to the newest waiter, or frees it.
+func (q *turns) give() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	last := len(q.waiting) - 1
+	if last < 0 {
+		q.free++
+		return
+	}
+	close(q.waiting[last])
+	q.waiting = q.waiting[:last]
 }

@@ -53,6 +53,11 @@ func run(lock string, client *http.Client) error {
 	}
 	root := filepath.Dir(lock)
 	for _, d := range deps {
+		// The folder is emptied before it is filled: it must be one inside
+		// the repository.
+		if !filepath.IsLocal(filepath.FromSlash(d.Dir)) {
+			return fmt.Errorf("%s: dir must be a folder inside the repository, not %q", d.Name, d.Dir)
+		}
 		dir := filepath.Join(root, filepath.FromSlash(d.Dir))
 		if upToDate(dir, d) {
 			continue

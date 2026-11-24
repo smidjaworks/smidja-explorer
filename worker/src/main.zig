@@ -67,11 +67,11 @@ const LineReader = struct {
     }
 };
 
-pub fn main() !void {
+pub fn main(init: std.process.Init.Minimal) !void {
     os.setup();
     const alloc = std.heap.c_allocator;
 
-    const args = try std.process.argsAlloc(alloc);
+    const args = try init.args.toSlice(alloc);
     for (args[1..]) |arg| {
         const prefix = "--log=";
         if (!std.mem.startsWith(u8, arg, prefix) or !protocol.setLevel(arg[prefix.len..])) {

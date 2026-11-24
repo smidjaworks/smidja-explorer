@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/thumbs"
@@ -165,6 +166,33 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 	if n := maker.calls.Load(); n != 1 {
 		t.Errorf("the worker was asked %d times, want once", n)
 	}
+}
+
+func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
+	q := newTurns(1)
+	q.take()
+	got := make(chan int, 3)
+	for i := range 3 {
+		go func() {
+			q.take()
+			got <- i
+		}()
+		// Each one must be waiting before the next is started.
+		for waiting := 0; waiting <= i; {
+			time.Sleep(time.Millisecond)
+			q.mu.Lock()
+			waiting = len(q.waiting)
+			q.mu.Unlock()
+		}
+	}
+	for _, want := range []int{2, 1, 0} {
+		q.give()
+		if i := <-got; i != want {
+			t.Fatalf("waiter %d got the turn, want %d", i, want)
+		}
+	}
+	q.give()
+	q.take() // the place is free again
 }
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {

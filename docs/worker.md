@@ -238,7 +238,7 @@ Shared between threads: the reply writer (one mutex), the model table (a read-wr
 
 ## What Zig sees of the C shims
 
-A sketch of the hand-written declarations. It has not been compiled: the Zig installed on the development machine is a 0.14 development build, and the project pins 0.17.1.
+A sketch of the hand-written declarations; the real ones are in `worker/src/shims.zig`, built with Zig 0.17.1.
 
 ```zig
 // shims.zig

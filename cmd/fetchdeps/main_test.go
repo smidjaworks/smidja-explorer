@@ -86,6 +86,17 @@ func TestFetchRefusesAnotherChecksum(t *testing.T) {
 	}
 }
 
+func TestFetchRefusesAFolderOutsideTheRepository(t *testing.T) {
+	lock := filepath.Join(t.TempDir(), "deps.lock.json")
+	text := `{"deps":[{"name":"lib","url":"http://127.0.0.1:1/x","dir":"../elsewhere"}]}`
+	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(lock, http.DefaultClient); err == nil {
+		t.Fatal("a folder outside the repository was accepted")
+	}
+}
+
 func TestUnzipRefusesAPathOutsideTheFolder(t *testing.T) {
 	raw := archive(t, map[string]string{"lib-1/../../evil": "x"})
 	if err := unzip(raw, t.TempDir(), 1); err == nil {

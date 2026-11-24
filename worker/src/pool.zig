@@ -5,6 +5,7 @@
 //! thread (a pool of one) and, later, one inference thread per loaded model.
 
 const std = @import("std");
+const os = @import("os.zig");
 
 /// A first-in, first-out queue that threads can wait on.
 pub fn Queue(comptime T: type) type {
@@ -13,8 +14,8 @@ pub fn Queue(comptime T: type) type {
         const Node = struct { item: T, next: ?*Node = null };
 
         alloc: std.mem.Allocator,
-        lock: std.Thread.Mutex = .{},
-        ready: std.Thread.Condition = .{},
+        lock: os.Mutex = .{},
+        ready: os.Condition = .{},
         head: ?*Node = null,
         tail: ?*Node = null,
         closed: bool = false,
