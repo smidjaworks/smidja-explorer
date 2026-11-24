@@ -17,6 +17,9 @@ export const fileUrl = (id: number): string => `/file/${id}`;
 /** The address of a file's thumbnail. The version names the file's state, so the webview may keep the answer. */
 export const thumbUrl = (id: number, version: string): string => `/thumb/${id}?v=${encodeURIComponent(version)}`;
 
+/** The address of a large picture the app makes of an image the webview cannot draw. */
+export const previewUrl = (id: number, version: string): string => `/preview/${id}?v=${encodeURIComponent(version)}`;
+
 const failed = signal<ReadonlySet<string>>(new Set());
 
 /** Every address that failed to load, so a tile that reads it is drawn again when one is added. */
@@ -37,5 +40,12 @@ export function forgetFailedPictures(): void {
 export function pictureUrl(r: Pictured, failures: ReadonlySet<string> = failed.value): string | undefined {
   if (r.kind !== "image") return undefined;
   const url = r.thumbV ? thumbUrl(r.id, r.thumbV) : r.previewed ? undefined : fileUrl(r.id);
+  return url !== undefined && failures.has(url) ? undefined : url;
+}
+
+/** The address of a file at full size for the viewer, or undefined when it has no picture or the picture failed. */
+export function fullUrl(r: Pictured, failures: ReadonlySet<string> = failed.value): string | undefined {
+  if (r.kind !== "image") return undefined;
+  const url = !r.previewed ? fileUrl(r.id) : r.thumbV ? previewUrl(r.id, r.thumbV) : undefined;
   return url !== undefined && failures.has(url) ? undefined : url;
 }

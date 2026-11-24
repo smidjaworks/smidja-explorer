@@ -9,6 +9,7 @@ import type { Command } from "./keymap";
 import type { Point } from "./popup";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as viewer from "./viewer";
 
 /** The context menu that is open: where, and whether on an entry or on the empty part. */
 export interface OpenMenu {
@@ -84,18 +85,21 @@ function target(): Entry<DirNode> | undefined {
   return first ? entry(first.from) : undefined;
 }
 
-/** Enter or a double click: a folder opens here, a file with its program. */
-export function open(index: number): void {
-  const e = entry(index);
+/** A folder opens here, an image in the viewer, any other file with its program. */
+function openEntry(e: Entry<DirNode> | undefined): void {
   if (e?.kind === "dir") void s.openDir(e.dir.id);
+  else if (e && s.row(e.id)?.kind === "image") viewer.open(e.id);
   else if (e) void s.openFile(e.id);
+}
+
+/** Enter or a double click. */
+export function open(index: number): void {
+  openEntry(entry(index));
 }
 
 /** Opens the target: the menu's Open. */
 export function openTarget(): void {
-  const e = target();
-  if (e?.kind === "dir") void s.openDir(e.dir.id);
-  else if (e) void s.openFile(e.id);
+  openEntry(target());
 }
 
 /** Shows the target in Explorer, or the open folder when nothing is selected. */
@@ -120,6 +124,11 @@ export async function copyPath(): Promise<void> {
   if (chosen.files.length + chosen.dirs.length === 0 && here !== undefined) chosen.dirs.push(here);
   const paths = chosen.files.length + chosen.dirs.length;
   if (paths > 0 && (await s.copyPaths(chosen.files, chosen.dirs))) say({ kind: "copied", count: paths });
+}
+
+/** Copies the path of one file: the viewer's button. */
+export async function copyFile(id: number): Promise<void> {
+  if (await s.copyPaths([id], [])) say({ kind: "copied", count: 1 });
 }
 
 // ---- the context menu ----

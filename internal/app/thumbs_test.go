@@ -204,3 +204,34 @@ func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 		t.Errorf("got %d, want 404", got.Code)
 	}
 }
+
+func TestAPreviewIsALargeJPEGAndIsNotStored(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	url := api.RoutePreview + strconv.FormatInt(rows[0].ID, 10) + "?v=" + rows[0].ThumbV
+	for range 2 {
+		got := fetch(h, url)
+		if got.Code != 200 || got.Header().Get("Content-Type") != "image/jpeg" {
+			t.Fatalf("got %d %s", got.Code, got.Header().Get("Content-Type"))
+		}
+		if cc := got.Header().Get("Cache-Control"); !strings.Contains(cc, "immutable") {
+			t.Errorf("Cache-Control %q: the current version may be kept", cc)
+		}
+	}
+	if n := maker.calls.Load(); n != 2 {
+		t.Errorf("the worker was asked %d times, want 2: a preview is not stored", n)
+	}
+	p, _ := maker.last.Load().(c.ThumbnailParams)
+	if p.Size != PreviewSize || p.Quality != PreviewQuality || p.Format != "jpeg" {
+		t.Errorf("asked for %+v", p)
+	}
+}
+
+func TestNoPreviewOfAFileTheWorkerCannotDrawOrThatIsNoImage(t *testing.T) {
+	h, _, rows := thumbCore(t)
+	if got := fetch(h, api.RoutePreview+strconv.FormatInt(rows[1].ID, 10)); got.Code != 415 {
+		t.Errorf("a broken image: got %d, want 415", got.Code)
+	}
+	if got := fetch(h, api.RoutePreview+strconv.FormatInt(rows[2].ID, 10)); got.Code != 404 {
+		t.Errorf("a text file: got %d, want 404", got.Code)
+	}
+}

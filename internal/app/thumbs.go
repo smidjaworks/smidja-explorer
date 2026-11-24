@@ -18,6 +18,13 @@ const (
 	DefaultThumbQuality = 80
 )
 
+// A preview is the picture the viewer shows of an image the webview cannot
+// draw: large enough for a screen, and good enough to study.
+const (
+	PreviewSize    = 2560
+	PreviewQuality = 90
+)
+
 // thumbDeadline is how long the worker gets for one image.
 const thumbDeadline = 30 * time.Second
 
@@ -163,6 +170,22 @@ func (t *Thumbs) make(key thumbKey, path string) ([]byte, error) {
 	}
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
+	}
+	return res.Data, nil
+}
+
+// Preview makes a large JPEG of the image at path. It takes a turn with the
+// thumbnails, so a viewer and a scrolling grid share the worker, and stops
+// when ctx does. It fails with errNoThumb for a file the worker cannot draw.
+func (t *Thumbs) Preview(ctx context.Context, path string) ([]byte, error) {
+	t.turns.take()
+	defer t.turns.give()
+	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
+	defer cancel()
+	p := c.ThumbnailParams{Path: path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
+	res, err := t.Maker.Thumbnail(ctx, p)
+	if err != nil {
+		return nil, thumbError(err)
 	}
 	return res.Data, nil
 }

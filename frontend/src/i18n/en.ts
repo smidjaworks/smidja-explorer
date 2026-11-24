@@ -92,6 +92,30 @@ export const en = defineMessages({
   "key.refresh": "F5",
   "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
 
+  // The viewer
+  "viewer.back": "Back to {name}",
+  "viewer.position": "{index} of {total}",
+  "viewer.zoom.label": "Size of the picture",
+  "viewer.zoom.fit": "Fit",
+  "viewer.zoom.full": "100%",
+  "viewer.flip": "Flip",
+  "viewer.grey": "Grey",
+  "viewer.delete": "Delete",
+  "viewer.previous": "Previous file",
+  "viewer.next": "Next file",
+  "viewer.strip.label": "Files near this one",
+  "viewer.file": "File",
+  "viewer.fact.name": "Name",
+  "viewer.fact.folder": "Folder",
+  "viewer.fact.dimensions": "Dimensions",
+  "viewer.fact.created": "Created",
+  "viewer.dimensions": "{width} × {height}",
+  "viewer.openExternal": "Open with the default program",
+  "viewer.note": "Note",
+  "viewer.note.hint": "Notes are saved as you type.",
+  "viewer.keys": "Keys",
+  "viewer.keys.hint": "Left and Right: previous and next · F: flip · G: grey · Esc: back to the folder",
+
   // Toasts
   "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
 
