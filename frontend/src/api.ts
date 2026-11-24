@@ -1,7 +1,7 @@
 // The only module that talks to Go (ADR 0019). Screens import from here,
 // never from the generated bindings or from @wailsio/runtime.
 
-import { Events } from "@wailsio/runtime";
+import { Events, Window } from "@wailsio/runtime";
 import * as AppService from "../bindings/reflib/internal/app/appservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
@@ -59,6 +59,12 @@ export const saveSettings = (next: Settings): Promise<void> => SettingsService.S
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {
   return Events.On(WorkerStateEvent, (event) => fn(event.data));
 }
+
+// ---- the window ----
+
+export const minimiseWindow = (): Promise<void> => Window.Minimise();
+export const toggleMaximiseWindow = (): Promise<void> => Window.ToggleMaximise();
+export const closeWindow = (): Promise<void> => Window.Close();
 
 // ---- background work ----
 

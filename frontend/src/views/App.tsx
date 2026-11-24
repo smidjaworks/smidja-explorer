@@ -1,20 +1,25 @@
-// The whole window: the browser, and what lies over it: the viewer while a
-// file is open, the settings, and the question before a delete.
+// The whole window: the strip at the top, and under it the browser with
+// what lies over it: the viewer while a file is open, the settings, and the
+// question before a delete.
 
 import type { JSX } from "preact";
 import { Browser } from "./Browser";
 import { DeleteDialog } from "./DeleteDialog";
 import { Settings } from "./Settings";
 import { Viewer } from "./Viewer";
+import { WindowStrip } from "./WindowStrip";
 
-/** The browser, with the viewer or the settings over it, and the question before a delete over all. */
+/** The strip, and under it the browser with the viewer or the settings over it; the question before a delete over all. */
 export function App(): JSX.Element {
   return (
-    <>
-      <Browser />
-      <Viewer />
-      <Settings />
+    <div class="frame">
+      <WindowStrip />
+      <div class="stage">
+        <Browser />
+        <Viewer />
+        <Settings />
+      </div>
       <DeleteDialog />
-    </>
+    </div>
   );
 }

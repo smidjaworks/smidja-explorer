@@ -48,3 +48,17 @@ Tabs are built in phase 1a. The design depends on them, the tool screens of 1a (
 - Dragging a file from one tab to another is the same operation as cut and paste, and arrives with it in 1b.
 - Dragging a tab out into a second window is not planned. One window.
 - If the custom title bar fails in phase 0, the fallback costs 30 pixels of height and nothing else.
+
+## Amended 2026-11-24 (the window without a title bar, checked)
+
+The check of phase 0 passed with Wails v3.1.0, so the fallback is not needed. The window is created with `Frameless` and `Windows.WebView2CompositionHosting`. With composition hosting, Wails reads the CSS property `--wails-non-client-region` from the page and answers Windows' hit test from it:
+
+| Part of the strip | Mark | Windows sees |
+|---|---|---|
+| The empty part | `caption` | the title bar: drag, double-click to maximise, the system menu |
+| Minimise, maximise, close | `minimize`, `maximize`, `close` | its own buttons, so the maximise button shows the snap layouts |
+| The tabs, the pill | none | the page |
+
+The edges resize the window, and a maximised window fills the work area with the strip at its top. Checked in the app at 125% scaling by asking Windows' hit test at each part and sending it the messages of a double-click and of clicks on the buttons. The buttons are drawn at the size Windows gives its own, 46 by 36 pixels, flush with the top right corner.
+
+Without composition hosting, Wails answers the hit test with "client" everywhere: the drag area and the edges stop working. The option stays on.

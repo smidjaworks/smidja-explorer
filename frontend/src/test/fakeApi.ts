@@ -286,6 +286,9 @@ export function fakeApi() {
       reason: "",
       untilMs: 0,
     })),
+    minimiseWindow: vi.fn(async () => undefined),
+    toggleMaximiseWindow: vi.fn(async () => undefined),
+    closeWindow: vi.fn(async () => undefined),
     pauseBackground: vi.fn(() => pauseAll(true)),
     resumeBackground: vi.fn(() => pauseAll(false)),
     onJobsProgress: vi.fn((fn: (rev: number, jobs: JobStatus[]) => void): (() => void) => {
