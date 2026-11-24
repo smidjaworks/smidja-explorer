@@ -122,6 +122,11 @@ func newWindow(wails *application.App) {
 		MinHeight:        500,
 		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"
 		URL:              "/",
+		// The tab strip is the title bar (ADR 0022). Composition hosting lets
+		// the page mark the drag area and the window buttons, which Windows
+		// then treats as its own: snap layouts, double-click, edge resizing.
+		Frameless: true,
+		Windows:   application.WindowsWindow{WebView2CompositionHosting: true},
 	})
 }
 

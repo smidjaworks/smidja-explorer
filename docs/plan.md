@@ -272,7 +272,7 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
 - [ ] Find a dependable source for ONNX Runtime. Its GitHub repository was unreachable on 2026-11-22; the NuGet package is the planned source.
 - [ ] The worker opens ONNX Runtime at run time with CUDA and matches a reference output.
 - [ ] A Wails v3 service route serves a blob into an `<img>` fast enough for a grid, and a 30 MB original into the viewer.
-- [ ] A Wails v3 window without the system title bar, with the tab strip drawn in its place: dragging the window, double-click to maximise, the snap layouts on the maximise button, and resizing from the edges all still work. The design depends on it; the fallback is the tab strip under a normal title bar.
+- [x] A Wails v3 window without the system title bar, with the tab strip drawn in its place: dragging the window, double-click to maximise, the snap layouts on the maximise button, and resizing from the edges all still work. The design depends on it; the fallback is the tab strip under a normal title bar.
 - [ ] Dropping files from Explorer onto the Wails window gives their paths and the element under the pointer. Dragging out is not supported, so it is not checked.
 - [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists.
 - [ ] From Go without cgo: detect a full-screen and a borderless-window game, and read GPU use per process from NVIDIA's library ([0021](adr/0021-activity-aware-background-work.md)).

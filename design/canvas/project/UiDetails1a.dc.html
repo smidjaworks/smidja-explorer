@@ -22,7 +22,7 @@ body{margin:0}
 <div style="display: flex; gap: 0; margin-bottom: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" aria-label="Minimise">&#8211;</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" aria-label="Maximise">&#9633;</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="close" icon-only="{{yes}}" aria-label="Close"></x-import></div></div>
-<span style="color: var(--mute)">The empty part of the strip drags the window; a double click on it maximises. The three buttons sit after the status pill. Close turns red under the pointer.</span></div>
+<span style="color: var(--mute)">The empty part of the strip drags the window; a double click on it maximises. The three buttons sit after the status pill, in the top right corner at the size Windows gives its own (46 by 36), so Windows treats them as its buttons and shows the snap layouts on maximise. Close turns red under the pointer.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Filter by kind</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="All,Images,Video,Other" default-value="Images"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Picker" value="Newest first"></x-import></div>
@@ -43,7 +43,7 @@ body{margin:0}
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause">Paused: a game is running</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="warn" icon="pause">Paused: on battery</x-import></div>
 <span style="color: var(--mute)">Thumbnails for the folder on screen are still made while paused. An automatic pause ends by itself, so it has no button.</span>
-<span style="color: var(--mute)">Until the tab strip is built, the pill sits at the right end of the status line, before the worker state.</span></div>
+<span style="color: var(--mute)">The pill sits in the tab strip, before the window buttons.</span></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menu on a folder</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{folderMenu}}"></x-import></div></div>
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menu on a folder in the tree</span>

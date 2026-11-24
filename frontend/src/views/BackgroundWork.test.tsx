@@ -1,4 +1,4 @@
-// The background work's pill in the status line, over a fake API.
+// The background work's pill in the strip at the top, over a fake API.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -6,16 +6,16 @@ import { controlsOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-/** The status line with the background work listened to, over a new fake API. */
+/** The strip with the background work listened to, over a new fake API. */
 async function drawn() {
   vi.resetModules();
   const api = vi.mocked(await import("../api"));
   const fake = controlsOf(api);
   fake.reset();
   const jobs = await import("../jobs");
-  const { StatusLine } = await import("./StatusLine");
+  const { WindowStrip } = await import("./WindowStrip");
   jobs.start();
-  render(<StatusLine />);
+  render(<WindowStrip />);
   return { api, fake, jobs };
 }
 

@@ -184,6 +184,13 @@ export const en = defineMessages({
   "worker.state.restarting": "Worker restarting",
   "worker.state.failed": "Worker not running",
 
+  // The strip at the top of the window (design boards 10 and 11).
+  "tabs.label": "Open folders and tools",
+  "tabs.starting": "Starting",
+  "window.minimise": "Minimise",
+  "window.maximise": "Maximise",
+  "window.close": "Close",
+
   // The background work's pill (design board 10).
   "jobs.thumbnails": "Thumbnails {done} of {total}",
   "jobs.paused": "Paused by you",

@@ -20,13 +20,101 @@ textarea {
   user-select: text;
 }
 
+/* ---- the frame: the strip, then the screens under it ---- */
+
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The strip is the title bar (ADR 0022). --wails-non-client-region marks
+   what Windows treats as its own: the empty part drags the window, and the
+   three buttons are its buttons, so the maximise button shows the snap
+   layouts. Only the empty part is marked "caption": a mark over a tab would
+   take its clicks. */
+.window-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  padding: var(--space-2) 0 0 var(--space-2);
+}
+
+.window-strip__drag {
+  flex: 1;
+  align-self: stretch;
+  min-width: var(--space-6);
+  --wails-non-client-region: caption;
+}
+
+.window-strip .ap-pill {
+  margin-bottom: 2px;
+}
+
+.window-strip__buttons {
+  display: flex;
+  align-self: flex-start;
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.window-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.window-button:hover {
+  background: var(--raised);
+}
+
+.window-button--close:hover {
+  background: var(--danger);
+  color: var(--on-accent);
+}
+
+.window-button--min {
+  --wails-non-client-region: minimize;
+}
+
+.window-button--max {
+  --wails-non-client-region: maximize;
+}
+
+.window-button--close {
+  --wails-non-client-region: close;
+}
+
+.window-button__min {
+  width: 10px;
+  border-top: 1px solid currentColor;
+}
+
+.window-button__max {
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentColor;
+}
+
 .window {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  height: 100%;
-  padding: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .panel {
@@ -275,14 +363,14 @@ textarea {
 /* ---- the viewer: over the browser, under the toast ---- */
 
 .viewer {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  padding: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   background: var(--bg);
   outline: none;
 }
@@ -473,14 +561,14 @@ textarea {
 /* ---- the settings: over the browser, like the viewer ---- */
 
 .settings {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   box-sizing: border-box;
-  padding: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   background: var(--bg);
   outline: none;
 }
