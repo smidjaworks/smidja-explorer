@@ -11,6 +11,7 @@ import { say } from "./notice";
 import type { Point } from "./popup";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as tagging from "./tagging";
 import * as tabs from "./tabs";
 import * as viewer from "./viewer";
 
@@ -140,6 +141,11 @@ export function askDelete(): void {
  * cursor goes there. `index` is -1 on the empty part, which clears the
  * selection.
  */
+/** The tag editor on the selected files; nothing while no file is selected. */
+export function editTags(): void {
+  tagging.openEditor(selectedFiles());
+}
+
 export function openMenu(index: number, at: Point): void {
   if (index < 0) clearSelection();
   else if (sel.has(s.selection.value, index)) move(index, false);
@@ -163,6 +169,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   copyPath: () => void copyPath(),
   reveal,
   delete: askDelete,
+  tags: editTags,
   filter: s.focusFilter,
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),

@@ -1,0 +1,96 @@
+// Tags by hand as they are drawn, over a fake API: the "Tags" part of the
+// viewer's panel on file 260 of Art, and the tag editor on a selection.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { controlsOf } from "../test/fakeApi";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The app's modules over a new fake disk, with Art open. */
+async function started() {
+  vi.resetModules();
+  const api = vi.mocked(await import("../api"));
+  controlsOf(api).reset();
+  const s = await import("../state");
+  const v = await import("../viewer");
+  const tagging = await import("../tagging");
+  const act = await import("../actions");
+  await s.openDir(5);
+  return { api, s, v, tagging, act };
+}
+
+const type = (field: HTMLElement, text: string): boolean => fireEvent.input(field, { target: { value: text } });
+const press = (key: string, target: Element | Window = window): boolean => fireEvent.keyDown(target, { key });
+
+describe("the tags of the file in the viewer", () => {
+  it("makes a new tag with Enter, keeps the cursor, and finds the tag again by part of its name", async () => {
+    const { api, v } = await started();
+    const { Viewer } = await import("./Viewer");
+    v.open(260);
+    render(<Viewer />);
+    const field = await screen.findByRole("textbox", { name: "Add a tag" });
+    press("t");
+    await vi.waitFor(() => expect(document.activeElement).toBe(field));
+    type(field, "rim light");
+    expect(screen.getByRole("menuitem", { name: /New tag "rim light"/ })).toBeTruthy();
+    press("Enter", field);
+    await screen.findByText("rim light", { selector: ".ap-chip" });
+    expect(api.addNewTag).toHaveBeenCalledWith([260], "rim light");
+    expect(document.activeElement).toBe(field);
+
+    v.step(1);
+    await screen.findByText("2 of 60");
+    type(field, "rim");
+    const line = await screen.findByRole("menuitem", { name: /rim light/ });
+    expect(line.textContent).toContain("General · 1");
+    fireEvent.click(line);
+    await screen.findByText("rim light", { selector: ".ap-chip" });
+    expect(api.addTag).toHaveBeenCalledWith([259], 1);
+  });
+
+  it("takes a tag off with its cross, and the last one with Backspace in the empty field", async () => {
+    const { api, v } = await started();
+    await api.addNewTag([260], "dusk");
+    await api.addNewTag([260], "pose");
+    const { Viewer } = await import("./Viewer");
+    v.open(260);
+    render(<Viewer />);
+    fireEvent.click(await screen.findByRole("button", { name: 'Take "dusk" off' }));
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: 'Take "dusk" off' })).toBeNull());
+    const field = screen.getByRole("textbox", { name: "Add a tag" });
+    press("Backspace", field);
+    await vi.waitFor(() => expect(screen.queryByText("pose", { selector: ".ap-chip" })).toBeNull());
+    expect(api.takeOffTag).toHaveBeenLastCalledWith([260], 2);
+  });
+});
+
+describe("the tag editor on a selection", () => {
+  it("opens with T, shows the tags on all and on some, and puts one on all or takes it off", async () => {
+    const { api, s, act, tagging } = await started();
+    const { App } = await import("./App");
+    await api.addNewTag([260, 259], "dusk");
+    await api.addNewTag([260], "pose");
+    render(<App />);
+    const first = s.dirs().length; // the subfolders come before the files
+    act.click(first, { ctrlKey: false, shiftKey: false });
+    act.click(first + 1, { ctrlKey: true, shiftKey: false });
+    await vi.waitFor(() => expect(act.selectedFiles()).toEqual([260, 259]));
+    press("t");
+    const dialog = await screen.findByRole("dialog", { name: "Tags of 2 files" });
+    const box = within(dialog);
+    await box.findByText("On all 2");
+    expect(box.getByText("dusk", { selector: ".ap-chip" })).toBeTruthy();
+    fireEvent.click(box.getByRole("button", { name: 'Put "pose" on every file' }));
+    await vi.waitFor(() => expect(box.queryByText("On some")).toBeNull());
+    expect(api.addTag).toHaveBeenLastCalledWith([260, 259], 2);
+    fireEvent.click(box.getByRole("button", { name: 'Take "dusk" off every file' }));
+    await vi.waitFor(() => expect(box.queryByText("dusk", { selector: ".ap-chip" })).toBeNull());
+    type(box.getByRole("textbox", { name: "Add a tag" }), "night");
+    press("Enter", box.getByRole("textbox", { name: "Add a tag" }));
+    await box.findByText("night", { selector: ".ap-chip" });
+    fireEvent.click(box.getByRole("button", { name: "Done" }));
+    await vi.waitFor(() => expect(tagging.editing.value).toBeNull());
+    expect(s.selection.value).not.toBeNull();
+  });
+});

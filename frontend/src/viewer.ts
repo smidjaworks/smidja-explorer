@@ -1,5 +1,5 @@
 // The viewer (design board 5): one file of the open folder at full size,
-// with its facts and its note. It walks the files of the folder in the order
+// with its facts, its note and its tags. It walks the files of the folder in the order
 // the folder shows them, so it holds only a position among `state.ids`.
 // Views and the viewer's keys call the actions here.
 
@@ -9,13 +9,19 @@ import * as del from "./deleting";
 import type { KeyPress } from "./keymap";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as tagging from "./tagging";
 
 /** Fit: the whole picture in the stage. Full: one pixel of it per pixel of the screen. */
 export type Zoom = "fit" | "full";
 
-export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close" | "delete";
+export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close" | "delete" | "tag";
 
 /** The note of a file as the field shows it. */
+export interface FileTags {
+  file: number;
+  tags: readonly api.TagOnFile[];
+}
+
 export interface Note {
   file: number;
   text: string;
@@ -42,6 +48,8 @@ export const flip = signal(false);
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
 export const note = signal<Note | null>(null);
+/** The tags the owner put on the file shown; null until they have been read. */
+export const fileTags = signal<FileTags | null>(null);
 /** The size of the picture shown, known once it has loaded. */
 export const natural = signal<Size | null>(null);
 
@@ -70,12 +78,14 @@ function idsIn({ from, to }: Stretch): number[] {
   return s.ids.value.slice(from, to + 1);
 }
 
-/** Reads the note of the file now shown. What the user has typed meanwhile wins. */
-function readNote(id: number): void {
+/** Reads the note and the tags of the file now shown. What the user has typed in the note meanwhile wins. */
+function readDetail(id: number): void {
   api
     .detail(id)
     .then((d) => {
-      if (file() === id && note.value === null) note.value = { file: id, text: d.note };
+      if (file() !== id) return;
+      fileTags.value = { file: id, tags: d.tags ?? [] };
+      if (note.value === null) note.value = { file: id, text: d.note };
     })
     .catch((err: unknown) => {
       if (file() === id) s.problem.value = api.toApiError(err);
@@ -90,10 +100,11 @@ function show(index: number): void {
     at.value = index;
     zoom.value = "fit";
     note.value = null;
+    fileTags.value = null;
     natural.value = null;
   });
   s.need(idsIn(stripAround(index, s.ids.value.length)));
-  readNote(id);
+  readDetail(id);
 }
 
 /** Opens the viewer on a file of the open folder. */
@@ -183,6 +194,7 @@ const keys: Readonly<Record<string, ViewerCommand>> = {
   g: "grey",
   Escape: "close",
   Delete: "delete",
+  t: "tag",
 };
 
 /** The command a key asks of the viewer. A key held with Ctrl or Alt is not the viewer's. */
@@ -201,7 +213,31 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   grey: () => (grey.value = !grey.value),
   close,
   delete: askDelete,
+  tag: () => fieldWanted(),
 };
+
+/** T: the cursor goes to the field that adds a tag. */
+function fieldWanted(): void {
+  tagging.fieldWanted.value++;
+}
+
+/** Puts a tag on the file shown, or a new one by its name, and reads its tags again. */
+export async function tag(t: api.Tag | string): Promise<void> {
+  const id = file();
+  if (id !== undefined && (await tagging.add([id], t))) readDetail(id);
+}
+
+/** Takes a tag off the file shown. */
+export async function untag(tagId: number): Promise<void> {
+  const id = file();
+  if (id !== undefined && (await tagging.takeOff([id], tagId))) readDetail(id);
+}
+
+/** Backspace in the empty field: the last tag comes off. */
+export function untagLast(): void {
+  const last = fileTags.value?.tags.at(-1);
+  if (last) void untag(last.tagId);
+}
 
 export function run(command: ViewerCommand): void {
   commands[command]();

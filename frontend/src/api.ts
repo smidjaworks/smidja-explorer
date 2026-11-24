@@ -7,6 +7,7 @@ import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
 import * as JobService from "../bindings/reflib/internal/app/jobservice";
+import * as TagService from "../bindings/reflib/internal/app/tagservice";
 import {
   BackgroundState as BackgroundStateEvent,
   DirsChanged as DirsChangedEvent,
@@ -28,6 +29,9 @@ import type {
   Roots,
   ScanStatus,
   SettingsDTO,
+  TagCount,
+  TagDTO,
+  TagOnFile,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
@@ -42,6 +46,8 @@ export type {
   Location,
   Roots,
   ScanStatus,
+  TagCount,
+  TagOnFile,
   WorkerState,
 };
 
@@ -200,3 +206,17 @@ export async function deleteFiles(ids: number[]): Promise<Deleted> {
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
 /** Stores the note of a file. An empty text removes it. */
 export const setNote = (id: number, note: string): Promise<void> => LibraryService.SetNote(id, note);
+
+// ---- tags by hand (ADR 0034) ----
+
+/** A tag of the vocabulary, with how many files carry it. */
+export type Tag = TagDTO;
+/** Every tag, most used first. */
+export const tags = (): Promise<Tag[]> => TagService.Tags().then((t) => t ?? []);
+/** How many of the files carry each tag. */
+export const tagCounts = (files: readonly number[]): Promise<TagCount[]> =>
+  TagService.Counts([...files]).then((c) => c ?? []);
+export const addTag = (files: readonly number[], tag: number): Promise<void> => TagService.Add([...files], tag);
+/** Puts the tag of that name on the files, making it when there is none. */
+export const addNewTag = (files: readonly number[], name: string): Promise<Tag> => TagService.AddNew([...files], name);
+export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);

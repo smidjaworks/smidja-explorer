@@ -50,6 +50,8 @@ describe("commandFor", () => {
 
   it("asks to delete with Delete, and knows no Shift+Delete", () => {
     expect(commandFor(press("Delete"))).toBe("delete");
+    expect(commandFor(press("t"))).toBe("tags");
+    expect(commandFor(press("T", { shiftKey: true }))).toBeUndefined();
     expect(commandFor(press("Delete", { shiftKey: true }))).toBeUndefined();
   });
 

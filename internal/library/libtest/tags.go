@@ -1,0 +1,90 @@
+package libtest
+
+import (
+	"reflect"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+// states is every tag on a file with its state.
+func states(t *testing.T, l Store, file c.FileID) map[c.TagID]c.TagState {
+	t.Helper()
+	as, err := l.Assignments(ctx, file)
+	must(t, err)
+	out := map[c.TagID]c.TagState{}
+	for _, a := range as {
+		out[a.Tag] = a.State
+	}
+	return out
+}
+
+func testTakingATagOff(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	mine, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "mine"})
+	seen, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "seen"})
+	must(t, l.SetState(ctx, []c.FileID{a, b}, mine, c.TagConfirmed))
+	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{
+		{Tag: seen, Confidence: 0.8, Producers: []string{c.ProducerTagger}},
+	}}))
+	must(t, l.SetState(ctx, []c.FileID{a}, seen, c.TagConfirmed))
+
+	must(t, l.TakeOff(ctx, []c.FileID{a, cc}, mine))
+	must(t, l.TakeOff(ctx, []c.FileID{a}, seen))
+	if got, want := states(t, l, a), map[c.TagID]c.TagState{seen: c.TagRejected}; !reflect.DeepEqual(got, want) {
+		t.Errorf("a: got %v, want %v: the owner's own tag goes, one a model saw is rejected", got, want)
+	}
+	if got, want := states(t, l, b), map[c.TagID]c.TagState{mine: c.TagConfirmed}; !reflect.DeepEqual(got, want) {
+		t.Errorf("b: got %v, want %v", got, want)
+	}
+	if got := states(t, l, cc); len(got) != 0 {
+		t.Errorf("c had no tag and got %v", got)
+	}
+	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: seen}}}))
+	if got := states(t, l, a)[seen]; got != c.TagRejected {
+		t.Errorf("a rejected tag came back as %q", got)
+	}
+	must(t, l.SetState(ctx, []c.FileID{a}, seen, c.TagConfirmed))
+	if got := states(t, l, a)[seen]; got != c.TagConfirmed {
+		t.Errorf("added again by hand: %q", got)
+	}
+	if err := l.TakeOff(ctx, []c.FileID{a}, 999); err == nil {
+		t.Error("an unknown tag was taken off")
+	}
+}
+
+func testCountingTags(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	red, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "red"})
+	blue, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "blue"})
+	gone, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "gone"})
+	must(t, l.SetState(ctx, []c.FileID{a, b, cc}, red, c.TagConfirmed))
+	must(t, l.SetState(ctx, []c.FileID{cc}, blue, c.TagConfirmed))
+	must(t, l.SetState(ctx, []c.FileID{a}, gone, c.TagRejected))
+	must(t, l.PutAlias(ctx, c.Alias{Text: "crimson", Tag: red}))
+
+	got, err := l.CountTags(ctx, []c.FileID{a, cc, cc})
+	must(t, err)
+	if want := map[c.TagID]int{red: 2, blue: 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("of a selection: got %v, want %v", got, want)
+	}
+	if got, _ := l.CountTags(ctx, nil); len(got) != 0 {
+		t.Errorf("of nothing: %v", got)
+	}
+	top, _ := l.EnsureDir(ctx, p("/lib/a"))
+	got, err = l.CountTagsIn(ctx, c.Query{Dirs: []c.DirID{top.ID}})
+	must(t, err)
+	if want := map[c.TagID]int{red: 2}; !reflect.DeepEqual(got, want) {
+		t.Errorf("in a folder: got %v, want %v", got, want)
+	}
+	got, err = l.CountTagsIn(ctx, c.Query{})
+	must(t, err)
+	if want := map[c.TagID]int{red: 3, blue: 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("in the library: got %v, want %v", got, want)
+	}
+	aliases, err := l.Aliases(ctx)
+	must(t, err)
+	if want := []c.Alias{{Text: "crimson", Tag: red}}; !reflect.DeepEqual(aliases, want) {
+		t.Errorf("aliases: got %v, want %v", aliases, want)
+	}
+}

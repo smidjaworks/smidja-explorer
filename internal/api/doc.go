@@ -59,6 +59,8 @@ const (
 	ReasonNoRecycleBin      = "no_recycle_bin"     // the drive has none; nothing was deleted
 	ReasonTooLargeForBin    = "too_large_for_bin"  // nothing was deleted
 	ReasonDeleteFailed      = "delete_failed"      // values: detail
+	ReasonTagUnknown        = "tag_unknown"        // a tag the library no longer has
+	ReasonTagNameEmpty      = "tag_name_empty"     // a new tag needs a name
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

@@ -45,3 +45,11 @@ The merge never changes a confirmed or a rejected assignment ([0012](0012-eviden
 - Until undo exists (phase 3), a tag put on 500 files by mistake is taken off the same way it was put on: select, open the editor, remove.
 - With no tag manager in 1c, a misspelt tag cannot be renamed; it can only be taken off its files. Empty tags stay in the table until phase 3.
 - Still to settle when 1c starts: how tags that are on only some of a large selection are counted quickly, and whether the field offers the kinds (character, series, artist) before the tag manager exists.
+
+## Amendment of 2026-11-24: the two questions left open, as built
+
+- **Counting the tags of a large selection.** The store counts in one SQL statement: the confirmed rows of `file_tags` whose file is in the selection, grouped by tag (`CountTags`). The editor splits the result into the tags on all the files and those on some; nothing is counted file by file in Go or in the UI. The same count over a query (`CountTagsIn`) gives each tag's use in the library, which orders the field's list.
+- **Kinds in the field.** The field does not offer kinds. Every tag made in it is General, as decided above; the line that makes it says so ("New tag "rim"", General). The kinds come with the tag manager.
+- **What the viewer shows.** The "Tags" part shows the confirmed tags only. Suggestions are drawn there from phase 3, when something makes them.
+- **Taking a tag off.** `TakeOff` removes a row that only the hand supported (`producers` is `["manual"]`), and rejects any other.
+- **The editor** is a dialog over the folder, titled with the count, with the field first and the cursor in it (board 24, updated). The vocabulary is read whole into the UI and matched there as the owner types; it is read again after every change.

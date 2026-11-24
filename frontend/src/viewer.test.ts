@@ -213,6 +213,7 @@ describe("after a delete", () => {
   it("asks about the file shown, and not with Shift held", async () => {
     const { v, del } = await viewing(2);
     expect(v.commandFor(key("Delete"))).toBe("delete");
+    expect(v.commandFor(key("t"))).toBe("tag");
     expect(v.commandFor(key("Delete", { shiftKey: true }))).toBeUndefined();
     v.run("delete");
     expect(del.asking.value?.ids).toEqual([258]);

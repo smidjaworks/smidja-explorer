@@ -18,6 +18,11 @@ export function SelectionActions(): JSX.Element | null {
           {t("action.reveal")}
         </Button>
       ) : null}
+      {act.selectedFiles().length > 0 ? (
+        <Button size="sm" onClick={act.editTags}>
+          {t("tags.title")}
+        </Button>
+      ) : null}
       <Button size="sm" onClick={() => void act.copyPath()}>
         {t("action.copyPath")}
       </Button>

@@ -119,10 +119,36 @@ export const en = defineMessages({
   "menu.folder.label": "Actions for this folder",
 
   // Key hints, as the key map writes them
+  // Tags by hand (boards 24 and 26)
+  "tags.title": "Tags",
+  "tags.add": "Add a tag",
+  "tags.new": 'New tag "{name}"',
+  // A tag found by another of its names: prim (also: prim_)
+  "tags.alsoNamed": "{name} (also: {alias})",
+  "tags.kindAndCount": "{kind} · {count}",
+  "tags.kind.general": "General",
+  "tags.kind.character": "Character",
+  "tags.kind.series": "Series",
+  "tags.kind.artist": "Artist",
+  "tags.kind.medium": "Medium",
+  "tags.kind.subject": "Subject",
+  "tags.takeOff": 'Take "{name}" off',
+  "tags.takeOffAll": 'Take "{name}" off every file',
+  "tags.putOnAll": 'Put "{name}" on every file',
+  "tags.editor.title": { one: "Tags of {count} file", other: "Tags of {count} files" },
+  "tags.editor.onAll": { one: "On {count} file", other: "On all {count}" },
+  "tags.editor.onSome": "On some",
+  "tags.editor.add": { one: "Add a tag to {count} file", other: "Add a tag to all {count}" },
+  "tags.editor.none": "None of these files has a tag yet.",
+  "tags.editor.hint":
+    'A click on a tag under "On some" puts it on every file. The cross takes a tag off every file that has it.',
+  "tags.editor.done": "Done",
+
   "key.open": "Enter",
   "key.copyPath": "Ctrl Shift C",
   "key.refresh": "F5",
   "key.delete": "Del",
+  "key.tag": "T",
   "key.filter": "Ctrl K",
   "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
 
@@ -148,7 +174,7 @@ export const en = defineMessages({
   "viewer.note": "Note",
   "viewer.note.hint": "Notes are saved as you type.",
   "viewer.keys": "Keys",
-  "viewer.keys.hint": "Left and Right: previous and next · F: flip · G: grey · Esc: back to the folder",
+  "viewer.keys.hint": "Left and Right: previous and next · F: flip · G: grey · T: add a tag · Esc: back to the folder",
 
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
@@ -249,5 +275,7 @@ export const en = defineMessages({
   "error.no_recycle_bin": "This drive has no recycle bin, so nothing was deleted",
   "error.too_large_for_bin": "A file is too large for the recycle bin, so nothing was deleted",
   "error.delete_failed": "Could not move to the recycle bin: {detail}",
+  "error.tag_unknown": "This tag is no longer known",
+  "error.tag_name_empty": "A tag needs a name",
   "error.busy": "Something else is using this. Try again in a moment.",
 });

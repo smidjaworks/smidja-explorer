@@ -23,6 +23,14 @@ func errFolderUnknown() error {
 	return fail(api.APINotFound, api.ReasonFolderUnknown, "This folder is no longer known", nil)
 }
 
+func errTagUnknown() error {
+	return fail(api.APINotFound, api.ReasonTagUnknown, "This tag is no longer known", nil)
+}
+
+func errTagNameEmpty() error {
+	return fail(api.APIInvalid, api.ReasonTagNameEmpty, "A tag needs a name", nil)
+}
+
 func errFileUnknown() error {
 	return fail(api.APINotFound, api.ReasonFileUnknown, "This file is no longer known", nil)
 }
