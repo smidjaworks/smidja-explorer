@@ -30,16 +30,20 @@ const Params = struct {
     probe: bool,
 };
 
-/// What one thumbnail call gives. `data` belongs to libvips: call `free`.
+/// What one thumbnail call gives. `data` and `meta` belong to libvips:
+/// call `free`. `meta` holds the embedded metadata of a probe as strings
+/// that each end in a zero byte: key, value, key, value.
 const Made = struct {
     data: []const u8,
     width: c_int,
     height: c_int,
     source_format: [shims.format_name_len]u8,
     grey: [shims.grey_len]u8,
+    meta: []const u8 = "",
 
     fn free(self: *const Made) void {
         shims.rl_vips_free(@constCast(self.data.ptr));
+        if (self.meta.len > 0) shims.rl_vips_free(@constCast(self.meta.ptr));
     }
 };
 
@@ -97,6 +101,8 @@ fn failWith(reply: *protocol.ReplyWriter, id: u64, rc: c_int) void {
 fn make(bytes: []const u8, p: Params, made: *Made) c_int {
     var out: ?[*]u8 = null;
     var out_len: usize = 0;
+    var meta: ?[*]u8 = null;
+    var meta_len: usize = 0;
     const rc = shims.rl_thumbnail(
         bytes.ptr,
         bytes.len,
@@ -109,9 +115,30 @@ fn make(bytes: []const u8, p: Params, made: *Made) c_int {
         &made.height,
         &made.source_format,
         if (p.probe) &made.grey else null,
+        if (p.probe) &meta else null,
+        if (p.probe) &meta_len else null,
     );
-    if (rc == shims.ok) made.data = out.?[0..out_len];
+    if (rc != shims.ok) return rc;
+    made.data = out.?[0..out_len];
+    made.meta = "";
+    if (meta) |m| {
+        // An empty list is still memory of libvips' to give back.
+        if (meta_len == 0) shims.rl_vips_free(m) else made.meta = m[0..meta_len];
+    }
     return rc;
+}
+
+/// Writes the metadata pairs as a JSON object of string to string.
+fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
+    try b.byte('{');
+    var parts = std.mem.splitScalar(u8, meta, 0);
+    while (parts.next()) |name| {
+        const value = parts.next() orelse break;
+        if (name.len == 0) break;
+        try b.key(name);
+        try b.string(value);
+    }
+    try b.byte('}');
 }
 
 fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made) !void {
@@ -131,9 +158,8 @@ fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made
         try b.base64(&made.grey);
         try b.key("source_format");
         try b.string(std.mem.sliceTo(&made.source_format, 0));
-        // Embedded metadata is not read yet; the field is there and empty.
         try b.key("metadata");
-        try b.raw("{}");
+        try writeMeta(b, made.meta);
     }
     try b.byte('}');
 }
@@ -168,6 +194,46 @@ test "a thumbnail of a real image, with what a probe adds" {
     try t.expectEqualStrings("RIFF", made.data[0..4]);
     try t.expectEqual(@as(u8, 255), made.grey[0]);
     try t.expectEqual(@as(u8, 255), made.grey[shims.grey_len - 1]);
+}
+
+/// The one-pixel PNG with a tEXt chunk put in after its header.
+fn pngWithText(alloc: std.mem.Allocator, keyword: []const u8, text: []const u8) ![]u8 {
+    const png = "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89" ++
+        "\x00\x00\x00\x0aIDAT\x78\x9c\x63\x00\x01\x00\x00\x05\x00\x01\x0d\x0a\x2d\xb4\x00\x00\x00\x00IEND\xaeB`\x82";
+    const head = 33; // the signature and IHDR
+    var chunk: std.ArrayList(u8) = .empty;
+    defer chunk.deinit(alloc);
+    try chunk.appendSlice(alloc, "tEXt");
+    try chunk.appendSlice(alloc, keyword);
+    try chunk.append(alloc, 0);
+    try chunk.appendSlice(alloc, text);
+    var len: [4]u8 = undefined;
+    std.mem.writeInt(u32, &len, @intCast(chunk.items.len - 4), .big);
+    var crc: [4]u8 = undefined;
+    std.mem.writeInt(u32, &crc, std.hash.Crc32.hash(chunk.items), .big);
+    return std.mem.concat(alloc, u8, &.{ png[0..head], &len, chunk.items, &crc, png[head..] });
+}
+
+test "a probe gives the embedded metadata, and none when there is none" {
+    try t.expect(init());
+    const file = try pngWithText(t.allocator, "parameters", "a cat, \"quoted\"\nsteps: 20");
+    defer t.allocator.free(file);
+    const p: Params = .{ .path = "", .size = 64, .quality = 80, .format = shims.format_webp, .probe = true };
+    var made: Made = undefined;
+    try t.expectEqual(shims.ok, make(file, p, &made));
+    defer made.free();
+    var b = protocol.Buf.init(t.allocator);
+    defer b.deinit();
+    try writeMeta(&b, made.meta);
+    try t.expectEqualStrings("{\"png.parameters\":\"a cat, \\\"quoted\\\"\\nsteps: 20\"}", b.slice());
+
+    var plain: Made = undefined;
+    try t.expectEqual(shims.ok, make(one_pixel_gif, p, &plain));
+    defer plain.free();
+    var e = protocol.Buf.init(t.allocator);
+    defer e.deinit();
+    try writeMeta(&e, plain.meta);
+    try t.expectEqualStrings("{}", e.slice());
 }
 
 test "jpeg output" {

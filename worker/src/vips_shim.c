@@ -43,8 +43,85 @@ static void oriented_size(VipsImage *im, int *w, int *h) {
     *h = turned ? vips_image_get_width(im) : vips_image_get_height(im);
 }
 
-/* Reads only the header, for the size and the loader's name. */
-static int probe_header(const void *file, size_t len, int *w, int *h, char name[RL_FORMAT_NAME]) {
+/* How much of a value is kept: up to its first zero byte, cut to
+   RL_META_VALUE_MAX bytes back to the start of a character. */
+static size_t kept_length(const char *value, size_t len) {
+    len = strnlen(value, len);
+    if (len <= RL_META_VALUE_MAX) return len;
+    len = RL_META_VALUE_MAX;
+    while (len > 0 && ((unsigned char)value[len] & 0xC0) == 0x80) len--;
+    return len;
+}
+
+/* Adds one pair, the value as valid UTF-8: what is not becomes U+FFFD. */
+static void meta_add(GString *out, const char *prefix, const char *key, const char *value, size_t len) {
+    char *valid = g_utf8_make_valid(value, (gssize)kept_length(value, len));
+    g_string_append(out, prefix);
+    g_string_append(out, key);
+    g_string_append_c(out, 0);
+    g_string_append(out, valid);
+    g_string_append_c(out, 0);
+    g_free(valid);
+}
+
+/* libvips writes an EXIF field as "Canon (Canon, ASCII, 6 components, 6
+   bytes)": the value, then what it is. The value alone is kept. */
+static size_t exif_value_length(const char *s) {
+    size_t n = strlen(s);
+    const char *open = g_strrstr(s, " (");
+    return open && n > 0 && s[n - 1] == ')' ? (size_t)(open - s) : n;
+}
+
+/* An EXIF field: "exif-ifd0-Make" gives "exif.Make". IFD 1 is the embedded
+   thumbnail's, which says nothing about the image. */
+static void meta_exif(VipsImage *im, const char *name, GString *out) {
+    const char *tag = strchr(name + strlen("exif-ifd"), '-');
+    const char *s = NULL;
+    if (!tag || g_str_has_prefix(name, "exif-ifd1-")) return;
+    if (vips_image_get_string(im, name, &s) || !s) return;
+    meta_add(out, "exif.", tag + 1, s, exif_value_length(s));
+}
+
+/* The XMP packet as its text; the IPTC block, which is binary, in base64,
+   cut whole before it is encoded. */
+static void meta_blob(VipsImage *im, const char *name, GString *out) {
+    const void *data = NULL;
+    size_t len = 0;
+    if (vips_image_get_blob(im, name, &data, &len) || !data || len == 0) return;
+    if (strcmp(name, VIPS_META_XMP_NAME) == 0) {
+        meta_add(out, "xmp.", "packet", data, len);
+        return;
+    }
+    char *text = g_base64_encode(data, MIN(len, RL_META_VALUE_MAX / 4 * 3));
+    meta_add(out, "iptc.", "data", text, strlen(text));
+    g_free(text);
+}
+
+/* A PNG text chunk: "png-comment-0-parameters" gives "png.parameters".
+   libvips hands the text on as UTF-8: an iTXt chunk, or a tEXt chunk
+   holding UTF-8, arrives whole; a letter beyond ASCII in a tEXt chunk
+   written in Latin-1, as the PNG standard has it, is already U+FFFD here. */
+static void meta_png(VipsImage *im, const char *name, GString *out) {
+    const char *key = strchr(name + strlen("png-comment-"), '-');
+    const char *s = NULL;
+    if (!key || vips_image_get_string(im, name, &s) || !s) return;
+    meta_add(out, "png.", key + 1, s, strlen(s));
+}
+
+static void *meta_field(VipsImage *im, const char *name, GValue *value, void *a) {
+    (void)value;
+    if (g_str_has_prefix(name, "exif-ifd"))
+        meta_exif(im, name, a);
+    else if (strcmp(name, VIPS_META_XMP_NAME) == 0 || strcmp(name, VIPS_META_IPTC_NAME) == 0)
+        meta_blob(im, name, a);
+    else if (g_str_has_prefix(name, "png-comment-"))
+        meta_png(im, name, a);
+    return NULL;
+}
+
+/* Reads only the header, for the size, the loader's name and, when meta is
+   not NULL, the embedded metadata. */
+static int probe_header(const void *file, size_t len, int *w, int *h, char name[RL_FORMAT_NAME], GString *meta) {
     if (!vips_foreign_find_load_buffer(file, len)) return RL_UNSUPPORTED;
     VipsImage *im = vips_image_new_from_buffer(file, len, "", NULL);
     if (!im) return RL_DECODE_FAILED;
@@ -52,6 +129,7 @@ static int probe_header(const void *file, size_t len, int *w, int *h, char name[
     if (vips_image_get_typeof(im, VIPS_META_LOADER)) vips_image_get_string(im, VIPS_META_LOADER, &loader);
     format_name(loader, name);
     oriented_size(im, w, h);
+    if (meta) vips_image_map(im, meta_field, meta);
     g_object_unref(im);
     return RL_OK;
 }
@@ -109,16 +187,18 @@ int rl_thumbnail(const void *file, size_t file_len,
                  void **out, size_t *out_len,
                  int *orig_w, int *orig_h,
                  char source_format[RL_FORMAT_NAME],
-                 unsigned char *grey) {
+                 unsigned char *grey,
+                 char **meta, size_t *meta_len) {
     VipsImage *thumb = NULL;
     void *data = NULL;
     size_t data_len = 0;
     int w = 0, h = 0;
     char name[RL_FORMAT_NAME];
+    GString *pairs = meta ? g_string_new(NULL) : NULL;
 
     /* A loader can leave text behind on a file it still managed to read. */
     vips_error_clear();
-    int rc = probe_header(file, file_len, &w, &h, name);
+    int rc = probe_header(file, file_len, &w, &h, name, pairs);
     if (rc != RL_OK) goto done;
     /* Colours go to sRGB here, because the saved image keeps no profile. */
     if (vips_thumbnail_buffer((void *)file, file_len, &thumb, size,
@@ -143,7 +223,13 @@ int rl_thumbnail(const void *file, size_t file_len,
     *orig_w = w;
     *orig_h = h;
     memcpy(source_format, name, RL_FORMAT_NAME);
+    if (pairs) {
+        *meta_len = pairs->len;
+        *meta = g_string_free(pairs, FALSE);
+        pairs = NULL;
+    }
 done:
+    if (pairs) g_string_free(pairs, TRUE);
     if (thumb) g_object_unref(thumb);
     /* Pool threads are not libvips' own: give back what it kept for this one. */
     vips_thread_shutdown();

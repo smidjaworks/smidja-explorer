@@ -121,7 +121,7 @@ Result:
 | `md5` | 32 hex characters | `probe` | MD5 of the file's bytes |
 | `grey` | base64 of 1,024 bytes | `probe` | The image reduced to 32 by 32 grey pixels, row by row. The app computes the perceptual hash from it; the hash itself is Go code |
 | `source_format` | string | `probe` | The format the file really is, from its content, not its extension |
-| `metadata` | object of string to string | `probe` | Embedded metadata. Keys are prefixed by origin: `exif.`, `xmp.`, `iptc.`, `png.`. A value longer than 64 KiB is cut. An empty object when there is none |
+| `metadata` | object of string to string | `probe` | Embedded metadata, as the file holds it. Keys are prefixed by origin: `exif.` and the tag's name for each EXIF field of the image (`exif.Make`, `exif.DateTimeOriginal`; not those of the embedded thumbnail), `xmp.packet` for the whole XMP packet, `iptc.data` for the IPTC block in base64, and `png.` and the keyword for each PNG text chunk (`png.parameters`). Parsing XMP and IPTC is the app's work. Values are valid UTF-8: bytes that are not become U+FFFD. That includes a letter beyond ASCII in a PNG `tEXt` chunk written in Latin-1, which libvips does not convert; `iTXt` chunks, and `tEXt` chunks holding UTF-8, arrive whole. A value longer than 64 KiB is cut at a character. An empty object when there is none |
 
 For an animated image the result is the first frame.
 

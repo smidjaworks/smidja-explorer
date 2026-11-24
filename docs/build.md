@@ -140,15 +140,15 @@ The worker reads each file into memory once. The same bytes are hashed for the M
 int   rl_vips_init(int threads);
 
 /* Thumbnail from an in-memory file. Also returns the original size, a small
-   grey image for the perceptual hash, the detected format, and embedded
-   metadata as JSON. */
+   grey image for the perceptual hash, the detected format, and the embedded
+   metadata as key and value strings, each ending in a zero byte. */
 int   rl_thumbnail(const void *file, size_t file_len,
                    int size, int quality, int format,       /* 0 = webp, 1 = jpeg */
                    void **out, size_t *out_len,
                    int *orig_w, int *orig_h,
-                   unsigned char grey32[32 * 32],
                    char source_format[16],                   /* "jpeg", "png", ... */
-                   char **metadata_json);                    /* NULL to skip */
+                   unsigned char *grey32,                    /* 32 * 32; NULL to skip */
+                   char **meta, size_t *meta_len);           /* NULL to skip */
 
 /* Decode to a square RGB buffer for a model. resize: 0 squash, 1 crop, 2 pad.
    Transparent pixels are composited onto white. */

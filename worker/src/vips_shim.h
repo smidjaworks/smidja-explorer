@@ -16,6 +16,8 @@
 
 #define RL_GREY_SIDE 32
 #define RL_FORMAT_NAME 16
+/* The longest metadata value kept, in bytes (docs/design/protocol.md). */
+#define RL_META_VALUE_MAX 65536
 
 /* Starts libvips. threads is how many of its own threads one image may use. */
 int rl_vips_init(int threads);
@@ -31,14 +33,21 @@ char *rl_vips_formats(void);
    grey, when not NULL, receives the image reduced to 32 by 32 grey pixels,
    row by row, transparent parts on white.
 
-   *out is freed with rl_vips_free. On failure nothing is returned through
+   meta, when not NULL, receives the embedded metadata as pairs of strings,
+   each ending in a zero byte: key, value, key, value. Keys are prefixed by
+   origin: "exif.Make", "xmp.packet", "iptc.data" (the block in base64),
+   "png.parameters". Values are valid UTF-8, at most RL_META_VALUE_MAX bytes.
+   *meta_len is 0 when there is none.
+
+   *out and *meta are freed with rl_vips_free. On failure nothing is returned through
    the pointers. */
 int rl_thumbnail(const void *file, size_t file_len,
                  int size, int quality, int format,
                  void **out, size_t *out_len,
                  int *orig_w, int *orig_h,
                  char source_format[RL_FORMAT_NAME],
-                 unsigned char *grey);
+                 unsigned char *grey,
+                 char **meta, size_t *meta_len);
 
 /* libvips' error text since the last call, and clears it. Free it with
    rl_vips_free. The buffer is one for the process, so with several threads

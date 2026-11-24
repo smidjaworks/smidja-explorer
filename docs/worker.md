@@ -93,7 +93,7 @@ Handles `thumbnail`, and prepares pixels for the model methods.
 - Open the file with the wide-character Windows API and read it into memory once. Report `not_found` if it is not there.
 - Refuse files above the size limit with `unsupported`, so one huge file cannot exhaust memory. The app sets the limit in `hello` (`max_file_mb`, default 256).
 - MD5 over the bytes with `std.crypto`, when `probe` is set.
-- Call the shim for the thumbnail. The shim also returns the original's size, a 32 by 32 grey image for the hash, the detected format, and embedded metadata as a JSON string.
+- Call the shim for the thumbnail. The shim also returns the original's size, a 32 by 32 grey image for the hash, the detected format, and the embedded metadata as pairs of strings (key, value, each ending in a zero byte), which the worker writes as the `metadata` object.
 - Return the grey image in the reply. The app computes the perceptual hash from it.
 - For model methods: call the shim to decode to a square RGB buffer of the size the model wants.
 - Map the shim's failure to `decode_failed` or `unsupported`, with libvips' own message.
@@ -248,9 +248,9 @@ pub extern fn rl_thumbnail(
     size: c_int, quality: c_int, format: c_int,
     out: *?[*]u8, out_len: *usize,
     orig_w: *c_int, orig_h: *c_int,
-    grey32: *[32 * 32]u8,
     source_format: *[16]u8,
-    metadata_json: ?*?[*:0]u8,
+    grey32: ?*[32 * 32]u8,
+    meta: ?*?[*]u8, meta_len: ?*usize,
 ) c_int;
 pub extern fn rl_decode_rgb(
     file: [*]const u8, file_len: usize,
@@ -276,7 +276,6 @@ The ONNX Runtime shim is declared the same way. Any change to a shim header must
 | Point | Needed by |
 |---|---|
 | The exact perceptual hash variant | Phase 1 |
-| Embedded metadata from the shim. The format comes from the loader's name in the same pass; metadata is not read yet and `metadata` is sent empty | Phase 1 |
 | Batch size and gathering time per model family | Phase 4, by measurement |
 | Which Go tokenizer to use; it is the app's concern | End of phase 4 |
 | Whether animated images should give more than the first frame | Later |
