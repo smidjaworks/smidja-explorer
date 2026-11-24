@@ -85,6 +85,18 @@ func (h *WorkerHost) Start(ctx context.Context) {
 	}()
 }
 
+// Thumbnail asks the worker for a preview. It fails at once while the worker
+// is not running.
+func (h *WorkerHost) Thumbnail(ctx context.Context, p contracts.ThumbnailParams) (contracts.ThumbnailResult, error) {
+	h.mu.Lock()
+	cl := h.client
+	h.mu.Unlock()
+	if cl == nil {
+		return contracts.ThumbnailResult{}, worker.ErrStopped
+	}
+	return cl.Thumbnail(ctx, p)
+}
+
 // Stop closes the worker at shutdown.
 func (h *WorkerHost) Stop() {
 	h.mu.Lock()

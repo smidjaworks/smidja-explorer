@@ -9,6 +9,7 @@
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import * as hist from "./history";
+import { forgetFailedPictures } from "./picture";
 import * as sel from "./selection";
 import * as tree from "./treeState";
 
@@ -126,6 +127,7 @@ function arrive(dir: number, arrival: Arrival): void {
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival): void {
   rowCache.clear();
+  forgetFailedPictures();
   asked.clear();
   batch(() => {
     arrive(loc.dir.id, arrival);

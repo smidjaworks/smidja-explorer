@@ -183,7 +183,7 @@ export function fakeApi() {
       Object.values(spies).forEach((spy) => spy.mockClear());
     },
   };
-  return { ...spies, toApiError, fileUrl: (id: number): string => `/file/${id}`, [CONTROLS]: controls };
+  return { ...spies, toApiError, [CONTROLS]: controls };
 }
 
 function isControls(value: unknown): value is Controls {

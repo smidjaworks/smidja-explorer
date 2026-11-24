@@ -22,6 +22,9 @@ type Core struct {
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
+	// Thumbs makes and keeps the thumbnails. nil means there are none: file
+	// rows then carry no thumbnail address and the route answers 404.
+	Thumbs *Thumbs
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
@@ -42,7 +45,7 @@ var shownByWebview = map[string]bool{
 	".webp": true, ".bmp": true, ".avif": true, ".svg": true, ".ico": true,
 }
 
-func fileRow(f c.File) api.FileRow {
+func (k *Core) fileRow(f c.File) api.FileRow {
 	return api.FileRow{
 		ID:         int64(f.ID),
 		Name:       f.Name,
@@ -53,6 +56,7 @@ func fileRow(f c.File) api.FileRow {
 		CreatedMs:  ms(f.CreatedAt),
 		ModifiedMs: ms(f.ModifiedAt),
 		Missing:    f.Missing,
+		ThumbV:     k.Thumbs.Version(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
 }

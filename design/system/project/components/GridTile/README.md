@@ -22,6 +22,7 @@ One image or file in the grid.
 | `reason` | `string` | For `error`: why. Default `No preview`. |
 | `title` | `string` | Tooltip, such as the full name. |
 | `onDblClick` | `() => void` | Opens the file. |
+| `onPictureError` | `() => void` | The picture did not load. |
 | `children` | `ReactNode` | Overlay inside the image box. |
 
 Mount it as `AtelierPaper.GridTile`.

@@ -2,8 +2,9 @@
 // per file under "Files".
 
 import type { JSX } from "preact";
-import { fileUrl, type DirNode } from "../api";
+import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
+import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
@@ -65,13 +66,15 @@ export function GridCell({ item, selected }: CellProps): JSX.Element {
   return <FolderTile name={item.name} title={item.path} selected={selected} />;
 }
 
-/** A file as a tile. Only images the webview can draw get a picture; the rest show their type. */
+/** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. */
 function FileTile({ id, selected }: FileTileProps): JSX.Element {
   const r = row(id);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
   const state = selected ? "selected" : "default";
-  if (r.kind === "image" && !r.previewed) {
-    return <GridTile src={fileUrl(id)} state={state} height={PICTURE} name={r.name} title={r.name} />;
+  const src = pictureUrl(r, failedPictures.value);
+  if (src !== undefined) {
+    const failed = (): void => pictureFailed(src);
+    return <GridTile src={src} state={state} height={PICTURE} name={r.name} title={r.name} onPictureError={failed} />;
   }
   return <GridTile kind={tileType(r)} state={state} height={PICTURE} name={r.name} title={r.name} />;
 }

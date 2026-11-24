@@ -81,7 +81,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 
 Notes on the three that need care:
 
-- **libvips variant.** The `web` variant has no GPL components and reads JPEG, PNG, WebP, GIF and AVIF *(TIFF to be confirmed in phase 0)*. It does not read PSD or HEIC (HEVC is left out of all prebuilt binaries). The `all` variant adds GPL components. A `-static` flavour of `web` exists that should collapse the dependency DLLs into far fewer files *(verify the count and that it ships import libraries)*. The builds are made with llvm-mingw, which is the GNU ABI that Zig's `x86_64-windows-gnu` target uses.
+- **libvips variant.** The `web` variant has no GPL components and reads JPEG, PNG, WebP, GIF and AVIF *(TIFF to be confirmed in phase 0)*. It does not read PSD or HEIC (HEVC is left out of all prebuilt binaries). The `all` variant adds GPL components. The `-static` flavour of `web` is the one used: every decoder is inside one file, `libvips-42.dll` (19 MB), and the archive ships its headers and the import library `lib/libvips.lib`. It reads JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG (checked with 8.18.7 on 2026-11-24). The builds are made with llvm-mingw, which is the GNU ABI that Zig's `x86_64-windows-gnu` target uses.
 - **ONNX Runtime source.** On 2026-11-22 the `microsoft/onnxruntime` GitHub repository and its release downloads returned 404, with no announcement found. The binaries are still published as the NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a `.nupkg` is a zip) and in the PyPI wheel. Plan on NuGet as the source and re-check GitHub in phase 0 *(verify the package holds both the DLLs and the C headers)*. The latest version seen was 1.32.0; GPU builds since 1.27 target CUDA 13 with cuDNN 9.
 - **CUDA and cuDNN.** NVIDIA publishes per-component archives that download without a login, and separate PyPI wheels that pip uses. Whether an app may fetch them onto a user's machine is a licence question that the documents do not answer directly: the CUDA licence allows shipping a listed set of runtime DLLs with an application, and cuDNN has its own licence. For a personal tool this does not matter. Before sharing the app, read both licences; the fallback is asking the user to install CUDA and cuDNN themselves and pointing the app at them.
 
@@ -100,6 +100,8 @@ Downloaded at run time from Hugging Face according to the catalogue ([ADR 0014](
 ## Pinning: one lock file
 
 `deps.lock.json` is the single source of truth for every fetched binary: Zig itself, the libvips archive, the ONNX Runtime package, each CUDA and cuDNN file, gallery-dl. Each entry has a version, URL, size and SHA-256.
+
+Today it holds libvips only. `cmd/fetchdeps` (Go) reads it, downloads what is missing, refuses an archive whose size or SHA-256 differs, and unpacks into `worker/deps/`, which is not in git. `wails3 task worker:deps` runs it, and the worker's build and tests depend on that task.
 
 Two files are generated from it and checked in CI against it, never edited by hand:
 
@@ -414,10 +416,10 @@ The list a user sees is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md); kee
 Toolchain and native libraries:
 
 - [ ] Install 64-bit Go.
-- [ ] `zig build` links the worker against the prebuilt libvips archive, by name or by `addObjectFile`.
-- [ ] Which libvips flavour to ship (`web` or `web-static`), how many DLLs, and whether it includes import libraries.
-- [ ] The libvips shim thumbnails JPEG, PNG, WebP, AVIF and GIF from memory, including a file with a Japanese name and a path with spaces.
-- [ ] A truncated file returns `decode_failed` and does not crash the worker.
+- [x] `zig build` links the worker against the prebuilt libvips archive: `addObjectFile` on `lib/libvips.lib`, and the DLL is installed beside the worker.
+- [x] Which libvips flavour to ship: `web-static`, one DLL, import library included.
+- [ ] The libvips shim thumbnails JPEG, PNG, WebP, AVIF and GIF from memory, including a file with a Japanese name and a path with spaces. Done for PNG, GIF and SVG, with a Japanese name and a space in it; JPEG, WebP and AVIF wait for the test corpus.
+- [x] A truncated file returns `decode_failed` and does not crash the worker (a test in `image.zig`).
 - [ ] Where to get ONNX Runtime: is the GitHub repository back, and does the NuGet package contain DLLs and headers?
 - [ ] The ONNX Runtime shim opens the DLL by full path, creates a CUDA session, runs one model, and matches a reference vector.
 - [ ] The exact CUDA and cuDNN DLL list for the pinned ONNX Runtime version, and where each is fetched from.

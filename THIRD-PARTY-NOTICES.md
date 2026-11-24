@@ -26,7 +26,7 @@ Vite, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit
 
 | Component | Phase | Licence | What it asks of us |
 |---|---|---|---|
-| libvips and its decoders | 1a | LGPL-2.1 or later; the decoders LGPL, MIT, BSD, MPL | Kept as separate DLLs a user can replace; their licences shipped |
+| libvips and its decoders (8.18.7, the `web` build as one DLL, `libvips-42.dll`) | 1a, in use | LGPL-2.1 or later; the decoders LGPL, MIT, BSD, MPL | Kept as a separate DLL a user can replace; their licences shipped |
 | ONNX Runtime | 4 | MIT | Notice |
 | CUDA and cuDNN | 4 | NVIDIA's licences | Downloaded onto the user's machine, not shipped; to be read before any release |
 | gallery-dl | 5 | GPL-2.0 | A separate program the user downloads; not linked, not shipped |
