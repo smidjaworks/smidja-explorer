@@ -1,8 +1,10 @@
-// Back, forward and up, the address field, the sort, the view and the way to the settings.
+// Back, forward and up, the address field, the filter by name and by kind,
+// the sort, the view and the way to the settings.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { SortKey } from "../api";
+import { kindFilters, type KindFilter } from "../filter";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import { show as showSettings } from "../settings";
@@ -12,17 +14,21 @@ import { Button, Field, SegmentedControl, type SegmentOption } from "../ui";
 const sortKeys: readonly SortKey[] = ["created", "modified", "name", "size"];
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
 
-/** The bar at the top: back, forward and up, the address field, the sort, the view and the settings. */
+/** The bar at the top: back, forward and up, the address field, the filter, the sort, the view and the settings. */
 export function Toolbar(): JSX.Element {
   return (
     <header class="panel toolbar">
       <History />
       <Address />
-      <Sort />
-      <View />
-      <Button variant="plain" onClick={showSettings}>
-        {t("toolbar.settings")}
-      </Button>
+      <NameFilter />
+      <div class="toolbar__choices">
+        <KindFilterControl />
+        <Sort />
+        <View />
+        <Button variant="plain" onClick={showSettings}>
+          {t("toolbar.settings")}
+        </Button>
+      </div>
     </header>
   );
 }
@@ -84,6 +90,53 @@ function Address(): JSX.Element {
         onChange={setText}
       />
     </form>
+  );
+}
+
+/** A part of a name narrows the open folder as it is typed. Ctrl+K puts the cursor here; Escape empties and leaves it. */
+function NameFilter(): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const asked = s.filterFocus.value;
+  useEffect(() => {
+    if (asked === 0) return;
+    const input = box.current!.querySelector("input");
+    input?.focus();
+    input?.select();
+  }, [asked]);
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    if (s.filter.value.text !== "") s.setFilterText("");
+    if (e.target instanceof HTMLElement) e.target.blur();
+  };
+  return (
+    <div class="toolbar__filter" ref={box} onKeyDown={onKeyDown}>
+      <Field
+        search
+        aria-label={t("toolbar.filter.label")}
+        placeholder={t("toolbar.filter.placeholder")}
+        keyHint={t("key.filter")}
+        spellcheck={false}
+        value={s.filter.value.text}
+        onChange={s.setFilterText}
+      />
+    </div>
+  );
+}
+
+/** Every kind of file, or one of them. */
+function KindFilterControl(): JSX.Element {
+  const options = kindFilters.map((kind): SegmentOption<KindFilter> => ({
+    value: kind,
+    label: t(`filter.kind.${kind}`),
+  }));
+  return (
+    <SegmentedControl
+      aria-label={t("toolbar.kind.label")}
+      options={options}
+      value={s.filter.value.kind}
+      onChange={s.setFilterKind}
+    />
   );
 }
 

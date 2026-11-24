@@ -11,6 +11,13 @@ export const en = defineMessages({
   "toolbar.up": "Up one folder",
   "toolbar.address.label": "Folder path",
   "toolbar.address.placeholder": "Type a folder path and press Enter",
+  "toolbar.filter.label": "Filter by name",
+  "toolbar.filter.placeholder": "Search this folder by name",
+  "toolbar.kind.label": "Kind of file",
+  "filter.kind.all": "All",
+  "filter.kind.image": "Images",
+  "filter.kind.video": "Video",
+  "filter.kind.other": "Other",
   "toolbar.sort.label": "Sort by",
   "toolbar.view.label": "View",
   "toolbar.settings": "Settings",
@@ -42,6 +49,8 @@ export const en = defineMessages({
   "folder.files": "Files",
   "folder.loading": "Reading the folder…",
   "folder.empty.title": "This folder is empty",
+  "folder.nomatch.title": "Nothing matches these filters",
+  "folder.nomatch.clear": "Clear filters",
 
   // A folder that cannot be shown, by the reason of its error (api.APIError.Reason)
   "folder.problem.folder_unreadable": "Windows does not allow reading this folder",
@@ -93,6 +102,7 @@ export const en = defineMessages({
   "key.copyPath": "Ctrl Shift C",
   "key.refresh": "F5",
   "key.delete": "Del",
+  "key.filter": "Ctrl K",
   "key.views": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
 
   // The viewer

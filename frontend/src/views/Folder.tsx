@@ -4,12 +4,13 @@
 import type { JSX } from "preact";
 import { count } from "../actions";
 import type { DirNode } from "../api";
+import { isActive } from "../filter";
 import { t } from "../i18n";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { Entries } from "./Entries";
 import { SelectionActions } from "./SelectionActions";
-import { EmptyFolder, FolderProblem, Loading } from "./States";
+import { EmptyFolder, FolderProblem, Loading, NoMatch } from "./States";
 
 export interface CrumbsProps {
   crumbs: readonly DirNode[];
@@ -27,13 +28,14 @@ export function Folder(): JSX.Element {
   );
 }
 
-/** The entries, or what stands in for them: being read, cannot be shown, empty. */
+/** The entries, or what stands in for them: being read, cannot be shown, empty, all filtered out. */
 function Content(): JSX.Element | null {
   if (s.loading.value) return <Loading />;
   const failed = s.failure.value;
   if (failed) return <FolderProblem error={failed} />;
   if (!s.location.value) return null;
-  return count() === 0 ? <EmptyFolder /> : <Entries />;
+  if (count() > 0) return <Entries />;
+  return isActive(s.filter.value) ? <NoMatch /> : <EmptyFolder />;
 }
 
 /** Every part but the last opens its folder; the last is the folder on screen. */

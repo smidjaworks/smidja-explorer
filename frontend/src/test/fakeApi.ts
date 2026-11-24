@@ -13,7 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { Deleted, DirNode, FileDetail, FileRow, Location, Roots, Settings, SortKey, WorkerState } from "../api";
+import type { Deleted, DirNode, FileDetail, FileRow, Listing, Location, Roots, Settings, WorkerState } from "../api";
 import { toApiError, type ApiError } from "../apiError";
 
 interface Folder {
@@ -116,8 +116,10 @@ function fileRow(id: number): FileRow {
   };
 }
 
-async function filesIn(dir: number, _sort: SortKey, ascending: boolean): Promise<number[]> {
-  const files = [...folder(dir).files];
+async function filesIn(dir: number, { ascending, text, kinds }: Listing): Promise<number[]> {
+  const wanted = (r: FileRow): boolean =>
+    r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
+  const files = folder(dir).files.filter((id) => wanted(fileRow(id)));
   return ascending ? files : files.reverse();
 }
 

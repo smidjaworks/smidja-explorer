@@ -36,6 +36,15 @@ export function EmptyFolder(): JSX.Element {
   );
 }
 
+/** A folder whose filter leaves nothing: one line, and the way back to everything. */
+export function NoMatch(): JSX.Element {
+  return (
+    <div class="state">
+      <EmptyState plain title={t("folder.nomatch.title")} action={t("folder.nomatch.clear")} onAction={s.clearFilter} />
+    </div>
+  );
+}
+
 /**
  * A folder that is gone or cannot be read: one line and its path, never a
  * dialog. One that Windows refuses is marked with a lock.

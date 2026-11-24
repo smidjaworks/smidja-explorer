@@ -69,9 +69,18 @@ const noFilter: Filter = {
   ascending: false,
 };
 
+/** Which of a folder's files are wanted, and in what order. No text and no kinds means all of them. */
+export interface Listing {
+  sort: SortKey;
+  ascending: boolean;
+  /** A part of the name. */
+  text: string;
+  kinds: string[];
+}
+
 /** The IDs of a folder's files, in order. Rows are fetched for what is on screen. */
-export async function filesIn(dir: number, sort: SortKey, ascending: boolean): Promise<number[]> {
-  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], sort, ascending });
+export async function filesIn(dir: number, listing: Listing): Promise<number[]> {
+  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], ...listing });
   return res.ids ?? [];
 }
 
