@@ -34,9 +34,9 @@ The Go core (library, scheduler, governor, worker client, pipeline) knows nothin
 ### Start-up order
 
 0. (Nothing in this list needs a folder to be chosen: the app opens in the last folder shown, or the pictures folder the first time.)
-1. Take the single-instance lock. A second launch brings the first window forward and exits.
-2. Read the small bootstrap file that says where the data folder is.
-3. Open the log.
+1. Read the small bootstrap file that says where the data folder is. (Not built yet: the data folder is the system's default, or `REFLIB_DATA`.)
+2. Take the single-instance lock, one per data folder. A second launch brings the first window forward and exits before it opens anything.
+3. Open the log: `logs/reflib.log` in the data folder, with the worker's stderr in it a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`, replacing the one before. A crash of the Go runtime is written to `logs/crash.log`.
 4. Open `library.db` and `thumbs.db`; run migrations. Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; the database is newer than the app (nothing is opened); the database is older (a copy is saved, then the migration runs with progress, and the first frame waits for it) ([plan](plan.md#states-every-1a-screen-must-draw)).
 5. Reset jobs left "running" by the last session.
 6. Start the worker and send `hello`. A worker that fails to start does not stop the app: browsing works from stored thumbnails, and the UI shows the worker state.
@@ -48,11 +48,13 @@ The window should appear before the scan starts and without waiting for the work
 
 ### Shutdown order
 
-1. Stop handing out jobs.
-2. Save the window state.
+1. Save the window state: its normal bounds and whether it is maximised, in `window.json` in the data folder. At the next start a place that is on no screen is not used.
+2. Stop the watches and the walks, then stop handing out jobs.
 3. Close the worker's stdin and wait up to five seconds; then kill it.
 4. Flush and close the databases.
 5. Close the log.
+
+The same steps run whether the app quits or its last window is closed (Wails' `Run` returns without its shutdown hook then). If they take more than 15 seconds the app exits all the same; SQLite keeps the databases whole.
 
 If a long write is in progress (a first scan transaction, a model download), closing waits for the current transaction and no longer; downloads resume next time.
 

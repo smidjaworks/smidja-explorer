@@ -75,8 +75,9 @@ func Locate() (string, error) {
 
 // Client is one running worker process.
 type Client struct {
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
+	cmd    *exec.Cmd
+	stdin  io.WriteCloser
+	stderr *stderrLog
 
 	writeMu sync.Mutex // one request line at a time
 
@@ -102,7 +103,8 @@ type flight struct {
 var _ c.Worker = (*Client)(nil)
 
 // Start launches the worker. Its stderr, which carries only log lines, is
-// copied to logs. Extra arguments are passed to the worker as they are.
+// copied to logs a line at a time, with the time and the process ID. Extra
+// arguments are passed to the worker as they are.
 func Start(exe string, logs io.Writer, args ...string) (*Client, error) {
 	cmd := exec.Command(exe, args...)
 	hideWindow(cmd)
@@ -114,12 +116,19 @@ func Start(exe string, logs io.Writer, args ...string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmd.Stderr = logs
-	if err := cmd.Start(); err != nil {
+	stderr := newStderrLog(logs)
+	cmd.Stderr = stderr
+	stderr.mu.Lock() // its first lines wait for the process ID
+	err = cmd.Start()
+	if err == nil {
+		stderr.pid = cmd.Process.Pid
+	}
+	stderr.mu.Unlock()
+	if err != nil {
 		return nil, fmt.Errorf("worker: cannot start %s: %w", exe, err)
 	}
 	cl := &Client{
-		cmd: cmd, stdin: stdin, deadlines: maps.Clone(deadlines), slots: make(chan struct{}, MaxInFlight),
+		cmd: cmd, stdin: stdin, stderr: stderr, deadlines: maps.Clone(deadlines), slots: make(chan struct{}, MaxInFlight),
 		pending: map[int64]flight{}, done: make(chan struct{}),
 	}
 	go cl.read(stdout)
@@ -156,6 +165,7 @@ func (cl *Client) read(stdout io.Reader) {
 	}
 	cl.mu.Unlock()
 	_ = cl.cmd.Wait()
+	cl.stderr.flush()
 	close(cl.done)
 }
 
