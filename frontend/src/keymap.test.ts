@@ -42,6 +42,7 @@ describe("commandFor", () => {
 
   it("switches the view with Ctrl and a digit", () => {
     expect(commandFor(press("1", ctrl))).toBe("view.grid");
+    expect(commandFor(press("k", ctrl))).toBe("filter");
     expect(commandFor(press("2", ctrl))).toBe("view.list");
     expect(commandFor(press("3", ctrl))).toBe("view.details");
     expect(commandFor(press("4", ctrl))).toBeUndefined();

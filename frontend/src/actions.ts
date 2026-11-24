@@ -156,6 +156,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   copyPath: () => void copyPath(),
   reveal,
   delete: askDelete,
+  filter: s.focusFilter,
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),

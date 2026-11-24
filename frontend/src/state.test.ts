@@ -264,11 +264,74 @@ describe("the list of a folder", () => {
   it("turns the order around when the chosen sort key is chosen again", async () => {
     const { s, api } = await started();
     s.setSort("name");
-    await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, "name", true));
+    await vi.waitFor(() =>
+      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "name", ascending: true })),
+    );
     s.setSort("name");
-    await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, "name", false));
+    await vi.waitFor(() =>
+      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "name", ascending: false })),
+    );
     s.setSort("size");
-    await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, "size", false));
+    await vi.waitFor(() =>
+      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ sort: "size", ascending: false })),
+    );
+  });
+});
+
+describe("the filter of a folder", () => {
+  it("narrows the files and the folders by a part of the name, without reading the folder again", async () => {
+    const { s, api } = await started();
+    const opened = api.openDir.mock.calls.length + api.openPath.mock.calls.length;
+    s.setFilterText("102");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
+    expect(s.dirs()).toEqual([]);
+    expect(api.openDir.mock.calls.length + api.openPath.mock.calls.length).toBe(opened);
+    s.setFilterText("ART");
+    expect(s.dirs().map((d) => d.name)).toEqual(["Art"]);
+    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
+  });
+
+  it("waits for the typing to stop before it asks", async () => {
+    const { s, api } = await started();
+    const asked = api.filesIn.mock.calls.length;
+    s.setFilterText("1");
+    s.setFilterText("10");
+    s.setFilterText("103");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([103]));
+    expect(api.filesIn.mock.calls.length).toBe(asked + 1);
+  });
+
+  it("narrows by kind", async () => {
+    const { s } = await started();
+    s.setFilterKind("other");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
+    expect(s.dirs().length).toBe(2);
+    await s.openDir(7);
+    expect(s.ids.value).toEqual([301]);
+    s.setFilterKind("image");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([]));
+  });
+
+  it("drops the name when another folder is opened, and keeps the kind", async () => {
+    const { s } = await started();
+    s.setFilterKind("image");
+    s.setFilterText("102");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
+    await s.openDir(5);
+    expect(s.filter.value).toEqual({ text: "", kind: "image" });
+    expect(s.ids.value.length).toBe(60);
+  });
+
+  it("keeps the name through a refresh, and shows everything when cleared", async () => {
+    const { s } = await started();
+    s.setFilterText("102");
+    await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
+    s.refresh();
+    await vi.waitFor(() => expect(s.busy.value).toBe(false));
+    expect(s.ids.value).toEqual([102]);
+    s.clearFilter();
+    await vi.waitFor(() => expect(s.ids.value.length).toBe(3));
+    expect(s.dirs().length).toBe(2);
   });
 });
 

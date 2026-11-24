@@ -7,8 +7,9 @@
 // done with the selection, viewer.ts the viewer, settings.ts the settings and
 // deleting.ts the question before a delete. Only these call the API.
 
-import { batch, signal } from "@preact/signals";
+import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
+import * as flt from "./filter";
 import * as hist from "./history";
 import { forgetFailedPictures } from "./picture";
 import * as sel from "./selection";
@@ -45,6 +46,10 @@ export const generation = signal(0);
 export const rowsVersion = signal(0);
 export const sort = signal<api.SortKey>("created");
 export const ascending = signal(false);
+/** What the open folder is narrowed to. The text is for that folder alone; the kind stays. */
+export const filter = signal<flt.Filter>(flt.none);
+/** Goes up when the keys ask for the name filter, so its field takes them. */
+export const filterFocus = signal(0);
 export const busy = signal(false);
 /** A folder is being read and it is taking long enough to say so. */
 export const loading = signal(false);
@@ -62,6 +67,8 @@ export const startTop = signal(0);
 
 /** A read slower than this shows the loading state; a faster one would only flicker. */
 export const SLOW_MS = 150;
+/** The list follows the typed name this long after the last key. */
+export const FILTER_MS = 200;
 
 /** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
 const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
@@ -76,11 +83,25 @@ let current: Opener | null = null; // opens the folder on screen again
 let pending: Request | null = null; // the open still under way, if any
 let failed: Request | null = null; // the open behind `failure`, to try again
 let slow: ReturnType<typeof setTimeout> | undefined;
+let typing: ReturnType<typeof setTimeout> | undefined;
+
+/** The subfolders the name filter leaves; the files are filtered by the query. */
+const shownDirs = computed<readonly api.DirNode[]>(() => flt.byName(location.value?.dirs ?? [], filter.value.text));
 
 export const row = (id: number): api.FileRow | undefined => rowCache.get(id);
 
-/** The subfolders of the open folder. */
-export const dirs = (): readonly api.DirNode[] => location.value?.dirs ?? [];
+/** The subfolders of the open folder that the filter shows. */
+export const dirs = (): readonly api.DirNode[] => shownDirs.value;
+
+/** Sorting, filtering and refreshing stay in the folder. Anything else leaves it, and the name typed for it. */
+const stays = (arrival: Arrival): boolean => arrival === "sorted" || arrival === "refreshed";
+
+const listing = (f: flt.Filter): api.Listing => ({
+  sort: sort.value,
+  ascending: ascending.value,
+  text: flt.wanted(f.text),
+  kinds: flt.kindsOf(f.kind),
+});
 
 /** The top of the tree: the standard folders, then the drives. */
 export function roots(): readonly api.DirNode[] {
@@ -127,6 +148,7 @@ function arrive(dir: number, arrival: Arrival): void {
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival): void {
+  if (!stays(arrival) && filter.value.text !== "") filter.value = { ...filter.value, text: "" };
   rowCache.clear();
   forgetFailedPictures();
   asked.clear();
@@ -144,6 +166,7 @@ function replace(loc: api.Location, list: number[], arrival: Arrival): void {
 
 function begin(request: Request): void {
   pending = request;
+  clearTimeout(typing);
   busy.value = true;
   problem.value = null;
   clearTimeout(slow);
@@ -165,7 +188,8 @@ async function show(request: Request): Promise<void> {
   begin(request);
   try {
     const loc = await request.open();
-    const list = await api.filesIn(loc.dir.id, sort.value, ascending.value);
+    const kept: flt.Filter = stays(request.arrival) ? filter.value : { ...filter.value, text: "" };
+    const list = await api.filesIn(loc.dir.id, listing(kept));
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
     replace(loc, list, request.arrival);
@@ -215,6 +239,39 @@ export function setSort(key: api.SortKey): void {
   // A navigation under way wins: sorting must not take the user back.
   const again: Request | null = pending ?? (current ? { open: current, arrival: "sorted" } : null);
   if (again) void show(again);
+}
+
+/**
+ * Lists the open folder again, from the top, without reading it from the
+ * disk. A navigation under way wins, as with the sort.
+ */
+function relist(): void {
+  const loc = location.value;
+  const again: Request | null = pending ?? (loc ? { open: () => Promise.resolve(loc), arrival: "sorted" } : null);
+  if (again) void show(again);
+}
+
+/** The typed part of a name. The folders follow at once, the files a moment after the last key. */
+export function setFilterText(text: string): void {
+  filter.value = { ...filter.value, text };
+  clearTimeout(typing);
+  typing = setTimeout(relist, text === "" ? 0 : FILTER_MS);
+}
+
+export function setFilterKind(kind: flt.KindFilter): void {
+  filter.value = { ...filter.value, kind };
+  relist();
+}
+
+/** Shows everything the folder holds again. */
+export function clearFilter(): void {
+  filter.value = flt.none;
+  relist();
+}
+
+/** Puts the cursor into the name filter. */
+export function focusFilter(): void {
+  filterFocus.value++;
 }
 
 /** The open folder is drawn this way from now on, and so is every folder not seen yet. */
