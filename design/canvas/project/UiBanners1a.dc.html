@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banners across the app (1a)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-wrap: wrap; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+
+<div style="flex: 3 1 820px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+
+<div style="display: flex; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Downloads" default-value="Refs"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="danger" icon="pause" style="margin-left: auto; margin-bottom: 2px">Stopped: the data drive is full</x-import>
+</div>
+
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Field" value="D:\Refs\Poses" style="flex: 1 1 auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Grid"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Refs" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Poses" current="true" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Hands" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Environments" style="display: block"></x-import>
+</div>
+
+<div style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 15px; font-weight: 600">Files</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">412</span></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="10">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" state="{{t.state}}" style="display: block"></x-import>
+</sc-for>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The data drive is full." action="Try again" style="display: block; margin-top: auto">Background work has stopped. Thumbnails already made still show. Free some space on C:, then try again.</x-import>
+</div>
+
+</div>
+</div>
+
+<div style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 15px; font-weight: 600">Banners across the app</span>
+<span style="color: var(--mute)">A banner for the whole app sits at the bottom of the open folder's panel, in every tab. It stays until it is dealt with: it has no close button. When several apply, the most serious shows, in this order.</span>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The data drive is full." action="Try again" style="display: block">Background work has stopped. Thumbnails already made still show. Free some space on C:, then try again.</x-import>
+<span style="font-size: 12px; color: var(--mute)">A write to the library or the thumbnails failed for want of space. The queue holds, and the pill says so. Try again writes once more and, if it works, the banner goes and the work resumes.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Changes could not be saved." action="Try again" style="display: block">Background work has stopped; what you see is still right. The log in the data folder says why.</x-import>
+<span style="font-size: 12px; color: var(--mute)">Any other failed write: the file is locked, damaged or read-only. Same hold and same way out as a full drive.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" action="Restart" primary="{{yes}}" style="display: block">The worker has stopped. Stored thumbnails still show; new ones cannot be made.</x-import>
+<span style="font-size: 12px; color: var(--mute)">After the worker exited three times within a minute. Restart starts it again with a clean count.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Drive E: is not connected." action="Look again" style="display: block">Thumbnails and tags are kept. Files open again when the drive is back.</x-import>
+<span style="font-size: 12px; color: var(--mute)">Not app-wide: only in a folder on that drive (board 8).</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: auto">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The pill while a banner holds the work</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="danger" icon="pause">Stopped: the data drive is full</x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="danger" icon="pause">Stopped: changes could not be saved</x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="danger">Worker not running</x-import>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const tones = ['#6b7f93', '#8c7767', '#5f7262', '#7a6a86', '#94806a'];
+const tiles = Array.from({ length: 10 }, (_, i) => ({ tone: tones[i % tones.length], state: i > 6 ? 'loading' : 'default' }));
+return { tiles, yes: true };
+}
+}
+</script>
+</body>
+</html>

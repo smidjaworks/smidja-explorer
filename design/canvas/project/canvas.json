@@ -375,6 +375,24 @@
    "title": "27 Tags with a description, suggested on demand",
    "expand": "fill",
    "page": "ui"
+  },
+  "UiBanners1a.dc.html": {
+   "x": 3040,
+   "y": 7140,
+   "w": 1440,
+   "h": 900,
+   "title": "28 Banners across the app (1a)",
+   "expand": "fill",
+   "page": "ui"
+  },
+  "UiQueue1a.dc.html": {
+   "x": 4560,
+   "y": 7140,
+   "w": 1440,
+   "h": 900,
+   "title": "29 Queue (1a)",
+   "expand": "fill",
+   "page": "ui"
   }
  },
  "order": [
@@ -418,7 +436,9 @@
   "UiOrganise.dc.html",
   "UiSimilarPrivacy.dc.html",
   "UiTagsSort.dc.html",
-  "UiTagMatch.dc.html"
+  "UiTagMatch.dc.html",
+  "UiBanners1a.dc.html",
+  "UiQueue1a.dc.html"
  ],
  "notes": {
   "heading4": {

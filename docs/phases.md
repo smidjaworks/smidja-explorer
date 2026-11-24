@@ -42,7 +42,7 @@ Sizes are relative to each other. No dates are set.
 | From | What |
 |---|---|
 | Phase 0 | All results; the chosen file watcher; the fixed perceptual hash |
-| Design | The design system ported to Preact (25 components); all 1a screens are drawn (boards 1 to 3, 6 to 8, 13 to 21) |
+| Design | The design system ported to Preact (25 components); all 1a screens are drawn (boards 1 to 3, 6 to 8, 13 to 21, 28 and 29) |
 | Design system | Tabs with stable identity and a slot for the status pill; a third action on Dialog. (Open findings from [review.md](review.md), not yet in the plan) |
 | You | Nothing blocking |
 
