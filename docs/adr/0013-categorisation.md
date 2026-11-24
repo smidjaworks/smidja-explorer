@@ -41,3 +41,7 @@ Scores are written as evidence and merged like everything else ([0012](0012-evid
 - Close calls (photorealistic renders, cosplay versus ordinary portraits) will be wrong some of the time without examples.
 - Clusters that fit no category point at a missing one.
 - The same mechanism extends to video and documents once they have embeddings ([0015](0015-extractors-and-describers.md)).
+
+## Amended 2026-11-24 (tags with a description)
+
+[0036](0036-tags-with-a-description-matched-on-demand.md): a tag can carry a description of what it entails. When the owner asks, images are matched to it, first by comparing the description's vector with the stored image vectors, then by asking Qwen to choose from the plausible tags. The result is evidence from the producer `matcher` and becomes a suggestion. The describing phrases of a category are its description.

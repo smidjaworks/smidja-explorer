@@ -41,3 +41,7 @@ Reverse lookup (SauceNAO by image, Danbooru by MD5) was an optional fourth way t
 ## Amended 2026-11-24 (tags by hand)
 
 [0034](0034-tags-added-by-hand.md) settles what a tag added by hand is: it is stored as confirmed at once and does not pass through the merge, and a tag taken off by hand is stored as rejected. Tagging by hand is built before phase 2, as phase 1c; the tag manager, the merge and the review screen stay in phase 3.
+
+## Amended 2026-11-24 (tags with a description)
+
+[0036](0036-tags-with-a-description-matched-on-demand.md): a tag can carry a description of what it entails. When the owner asks, images are matched to it, first by comparing the description's vector with the stored image vectors, then by asking Qwen to choose from the plausible tags. The result is evidence from the producer `matcher` and becomes a suggestion. The describing phrases of a category are its description.

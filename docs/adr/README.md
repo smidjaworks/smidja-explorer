@@ -45,6 +45,7 @@ Status meanings:
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
 | [0034](0034-tags-added-by-hand.md) | Tags added by hand: confirmed at once, around the merge; on one file and on a selection; built before phase 2 | Accepted in principle |
 | [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted in principle |
+| [0036](0036-tags-with-a-description-matched-on-demand.md) | A tag can carry a description; images are matched to it by embedding, then checked by Qwen, when asked; the result is a suggestion | Accepted in principle |
 
 Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
 
@@ -64,5 +65,6 @@ Changed after the first draft:
 - **0033** makes deleting an option and binds it to the recycle bin; 0024 carries an amendment of 2026-11-24 for it.
 - **0034** answers what a tag added by hand is and moves tagging by hand before phase 2; 0010 and 0012 carry an amendment of 2026-11-24 for it.
 - **0035** makes the order of a folder a list of keys; 0017 and 0020 carry an amendment of 2026-11-24 for it.
+- **0036** gives a tag a description and matches images to it on demand; 0008, 0010, 0012 and 0013 carry an amendment of 2026-11-24 for it.
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).
