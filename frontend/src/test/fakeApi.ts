@@ -187,212 +187,286 @@ async function filesIn(dir: number, { order, text, kinds }: Listing): Promise<nu
 
 const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, message: "" };
 
-/** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
-export function fakeApi() {
+/** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
+interface Refusals {
+  act: () => Promise<void>;
+  refuse: (reason: string) => void;
+  reset: () => void;
+}
+
+function refusals(): Refusals {
+  let refused = "";
+  return {
+    act: async () => {
+      const reason = refused;
+      refused = "";
+      if (reason) throw rejection("file_system", reason, { detail: "refused" });
+    },
+    refuse: (reason) => (refused = reason),
+    reset: () => (refused = ""),
+  };
+}
+
+/** A set of listeners and the way to add one, as the api.ts events are. */
+function listeners<A extends unknown[]>() {
+  const all = new Set<(...args: A) => void>();
+  return {
+    on: (fn: (...args: A) => void): (() => void) => {
+      all.add(fn);
+      return () => all.delete(fn);
+    },
+    send: (...args: A): void => all.forEach((fn) => fn(...args)),
+    reset: (): void => all.clear(),
+  };
+}
+
+/** The folders: opening them, their order, the rows of their files; `hold` and `broken` steer them. */
+function fakeFolders({ act }: Refusals) {
   const broken = new Map<number, string>();
   const waiting = new Map<number, Promise<void>>();
-  let refused = "";
-
+  const orders = new Map<number, SortBy[]>(); // the order the owner picked in a folder
   const check = (id: number): void => {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
   };
-  // The order the owner picked in a folder, as the Go side stores it.
-  const orders = new Map<number, SortBy[]>();
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
     return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [] };
   };
-  const setOrder = async (dir: number, order: readonly SortBy[]): Promise<void> => {
-    await act();
-    if (order.length === 0) orders.delete(dir);
-    else orders.set(dir, [...order]);
+  const spies = {
+    openDir: vi.fn(open),
+    openPath: vi.fn(async (path: string): Promise<Location> => {
+      const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
+      if (!found) throw rejection("not_found", "folder_missing", { path });
+      return open(found.id);
+    }),
+    setOrder: vi.fn(async (dir: number, order: readonly SortBy[]): Promise<void> => {
+      await act();
+      if (order.length === 0) orders.delete(dir);
+      else orders.set(dir, [...order]);
+    }),
+    children: vi.fn(async (dir: number): Promise<DirNode[]> => {
+      check(dir);
+      return kids(dir);
+    }),
+    reveal: vi.fn((_id: number): Promise<void> => act()),
+    revealDir: vi.fn((_dir: number): Promise<void> => act()),
+    openExternal: vi.fn((_id: number): Promise<void> => act()),
+    copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
   };
-  const openPath = async (path: string): Promise<Location> => {
-    const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
-    if (!found) throw rejection("not_found", "folder_missing", { path });
-    return open(found.id);
+  const hold = (dir: number): (() => void) => {
+    let release: () => void = () => undefined;
+    waiting.set(dir, new Promise<void>((done) => (release = done)));
+    return () => {
+      waiting.delete(dir);
+      release();
+    };
   };
-  const children = async (dir: number): Promise<DirNode[]> => {
-    check(dir);
-    return kids(dir);
+  const reset = (): void => {
+    broken.clear();
+    waiting.clear();
+    orders.clear();
+    added.clear();
+    gone.clear();
   };
-  /** An action on a file or folder: it fails once after `refuse`. */
-  const act = async (): Promise<void> => {
-    const reason = refused;
-    refused = "";
-    if (reason) throw rejection("file_system", reason, { detail: "refused" });
-  };
+  return { spies, broken, hold, reset };
+}
 
-  const notes = new Map<number, string>();
-  // Tags by hand: the vocabulary, and which files carry each tag.
+/** The tags in memory: the vocabulary, which files carry each tag, and what is read from them. */
+function tagStore() {
   const vocabulary = new Map<number, Tag>();
   const carried = new Map<number, Set<number>>();
-  const tagUses = (id: number): number => carried.get(id)?.size ?? 0;
-  const tagList = async (): Promise<Tag[]> =>
-    [...vocabulary.values()].map((t) => ({ ...t, count: tagUses(t.id) })).sort((a, b) => b.count - a.count);
-  const knownTag = (id: number): void => {
-    if (!vocabulary.has(id)) throw rejection("not_found", "tag_unknown");
+  const uses = (id: number): number => carried.get(id)?.size ?? 0;
+  const idsOn = (id: number): number[] => [...carried.entries()].filter(([, on]) => on.has(id)).map(([tag]) => tag);
+  return {
+    vocabulary,
+    carried,
+    uses,
+    idsOn,
+    known: (id: number): Tag => {
+      const tag = vocabulary.get(id);
+      if (!tag) throw rejection("not_found", "tag_unknown");
+      return tag;
+    },
+    generalNamed: (name: string): Tag | undefined =>
+      [...vocabulary.values()].find((t) => t.type === "general" && t.name.toLowerCase() === name.toLowerCase()),
+    counts: async (files: readonly number[]): Promise<TagCount[]> =>
+      [...carried.entries()]
+        .map(([tag, on]) => ({ tag, count: files.filter((f) => on.has(f)).length }))
+        .filter((c) => c.count > 0)
+        .sort((a, b) => b.count - a.count || a.tag - b.tag),
+    /** The tags on a file, as the viewer's panel lists them. */
+    on: (id: number): TagOnFile[] =>
+      idsOn(id)
+        .map((tag) => vocabulary.get(tag))
+        .filter((t): t is Tag => t !== undefined)
+        .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    /** Whether a file carries every tag a listing asks for. */
+    carriesAll: (id: number, listing: Listing): boolean =>
+      listing.allTags.every((tag) => carried.get(tag)?.has(id) === true),
+    reset: (): void => {
+      vocabulary.clear();
+      carried.clear();
+    },
   };
-  const addTag = async (files: readonly number[], tag: number): Promise<void> => {
+}
+
+const newTag = (id: number, name: string): Tag => ({
+  id,
+  name,
+  type: "general",
+  parent: 0,
+  count: 0,
+  aliases: [],
+  description: "",
+});
+
+/** Tags by hand, over the tag store. */
+function fakeTags({ act }: Refusals) {
+  const store = tagStore();
+  const { vocabulary, carried, uses, known } = store;
+  const add = async (files: readonly number[], tag: number): Promise<void> => {
     await act();
-    knownTag(tag);
+    known(tag);
     const on = carried.get(tag) ?? new Set<number>();
     files.forEach((f) => on.add(f));
     carried.set(tag, on);
   };
-  const addNewTag = async (files: readonly number[], name: string): Promise<Tag> => {
-    const clean = name.trim().replace(/\s+/g, " ");
-    if (clean === "") throw rejection("invalid", "tag_name_empty");
-    const found = [...vocabulary.values()].find(
-      (t) => t.type === "general" && t.name.toLowerCase() === clean.toLowerCase(),
-    );
-    const tag: Tag = found ?? {
-      id: vocabulary.size + 1,
-      name: clean,
-      type: "general",
-      parent: 0,
-      count: 0,
-      aliases: [],
-      description: "",
-    };
-    vocabulary.set(tag.id, tag);
-    await addTag(files, tag.id);
-    return { ...tag, count: tagUses(tag.id) };
+  const spies = {
+    tags: vi.fn(async (): Promise<Tag[]> =>
+      [...vocabulary.values()].map((t) => ({ ...t, count: uses(t.id) })).sort((a, b) => b.count - a.count),
+    ),
+    tagCounts: vi.fn(store.counts),
+    addTag: vi.fn(add),
+    addNewTag: vi.fn(async (files: readonly number[], name: string): Promise<Tag> => {
+      const clean = name.trim().replace(/\s+/g, " ");
+      if (clean === "") throw rejection("invalid", "tag_name_empty");
+      const tag = store.generalNamed(clean) ?? newTag(vocabulary.size + 1, clean);
+      vocabulary.set(tag.id, tag);
+      await add(files, tag.id);
+      return { ...tag, count: uses(tag.id) };
+    }),
+    takeOffTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+      await act();
+      known(tag);
+      files.forEach((f) => carried.get(tag)?.delete(f));
+    }),
+    tagsInView: vi.fn(async (dir: number, listing: Listing): Promise<TagCount[]> =>
+      store.counts(await filesIn(dir, { ...listing, allTags: [] })),
+    ),
+    setTagDescription: vi.fn(async (tag: number, text: string): Promise<void> => {
+      await act();
+      vocabulary.set(tag, { ...known(tag), description: text.trim() });
+    }),
   };
-  const takeOffTag = async (files: readonly number[], tag: number): Promise<void> => {
-    await act();
-    knownTag(tag);
-    files.forEach((f) => carried.get(tag)?.delete(f));
-  };
-  const tagCounts = async (files: readonly number[]): Promise<TagCount[]> =>
-    [...carried.entries()]
-      .map(([tag, on]) => ({ tag, count: files.filter((f) => on.has(f)).length }))
-      .filter((c) => c.count > 0)
-      .sort((a, b) => b.count - a.count || a.tag - b.tag);
-  const tagsOn = (id: number): TagOnFile[] =>
-    [...carried.entries()]
-      .filter(([, on]) => on.has(id))
-      .map(([tag]) => vocabulary.get(tag))
-      .filter((t): t is Tag => t !== undefined)
-      .map((t) => ({ tagId: t.id, name: t.name, type: t.type, state: "confirmed", score: 1, producers: ["manual"] }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  const tagIdsOf = (id: number): number[] => [...carried.entries()].filter(([, on]) => on.has(id)).map(([tag]) => tag);
-  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tagIdsOf(id) });
-  /** The files of a listing that carry every tag it asks for. */
-  const filesTagged = async (dir: number, listing: Listing): Promise<number[]> =>
-    (await filesIn(dir, listing)).filter((id) => listing.allTags.every((tag) => carried.get(tag)?.has(id) === true));
-  const tagsInView = async (dir: number, listing: Listing): Promise<TagCount[]> =>
-    tagCounts(await filesIn(dir, { ...listing, allTags: [] }));
-  const setTagDescription = async (tag: number, text: string): Promise<void> => {
-    await act();
-    const known = vocabulary.get(tag);
-    if (!known) throw rejection("not_found", "tag_unknown");
-    vocabulary.set(tag, { ...known, description: text.trim() });
-  };
-  const detail = async (id: number): Promise<FileDetail> => ({
-    row: rowWithTags(id),
-    path: `${id}`,
-    note: notes.get(id) ?? "",
-    md5: "",
-    originUrl: "",
-    sources: [],
-    tags: tagsOn(id),
-    caption: "",
-    batch: 0,
-  });
-  const setNote = async (id: number, note: string): Promise<void> => {
-    await act();
-    notes.set(id, note);
-  };
+  return { spies, idsOn: store.idsOn, on: store.on, carriesAll: store.carriesAll, reset: store.reset };
+}
 
-  // Deleting is off on a new disk, as in the app. The fake refuses like the Go side.
-  let allowDelete = false;
-  const changed = new Set<number>();
+/** The settings, the tabs kept in them, and deleting, which they allow. */
+function fakeSettings({ act }: Refusals) {
+  let allowDelete = false; // off on a new disk, as in the app
   let tabs = "";
-  let defaultOrder: SortBy[] = [{ key: "created", ascending: false }];
+  let defaultOrder: SortBy[] = [...NEWEST];
+  const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs come only once a test has stored some, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "tabs" | "defaultOrder">> => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
     defaultOrder,
   });
-  const saveSettings = async (
-    next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder">>,
-  ): Promise<void> => {
-    await act();
-    allowDelete = next.allowDelete;
-    if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
-  };
-  const deleteFiles = async (ids: number[]): Promise<Deleted> => {
-    if (!allowDelete) throw rejection("denied", "delete_off");
-    await act();
-    const recycled = ids.filter((id) => !changed.has(id));
-    return { recycled, skipped: ids.length - recycled.length };
-  };
-
-  // The library folders. A path that starts with two backslashes is refused as a network drive.
-  let library: LibraryDir[] = [];
-  let picked = "";
-  const listeners = new Set<(status: ScanStatus) => void>();
-  const dirListeners = new Set<(dirs: number[]) => void>();
-  const resetListeners = new Set<() => void>();
-  const jobListeners = new Set<(rev: number, jobs: JobStatus[]) => void>();
-  const backgroundListeners = new Set<(state: BackgroundState) => void>();
-  let backgroundRev = 0;
-  /** Sends background.state as the Go side does after a pause or a resume. */
-  const pauseAll = async (on: boolean): Promise<void> => {
-    backgroundRev++;
-    const state: BackgroundState = on
-      ? { rev: backgroundRev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0 }
-      : { rev: backgroundRev, light: "run", heavy: "run", reason: "", untilMs: 0 };
-    backgroundListeners.forEach((fn) => fn(state));
-  };
-  const addLibraryDir = async (path: string): Promise<void> => {
-    if (path.startsWith("\\\\")) throw rejection("invalid", "network_drive", { path });
-    const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
-    if (!found) throw rejection("not_found", "folder_missing", { path });
-    if (library.some((d) => d.id === found.id)) return;
-    library = [
-      ...library,
-      { id: found.id, path: pathOf(found.id), files: found.files.length, state: "waiting", scanned: 0 },
-    ];
-  };
-  const removeLibraryDir = async (path: string): Promise<void> => {
-    await act();
-    library = library.filter((d) => d.path.toLowerCase() !== path.toLowerCase());
-  };
-  const onLibraryScan = (fn: (status: ScanStatus) => void): (() => void) => {
-    listeners.add(fn);
-    return () => listeners.delete(fn);
-  };
-  const roots = async (): Promise<Roots> => ({
-    library: library.map((d) => ({ ...node(d.id), library: true })),
-    known: [node(4), node(7)],
-    drives: [node(1), node(9)],
-  });
-
   const spies = {
-    libraryDirs: vi.fn(async (): Promise<LibraryDir[]> => library),
-    pickFolder: vi.fn(async (_title: string): Promise<string> => picked),
-    addLibraryDir: vi.fn(addLibraryDir),
-    removeLibraryDir: vi.fn(removeLibraryDir),
-    onLibraryScan: vi.fn(onLibraryScan),
-    onDirsChanged: vi.fn((fn: (dirs: number[]) => void): (() => void) => {
-      dirListeners.add(fn);
-      return () => dirListeners.delete(fn);
-    }),
-    onFilesReset: vi.fn((fn: () => void): (() => void) => {
-      resetListeners.add(fn);
-      return () => resetListeners.delete(fn);
-    }),
     boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
-    saveSettings: vi.fn(saveSettings),
+    saveSettings: vi.fn(
+      async (next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder">>): Promise<void> => {
+        await act();
+        allowDelete = next.allowDelete;
+        if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
+      },
+    ),
     saveTabs: vi.fn(async (next: string): Promise<void> => {
       tabs = next;
     }),
-    deleteFiles: vi.fn(deleteFiles),
+    deleteFiles: vi.fn(async (ids: number[]): Promise<Deleted> => {
+      if (!allowDelete) throw rejection("denied", "delete_off");
+      await act();
+      const recycled = ids.filter((id) => !changed.has(id));
+      return { recycled, skipped: ids.length - recycled.length };
+    }),
+  };
+  const reset = (): void => {
+    allowDelete = false;
+    tabs = "";
+    defaultOrder = [...NEWEST];
+    changed.clear();
+  };
+  return { spies, changed, keptTabs: (record: string) => (tabs = record), reset };
+}
+
+/** The library folders. A path that starts with two backslashes is refused as a network drive. */
+function fakeLibrary({ act }: Refusals) {
+  let library: LibraryDir[] = [];
+  let picked = "";
+  const scans = listeners<[ScanStatus]>();
+  const spies = {
+    libraryDirs: vi.fn(async (): Promise<LibraryDir[]> => library),
+    pickFolder: vi.fn(async (_title: string): Promise<string> => picked),
+    addLibraryDir: vi.fn(async (path: string): Promise<void> => {
+      if (path.startsWith("\\\\")) throw rejection("invalid", "network_drive", { path });
+      const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
+      if (!found) throw rejection("not_found", "folder_missing", { path });
+      if (library.some((d) => d.id === found.id)) return;
+      const dir: LibraryDir = {
+        id: found.id,
+        path: pathOf(found.id),
+        files: found.files.length,
+        state: "waiting",
+        scanned: 0,
+      };
+      library = [...library, dir];
+    }),
+    removeLibraryDir: vi.fn(async (path: string): Promise<void> => {
+      await act();
+      library = library.filter((d) => d.path.toLowerCase() !== path.toLowerCase());
+    }),
+    onLibraryScan: vi.fn(scans.on),
+    roots: vi.fn(async (): Promise<Roots> => ({
+      library: library.map((d) => ({ ...node(d.id), library: true })),
+      known: [node(4), node(7)],
+      drives: [node(1), node(9)],
+    })),
+  };
+  const scan = (status: ScanStatus): void => {
+    library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
+    scans.send(status);
+  };
+  const reset = (): void => {
+    library = [];
+    picked = "";
+    scans.reset();
+  };
+  return { spies, scan, pick: (path: string) => (picked = path), reset };
+}
+
+/** What the Go side tells without being asked: changes on disk, the jobs, the background work, the window. */
+function fakeEvents() {
+  const dirs = listeners<[number[]]>();
+  const resets = listeners<[]>();
+  const jobs = listeners<[number, JobStatus[]]>();
+  const background = listeners<[BackgroundState]>();
+  let rev = 0;
+  /** Sends background.state as the Go side does after a pause or a resume. */
+  const pauseAll = async (on: boolean): Promise<void> => {
+    rev++;
+    const state: BackgroundState = on
+      ? { rev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0 }
+      : { rev, light: "run", heavy: "run", reason: "", untilMs: 0 };
+    background.send(state);
+  };
+  const spies = {
+    onDirsChanged: vi.fn(dirs.on),
+    onFilesReset: vi.fn(resets.on),
     onWorkerState: vi.fn((): (() => void) => () => undefined),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
@@ -402,93 +476,80 @@ export function fakeApi() {
       reason: "",
       untilMs: 0,
     })),
+    pauseBackground: vi.fn(() => pauseAll(true)),
+    resumeBackground: vi.fn(() => pauseAll(false)),
+    onJobsProgress: vi.fn(jobs.on),
+    onBackground: vi.fn(background.on),
     minimiseWindow: vi.fn(async () => undefined),
     toggleMaximiseWindow: vi.fn(async () => undefined),
     closeWindow: vi.fn(async () => undefined),
-    pauseBackground: vi.fn(() => pauseAll(true)),
-    resumeBackground: vi.fn(() => pauseAll(false)),
-    onJobsProgress: vi.fn((fn: (rev: number, jobs: JobStatus[]) => void): (() => void) => {
-      jobListeners.add(fn);
-      return () => jobListeners.delete(fn);
-    }),
-    onBackground: vi.fn((fn: (state: BackgroundState) => void): (() => void) => {
-      backgroundListeners.add(fn);
-      return () => backgroundListeners.delete(fn);
-    }),
-    roots: vi.fn(roots),
-    openPath: vi.fn(openPath),
-    openDir: vi.fn(open),
-    setOrder: vi.fn(setOrder),
-    children: vi.fn(children),
-    filesIn: vi.fn(filesTagged),
-    rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
-    reveal: vi.fn((_id: number): Promise<void> => act()),
-    revealDir: vi.fn((_dir: number): Promise<void> => act()),
-    openExternal: vi.fn((_id: number): Promise<void> => act()),
-    copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
-    detail: vi.fn(detail),
-    setNote: vi.fn(setNote),
-    tags: vi.fn(tagList),
-    tagCounts: vi.fn(tagCounts),
-    addTag: vi.fn(addTag),
-    addNewTag: vi.fn(addNewTag),
-    takeOffTag: vi.fn(takeOffTag),
-    tagsInView: vi.fn(tagsInView),
-    setTagDescription: vi.fn(setTagDescription),
   };
+  const changedOnDisk = (changed: number[]): void => {
+    if (changed.length === 0) resets.send();
+    else dirs.send(changed);
+  };
+  const sendJobs = (at: number, thumbnails: Omit<JobStatus, "kind" | "perMin">): void =>
+    jobs.send(at, [{ kind: "thumbnail", perMin: 0, ...thumbnails }]);
+  const reset = (): void => {
+    [dirs, resets, jobs, background].forEach((l) => l.reset());
+    rev = 0;
+  };
+  return { spies, changedOnDisk, sendJobs, reset };
+}
+
+/** The rows and the details of files, with their tags and notes. */
+function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
+  const notes = new Map<number, string>();
+  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
+  const spies = {
+    filesIn: vi.fn(async (dir: number, listing: Listing): Promise<number[]> =>
+      (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing)),
+    ),
+    rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
+    detail: vi.fn(async (id: number): Promise<FileDetail> => ({
+      row: rowWithTags(id),
+      path: `${id}`,
+      note: notes.get(id) ?? "",
+      md5: "",
+      originUrl: "",
+      sources: [],
+      tags: tags.on(id),
+      caption: "",
+      batch: 0,
+    })),
+    setNote: vi.fn(async (id: number, note: string): Promise<void> => {
+      await act();
+      notes.set(id, note);
+    }),
+  };
+  return { spies, reset: () => notes.clear() };
+}
+
+/** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
+export function fakeApi() {
+  const refused = refusals();
+  const dirs = fakeFolders(refused);
+  const tags = fakeTags(refused);
+  const files = fakeFiles(refused, tags);
+  const settings = fakeSettings(refused);
+  const library = fakeLibrary(refused);
+  const events = fakeEvents();
+  const parts = [refused, dirs, tags, files, settings, library, events];
+  const spies = { ...dirs.spies, ...tags.spies, ...files.spies, ...settings.spies, ...library.spies, ...events.spies };
   const controls: Controls = {
-    broken,
-    changed,
-    refuse: (reason) => (refused = reason),
-    keptTabs: (record) => (tabs = record),
-    pick: (path) => (picked = path),
-    changedOnDisk: (dirs) => {
-      if (dirs.length === 0) resetListeners.forEach((fn) => fn());
-      else dirListeners.forEach((fn) => fn(dirs));
-    },
-    addFile: (dir, id) => {
-      const list = added.get(dir) ?? [];
-      added.set(dir, [...list, id]);
-    },
+    broken: dirs.broken,
+    changed: settings.changed,
+    refuse: refused.refuse,
+    keptTabs: settings.keptTabs,
+    pick: library.pick,
+    changedOnDisk: events.changedOnDisk,
+    addFile: (dir, id) => added.set(dir, [...(added.get(dir) ?? []), id]),
     removeFile: (id) => gone.add(id),
-    jobs: (rev, thumbnails) => {
-      const jobs: JobStatus[] = [{ kind: "thumbnail", perMin: 0, ...thumbnails }];
-      jobListeners.forEach((fn) => fn(rev, jobs));
-    },
-    scan: (status) => {
-      library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
-      listeners.forEach((fn) => fn(status));
-    },
-    hold: (dir) => {
-      let release: () => void = () => undefined;
-      waiting.set(dir, new Promise<void>((done) => (release = done)));
-      return () => {
-        waiting.delete(dir);
-        release();
-      };
-    },
+    jobs: events.sendJobs,
+    scan: library.scan,
+    hold: dirs.hold,
     reset: () => {
-      broken.clear();
-      waiting.clear();
-      notes.clear();
-      vocabulary.clear();
-      carried.clear();
-      changed.clear();
-      allowDelete = false;
-      tabs = "";
-      defaultOrder = [{ key: "created", ascending: false }];
-      orders.clear();
-      library = [];
-      picked = "";
-      listeners.clear();
-      dirListeners.clear();
-      resetListeners.clear();
-      jobListeners.clear();
-      backgroundListeners.clear();
-      backgroundRev = 0;
-      added.clear();
-      gone.clear();
-      refused = "";
+      parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
     },
   };

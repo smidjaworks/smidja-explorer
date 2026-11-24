@@ -13,15 +13,25 @@ export interface PickerProps {
   size?: "md" | "lg";
   /** Set the value in mono type, for paths. */
   mono?: boolean;
+  /** The menu with the choices is open. */
+  expanded?: boolean;
   /** Opens the menu with the choices. */
   onClick?: () => void;
 }
 
 /** A field that opens a list of choices. */
-export function Picker({ value, label, fill = false, size = "md", mono = false, onClick }: PickerProps): JSX.Element {
+export function Picker({
+  value,
+  label,
+  fill = false,
+  size = "md",
+  mono = false,
+  expanded = false,
+  onClick,
+}: PickerProps): JSX.Element {
   const classes = cx("ap-picker", fill && "ap-picker--fill", size === "lg" && "ap-picker--lg");
   return (
-    <button type="button" class={classes} aria-haspopup="listbox" onClick={onClick}>
+    <button type="button" class={classes} aria-haspopup="menu" aria-expanded={expanded} onClick={onClick}>
       {label ? <span class="ap-picker__label">{label}</span> : null}
       <span class={cx("ap-picker__value", mono && "ap-mono")}>{value}</span>
       <Icon name="chevron-down" size={12} />

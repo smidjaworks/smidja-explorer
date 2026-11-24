@@ -4,19 +4,18 @@
 // it. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
 import type { LibraryDir } from "../api";
-import { asking } from "../deleting";
 import { errorText, t } from "../i18n";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { Banner, Button, SidebarRow, Switch } from "../ui";
 import { OrderRows } from "./SortOrder";
+import { questionOpen, useTakesKeys } from "./takesKeys";
 
 /** Escape goes back to the folder. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "Escape" || asking.value) return;
+  if (event.defaultPrevented || event.key !== "Escape" || questionOpen()) return;
   event.preventDefault();
   closeSettings();
 }
@@ -28,17 +27,7 @@ export function Settings(): JSX.Element | null {
 
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenSettings(): JSX.Element {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const before = document.activeElement;
-    root.current!.focus();
-    window.addEventListener("keydown", onKey);
-    void lib.load();
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (before instanceof HTMLElement) before.focus();
-    };
-  }, []);
+  const root = useTakesKeys(onKey, () => void lib.load());
   return (
     <div class="settings" ref={root} tabIndex={-1}>
       <div class="panel settings__bar">

@@ -24,7 +24,7 @@ export interface TagFieldProps {
 }
 
 /** What a line of the list stands for: a tag by its ID, or "new". */
-type Pick = number | "new";
+type Choice = number | "new";
 
 /** The kind of a tag, in words. */
 export const kindName = (type: string): string => {
@@ -45,7 +45,7 @@ export const kindName = (type: string): string => {
 };
 
 /** One line for a tag: its name, the alias that found it, its kind and how many files carry it. */
-function tagLine(tag: Tag, text: string): MenuEntry<Pick> {
+function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
   const alias = tagging.aliasHolding(tag, text);
   return {
     value: tag.id,
@@ -55,15 +55,12 @@ function tagLine(tag: Tag, text: string): MenuEntry<Pick> {
 }
 
 /** The list under the field: the tags found, then the line that makes a new one unless the text names a tag. */
-function lines(text: string, found: readonly Tag[]): MenuEntry<Pick>[] {
+function lines(text: string, found: readonly Tag[]): MenuEntry<Choice>[] {
   const out = found.map((tag) => tagLine(tag, text));
   if (tagging.named(text, tagging.vocabulary.value)) return out;
   const name = text.trim().replace(/\s+/g, " ");
-  return [
-    ...out,
-    ...(out.length > 0 ? ["-" as const] : []),
-    { value: "new", label: t("tags.new", { name }), hint: kindName("general") },
-  ];
+  const divider: MenuEntry<Choice>[] = out.length > 0 ? ["-"] : [];
+  return [...out, ...divider, { value: "new", label: t("tags.new", { name }), hint: kindName("general") }];
 }
 
 /** The field and, while something is typed, its list. */
@@ -73,7 +70,7 @@ export function TagField({ on, onAdd, onEmptyBackspace, autoFocus = false, place
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
   const found = tagging.offered(text, tagging.vocabulary.value, on);
-  const choose = (pick: Pick): void => {
+  const choose = (pick: Choice): void => {
     const tag = pick === "new" ? text : found.find((x) => x.id === pick);
     setText("");
     input()?.focus();
@@ -123,8 +120,8 @@ function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean): vo
 
 interface FieldKeys {
   text: string;
-  first: Pick;
-  choose: (pick: Pick) => void;
+  first: Choice;
+  choose: (pick: Choice) => void;
   clear: () => void;
   onEmptyBackspace: (() => void) | undefined;
 }

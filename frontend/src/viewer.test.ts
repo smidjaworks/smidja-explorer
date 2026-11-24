@@ -3,16 +3,13 @@
 // subfolder, Poses, which comes before the files among the entries.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { controlsOf } from "./test/fakeApi";
+import { freshApi } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 /** The app started, with Art open. */
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("./api"));
-  const fake = controlsOf(api);
-  fake.reset();
+  const { api, fake } = await freshApi();
   const s = await import("./state");
   const v = await import("./viewer");
   const act = await import("./actions");

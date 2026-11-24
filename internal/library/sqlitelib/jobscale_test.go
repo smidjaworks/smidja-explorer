@@ -1,12 +1,11 @@
 package sqlitelib
 
 import (
-	"fmt"
 	"path/filepath"
 	"testing"
-	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb/dbtest"
 )
 
 // The thumbnail backlog of a whole library: a job for each of 150,000
@@ -18,22 +17,13 @@ func TestABacklogOfAWholeLibrary(t *testing.T) {
 	}
 	const n = 150_000
 	lib := open(t)
-	base := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	entries := make([]c.ScanEntry, n)
-	for i := range entries {
-		at := base.Add(time.Duration(i) * time.Second)
-		entries[i] = c.ScanEntry{Name: fmt.Sprintf("pic-%06d.png", i), Kind: c.KindImage, Size: int64(i), CreatedAt: at, ModifiedAt: at}
-	}
+	entries := manyImages(n)
 	dir := filepath.Join(t.TempDir(), "big")
 	must(t, lib.UpsertScan(ctx, dir, entries))
 	d, err := lib.EnsureDir(ctx, dir)
 	must(t, err)
 
-	timed := func(what string, fn func()) {
-		start := time.Now()
-		fn()
-		t.Logf("%-32s %v", what, time.Since(start).Round(time.Millisecond))
-	}
+	timed := func(what string, fn func()) { dbtest.Timed(t, what, 0, fn) }
 	var ids []c.FileID
 	q := c.Query{Dirs: []c.DirID{d.ID}, Recursive: true, Kinds: []c.MediaKind{c.KindImage}, Unprobed: true}
 	timed("unprobed images", func() {

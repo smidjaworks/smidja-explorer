@@ -3,19 +3,16 @@
 // and the folder tree that follows the open folder.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
 import type { SortBy } from "./api";
-import { controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 /** A state that has seen nothing yet, over a disk nobody has touched. */
 async function fresh() {
-  vi.resetModules();
-  const api = vi.mocked(await import("./api"));
-  const fake = controlsOf(api);
-  fake.reset();
+  const { api, fake } = await freshApi();
   const s = await import("./state");
   const tree = await import("./treeState");
   return { fake, api, s, tree };

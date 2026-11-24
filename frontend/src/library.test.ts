@@ -2,23 +2,17 @@
 // a refusal, removing, and the walks' events.
 
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "./test/fakeApi";
+import { startedApp } from "./test/app";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
 const ART = "C:\\Users\\me\\Pictures\\Art";
 
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("./api"));
-  const fake = controlsOf(api);
-  fake.reset();
-  const s = await import("./state");
+  const app = await startedApp();
   const lib = await import("./library");
-  s.start();
   lib.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
-  return { api, fake, s, lib };
+  return { ...app, lib };
 }
 
 describe("library folders", () => {

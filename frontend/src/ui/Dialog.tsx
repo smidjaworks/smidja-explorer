@@ -14,7 +14,7 @@ export interface DialogProps {
   onConfirm?: () => void;
   /** The cancel button. */
   onCancel?: () => void;
-  /** Called on Escape. The parent takes the dialog away. */
+  /** Called on Escape. The parent takes the dialog away. Default: onCancel. */
   onClose?: () => void;
 }
 
@@ -33,7 +33,15 @@ function useModal(): RefObject<HTMLDialogElement | null> {
 }
 
 /** Shown for as long as it is rendered: the parent renders it to open it and stops to close it. */
-export function Dialog({ title, children, confirm, cancel, onConfirm, onCancel, onClose }: DialogProps): JSX.Element {
+export function Dialog({
+  title,
+  children,
+  confirm,
+  cancel,
+  onConfirm,
+  onCancel,
+  onClose = onCancel,
+}: DialogProps): JSX.Element {
   const dialog = useModal();
   // The browser's cancel event is Escape. It must not close the dialog by itself.
   const escape = (event: Event): void => {

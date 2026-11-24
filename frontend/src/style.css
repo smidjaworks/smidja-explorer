@@ -465,9 +465,10 @@ textarea {
   gap: var(--space-3);
 }
 
-/* ---- the viewer: over the browser, under the toast ---- */
+/* ---- the screens over the browser, under the toast: the viewer, the settings ---- */
 
-.viewer {
+.viewer,
+.settings {
   position: absolute;
   inset: 0;
   z-index: 5;
@@ -706,10 +707,6 @@ textarea {
   display: flex;
 }
 
-.tag-list__item {
-  display: inline-flex;
-}
-
 .tag-describe {
   display: flex;
   flex-direction: column;
@@ -744,20 +741,7 @@ textarea {
   color: var(--mute);
 }
 
-/* ---- the settings: over the browser, like the viewer ---- */
-
-.settings {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  box-sizing: border-box;
-  padding: 0 var(--space-2) var(--space-2);
-  background: var(--bg);
-  outline: none;
-}
+/* ---- the settings (placed with the viewer, above) ---- */
 
 .settings__bar {
   display: flex;

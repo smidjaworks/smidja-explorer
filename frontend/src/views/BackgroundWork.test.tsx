@@ -2,16 +2,13 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { freshApi } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The strip with the background work listened to, over a new fake API. */
 async function drawn() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  const fake = controlsOf(api);
-  fake.reset();
+  const { api, fake } = await freshApi();
   const jobs = await import("../jobs");
   const { WindowStrip } = await import("./WindowStrip");
   jobs.start();

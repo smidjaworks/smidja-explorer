@@ -2,7 +2,7 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -10,17 +10,11 @@ const ART = "C:\\Users\\me\\Pictures\\Art";
 
 /** The settings open on their first section, over a new fake disk. */
 async function opened() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  const fake = controlsOf(api);
-  fake.reset();
-  const s = await import("../state");
+  const { api, fake } = await startedApp();
   const set = await import("../settings");
   const lib = await import("../library");
   const { Settings } = await import("./Settings");
-  s.start();
   lib.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   set.show();
   render(<Settings />);
   const add = await screen.findByRole("button", { name: "Add a folder" });

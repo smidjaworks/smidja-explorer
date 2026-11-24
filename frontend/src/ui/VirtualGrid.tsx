@@ -167,6 +167,78 @@ function SectionRows<T>({
   );
 }
 
+/** What of the grid's props its scroll position follows, with the defaults filled in. */
+interface ScrollOptions {
+  initialTop: number;
+  listKey: string | number | undefined;
+  cursor: number;
+  onScroll: ((top: number) => void) | undefined;
+}
+
+interface GridScroll {
+  /** The scroll position drawn from. */
+  top: number;
+  onScrolled: (event: TargetedEvent<HTMLDivElement>) => void;
+}
+
+/**
+ * The grid's scroll position: a new list starts at `initialTop`, the
+ * cursor is kept on screen, and a scroll is drawn and reported.
+ */
+function useGridScroll(
+  box: RefObject<HTMLDivElement | null>,
+  { initialTop, listKey, cursor, onScroll }: ScrollOptions,
+  layout: GridLayout,
+  height: number,
+): GridScroll {
+  const [top, setTop] = useState<number>(initialTop);
+  const scrollTo = (to: number): void => {
+    if (box.current) box.current.scrollTop = to;
+    setTop(to);
+  };
+  // A new list starts where it is told to: at its top, or where it was left.
+  useLayoutEffect(() => scrollTo(initialTop), [listKey]);
+  // The cursor stays on screen. Having a size is a dependency: the first layout has none.
+  useLayoutEffect(() => {
+    const at = box.current?.scrollTop ?? 0;
+    if (cursor >= 0 && height > 0) scrollTo(scrollToShow(layout, cursor, at, height));
+  }, [cursor, height > 0]);
+  const onScrolled = (event: TargetedEvent<HTMLDivElement>): void => {
+    setTop(event.currentTarget.scrollTop);
+    onScroll?.(event.currentTarget.scrollTop);
+  };
+  return { top, onScrolled };
+}
+
+interface GridKeys {
+  onKeyDown: (event: KeyboardEvent) => void;
+  onMouseDown: (event: MouseEvent) => void;
+}
+
+/** The arrow keys move the cursor; a press on an item keeps the focus on the grid. Nothing without onMove. */
+function gridKeys(
+  box: RefObject<HTMLDivElement | null>,
+  layout: GridLayout,
+  cursor: number,
+  height: number,
+  onMove: VirtualGridProps<unknown>["onMove"],
+): GridKeys {
+  return {
+    onKeyDown: (event) => {
+      const to = onMove ? destination(event, layout, cursor, height) : undefined;
+      if (to === undefined) return;
+      event.preventDefault();
+      onMove?.(to, event);
+    },
+    // A press on an item would give the item the focus; a press on the grid itself needs no help.
+    onMouseDown: (event) => {
+      if (!onMove || event.target === event.currentTarget) return;
+      event.preventDefault();
+      box.current?.focus({ preventScroll: true });
+    },
+  };
+}
+
 /** A grid of sections that draws only the rows on screen. */
 export function VirtualGrid<T>({
   sections,
@@ -184,41 +256,13 @@ export function VirtualGrid<T>({
 }: VirtualGridProps<T>): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const size = useBoxSize(box);
-  const [top, setTop] = useState<number>(initialTop);
   const layout = layoutGrid(measuresOf(sections), size.width);
-  const scrollTo = (to: number): void => {
-    box.current!.scrollTop = to;
-    setTop(to);
-  };
-
-  // A new list starts where it is told to: at its top, or where it was left.
-  useLayoutEffect(() => scrollTo(initialTop), [listKey]);
-  // The cursor stays on screen. Having a size is a dependency: the first layout has none.
-  useLayoutEffect(() => {
-    if (cursor >= 0 && size.height > 0) scrollTo(scrollToShow(layout, cursor, box.current!.scrollTop, size.height));
-  }, [cursor, size.height > 0]);
-
+  const { top, onScrolled } = useGridScroll(box, { initialTop, listKey, cursor, onScroll }, layout, size.height);
   const drawn = drawnRanges(sections, layout, top, size.height, overscan);
   const signature = drawn.map((d) => `${d.section}:${d.start}-${d.end}`).join(" ");
   // The lists are dependencies: a new one with the same range still has to be reported.
   useEffect(() => onRange?.(drawn), [signature, listKey, ...sections.map((s) => s.items)]);
-
-  const onKeyDown = (event: KeyboardEvent): void => {
-    const to = onMove ? destination(event, layout, cursor, size.height) : undefined;
-    if (to === undefined) return;
-    event.preventDefault();
-    onMove?.(to, event);
-  };
-  // A press on an item would give the item the focus; a press on the grid itself needs no help.
-  const takeFocus = (event: MouseEvent): void => {
-    if (!onMove || event.target === event.currentTarget) return;
-    event.preventDefault();
-    box.current!.focus({ preventScroll: true });
-  };
-  const onScrolled = (event: TargetedEvent<HTMLDivElement>): void => {
-    setTop(event.currentTarget.scrollTop);
-    onScroll?.(event.currentTarget.scrollTop);
-  };
+  const keys = gridKeys(box, layout, cursor, size.height, onMove);
   return (
     <div
       class="ap-vgrid"
@@ -227,8 +271,7 @@ export function VirtualGrid<T>({
       aria-label={ariaLabel}
       tabIndex={onMove ? 0 : undefined}
       onScroll={onScrolled}
-      onKeyDown={onKeyDown}
-      onMouseDown={takeFocus}
+      {...keys}
     >
       <div class="ap-vgrid__spacer" style={{ height: `${layout.height}px` }}>
         {sections.map((section, i) => {

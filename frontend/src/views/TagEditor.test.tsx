@@ -3,15 +3,13 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { freshApi } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The app's modules over a new fake disk, with Art open. */
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  controlsOf(api).reset();
+  const { api } = await freshApi();
   const s = await import("../state");
   const v = await import("../viewer");
   const tagging = await import("../tagging");

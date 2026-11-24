@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
-import { useEffect, useRef } from "preact/hooks";
 import { cx } from "./cx";
+import { useTakeFocus } from "./focus";
 import { moveFocus } from "./keys";
 
 export interface MenuItem<V extends string | number> {
@@ -24,7 +24,7 @@ export interface MenuProps<V extends string | number> {
   onSelect?: (value: V) => void;
   /** Called on Escape. The parent takes the menu away. */
   onClose?: () => void;
-  /** Move keyboard focus into the menu when it appears. */
+  /** Move keyboard focus into the menu when it appears, and back when it goes. */
   autoFocus?: boolean;
   /** What the menu is for. */
   "aria-label"?: string;
@@ -79,10 +79,7 @@ export function Menu<V extends string | number>({
   autoFocus = false,
   "aria-label": ariaLabel,
 }: MenuProps<V>): JSX.Element {
-  const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (autoFocus) menu.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-  }, []);
+  const menu = useTakeFocus<HTMLDivElement>(autoFocus, (el) => el.querySelector<HTMLElement>('[tabindex="0"]'));
   const start = startAt(items);
   return (
     <div ref={menu} class="ap-menu" role="menu" aria-label={ariaLabel} onKeyDown={(e) => onKey(e, onClose)}>

@@ -5,8 +5,6 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { run } from "../actions";
-import { asking } from "../deleting";
-import * as tagging from "../tagging";
 import { commandFor, isTyping } from "../keymap";
 import { open as settingsOpen } from "../settings";
 import { isOpen as viewerOpen } from "../viewer";
@@ -17,14 +15,10 @@ import { Problem } from "./Problem";
 import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
+import { questionOpen } from "./takesKeys";
 
 /** Something lies over the browser and has the keys: the viewer, the settings, or a question. */
-const covered = (): boolean =>
-  viewerOpen() ||
-  settingsOpen.value ||
-  asking.value !== null ||
-  tagging.editing.value !== null ||
-  tagging.describing.value !== null;
+const covered = (): boolean => viewerOpen() || settingsOpen.value || questionOpen();
 
 /** A key of the key map runs its command, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {

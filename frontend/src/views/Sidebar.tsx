@@ -54,15 +54,14 @@ function TagRow({ tag, count }: TagRowProps): JSX.Element | null {
   const known = tagging.tagById(tag);
   if (!known) return null;
   return (
-    <div onContextMenu={onTagContextMenu(tag)}>
-      <SidebarRow
-        label={known.name}
-        icon="tag"
-        count={formatNumber(count)}
-        current={s.filter.value.tags.includes(tag)}
-        onClick={() => s.toggleTagFilter(tag)}
-      />
-    </div>
+    <SidebarRow
+      label={known.name}
+      icon="tag"
+      count={formatNumber(count)}
+      current={s.filter.value.tags.includes(tag)}
+      onClick={() => s.toggleTagFilter(tag)}
+      onContextMenu={onTagContextMenu(tag)}
+    />
   );
 }
 

@@ -4,22 +4,17 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf } from "../test/fakeApi";
+import { startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 /** The app's modules over a new fake disk, with the boot information read. */
 async function started() {
-  vi.resetModules();
-  const api = vi.mocked(await import("../api"));
-  controlsOf(api).reset();
-  const s = await import("../state");
+  const { api, s } = await startedApp();
   const set = await import("../settings");
   const del = await import("../deleting");
   const act = await import("../actions");
   const v = await import("../viewer");
-  s.start();
-  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(s.info.value).not.toBeNull());
   return { api, s, set, del, act, v };
 }
