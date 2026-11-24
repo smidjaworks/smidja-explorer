@@ -63,3 +63,7 @@ Embeddings are stored in the vector table, not in the evidence payload; the clas
 ## Amended 2026-11-24
 
 The booru lookup producer is dropped ([0032](0032-no-reverse-lookup.md)). Trust rank 2 is the source post and sidecar files.
+
+## Amended 2026-11-24 (tags by hand)
+
+[0034](0034-tags-added-by-hand.md) settles what a tag added by hand is: it is stored as confirmed at once and does not pass through the merge, and a tag taken off by hand is stored as rejected. Tagging by hand is built before phase 2, as phase 1c; the tag manager, the merge and the review screen stay in phase 3.

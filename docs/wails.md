@@ -247,6 +247,7 @@ One table in the UI drives both the key handling and the help overlay ([design](
 | Move around | `Enter` open; `Alt+Up` up one folder; `Alt+Left`, `Alt+Right` back and forward; `Ctrl+L` type a path; `Ctrl+K` the name filter, and search from phase 3; `F5` refresh |
 | Tabs | `Ctrl+T` new; `Ctrl+W` close; `Ctrl+Tab`, `Ctrl+Shift+Tab` next and previous; middle click opens a folder in a new tab (`Ctrl+click` stays "add to the selection") |
 | Select | Arrow keys move the focus; `Space` selects or clears one; `Shift+Arrow` extends; `Ctrl+A` everything; `Esc` clears |
+| Tags | `T` add a tag: in the viewer the field of the panel, in the browser the tag editor for the selection (1c) |
 | Files | `Del` recycle bin, in the browser and the viewer, only while deleting is switched on; there is no `Shift+Del` (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
 | Viewer | As the viewer's board writes them: `Left`, `Right` previous and next; `F` flip; `G` grey; `Esc` back to the folder. Not built yet: `Ctrl+wheel` zoom. `T` add a tag (3) |
 | View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details (1b); `Ctrl++`, `Ctrl+-` thumbnail size; `Ctrl+I` info panel; `Ctrl+,` settings |

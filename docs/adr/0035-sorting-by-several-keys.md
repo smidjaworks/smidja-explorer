@@ -1,0 +1,39 @@
+# 0035: Sorting by several keys
+
+Status: Proposed (2026-11-24). The owner asked for sorting by more than one parameter as an option; the details are a proposal the owner can overturn. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
+
+## Context
+
+A folder is sorted by one key (added, changed, name, size) and one direction. Files that are equal in that key fall in the order of their IDs, which means nothing to the owner. Sorting "by kind, and inside each kind newest first" or "by file type, then by name" is not possible.
+
+## Decision
+
+**The order of a folder is a list of up to three keys, each with its own direction.** One key, as today, stays the default and one click away.
+
+| Part | Rule |
+|---|---|
+| Keys | Added, Changed, Name, Size, Kind (image, video, document, text, other), File type (the extension) |
+| Levels | One to three. A key can be used once |
+| Direction | Per key, named after what it sorts: A to Z, newest first, largest first |
+| Ties | After the last key, the file's ID, so the order is always the same |
+| Scope | One order for every folder, kept between starts (a setting). Per-folder orders are not planned |
+| Folders | Unchanged: subfolders are listed apart from the files, by name |
+
+**In the interface** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 26):
+
+- The four quick keys stay in the toolbar. "More" beside them opens a small panel with the levels: a key and a direction per row, "Add a key", "Back to one key".
+- With several keys in use the button names them ("Kind ↑, then Added ↓") and no quick key is shown as chosen. A click on a quick key goes back to that key alone.
+- In the details view, a click on a column sorts by it alone, and Shift with a click adds the column as the next key. The column shows its place and its direction.
+
+**In the code:**
+
+- `contracts.Query` gets `Order []SortBy` (a key and a direction) in place of `Sort` and `Ascending`; `api.Filter` the same. An empty list means "added, newest first".
+- `SortKey` gains `kind` and `ext`. The file type is the lower-case extension of the name; it is a stored column so it can be sorted without reading every name.
+- Both stores build the order from the list. The similarity sort of phase 4 stays a single key.
+
+## Consequences
+
+- Only the first key can use an index. The others are sorted by SQLite in memory: for a folder that is nothing; for the expanded view of 150,000 files it has to be measured against the target for opening a folder, as part of building this.
+- A new column for the file type means a migration, and a fill for the rows already stored.
+- The viewer walks the files in the order of the folder, so it follows a multi-key order without a change.
+- Sorting by something only a probe knows (dimensions, duration) is left out: a file that has not been read yet has no value. It can be added as a key once the backlog of 1a exists.

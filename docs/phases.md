@@ -7,8 +7,9 @@ Date: 2026-11-23. The short form of the [plan](plan.md#phases): what each phase 
 | 0 | Measurements and proofs; no app | Small |
 | 1a | An app to browse and view the image folders every day | Largest |
 | 1b | A full file explorer | Medium |
+| 1c | Tags added by hand, and a filter by tag | Small to medium |
 | 2 | Where each image came from; duplicates; safe renames | Medium |
-| 3 | Tags by hand, review, search | Large |
+| 3 | Suggested tags, review, search, the tag manager | Large |
 | 4 | Automatic tags, "find similar", groups | Large |
 | 5 | Saving from a web address; Qwen captions | Medium |
 | 6 | Video, documents, browser extension, Linux, other interface languages | Not planned in detail |
@@ -34,7 +35,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 1a: browse and view
 
-**Delivers:** the app you use daily. Open any folder; tabs; folder tree and address bar; a fast grid, newest first; a viewer with flip and greyscale; delete to the recycle bin, once it is switched on in the settings; notes; library folders with exclusions; thumbnails in two sizes, made at once for what is on screen; the queue and settings screens; automatic pause for games and on battery, and one pause and resume button.
+**Delivers:** the app you use daily. Open any folder; tabs; folder tree and address bar; a fast grid, newest first, sorted by one key or by several; a viewer with flip and greyscale; delete to the recycle bin, once it is switched on in the settings; notes; library folders with exclusions; thumbnails in two sizes, made at once for what is on screen; the queue and settings screens; automatic pause for games and on battery, and one pause and resume button.
 
 **Needs:**
 
@@ -62,6 +63,22 @@ Sizes are relative to each other. No dates are set.
 
 **Done when:** every file operation leaves the database matching the disk, and the app runs from a copied folder on a clean machine.
 
+## Phase 1c: tags by hand
+
+**Delivers:** tags added and taken off by hand, on one file in the viewer and on a selection; a list of existing tags while typing, and new tags made in place; a filter by tag and the tags in the sidebar ([ADR 0034](adr/0034-tags-added-by-hand.md)).
+
+**Needs:**
+
+| From | What |
+|---|---|
+| Phase 1a | The viewer, the selection, the context menu. Not 1b and not phase 2 |
+| Design | Boards 24 and 26 |
+| You | Agreement that it comes before phase 2 |
+
+**Not in it:** the tag manager, suggestions and their review, search, undo.
+
+**Done when:** 500 files can be tagged in one selection and found again by that tag.
+
 ## Phase 2: sources
 
 **Delivers:** where each file came from, read from what Windows recorded at download, from file names and from files next to the image (`.txt`, `.json`, `.yaml`); batches of downloads; exact and near duplicates with merge; a file moved or renamed outside the app keeps its notes; a scheduled backup of the database.
@@ -78,7 +95,7 @@ Sizes are relative to each other. No dates are set.
 
 ## Phase 3: tags and search
 
-**Delivers:** typed tags and aliases; tagging a selection by hand; the merge of evidence into suggestions; the review screen; search by tag and text; the tag manager; saved views and collections; undo; export; the update path between versions.
+**Delivers:** typed tags and aliases; the merge of evidence into suggestions; the review screen; search by tag and text; the tag manager; saved views and collections; undo; export; the update path between versions.
 
 **Needs:**
 
