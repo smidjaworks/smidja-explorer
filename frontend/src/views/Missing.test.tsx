@@ -1,0 +1,93 @@
+// The missing files as they are drawn (design board 18), over a fake API:
+// the row in the sidebar, the list over the open folder, choosing, removing.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MissingFile } from "../api";
+import { startedApp } from "../test/app";
+import { fakeLayout, type FakeLayout } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+let layout: FakeLayout;
+beforeEach(() => {
+  layout = fakeLayout({ width: 1200, height: 800 });
+});
+afterEach(() => layout.restore());
+
+const DAY = 24 * 3600 * 1000;
+const lost: MissingFile[] = [
+  { id: 501, name: "old.png", dir: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY },
+  { id: 502, name: "gone.jpg", dir: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY },
+];
+
+/** The app with two missing files, the sidebar, the folder, the status line and the toast drawn. */
+async function started() {
+  const st = await startedApp();
+  st.fake.lost(lost, [502]);
+  const missing = await import("../missing");
+  missing.listen();
+  const { Sidebar } = await import("./Sidebar");
+  const { Folder } = await import("./Folder");
+  const { StatusLine } = await import("./StatusLine");
+  const { Notice } = await import("./Notice");
+  render(
+    <>
+      <Sidebar />
+      <Folder />
+      <StatusLine />
+      <Notice />
+    </>,
+  );
+  return { ...st, missing };
+}
+
+describe("missing files", () => {
+  it("are counted in the sidebar and listed over the open folder", async () => {
+    const { missing } = await started();
+    const row = await screen.findByRole("button", { name: /Missing files/ });
+    fireEvent.click(row);
+    expect(await screen.findByText("2 files are no longer where they were.")).toBeTruthy();
+    expect(screen.getByText("old.png")).toBeTruthy();
+    expect(screen.getByText("2 missing files, 0 selected")).toBeTruthy();
+    fireEvent.click(row);
+    expect(missing.shown.value).toBe(false);
+  });
+
+  it("are chosen and removed; one back on disk is kept and the toast says so", async () => {
+    const { api, missing } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    fireEvent.click(await screen.findByLabelText("Select old.png"));
+    expect(screen.getByText("2 missing files, 1 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    await vi.waitFor(() => expect(missing.list.value?.map((f) => f.id)).toEqual([502]));
+    expect(api.removeMissing).toHaveBeenCalledWith([501]);
+    expect(await screen.findByText("1 missing file removed from the library")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Select all 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    expect(await screen.findByText(/1 file is on disk again, so it was kept/)).toBeTruthy();
+    expect(missing.list.value?.map((f) => f.id)).toEqual([502]);
+  });
+
+  it("look again walks the library folders and reads the list when the walk ends", async () => {
+    const { api, fake, missing } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    await screen.findByText("old.png");
+    fireEvent.click(screen.getByRole("button", { name: "Look again" }));
+    await vi.waitFor(() => expect(api.rescan).toHaveBeenCalled());
+    expect(missing.looking.value).toBe(true);
+    fake.lost([]);
+    fake.scan({ rev: 1, path: "D:\\Refs", state: "watching", folders: 1, files: 0 });
+    expect(await screen.findByText(/No file is missing/)).toBeTruthy();
+    expect(missing.looking.value).toBe(false);
+  });
+
+  it("are left when another folder opens", async () => {
+    const { s, missing } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    await screen.findByText("old.png");
+    await s.openDir(7);
+    expect(missing.shown.value).toBe(false);
+  });
+});

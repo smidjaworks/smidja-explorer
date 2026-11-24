@@ -133,7 +133,7 @@ Clean: the counts (25 components, 16 icons, 10 services) agree everywhere; every
 | 5 | "Undo" drawn before phase 3 | Fixed: removed from the rename and example toasts; the Toast rule no longer requires it |
 | 6 | The 1a boards show more later-phase features than the plan admitted | Fixed: a table in the plan's UI design section |
 | 7 | Missing-files board ahead of ADR 0024 | Fixed: last-seen time and "Look again" added to the ADR; the list is a filter in a folder tab; the Tags column and the 30-day setting removed |
-| 8 | `api.go` lacks `RemoveMissing`, `RestartWorker` and the settings for tabs and theme | Open: listed in wails.md as "to add"; done in step 1 of the work list |
+| 8 | `api.go` lacks `RemoveMissing`, `RestartWorker` and the settings for tabs and theme | Open: listed in wails.md as "to add"; done in step 1 of the work list. `RemoveMissing` is built, with `Missing` and `MissingCount` |
 | 9 | The Tabs component identifies a tab by its title, closes only the active one, and has no place for the status pill or the window buttons | Open: change it in the design system before it is ported, and add minimise and maximise icons |
 | 10 | The four browser boards have three different toolbars | Open: one toolbar to be settled when list and details are drawn |
 | 11 | 1a items with no drawing | Fixed in the plan: added to "Not drawn yet". Still to draw |

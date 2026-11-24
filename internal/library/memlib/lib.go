@@ -346,10 +346,11 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 			f.ScanEntry = e
 			f.Missing = false
 			f.DeletedAt = time.Time{}
+			f.SeenAt = d.ListedAt
 			continue
 		}
 		l.nextFile++
-		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e}
+		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e, SeenAt: d.ListedAt}
 		l.fileByKey[k] = l.nextFile
 	}
 	return nil
@@ -373,6 +374,20 @@ func (l *Library) MarkMissing(_ context.Context, ids []c.FileID) error {
 		}
 	}
 	return nil
+}
+
+func (l *Library) RemoveMissing(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	gone := []c.FileID{}
+	for _, id := range ids {
+		if f := l.files[id]; f != nil && f.Missing {
+			l.dropFile(id)
+			gone = append(gone, id)
+		}
+	}
+	slices.Sort(gone)
+	return gone, nil
 }
 
 func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time) error {

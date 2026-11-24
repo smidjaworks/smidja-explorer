@@ -1,0 +1,122 @@
+// The missing files (ADR 0024, design board 18): files a listing no longer
+// found on disk, kept with what the library knows about them until the owner
+// removes them. They are a filter over the open folder's tab: opening another
+// folder leaves it.
+
+import { computed, signal } from "@preact/signals";
+import * as api from "./api";
+import { say } from "./notice";
+import * as s from "./state";
+
+/** How many files are missing, for the sidebar. */
+export const count = signal(0);
+/** The list, last seen first; null while it is read. */
+export const list = signal<readonly api.MissingFile[] | null>(null);
+/** The files chosen in the list. */
+export const chosen = signal<ReadonlySet<number>>(new Set());
+/** "Look again" is walking the library folders. */
+export const looking = signal(false);
+
+/** The location the filter was opened over; it shows while that location stays. */
+const over = signal<api.Location | null>(null);
+
+/** Whether the list of missing files is shown in place of the open folder. */
+export const shown = computed(() => over.value !== null && over.value === s.location.value);
+
+let listening = false;
+
+/** Reads the count now, and again when a walk ends or a watched folder changes. */
+export function listen(): void {
+  void refreshCount();
+  if (listening) return;
+  listening = true;
+  api.onDirsChanged(() => void refresh());
+  api.onLibraryScan((status) => {
+    if (status.state === "scanning" || status.state === "waiting") return;
+    void refresh().then(() => (looking.value = false));
+  });
+}
+
+/** Reads the count again, and the list when it is shown. */
+async function refresh(): Promise<void> {
+  await refreshCount();
+  if (shown.value) await reload();
+}
+
+async function refreshCount(): Promise<void> {
+  try {
+    count.value = await api.missingCount();
+  } catch (err) {
+    s.report(err);
+  }
+}
+
+/** Reads the list; chosen files that are no longer in it are let go. */
+async function reload(): Promise<void> {
+  try {
+    const next = await api.missing();
+    const ids = new Set(next.map((f) => f.id));
+    list.value = next;
+    count.value = next.length;
+    chosen.value = new Set([...chosen.value].filter((id) => ids.has(id)));
+  } catch (err) {
+    s.report(err);
+  }
+}
+
+/** Shows the missing files over the open folder. */
+export function show(): void {
+  over.value = s.location.value;
+  list.value = null;
+  chosen.value = new Set();
+  void reload();
+}
+
+/** Back to the open folder. */
+export function hide(): void {
+  over.value = null;
+  chosen.value = new Set();
+}
+
+/** Shows the list, or hides it when it is shown. */
+export const toggle = (): void => (shown.value ? hide() : show());
+
+/** A file of the list chosen, or let go. */
+export function flip(id: number): void {
+  const next = new Set(chosen.value);
+  if (!next.delete(id)) next.add(id);
+  chosen.value = next;
+}
+
+export function chooseAll(): void {
+  chosen.value = new Set((list.value ?? []).map((f) => f.id));
+}
+
+export function clear(): void {
+  chosen.value = new Set();
+}
+
+/** Walks the library folders again: a file found at its path is no longer missing. */
+export async function lookAgain(): Promise<void> {
+  looking.value = true;
+  try {
+    await api.rescan();
+  } catch (err) {
+    looking.value = false;
+    s.report(err);
+  }
+}
+
+/** Removes the chosen files from the library. A file on disk again is kept, and the toast says so. */
+export async function remove(): Promise<void> {
+  const ids = [...chosen.value];
+  if (ids.length === 0) return;
+  try {
+    const done = await api.removeMissing(ids);
+    if (done.back > 0) say({ kind: "back", count: done.back });
+    else say({ kind: "removed", count: done.removed.length });
+  } catch (err) {
+    s.report(err);
+  }
+  await reload();
+}

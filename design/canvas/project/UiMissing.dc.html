@@ -60,6 +60,16 @@ a{color:inherit}
 </div>
 </div>
 <div class="mute" style="display: flex; flex-wrap: wrap; gap: 16px; padding: 0 8px; font-size: 12px"><span>340 missing files, 3 selected</span><span style="margin-left: auto">Removing keeps nothing: the note and everything else stored for the file go with it</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 320px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a removal</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">3 missing files removed from the library</x-import></div>
+<span style="color: var(--mute)">Only the rows go. Nothing on disk is touched, and a row is removed only while its file is missing.</span></div>
+<div style="flex: 1 1 320px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A chosen file is on disk again</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">1 file is on disk again, so it was kept. Look again to show it in its folder</x-import></div>
+<span style="color: var(--mute)">Each file is looked for at its path before its row goes. The next listing, or Look again, takes it off this list.</span></div>
+<div style="flex: 1 1 320px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built</span>
+<span style="color: var(--mute)">The sidebar row shows while any file is missing; the rows above it come with their features. The list covers every library folder, last seen first, and its order does not change. The cross on the chip, the sidebar row or opening a folder goes back to the folder.</span></div>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>

@@ -30,6 +30,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"RescanKeepsProbeUnlessTheFileChanged":    testRescanKeepsProbeUnlessTheFileChanged,
 		"Query":                                   testQuery,
 		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
+		"MissingFilesAreRemovedByHand":            testMissingFilesAreRemovedByHand,
 		"SettingsAreKeptByKey":                    testSettingsAreKeptByKey,
 		"SuggestionsNeverTouchTheOwnersDecisions": testSuggestionsNeverTouchTheOwnersDecisions,
 		"TakingATagOff":                           testTakingATagOff,

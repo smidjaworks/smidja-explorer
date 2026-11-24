@@ -108,6 +108,21 @@ type Sidebar struct {
 	Subject []SidebarEntry `json:"subject"`
 }
 
+// MissingFile is one row of the list of missing files.
+type MissingFile struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Dir    string `json:"dir"` // the folder it was in
+	Size   int64  `json:"size"`
+	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
+}
+
+// RemoveResult says what a removal of missing files did.
+type RemoveResult struct {
+	Removed []int64 `json:"removed"`
+	Back    int     `json:"back"` // files on disk again, kept
+}
+
 // DeleteResult says what a delete did. With an error it still lists what
 // went to the recycle bin before the error.
 type DeleteResult struct {
@@ -130,9 +145,15 @@ type LibraryAPI interface {
 	// and it never deletes for good (ADR 0033). A file that changed on disk
 	// since it was listed is skipped. Folders cannot be deleted.
 	Delete(ids []int64) (DeleteResult, error)
-	// RemoveMissing deletes the rows of files that are no longer on disk,
-	// with everything stored for them (ADR 0024). It refuses a file that exists.
-	RemoveMissing(ids []int64) error
+	// Missing lists the files a listing no longer found on disk, last seen
+	// first (ADR 0024, design board 18).
+	Missing() ([]MissingFile, error)
+	// MissingCount is how many files are missing, for the sidebar.
+	MissingCount() (int, error)
+	// RemoveMissing deletes the rows of missing files, with everything stored
+	// for them (ADR 0024). It never touches a file on disk: a file found at
+	// its path again is kept and counted, for "Look again" to find.
+	RemoveMissing(ids []int64) (RemoveResult, error)
 	// Rescan looks again for missing files in the library folders.
 	Rescan() error
 	Reveal(id int64) error       // show in the file manager

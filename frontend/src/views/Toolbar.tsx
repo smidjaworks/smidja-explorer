@@ -9,6 +9,7 @@ import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import * as ord from "../order";
 import { openSettings } from "../tabs";
+import * as missing from "../missing";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, type SegmentOption } from "../ui";
@@ -125,9 +126,20 @@ function NameFilter(): JSX.Element {
         value={s.filter.value.text}
         onChange={s.setFilterText}
       >
+        <MissingChip />
         <TagFilterChips />
       </Field>
     </div>
+  );
+}
+
+/** While the missing files are shown: the filter, with the cross that shows the folder again. */
+function MissingChip(): JSX.Element | null {
+  if (!missing.shown.value) return null;
+  return (
+    <Chip variant="filter" onRemove={missing.hide} removeLabel={t("missing.hide")}>
+      {t("missing.label")}
+    </Chip>
   );
 }
 

@@ -24,15 +24,17 @@ import type {
   LibraryDir,
   Listing,
   Location,
+  MissingFile,
   NameCheck,
+  Removed,
   Roots,
   ScanStatus,
   Settings,
   SortBy,
+  SortKey,
   Tag,
   TagCount,
   TagOnFile,
-  SortKey,
   Transfer,
   WorkerState,
 } from "../api";
@@ -78,6 +80,8 @@ export interface Controls {
   fail: (rows: JobFailure[]) => void;
   /** Sends a transfer.progress event to whoever listens. */
   transfer: (t: Transfer) => void;
+  /** Files the library has marked missing; one in `onDisk` is back at its path and is kept by a removal. */
+  lost: (files: MissingFile[], onDisk?: number[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -432,7 +436,20 @@ function fakeLibrary({ act }: Refusals) {
   let library: LibraryDir[] = [];
   let picked = "";
   const scans = listeners<[ScanStatus]>();
+  let lost: MissingFile[] = [];
+  let onDisk = new Set<number>();
   const spies = {
+    missing: vi.fn(async (): Promise<MissingFile[]> => [...lost]),
+    missingCount: vi.fn(async (): Promise<number> => lost.length),
+    removeMissing: vi.fn(async (ids: number[]): Promise<Removed> => {
+      await act();
+      const removed = ids.filter((id) => lost.some((f) => f.id === id) && !onDisk.has(id));
+      lost = lost.filter((f) => !removed.includes(f.id));
+      return { removed, back: ids.filter((id) => onDisk.has(id)).length };
+    }),
+    rescan: vi.fn(async (): Promise<void> => {
+      await act();
+    }),
     libraryDirs: vi.fn(async (): Promise<LibraryDir[]> => library),
     pickFolder: vi.fn(async (_title: string): Promise<string> => picked),
     addLibraryDir: vi.fn(async (path: string): Promise<void> => {
@@ -467,9 +484,15 @@ function fakeLibrary({ act }: Refusals) {
   const reset = (): void => {
     library = [];
     picked = "";
+    lost = [];
+    onDisk = new Set();
     scans.reset();
   };
-  return { spies, scan, pick: (path: string) => (picked = path), reset };
+  const markLost = (files: MissingFile[], back: number[] = []): void => {
+    lost = files;
+    onDisk = new Set(back);
+  };
+  return { spies, scan, lost: markLost, pick: (path: string) => (picked = path), reset };
 }
 
 /** What the Go side tells without being asked: changes on disk, the jobs, the background work, the window. */
@@ -739,6 +762,7 @@ export function fakeApi() {
     workerState: events.workerState,
     fail: events.fail,
     scan: library.scan,
+    lost: library.lost,
     hold: dirs.hold,
     transfer: moves.send,
     reset: () => {

@@ -110,6 +110,33 @@ export const en = defineMessages({
   "selection.count": { one: "{count} selected", other: "{count} selected" },
   "selection.clear": "Clear",
 
+  // Missing files (board 18)
+  "missing.label": "Missing files",
+  "missing.hide": "Show the folder again",
+  "missing.title": {
+    one: "{count} file is no longer where it was.",
+    other: "{count} files are no longer where they were.",
+  },
+  "missing.body":
+    "They were moved, renamed or deleted outside the app. What the library knows about them is kept until you remove them here.",
+  "missing.none": "No file is missing. Every file the library knows is where it was.",
+  "missing.loading": "Reading the missing files",
+  "missing.col.name": "Name",
+  "missing.col.where": "Where it was",
+  "missing.col.seen": "Last seen",
+  "missing.col.size": "Size",
+  "missing.choose": "Select {name}",
+  "missing.of": "of {total}",
+  "missing.chooseAll": { one: "Select all {count}", other: "Select all {count}" },
+  "missing.lookAgain": "Look again",
+  "missing.looking": "Looking again",
+  "missing.removeChosen": "Remove from the library",
+  "missing.status": {
+    one: "{count} missing file, {chosen} selected",
+    other: "{count} missing files, {chosen} selected",
+  },
+  "missing.keepsNothing": "Removing keeps nothing: the note and everything else stored for the file go with it",
+
   // What can be done with a file or a folder: the context menus and the selection bar
   "action.open": "Open",
   "action.reveal": "Show in Explorer",
@@ -320,6 +347,14 @@ export const en = defineMessages({
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
   "toast.show": "Show",
+  "toast.missingRemoved": {
+    one: "{count} missing file removed from the library",
+    other: "{count} missing files removed from the library",
+  },
+  "toast.missingBack": {
+    one: "{count} file is on disk again, so it was kept. Look again to show it in its folder",
+    other: "{count} files are on disk again, so they were kept. Look again to show them in their folders",
+  },
   "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
   "toast.deleted": { one: "{count} file moved to the recycle bin", other: "{count} files moved to the recycle bin" },
   "toast.skipped": {
