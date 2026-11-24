@@ -334,7 +334,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] Delete to the recycle bin, for files, off until the owner switches it on, and never for good ([0033](adr/0033-deleting-is-an-option-with-guards.md)).
 - [ ] Settings: library folders, data folder, hidden files. Built: the settings store, and the screen with two sections: "Folders", with the library folders (add through the folder dialog, the file count, how far the walk is, remove), and "Files", holding the switch that allows deleting. It lies over the browser until the tab strip exists. Not built: the switch for hidden files, the data folder.
 - [ ] Queue screen with failures and their reasons.
-- [ ] Log file, worker stderr capture, single instance, remembered window, clean shutdown.
+- [x] Log file, worker stderr capture, single instance, remembered window, clean shutdown ([start-up and shutdown order](wails.md#start-up-order)).
 - [ ] The Windows code behind the `Platform` interface: recycle bin, activity signals, process priority, long paths; nothing else in the app calls Windows directly. Built: the recycle bin, idle time and battery, process priority.
 - [ ] Data folder: the bootstrap file that records where it is, and moving it from settings.
 - [ ] Thumbnail size and quality settings, and the background refill after a change. Two stored sizes; the larger one is made on demand ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)).

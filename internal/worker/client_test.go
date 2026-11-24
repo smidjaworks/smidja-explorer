@@ -2,12 +2,14 @@ package worker
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -187,5 +189,27 @@ func waitFor(t *testing.T, ok func() bool) {
 			t.Fatal("timed out")
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestStderrIsLoggedALineAtATimeWithTheProcessID(t *testing.T) {
+	var out bytes.Buffer
+	s := newStderrLog(&out)
+	s.pid = 42
+	for _, part := range []string{"info started\r\nwarn ha", "lf a line\n", "\n", "error no newline"} {
+		if _, err := s.Write([]byte(part)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.flush()
+	lines := strings.Split(strings.TrimRight(out.String(), "\n"), "\n")
+	want := []string{"worker 42: info started", "worker 42: warn half a line", "worker 42: error no newline"}
+	if len(lines) != len(want) {
+		t.Fatalf("logged %q", out.String())
+	}
+	for i, line := range lines {
+		if !strings.HasSuffix(line, want[i]) {
+			t.Errorf("line %d: %q, want it to end %q", i, line, want[i])
+		}
 	}
 }

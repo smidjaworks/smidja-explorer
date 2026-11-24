@@ -20,7 +20,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/vectors/` | `VectorStore`: the half-precision form and the in-memory store here, `sqlitevec/` is `vectors.db` with its `migrations/`, `vectest/` the tests both must pass |
 | `cmd/dbtool/` | Migration tool for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches the prebuilt libraries the worker links (libvips) into `worker/deps/`, checked by size and SHA-256 |
-| `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
+| `main.go`, `shell.go`, `window.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime, the log, the shutdown |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `watch_windows.go`, `trash_windows.go`, `other.go`, `fake.go` |
 | `internal/index/` | The scanner: it lists a folder into the library, walks a library folder with everything below it, and gathers what a watch reports (`watch.go`) |

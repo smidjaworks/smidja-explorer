@@ -1,0 +1,191 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"io"
+	"log"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+	"sync"
+	"time"
+
+	"reflib/internal/app"
+	"reflib/internal/contracts"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/thumbs/sqlitethumbs"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// shutdownLimit is how long the app waits for its parts to stop before it
+// exits all the same. The databases are safe either way: SQLite keeps them
+// whole when a process ends mid-write.
+const shutdownLimit = 15 * time.Second
+
+// shell is the running app: the log, the stores, the core and the parts
+// beside it, and the window.
+type shell struct {
+	dataDir string
+	logs    *app.LogFile // nil when the log could not be opened
+
+	wails   *application.App
+	window  *application.WebviewWindow
+	place   placeKeeper
+	host    *app.WorkerHost
+	core    *app.Core
+	backlog *app.Backlog
+	lib     *sqlitelib.Library
+	thumbs  *sqlitethumbs.Store
+	down    sync.Once
+}
+
+// startLog sends the log to logs/reflib.log in the data folder, as well as
+// to stderr, and a crash of the Go runtime to logs/crash.log.
+func (sh *shell) startLog() {
+	dir := filepath.Join(sh.dataDir, "logs")
+	logs, err := app.OpenLog(dir)
+	if err != nil {
+		log.Print(err) // the log stays on stderr
+		return
+	}
+	sh.logs = logs
+	log.SetOutput(io.MultiWriter(logs, os.Stderr))
+	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
+	if crash, err := os.OpenFile(filepath.Join(dir, app.CrashName), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+		if err := debug.SetCrashOutput(crash, debug.CrashOptions{}); err != nil {
+			log.Print("crash output: ", err)
+		}
+		_ = crash.Close() // the runtime keeps its own copy
+	}
+	log.Printf("start: reflib %s, process %d, data folder %s", version, os.Getpid(), sh.dataDir)
+}
+
+// wailsLogger sends Wails' warnings and errors to the same log. It is made
+// before the log is open, so it finds the log's writer at each line.
+func (sh *shell) wailsLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(logWriter{}, &slog.HandlerOptions{Level: slog.LevelWarn}))
+}
+
+// logWriter writes to wherever the standard log writes now.
+type logWriter struct{}
+
+func (logWriter) Write(p []byte) (int, error) { return log.Writer().Write(p) }
+
+// instanceID names the lock that keeps one copy of the app per data folder.
+func instanceID(dataDir string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(dataDir))))
+	return "reflib-" + hex.EncodeToString(sum[:8])
+}
+
+// emit sends an event to the UI, once there is one.
+func (sh *shell) emit(name string, data any) {
+	if sh.wails != nil {
+		sh.wails.Event.Emit(name, data)
+	}
+}
+
+// routes serves the file, thumbnail and preview routes. The core is made
+// after the asset server, which is why this is not core.Routes itself.
+func (sh *shell) routes(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sh.core.Routes(next).ServeHTTP(w, r)
+	})
+}
+
+// build opens the stores and makes the core, the worker host, the backlog
+// and the services.
+func (sh *shell) build(plat contracts.Platform) error {
+	lib, thumbs, err := openStores(context.Background(), sh.dataDir)
+	if err != nil {
+		return err
+	}
+	sh.lib, sh.thumbs = lib, thumbs
+	sh.host = app.NewWorkerHost(sh.emit, log.Writer())
+	core := app.NewCore(lib, plat)
+	core.DataDir = sh.dataDir
+	core.Scans.Emit = sh.emit
+	core.Pick = func(title string) (string, error) {
+		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
+			SetTitle(title).PromptForSingleSelection()
+	}
+	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
+	sh.backlog = app.NewBacklog(lib, core.Thumbs, sh.host.Ready)
+	sh.backlog.Emit = sh.emit
+	core.UseBacklog(sh.backlog)
+	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
+	sh.core = core
+	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
+		sh.wails.RegisterService(svc)
+	}
+	return nil
+}
+
+// services are the types the UI calls (docs/wails.md).
+func services(svc *app.AppService, core *app.Core) []application.Service {
+	return []application.Service{
+		application.NewService(svc),
+		application.NewService(app.NewNavService(core)),
+		application.NewService(app.NewLibraryService(core)),
+		application.NewService(app.NewTagService(core)),
+		application.NewService(app.NewSettingsService(core)),
+		application.NewService(app.NewJobService(core)),
+	}
+}
+
+// start runs the worker and the backlog, and walks every library folder
+// again, as at each start.
+func (sh *shell) start() {
+	sh.host.Start()
+	sh.backlog.Start(context.Background())
+	if err := sh.core.ScanLibrary(context.Background()); err != nil {
+		log.Print("listing the library folders: ", err)
+	}
+}
+
+// shutdown saves where the window was and stops the parts in order,
+// waiting at most shutdownLimit. It runs once, from Wails' quit or after
+// Run returns, whichever comes first.
+func (sh *shell) shutdown() {
+	sh.down.Do(sh.shutdownOnce)
+}
+
+func (sh *shell) shutdownOnce() {
+	if err := sh.place.save(sh.dataDir); err != nil {
+		log.Print("saving the window's place: ", err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		sh.stop()
+	}()
+	select {
+	case <-done:
+		log.Print("stopped")
+	case <-time.After(shutdownLimit):
+		log.Printf("still stopping after %s; exiting all the same", shutdownLimit)
+	}
+	if sh.logs != nil {
+		log.SetOutput(os.Stderr)
+		_ = sh.logs.Close()
+	}
+}
+
+// stop ends what runs, each part before what it uses.
+func (sh *shell) stop() {
+	sh.core.Open.Stop() // the watches before the library closes under them
+	sh.core.Scans.Stop()
+	sh.backlog.Stop() // before the worker, so the jobs with it end well
+	sh.host.Stop()
+	if err := sh.thumbs.Close(); err != nil {
+		log.Print("closing the thumbnails: ", err)
+	}
+	if err := sh.lib.Close(); err != nil {
+		log.Print("closing the library: ", err)
+	}
+}

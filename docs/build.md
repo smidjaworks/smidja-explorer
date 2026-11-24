@@ -199,7 +199,8 @@ Until `load_runtime` succeeds, model requests fail with `runtime_missing`, and t
 ```
 reflib/
   go.mod
-  main.go
+  main.go                    wiring: the data folder and its stores
+  shell.go, window.go        the running app: services, log, single instance, window, shutdown
   Taskfile.yml              build tasks; includes the worker and staging tasks
   deps.lock.json            the single source of truth for fetched binaries
   internal/
@@ -363,7 +364,8 @@ The image routes are services mounted on paths, which Wails v3 checks before the
   library.db
   thumbs.db
   vectors.db
-  logs/
+  logs/                      reflib.log, reflib.old.log, crash.log
+  window.json                where the window was
 
 <models folder>/             setting; can be large
   runtime/

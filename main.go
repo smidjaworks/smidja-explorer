@@ -1,7 +1,8 @@
 // reflib is the desktop app: a Wails v3 window over the Go core.
 //
-// This file only wires things together: the embedded UI, the services, the
-// event emitter and the worker's lifetime.
+// This file only wires things together: the embedded UI, the data folder and
+// its stores. shell.go holds what runs: the services, the worker, the
+// window, the log and the shutdown.
 package main
 
 import (
@@ -13,7 +14,6 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
-	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -41,102 +41,40 @@ func init() {
 }
 
 func main() {
-	var wails *application.App
-	emit := func(name string, data any) {
-		if wails != nil {
-			wails.Event.Emit(name, data)
-		}
-	}
-	host := app.NewWorkerHost(emit, os.Stderr)
 	plat := platform.New()
 	dataDir, err := dataFolder(plat)
 	if err != nil {
 		log.Fatal(err) // the start-up dialog for this comes with the settings screen
 	}
-	lib, thumbs, err := openStores(context.Background(), dataDir)
-	if err != nil {
-		log.Fatal(err)
-	}
-	core := app.NewCore(lib, plat)
-	core.DataDir = dataDir
-	core.Scans.Emit = emit
-	core.Pick = func(title string) (string, error) {
-		return wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
-			SetTitle(title).PromptForSingleSelection()
-	}
-	core.Thumbs = app.NewThumbs(thumbs, host, lib)
-	backlog := app.NewBacklog(lib, core.Thumbs, host.Ready)
-	backlog.Emit = emit
-	core.UseBacklog(backlog)
-	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
-	svc := app.NewAppService(version, host, core)
-
-	wails = application.New(application.Options{
+	sh := &shell{dataDir: dataDir}
+	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",
-		Services:    services(svc, core),
+		Logger:      sh.wailsLogger(),
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
-			Middleware: core.Routes,
+			Middleware: sh.routes,
 		},
 		MarshalError: api.MarshalAPIError,
-		OnShutdown: func() {
-			core.Open.Stop() // the watches before the library closes under them
-			core.Scans.Stop()
-			backlog.Stop() // before the worker, so the jobs with it end well
-			host.Stop()
-			closeStores(lib, thumbs)
+		// One copy of the app per data folder: a second one shows the first
+		// window and exits inside New, before it opens a database.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:               instanceID(dataDir),
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { sh.showWindow() },
 		},
+		OnShutdown: sh.shutdown,
 	})
-	newWindow(wails)
-
-	host.Start()
-	backlog.Start(context.Background())
-	// Every library folder is walked again at each start.
-	if err := core.ScanLibrary(context.Background()); err != nil {
-		log.Print("listing the library folders: ", err)
-	}
-
-	if err := wails.Run(); err != nil {
+	sh.startLog()
+	if err := sh.build(plat); err != nil {
 		log.Fatal(err)
 	}
-}
-
-// services are the types the UI calls (docs/wails.md).
-func services(svc *app.AppService, core *app.Core) []application.Service {
-	return []application.Service{
-		application.NewService(svc),
-		application.NewService(app.NewNavService(core)),
-		application.NewService(app.NewLibraryService(core)),
-		application.NewService(app.NewTagService(core)),
-		application.NewService(app.NewSettingsService(core)),
-		application.NewService(app.NewJobService(core)),
-	}
-}
-
-func newWindow(wails *application.App) {
-	wails.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:            "Reference library",
-		Width:            1280,
-		Height:           800,
-		MinWidth:         800,
-		MinHeight:        500,
-		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"
-		URL:              "/",
-		// The tab strip is the title bar (ADR 0022). Composition hosting lets
-		// the page mark the drag area and the window buttons, which Windows
-		// then treats as its own: snap layouts, double-click, edge resizing.
-		Frameless: true,
-		Windows:   application.WindowsWindow{WebView2CompositionHosting: true},
-	})
-}
-
-func closeStores(lib *sqlitelib.Library, thumbs *sqlitethumbs.Store) {
-	if err := thumbs.Close(); err != nil {
-		log.Print("closing the thumbnails: ", err)
-	}
-	if err := lib.Close(); err != nil {
-		log.Print("closing the library: ", err)
+	sh.newWindow()
+	sh.start()
+	err = sh.wails.Run()
+	// Run returns without OnShutdown when the last window closes.
+	sh.shutdown()
+	if err != nil {
+		log.Fatal(err)
 	}
 }
 
