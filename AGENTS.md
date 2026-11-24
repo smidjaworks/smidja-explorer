@@ -18,6 +18,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/thumbs/` | `ThumbStore`: in memory here, `sqlitethumbs/` is `thumbs.db` with its `migrations/`, `thumbtest/` the tests both must pass |
 | `internal/vectors/` | `VectorStore`: the half-precision form and the in-memory store here, `sqlitevec/` is `vectors.db` with its `migrations/`, `vectest/` the tests both must pass |
 | `cmd/dbtool/` | Migration tool for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
+| `cmd/fetchdeps/`, `deps.lock.json` | Fetches the prebuilt libraries the worker links (libvips) into `worker/deps/`, checked by size and SHA-256 |
 | `main.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `other.go`, `fake.go` |
@@ -28,7 +29,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
 | `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `history.ts`, `selection.ts`, `entries.ts`, `tree.ts`, `keymap.ts`, `actions.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
-| `worker/` | The Zig worker (JSON lines over stdin and stdout) |
+| `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |
 
 ## Commands
@@ -40,6 +41,7 @@ wails3 task test      go vet, go test, the worker's tests and the UI's unit test
 wails3 task test:full the same with the long scale tests of the thumbnail and vector stores
 wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type check
 wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
+wails3 task worker:deps          fetch libvips into worker/deps (run by the build when it is missing)
 wails3 task db:status            migrations of library.db, applied and pending
 wails3 task db:new -- <name>     an empty up and down script
 wails3 task db:rollback          undo the last migration group (copies library.db first)

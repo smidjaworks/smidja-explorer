@@ -1,4 +1,6 @@
-// Build script for the worker base: no libvips and no ONNX Runtime yet.
+// Build script for the worker: Zig, the libvips shim in C, and the prebuilt
+// libvips from deps/vips (fetched by `wails3 task worker:deps`). No ONNX
+// Runtime yet.
 //
 //   zig build                                    -> zig-out/bin/rlworker.exe
 //   zig build --prefix .. --prefix-exe-dir bin   -> ../bin/rlworker.exe (what the app's build does)
@@ -34,7 +36,10 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .link_libc = true,
         });
+    addVips(b, exe);
     b.installArtifact(exe);
+    // libvips is one DLL and stays a separate file beside the worker (LGPL).
+    b.getInstallStep().dependOn(&b.addInstallBinFile(b.path(vips_dll), "libvips-42.dll").step);
 
     const tests = if (module_api)
         b.addTest(.{ .root_module = b.createModule(.{
@@ -50,6 +55,21 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .link_libc = true,
         });
+    addVips(b, tests);
+    const run_tests = b.addRunArtifact(tests);
+    run_tests.addPathDir(b.pathFromRoot("deps/vips/bin"));
     const test_step = b.step("test", "Run the unit tests");
-    test_step.dependOn(&b.addRunArtifact(tests).step);
+    test_step.dependOn(&run_tests.step);
+}
+
+const vips_dll = "deps/vips/bin/libvips-42.dll";
+
+/// Compiles the shim, the only code that sees libvips' headers, and links the
+/// import library of the prebuilt DLL.
+fn addVips(b: *std.Build, step: *std.Build.Step.Compile) void {
+    step.addCSourceFile(.{ .file = b.path("src/vips_shim.c"), .flags = &.{"-std=c11"} });
+    step.addIncludePath(b.path("deps/vips/include"));
+    step.addIncludePath(b.path("deps/vips/include/glib-2.0"));
+    step.addIncludePath(b.path("deps/vips/lib/glib-2.0/include"));
+    step.addObjectFile(b.path("deps/vips/lib/libvips.lib"));
 }

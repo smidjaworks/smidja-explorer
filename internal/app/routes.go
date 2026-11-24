@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,43 +14,93 @@ import (
 // Routes puts the byte routes in front of the UI's own assets. Image bytes
 // never travel through a call (ADR 0019).
 //
-// Only /file/ exists so far. A request names a file by its ID, never by a
-// path, so the webview can reach nothing the library has not listed. It
-// serves images and video only, and every answer is sandboxed: a downloaded
-// HTML or SVG file must never run as a page of the app, where it could call
-// the Go services.
+// /file/ gives the original and /thumb/ its thumbnail. A request names a
+// file by its ID, never by a path, so the webview can reach nothing the
+// library has not listed. /file/ serves images and video only, and every
+// answer is sandboxed: a downloaded HTML or SVG file must never run as a page
+// of the app, where it could call the Go services.
 func (k *Core) Routes(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, api.RouteFile) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, api.RouteFile):
 			k.serveFile(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RouteThumb):
+			k.serveThumb(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
-func (k *Core) serveFile(w http.ResponseWriter, r *http.Request) {
+// routeFile finds the file a byte route names: /<prefix>/<file id>. It has
+// answered the request itself when ok is false.
+func (k *Core) routeFile(w http.ResponseWriter, r *http.Request, prefix string) (f c.File, path string, ok bool) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
+		return f, "", false
 	}
-	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, api.RouteFile), 10, 64)
+	id, err := strconv.ParseInt(strings.TrimPrefix(r.URL.Path, prefix), 10, 64)
 	if err != nil || id <= 0 {
 		http.Error(w, "bad file id", http.StatusBadRequest)
-		return
+		return f, "", false
 	}
 	files, err := k.Lib.Files(r.Context(), []c.FileID{c.FileID(id)})
 	if err != nil || len(files) == 0 {
 		http.NotFound(w, r)
-		return
+		return f, "", false
 	}
-	if kind := files[0].Kind; kind != c.KindImage && kind != c.KindVideo {
-		http.Error(w, "not an image or a video", http.StatusUnsupportedMediaType)
-		return
-	}
-	path, err := k.Lib.Path(r.Context(), c.FileID(id))
+	path, err = k.Lib.Path(r.Context(), c.FileID(id))
 	if err != nil {
 		http.NotFound(w, r)
+		return f, "", false
+	}
+	return files[0], path, true
+}
+
+// serveThumb answers /thumb/<file id>?v=<version>&s=<n or l>. The picture is
+// made on the first request and comes from the store after that. The version
+// names the file's state and the thumbnail settings, so an answer to the
+// current one never changes and the webview may keep it.
+func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
+	f, path, ok := k.routeFile(w, r, api.RouteThumb)
+	if !ok {
+		return
+	}
+	version := k.Thumbs.Version(f)
+	if version == "" {
+		http.NotFound(w, r)
+		return
+	}
+	size := c.ThumbNormal
+	if r.URL.Query().Get("s") == string(c.ThumbLarge) {
+		size = c.ThumbLarge
+	}
+	data, err := k.Thumbs.Get(r.Context(), f, path, size)
+	switch {
+	case errors.Is(err, errNoThumb):
+		http.Error(w, "no thumbnail can be made of this file", http.StatusUnsupportedMediaType)
+		return
+	case err != nil:
+		http.Error(w, "the thumbnail is not ready", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Content-Type", "image/webp")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-cache")
+	if r.URL.Query().Get("v") == version {
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	}
+	_, _ = w.Write(data)
+}
+
+func (k *Core) serveFile(w http.ResponseWriter, r *http.Request) {
+	f, path, ok := k.routeFile(w, r, api.RouteFile)
+	if !ok {
+		return
+	}
+	if f.Kind != c.KindImage && f.Kind != c.KindVideo {
+		http.Error(w, "not an image or a video", http.StatusUnsupportedMediaType)
 		return
 	}
 	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")

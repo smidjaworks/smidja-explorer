@@ -17,6 +17,7 @@ import (
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
+	"reflib/internal/thumbs/sqlitethumbs"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -44,11 +45,12 @@ func main() {
 	svc := app.NewAppService(version, host)
 
 	plat := platform.New()
-	lib, err := openLibrary(context.Background(), plat)
+	lib, thumbs, err := openStores(context.Background(), plat)
 	if err != nil {
 		log.Fatal(err) // the start-up dialog for this comes with the settings screen
 	}
 	core := app.NewCore(lib, plat)
+	core.Thumbs = app.NewThumbs(thumbs, host)
 	core.Clip = func(text string) bool { return wails != nil && wails.Clipboard.SetText(text) }
 
 	wails = application.New(application.Options{
@@ -66,6 +68,9 @@ func main() {
 		MarshalError: api.MarshalAPIError,
 		OnShutdown: func() {
 			host.Stop()
+			if err := thumbs.Close(); err != nil {
+				log.Print("closing the thumbnails: ", err)
+			}
 			if err := lib.Close(); err != nil {
 				log.Print("closing the library: ", err)
 			}
@@ -89,17 +94,31 @@ func main() {
 	}
 }
 
-// openLibrary opens library.db in the data folder: the one REFLIB_DATA
-// names, or the system's default. Jobs left running by an unclean exit go
-// back in the queue.
-func openLibrary(ctx context.Context, plat contracts.Platform) (*sqlitelib.Library, error) {
+// openStores opens library.db and thumbs.db in the data folder: the one
+// REFLIB_DATA names, or the system's default.
+func openStores(ctx context.Context, plat contracts.Platform) (*sqlitelib.Library, *sqlitethumbs.Store, error) {
 	dir := os.Getenv("REFLIB_DATA")
 	if dir == "" {
 		var err error
 		if dir, err = plat.DataDir(); err != nil {
-			return nil, fmt.Errorf("find the data folder: %w", err)
+			return nil, nil, fmt.Errorf("find the data folder: %w", err)
 		}
 	}
+	lib, err := openLibrary(ctx, dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	thumbs, err := sqlitethumbs.Open(ctx, filepath.Join(dir, sqlitethumbs.FileName))
+	if err != nil {
+		_ = lib.Close()
+		return nil, nil, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
+	}
+	return lib, thumbs, nil
+}
+
+// openLibrary opens library.db. Jobs left running by an unclean exit go back
+// in the queue.
+func openLibrary(ctx context.Context, dir string) (*sqlitelib.Library, error) {
 	lib, err := sqlitelib.Open(ctx, filepath.Join(dir, sqlitelib.FileName))
 	if err != nil {
 		return nil, fmt.Errorf("open the library in %s: %w", dir, err)

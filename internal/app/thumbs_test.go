@@ -1,0 +1,178 @@
+package app
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+
+	"reflib/internal/api"
+	"reflib/internal/thumbs"
+
+	c "reflib/internal/contracts"
+)
+
+// fakeMaker stands in for the worker: it draws every file but a .tif, and
+// counts what it was asked for.
+type fakeMaker struct {
+	calls atomic.Int32
+	last  atomic.Value  // the last c.ThumbnailParams
+	hold  chan struct{} // when set, a call waits here
+}
+
+func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
+	m.calls.Add(1)
+	m.last.Store(p)
+	if m.hold != nil {
+		<-m.hold
+	}
+	if strings.HasSuffix(p.Path, ".tif") {
+		return c.ThumbnailResult{}, &c.WorkerError{Code: c.ErrDecodeFailed, Message: "not a TIFF"}
+	}
+	return c.ThumbnailResult{Width: 4, Height: 3, Data: []byte("webp of " + p.Path)}, nil
+}
+
+// thumbCore is the test folder opened, with thumbnails on. rows holds
+// a.png, b.tif and notes.txt, in that order.
+func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
+	t.Helper()
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	maker := &fakeMaker{}
+	core.Thumbs = NewThumbs(thumbs.NewMemory(), maker)
+	loc, err := NewNavService(core).Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lib := NewLibraryService(core)
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := lib.Rows(res.IDs)
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("rows: %v, %v", rows, err)
+	}
+	return core.Routes(http.NotFoundHandler()), maker, rows
+}
+
+func thumbURL(r api.FileRow, version string) string {
+	return api.RouteThumb + strconv.FormatInt(r.ID, 10) + "?v=" + version
+}
+
+func fetch(h http.Handler, url string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+	return rec
+}
+
+func TestAThumbnailIsMadeOnceAndThenComesFromTheStore(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	png := rows[0]
+	if png.ThumbV == "" {
+		t.Fatal("an image row carries no thumbnail version")
+	}
+	for range 2 {
+		got := fetch(h, thumbURL(png, png.ThumbV))
+		if got.Code != 200 || !strings.HasPrefix(got.Body.String(), "webp of ") || got.Header().Get("Content-Type") != "image/webp" {
+			t.Fatalf("thumb: %d %q %v", got.Code, got.Body.String(), got.Header())
+		}
+		if !strings.Contains(got.Header().Get("Cache-Control"), "immutable") {
+			t.Errorf("the current version may be kept by the webview: %q", got.Header().Get("Cache-Control"))
+		}
+	}
+	if n := maker.calls.Load(); n != 1 {
+		t.Errorf("the worker was asked %d times, want once", n)
+	}
+	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != DefaultThumbSize || p.Quality != DefaultThumbQuality {
+		t.Errorf("asked for %+v", p)
+	}
+}
+
+func TestAnOldVersionIsAnsweredButNotKept(t *testing.T) {
+	h, _, rows := thumbCore(t)
+	got := fetch(h, thumbURL(rows[0], "stale"))
+	if got.Code != 200 || got.Header().Get("Cache-Control") != "no-cache" {
+		t.Errorf("got %d %q", got.Code, got.Header().Get("Cache-Control"))
+	}
+}
+
+func TestTheLargeSizeIsTwiceTheNormal(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	if got := fetch(h, thumbURL(rows[0], rows[0].ThumbV)+"&s=l"); got.Code != 200 {
+		t.Fatalf("got %d", got.Code)
+	}
+	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != 2*DefaultThumbSize {
+		t.Errorf("asked for %d pixels", p.Size)
+	}
+}
+
+func TestAFileTheWorkerCannotDrawIsRefusedAndNotTriedAgain(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	tif := rows[1]
+	for range 2 {
+		if got := fetch(h, thumbURL(tif, tif.ThumbV)); got.Code != http.StatusUnsupportedMediaType {
+			t.Fatalf("got %d, want 415", got.Code)
+		}
+	}
+	if n := maker.calls.Load(); n != 1 {
+		t.Errorf("the worker was asked %d times, want once", n)
+	}
+}
+
+func TestAFileThatIsNoImageHasNoThumbnail(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	text := rows[2]
+	if text.ThumbV != "" {
+		t.Errorf("a text file carries a thumbnail version: %q", text.ThumbV)
+	}
+	if got := fetch(h, thumbURL(text, "x")); got.Code != 404 {
+		t.Errorf("got %d, want 404", got.Code)
+	}
+	if got := fetch(h, api.RouteThumb+"999999"); got.Code != 404 {
+		t.Errorf("an unknown file: got %d, want 404", got.Code)
+	}
+	if maker.calls.Load() != 0 {
+		t.Error("the worker was asked")
+	}
+}
+
+func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
+	h, maker, rows := thumbCore(t)
+	maker.hold = make(chan struct{})
+	var wg sync.WaitGroup
+	codes := make([]int, 8)
+	for i := range codes {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes[i] = fetch(h, thumbURL(rows[0], rows[0].ThumbV)).Code
+		}()
+	}
+	close(maker.hold)
+	wg.Wait()
+	for _, code := range codes {
+		if code != 200 {
+			t.Errorf("got %d", code)
+		}
+	}
+	// A request that arrives after the first has finished finds it in the
+	// store, so the count is one either way.
+	if n := maker.calls.Load(); n != 1 {
+		t.Errorf("the worker was asked %d times, want once", n)
+	}
+}
+
+func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
+	core, _, root := newCore(t)
+	loc, _ := NewNavService(core).Open(context.Background(), root)
+	res, _ := NewLibraryService(core).Query(context.Background(), api.Filter{Dirs: []int64{loc.Dir.ID}, Sort: "name", Ascending: true})
+	h := core.Routes(http.NotFoundHandler())
+	if got := fetch(h, api.RouteThumb+strconv.FormatInt(res.IDs[0], 10)); got.Code != 404 {
+		t.Errorf("got %d, want 404", got.Code)
+	}
+}

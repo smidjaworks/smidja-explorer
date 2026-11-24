@@ -2,7 +2,8 @@
 // columns as fit. Folders come first, on rows of their own.
 
 import type { JSX } from "preact";
-import { fileUrl, type DirNode } from "../api";
+import type { DirNode } from "../api";
+import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { GridTile, Icon, type GridSection } from "../ui";
 import { tileType } from "./kind";
@@ -34,7 +35,8 @@ function ListPicture({ item }: ListPictureProps): JSX.Element {
   if (typeof item !== "number") return <Icon name="folder" />;
   const r = row(item);
   if (!r) return <GridTile state="loading" height={PICTURE} />;
-  if (r.kind === "image" && !r.previewed) return <GridTile src={fileUrl(item)} height={PICTURE} />;
+  const src = pictureUrl(r, failedPictures.value);
+  if (src !== undefined) return <GridTile src={src} height={PICTURE} onPictureError={(): void => pictureFailed(src)} />;
   return <GridTile kind={NO_TEXT} height={PICTURE} title={tileType(r)} />;
 }
 

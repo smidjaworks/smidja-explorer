@@ -205,7 +205,7 @@
     if (p.tone && !flat) style.background = p.tone;
     return h('div', { className: cx('ap-tile', 'ap-tile--' + state, has(p.kind) && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
       h('div', { className: 'ap-tile__img', style: style },
-        p.src && !flat ? h('img', { src: p.src, alt: p.alt || '' }) : null,
+        p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,

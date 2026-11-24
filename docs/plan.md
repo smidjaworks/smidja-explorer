@@ -261,7 +261,7 @@ Each phase ends in something usable on its own. A one-page version, with what ea
 Throwaway tests before any app code. One exception, at the owner's decision on 2026-11-23: the base shell exists already and is kept (a Wails window, one service, one event, the worker started and greeted; `main.go`, `internal/app`, `internal/worker`, `frontend/`). The phase 0 checks that concern Wails are run on it. Since then a first browsing slice was added on top, also kept: the Windows platform behind `contracts.Platform`, a scanner for one folder, the navigation and library services, the `/file/` route and a plain virtualised grid, all over the in-memory library. This list and the one in [build.md](build.md#checks-for-phase-0) together are the whole of phase 0; build.md has the toolchain and linking checks in more detail.
 
 - [ ] Install 64-bit Go. The Go found on the dev machine is the 32-bit build.
-- [ ] Zig links the worker against prebuilt libvips through the C shim and thumbnails real files, including non-ASCII names and corrupt files. Failure means falling back to a Go worker with cgo ([0005](adr/0005-worker-process.md)).
+- [x] Zig links the worker against prebuilt libvips through the C shim and thumbnails real files, including non-ASCII names and corrupt files (2026-11-24, libvips 8.18.7, the one-DLL `web` build). Failure means falling back to a Go worker with cgo ([0005](adr/0005-worker-process.md)).
 - [ ] Find a dependable source for ONNX Runtime. Its GitHub repository was unreachable on 2026-11-22; the NuGet package is the planned source.
 - [ ] The worker opens ONNX Runtime at run time with CUDA and matches a reference output.
 - [ ] A Wails v3 service route serves a blob into an `<img>` fast enough for a grid, and a 30 MB original into the viewer.
@@ -290,7 +290,7 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
 - [ ] Choose the file-watching mechanism and test it on a folder of 150,000 files, including the overflow case.
 - [ ] Measure the webview's largest usable scroll height, which decides how the virtual grid handles 150,000 items.
 - [ ] Generate the synthetic 150,000-row library, so every later measurement has something to run on.
-- [ ] A lock file of every pinned download with its checksum, and the script that fetches them.
+- [ ] A lock file of every pinned download with its checksum, and the script that fetches them. Built: `deps.lock.json` and `cmd/fetchdeps`, holding libvips. Not in it yet: Zig, ONNX Runtime, the GPU pack.
 
 Done when every check has a written result, each target above is confirmed or replaced by a measured number, and no risk in the table below is still marked unknown for phase 1a.
 
@@ -309,12 +309,12 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] One "content changed" routine for an overwritten file: clear its probe results, re-queue its jobs, drop stale evidence.
 - [ ] Deleted and missing marks on a file's row ([0024](adr/0024-deleted-and-missing-files.md)): a file deleted in the app keeps its row, hidden; a missing file is hidden, shown by a filter, and removed only by hand.
 - [ ] The governor, first version ([0021](adr/0021-activity-aware-background-work.md)): pause the thumbnail backlog during a full-screen game and on battery; worker at below-normal priority; the reason shown in the status bar.
-- [ ] Worker: `hello` and `thumbnail` with probing. The libvips shim. Golden transcript tests on both sides ([protocol](design/protocol.md)).
+- [ ] Worker: `hello` and `thumbnail` with probing. The libvips shim. Golden transcript tests on both sides ([protocol](design/protocol.md)). Built: both methods and the shim; a probe gives the MD5, the grey image and the format. Not built: embedded metadata (the field is sent empty) and the golden-transcript runner.
 - [ ] Worker supervision: a deadline per method, an in-flight cap, restart, crash isolation, and a stop after repeated quick restarts.
 - [ ] A failed database write or a full disk pauses the queue and shows a banner.
 - [ ] Job queue with priorities and the on-screen set.
 - [x] `thumbs.db`: the store and its schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
-- [ ] The thumbnail route, miss handling and the "thumbnail ready" event.
+- [ ] The thumbnail route, miss handling and the "thumbnail ready" event. Built: `/thumb/<id>` makes a missing thumbnail on the request, stores it in `thumbs.db` and answers with it, so the folder on screen comes first; a file the worker cannot draw is refused once and the tile shows its type. Not built: the placeholder answer and the event, which the job queue's backlog needs.
 - [x] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up. Built as board 2 on 2026-11-24, with a history that restores the scroll position.
 - [ ] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored.
 - [ ] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.

@@ -26,6 +26,8 @@ export interface GridTileProps {
   /** Tooltip, such as the full name. */
   title?: string;
   onDblClick?: () => void;
+  /** The picture did not load. */
+  onPictureError?: () => void;
   /** Overlay inside the image box. */
   children?: ComponentChildren;
 }
@@ -51,12 +53,15 @@ function Picture({
   height,
   kind,
   reason,
+  onPictureError,
   children,
 }: GridTileProps): JSX.Element {
   const flat = isFlat(state, kind);
   return (
     <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
-      {src && !flat ? <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} /> : null}
+      {src && !flat ? (
+        <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false} onError={onPictureError} />
+      ) : null}
       {flat ? null : children}
       {state === "error" && has(reason) ? <span>{reason}</span> : null}
       {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}

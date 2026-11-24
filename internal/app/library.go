@@ -56,7 +56,7 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(files, fileRow), nil
+	return mapSlice(files, s.core.fileRow), nil
 }
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
@@ -70,7 +70,7 @@ func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	}
 	f := files[0]
 	path, _ := s.core.Lib.Path(ctx, f.ID)
-	d := api.FileDetail{Row: fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}, Tags: []api.TagOnFile{}}
+	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}, Tags: []api.TagOnFile{}}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
 		d.OriginURL = o.HostURL
 	}

@@ -74,6 +74,3 @@ export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 export const openExternal = (id: number): Promise<void> => LibraryService.OpenExternal(id);
 /** Puts the paths of files and folders on the clipboard, one per line. */
 export const copyPaths = (files: number[], dirs: number[]): Promise<void> => LibraryService.CopyPaths(files, dirs);
-
-/** The address of a file's own bytes. Only for formats the webview can draw. */
-export const fileUrl = (id: number): string => `/file/${id}`;

@@ -1,0 +1,14 @@
+{
+  "deps": [
+    {
+      "name": "vips",
+      "version": "8.18.7",
+      "about": "libvips for Windows, the web variant as one DLL: headers, import library and libvips-42.dll",
+      "url": "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.7/vips-dev-x64-web-8.18.7-static.zip",
+      "sha256": "a736af61d3b46499760efa606e469cb14e060445b1f6fd36a1fa2e75009e1197",
+      "size": 9398858,
+      "dir": "worker/deps/vips",
+      "strip": 1
+    }
+  ]
+}

@@ -190,6 +190,8 @@ export interface GridTileProps {
   title?: string;
   /** Opens the file. */
   onDblClick?: () => void;
+  /** The picture did not load. */
+  onPictureError?: () => void;
   /** Overlay inside the image box. */
   children?: ReactNode;
 }

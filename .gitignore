@@ -3,6 +3,9 @@
 zig-cache/
 zig-out/
 
+# Prebuilt libraries fetched by cmd/fetchdeps (deps.lock.json)
+/worker/deps/
+
 # Go
 /bin/
 /build/bin/

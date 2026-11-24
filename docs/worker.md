@@ -276,7 +276,7 @@ The ONNX Runtime shim is declared the same way. Any change to a shim header must
 | Point | Needed by |
 |---|---|
 | The exact perceptual hash variant | Phase 1 |
-| Whether the libvips shim can report the detected format and metadata in one pass, as assumed | Phase 0 |
+| Embedded metadata from the shim. The format comes from the loader's name in the same pass; metadata is not read yet and `metadata` is sent empty | Phase 1 |
 | Batch size and gathering time per model family | Phase 4, by measurement |
 | Which Go tokenizer to use; it is the app's concern | End of phase 4 |
 | Whether animated images should give more than the first frame | Later |

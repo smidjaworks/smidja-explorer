@@ -23,20 +23,35 @@ tasks:
   worker:
     summary: Builds the Zig worker into bin/rlworker.exe
     dir: worker
+    deps: [worker:deps]
     sources:
       - build.zig
       - src/**/*.zig
+      - src/**/*.c
+      - src/**/*.h
+      - ../deps.lock.json
     generates:
       - ../{{.BIN_DIR}}/rlworker.exe
+      - ../{{.BIN_DIR}}/libvips-42.dll
     preconditions:
       - sh: zig version
         msg: "zig not found; see docs/build.md"
     cmds:
       - zig build --prefix .. --prefix-exe-dir {{.BIN_DIR}}
 
+  worker:deps:
+    summary: Fetches the prebuilt libraries of deps.lock.json (libvips) into worker/deps, checked by SHA-256
+    sources:
+      - deps.lock.json
+    generates:
+      - worker/deps/vips/.fetched
+    cmds:
+      - go run ./cmd/fetchdeps
+
   worker:test:
     summary: Runs the worker's unit tests
     dir: worker
+    deps: [worker:deps]
     cmds:
       - zig build test
 

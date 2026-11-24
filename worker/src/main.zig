@@ -10,6 +10,7 @@ const os = @import("os.zig");
 const protocol = @import("protocol.zig");
 const pool = @import("pool.zig");
 const handlers = @import("handlers.zig");
+const image = @import("image.zig");
 
 const Job = *protocol.Request;
 
@@ -80,7 +81,8 @@ pub fn main() !void {
     }
 
     reply = protocol.ReplyWriter.init(alloc);
-    ctx = .{ .reply = &reply };
+    ctx = .{ .reply = &reply, .images = image.init() };
+    if (!ctx.images) protocol.log(.err, "libvips did not start; thumbnail will fail", .{});
 
     const cores = std.Thread.getCpuCount() catch 4;
     var decode: pool.Pool(Job) = undefined;
@@ -116,4 +118,5 @@ pub fn main() !void {
 test {
     _ = protocol;
     _ = pool;
+    _ = image;
 }

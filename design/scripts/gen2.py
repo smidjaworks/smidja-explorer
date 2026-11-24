@@ -329,6 +329,7 @@ add("GridTile", "Content", 600, [
     ("reason", "string", "For `error`: why. Default `No preview`."),
     ("title", "string", "Tooltip, such as the full name."),
     ("onDblClick", "() => void", "Opens the file."),
+    ("onPictureError", "() => void", "The picture did not load."),
     ("children", "ReactNode", "Overlay inside the image box."),
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 

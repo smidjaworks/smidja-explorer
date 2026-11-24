@@ -3,8 +3,9 @@
 //! file and never touches a stream itself, so a change in Zig's own I/O
 //! library only has to be followed here.
 //!
-//! Later additions (worker.md, part 6): UTF-8 to wide paths with the long-path
-//! prefix, and reading a file through the wide-character API.
+//! Files are opened through the standard library, which turns a UTF-8 path
+//! into the wide form Windows wants and reaches paths longer than 260
+//! characters.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -47,6 +48,25 @@ pub fn setup() void {
     }
     // The streams are used through raw handles, so they are already binary:
     // no carriage returns are added and no byte ends the input early.
+}
+
+pub const FileError = error{ NotAbsolute, NotFound, TooBig, ReadFailed, OutOfMemory };
+
+/// Reads a whole file. `path` is absolute, in UTF-8; the name may hold any
+/// character. A file larger than `max_bytes` is refused before it is read.
+pub fn readFile(alloc: std.mem.Allocator, path: []const u8, max_bytes: u64) FileError![]u8 {
+    if (!std.fs.path.isAbsolute(path)) return error.NotAbsolute;
+    const file = std.fs.openFileAbsolute(path, .{}) catch |err| return switch (err) {
+        error.FileNotFound => error.NotFound,
+        else => error.ReadFailed,
+    };
+    defer file.close();
+    const size = (file.stat() catch return error.ReadFailed).size;
+    if (size > max_bytes) return error.TooBig;
+    const buf = try alloc.alloc(u8, @intCast(size));
+    errdefer alloc.free(buf);
+    const got = file.readAll(buf) catch return error.ReadFailed;
+    return buf[0..got];
 }
 
 pub const ReadError = error{ReadFailed};
