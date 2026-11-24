@@ -11,6 +11,9 @@ export default defineConfig({
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test/setup.ts"],
+    // A test of a view imports the whole state first; under the full parallel
+    // run that alone can pass the default 5 seconds.
+    testTimeout: 20_000,
     restoreMocks: true,
   },
 });
