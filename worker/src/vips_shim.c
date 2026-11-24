@@ -116,6 +116,8 @@ int rl_thumbnail(const void *file, size_t file_len,
     int w = 0, h = 0;
     char name[RL_FORMAT_NAME];
 
+    /* A loader can leave text behind on a file it still managed to read. */
+    vips_error_clear();
     int rc = probe_header(file, file_len, &w, &h, name);
     if (rc != RL_OK) goto done;
     /* Colours go to sRGB here, because the saved image keeps no profile. */

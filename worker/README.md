@@ -36,4 +36,4 @@ zig build test
 zig build --prefix .. --prefix-exe-dir bin
 ```
 
-Run with the Zig on this machine, a 0.14 development build. The plan pins Zig 0.17.1, which was not available here: `build.zig` has two forms, chosen at compile time: the one from the sketch in [docs/build.md](../docs/build.md) for 0.17.1, which has not been run, and one for older versions, which is what builds the worker here. The sources use little of the standard library on purpose (no standard I/O streams, no standard containers), so the port should be small, but it is not verified.
+Run with Zig 0.17.1, the release the plan pins; an older Zig does not build it. The sources use little of the standard library on purpose: the streams, the locks and the file reads come from the system in `os.zig`, so a change in Zig's own I/O library has to be followed only there.

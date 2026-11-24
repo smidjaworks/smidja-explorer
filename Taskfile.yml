@@ -37,7 +37,7 @@ tasks:
       - sh: zig version
         msg: "zig not found; see docs/build.md"
     cmds:
-      - zig build --prefix .. --prefix-exe-dir {{.BIN_DIR}}
+      - zig build --release=safe --prefix .. --prefix-exe-dir {{.BIN_DIR}}
 
   worker:deps:
     summary: Fetches the prebuilt libraries of deps.lock.json (libvips) into worker/deps, checked by SHA-256
@@ -72,6 +72,7 @@ tasks:
   test:
     summary: Runs the Go, the worker and the UI tests; the long scale tests of the thumbnail and vector stores are left to test:full
     cmds:
+      - task: worker # the Go tests drive the real worker
       - go vet ./...
       - go test -short ./...
       - go test -run TestALargeFolder ./internal/library/sqlitelib
@@ -81,6 +82,7 @@ tasks:
   test:full:
     summary: Runs test with every scale test (about a minute more)
     cmds:
+      - task: worker
       - go vet ./...
       - go test ./...
       - task: worker:test

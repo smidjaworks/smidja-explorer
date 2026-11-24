@@ -319,7 +319,7 @@ pub const Fields = struct {
 /// Every thread answers through this. One lock, one write per line, so lines
 /// never interleave. A failed write to stdout is fatal: exit code 2.
 pub const ReplyWriter = struct {
-    lock: std.Thread.Mutex = .{},
+    lock: os.Mutex = .{},
     line: Buf,
 
     pub fn init(alloc: std.mem.Allocator) ReplyWriter {
@@ -386,7 +386,7 @@ pub const ReplyWriter = struct {
 pub const Level = enum(u8) { err = 0, warn = 1, info = 2, debug = 3 };
 
 var log_level: Level = .info;
-var log_lock: std.Thread.Mutex = .{};
+var log_lock: os.Mutex = .{};
 
 pub fn setLevel(name: []const u8) bool {
     const map = [_]struct { []const u8, Level }{ .{ "error", .err }, .{ "warn", .warn }, .{ "info", .info }, .{ "debug", .debug } };

@@ -119,6 +119,6 @@ The designs:
 ## Known limits of this machine
 
 - The 32-bit Go comes first on `PATH`; a 64-bit one is in `C:\Program Files\Go\bin`. The build tasks set `GOARCH=amd64`, so the app is 64-bit either way.
-- Zig is pinned to 0.17.1 in the plan; the installed one is 0.14-dev. `worker/build.zig` has a form for each and only the older one has been run.
+- Zig is 0.17.1, the release the plan pins. The worker is written for it and does not build with an older one. It takes its locks and file reads from the system in `worker/src/os.zig`, not from Zig's `std.Io`.
 - The linter is `golangci-lint` v2.15.0, installed with `go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0` using the 64-bit Go.
 - The Wails tools are `wails3` v3.1.0, installed with `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`.

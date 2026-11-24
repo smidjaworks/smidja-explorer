@@ -52,7 +52,7 @@ The work is split into phases; [docs/phases.md](docs/phases.md) has the short ve
 | Windows | 11 | The only supported system for now |
 | Go | 1.27, 64-bit | The 32-bit build is not enough |
 | Node and npm | 22.12 or later | Build time only |
-| Zig | 0.14-dev or 0.17.1 | Builds the worker |
+| Zig | 0.17.1 | Builds the worker |
 | `wails3` | 3.1.0 | `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0` |
 | WebView2 | Any current | Comes with Windows 11 |
 
