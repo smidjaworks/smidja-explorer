@@ -9,6 +9,7 @@ type BootInfo struct {
 	Settings   SettingsDTO `json:"settings"`
 	FileCount  int         `json:"fileCount"`
 	Review     int         `json:"review"`
+	DataDrive  string      `json:"dataDrive"` // the drive of the data folder ("C:"), named when it is full
 	Worker     WorkerState `json:"worker"`
 	Jobs       []JobStatus `json:"jobs"`
 	ThumbSize  int         `json:"thumbSize"` // pixels, for building grid cells

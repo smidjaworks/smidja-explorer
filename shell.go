@@ -122,6 +122,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.UseBacklog(sh.backlog)
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
+	core.RestartWorker = sh.host.Restart
 	sh.core = core
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)

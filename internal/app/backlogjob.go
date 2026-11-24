@@ -14,7 +14,7 @@ import (
 
 // one runs one thumbnail job and records how it ended. It returns
 // errWorkerGone, leaving the job running, when the worker went away under
-// it.
+// it, and errStopped when a write failed and stopped the backlog.
 func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	err := b.fill(ctx, j.File)
 	switch {
@@ -26,9 +26,14 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		return errWorkerGone
 	case ctx.Err() != nil:
 		return b.lib.Release(context.Background(), []c.JobID{j.ID})
+	case b.stop(err):
+		return errStopped
 	default:
 		log.Printf("thumbnail of file %d: %v", j.File, err)
 		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), err.Error())
+	}
+	if b.stop(err) {
+		return errStopped
 	}
 	if err != nil && ctx.Err() == nil {
 		log.Printf("backlog: job %d: %v", j.ID, err)
@@ -86,7 +91,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	}
 	return api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
-		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "",
+		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "" || b.stopped != "",
 	}, nil
 }
 
@@ -123,6 +128,8 @@ func (b *Backlog) Background() api.BackgroundState {
 	defer b.mu.Unlock()
 	st := api.BackgroundState{Rev: api.Rev{Rev: b.bgRev}, Light: "run", Heavy: "run"}
 	switch {
+	case b.stopped != "": // nothing else helps until the write works
+		st.Light, st.Heavy, st.Reason = "paused", "paused", b.stopped
 	case b.paused: // the owner's pause is the one to undo first
 		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonUserPause
 	case b.held != "":

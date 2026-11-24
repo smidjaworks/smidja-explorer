@@ -69,6 +69,8 @@ export interface Controls {
   jobs: (rev: number, thumbnails: Omit<JobStatus, "kind" | "perMin">) => void;
   /** Sends background.state as the governor does: held for a reason, or let go with "". */
   governor: (reason: string) => void;
+  /** Sends a worker.state event with this state ("failed", "starting", "ready"). */
+  workerState: (state: string) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -379,7 +381,7 @@ function fakeSettings({ act }: Refusals) {
     defaultOrder,
   });
   const spies = {
-    boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
+    boot: vi.fn(async () => ({ appVersion: "0.0.0", dataDrive: "C:", worker, settings: settings() })),
     saveSettings: vi.fn(
       async (next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder">>): Promise<void> => {
         await act();
@@ -457,7 +459,13 @@ function fakeEvents() {
   const resets = listeners<[]>();
   const jobs = listeners<[number, JobStatus[]]>();
   const background = listeners<[BackgroundState]>();
+  const workers = listeners<[WorkerState]>();
   let rev = 0;
+  let workerRev = 1;
+  const workerState = (state: string): void => {
+    workerRev++;
+    workers.send({ rev: workerRev, state, restarts: 0, message: "" });
+  };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
     rev++;
@@ -475,7 +483,11 @@ function fakeEvents() {
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
     onFilesReset: vi.fn(resets.on),
-    onWorkerState: vi.fn((): (() => void) => () => undefined),
+    onWorkerState: vi.fn(workers.on),
+    /** Writes again, and they work: the stop is let go as the Go side does. */
+    tryWritesAgain: vi.fn(async () => governor("")),
+    /** Starts the worker again, which says so. */
+    restartWorker: vi.fn(async () => workerState("starting")),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
       rev: 0,
@@ -499,10 +511,11 @@ function fakeEvents() {
   const sendJobs = (at: number, thumbnails: Omit<JobStatus, "kind" | "perMin">): void =>
     jobs.send(at, [{ kind: "thumbnail", perMin: 0, ...thumbnails }]);
   const reset = (): void => {
-    [dirs, resets, jobs, background].forEach((l) => l.reset());
+    [dirs, resets, jobs, background, workers].forEach((l) => l.reset());
     rev = 0;
+    workerRev = 1;
   };
-  return { spies, changedOnDisk, sendJobs, governor, reset };
+  return { spies, changedOnDisk, sendJobs, governor, workerState, reset };
 }
 
 /** The rows and the details of files, with their tags and notes. */
@@ -555,6 +568,7 @@ export function fakeApi() {
     removeFile: (id) => gone.add(id),
     jobs: events.sendJobs,
     governor: events.governor,
+    workerState: events.workerState,
     scan: library.scan,
     hold: dirs.hold,
     reset: () => {
@@ -567,6 +581,9 @@ export function fakeApi() {
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",
     REASON_BATTERY: "battery",
+    REASON_DISK_FULL: "disk_full",
+    REASON_WRITE_FAILED: "write_failed",
+    WORKER_FAILED: "failed",
     toApiError,
     [CONTROLS]: controls,
   };

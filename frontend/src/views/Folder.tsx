@@ -1,5 +1,5 @@
 // The open folder: its path, then its entries or the state it is in, then
-// the bar of the selection.
+// the bar of the selection, and at the foot what stops the background work.
 
 import type { JSX } from "preact";
 import { count } from "../actions";
@@ -10,6 +10,7 @@ import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { Entries } from "./Entries";
 import { SelectionActions } from "./SelectionActions";
+import { StopBanner } from "./StopBanner";
 import { EmptyFolder, FolderProblem, Loading, NoMatch } from "./States";
 
 export interface CrumbsProps {
@@ -24,6 +25,7 @@ export function Folder(): JSX.Element {
       {loc ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
       <Content />
       <SelectionActions />
+      <StopBanner />
     </main>
   );
 }

@@ -19,11 +19,14 @@ type JobsProgress struct {
 }
 
 // The reasons of a pause (BackgroundState.Reason) in phase 1a: the owner's,
-// and the governor's (ADR 0021).
+// the governor's (ADR 0021), and a write that failed (board 28), which only
+// JobAPI.TryAgain ends.
 const (
-	ReasonUserPause = "user_pause"
-	ReasonGame      = "game"    // a full-screen program is in front
-	ReasonBattery   = "battery" // the machine runs on battery
+	ReasonUserPause   = "user_pause"
+	ReasonGame        = "game"         // a full-screen program is in front
+	ReasonBattery     = "battery"      // the machine runs on battery
+	ReasonDiskFull    = "disk_full"    // the drive of the data folder is full
+	ReasonWriteFailed = "write_failed" // library.db or thumbs.db cannot be written
 )
 
 type JobFailure struct {
@@ -50,6 +53,9 @@ type JobAPI interface {
 	// RestartWorker starts the worker again after it was stopped for
 	// crashing repeatedly.
 	RestartWorker() error
+	// TryAgain lets the work go on after a write failed. If the next write
+	// fails too, the work stops again.
+	TryAgain() error
 	RunNow(minutes int) error
 	PauseFor(minutes int) error
 	Status() ([]JobStatus, error)

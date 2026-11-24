@@ -80,6 +80,10 @@ export const closeWindow = (): Promise<void> => Window.Close();
 export const REASON_USER_PAUSE = "user_pause";
 export const REASON_GAME = "game";
 export const REASON_BATTERY = "battery";
+export const REASON_DISK_FULL = "disk_full";
+export const REASON_WRITE_FAILED = "write_failed";
+/** The worker's state after it exited three times within a minute. */
+export const WORKER_FAILED = "failed";
 
 /** How far each kind of background work is. */
 export const jobStatus = (): Promise<JobStatus[]> => JobService.Status().then((s) => s ?? []);
@@ -88,6 +92,10 @@ export const background = (): Promise<BackgroundState> => JobService.Background(
 /** Holds all background work. What is on screen is made all the same (ADR 0026). */
 export const pauseBackground = (): Promise<void> => JobService.Pause("");
 export const resumeBackground = (): Promise<void> => JobService.Resume("");
+/** Lets the background work go on after a write failed. */
+export const tryWritesAgain = (): Promise<void> => JobService.TryAgain();
+/** Starts the worker again after it gave up. */
+export const restartWorker = (): Promise<void> => JobService.RestartWorker();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

@@ -39,7 +39,25 @@ func (s *JobService) pause(on bool) error {
 	return nil
 }
 
-func (s *JobService) RestartWorker() error     { return errLater }
+// RestartWorker starts the worker again after it stopped for crashing
+// repeatedly, with a clean count.
+func (s *JobService) RestartWorker() error {
+	if s.core.RestartWorker == nil {
+		return errNotBuilt()
+	}
+	s.core.RestartWorker()
+	return nil
+}
+
+// TryAgain lets the background work go on after a write failed.
+func (s *JobService) TryAgain() error {
+	if s.core.Backlog == nil {
+		return errNotBuilt()
+	}
+	s.core.Backlog.TryAgain()
+	return nil
+}
+
 func (s *JobService) RunNow(int) error         { return errLater }
 func (s *JobService) PauseFor(int) error       { return errLater }
 func (s *JobService) RetryFailed(string) error { return errLater }

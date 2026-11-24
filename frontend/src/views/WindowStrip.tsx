@@ -70,8 +70,19 @@ function useTabKeys(): void {
 
 /** How far the thumbnails are, with the pause button, or why they wait; nothing when there is no backlog. */
 function BackgroundWork(): JSX.Element | null {
-  const pill = jobs.pill();
+  const pill = jobs.pill(s.worker.value?.state);
   if (!pill) return null;
+  if (pill.kind === "stopped") {
+    const text = t(`jobs.stopped.${pill.stop}`);
+    // A worker that gave up has nothing paused to show: a dot, not the pause sign.
+    return pill.stop === "worker" ? (
+      <StatusPill tone="danger">{text}</StatusPill>
+    ) : (
+      <StatusPill tone="danger" icon="pause">
+        {text}
+      </StatusPill>
+    );
+  }
   if (pill.kind === "paused") {
     return (
       <StatusPill tone="warn" icon="pause" action={t("jobs.resume")} onAction={() => void jobs.resume()}>
