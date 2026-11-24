@@ -5,7 +5,7 @@ package api
 const (
 	RouteThumb   = "/thumb/"   // /thumb/<file id>?v=<thumb version>&s=<n or l>
 	RouteFile    = "/file/"    // /file/<file id>            the original
-	RoutePreview = "/preview/" // /preview/<file id>?size=<px>  worker-made, for formats the webview cannot show
+	RoutePreview = "/preview/" // /preview/<file id>?v=<thumb version>  a large JPEG, for formats the webview cannot show
 )
 
 // Events (Go to UI). Payloads say what changed; the UI refetches.

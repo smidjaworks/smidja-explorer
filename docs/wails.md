@@ -248,7 +248,7 @@ One table in the UI drives both the key handling and the help overlay ([design](
 | Tabs | `Ctrl+T` new; `Ctrl+W` close; `Ctrl+Tab`, `Ctrl+Shift+Tab` next and previous; middle click opens a folder in a new tab (`Ctrl+click` stays "add to the selection") |
 | Select | Arrow keys move the focus; `Space` selects or clears one; `Shift+Arrow` extends; `Ctrl+A` everything; `Esc` clears |
 | Files | `Del` recycle bin (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
-| Viewer | `Left`, `Right` previous and next; `F` fit; `1` actual size; `H` flip; `G` greyscale; `Ctrl+wheel` zoom; `Esc` back to the grid. `T` add a tag (3) |
+| Viewer | As the viewer's board writes them: `Left`, `Right` previous and next; `F` flip; `G` grey; `Esc` back to the folder. Not built yet: `Ctrl+wheel` zoom. `T` add a tag (3) |
 | View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details (1b); `Ctrl++`, `Ctrl+-` thumbnail size; `Ctrl+I` info panel; `Ctrl+,` settings |
 
 A key that belongs to a later phase is left out of the overlay until that phase. Board 13 draws the whole map, later phases included.
@@ -256,9 +256,12 @@ A key that belongs to a later phase is left out of the overlay until that phase.
 ### Viewer
 
 - Uses `/file/<id>` when the row says the webview can decode the format, `/preview/<id>` otherwise.
-- Preloads the next and previous image.
+- The preview is a JPEG of at most 2560 px made by the worker at each request the webview has not kept; it is not stored.
+- It walks every file of the folder in the folder's order. A file that is no image shows its type and is opened with its program from the panel.
+- The note is saved 600 ms after the last key, and at once when another file is shown or the viewer closes.
+- Not built yet: preloading the next and previous image, zoom beyond fit and 100%, panning by dragging, deleting.
 - The info panel comes from one `Detail(id)` call: path, source, tags with who supports each, caption, note.
-- Opening the viewer does not discard the grid, so closing it returns to the same scroll position.
+- Opening the viewer does not discard the grid, so closing it returns to the same scroll position, with the file that was shown selected.
 
 ## What Wails v3 gives and what it does not
 

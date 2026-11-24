@@ -14,7 +14,8 @@ import (
 // Routes puts the byte routes in front of the UI's own assets. Image bytes
 // never travel through a call (ADR 0019).
 //
-// /file/ gives the original and /thumb/ its thumbnail. A request names a
+// /file/ gives the original, /thumb/ its thumbnail and /preview/ a large
+// picture of an image the webview cannot draw. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
@@ -27,6 +28,9 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 			return
 		case strings.HasPrefix(r.URL.Path, api.RouteThumb):
 			k.serveThumb(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RoutePreview):
+			k.servePreview(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -85,13 +89,44 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "the thumbnail is not ready", http.StatusServiceUnavailable)
 		return
 	}
-	w.Header().Set("Content-Type", "image/webp")
+	writePicture(w, r, "image/webp", version, data)
+}
+
+// writePicture answers with a picture made by the worker. The webview may
+// keep it for good when the request named the current version.
+func writePicture(w http.ResponseWriter, r *http.Request, mime, version string, data []byte) {
+	w.Header().Set("Content-Type", mime)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-cache")
 	if r.URL.Query().Get("v") == version {
 		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	}
 	_, _ = w.Write(data)
+}
+
+// servePreview answers /preview/<file id>?v=<version>: the image as a JPEG
+// for the viewer, for a format the webview cannot draw. It is made at every
+// request the webview has not kept and is not stored.
+func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
+	f, path, ok := k.routeFile(w, r, api.RoutePreview)
+	if !ok {
+		return
+	}
+	version := k.Thumbs.Version(f)
+	if version == "" {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := k.Thumbs.Preview(r.Context(), path)
+	switch {
+	case errors.Is(err, errNoThumb):
+		http.Error(w, "no preview can be made of this file", http.StatusUnsupportedMediaType)
+		return
+	case err != nil:
+		http.Error(w, "the preview is not ready", http.StatusServiceUnavailable)
+		return
+	}
+	writePicture(w, r, "image/jpeg", version, data)
 }
 
 func (k *Core) serveFile(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,179 @@
+// The viewer (design board 5): one file of the open folder at full size,
+// with its facts and its note. It walks the files of the folder in the order
+// the folder shows them, so it holds only a position among `state.ids`.
+// Views and the viewer's keys call the actions here.
+
+import { batch, signal } from "@preact/signals";
+import * as api from "./api";
+import type { KeyPress } from "./keymap";
+import * as sel from "./selection";
+import * as s from "./state";
+
+/** Fit: the whole picture in the stage. Full: one pixel of it per pixel of the screen. */
+export type Zoom = "fit" | "full";
+
+export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close";
+
+/** The note of a file as the field shows it. */
+export interface Note {
+  file: number;
+  text: string;
+}
+
+/** The size of a picture in its own pixels. */
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** A stretch of positions, both ends included. */
+export interface Stretch {
+  from: number;
+  to: number;
+}
+
+/** The position of the file shown, among the files of the open folder; null while the viewer is closed. */
+export const at = signal<number | null>(null);
+export const zoom = signal<Zoom>("fit");
+/** Mirrored left to right, to check a drawing. Stays on from one file to the next. */
+export const flip = signal(false);
+/** Without colour, to read the values. Stays on from one file to the next. */
+export const grey = signal(false);
+/** The note of the file shown; null until it has been read. */
+export const note = signal<Note | null>(null);
+/** The size of the picture shown, known once it has loaded. */
+export const natural = signal<Size | null>(null);
+
+/** A note is saved this long after the last key. */
+export const NOTE_MS = 600;
+/** How many files the strip shows on each side of the one in the stage. */
+export const STRIP_SIDE = 8;
+
+let saving: ReturnType<typeof setTimeout> | undefined;
+let unsaved = false;
+
+export const isOpen = (): boolean => at.value !== null;
+
+/** The file shown. */
+export function file(): number | undefined {
+  const index = at.value;
+  return index === null ? undefined : s.ids.value[index];
+}
+
+/** The positions the strip shows around `index` in a list of `count`. */
+export function stripAround(index: number, count: number, side: number = STRIP_SIDE): Stretch {
+  return { from: Math.max(0, index - side), to: Math.min(count - 1, index + side) };
+}
+
+function idsIn({ from, to }: Stretch): number[] {
+  return s.ids.value.slice(from, to + 1);
+}
+
+/** Reads the note of the file now shown. What the user has typed meanwhile wins. */
+function readNote(id: number): void {
+  api
+    .detail(id)
+    .then((d) => {
+      if (file() === id && note.value === null) note.value = { file: id, text: d.note };
+    })
+    .catch((err: unknown) => {
+      if (file() === id) s.problem.value = api.toApiError(err);
+    });
+}
+
+function show(index: number): void {
+  const id = s.ids.value[index];
+  if (id === undefined) return;
+  saveNote();
+  batch(() => {
+    at.value = index;
+    zoom.value = "fit";
+    note.value = null;
+    natural.value = null;
+  });
+  s.need(idsIn(stripAround(index, s.ids.value.length)));
+  readNote(id);
+}
+
+/** Opens the viewer on a file of the open folder. */
+export function open(id: number): void {
+  show(s.ids.value.indexOf(id));
+}
+
+/** Shows the file at a position, when there is one there. */
+export function goTo(index: number): void {
+  if (isOpen() && index !== at.value) show(index);
+}
+
+/** One file back or on. The ends of the folder stop it. */
+export function step(by: -1 | 1): void {
+  if (at.value !== null) goTo(at.value + by);
+}
+
+/** Back to the folder, with the file that was shown selected in it. */
+export function close(): void {
+  const index = at.value;
+  if (index === null) return;
+  saveNote();
+  batch(() => {
+    s.selection.value = sel.only(s.dirs().length + index);
+    at.value = null;
+    note.value = null;
+    natural.value = null;
+  });
+}
+
+/** The picture has loaded: this is its size. */
+export function measured(size: Size): void {
+  natural.value = size;
+}
+
+// ---- the note ----
+
+/** The text of the note changed. It is saved a moment after the last change. */
+export function setNote(text: string): void {
+  const id = file();
+  if (id === undefined) return;
+  note.value = { file: id, text };
+  unsaved = true;
+  clearTimeout(saving);
+  saving = setTimeout(saveNote, NOTE_MS);
+}
+
+/** Saves the note now if it has changed: before another file is shown, and on the way out. */
+export function saveNote(): void {
+  clearTimeout(saving);
+  const now = note.value;
+  if (!unsaved || !now) return;
+  unsaved = false;
+  api.setNote(now.file, now.text).catch((err: unknown) => (s.problem.value = api.toApiError(err)));
+}
+
+// ---- keys and commands ----
+
+const keys: Readonly<Record<string, ViewerCommand>> = {
+  ArrowLeft: "previous",
+  ArrowRight: "next",
+  f: "flip",
+  g: "grey",
+  Escape: "close",
+};
+
+/** The command a key asks of the viewer. A key held with Ctrl or Alt is not the viewer's. */
+export function commandFor(press: KeyPress): ViewerCommand | undefined {
+  if (press.ctrlKey || press.altKey) return undefined;
+  const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
+  return Object.hasOwn(keys, key) ? keys[key] : undefined;
+}
+
+const commands: Readonly<Record<ViewerCommand, () => void>> = {
+  previous: () => step(-1),
+  next: () => step(1),
+  flip: () => (flip.value = !flip.value),
+  grey: () => (grey.value = !grey.value),
+  close,
+};
+
+export function run(command: ViewerCommand): void {
+  commands[command]();
+}

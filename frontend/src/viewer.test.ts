@@ -1,0 +1,196 @@
+// The viewer over a fake API. The open folder is Art: the files 260 down to
+// 201, so position 0 is file 260 and position 59 is file 201. Art has one
+// subfolder, Poses, which comes before the files among the entries.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { controlsOf } from "./test/fakeApi";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
+
+/** The app started, with Art open. */
+async function started() {
+  vi.resetModules();
+  const api = vi.mocked(await import("./api"));
+  const fake = controlsOf(api);
+  fake.reset();
+  const s = await import("./state");
+  const v = await import("./viewer");
+  const act = await import("./actions");
+  await s.openDir(5);
+  return { fake, api, s, v, act };
+}
+
+const key = (name: string, held: Partial<KeyboardEventInit> = {}) => ({
+  key: name,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...held,
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe("opening and walking", () => {
+  it("opens on a file of the folder and asks for the rows around it", async () => {
+    const { api, s, v } = await started();
+    v.open(250);
+    expect(v.at.value).toBe(10);
+    expect(v.file()).toBe(250);
+    await vi.waitFor(() => expect(s.row(250)?.name).toBe("file_250.png"));
+    expect(api.rows).toHaveBeenCalledWith(expect.arrayContaining([258, 250, 242]));
+  });
+
+  it("stays closed for a file that is not in the folder", async () => {
+    const { v } = await started();
+    v.open(999);
+    expect(v.isOpen()).toBe(false);
+  });
+
+  it("steps to the next and the previous file and stops at the ends", async () => {
+    const { v } = await started();
+    v.open(259);
+    v.step(-1);
+    expect(v.file()).toBe(260);
+    v.step(-1);
+    expect(v.file()).toBe(260);
+    v.goTo(59);
+    v.step(1);
+    expect(v.file()).toBe(201);
+  });
+
+  it("goes back to fitting the picture on another file but keeps flip and grey", async () => {
+    const { v } = await started();
+    v.open(260);
+    v.zoom.value = "full";
+    v.run("flip");
+    v.run("grey");
+    v.measured({ width: 10, height: 20 });
+    v.run("next");
+    expect(v.zoom.value).toBe("fit");
+    expect(v.natural.value).toBeNull();
+    expect([v.flip.value, v.grey.value]).toEqual([true, true]);
+  });
+
+  it("selects the file it showed when it closes", async () => {
+    const { s, v } = await started();
+    v.open(260);
+    v.step(1);
+    v.close();
+    expect(v.isOpen()).toBe(false);
+    expect(s.selection.value.ranges).toEqual([{ from: 2, to: 2 }]); // after the folder Poses
+  });
+
+  it("shows as much of the strip as the folder has on each side", async () => {
+    const { v } = await started();
+    expect(v.stripAround(0, 60)).toEqual({ from: 0, to: 8 });
+    expect(v.stripAround(30, 60)).toEqual({ from: 22, to: 38 });
+    expect(v.stripAround(59, 60)).toEqual({ from: 51, to: 59 });
+    expect(v.stripAround(0, 1)).toEqual({ from: 0, to: 0 });
+  });
+});
+
+describe("the note", () => {
+  it("reads the note of the file shown", async () => {
+    const { api, v } = await started();
+    await api.setNote(260, "coat folds");
+    v.open(260);
+    await vi.waitFor(() => expect(v.note.value).toEqual({ file: 260, text: "coat folds" }));
+  });
+
+  it("saves a moment after the last change, once", async () => {
+    const { api, v } = await started();
+    v.open(260);
+    await vi.waitFor(() => expect(v.note.value).not.toBeNull());
+    vi.useFakeTimers();
+    v.setNote("a");
+    v.setNote("ab");
+    expect(api.setNote).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(v.NOTE_MS);
+    expect(api.setNote).toHaveBeenCalledTimes(1);
+    expect(api.setNote).toHaveBeenCalledWith(260, "ab");
+  });
+
+  it("saves at once when another file is shown, under the file it was written for", async () => {
+    const { api, v } = await started();
+    v.open(260);
+    v.setNote("for 260");
+    v.step(1);
+    expect(api.setNote).toHaveBeenCalledWith(260, "for 260");
+    expect(v.note.value).toBeNull();
+  });
+
+  it("saves on the way out and not again without a change", async () => {
+    const { api, v } = await started();
+    v.open(260);
+    v.setNote("kept");
+    v.close();
+    v.open(260);
+    v.close();
+    expect(api.setNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what was typed when the stored note arrives late", async () => {
+    const { api, v } = await started();
+    await api.setNote(260, "stored");
+    v.open(260);
+    v.setNote("typed");
+    await vi.waitFor(() => expect(api.detail).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(v.note.value?.text).toBe("typed");
+  });
+
+  it("reports a note that could not be saved", async () => {
+    const { fake, s, v } = await started();
+    v.open(260);
+    fake.refuse("busy");
+    v.setNote("x");
+    v.saveNote();
+    await vi.waitFor(() => expect(s.problem.value?.reason).toBe("busy"));
+  });
+});
+
+describe("keys", () => {
+  it("maps the keys of the board", async () => {
+    const { v } = await started();
+    expect(v.commandFor(key("ArrowLeft"))).toBe("previous");
+    expect(v.commandFor(key("ArrowRight"))).toBe("next");
+    expect(v.commandFor(key("f"))).toBe("flip");
+    expect(v.commandFor(key("G", { shiftKey: true }))).toBe("grey");
+    expect(v.commandFor(key("Escape"))).toBe("close");
+  });
+
+  it("leaves a key held with Ctrl or Alt alone", async () => {
+    const { v } = await started();
+    expect(v.commandFor(key("f", { ctrlKey: true }))).toBeUndefined();
+    expect(v.commandFor(key("ArrowLeft", { altKey: true }))).toBeUndefined();
+    expect(v.commandFor(key("x"))).toBeUndefined();
+  });
+});
+
+describe("opening an entry", () => {
+  it("opens an image in the viewer and not with its program", async () => {
+    const { api, s, v, act } = await started();
+    s.need([260]);
+    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    act.open(1);
+    expect(v.file()).toBe(260);
+    expect(api.openExternal).not.toHaveBeenCalled();
+  });
+
+  it("opens a file that is no image with its program", async () => {
+    const { api, s, v, act } = await started();
+    await s.openDir(7);
+    s.need([301]);
+    await vi.waitFor(() => expect(s.row(301)?.kind).toBe("text"));
+    act.open(0);
+    expect(v.isOpen()).toBe(false);
+    expect(api.openExternal).toHaveBeenCalledWith(301);
+  });
+
+  it("copies the path of the file shown and says so", async () => {
+    const { api, act } = await started();
+    await act.copyFile(260);
+    expect(api.copyPaths).toHaveBeenCalledWith([260], []);
+    expect(act.notice.value).toEqual({ kind: "copied", count: 1 });
+  });
+});

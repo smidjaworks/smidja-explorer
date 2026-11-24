@@ -13,7 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { DirNode, FileRow, Location, Roots, SortKey, WorkerState } from "../api";
+import type { DirNode, FileDetail, FileRow, Location, Roots, SortKey, WorkerState } from "../api";
 import { toApiError, type ApiError } from "../apiError";
 
 interface Folder {
@@ -93,11 +93,13 @@ function crumbs(id: number): DirNode[] {
   return f.parent === 0 ? [node(id)] : [...crumbs(f.parent), node(id)];
 }
 
+/** File 301 is a text file; every other one is an image. */
 function fileRow(id: number): FileRow {
+  const text = id === 301;
   return {
     id,
-    name: `file_${id}.png`,
-    kind: "image",
+    name: text ? `file_${id}.txt` : `file_${id}.png`,
+    kind: text ? "text" : "image",
     size: id * 1024,
     width: 0,
     height: 0,
@@ -151,6 +153,23 @@ export function fakeApi() {
     if (reason) throw rejection("file_system", reason, { detail: "refused" });
   };
 
+  const notes = new Map<number, string>();
+  const detail = async (id: number): Promise<FileDetail> => ({
+    row: fileRow(id),
+    path: `${id}`,
+    note: notes.get(id) ?? "",
+    md5: "",
+    originUrl: "",
+    sources: [],
+    tags: [],
+    caption: "",
+    batch: 0,
+  });
+  const setNote = async (id: number, note: string): Promise<void> => {
+    await act();
+    notes.set(id, note);
+  };
+
   const spies = {
     boot: vi.fn(async () => ({ appVersion: "0.0.0", worker })),
     onWorkerState: vi.fn((): (() => void) => () => undefined),
@@ -164,6 +183,8 @@ export function fakeApi() {
     revealDir: vi.fn((_dir: number): Promise<void> => act()),
     openExternal: vi.fn((_id: number): Promise<void> => act()),
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
+    detail: vi.fn(detail),
+    setNote: vi.fn(setNote),
   };
   const controls: Controls = {
     broken,
@@ -179,6 +200,7 @@ export function fakeApi() {
     reset: () => {
       broken.clear();
       waiting.clear();
+      notes.clear();
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },

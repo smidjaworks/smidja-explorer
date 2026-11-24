@@ -5,26 +5,19 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { run } from "../actions";
-import { errorText } from "../i18n";
-import { commandFor } from "../keymap";
-import * as s from "../state";
-import { Banner } from "../ui";
+import { commandFor, isTyping } from "../keymap";
+import { isOpen as viewerOpen } from "../viewer";
 import { ContextMenu } from "./ContextMenu";
 import { Folder } from "./Folder";
 import { Notice } from "./Notice";
+import { Problem } from "./Problem";
 import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
 
-/** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
-function isTyping(target: EventTarget | null): boolean {
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true;
-  return target instanceof HTMLElement && target.isContentEditable;
-}
-
-/** A key of the key map runs its command, unless something nearer has used the key. */
+/** A key of the key map runs its command, unless something nearer has used the key or the viewer has the keys. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || isTyping(event.target)) return;
+  if (event.defaultPrevented || viewerOpen() || isTyping(event.target)) return;
   const command = commandFor(event);
   if (command === undefined) return;
   event.preventDefault();
@@ -39,11 +32,11 @@ function useKeyMap(): void {
   }, []);
 }
 
-/** The one screen: the toolbar, the tree beside the open folder, the status line. */
+/** The browser: the toolbar, the tree beside the open folder, the status line. Out of reach while the viewer is over it. */
 export function Browser(): JSX.Element {
   useKeyMap();
   return (
-    <div class="window">
+    <div class="window" inert={viewerOpen()}>
       <Toolbar />
       <Problem />
       <div class="body">
@@ -53,17 +46,6 @@ export function Browser(): JSX.Element {
       <StatusLine />
       <ContextMenu />
       <Notice />
-    </div>
-  );
-}
-
-/** The last thing that went wrong, until the next navigation clears it. */
-function Problem(): JSX.Element | null {
-  const err = s.problem.value;
-  if (!err) return null;
-  return (
-    <div class="panel notice">
-      <Banner tone="danger">{errorText(err)}</Banner>
     </div>
   );
 }

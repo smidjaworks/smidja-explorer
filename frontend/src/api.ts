@@ -9,6 +9,7 @@ import { WorkerState as WorkerStateEvent } from "../bindings/events";
 import type {
   BootInfo,
   DirNode,
+  FileDetail,
   FileRow,
   Filter,
   Location,
@@ -16,7 +17,7 @@ import type {
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
-export type { BootInfo, DirNode, FileRow, Location, Roots, WorkerState };
+export type { BootInfo, DirNode, FileDetail, FileRow, Location, Roots, WorkerState };
 
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
@@ -74,3 +75,7 @@ export const reveal = (id: number): Promise<void> => LibraryService.Reveal(id);
 export const openExternal = (id: number): Promise<void> => LibraryService.OpenExternal(id);
 /** Puts the paths of files and folders on the clipboard, one per line. */
 export const copyPaths = (files: number[], dirs: number[]): Promise<void> => LibraryService.CopyPaths(files, dirs);
+/** Everything about one file: the viewer reads its note here. */
+export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
+/** Stores the note of a file. An empty text removes it. */
+export const setNote = (id: number, note: string): Promise<void> => LibraryService.SetNote(id, note);

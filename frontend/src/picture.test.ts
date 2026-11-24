@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { failedPictures, forgetFailedPictures, pictureFailed, pictureUrl, type Pictured } from "./picture";
+import { failedPictures, forgetFailedPictures, pictureFailed, pictureUrl, fullUrl, type Pictured } from "./picture";
 
 const image = (over: Partial<Pictured> = {}): Pictured => ({
   id: 7,
@@ -41,5 +41,24 @@ describe("pictureUrl", () => {
     expect(after).not.toBe(before);
     pictureFailed("/file/1");
     expect(failedPictures.value).toBe(after);
+  });
+});
+
+describe("fullUrl", () => {
+  afterEach(forgetFailedPictures);
+
+  it("gives the file itself for a format the webview draws", () => {
+    expect(fullUrl(image({ thumbV: "abc" }))).toBe("/file/7");
+  });
+
+  it("gives a preview, with the version, for a format only the worker draws", () => {
+    expect(fullUrl(image({ previewed: true, thumbV: "abc-1 2" }))).toBe("/preview/7?v=abc-1%202");
+  });
+
+  it("gives nothing for an image neither can draw, for another kind of file, or after a failure", () => {
+    expect(fullUrl(image({ previewed: true }))).toBeUndefined();
+    expect(fullUrl(image({ kind: "video" }))).toBeUndefined();
+    pictureFailed("/file/7");
+    expect(fullUrl(image())).toBeUndefined();
   });
 });

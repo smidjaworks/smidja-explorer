@@ -16,6 +16,12 @@ export type Command =
   | "view.list"
   | "view.details";
 
+/** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
+export function isTyping(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return true;
+  return target instanceof HTMLElement && target.isContentEditable;
+}
+
 /** What of a keyboard event the map reads. */
 export interface KeyPress {
   key: string;

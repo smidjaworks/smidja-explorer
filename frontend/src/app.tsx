@@ -1,4 +1,4 @@
-// The entry of the UI: the one screen there is, and what starts its state.
+// The entry of the UI: the window, and what starts its state.
 
-export { Browser as App } from "./views/Browser";
+export { App } from "./views/App";
 export { start } from "./state";

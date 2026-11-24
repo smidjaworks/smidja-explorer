@@ -322,7 +322,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Files with no preview show one generic tile; open with the default program.
 - [ ] Virtual grid, newest first; ID-list query; sort by created, modified, name, size.
 - [ ] Services, the event hub and the UI's API module ([0019](adr/0019-ui-to-app-communication.md)).
-- [ ] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show. Flip and greyscale as view-only tools: they change what is shown, never the file.
+- [x] Viewer with keyboard navigation; reveal in Explorer; previews for formats the webview cannot show; the note. Flip and greyscale as view-only tools: they change what is shown, never the file. Its Delete button waits for the file operations.
 - [x] Selection: click, Ctrl and Shift, Ctrl+A, and a keyboard cursor through the grid, the list and the details view.
 - [ ] Delete to the recycle bin.
 - [ ] Settings: library folders, data folder, hidden files.
