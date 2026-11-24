@@ -8,6 +8,7 @@ export interface FolderTileProps {
   selected?: boolean;
   /** Tooltip, such as the full path. */
   title?: string;
+  /** Makes the tile a button of its own. Without it, the grid around it takes the clicks and the keys. */
   onClick?: () => void;
 }
 
@@ -31,13 +32,26 @@ function FolderGlyph(): JSX.Element {
 
 /** A folder in the grid view. */
 export function FolderTile({ name, count, selected = false, title, onClick }: FolderTileProps): JSX.Element {
-  return (
-    <button type="button" class={cx("ap-folder", selected && "is-selected")} title={title} onClick={onClick}>
+  const classes = cx("ap-folder", selected && "is-selected");
+  const inside = (
+    <>
       <FolderGlyph />
       <span class="ap-folder__text">
         <span class="ap-folder__name">{name}</span>
         {has(count) ? <span class="ap-mono ap-folder__count">{count}</span> : null}
       </span>
+    </>
+  );
+  if (!onClick) {
+    return (
+      <div class={classes} title={title}>
+        {inside}
+      </div>
+    );
+  }
+  return (
+    <button type="button" class={classes} title={title} onClick={onClick}>
+      {inside}
     </button>
   );
 }

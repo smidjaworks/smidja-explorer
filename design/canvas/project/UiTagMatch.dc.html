@@ -19,8 +19,7 @@ body{margin:0}
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag says what it entails (1c)</span>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="rim light" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." style="display: block"></x-import>
-<span style="color: var(--mute)">Say what an image with this tag shows, in a sentence or two. The description is optional. Later it is what the models are given to find images for the tag.</span>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." hint="Say what an image with this tag shows, in a sentence or two. The description is optional. Later it is what the models are given to find images for the tag." style="display: block"></x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import></div>
 <span style="color: var(--mute)">Opened with "Edit description" in the menu of a tag, in the sidebar and on a file. The name is changed in the tag manager (phase 3).</span></div>
 

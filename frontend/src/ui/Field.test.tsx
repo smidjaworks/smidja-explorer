@@ -65,4 +65,16 @@ describe("Field", () => {
     render(<Field label="Path" />);
     expect(screen.getByRole("textbox").getAttribute("aria-invalid")).toBeNull();
   });
+
+  it("shows a hint under the field, tied to it but not part of its name; an error takes its place", () => {
+    const view = render(<Field label="Note" hint="Saved as you type." value="" onChange={() => undefined} />);
+    const box = screen.getByRole("textbox", { name: "Note" });
+    const hint = screen.getByText("Saved as you type.");
+    expect(box.getAttribute("aria-describedby")).toBe(hint.id);
+    view.unmount();
+    render(<Field label="Name" hint="Any name." error="A name cannot be empty." value="" onChange={() => undefined} />);
+    expect(screen.queryByText("Any name.")).toBeNull();
+    const error = screen.getByText("A name cannot be empty.");
+    expect(screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-describedby")).toBe(error.id);
+  });
 });

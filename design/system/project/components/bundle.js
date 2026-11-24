@@ -107,14 +107,14 @@
     if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
     else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
     var icon = p.icon || (p.search ? 'search' : null);
-    return h('label', { className: cx('ap-field', p.className) },
+    return h('div', { className: cx('ap-field', p.className) }, h('label', { className: 'ap-field__main' },
       p.label ? h('span', { className: 'ap-field__label' }, p.label) : null,
       h('span', { className: cx('ap-field__well', (p.search || p.rounded) && 'ap-field__well--search', p.size === 'lg' && 'ap-field__well--lg', p.multiline && 'ap-field__well--multi', p.ground === 'panel' && 'ap-field__well--panel', p.error && 'is-error', p.focused && 'is-focus') },
         icon ? h(Icon, { name: icon }) : null,
         p.children,
         h(p.multiline ? 'textarea' : 'input', input),
-        p.keyHint ? h('span', { className: 'ap-badge ap-badge--key' }, p.keyHint) : null),
-      p.error ? h('span', { className: 'ap-field__error' }, p.error) : null);
+        p.keyHint ? h('span', { className: 'ap-badge ap-badge--key' }, p.keyHint) : null)),
+      p.error ? h('span', { className: 'ap-field__error' }, p.error) : p.hint ? h('span', { className: 'ap-field__hint' }, p.hint) : null);
   }
 
   function Chip(p) {
@@ -215,7 +215,8 @@
   }
 
   function FolderTile(p) {
-    return h('button', { type: 'button', className: cx('ap-folder', p.selected && 'is-selected', p.className), title: p.title, onClick: p.onClick },
+    var own = p.onClick ? { type: 'button', onClick: p.onClick } : {};
+    return h(p.onClick ? 'button' : 'div', Object.assign({ className: cx('ap-folder', p.selected && 'is-selected', p.className), title: p.title }, own),
       h('svg', { width: 22, height: 18, viewBox: '0 0 22 18', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M1 3h7l2 2h11v12H1z' })),
       h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
   }

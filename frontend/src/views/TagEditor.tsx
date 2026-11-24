@@ -125,7 +125,7 @@ function OpenTagEditor({ files }: OpenTagEditorProps): JSX.Element {
         <HeldTags label={t("tags.editor.onAll", { count: total })} held={all} />
         <HeldTags label={t("tags.editor.onSome")} held={some} some />
         {all.length === 0 && some.length === 0 ? <p class="tag-editor__none">{t("tags.editor.none")}</p> : null}
-        <p class="tag-editor__hint">{t("tags.editor.hint")}</p>
+        <p class="hint">{t("tags.editor.hint")}</p>
       </div>
     </Dialog>
   );

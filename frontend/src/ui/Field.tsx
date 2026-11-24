@@ -1,4 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
+import { useId } from "preact/hooks";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -12,6 +13,8 @@ export interface FieldProps {
   placeholder?: string;
   /** The reason, shown under the field in danger. */
   error?: string;
+  /** Shown under the field in mute; hidden while there is an error. */
+  hint?: string;
   /** Search look: magnifier icon and radius-md. */
   search?: boolean;
   /** radius-md without the magnifier, for the address bar. */
@@ -45,6 +48,12 @@ function wellClasses({ search, rounded, size, multiline, ground, error }: FieldP
   );
 }
 
+export interface TextBoxProps extends FieldProps {
+  id: string;
+  /** The ID of the line under the field, when there is one. */
+  describedBy: string | undefined;
+}
+
 /** The input or the textarea of a field. With onChange the text is the parent's. */
 function TextBox({
   label,
@@ -55,9 +64,13 @@ function TextBox({
   multiline = false,
   spellcheck,
   onChange,
-}: FieldProps): JSX.Element {
+  id,
+  describedBy,
+}: TextBoxProps): JSX.Element {
   const box = {
+    id,
     class: "ap-field__input",
+    "aria-describedby": describedBy,
     placeholder,
     spellcheck,
     "aria-label": label ? undefined : (ariaLabel ?? placeholder),
@@ -69,19 +82,46 @@ function TextBox({
   return <input type="text" {...box} onInput={(e) => onChange?.(e.currentTarget.value)} />;
 }
 
-/** A text field: form field, search, address or note. */
-export function Field(props: FieldProps): JSX.Element {
-  const { label, error, keyHint, search = false, icon = search ? "search" : undefined, children } = props;
-  return (
-    <label class="ap-field">
-      {label ? <span class="ap-field__label">{label}</span> : null}
-      <span class={wellClasses(props)}>
-        {icon ? <Icon name={icon} /> : null}
-        {children}
-        <TextBox {...props} />
-        {keyHint ? <span class="ap-badge ap-badge--key">{keyHint}</span> : null}
+export interface BelowProps {
+  id: string | undefined;
+  error: string | undefined;
+  hint: string | undefined;
+}
+
+/** The line under a field: its error, or else its hint, or nothing. */
+function Below({ id, error, hint }: BelowProps): JSX.Element | null {
+  if (error) {
+    return (
+      <span id={id} class="ap-field__error">
+        {error}
       </span>
-      {error ? <span class="ap-field__error">{error}</span> : null}
-    </label>
+    );
+  }
+  if (!hint) return null;
+  return (
+    <span id={id} class="ap-field__hint">
+      {hint}
+    </span>
+  );
+}
+
+/** A text field: form field, search, address or note, with a hint or an error under it. */
+export function Field(props: FieldProps): JSX.Element {
+  const { label, error, hint, keyHint, search = false, icon = search ? "search" : undefined, children } = props;
+  const id = useId();
+  const below = error || hint ? `${id}-below` : undefined;
+  return (
+    <div class="ap-field">
+      <label class="ap-field__main">
+        {label ? <span class="ap-field__label">{label}</span> : null}
+        <span class={wellClasses(props)}>
+          {icon ? <Icon name={icon} /> : null}
+          {children}
+          <TextBox {...props} id={id} describedBy={below} />
+          {keyHint ? <span class="ap-badge ap-badge--key">{keyHint}</span> : null}
+        </span>
+      </label>
+      <Below id={below} error={error} hint={hint} />
+    </div>
   );
 }

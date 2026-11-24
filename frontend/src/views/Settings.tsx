@@ -9,7 +9,7 @@ import { errorText, t } from "../i18n";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
-import { Banner, Button, SidebarRow, Switch } from "../ui";
+import { Banner, Button, SidebarRow, Status, Switch } from "../ui";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -64,7 +64,7 @@ function Folders(): JSX.Element {
           {t("settings.library.add")}
         </Button>
       </div>
-      <p class="settings__hint">{t("settings.library.hint")}</p>
+      <p class="hint">{t("settings.library.hint")}</p>
       {refused ? (
         <Banner
           tone="warn"
@@ -108,15 +108,15 @@ export interface ScanStateProps {
 function ScanState({ folder }: ScanStateProps): JSX.Element | null {
   switch (folder.state) {
     case "scanning":
-      return <span class="settings__state">{t("settings.library.scanning", { count: folder.scanned })}</span>;
+      return <Status>{t("settings.library.scanning", { count: folder.scanned })}</Status>;
     case "waiting":
-      return <span class="settings__state">{t("settings.library.waiting")}</span>;
+      return <Status>{t("settings.library.waiting")}</Status>;
     case "watching":
-      return <span class="settings__state settings__state--ok">{t("settings.library.watching")}</span>;
+      return <Status tone="ok">{t("settings.library.watching")}</Status>;
     case "missing":
-      return <span class="settings__state settings__state--warn">{t("settings.library.missing")}</span>;
+      return <Status tone="warn">{t("settings.library.missing")}</Status>;
     case "failed":
-      return <span class="settings__state settings__state--warn">{t("settings.library.failed")}</span>;
+      return <Status tone="danger">{t("settings.library.failed")}</Status>;
     default:
       return null;
   }
@@ -132,13 +132,13 @@ function Files(): JSX.Element {
         checked={set.allowDelete()}
         onChange={(on) => void set.setAllowDelete(on)}
       />
-      <p class="settings__hint">{t("settings.allowDelete.off")}</p>
-      <p class="settings__hint">{t("settings.allowDelete.how")}</p>
+      <p class="hint">{t("settings.allowDelete.off")}</p>
+      <p class="hint">{t("settings.allowDelete.how")}</p>
       <h3 class="settings__subheading">{t("settings.defaultOrder")}</h3>
       <div class="settings__order">
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
       </div>
-      <p class="settings__hint">{t("settings.defaultOrder.hint")}</p>
+      <p class="hint">{t("settings.defaultOrder.hint")}</p>
     </section>
   );
 }
