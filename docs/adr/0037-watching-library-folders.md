@@ -52,3 +52,7 @@ The times include the test's own check, which walks the 150,000 files on disk ea
 - A root renamed away is reported only to a watch on the folder above it, so the Windows watch checks every two seconds that its path still names the folder it opened.
 - Linux needs only `watch_linux.go`; nothing outside `internal/platform` changes.
 - The exclusions of [0025](0025-library-folder-rules-and-exclusions.md), when they are built, are checked where the hidden folders are checked now.
+
+## Amended 2026-11-24 (the open folder)
+
+The open folder is watched too when it is not in the library, as [0020](0020-explorer-navigation.md) asks: its own entries only, from when it is opened until another folder is. `Platform.Watch` takes a flag for that, without the subtree on Windows; a folder in the library gets no watch of its own, since the watch of its library folder covers it. A change is listed after the same two quiet seconds and reaches the UI as `dirs.changed`.

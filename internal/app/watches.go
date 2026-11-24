@@ -24,7 +24,7 @@ func (s *Scans) arm(path string, p index.Progress) {
 	s.mu.Unlock()
 	if !on {
 		ctx, cancel := context.WithCancel(context.Background())
-		w, err := index.StartWatch(s.watcher, path, s.Settle, func(r index.Refresh) { s.refresh(ctx, path, r) })
+		w, err := index.StartWatch(s.watcher, path, true, s.Settle, func(r index.Refresh) { s.refresh(ctx, path, r) })
 		if err != nil {
 			cancel()
 			if !errors.Is(err, c.ErrWatchNotSupported) {

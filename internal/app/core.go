@@ -27,6 +27,8 @@ type Core struct {
 	Thumbs *Thumbs
 	// Scans walks the library folders in the background.
 	Scans *Scans
+	// Open watches the open folder when it is not in the library.
+	Open *OpenWatch
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
@@ -37,7 +39,8 @@ type Core struct {
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
 	scan := &index.Scanner{Store: lib}
-	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: NewScans(scan, plat)}
+	scans := NewScans(scan, plat)
+	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans)}
 }
 
 func ms(t time.Time) int64 {

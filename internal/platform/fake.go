@@ -37,6 +37,7 @@ type Fake struct {
 	Bound    []int
 
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
+	trees   map[string]bool                         // whether each watch takes the folders below
 }
 
 var _ contracts.Platform = (*Fake)(nil)
@@ -48,11 +49,12 @@ func NewFake() *Fake {
 		Created:    map[string]time.Time{},
 		DriveKinds: map[string]string{},
 		watches:    map[string]func(contracts.FolderChange){},
+		trees:      map[string]bool{},
 	}
 }
 
 // Watch arms a watch that reports only what a test plays with Change.
-func (f *Fake) Watch(root string, changed func(contracts.FolderChange)) (func(), error) {
+func (f *Fake) Watch(root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -63,19 +65,23 @@ func (f *Fake) Watch(root string, changed func(contracts.FolderChange)) (func(),
 	}
 	key := strings.ToLower(contracts.CleanDirPath(root))
 	f.watches[key] = changed
+	f.trees[key] = tree
 	return func() {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		delete(f.watches, key)
+		delete(f.trees, key)
 	}, nil
 }
 
-// Watching reports whether a watch of root is armed.
-func (f *Fake) Watching(root string) bool {
+// Watching reports whether a watch of root is armed, and whether it takes
+// the folders below.
+func (f *Fake) Watching(root string) (on, tree bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	_, ok := f.watches[strings.ToLower(contracts.CleanDirPath(root))]
-	return ok
+	key := strings.ToLower(contracts.CleanDirPath(root))
+	_, on = f.watches[key]
+	return on, f.trees[key]
 }
 
 // Change plays a change to the watch of root, as the system would report
