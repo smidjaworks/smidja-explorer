@@ -65,6 +65,7 @@ Changed after the first draft:
 - **0033** makes deleting an option and binds it to the recycle bin; 0024 carries an amendment of 2026-11-24 for it.
 - **0034** answers what a tag added by hand is and moves tagging by hand before phase 2; 0010 and 0012 carry an amendment of 2026-11-24 for it.
 - **0035** makes the order of a folder a list of keys; 0017 and 0020 carry an amendment of 2026-11-24 for it.
+- **0025** carries an amendment of 2026-11-24 on library folders inside one another and on when a library folder is walked.
 - **0036** gives a tag a description and matches images to it on demand; 0008, 0010, 0012 and 0013 carry an amendment of 2026-11-24 for it.
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

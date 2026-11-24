@@ -1,10 +1,11 @@
-// Package index keeps the library in step with the disk. This is the base:
-// listing one folder on demand. The watcher, the walk behind an expanded
-// view and batching come with phase 1a.
+// Package index keeps the library in step with the disk: it lists one
+// folder on demand, and walks a library folder with everything below it.
+// The watcher comes later in phase 1a.
 package index
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,29 +32,95 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	if err != nil {
 		return c.Dir{}, err
 	}
-	dir, err := s.Store.EnsureDir(ctx, path)
+	l, err := s.store(ctx, path, listing)
 	if err != nil {
 		return c.Dir{}, err
+	}
+	return s.Store.Dir(ctx, l.dir)
+}
+
+// listed is what storing one folder's listing found.
+type listed struct {
+	dir     c.DirID
+	files   int
+	subdirs []string // names
+}
+
+// store brings the store in step with one folder's listing.
+func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry) (listed, error) {
+	dir, err := s.Store.EnsureDir(ctx, path)
+	if err != nil {
+		return listed{}, err
 	}
 	files, subdirs, onDisk := s.sort(listing)
 	for _, name := range subdirs {
 		if _, err := s.Store.EnsureDir(ctx, filepath.Join(path, name)); err != nil {
-			return c.Dir{}, err
+			return listed{}, err
 		}
 	}
 	if err := s.markGoneDirs(ctx, dir.ID, onDisk); err != nil {
-		return c.Dir{}, err
+		return listed{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return c.Dir{}, err
+		return listed{}, err
 	}
 	if err := s.Store.UpsertScan(ctx, path, files); err != nil {
-		return c.Dir{}, err
+		return listed{}, err
 	}
 	if err := s.markGone(ctx, dir.ID, files); err != nil {
-		return c.Dir{}, err
+		return listed{}, err
 	}
-	return s.Store.Dir(ctx, dir.ID)
+	return listed{dir: dir.ID, files: len(files), subdirs: subdirs}, nil
+}
+
+// Progress is how far a walk has come.
+type Progress struct {
+	Folders int // listed
+	Files   int // found in them
+	Skipped int // folders below the root that could not be read
+}
+
+// ErrRootUnreadable is returned by ScanTree when the folder it was asked to
+// walk could not be listed. Nothing in the store was touched.
+var ErrRootUnreadable = errors.New("the folder could not be read")
+
+// ScanTree lists a folder and every folder below it, as ScanDir does for
+// one. report, when not nil, is called after each folder. A folder below the
+// root that cannot be read is counted and left as the store has it. A root
+// that cannot be read ends the walk before anything is written, so a drive
+// that is away does not mark its files as missing.
+func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progress)) (Progress, error) {
+	var p Progress
+	root = c.CleanDirPath(root)
+	todo := []string{root}
+	for len(todo) > 0 {
+		path := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		if err := ctx.Err(); err != nil {
+			return p, err
+		}
+		listing, err := os.ReadDir(path)
+		if err != nil && path == root {
+			return p, errors.Join(ErrRootUnreadable, err)
+		}
+		if err != nil {
+			p.Skipped++
+			continue
+		}
+		l, err := s.store(ctx, path, listing)
+		if err != nil {
+			return p, err
+		}
+		p.Folders++
+		p.Files += l.files
+		for _, name := range l.subdirs {
+			todo = append(todo, filepath.Join(path, name))
+		}
+		if report != nil {
+			report(p)
+		}
+	}
+	return p, nil
 }
 
 // sort splits a listing into the files to store and the names of the

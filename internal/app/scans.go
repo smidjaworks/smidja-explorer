@@ -1,0 +1,186 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/index"
+
+	c "reflib/internal/contracts"
+)
+
+// scanEvery is the shortest time between two progress events of one walk.
+const scanEvery = 250 * time.Millisecond
+
+// Scans walks library folders in the background, one at a time, and knows
+// how far each one is. The zero value is not usable; call NewScans.
+type Scans struct {
+	scan *index.Scanner
+	// Emit sends the library.scan events. nil sends nothing.
+	Emit Emit
+
+	mu      sync.Mutex
+	waiting []string                  // folders still to walk, in order
+	status  map[string]api.ScanStatus // by path key; no entry means not walked in this run
+	running string                    // path key of the walk in progress
+	cancel  context.CancelFunc        // stops that walk
+	busy    bool                      // the goroutine is alive
+	stopped bool
+	rev     int64
+	done    sync.WaitGroup
+}
+
+func NewScans(scan *index.Scanner) *Scans {
+	return &Scans{scan: scan, status: map[string]api.ScanStatus{}}
+}
+
+func pathKey(path string) string { return strings.ToLower(c.CleanDirPath(path)) }
+
+// Queue asks for a walk of each folder. A folder already waiting or being
+// walked is not queued twice.
+func (s *Scans) Queue(paths ...string) {
+	s.mu.Lock()
+	var events []api.ScanStatus
+	for _, path := range paths {
+		key := pathKey(path)
+		if st := s.status[key].State; st == api.ScanWaiting || st == api.ScanScanning {
+			continue
+		}
+		s.waiting = append(s.waiting, path)
+		events = append(events, s.set(path, api.ScanWaiting, index.Progress{}))
+	}
+	if !s.busy && !s.stopped && len(s.waiting) > 0 {
+		s.busy = true
+		s.done.Add(1)
+		go s.run()
+	}
+	s.mu.Unlock()
+	s.send(events...)
+}
+
+// Drop forgets a folder: it leaves the queue, and its walk stops.
+func (s *Scans) Drop(path string) {
+	key := pathKey(path)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	kept := s.waiting[:0]
+	for _, w := range s.waiting {
+		if pathKey(w) != key {
+			kept = append(kept, w)
+		}
+	}
+	s.waiting = kept
+	if s.running == key && s.cancel != nil {
+		s.cancel()
+	}
+	delete(s.status, key)
+}
+
+// Status is how far a folder is. The zero value means it was not walked in
+// this run of the app.
+func (s *Scans) Status(path string) api.ScanStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.status[pathKey(path)]
+}
+
+// Wait returns when nothing is queued or running.
+func (s *Scans) Wait() { s.done.Wait() }
+
+// Stop ends the walk in progress, starts no other, and waits for it.
+func (s *Scans) Stop() {
+	s.mu.Lock()
+	s.stopped = true
+	if s.cancel != nil {
+		s.cancel()
+	}
+	s.mu.Unlock()
+	s.done.Wait()
+}
+
+// set records a folder's state and returns the event that says so. The
+// caller holds the lock.
+func (s *Scans) set(path, state string, p index.Progress) api.ScanStatus {
+	s.rev++
+	st := api.ScanStatus{Rev: api.Rev{Rev: s.rev}, Path: path, State: state, Folders: p.Folders, Files: p.Files}
+	s.status[pathKey(path)] = st
+	return st
+}
+
+func (s *Scans) send(events ...api.ScanStatus) {
+	if s.Emit == nil {
+		return
+	}
+	for _, e := range events {
+		s.Emit(api.EvLibraryScan, e)
+	}
+}
+
+// next takes the first waiting folder, or reports that there is none.
+func (s *Scans) next() (path string, ctx context.Context, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.stopped || len(s.waiting) == 0 {
+		s.busy = false
+		return "", nil, false
+	}
+	path, s.waiting = s.waiting[0], s.waiting[1:]
+	ctx, s.cancel = context.WithCancel(context.Background())
+	s.running = pathKey(path)
+	return path, ctx, true
+}
+
+func (s *Scans) run() {
+	defer s.done.Done()
+	for {
+		path, ctx, ok := s.next()
+		if !ok {
+			return
+		}
+		s.walk(ctx, path)
+		s.mu.Lock()
+		s.cancel()
+		s.running, s.cancel = "", nil
+		s.mu.Unlock()
+	}
+}
+
+// walk scans one folder with everything below it and keeps its status.
+func (s *Scans) walk(ctx context.Context, path string) {
+	s.progress(path, api.ScanScanning, index.Progress{})
+	last := time.Now()
+	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
+		if time.Since(last) >= scanEvery {
+			last = time.Now()
+			s.progress(path, api.ScanScanning, p)
+		}
+	})
+	switch {
+	case err == nil:
+		s.progress(path, api.ScanReady, p)
+	case errors.Is(err, context.Canceled):
+		// Dropped or stopped: there is nothing to say about it.
+	case errors.Is(err, index.ErrRootUnreadable):
+		s.progress(path, api.ScanMissing, p)
+	default:
+		log.Printf("scan of %s: %v", path, err)
+		s.progress(path, api.ScanFailed, p)
+	}
+}
+
+// progress records and sends a state, unless the folder was dropped meanwhile.
+func (s *Scans) progress(path, state string, p index.Progress) {
+	s.mu.Lock()
+	if _, known := s.status[pathKey(path)]; !known {
+		s.mu.Unlock()
+		return
+	}
+	event := s.set(path, state, p)
+	s.mu.Unlock()
+	s.send(event)
+}

@@ -13,7 +13,19 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { Deleted, DirNode, FileDetail, FileRow, Listing, Location, Roots, Settings, WorkerState } from "../api";
+import type {
+  Deleted,
+  DirNode,
+  FileDetail,
+  FileRow,
+  LibraryDir,
+  Listing,
+  Location,
+  Roots,
+  ScanStatus,
+  Settings,
+  WorkerState,
+} from "../api";
 import { toApiError, type ApiError } from "../apiError";
 
 interface Folder {
@@ -33,6 +45,10 @@ export interface Controls {
   changed: Set<number>;
   /** Makes every open of a folder wait; the returned function lets them go on. */
   hold: (dir: number) => () => void;
+  /** The folder the next folder dialog answers with; empty is a cancelled dialog. */
+  pick: (path: string) => void;
+  /** Sends a library.scan event to whoever listens. */
+  scan: (status: ScanStatus) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -124,7 +140,6 @@ async function filesIn(dir: number, { ascending, text, kinds }: Listing): Promis
 }
 
 const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, message: "" };
-const roots = async (): Promise<Roots> => ({ library: [], known: [node(4), node(7)], drives: [node(1), node(9)] });
 
 /** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
 export function fakeApi() {
@@ -189,7 +204,40 @@ export function fakeApi() {
     return { recycled, skipped: ids.length - recycled.length };
   };
 
+  // The library folders. A path that starts with two backslashes is refused as a network drive.
+  let library: LibraryDir[] = [];
+  let picked = "";
+  const listeners = new Set<(status: ScanStatus) => void>();
+  const addLibraryDir = async (path: string): Promise<void> => {
+    if (path.startsWith("\\\\")) throw rejection("invalid", "network_drive", { path });
+    const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
+    if (!found) throw rejection("not_found", "folder_missing", { path });
+    if (library.some((d) => d.id === found.id)) return;
+    library = [
+      ...library,
+      { id: found.id, path: pathOf(found.id), files: found.files.length, state: "waiting", scanned: 0 },
+    ];
+  };
+  const removeLibraryDir = async (path: string): Promise<void> => {
+    await act();
+    library = library.filter((d) => d.path.toLowerCase() !== path.toLowerCase());
+  };
+  const onLibraryScan = (fn: (status: ScanStatus) => void): (() => void) => {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  };
+  const roots = async (): Promise<Roots> => ({
+    library: library.map((d) => ({ ...node(d.id), library: true })),
+    known: [node(4), node(7)],
+    drives: [node(1), node(9)],
+  });
+
   const spies = {
+    libraryDirs: vi.fn(async (): Promise<LibraryDir[]> => library),
+    pickFolder: vi.fn(async (_title: string): Promise<string> => picked),
+    addLibraryDir: vi.fn(addLibraryDir),
+    removeLibraryDir: vi.fn(removeLibraryDir),
+    onLibraryScan: vi.fn(onLibraryScan),
     boot: vi.fn(async () => ({ appVersion: "0.0.0", worker, settings: settings() })),
     saveSettings: vi.fn(saveSettings),
     deleteFiles: vi.fn(deleteFiles),
@@ -211,6 +259,11 @@ export function fakeApi() {
     broken,
     changed,
     refuse: (reason) => (refused = reason),
+    pick: (path) => (picked = path),
+    scan: (status) => {
+      library = library.map((d) => (d.path === status.path ? { ...d, state: status.state, scanned: status.files } : d));
+      listeners.forEach((fn) => fn(status));
+    },
     hold: (dir) => {
       let release: () => void = () => undefined;
       waiting.set(dir, new Promise<void>((done) => (release = done)));
@@ -225,6 +278,9 @@ export function fakeApi() {
       notes.clear();
       changed.clear();
       allowDelete = false;
+      library = [];
+      picked = "";
+      listeners.clear();
       refused = "";
       Object.values(spies).forEach((spy) => spy.mockClear());
     },

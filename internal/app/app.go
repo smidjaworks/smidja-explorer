@@ -35,7 +35,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 	}
 	return api.BootInfo{
 		AppVersion: s.version,
-		FirstRun:   true,
+		FirstRun:   len(settings.LibraryDirs) == 0,
 		Settings:   settings,
 		Worker:     s.worker.State(),
 		Jobs:       []api.JobStatus{},

@@ -86,6 +86,27 @@ func testDirsAndLibraryFlag(t *testing.T, l Store) {
 	}
 }
 
+func testLibraryDirsAreTheMarkedFoldersOnly(t *testing.T, l Store) {
+	if got, err := l.LibraryDirs(ctx); err != nil || len(got) != 0 {
+		t.Fatalf("an empty store lists %v, %v", got, err)
+	}
+	_, err := l.EnsureDir(ctx, p("/lib/b/deep"))
+	must(t, err)
+	a, _ := l.EnsureDir(ctx, p("/lib/a"))
+	b, _ := l.EnsureDir(ctx, p("/lib/b"))
+	must(t, l.SetLibrary(ctx, b.ID, true))
+	must(t, l.SetLibrary(ctx, a.ID, true))
+	got, err := l.LibraryDirs(ctx)
+	must(t, err)
+	if len(got) != 2 || got[0].ID != a.ID || got[1].ID != b.ID || !got[0].Library {
+		t.Errorf("marked folders, by path: %+v", got)
+	}
+	must(t, l.SetLibrary(ctx, a.ID, false))
+	if got, _ := l.LibraryDirs(ctx); len(got) != 1 || got[0].ID != b.ID {
+		t.Errorf("after unmarking a: %+v", got)
+	}
+}
+
 func testMarkDirsMissingTakesEverythingBelow(t *testing.T, l Store) {
 	_, _, _ = fill(t, l)
 	a, _ := l.EnsureDir(ctx, p("/lib/a"))

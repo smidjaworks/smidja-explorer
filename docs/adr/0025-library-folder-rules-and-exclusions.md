@@ -46,3 +46,13 @@ Files and folders dragged from Explorer onto a folder, the grid or a tab are cop
 - The scanner checks the exclusions before it descends, so a large excluded folder costs nothing.
 - A `.ignore` file that appears or disappears is a change the watcher must act on.
 - Phase 1a for the drive rule and the exclusions; phase 1b for files dropped in.
+
+## Amended 2026-11-24 (library folders inside one another, and the walk)
+
+Decided while the library folders were built:
+
+- A folder inside a library folder is refused, with the reason: it is in the library already.
+- Adding a folder that holds library folders takes them in: the marks below it are removed, so the list shows the one folder.
+- Removing a library folder deletes nothing, on disk or in the database. Its rows stay, as those of a folder that was visited.
+- A library folder is walked in full when it is added and at every start, in the background, one folder at a time. A folder below the root that cannot be read is skipped and keeps its rows.
+- Until the watcher exists, a change on disk is found by the next start, or when the folder is opened.

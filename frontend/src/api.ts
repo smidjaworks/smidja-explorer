@@ -6,20 +6,22 @@ import * as AppService from "../bindings/reflib/internal/app/appservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
-import { WorkerState as WorkerStateEvent } from "../bindings/events";
+import { LibraryScan as LibraryScanEvent, WorkerState as WorkerStateEvent } from "../bindings/events";
 import type {
   BootInfo,
   DirNode,
   FileDetail,
   FileRow,
   Filter,
+  LibraryDir,
   Location,
   Roots,
+  ScanStatus,
   SettingsDTO,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
-export type { BootInfo, DirNode, FileDetail, FileRow, Location, Roots, WorkerState };
+export type { BootInfo, DirNode, FileDetail, FileRow, LibraryDir, Location, Roots, ScanStatus, WorkerState };
 
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
@@ -34,6 +36,22 @@ export const saveSettings = (next: Settings): Promise<void> => SettingsService.S
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export function onWorkerState(fn: (state: WorkerState) => void): () => void {
   return Events.On(WorkerStateEvent, (event) => fn(event.data));
+}
+
+// ---- library folders ----
+
+/** The library folders, with their file counts and how far their walks are. */
+export const libraryDirs = (): Promise<LibraryDir[]> => SettingsService.LibraryDirs().then((d) => d ?? []);
+/** Asks for a folder with the dialog of the system. Empty means cancelled. */
+export const pickFolder = (title: string): Promise<string> => SettingsService.PickFolder(title);
+/** Marks a folder as a library folder. The Go side refuses what may not be one (ADR 0025). */
+export const addLibraryDir = (path: string): Promise<void> => SettingsService.AddLibraryDir(path);
+/** Takes a folder out of the library. Nothing is deleted. */
+export const removeLibraryDir = (path: string): Promise<void> => SettingsService.RemoveLibraryDir(path);
+
+/** Calls back on every library.scan event. Returns the function that stops it. */
+export function onLibraryScan(fn: (status: ScanStatus) => void): () => void {
+  return Events.On(LibraryScanEvent, (event) => fn(event.data));
 }
 
 // ---- navigation ----

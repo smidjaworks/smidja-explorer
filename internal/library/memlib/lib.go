@@ -211,6 +211,19 @@ func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
 	return nil
 }
 
+func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.Dir{}
+	for _, d := range l.dirs {
+		if d.own {
+			out = append(out, l.view(d))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return pathKey(out[i].Path) < pathKey(out[j].Path) })
+	return out, nil
+}
+
 // hasUserData reports whether a file carries something that cannot be made
 // again: a tag the owner decided on, a note, or a source.
 func (l *Library) hasUserData(f *c.File) bool {

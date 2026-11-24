@@ -123,6 +123,11 @@ export function start(): void {
   api.roots().then(openFirst).catch(report);
 }
 
+/** Reads the top of the tree again, after the library folders changed. */
+export async function reloadRoots(): Promise<void> {
+  places.value = await api.roots();
+}
+
 /** The app starts in the first standard folder (pictures), or on the first drive. */
 function openFirst(r: api.Roots): void {
   places.value = r;

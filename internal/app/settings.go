@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"log"
 
 	"reflib/internal/api"
 
@@ -45,7 +46,11 @@ func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string,
 func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	s := api.SettingsDTO{LibraryDirs: []string{}, ExcludedDirs: []string{}, ExcludePatterns: []string{}, Theme: "system"}
 	var err error
-	s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete)
+	if s.AllowDelete, err = readSetting[bool](ctx, k.Lib, keyAllowDelete); err != nil {
+		return s, err
+	}
+	marked, err := k.Lib.LibraryDirs(ctx)
+	s.LibraryDirs = mapSlice(marked, func(d c.Dir) string { return d.Path })
 	return s, err
 }
 
@@ -73,6 +78,31 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 	return nil
 }
 
-func (s *SettingsService) PickFolder(string) (string, error) { return "", errLater }
-func (s *SettingsService) AddLibraryDir(string) error        { return errLater }
-func (s *SettingsService) RemoveLibraryDir(string) error     { return errLater }
+// PickFolder opens the folder dialog of the system. Empty means cancelled.
+func (s *SettingsService) PickFolder(title string) (string, error) {
+	if s.core.Pick == nil {
+		return "", errNotBuilt()
+	}
+	path, err := s.core.Pick(title)
+	if err != nil {
+		log.Printf("folder dialog: %v", err)
+		return "", nil
+	}
+	return path, nil
+}
+
+func (s *SettingsService) LibraryDirs() ([]api.LibraryDir, error) {
+	dirs, err := s.core.libraryDirs(context.Background())
+	if err != nil {
+		return nil, storeError(err, errFolderUnknown())
+	}
+	return dirs, nil
+}
+
+func (s *SettingsService) AddLibraryDir(path string) error {
+	return s.core.addLibrary(context.Background(), path)
+}
+
+func (s *SettingsService) RemoveLibraryDir(path string) error {
+	return s.core.removeLibrary(context.Background(), path)
+}

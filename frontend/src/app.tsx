@@ -1,4 +1,12 @@
 // The entry of the UI: the window, and what starts its state.
 
+import * as library from "./library";
+import * as state from "./state";
+
 export { App } from "./views/App";
-export { start } from "./state";
+
+/** Starts the state of the screens and the listening to the library's walks. */
+export function start(): void {
+  state.start();
+  library.start();
+}

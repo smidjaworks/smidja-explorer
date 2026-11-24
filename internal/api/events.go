@@ -20,6 +20,7 @@ const (
 	EvWorkerState     = "worker.state"     // WorkerState
 	EvCaptureProgress = "capture.progress" // CaptureStatus
 	EvBackgroundState = "background.state" // BackgroundState
+	EvLibraryScan     = "library.scan"     // ScanStatus
 )
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that
