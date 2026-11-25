@@ -12,6 +12,8 @@ export interface SectionMeasure {
   rowHeight: number;
   /** Height of the heading above the rows in px; 0 without one. An empty section has no heading. */
   headingHeight: number;
+  /** The heading stays at the top of the box while its rows are scrolled. */
+  sticky?: boolean;
 }
 
 /** Where a section lies. */
@@ -28,6 +30,8 @@ export interface SectionBox {
   bodyTop: number;
   /** Heading and rows together. */
   height: number;
+  /** The heading stays at the top while the rows are scrolled, covering what is under it. */
+  sticky: boolean;
 }
 
 export interface GridLayout {
@@ -70,12 +74,22 @@ export function layoutGrid(measures: readonly SectionMeasure[], width: number): 
   const sections: SectionBox[] = [];
   let start = 0;
   let top = 0;
-  for (const { count, cellWidth, rowHeight, headingHeight } of measures) {
+  for (const { count, cellWidth, rowHeight, headingHeight, sticky = false } of measures) {
     const cols = Math.max(1, Math.floor(width / cellWidth));
     const rows = Math.ceil(count / cols);
     const heading = count > 0 ? headingHeight : 0;
     const height = heading + rows * rowHeight;
-    sections.push({ start, count, cols, rows, rowHeight, top, bodyTop: top + heading, height });
+    sections.push({
+      start,
+      count,
+      cols,
+      rows,
+      rowHeight,
+      top,
+      bodyTop: top + heading,
+      height,
+      sticky: sticky && heading > 0,
+    });
     start += count;
     top += height;
   }
@@ -152,14 +166,15 @@ export function moveIndex(layout: GridLayout, index: number, key: MoveKey, viewH
 
 /**
  * The scroll position that shows an item whole, moving as little as possible
- * from `top`. An item in the first row of its section brings the heading along.
+ * from `top`. An item in the first row of its section brings the heading
+ * along; under a sticky heading every row keeps clear of it.
  */
 export function scrollToShow(layout: GridLayout, index: number, top: number, viewHeight: number): number {
   const cell = locate(layout, index);
   const box = cell && layout.sections[cell.section];
   if (!cell || !box) return top;
   const rowTop = box.bodyTop + cell.row * box.rowHeight;
-  const from = cell.row === 0 ? box.top : rowTop;
+  const from = cell.row === 0 ? box.top : box.sticky ? rowTop - (box.bodyTop - box.top) : rowTop;
   const to = rowTop + box.rowHeight;
   if (from < top) return from;
   if (to > top + viewHeight) return Math.min(from, to - viewHeight);

@@ -37,6 +37,11 @@ type SortBy struct {
 type QueryResult struct {
 	Token int64   `json:"token"`
 	IDs   []int64 `json:"ids"`
+	// Times holds, when the order's first key is a date (added or
+	// changed), that date of each file in Unix milliseconds, in the order
+	// of IDs: the browser groups the files by it (board 30). Empty for any
+	// other first key.
+	Times []int64 `json:"times"`
 }
 
 // FileRow is what one grid cell and one list row need. Kept small: a screen

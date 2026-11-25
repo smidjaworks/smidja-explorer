@@ -102,6 +102,22 @@ func (q Query) Ordered() []SortBy {
 	return DefaultOrder
 }
 
+// DateKey is the order's first key when it is a date (created or
+// modified), and "" for any other first key.
+func (q Query) DateKey() SortKey {
+	if first := q.Ordered()[0].Key; first == SortCreated || first == SortModified {
+		return first
+	}
+	return ""
+}
+
+// DatedFile is one file of a listing with the date its order's first key
+// holds: when it was added or when it changed.
+type DatedFile struct {
+	ID FileID
+	At time.Time
+}
+
 // Every store returns these, whatever it is made of.
 var (
 	ErrNoRow        = errors.New("no such row")
@@ -210,6 +226,11 @@ type FileStore interface {
 	// QueryIDs returns every matching ID in order. The UI holds this list
 	// (8 bytes per file) and asks for rows only for what is on screen.
 	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	// QueryDated is QueryIDs with the date of the order's first key beside
+	// each file, for an order whose first key is a date (Query.DateKey).
+	// The browser groups the files by it (board 30). For any other first
+	// key the dates are zero.
+	QueryDated(ctx context.Context, q Query) ([]DatedFile, error)
 	Files(ctx context.Context, ids []FileID) ([]File, error)
 	Path(ctx context.Context, id FileID) (string, error)
 	// ExistingFiles returns those of the files that have a row, whatever

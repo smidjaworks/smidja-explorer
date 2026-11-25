@@ -49,6 +49,8 @@ export const places = signal<api.Roots | null>(null);
 export const location = signal<api.Location | null>(null);
 /** Every file of the open folder, in order. Rows come as they scroll into view. */
 export const ids = signal<number[]>([]);
+/** The date each file is grouped by (board 30), by ID: its date under the first key when that is a date; empty otherwise. */
+export const times = signal<ReadonlyMap<number, number>>(new Map());
 /** Goes up whenever the list is replaced, even by an equal one: the rows held for the old one are gone. */
 export const generation = signal(0);
 /** Goes up whenever rows arrive, so the list draws again. */
@@ -265,14 +267,25 @@ function dropRows(keep: Map<number, api.FileRow> = new Map(), pictures = true): 
   if (pictures) forgetFailedPictures();
 }
 
+/** The dates of a listing by ID; empty when it came without them. */
+function timesOf(list: api.FileList): Map<number, number> {
+  const out = new Map<number, number>();
+  list.times.forEach((ms, i) => {
+    const id = list.ids[i];
+    if (id !== undefined) out.set(id, ms);
+  });
+  return out;
+}
+
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
-function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
+function replace(loc: api.Location, list: api.FileList, arrival: Arrival, sorted: Sorted): void {
   if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
   dropRows();
   batch(() => {
     arrive(loc.dir.id, arrival);
     location.value = loc;
-    ids.value = list;
+    ids.value = list.ids;
+    times.value = timesOf(list);
     order.value = sorted.order;
     ownOrder.value = sorted.own;
     selection.value = sel.none;
@@ -509,7 +522,8 @@ function entryKey(dirIds: readonly number[], files: readonly number[], index: nu
 }
 
 /** Puts the folder as it is now in place of the one shown, keeping what can be kept. */
-function carryOver(next: api.Location, list: number[]): void {
+function carryOver(next: api.Location, listed: api.FileList): void {
+  const list = listed.ids;
   const oldDirs = dirs().map((d) => d.id);
   const oldFiles = ids.value;
   const before = selection.value;
@@ -519,6 +533,7 @@ function carryOver(next: api.Location, list: number[]): void {
   batch(() => {
     location.value = next;
     ids.value = list;
+    times.value = timesOf(listed);
     const newDirs = dirs().map((d) => d.id);
     const at = new Map<string, number>();
     for (let i = 0; i < newDirs.length + list.length; i++) at.set(entryKey(newDirs, list, i) ?? "", i);
@@ -676,6 +691,7 @@ export function removed(gone: readonly number[]): void {
 export interface TabState {
   location: api.Location | null;
   ids: number[];
+  times: ReadonlyMap<number, number>;
   order: readonly api.SortBy[];
   ownOrder: boolean;
   filter: flt.Filter;
@@ -696,6 +712,7 @@ export function blank(): TabState {
   return {
     location: null,
     ids: [],
+    times: new Map(),
     order: defaultOrder(),
     ownOrder: false,
     filter: flt.none,
@@ -714,6 +731,7 @@ export function save(): TabState {
   return {
     location: location.value,
     ids: ids.value,
+    times: times.value,
     order: order.value,
     ownOrder: ownOrder.value,
     filter: filter.value,
@@ -736,6 +754,7 @@ export function load(t: TabState): void {
   batch(() => {
     location.value = t.location;
     ids.value = t.ids;
+    times.value = t.times;
     order.value = t.order;
     ownOrder.value = t.ownOrder;
     filter.value = t.filter;

@@ -23,6 +23,7 @@ import type {
   DirNode,
   Exclusions,
   FileDetail,
+  FileList,
   FileRow,
   JobFailure,
   JobStatus,
@@ -279,6 +280,12 @@ async function filesIn(dir: number, { order, text, kinds, recursive }: Listing):
   return files.sort((a, b) => compareBy(by, a, b));
 }
 
+/** The date of each file under the first key when it is a date, as the Go side sends them; none otherwise. */
+function datesOf(ids: readonly number[], first: SortKey): number[] {
+  if (first === "created") return ids.map((id) => fileRow(id).createdMs);
+  return first === "modified" ? ids.map((id) => fileRow(id).modifiedMs) : [];
+}
+
 const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, stop: "", message: "", lowered: true };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -513,16 +520,21 @@ function fakeSettings({ act }: Refusals) {
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
+  let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
     Partial<
-      Pick<Settings, "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">
+      Pick<
+        Settings,
+        "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups"
+      >
     > => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
+    ...(dateGroups === undefined ? {} : { dateGroups }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(thumbs ?? {}),
@@ -533,7 +545,9 @@ function fakeSettings({ act }: Refusals) {
     saveSettings: vi.fn(
       async (
         next: Pick<Settings, "allowDelete"> &
-          Partial<Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">>,
+          Partial<
+            Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups">
+          >,
       ): Promise<void> => {
         await act();
         allowDelete = next.allowDelete;
@@ -542,6 +556,7 @@ function fakeSettings({ act }: Refusals) {
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
+        if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
       },
     ),
     saveTabs: vi.fn(async (next: string): Promise<void> => {
@@ -559,6 +574,7 @@ function fakeSettings({ act }: Refusals) {
     tabs = "";
     defaultOrder = [...NEWEST];
     showHidden = false;
+    dateGroups = undefined;
     thumbs = null;
     thumbCleanup = "";
     changed.clear();
@@ -829,9 +845,10 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const notes = new Map<number, string>();
   const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
   const spies = {
-    filesIn: vi.fn(async (dir: number, listing: Listing): Promise<number[]> =>
-      (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing)),
-    ),
+    filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
+      const ids = (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing));
+      return { ids, times: datesOf(ids, listing.order[0]?.key ?? "created") };
+    }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
       row: rowWithTags(id),

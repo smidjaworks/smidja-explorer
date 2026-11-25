@@ -272,6 +272,14 @@ textarea {
   min-height: 0;
 }
 
+/* A date group's header in the details view, a row of the table (board 30). */
+.group-row,
+.group-row > [role="cell"] {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
 .section-head {
   display: flex;
   align-items: baseline;

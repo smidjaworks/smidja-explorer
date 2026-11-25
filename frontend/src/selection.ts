@@ -71,6 +71,17 @@ export function only(index: number): Selection {
   return { ranges: [{ from: index, to: index }], anchor: index, cursor: index };
 }
 
+/** A click on a group's header: positions `from` to `to`, both included, and nothing else. The cursor goes to the first. */
+export function span(from: number, to: number): Selection {
+  return to < from ? none : { ranges: [{ from, to }], anchor: from, cursor: from };
+}
+
+/** Ctrl and a click on a group's header: positions `from` to `to` join what is selected. The cursor goes to the first. */
+export function addSpan(selection: Selection, from: number, to: number): Selection {
+  if (to < from) return selection;
+  return { ranges: withRange(selection.ranges, { from, to }), anchor: from, cursor: from };
+}
+
 /** Ctrl+click, or Space: this item joins or leaves; the rest stays. */
 export function toggle(selection: Selection, index: number): Selection {
   const ranges = has(selection, index)

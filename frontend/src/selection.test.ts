@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { all, carried, clear, extendTo, has, moveTo, none, only, size, toggle, type Selection } from "./selection";
+import {
+  addSpan,
+  all,
+  carried,
+  clear,
+  extendTo,
+  has,
+  moveTo,
+  none,
+  only,
+  size,
+  span,
+  toggle,
+  type Selection,
+} from "./selection";
 
 const BIG = 150_000;
 
@@ -9,6 +23,24 @@ function pairs(selection: Selection): number[][] {
 }
 
 describe("selection", () => {
+  it("selects a group's span on a click on its header, the cursor on its first", () => {
+    const group = span(10, 49);
+    expect(pairs(group)).toEqual([[10, 49]]);
+    expect([group.anchor, group.cursor]).toEqual([10, 10]);
+    expect(span(5, 4)).toBe(none);
+  });
+
+  it("adds a group's span with Ctrl, joining what it touches", () => {
+    const picked = toggle(toggle(none, 3), 60);
+    expect(pairs(addSpan(picked, 10, 49))).toEqual([
+      [3, 3],
+      [10, 49],
+      [60, 60],
+    ]);
+    expect(pairs(addSpan(span(0, 9), 10, BIG - 1))).toEqual([[0, BIG - 1]]);
+    expect(addSpan(picked, 5, 4)).toBe(picked);
+  });
+
   it("starts with nothing selected and no cursor", () => {
     expect(size(none)).toBe(0);
     expect(has(none, 0)).toBe(false);

@@ -414,6 +414,34 @@ func testQueryByKeys(t *testing.T, l Store) {
 		[]c.FileID{f["b.PNG"], f["d.png"], f["a.jpg"], f["README"], f["c.mp4"]})
 }
 
+// testQueryDated: the files in the order of QueryIDs, each with the date of
+// the order's first key, or none when that key is not a date.
+func testQueryDated(t *testing.T, l Store) {
+	changed := t0.Add(24 * time.Hour)
+	must(t, l.UpsertScan(ctx, p("/dated"), []c.ScanEntry{
+		{Name: "old.png", Kind: c.KindImage, Size: 1, CreatedAt: t0, ModifiedAt: changed},
+		{Name: "new.png", Kind: c.KindImage, Size: 2, CreatedAt: t0.Add(time.Hour), ModifiedAt: t0},
+	}))
+	check := func(what string, order []c.SortBy, want []time.Time) {
+		t.Helper()
+		q := c.Query{Order: order}
+		got, err := l.QueryDated(ctx, q)
+		must(t, err)
+		ids := query(t, l, q)
+		if len(got) != len(ids) || len(got) != len(want) {
+			t.Fatalf("%s: %d dated, %d IDs, want %d", what, len(got), len(ids), len(want))
+		}
+		for i, d := range got {
+			if d.ID != ids[i] || !d.At.Equal(want[i]) {
+				t.Errorf("%s: %d is %d at %v, want %d at %v", what, i, d.ID, d.At, ids[i], want[i])
+			}
+		}
+	}
+	check("added, newest first", []c.SortBy{{Key: c.SortCreated}}, []time.Time{t0.Add(time.Hour), t0})
+	check("changed, oldest first", []c.SortBy{{Key: c.SortModified, Ascending: true}, {Key: c.SortName}}, []time.Time{t0, changed})
+	check("by name, no dates", []c.SortBy{{Key: c.SortName, Ascending: true}}, []time.Time{{}, {}})
+}
+
 func testDirOrder(t *testing.T, l Store) {
 	d, err := l.EnsureDir(ctx, p("/lib/a"))
 	must(t, err)

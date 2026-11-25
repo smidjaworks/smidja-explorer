@@ -15,6 +15,13 @@ describe("commandFor", () => {
     expect(commandFor(press("ArrowUp", alt))).toBe("up");
   });
 
+  it("steps through the date groups with Ctrl and Up or Down, and leaves the plain arrows to the grid", () => {
+    expect(commandFor(press("ArrowUp", ctrl))).toBe("groupPrevious");
+    expect(commandFor(press("ArrowDown", ctrl))).toBe("groupNext");
+    expect(commandFor(press("ArrowDown"))).toBeUndefined();
+    expect(commandFor(press("ArrowDown", { ctrlKey: true, shiftKey: true }))).toBeUndefined();
+  });
+
   it("puts the cursor into the address with Ctrl+L", () => {
     expect(commandFor(press("l", ctrl))).toBe("address");
   });

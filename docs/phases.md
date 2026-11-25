@@ -37,7 +37,7 @@ Sizes are relative to each other. No dates are set. The phase 0 targets are met 
 
 ## Phase 1b: full explorer
 
-**Delivers:** rename, new folder, move, copy, cut and paste, and drag between folders; files dropped in from Explorer; pruning of unused visited folders; a media-only filter; list and details views; folders outside the library shown with all their subfolders; system icons; a portable build with licence notices.
+**Delivers:** rename, new folder, move, copy, cut and paste, and drag between folders; files dropped in from Explorer; pruning of unused visited folders; a media-only filter; list and details views; the files grouped by date (Today, Yesterday, ...) while sorted by a date; folders outside the library shown with all their subfolders; system icons; a portable build with licence notices.
 
 **Done when:** every file operation leaves the database matching the disk, and the app runs from a copied folder on a clean machine.
 

@@ -68,11 +68,12 @@ Details in [wails.md](wails.md).
 | Tab strip, tab store, window buttons | Folder and tool tabs in place of the title bar; browser stores per tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
 | Stores | View state in signals, per tab; refetch on events; a hidden tab reads its folder again when shown | 1 |
-| Virtual grid | Draws visible rows only; folder tiles, media, other files; reports the on-screen set | 1 |
+| Virtual grid | Draws visible rows only; folder tiles, media, other files; reports the on-screen set; sections with sticky headings | 1 |
+| Date groups | Files sorted by a date under sticky `GroupHeader`s (Today to each earlier year), as sections of the grid; a header selects its group; Ctrl+Up and Ctrl+Down; the switch "Groups" (board 30; `dategroups.ts`, `grouping.ts`) | 1b |
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |
 | Viewer | Fit, actual size, previous and next, flip, grey, info panel, note | 1 |
-| Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list | 1 |
+| Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |
 | Keyboard map | One table of shortcuts with a help overlay ([key map](wails.md#key-map)) | 1 |
 | Status pill and status line | Background work and why it waits, one pause and resume button; counts and worker state | 1 |
 | Banners, toasts, dialogs, menus | Driven by error codes and states; the start-up dialogs | 1 |

@@ -12,7 +12,7 @@ import * as tagging from "../tagging";
 import { ListRow, type GridSection, type ListCell } from "../ui";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
-import { twoSections, type CellProps, type Item } from "./sections";
+import { twoSections, type CellProps, type Files, type Item } from "./sections";
 
 /** Name, size, kind, changed. The header and every row share them. */
 const COLUMNS = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
@@ -20,8 +20,8 @@ const ROW = 32 + 2; // the `row` token and the space under it
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
 
-export function detailsSections(dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
-  return twoSections(dirs, files, { cellWidth: Infinity, rowHeight: ROW });
+export function detailsSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
+  return twoSections(dirs, files, { cellWidth: Infinity, rowHeight: ROW }, true);
 }
 
 /** What a header cell says: its name, with its place among several keys and its arrow while the list is in its order. */

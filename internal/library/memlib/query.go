@@ -12,7 +12,21 @@ import (
 // QueryIDs filters and sorts in memory. Text is matched as a plain substring
 // of the file name, the note and the names of the file's tags; the real store
 // uses a full-text index over more fields.
-func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
+func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
+	dated, err := l.QueryDated(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]c.FileID, len(dated))
+	for i, d := range dated {
+		ids[i] = d.ID
+	}
+	return ids, nil
+}
+
+// QueryDated is QueryIDs with the date of the order's first key beside
+// each file; zero when that key is not a date.
+func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
 		return nil, ErrUnsupported
 	}
@@ -29,11 +43,18 @@ func (l *Library) QueryIDs(_ context.Context, q c.Query) ([]c.FileID, error) {
 	order := q.Ordered()
 	sort.Slice(hits, func(i, j int) bool { return before(order, hits[i], hits[j]) })
 
-	ids := make([]c.FileID, len(hits))
+	key := q.DateKey()
+	out := make([]c.DatedFile, len(hits))
 	for i, f := range hits {
-		ids[i] = f.ID
+		out[i] = c.DatedFile{ID: f.ID}
+		switch key {
+		case c.SortCreated:
+			out[i].At = f.CreatedAt
+		case c.SortModified:
+			out[i].At = f.ModifiedAt
+		}
 	}
-	return ids, nil
+	return out, nil
 }
 
 // matcher is a Query prepared for testing one file after another.

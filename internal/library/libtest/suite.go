@@ -55,6 +55,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"EnsureManyAtOnce":                        testEnsureManyAtOnce,
 		"QueryUnprobed":                           testQueryUnprobed,
 		"QueryByKeys":                             testQueryByKeys,
+		"QueryDatedGivesTheFirstKeysDate":         testQueryDated,
 		"DirOrder":                                testDirOrder,
 		"DirShows":                                testDirShows,
 		"RetryWaitsAndGivesUp":                    testRetryWaitsAndGivesUp,

@@ -18,6 +18,7 @@ const (
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
+	keyDateGroups   = "dateGroups"
 )
 
 // themes are the themes the settings offer; the first is the default.
@@ -43,6 +44,16 @@ func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) 
 		return zero, err
 	}
 	return parsed[T](text), nil
+}
+
+// readSettingOr returns one stored setting, or fallback for a key never
+// written or a value that does not parse.
+func readSettingOr[T any](ctx context.Context, store c.SettingsStore, key string, fallback T) (T, error) {
+	text, ok, err := store.Setting(ctx, key)
+	if err != nil || !ok {
+		return fallback, err
+	}
+	return parsedOr(text, fallback), nil
 }
 
 // parsed reads a stored value; text that is not one gives the zero value.
@@ -100,6 +111,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
 		return s, err
 	}
+	if s.DateGroups, err = readSettingOr(ctx, k.Lib, keyDateGroups, true); err != nil {
+		return s, err
+	}
 	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
 		return s, err
 	}
@@ -153,8 +167,8 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for
-// deleting, the default order, the theme, the switch for hidden files and
-// the switches that pause the background work.
+// deleting, the default order, the theme, the switch for hidden files, the
+// switches that pause the background work and the switch for the date groups.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
@@ -180,6 +194,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.put(ctx, keyTheme, themeOf(next.Theme)); err != nil {
+		return err
+	}
+	if err := s.core.put(ctx, keyDateGroups, next.DateGroups); err != nil {
 		return err
 	}
 	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
