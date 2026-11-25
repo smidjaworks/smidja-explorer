@@ -184,7 +184,7 @@ Not part of the worker. Turning text into token numbers is plain computation, so
 |---|---|---|
 | Unit tests (`zig build test`) | Parser, validation, base64, float formatting | Nothing |
 | Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | Nothing |
-| Golden transcripts, replay | A real worker gives the listed error codes | The built worker |
+| Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`, in `wails3 task test`) | The built worker |
 | Corpus run | Every file in the test corpus gives a thumbnail or the expected error, and never a crash or a hang | The corpus, libvips |
 | Parser fuzzing | Random and damaged lines never crash the reader | Nothing |
 | Known-answer tests | Each model family matches its reference output | The GPU pack and models |

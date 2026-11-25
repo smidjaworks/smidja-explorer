@@ -31,6 +31,10 @@ Real wire lines for [protocol version 1](../../protocol.md). Each `.jsonl` file 
 1. Add the pair to the right transcript, or add a new file and list it in the manifest.
 2. Run `python ../validate.py` from this folder. It checks every line against the schema and that every method and error code is covered.
 
-`validate.py` is a stand-in until the Go and Zig test suites exist and do the same checks.
+`validate.py` is a stand-in for the shape checks until the Go and Zig test suites do them.
+
+## The replay runner
+
+`internal/worker/golden_test.go` runs the replay transcripts in `wails3 task test`, which builds the worker first; it skips when `bin/rlworker.exe` is missing. Each transcript gets a fresh worker. The runner's own `hello` uses an `id` no transcript uses. It sends a request line exactly as written, waits for one response line, and compares as the replay mode says: the `id`, then the error code, or that there is a result. Nothing else in a response is compared, so no line needs a placeholder. No input files are needed: the one path the worker opens, `Z:\does\not\exist.jpg`, must not exist, and every other request is answered before its path is read.
 
 Byte-exact results (thumbnail bytes, hashes, embedding values) are not tested here. They depend on real files and library versions, and are checked against the test corpus instead.
