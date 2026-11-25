@@ -22,6 +22,7 @@ const (
 	EvBackgroundState = "background.state"  // BackgroundState
 	EvLibraryScan     = "library.scan"      // ScanStatus
 	EvTransfer        = "transfer.progress" // Transfer
+	EvThumbsCleanup   = "thumbs.cleanup"    // ThumbCleanup
 )
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that

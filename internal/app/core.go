@@ -39,6 +39,10 @@ type Core struct {
 	// it; nil means there is no worker to start.
 	RestartWorker func()
 
+	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
+	// longer has. nil means there is none.
+	Cleanup *Cleanup
+
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog

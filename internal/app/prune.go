@@ -30,11 +30,7 @@ func (k *Core) Prune(ctx context.Context, now time.Time) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if k.Thumbs != nil && len(removed) > 0 {
-		if err := k.Thumbs.Store.Delete(ctx, removed); err != nil {
-			log.Printf("prune: thumbnails of removed files: %v", err)
-		}
-	}
+	k.dropThumbs(ctx, removed)
 	return len(removed), nil
 }
 
