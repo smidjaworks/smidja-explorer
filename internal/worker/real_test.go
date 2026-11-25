@@ -21,7 +21,7 @@ import (
 // worker has not been built: `wails3 task test` builds it first.
 func realWorker(t *testing.T) *Client {
 	t.Helper()
-	cl, err := Start(builtWorker(t), io.Discard, "--log=error")
+	cl, err := Start(builtWorker(t), io.Discard, nil, "--log=error")
 	if err != nil {
 		t.Fatal(err)
 	}

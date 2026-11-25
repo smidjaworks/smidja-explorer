@@ -115,6 +115,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.lib, sh.thumbs = lib, thumbs
 	sh.host = app.NewWorkerHost(sh.emit, log.Writer())
 	sh.host.Lower = plat.LowerPriority
+	sh.host.Prepare = plat.HideConsole
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder

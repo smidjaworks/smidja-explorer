@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os/exec"
 	"sync"
 	"time"
 
@@ -83,6 +84,9 @@ type Supervisor struct {
 	// OnStart, when set before Run, is told the process ID of each worker
 	// started, before it is used.
 	OnStart func(pid int)
+	// Prepare, when set before Run, is given each worker's command before
+	// it starts (see Start).
+	Prepare func(*exec.Cmd)
 
 	mu       sync.Mutex
 	state    State
@@ -150,7 +154,7 @@ func (s *Supervisor) Run() {
 
 // launch starts a worker and says hello to it.
 func (s *Supervisor) launch() (*Client, c.HelloResult, error) {
-	cl, err := Start(s.exe, s.logs)
+	cl, err := Start(s.exe, s.logs, s.Prepare)
 	if err != nil {
 		return nil, c.HelloResult{}, err
 	}

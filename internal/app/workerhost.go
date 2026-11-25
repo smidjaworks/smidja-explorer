@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log"
+	"os/exec"
 	"sync"
 
 	"reflib/internal/api"
@@ -22,6 +23,9 @@ type WorkerHost struct {
 	// platform's LowerPriority, so the worker gives way to what the owner is
 	// doing (ADR 0021).
 	Lower func(pid int) error
+	// Prepare, when set before Start, is given each worker's command before
+	// it starts: the platform's HideConsole.
+	Prepare func(*exec.Cmd)
 	// Problems is told each time a worker goes away. nil tells no one. Set
 	// it before Start.
 	Problems *Problems
@@ -48,6 +52,7 @@ func (h *WorkerHost) Start() {
 	} else {
 		super = worker.NewSupervisor(exe, h.logs, h.report)
 		super.OnStart = h.started
+		super.Prepare = h.Prepare
 		go super.Run()
 	}
 	h.mu.Lock()

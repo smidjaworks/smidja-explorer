@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"time"
@@ -230,6 +231,9 @@ func (f *Fake) DriveKind(path string) (string, error) {
 	}
 	return kind, f.Err
 }
+
+// HideConsole leaves the command as it is.
+func (f *Fake) HideConsole(*exec.Cmd) {}
 
 func (f *Fake) BindLifetime(pid int) error {
 	f.mu.Lock()

@@ -103,11 +103,15 @@ type flight struct {
 var _ c.Worker = (*Client)(nil)
 
 // Start launches the worker. Its stderr, which carries only log lines, is
-// copied to logs a line at a time, with the time and the process ID. Extra
-// arguments are passed to the worker as they are.
-func Start(exe string, logs io.Writer, args ...string) (*Client, error) {
+// copied to logs a line at a time, with the time and the process ID.
+// prepare, when not nil, is given the command before it starts: the
+// platform's HideConsole. Extra arguments are passed to the worker as they
+// are.
+func Start(exe string, logs io.Writer, prepare func(*exec.Cmd), args ...string) (*Client, error) {
 	cmd := exec.Command(exe, args...)
-	hideWindow(cmd)
+	if prepare != nil {
+		prepare(cmd)
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
