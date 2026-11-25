@@ -47,6 +47,8 @@ Status meanings:
 | [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted; built in phase 1a (amendment of 2026-11-24) |
 | [0036](0036-tags-with-a-description-matched-on-demand.md) | A tag can carry a description; images are matched to it by embedding, then checked by Qwen, when asked; the result is a suggestion | Accepted in principle; the description stored from 1c (amendment of 2026-11-24) |
 | [0037](0037-watching-library-folders.md) | Library folders are watched with the system's own change notices behind the platform interface; a change lists the folder again | Accepted |
+| [0038](0038-cleaning-up-thumbnails.md) | Thumbnails of files that are gone are deleted where the rows go, and a sweep catches the rest on an interval set in the app (day, week, month) | Accepted |
+| [0039](0039-measuring-performance-on-request.md) | The performance measurement runs only when the owner asks, in its own folder outside the repository, never as a check | Accepted |
 
 Several accepted records build on proposed ones. 0005, 0006 and 0007 are accepted for what the owner decided (Zig worker, pipes, no Python, CUDA); the build details in 0018 are still a proposal that phase 0 tests.
 
@@ -73,6 +75,7 @@ Changed after the first draft:
 - **0026** carries a second amendment, of 2026-11-25: the thumbnail size and quality settings, the refill after a change, the grid's choice of the large size, and the preview cache with its own lane in the worker; 0031 carries one of the same day for the table of previews in `thumbs.db`.
 - **0031** carries a second amendment of 2026-11-25: rows of `thumbs.db` whose file is gone are deleted where the rows go and by a scheduled sweep, and the file has `auto_vacuum = INCREMENTAL` so the room goes back to the disk in short steps; 0024 carries one of the same day saying missing files keep their thumbnails until removed.
 - **0037** chooses how library folders are watched: `Platform.Watch`, built on Windows now; it replaces the last point of 0025's amendment of 2026-11-24. An amendment of the same day watches the open folder too.
+- **0038** gathers the thumbnail clean-up into one decision; the storage details stay in 0031's amendment of 2026-11-25. **0039** records when the performance measurement may run.
 - **0019** and **0026** carry an amendment of 2026-11-25: `thumbs.ready` and `tags.changed` are sent through a hub that gathers file IDs, the UI reads what it shows again after a gap in the revisions, and the thumbnail route has no placeholder answer, since the request is the wait; 0004 carries a note of the same day for it.
 - **0026** carries one more amendment of 2026-11-25, from the measured targets: eight requests with the worker, five of them for the backlog.
 - **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days. A later amendment of the same day makes a visit only the opening of the folder, not a listing of its parent, and has a pass delete in parts.

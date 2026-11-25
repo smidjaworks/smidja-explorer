@@ -7,7 +7,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | Path | Holds |
 |---|---|
 | `docs/plan.md`, `docs/phases.md` | What is built in which phase |
-| `docs/adr/` | Decision records 0001 to 0037; `README.md` is the index |
+| `docs/adr/` | Decision records 0001 to 0039; `README.md` is the index |
 | `docs/build.md` | Toolchains, dependencies, repository layout |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | The UI call surface: DTOs, events, service interfaces |
@@ -49,7 +49,7 @@ wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type ch
 wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
 wails3 task worker:deps          fetch libvips into worker/deps (run by the build when it is missing)
 wails3 task synthlib CLI_ARGS="-out <folder> -n 150000"     the synthetic library
-wails3 task measure CLI_ARGS="-lib <folder> -data <folder>" the phase 0 targets, headless (not part of test)
+wails3 task perf                 the phase 0 targets on the synthetic 150k in $REFLIB_PERF, headless; only when the owner asks (ADR 0039)
 wails3 task db:status            migrations of library.db, applied and pending
 wails3 task db:new CLI_ARGS=<name>     an empty up and down script
 wails3 task db:rollback          undo the last migration group (copies library.db first)
@@ -67,6 +67,7 @@ To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder 
 - **Each change runs in its own git worktree, on its own branch.** Do not edit in the main checkout. Create one with `git worktree add .claude/worktrees/<name> -b <type>/<name>`, work and commit there, and remove it after the branch is merged.
 - **When a change is done and the checks pass, commit it and merge it into `main`** with a merge commit, without asking. Then remove the worktree and run the tests on `main`. Do not merge with a failing check or an unfinished change: report what is wrong instead.
 - Push only when the owner asks.
+- **The performance measurement runs only when the owner asks for it** ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)): never `wails3 task perf`, `measure` or `cmd/measure` on your own, never as a check of a change, never on the owner's folders.
 - Before reporting a change as done, run `wails3 task fmt`, `wails3 task lint`, `wails3 build` and `wails3 task test`. Lint must report no issues; fix the code, do not silence the linter. For a change to the UI or the shell, also start `bin/reflib.exe` and look at it.
 
 ### Code

@@ -130,6 +130,18 @@ tasks:
     cmds:
       - go run ./cmd/measure -worker {{.BIN_DIR}}/rlworker.exe {{.CLI_ARGS}}
 
+  perf:
+    summary: "The full measurement on the synthetic 150k in $REFLIB_PERF (lib150k, runs); only when the owner asks (ADR 0039), never in test"
+    deps:
+      - task: worker
+    env:
+      GOARCH: amd64
+    preconditions:
+      - sh: test -n "$REFLIB_PERF" && test -d "$REFLIB_PERF/lib150k"
+        msg: "Set REFLIB_PERF to the performance folder; make its library with: wails3 task synthlib CLI_ARGS=\"-out $REFLIB_PERF/lib150k -n 150000\""
+    cmds:
+      - go run ./cmd/measure -worker {{.BIN_DIR}}/rlworker.exe -lib "$REFLIB_PERF/lib150k" -data "$REFLIB_PERF/runs" {{.CLI_ARGS}}
+
   db:status:
     summary: "Lists the migrations of library.db, applied and pending; for another file: wails3 task db:status CLI_ARGS=\"-store thumbs\" (or vectors)"
     cmds:

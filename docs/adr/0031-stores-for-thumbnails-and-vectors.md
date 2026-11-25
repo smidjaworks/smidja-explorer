@@ -130,6 +130,8 @@ CREATE INDEX previews_used ON previews (used);
 
 ## Amended 2026-11-25 (the clean-up and compaction of `thumbs.db`)
 
+The decision itself, with the owner's choice that the interval is a setting in the app, is [0038](0038-cleaning-up-thumbnails.md); this amendment keeps how it is stored and run.
+
 Answers "Compaction" under "Not decided here" for `thumbs.db`; `vectors.db` stays as it was.
 
 **Rows of files that are gone are deleted where the rows go.** `library.db` and `thumbs.db` are two files, so no foreign key takes a file's thumbnails with its row. Every path that deletes file rows returns their IDs and deletes their thumbnails and preview at once: `RemoveMissing` (the missing-files list), and `PruneVisited`, which returns the files of the folders it drops for its caller to do the same. Marking a file missing or deleted keeps its row, and so its thumbnails ([0024](0024-deleted-and-missing-files.md), amended the same day). A failed delete in `thumbs.db` is only logged.

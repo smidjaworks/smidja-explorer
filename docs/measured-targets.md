@@ -1,16 +1,20 @@
 # Measured targets
 
-Date: 2026-11-25. Status: the script is built; the first run on the synthetic library is below.
+Date: 2026-11-25. Status: the script is built; on the synthetic library every target it measures is met since the run of 2026-11-25 at 12:28 (below).
 
 The phase 0 targets of the [plan](plan.md#phase-0-prove-the-risky-parts) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict.
 
 ## How to run it
 
+Only when the owner asks for a run ([ADR 0039](adr/0039-measuring-performance-on-request.md)); it is never part of a check. The synthetic library and the runs live in the folder named by `REFLIB_PERF`, outside the repository (`lib150k/` and `runs/`).
+
 ```
 wails3 build
-wails3 task synthlib CLI_ARGS="-out <folder>/lib150k -n 150000"
-wails3 task measure CLI_ARGS="-lib <folder>/lib150k -data <folder>/data"
+wails3 task synthlib CLI_ARGS="-out $REFLIB_PERF/lib150k -n 150000"   only when lib150k is missing
+wails3 task perf
 ```
+
+`wails3 task measure CLI_ARGS="-lib <folder> -data <folder>"` runs it on any other library. A run leaves a data folder of about 400 MB in `runs/`; the tools never remove one.
 
 (`wails3 task` v3.1.0 does not pass arguments after `--`; give them as `CLI_ARGS`.)
 
@@ -30,33 +34,38 @@ What it does, in order:
 
 ## Results
 
-Synthetic library of 150,000 images (seed 1), Core i7-12700K (20 threads), 128 GB, data folder and library on the same SSD. The whole run took 47 minutes, of which the backlog 46.6.
+Synthetic library of 150,000 images (seed 1), Core i7-12700K (20 threads), 128 GB, data folder and library on the same SSD.
+
+### Current: 2026-11-25, after the fixes
+
+Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended); a stored library folder opens from its rows, only reading, and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)). The backlog took 17.8 minutes.
 
 | Measure | Target | Measured | Verdict |
 |---|---|---|---|
-| Listing the library | 150,000 entries in 10 s | 4.4 s for 150,000 entries and 489 folders, with the database writes; queueing the 150,000 thumbnail jobs 3.5 s more | Pass |
-| Thumbnail for an on-screen file that has none | 300 ms | p50 36 ms, p95 77 ms (worker idle); p50 31 ms, p95 43 ms with the backlog running | Pass |
-| First screen of 60 new thumbnails at once | (none) | all 60 in 1.14 s; each p50 429 ms, p95 765 ms | Info |
-| Thumbnail backlog | 100 files a second on 8 cores | **54 files a second** (150,000 in 46.6 min, two kills included) | **Fail** |
-| Killing the worker mid-backlog | no job lost | killed twice (at 50,000 and 100,002 jobs); 150,000 jobs before, after: 149,841 thumbnails and 159 failures (all `decode_failed`, the broken files), 0 without either, 0 pending. A new worker answered 1.0 to 1.1 s after each kill (the supervisor's restart delay; timed on a 5,000 run, since the 150,000 run's timing of the first restart was wrong and has been fixed) | Pass |
-| Opening a stored folder, 12,576 images | 100 ms to first rows | **p50 342 ms, p95 408 ms** | **Fail** |
-| Opening a stored folder, 191 images | 100 ms to first rows | p50 14 ms, p95 45 ms | Pass |
-| ID list of a folder of 12,576, each sort | (none) | 15 to 22 ms | Info |
-| ID list of the whole library of 150,000, each sort | (none) | 258 to 299 ms | Info |
-| Newest images of the library on screen, thumbnails stored | 2 s | p50 301 ms, p95 325 ms (ID list, rows, 60 stored thumbnails) | Pass |
-| Memory, browsing with no models loaded | under 500 MB, app and worker | 202 MB; at most 225 MB during the backlog | Pass |
+| Listing the library | 150,000 entries in 10 s | 3.3 s | Pass |
+| Thumbnail for an on-screen file that has none | 300 ms | p50 32 ms, p95 57 ms (worker idle); p50 31 ms, p95 41 ms with the backlog running | Pass |
+| First screen of 60 new thumbnails at once | (none) | all 60 in 388 ms; each p50 217 ms, p95 359 ms | Info |
+| Thumbnail backlog | 100 files a second on 8 cores | 141 files a second (150,000 in 17.8 min, two kills included) | Pass |
+| Killing the worker mid-backlog | no job lost | killed twice; after: 149,841 thumbnails and 159 failures (all `decode_failed`, the broken files), 0 without either, 0 pending | Pass |
+| Opening a stored folder, 12,576 images | 100 ms to first rows | p50 17 ms, p95 23 ms | Pass |
+| Opening a stored folder, 191 images | 100 ms to first rows | p50 3.0 ms, p95 3.6 ms | Pass |
+| ID list of a folder of 12,576, each sort | (none) | at most 20 ms | Info |
+| ID list of the whole library of 150,000, each sort | (none) | at most 195 ms | Info |
+| Newest images of the library on screen, thumbnails stored | 2 s | p50 180 ms, p95 184 ms | Pass |
+| Memory, browsing with no models loaded | under 500 MB, app and worker | 199 MB; at most 241 MB during the backlog | Pass |
 | Window visible after launch | 1 s | not measured: needs the window | — |
 | Scrolling the grid | no frame over 33 ms | not measured: needs the window | — |
 | Database sizes | thumbnails 1.5 to 2 GB at 150,000 (estimate) | `library.db` 53 MB, `thumbs.db` 389 MB (normal size only) | Info |
 
-What the failures and the numbers say:
+On the way there, a run with the background listing started at every opening had the large folder at p95 474 ms and the small one at 184 ms: an opening wrote its visit, and that write waited for the listing's. The visit is now written in the background too.
 
-- **The backlog is held at two jobs at a time.** `NewBacklog` sets two places, while the worker reports 20 decode threads and the thumbnails have three places with it. Each job takes about 37 ms of the worker's time, so two at once give about 54 a second; the target needs four or more at once. The worker could take more at once; the app and the worker together stayed under 230 MB.
-- **Opening a large folder is slow because it is listed again.** The ID list of that folder takes 15 to 22 ms; the rest of the 342 ms is `NavService.OpenDir` reading the folder's 12,576 entries from disk again (`ScanDir`) and the tiles of its subfolders. A folder of a few hundred files opens in 14 ms.
-- **The ID list of the whole library takes 260 to 300 ms** at 150,000, and is the larger part of the 301 ms to the newest first screen. It is well within the 2 s target.
+### First run: 2026-11-25, before the fixes
+
+The whole run took 47 minutes, of which the backlog 46.6. Failed: the backlog at **54 files a second** (two jobs at a time with the worker, which decodes on 20 threads), and opening the folder of 12,576 images at **p50 342 ms, p95 408 ms** (it was read from disk again at every opening; its ID list took 15 to 22 ms). Everything else passed with numbers close to the ones above; memory 202 MB, at most 225 MB during the backlog; the ID list of the whole library 258 to 299 ms.
+
+Notes that still hold:
+
 - The single thumbnail with the backlog running was faster than idle: the worker's decoders were warm, and the route does not wait behind the backlog.
 - The synthetic images are simpler than photographs, so `thumbs.db` (2.6 KB a thumbnail) is smaller than the 1.5 to 2 GB estimate of [plan.md](plan.md#sizing-at-150k-images) would give for real images. That estimate is still to be checked on the real folder.
 
-A run on 5,000 images (`-n 5000`, 30 folders) takes 2 minutes, for trying the script: the backlog fails the same way (56 files a second), no job is lost, and its largest folder (1,299 images) opens in 42 ms.
-
-Still to do for the phase 1a "Done when": the same run on the real 150k folder (not done here: the owner's folders are not touched by agents), the two failures above, and the two targets that need the window.
+Still to do for the phase 1a "Done when": the same run on the real 150k folder (not done here: the owner's folders are not touched by agents), and the two targets that need the window.

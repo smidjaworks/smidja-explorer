@@ -99,17 +99,21 @@ func keptCurrent(d c.Dir) bool {
 // that round.
 const checkAfter = time.Minute
 
-// openStored opens a folder from its stored rows. When its last listing is
-// older than checkAfter, it lists it again in the background and says it
-// changed, so the screen reads it again; the screen keeps its place.
+// openStored opens a folder from its stored rows. It only reads: the visit
+// is written in the background, where it may wait for a listing's write
+// without holding up the screen. When the folder's last listing is older
+// than checkAfter, it is listed again there too and said changed, so the
+// screen reads it again; the screen keeps its place.
 func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, error) {
-	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
-		log.Printf("visit of %s: %v", d.Path, err) // the folder opens all the same
-	}
 	s.core.Open.Follow(d)
-	if time.Since(d.ListedAt) > checkAfter {
-		s.core.life.Go(func(ctx context.Context) { s.check(ctx, d) })
-	}
+	s.core.life.Go(func(ctx context.Context) {
+		if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil && ctx.Err() == nil {
+			log.Printf("visit of %s: %v", d.Path, err)
+		}
+		if time.Since(d.ListedAt) > checkAfter {
+			s.check(ctx, d)
+		}
+	})
 	return s.locate(ctx, d)
 }
 
