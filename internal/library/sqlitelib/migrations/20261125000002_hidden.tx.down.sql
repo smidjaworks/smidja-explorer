@@ -1,0 +1,2 @@
+ALTER TABLE dirs DROP COLUMN hidden;
+ALTER TABLE files DROP COLUMN hidden;

@@ -170,7 +170,7 @@ func (k *Core) rowsIn(ctx context.Context, dir string) (map[string]c.FileID, err
 	if err != nil {
 		return nil, err
 	}
-	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}})
+	ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
 	if err != nil {
 		return nil, err
 	}

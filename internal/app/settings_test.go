@@ -1,7 +1,12 @@
 package app
 
 import (
+	"context"
+	"path/filepath"
 	"testing"
+
+	"reflib/internal/api"
+	"reflib/internal/platform"
 )
 
 func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
@@ -20,5 +25,56 @@ func TestTheThemeIsStoredAndAnUnknownOneFollowsTheSystem(t *testing.T) {
 		if err != nil || back.Theme != c.kept {
 			t.Errorf("asked %q: kept %q, %v", c.asked, back.Theme, err)
 		}
+	}
+}
+
+func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	for _, name := range []string{"a.png", "sub"} {
+		if err := platform.MarkHidden(filepath.Join(root, name)); err != nil {
+			t.Skipf("cannot hide files here: %v", err)
+		}
+	}
+	nav, lib, set := NewNavService(core), NewLibraryService(core), NewSettingsService(core)
+	look := func() (dirs, files int) {
+		t.Helper()
+		loc, err := nav.Open(ctx, root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(loc.Dirs), len(res.IDs)
+	}
+	if dirs, files := look(); dirs != 0 || files != 2 {
+		t.Errorf("switch off: %d folders, %d files; want none and two", dirs, files)
+	}
+	toggle := func(on bool) {
+		t.Helper()
+		got, err := set.Get()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got.ShowHidden = on
+		if err := set.Set(got); err != nil {
+			t.Fatal(err)
+		}
+		if back, _ := set.Get(); back.ShowHidden != on || core.Scan.ShowsHidden() != on {
+			t.Errorf("the switch was not kept: %v", back.ShowHidden)
+		}
+	}
+	toggle(true)
+	if dirs, files := look(); dirs != 1 || files != 3 {
+		t.Errorf("switch on: %d folders, %d files; want one and three", dirs, files)
+	}
+	toggle(false)
+	if dirs, files := look(); dirs != 0 || files != 2 {
+		t.Errorf("switch off again: %d folders, %d files", dirs, files)
+	}
+	if n, _ := lib.MissingCount(); n != 0 {
+		t.Errorf("turning the switch off marked %d files missing", n)
 	}
 }

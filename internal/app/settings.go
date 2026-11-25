@@ -17,6 +17,7 @@ const (
 	keyTabs         = "tabs"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
+	keyShowHidden   = "showHidden"
 )
 
 // themes are the themes the settings offer; the first is the default.
@@ -69,6 +70,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
 		return s, err
 	}
+	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
+		return s, err
+	}
 	theme, err := readSetting[string](ctx, k.Lib, keyTheme)
 	if err != nil {
 		return s, err
@@ -118,9 +122,13 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 }
 
 // Set stores the settings that are built so far: the switch for deleting,
-// the default order and the theme. The other fields are not read yet.
+// the default order, the theme and the switch for hidden files. The folder
+// lists have calls of their own.
 func (s *SettingsService) Set(next api.SettingsDTO) error {
 	ctx := context.Background()
+	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
+		return err
+	}
 	if err := writeSetting(ctx, s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
 		return storeError(err, errNotBuilt())
 	}
@@ -130,6 +138,32 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 	order := orderOut(orderIn(next.DefaultOrder))
 	if err := writeSetting(ctx, s.core.Lib, keyDefaultOrder, order); err != nil {
 		return storeError(err, errNotBuilt())
+	}
+	return nil
+}
+
+// loadShowHidden hands the stored switch for hidden files to the scanner.
+func (k *Core) loadShowHidden(ctx context.Context) error {
+	on, err := readSetting[bool](ctx, k.Lib, keyShowHidden)
+	if err == nil {
+		k.Scan.SetShowHidden(on)
+	}
+	return err
+}
+
+// putShowHidden stores the switch for hidden files. When it changes, the
+// scanner follows it and the library folders are walked again, so turning
+// it on lists what is in hidden folders.
+func (k *Core) putShowHidden(ctx context.Context, on bool) error {
+	if err := writeSetting(ctx, k.Lib, keyShowHidden, on); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	if on == k.showsHidden() {
+		return nil
+	}
+	k.Scan.SetShowHidden(on)
+	if err := k.ScanLibrary(ctx); err != nil {
+		return storeError(err, errFolderUnknown())
 	}
 	return nil
 }

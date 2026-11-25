@@ -50,7 +50,7 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 	m := &matcher{
 		l:      l,
 		q:      q,
-		dirs:   l.dirSet(q.Dirs, q.Recursive, q.InLibrary),
+		dirs:   l.dirSet(q),
 		states: map[c.TagState]bool{},
 		kinds:  map[c.MediaKind]bool{},
 		text:   strings.ToLower(strings.TrimSpace(q.Text)),
@@ -74,7 +74,7 @@ func (m *matcher) matches(f *c.File) bool {
 // place: which folder, which kind, present or missing.
 func (m *matcher) place(f *c.File) bool {
 	switch {
-	case f.Missing != m.q.Missing, !f.DeletedAt.IsZero():
+	case f.Missing != m.q.Missing, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
 	case m.dirs != nil && !m.dirs[f.Dir]:
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.q.Unprobed && f.Probed:
@@ -142,29 +142,41 @@ func compare(key c.SortKey, a, b *c.File) int {
 }
 
 // dirSet returns the folders a query covers, or nil for "every folder".
-func (l *Library) dirSet(roots []c.DirID, recursive, inLibrary bool) map[c.DirID]bool {
-	if len(roots) == 0 {
+func (l *Library) dirSet(q c.Query) map[c.DirID]bool {
+	if len(q.Dirs) == 0 {
 		return nil
 	}
+	roots := map[c.DirID]bool{}
+	for _, id := range q.Dirs {
+		roots[id] = true
+	}
+	if !q.Recursive {
+		return roots
+	}
 	set := map[c.DirID]bool{}
-	for _, id := range roots {
-		set[id] = true
-	}
-	if !recursive {
-		return set
-	}
 	for id := range l.dirs {
 		for up := id; up != 0; up = l.dirs[up].Parent {
-			if set[up] {
+			if roots[up] {
 				set[id] = true
 				break
 			}
-			if inLibrary && l.dirs[up].Excluded != "" && !l.dirs[up].own {
+			if cutOff(l.dirs[up], q) {
 				break
 			}
 		}
 	}
+	for id := range roots {
+		set[id] = true
+	}
 	return set
+}
+
+// cutOff reports whether a folder below the roots of a recursive query
+// leaves itself and what is below it out: an excluded folder with
+// InLibrary, a hidden one without ShowHidden.
+func cutOff(d *dir, q c.Query) bool {
+	excluded := q.InLibrary && d.Excluded != "" && !d.own
+	return excluded || (d.Hidden && !q.ShowHidden)
 }
 
 func (l *Library) fromSite(f c.FileID, site string) bool {

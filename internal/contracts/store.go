@@ -71,6 +71,7 @@ type Query struct {
 	Dirs        []DirID
 	Recursive   bool // include every folder below Dirs: the expanded view
 	InLibrary   bool // with Recursive: leave out excluded folders and everything below them
+	ShowHidden  bool // include files marked hidden and, with Recursive, what is below a hidden folder
 	AllTags     []TagID
 	AnyTags     []TagID
 	NoTags      []TagID
@@ -150,6 +151,10 @@ type FileStore interface {
 	// constant, or clears it with "". The folder and everything below it are
 	// then outside the library; nothing stored for them is removed.
 	SetExcluded(ctx context.Context, id DirID, why string) error
+	// SetDirHidden marks a folder as hidden or a system one on disk, or
+	// takes the mark off. A query without ShowHidden then leaves out what
+	// is below it when Recursive; nothing stored for it is removed.
+	SetDirHidden(ctx context.Context, id DirID, hidden bool) error
 	// ExcludedDirs lists the folders with an exclusion mark that are not
 	// missing, by path.
 	ExcludedDirs(ctx context.Context) ([]Dir, error)

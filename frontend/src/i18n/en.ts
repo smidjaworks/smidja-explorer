@@ -370,6 +370,7 @@ export const en = defineMessages({
   "startup.newLibrary.start": "Start a new library",
   "startup.back": "Back",
   "settings.library.title": "Library folders",
+  "settings.showHidden": "Show hidden and system files",
   "settings.library.add": "Add a folder",
   "settings.library.pick": "Choose a library folder",
   "settings.library.hint":

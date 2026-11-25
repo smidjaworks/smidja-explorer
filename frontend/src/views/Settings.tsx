@@ -11,7 +11,7 @@ import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Banner, Button, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
+import { Banner, Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
 import { OrderRows } from "./SortOrder";
@@ -96,7 +96,7 @@ function Appearance(): JSX.Element {
   );
 }
 
-/** The library folders: the list, the button that adds one, and why the last one was refused. */
+/** The library folders: the list, the button that adds one, why the last one was refused, and the switch for hidden files. */
 function Folders(): JSX.Element {
   const refused = lib.refused.value;
   return (
@@ -121,6 +121,11 @@ function Folders(): JSX.Element {
       {lib.folders.value.map((folder) => (
         <LibraryFolder key={folder.id} folder={folder} />
       ))}
+      <Checkbox
+        label={t("settings.showHidden")}
+        checked={set.showHidden()}
+        onChange={(on) => void set.setShowHidden(on)}
+      />
     </section>
   );
 }

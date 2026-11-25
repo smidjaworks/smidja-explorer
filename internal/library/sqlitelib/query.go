@@ -45,9 +45,9 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	switch {
 	case len(q.Dirs) == 0:
 	case q.Recursive && q.InLibrary:
-		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(raw(q.Dirs)))
+		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(raw(q.Dirs)), q.ShowHidden)
 	case q.Recursive:
-		sel = sel.Where("f.dir_id IN "+inSubtree, bun.List(raw(q.Dirs)))
+		sel = sel.Where("f.dir_id IN "+inSubtree, bun.List(raw(q.Dirs)), q.ShowHidden)
 	default:
 		sel = sel.Where("f.dir_id IN (?)", bun.List(raw(q.Dirs)))
 	}
@@ -56,6 +56,9 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	}
 	if q.Unprobed {
 		sel = sel.Where("NOT f.probed")
+	}
+	if !q.ShowHidden {
+		sel = sel.Where("NOT f.hidden")
 	}
 	return sel
 }

@@ -166,7 +166,7 @@ func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	gone := l.dirSet(ids, true, false)
+	gone := l.dirSet(c.Query{Dirs: ids, Recursive: true, ShowHidden: true})
 	for id := range gone {
 		if d := l.dirs[id]; d != nil {
 			d.Missing = true
@@ -223,6 +223,17 @@ func (l *Library) SetExcluded(_ context.Context, id c.DirID, why string) error {
 		return ErrNotFound
 	}
 	d.Excluded = why
+	return nil
+}
+
+func (l *Library) SetDirHidden(_ context.Context, id c.DirID, hidden bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.Hidden = hidden
 	return nil
 }
 

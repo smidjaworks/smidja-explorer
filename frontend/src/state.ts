@@ -335,6 +335,15 @@ export function changedOnDisk(dirIds: readonly number[]): void {
   for (const id of changed) if (tree.children.value.has(id)) tree.load(id);
 }
 
+/**
+ * What is shown changed (the switch for hidden files): the tree's lists of
+ * subfolders and the open folder are read again.
+ */
+export function reloadShown(): void {
+  for (const id of tree.children.value.keys()) tree.load(id);
+  void readAgain();
+}
+
 /** Too much changed on disk to name it: the open folder is read again. */
 export function reloadAfterDisk(): void {
   void readAgain();

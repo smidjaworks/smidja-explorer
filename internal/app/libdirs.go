@@ -111,7 +111,7 @@ func (k *Core) libraryDirs(ctx context.Context) ([]api.LibraryDir, error) {
 	}
 	out := make([]api.LibraryDir, 0, len(marked))
 	for _, m := range marked {
-		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true})
+		ids, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{m.ID}, Recursive: true, InLibrary: true, ShowHidden: k.showsHidden()})
 		if err != nil {
 			return nil, err
 		}
@@ -124,11 +124,14 @@ func (k *Core) libraryDirs(ctx context.Context) ([]api.LibraryDir, error) {
 	return out, nil
 }
 
-// ScanLibrary queues a walk of every library folder, with the exclusions as
-// stored: at start, when the owner asks for a rescan, and when the
-// exclusions change.
+// ScanLibrary queues a walk of every library folder, with the exclusions and
+// the switch for hidden files as stored: at start, when the owner asks for a
+// rescan, and when either changes.
 func (k *Core) ScanLibrary(ctx context.Context) error {
 	if err := k.loadRules(ctx); err != nil {
+		return err
+	}
+	if err := k.loadShowHidden(ctx); err != nil {
 		return err
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)

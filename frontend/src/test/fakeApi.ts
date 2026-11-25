@@ -403,20 +403,26 @@ function fakeSettings({ act }: Refusals) {
   let allowDelete = false; // off on a new disk, as in the app
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
+  let showHidden = false;
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
-  // The tabs come only once a test has stored some, so the other settings compare as before.
-  const settings = (): Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "tabs" | "defaultOrder">> => ({
+  // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
+  const settings = (): Pick<Settings, "allowDelete"> &
+    Partial<Pick<Settings, "tabs" | "defaultOrder" | "showHidden">> => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
+    ...(showHidden ? { showHidden } : {}),
     defaultOrder,
   });
   const spies = {
     boot: vi.fn(async () => ({ appVersion: "0.0.0", dataDrive: "C:", worker, settings: settings() })),
     saveSettings: vi.fn(
-      async (next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder">>): Promise<void> => {
+      async (
+        next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder" | "showHidden">>,
+      ): Promise<void> => {
         await act();
         allowDelete = next.allowDelete;
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
+        if (next.showHidden !== undefined) showHidden = next.showHidden;
       },
     ),
     saveTabs: vi.fn(async (next: string): Promise<void> => {
@@ -433,6 +439,7 @@ function fakeSettings({ act }: Refusals) {
     allowDelete = false;
     tabs = "";
     defaultOrder = [...NEWEST];
+    showHidden = false;
     changed.clear();
   };
   return { spies, changed, keptTabs: (record: string) => (tabs = record), reset };

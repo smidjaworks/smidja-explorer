@@ -136,6 +136,51 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 	}
 }
 
+// TestHiddenIsMarkedNotMissing: hidden files and folders get rows with the
+// mark, a walk goes into a hidden folder only while the scanner shows them,
+// and walking again with the switch off marks nothing missing.
+func TestHiddenIsMarkedNotMissing(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	write(t, filepath.Join(root, "a.png"), "a")
+	write(t, filepath.Join(root, "h.png"), "h")
+	write(t, filepath.Join(root, "inside", "x.png"), "x")
+	hide(t, filepath.Join(root, "h.png"))
+	hide(t, filepath.Join(root, "inside"))
+
+	lib := memlib.New()
+	s := &Scanner{Store: lib}
+	walk := func(show bool) c.DirID {
+		t.Helper()
+		s.SetShowHidden(show)
+		if _, err := s.ScanTree(ctx, root, nil); err != nil {
+			t.Fatal(err)
+		}
+		d, _ := lib.EnsureDir(ctx, root)
+		return d.ID
+	}
+	dir := walk(false)
+	everything := c.Query{Dirs: []c.DirID{dir}, Recursive: true, ShowHidden: true}
+	if got := names(t, lib, c.Query{Dirs: []c.DirID{dir}, Recursive: true}); len(got) != 1 || got[0] != "a.png" {
+		t.Errorf("without hidden: %v", got)
+	}
+	if got := names(t, lib, everything); len(got) != 2 {
+		t.Errorf("rows with the switch off: %v, want a.png and h.png (the hidden folder is not walked)", got)
+	}
+	if kids, _ := lib.ChildDirs(ctx, dir); len(kids) != 1 || !kids[0].Hidden {
+		t.Errorf("the hidden folder's row: %+v", kids)
+	}
+
+	walk(true)
+	if got := names(t, lib, everything); len(got) != 3 {
+		t.Errorf("with the switch on: %v, want three files", got)
+	}
+	walk(false)
+	if got := names(t, lib, c.Query{Missing: true, ShowHidden: true}); len(got) != 0 {
+		t.Errorf("turning the switch off marked files missing: %v", got)
+	}
+}
+
 func TestKindOf(t *testing.T) {
 	for name, want := range map[string]c.MediaKind{
 		"a.JPG": c.KindImage, "b.webm": c.KindVideo, "c.pdf": c.KindDocument,
