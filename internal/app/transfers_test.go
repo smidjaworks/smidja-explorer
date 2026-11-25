@@ -11,6 +11,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/platform"
+	"reflib/internal/thumbs"
 
 	c "reflib/internal/contracts"
 )
@@ -212,4 +213,80 @@ func TestDropOnNoFolderIsRefused(t *testing.T) {
 	if _, err := r.core.Dropped(ctx, []string{"relative.png"}, DropTarget{Path: r.root}); err == nil {
 		t.Error("a relative source was taken")
 	}
+}
+
+// A copy that replaces a file gives the arriving file a row of its own: the
+// replaced file's tags, note and thumbnails do not carry over.
+func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
+	r, wait := newTransferRig(t)
+	ctx := context.Background()
+	r.plat.BinDir = t.TempDir()
+	store := thumbs.NewMemory()
+	r.core.Thumbs = NewThumbs(store, &fakeMaker{}, r.core.Lib)
+	if err := writeSetting(ctx, r.core.Lib, keyAllowDelete, true); err != nil {
+		t.Fatal(err)
+	}
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	there := filepath.Join(sub.Path, "a.png")
+	if err := os.WriteFile(there, []byte("png-bytes"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	src, _ := os.Stat(filepath.Join(r.root, "a.png"))
+	if err := os.Chtimes(there, src.ModTime(), src.ModTime()); err != nil { // the same size and time
+		t.Fatal(err)
+	}
+	old := r.markedRow(t, sub.Path, "a.png", store)
+
+	id, err := r.ops.Copy([]int64{r.o.rows[0].ID}, nil, sub.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait(id, "asking")
+	if err := r.ops.AnswerClash(id, "replace", false); err != nil {
+		t.Fatal(err)
+	}
+	wait(id, "done")
+	rows, err := r.core.rowsIn(ctx, sub.Path)
+	if err != nil || rows["a.png"] == 0 || rows["a.png"] == old {
+		t.Fatalf("the arriving file's row: %v (the replaced one %d), %v", rows, old, err)
+	}
+	f, _, err := r.core.fileAndPath(ctx, rows["a.png"])
+	if err != nil || f.Note != "" {
+		t.Errorf("the arriving file: %+v, %v", f, err)
+	}
+	if tags, _ := r.core.Lib.TagsOf(ctx, []c.FileID{rows["a.png"]}); len(tags) != 0 {
+		t.Errorf("the arriving file has the old tags: %v", tags)
+	}
+	if _, kept, _ := store.Get(ctx, old, c.ThumbNormal, "v"); kept {
+		t.Error("the replaced file's thumbnail was kept")
+	}
+}
+
+// markedRow lists a folder and gives the file's row a note, a tag and a
+// thumbnail.
+func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbStore) c.FileID {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := r.core.Scan.ScanDir(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := r.core.rowsIn(ctx, dir)
+	id := rows[name]
+	if err != nil || id == 0 {
+		t.Fatalf("rows in %s: %v, %v", dir, rows, err)
+	}
+	tag, err := r.core.Lib.PutTag(ctx, c.Tag{Name: "pose", Type: c.TagGeneral})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, err := range []error{
+		r.core.Lib.SetNote(ctx, id, "old"),
+		r.core.Lib.SetState(ctx, []c.FileID{id}, tag, c.TagConfirmed),
+		store.Put(ctx, id, c.ThumbNormal, "v", []byte("webp")),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return id
 }

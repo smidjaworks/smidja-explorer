@@ -187,3 +187,33 @@ func testMoveDirIntoAnother(t *testing.T, l Store) {
 		t.Errorf("the old parent still holds %+v", kids)
 	}
 }
+
+// A file replaced by another: its row is set aside, so the listing that
+// finds the new file makes a new row, without the old one's note.
+func testSetFileAsideMakesANewRow(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	must(t, l.SetNote(ctx, a, "the old one"))
+	if err := l.SetFileAside(ctx, a); !errors.Is(err, c.ErrNameTaken) {
+		t.Fatalf("a row on screen: %v, want ErrNameTaken", err)
+	}
+	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0))
+	must(t, l.SetFileAside(ctx, a))
+	must(t, l.SetFileAside(ctx, a)) // once more: nothing changes
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{
+		entry("a.png", 30, t0),
+		entry("b.png", 10, t0.Add(time.Hour)),
+	}))
+	ids := query(t, l, c.Query{Dirs: []c.DirID{fileOf(t, l, b).Dir}, Order: oldestFirst})
+	if len(ids) != 2 || ids[0] == a || ids[1] != b {
+		t.Fatalf("the folder after the listing: %v (old a %d)", ids, a)
+	}
+	if f := fileOf(t, l, ids[0]); f.Note != "" || f.Name != "a.png" {
+		t.Errorf("the new row: %+v", f)
+	}
+	if f := fileOf(t, l, a); f.DeletedAt.IsZero() || f.Note != "the old one" {
+		t.Errorf("the old row: %+v", f)
+	}
+	if err := l.SetFileAside(ctx, 999999); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown file: %v", err)
+	}
+}

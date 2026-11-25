@@ -112,7 +112,9 @@ func (f *follower) Hold(path string) func(now string) {
 func (f *follower) MayReplace(ctx context.Context) bool { return mayReplace(ctx, f.k.Lib) }
 
 // Replace checks the switch here, in Go, and sends the file to the
-// recycle bin; its row, when it has one, is hidden as a deleted file's is.
+// recycle bin; its row, when it has one, is hidden as a deleted file's is
+// and set aside, so the arriving file gets a row of its own and none of the
+// old one's tags, note or thumbnails.
 func (f *follower) Replace(ctx context.Context, path string) error {
 	if !f.MayReplace(ctx) {
 		return errDeleteOff()
@@ -129,7 +131,19 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	if id == 0 {
 		return nil
 	}
-	return f.k.Lib.MarkDeleted(ctx, []c.FileID{id}, time.Now())
+	return f.k.replaced(ctx, id)
+}
+
+// replaced hides the row of a file another took the place of.
+func (k *Core) replaced(ctx context.Context, id c.FileID) error {
+	if err := k.Lib.MarkDeleted(ctx, []c.FileID{id}, time.Now()); err != nil {
+		return err
+	}
+	if err := k.Lib.SetFileAside(ctx, id); err != nil {
+		return err
+	}
+	k.dropThumbs(ctx, []c.FileID{id})
+	return nil
 }
 
 // Landed lists the folder again, so the files that arrived have rows.

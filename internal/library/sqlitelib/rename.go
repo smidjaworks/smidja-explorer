@@ -18,7 +18,9 @@ import (
 // asideKey is the key a hidden row is set aside under: one no name or path
 // can have (a name never holds a slash, a clean path never two), so no
 // listing matches it again.
-func asideKey(k string, id int64) string { return k + "//aside/" + strconv.FormatInt(id, 10) }
+func asideKey(k string, id int64) string { return k + asideMark + strconv.FormatInt(id, 10) }
+
+const asideMark = "//aside/"
 
 func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name string, kind c.MediaKind) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
@@ -41,6 +43,19 @@ func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name s
 		}
 		_, err := q.Exec(ctx)
 		return err
+	})
+}
+
+func (l *Library) SetFileAside(ctx context.Context, id c.FileID) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var row fileRow
+		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
+			return noRow(err)
+		}
+		if strings.Contains(row.NameKey, asideMark) {
+			return nil
+		}
+		return setFileAside(ctx, tx, row.DirID, row.NameKey)
 	})
 }
 
