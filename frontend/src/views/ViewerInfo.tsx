@@ -1,12 +1,12 @@
 // The panel beside the stage: what the file is, what can be done with it,
 // its tags and its note.
 
-import type { ComponentChildren, JSX } from "preact";
+import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as s from "../state";
-import { Button, Field } from "../ui";
+import { Button, Field, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
 import { kindText } from "./kind";
 import { ViewerTags } from "./TagEditor";
@@ -14,13 +14,6 @@ import { ViewerTags } from "./TagEditor";
 export interface ViewerInfoProps {
   /** The file shown. */
   id: number;
-}
-
-export interface FactProps {
-  label: string;
-  /** A path: drawn in the mono face. */
-  path?: boolean;
-  children: ComponentChildren;
 }
 
 export interface NoteFieldProps {
@@ -32,16 +25,6 @@ export interface FactsProps {
   row: FileRow;
 }
 
-/** One line of the facts: what it is, then its value. */
-function Fact({ label, path = false, children }: FactProps): JSX.Element {
-  return (
-    <div class="viewer__fact">
-      <dt>{label}</dt>
-      <dd class={path ? "viewer__path" : undefined}>{children}</dd>
-    </div>
-  );
-}
-
 /** The size of the picture in pixels, once it has loaded. */
 function dimensions(): string {
   const size = v.natural.value;
@@ -51,21 +34,23 @@ function dimensions(): string {
 
 const time = (ms: number): string => (ms > 0 ? formatDateTime(ms) : "");
 
+/** The rows of the facts: what is known of the file. */
+function facts(row: FileRow): PropertyItem[] {
+  const items: PropertyItem[] = [
+    { label: t("viewer.fact.name"), value: row.name },
+    { label: t("viewer.fact.folder"), value: s.location.value?.dir.path, mono: true },
+    { label: t("details.kind"), value: kindText(row) },
+    { label: t("details.size"), value: formatSize(row.size) },
+  ];
+  if (row.kind === "image") items.push({ label: t("viewer.fact.dimensions"), value: dimensions() });
+  items.push({ label: t("viewer.fact.created"), value: time(row.createdMs) });
+  items.push({ label: t("details.changed"), value: time(row.modifiedMs) });
+  return items;
+}
+
 /** What is known of the file. */
 function Facts({ row }: FactsProps): JSX.Element {
-  return (
-    <dl class="viewer__facts">
-      <Fact label={t("viewer.fact.name")}>{row.name}</Fact>
-      <Fact label={t("viewer.fact.folder")} path>
-        {s.location.value?.dir.path}
-      </Fact>
-      <Fact label={t("details.kind")}>{kindText(row)}</Fact>
-      <Fact label={t("details.size")}>{formatSize(row.size)}</Fact>
-      {row.kind === "image" ? <Fact label={t("viewer.fact.dimensions")}>{dimensions()}</Fact> : null}
-      <Fact label={t("viewer.fact.created")}>{time(row.createdMs)}</Fact>
-      <Fact label={t("details.changed")}>{time(row.modifiedMs)}</Fact>
-    </dl>
-  );
+  return <PropertyList items={facts(row)} />;
 }
 
 /** The note of the file. Until it has been read the field is empty; typing then starts a new note. */

@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-24T20:00:00Z",
+    "at": "2026-11-25T12:00:00Z",
     "via": "Claude Code",
-    "note": "StatusPill: onOpen makes its words a button that opens the queue."
+    "note": "Disclosure, GroupHeader and PropertyList: a section that folds, the heading over a group of items, and label and value rows."
   }
 }

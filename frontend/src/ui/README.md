@@ -31,15 +31,18 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `Checkbox` | A choice that applies when a button is pressed. A native checkbox | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
 | `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence` (formatted), `muted`, `onRemove`, `onContextMenu` |
 | `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape; default `onCancel`) |
+| `Disclosure` | A section of a panel that folds; its heading is one button with `aria-expanded`, the body is drawn only while open | `title`, `open`, `onToggle(open)`, `summary` (while closed), `action`, `onAction` |
 | `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |
 | `Field` | A text field: form field, search, address or note, with a hint or an error under it | `label`, `value`, `onChange(text)`, `placeholder`, `hint`, `error`, `search`, `rounded`, `multiline` |
 | `FolderTile` | A folder in the grid view; a button of its own only with `onClick` | `name`, `count`, `selected`, `onClick` |
 | `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick` |
+| `GroupHeader` | The heading over a group of items in a grid or a list; a button as a whole with `onClick` | `name`, `count`, `note`, `sticky`, `onClick(event)` |
 | `Icon` | The sixteen stroke icons | `name`, `size`, `label` |
 | `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |
 | `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus` (and back after), `aria-label` |
 | `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `expanded`, `onClick` |
 | `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |
+| `PropertyList` | Labels and their values, one pair to a row (a `dl`); a value can be mono and clamped to a few lines, with a button that shows the rest when it is cut short | `items` (`PropertyItem`: `label`, `value`, `mono`, `clamp`), `moreLabel` |
 | `SegmentedControl<V>` | A choice between two to four values | `options`, `value`, `onChange(value)`, `fill`, `aria-label` |
 | `SelectionBar` | The bar shown while items are selected; its buttons are children | `summary`, `detail`, `aria-label` |
 | `SidebarRow` | One place, folder, tag or saved search in a list | `label`, `icon`, `count`, `current`, `level`, `note`, `muted`, `onClick`, `onContextMenu` |
@@ -54,7 +57,8 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 Where the port differs from the design system (whose typings list every prop named here):
 
 - Components are controlled: `checked` or `value` in, `onChange` out. The design system's own state (`defaultChecked`, a missing `value`) is not ported.
-- They write no text ([ADR 0030](../../../docs/adr/0030-interface-languages.md)): `Tabs` takes `closeLabel` and `newLabel`, `SelectionBar` `aria-label`, and `Dialog` has a cancel button only when `cancel` is given, where the design system falls back to English.
+- They write no text ([ADR 0030](../../../docs/adr/0030-interface-languages.md)): `Tabs` takes `closeLabel` and `newLabel`, `SelectionBar` `aria-label`, `PropertyList` `moreLabel` (no button without it), and `Dialog` has a cancel button only when `cancel` is given, where the design system falls back to English.
+- `Disclosure` is controlled (`open` and `onToggle`); the design system's `defaultOpen` is not ported. `GroupHeader` hands its click event on, so Ctrl and a click can add to a selection.
 - `Tabs` and `Menu` take objects with a `value`, so labels may repeat and be translated. `Tabs` shows close and plus only with `onClose` and `onNew`.
 - `Switch`, `Checkbox`, `Slider` and `Progress` take `aria-label` for use without a visible label; `Menu` adds `onClose`, `autoFocus` and `aria-label`; `Dialog` adds `onClose`.
 - `Checkbox` is a native `input` under the design system's box and `Dialog` a native modal `dialog`, where the design system has a `button` and a `div`; their rules are in `extra.css`.

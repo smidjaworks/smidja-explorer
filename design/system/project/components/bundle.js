@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -282,10 +282,59 @@
       p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
   }
 
+  function Disclosure(p) {
+    var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
+    var open = !!st[0];
+    var end = !open && has(p.summary) || p.action;
+    return h('section', { className: cx('ap-disclosure', open && 'is-open', p.className) },
+      h('div', { className: 'ap-disclosure__head' },
+        h('button', { type: 'button', className: 'ap-disclosure__toggle', 'aria-expanded': open, onClick: function () { st[1](!open); } },
+          h(Icon, { name: open ? 'chevron-down' : 'chevron-right' }),
+          h('span', { className: 'ap-disclosure__title' }, p.title)),
+        end ? h('span', { className: 'ap-disclosure__end' },
+          !open && has(p.summary) ? h('span', { className: 'ap-disclosure__summary' }, p.summary) : null,
+          p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null) : null),
+      open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
+  }
+
+  function GroupHeader(p) {
+    var cls = cx('ap-group', p.sticky && 'ap-group--sticky', p.onClick && 'ap-group--button', p.className);
+    var kids = [
+      h('span', { key: 'n', className: 'ap-group__name' }, p.name || p.children),
+      has(p.count) ? h('span', { key: 'c', className: 'ap-badge ap-badge--count' }, p.count) : null,
+      p.note ? h('span', { key: 'o', className: 'ap-group__note' }, p.note) : null
+    ];
+    if (p.onClick) return h('button', { type: 'button', className: cls, title: p.title, onClick: p.onClick }, kids);
+    return h('div', { className: cls, title: p.title }, kids);
+  }
+
+  function PropertyValue(p) {
+    var ref = React.useRef(null);
+    var shown = useState(false);
+    var over = useState(false);
+    var clamped = has(p.clamp) && !shown[0];
+    React.useEffect(function () {
+      var el = ref.current;
+      over[1](!!(clamped && el && el.scrollHeight > el.clientHeight + 1));
+    }, [clamped, p.value]);
+    return h('dd', { className: cx(p.mono && 'ap-mono') },
+      h('span', { ref: ref, className: cx('ap-props__value', clamped && 'is-clamped'), style: clamped ? { WebkitLineClamp: parseFloat(p.clamp) } : undefined }, p.value),
+      over[0] && p.moreLabel ? h(Button, { variant: 'plain', size: 'xs', onClick: function () { shown[1](true); } }, p.moreLabel) : null);
+  }
+
+  function PropertyList(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    return h('dl', { className: cx('ap-props', p.className) }, items.map(function (it, i) {
+      return h('div', { key: i, className: 'ap-props__row' },
+        h('dt', null, it.label),
+        h(PropertyValue, { value: it.value, mono: it.mono, clamp: it.clamp, moreLabel: p.moreLabel || 'Show all' }));
+    }));
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
-    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState
+    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList
   };
 })();
