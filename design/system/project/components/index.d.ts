@@ -186,7 +186,7 @@ export interface GridTileProps {
   kind?: string;
   /** For a file that is not an image: the system's icon of its type, centred above the type. */
   icon?: string;
-  /** The icon did not load. */
+  /** The icon did not load; the tile keeps the type alone. */
   onIconError?: () => void;
   /** File name under the tile, in text colour. */
   name?: string;
@@ -361,6 +361,7 @@ export interface FolderTileProps {
   selected?: boolean;
   /** Tooltip, such as the full name. */
   title?: string;
+  /** Makes the tile a button of its own. */
   onClick?: () => void;
 }
 export declare function FolderTile(props: FolderTileProps): JSX.Element;
@@ -375,6 +376,8 @@ export interface StatusPillProps {
   /** Use on a panel surface. Default is a panel pill for the bg strip. */
   ground?: 'raised';
   onAction?: () => void;
+  /** Makes the words a button, which opens the details. */
+  onOpen?: () => void;
   /** What the background work is doing, in a few words. */
   children?: ReactNode;
 }
@@ -391,3 +394,46 @@ export interface SelectionBarProps {
   children?: ReactNode;
 }
 export declare function SelectionBar(props: SelectionBarProps): JSX.Element;
+
+export interface DisclosureProps {
+  /** The name of the section, in the title type. */
+  title?: string;
+  /** Leave out to let it keep its own state. */
+  open?: boolean;
+  /** Default closed. */
+  defaultOpen?: boolean;
+  /** Called with the new state when the heading is pressed. */
+  onToggle?: (open: boolean) => void;
+  /** One line shown at the right while it is closed, such as kind, size and dimensions. */
+  summary?: string;
+  /** Label of one small button at the right, such as Copy all. */
+  action?: string;
+  onAction?: () => void;
+  /** The body, drawn only while it is open. */
+  children?: ReactNode;
+}
+export declare function Disclosure(props: DisclosureProps): JSX.Element;
+
+export interface GroupHeaderProps {
+  /** The name of the group, in the strong body weight. */
+  name?: string;
+  /** How many items it holds, as a count Badge. */
+  count?: string | number;
+  /** Short text at the right, in mute. */
+  note?: string;
+  /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
+  sticky?: boolean;
+  /** Tooltip. */
+  title?: string;
+  /** Makes the whole header a button, such as one that selects the group's items. */
+  onClick?: () => void;
+}
+export declare function GroupHeader(props: GroupHeaderProps): JSX.Element;
+
+export interface PropertyListProps {
+  /** The rows. mono sets the value in mono type, for paths and raw text; clamp shows at most that many lines, then a button. */
+  items?: {label, value, mono?, clamp?}[];
+  /** Label of the button under a clamped value. Default Show all. */
+  moreLabel?: string;
+}
+export declare function PropertyList(props: PropertyListProps): JSX.Element;

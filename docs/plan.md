@@ -229,7 +229,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 25 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 28 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -331,7 +331,7 @@ Fixes the Explorer problem. No models. 1a is the app used every day on the image
 - [x] Status line, banners, toasts, dialogs, context menus, the key map with its help overlay (board 13).
 - [x] Filter bar by name and kind; the kind is kept per folder.
 - [x] Tab strip, restored at start ([0022](adr/0022-tabs-and-window-chrome.md)).
-- [x] UI foundation: tokens, Paper and Graphite themes, the 25 components in Preact ([0023](adr/0023-ui-foundation-and-design-system.md)).
+- [x] UI foundation: tokens, Paper and Graphite themes, the components in Preact (25 then, 28 now) ([0023](adr/0023-ui-foundation-and-design-system.md)).
 - [x] Geist and Geist Mono shipped inside the app (`frontend/src/ui/fonts/`), not loaded from the network.
 - [x] Notes, copy paths, Settings › About and diagnostics (`AppAPI.Diagnostics`).
 - [x] Thumbnails on screen are never held by a pause; one pause and resume button in the pill.

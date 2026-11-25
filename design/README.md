@@ -18,7 +18,7 @@ Run from the repository root; the paths at the top of each script were written f
 |---|---|
 | `app_icon.py` | Builds `build/appicon.png` and `build/windows/icon.ico` from the chosen icon; needs Pillow |
 | `gen2.py` | Generates the design system's `bundle.css`, `index.d.ts`, and each component's preview and props table (`python design/scripts/gen2.py design/system`). `bundle.js` is hand-written |
-| `bundletest/t.js` | Loads the bundle in Node and checks that all 25 components export |
+| `bundletest/t.js` | Loads the bundle in Node and checks that all 28 components export; run it with `NODE_PATH` set to a folder with React 18 and ReactDOM 18 installed |
 | `gen_screens.py`, `boards2.py`, `excl.py` | Generated boards 13 to 25, edited afterwards: running them again overwrites those edits |
 | `conv_atelier.py`, `conv2.py`, `conv3.py`, `caps.py`, `qwen.py`, `vec.py` | One-off conversions and patches |
 
