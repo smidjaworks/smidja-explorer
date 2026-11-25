@@ -220,8 +220,12 @@ func iconPixels(icon windows.Handle) (*image.NRGBA, error) {
 	return toNRGBA(color, mask, w, h), nil
 }
 
-// bitmapBits reads a bitmap as 32-bit BGRA rows, top row first.
+// bitmapBits reads a bitmap as 32-bit BGRA rows, top row first. A bitmap
+// without pixels has nothing to read.
 func bitmapBits(bmp windows.Handle, w, h int) ([]byte, error) {
+	if w <= 0 || h <= 0 {
+		return nil, fmt.Errorf("an icon of %d by %d pixels: %w", w, h, errNoIconForThis)
+	}
 	dc, _, _ := procGetDC.Call(0)
 	defer call(procReleaseDC, 0, dc)
 	head := bitmapInfoHeader{width: int32(w), height: -int32(h), planes: 1, bitCount: 32}
