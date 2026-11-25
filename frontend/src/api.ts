@@ -20,8 +20,13 @@ import {
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import type {
+  AboutApp,
+  AboutData,
+  AboutLibrary,
+  AboutWorker,
   BackgroundState,
   BootInfo,
+  Diagnostics,
   DirNode,
   FileDetail,
   FileRow,
@@ -31,11 +36,13 @@ import type {
   ExcludedDir,
   DataFolderInfo,
   MoveProgress,
+  UpdateProgress,
   MoveTarget,
   LibraryDir,
   Location,
   MissingFile,
   NameCheck,
+  Problem,
   Roots,
   ScanStatus,
   StartupChoice,
@@ -51,8 +58,13 @@ import type {
 } from "../bindings/reflib/internal/api/models";
 
 export type {
+  AboutApp,
+  AboutData,
+  AboutLibrary,
+  AboutWorker,
   BackgroundState,
   BootInfo,
+  Diagnostics,
   DirNode,
   FileDetail,
   FileRow,
@@ -61,11 +73,13 @@ export type {
   ExcludedDir,
   DataFolderInfo,
   MoveProgress,
+  UpdateProgress,
   MoveTarget,
   LibraryDir,
   Location,
   MissingFile,
   NameCheck,
+  Problem,
   Roots,
   ScanStatus,
   StartupChoice,
@@ -78,7 +92,8 @@ export type {
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
 export const boot = (): Promise<BootInfo> => AppService.Boot();
-export const diagnostics = (): Promise<string> => AppService.Diagnostics();
+/** What the page "About and diagnostics" shows (board UiAbout). */
+export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
 
 /** The settings, as the boot information carries them. */
 export type Settings = SettingsDTO;
@@ -154,6 +169,10 @@ export const startupQuit = (): Promise<void> => StartupService.Quit();
 export const startupBeginMove = (): Promise<void> => StartupService.BeginMove();
 /** How far moving the data folder is. */
 export const startupMoveProgress = (): Promise<MoveProgress> => StartupService.MoveProgress();
+/** Starts bringing the databases up to date, once; the app starts again when it is done. */
+export const startupBeginUpdate = (): Promise<void> => StartupService.BeginUpdate();
+/** How far bringing the databases up to date is, and why it failed. */
+export const startupUpdateProgress = (): Promise<UpdateProgress> => StartupService.UpdateProgress();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

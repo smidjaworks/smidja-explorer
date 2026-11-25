@@ -21,6 +21,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	case err == nil:
 		err = b.lib.Complete(ctx, j.ID)
 	case errors.Is(err, errNoThumb):
+		b.problem(ctx, j.File, failReason(err))
 		err = b.lib.Fail(ctx, j.ID, failReason(err))
 	case errors.Is(err, worker.ErrHung):
 		b.hung(j)
@@ -33,6 +34,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		return errStopped
 	default:
 		log.Printf("thumbnail of file %d: %v", j.File, err)
+		b.problem(ctx, j.File, retryReason(err))
 		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
 	}
 	if b.stop(err) {
@@ -63,6 +65,19 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	return b.thumbs.Fill(ctx, f, path)
 }
 
+// problem records a thumbnail that failed, by the file's path, for the
+// diagnostics page.
+func (b *Backlog) problem(ctx context.Context, id c.FileID, code string) {
+	if b.Problems == nil {
+		return
+	}
+	path, err := b.lib.Path(ctx, id)
+	if err != nil {
+		path = ""
+	}
+	b.Problems.Add(api.ProblemThumbnail, code, path)
+}
+
 // failReason is the code a failed job keeps: the worker's, which the queue
 // screen turns into words.
 func failReason(err error) string {
@@ -88,6 +103,7 @@ func retryReason(err error) string {
 // blame it again; the others in flight become suspects.
 func (b *Backlog) hung(j c.Job) {
 	log.Printf("thumbnail of file %d: the worker took too long and was stopped", j.File)
+	b.problem(context.Background(), j.File, c.JobErrTimeout)
 	if err := b.lib.Retry(context.Background(), j.ID, time.Now().Add(backlogRetry), c.JobErrTimeout); err != nil {
 		log.Printf("backlog: job %d: %v", j.ID, err)
 	}

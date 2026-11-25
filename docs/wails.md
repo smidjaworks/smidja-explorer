@@ -37,7 +37,7 @@ The Go core (library, scheduler, governor, worker client, pipeline) knows nothin
 1. Read the small bootstrap file that says where the data folder is. (Not built yet: the data folder is the system's default, or `REFLIB_DATA`.)
 2. Take the single-instance lock, one per data folder. A second launch brings the first window forward and exits before it opens anything.
 3. Open the log: `logs/reflib.log` in the data folder, with the worker's stderr in it a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`, replacing the one before. A crash of the Go runtime is written to `logs/crash.log`.
-4. Open `library.db` and `thumbs.db`; run migrations. Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; the database is newer than the app (nothing is opened); the database is older (a copy is saved, then the migration runs with progress, and the first frame waits for it) ([plan](plan.md#states-every-1a-screen-must-draw)).
+4. Open `library.db` and `thumbs.db`; run migrations. Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; the database is newer than the app (nothing is opened or changed); the database is older (a copy of `library.db` is saved, then the migrations run with progress in the start-up window before the main window opens, and the app starts again; on failure the copy is put back). The check reads each file's schema without changing it (`sqlitedb.Schema.State`) ([plan](plan.md#states-every-1a-screen-must-draw)).
 5. Reset jobs left "running" by the last session.
 6. Start the worker and send `hello`. A worker that fails to start does not stop the app: browsing works from stored thumbnails, and the UI shows the worker state.
 7. Start the scheduler, the event hub and the watcher.
@@ -69,7 +69,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Service | Methods | First needed |
 |---|---|---|
-| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) |
+| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) and the diagnostics page; `Diagnostics` returns `api.Diagnostics`, data the UI writes out for the page and for Copy details (board UiAbout) |
 | `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `Quit` | Phase 1. Registered only in the start-up window, which the app opens in place of itself when its data folder cannot be reached or is being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)) |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `Missing`, `MissingCount`, `RemoveMissing` (rows only, never a file on disk; a file found at its path again is kept: [0024](adr/0024-deleted-and-missing-files.md)), `Rescan` | Phase 1 |

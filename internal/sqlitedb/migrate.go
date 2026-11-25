@@ -44,6 +44,16 @@ type Schema struct {
 // it holds migrations this build does not know.
 var ErrNewerSchema = errors.New("the file was written by a newer version of the app")
 
+// NewerError is ErrNewerSchema with the first migration this build does not
+// know.
+type NewerError struct{ Name string }
+
+func (e *NewerError) Error() string {
+	return fmt.Sprintf("%v (it has migration %s)", ErrNewerSchema, e.Name)
+}
+
+func (e *NewerError) Is(target error) bool { return target == ErrNewerSchema }
+
 // BackupSuffix is added to the file's name for the copy made before its
 // schema is changed.
 const BackupSuffix = ".before-migration.bak"
@@ -59,6 +69,13 @@ func (s Schema) Migrator(db *bun.DB) (*migrate.Migrator, error) {
 		return nil, err
 	}
 	return migrate.NewMigrator(db, set, migrate.WithMarkAppliedOnSuccess(true)), nil
+}
+
+// Version is how many migrations the schema has: the format of the file
+// this build writes, which the diagnostics page shows.
+func (s Schema) Version() (int, error) {
+	ups, err := fs.Glob(s.Files, "migrations/*.up.sql")
+	return len(ups), err
 }
 
 // Migrate applies every migration that has not been applied yet and returns
@@ -124,7 +141,7 @@ func refuseNewer(ctx context.Context, m *migrate.Migrator, known migrate.Migrati
 	}
 	for _, mig := range applied {
 		if !names[mig.Name] {
-			return fmt.Errorf("%w (it has migration %s)", ErrNewerSchema, mig.Name)
+			return &NewerError{Name: mig.Name}
 		}
 	}
 	return nil

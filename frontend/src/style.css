@@ -1270,6 +1270,54 @@ textarea {
   font-weight: 600;
 }
 
+/* ---- about and diagnostics (board UiAbout) ---- */
+
+.about {
+  max-width: none;
+}
+
+.about__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.about__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.about__title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  font: var(--type-title);
+}
+
+.about__row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  min-height: 28px;
+}
+
+.about__label {
+  color: var(--mute);
+}
+
+.about__value {
+  overflow-wrap: anywhere;
+}
+
+.about__value--mono {
+  font: var(--type-count);
+}
+
 /* ---- the keyboard help (board 13) ---- */
 
 .keys-help {

@@ -22,6 +22,9 @@ type WorkerHost struct {
 	// platform's LowerPriority, so the worker gives way to what the owner is
 	// doing (ADR 0021).
 	Lower func(pid int) error
+	// Problems is told each time a worker goes away. nil tells no one. Set
+	// it before Start.
+	Problems *Problems
 
 	mu      sync.Mutex
 	rev     int64
@@ -87,6 +90,27 @@ func (h *WorkerHost) State() api.WorkerState {
 	return h.toState(super.State(), rev)
 }
 
+// About is the worker for the diagnostics page: its state, and what the
+// last worker said in its hello.
+func (h *WorkerHost) About() api.AboutWorker {
+	st := h.State()
+	about := api.AboutWorker{
+		State: st.State, Protocol: contracts.ProtocolVersion, Restarts: st.Restarts,
+		Stop: st.Stop, Formats: []string{},
+	}
+	h.mu.Lock()
+	super := h.super
+	h.mu.Unlock()
+	if super != nil {
+		hello := super.State()
+		about.Version = hello.Version
+		if hello.Formats != nil {
+			about.Formats = hello.Formats
+		}
+	}
+	return about
+}
+
 // Ready is whether a worker answers now.
 func (h *WorkerHost) Ready() bool { return h.State().State == worker.StateReady }
 
@@ -135,6 +159,9 @@ func (h *WorkerHost) report(st worker.State) {
 	h.rev++
 	rev := h.rev
 	h.mu.Unlock()
+	if st.State == worker.StateRestarting || st.State == worker.StateFailed {
+		h.Problems.Add(api.ProblemWorker, st.Stop, "")
+	}
 	event := h.toState(st, rev)
 	if h.emit != nil {
 		h.emit(api.EvWorkerState, event)

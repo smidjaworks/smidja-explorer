@@ -4,15 +4,29 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MoveProgress, StartupChoice, StartupProblem } from "../api";
+import type { MoveProgress, StartupChoice, StartupProblem, UpdateProgress } from "../api";
 
 const calls = vi.hoisted(() => ({
   tryAgain: vi.fn(async (): Promise<boolean> => false),
   choose: vi.fn(async (_title: string): Promise<StartupChoice> => ({ path: "", hasLibrary: false })),
   startNew: vi.fn(async (_path: string): Promise<void> => undefined),
   quit: vi.fn(async (): Promise<void> => undefined),
-  problem: vi.fn(async (): Promise<StartupProblem> => ({ kind: "unreachable", path: "E:\\RefLibrary", to: "" })),
+  problem: vi.fn(async (): Promise<StartupProblem> => ({
+    kind: "unreachable",
+    path: "E:\\RefLibrary",
+    to: "",
+    version: "",
+  })),
   beginMove: vi.fn(async (): Promise<void> => undefined),
+  beginUpdate: vi.fn(async (): Promise<void> => undefined),
+  updateProgress: vi.fn(async (): Promise<UpdateProgress> => ({
+    file: "library.db",
+    done: 0,
+    total: 2,
+    failed: false,
+    detail: "",
+    logFolder: "",
+  })),
   moveProgress: vi.fn(async (): Promise<MoveProgress> => ({
     file: "library.db",
     checking: true,
@@ -25,6 +39,8 @@ vi.mock("../api", () => ({
   startupProblem: calls.problem,
   startupBeginMove: calls.beginMove,
   startupMoveProgress: calls.moveProgress,
+  startupBeginUpdate: calls.beginUpdate,
+  startupUpdateProgress: calls.updateProgress,
   startupTryAgain: calls.tryAgain,
   startupChoose: calls.choose,
   startupStartNew: calls.startNew,
@@ -80,7 +96,7 @@ describe("the start-up window", () => {
   });
 
   it("moves the data folder once, and shows how far it is", async () => {
-    calls.problem.mockResolvedValueOnce({ kind: "moving", path: "C:\\Old", to: "D:\\RefData" });
+    calls.problem.mockResolvedValueOnce({ kind: "moving", path: "C:\\Old", to: "D:\\RefData", version: "" });
     const up = await import("../startup");
     up.problem.value = null;
     up.asking.value = null;
@@ -92,5 +108,42 @@ describe("the start-up window", () => {
     await screen.findByText("Checking library.db");
     expect(calls.beginMove).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("names a database from a newer app, changes nothing, and can only quit", async () => {
+    calls.problem.mockResolvedValueOnce({ kind: "newer", path: "D:\\Ref\\library.db", to: "", version: "0.1.0" });
+    const { Startup } = await import("./Startup");
+    render(<Startup />);
+    await screen.findByText("This library was made by a newer version");
+    expect(screen.getByText("D:\\Ref\\library.db")).toBeTruthy();
+    expect(screen.getByText(/This is version 0\.1\.0\. Nothing was changed\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose another data folder" }));
+    await vi.waitFor(() => expect(calls.choose).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+    await vi.waitFor(() => expect(calls.quit).toHaveBeenCalled());
+  });
+
+  it("updates the databases once and shows how far, then says why it failed and where the log is", async () => {
+    calls.problem.mockResolvedValueOnce({ kind: "updating", path: "C:\\Data", to: "", version: "" });
+    const up = await import("../startup");
+    up.updating.value = null;
+    const { Startup } = await import("./Startup");
+    render(<Startup />);
+    await screen.findByText("Updating the library");
+    await screen.findByText("Step 1 of 2");
+    expect(calls.beginUpdate).toHaveBeenCalledTimes(1);
+    calls.updateProgress.mockResolvedValue({
+      file: "library.db",
+      done: 0,
+      total: 2,
+      failed: true,
+      detail: "no such column: hidden",
+      logFolder: "C:\\Data\\logs",
+    });
+    await screen.findByText("The database could not be updated", undefined, { timeout: 2000 });
+    expect(screen.getByText("no such column: hidden")).toBeTruthy();
+    expect(screen.getByText("C:\\Data\\logs")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Quit" }));
+    await vi.waitFor(() => expect(calls.quit).toHaveBeenCalled());
   });
 });

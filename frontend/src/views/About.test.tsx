@@ -1,0 +1,69 @@
+// The section "About and diagnostics" of the settings, over a fake API: the
+// four sections and the recent problems from what Go reports, Copy details
+// and Open the log folder.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { startedApp } from "../test/app";
+import { diagnosticsOf } from "../test/fakeApi";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The settings open on "About and diagnostics". */
+async function opened() {
+  const { api } = await startedApp();
+  const set = await import("../settings");
+  const { Settings } = await import("./Settings");
+  set.show();
+  render(<Settings />);
+  fireEvent.click(await screen.findByRole("button", { name: "About and diagnostics" }));
+  await screen.findByText("Database format");
+  return { api };
+}
+
+describe("Settings, about and diagnostics", () => {
+  it("shows the sections from what Go reports", async () => {
+    await opened();
+    for (const title of ["App", "Worker", "Data", "Library", "Recent problems"]) {
+      expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    }
+    expect(screen.getByText(/^0\.1\.0, built /)).toBeTruthy();
+    expect(screen.getByText("11, build 26200")).toBeTruthy();
+    expect(screen.getByText("131.0.2903.70")).toBeTruthy();
+    expect(screen.getByText("JPEG, PNG")).toBeTruthy();
+    expect(screen.getByText("2, all connected")).toBeTruthy();
+    expect(screen.getByText("154,246")).toBeTruthy();
+    expect(screen.getByText(/^library\.db, 412 MB$/)).toBeTruthy();
+    const problems = screen.getByRole("table", { name: "Recent problems" });
+    expect(within(problems).getByText("scan_0412.psd: this kind of file has no preview")).toBeTruthy();
+    expect(within(problems).getByText(/^E:\\backup: the folder cannot be read/)).toBeTruthy();
+  });
+
+  it("copies the details as text, with the version", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Copy details" }));
+    await vi.waitFor(() => expect(api.copyText).toHaveBeenCalled());
+    const text = api.copyText.mock.calls[0]?.[0] ?? "";
+    expect(text).toMatch(/^About and diagnostics\n/);
+    expect(text).toContain("Version: 0.1.0, built ");
+    expect(text).toContain("Jobs failed: 3");
+    expect(text).toContain("Folder scan  E:\\backup: the folder cannot be read");
+  });
+
+  it("opens the log folder", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Open the log folder" }));
+    await vi.waitFor(() => expect(api.showLog).toHaveBeenCalled());
+  });
+
+  it("says when there were no problems", async () => {
+    const { api } = await startedApp();
+    api.diagnostics.mockResolvedValueOnce(diagnosticsOf({ problems: [] }));
+    const set = await import("../settings");
+    const { Settings } = await import("./Settings");
+    set.show();
+    render(<Settings />);
+    fireEvent.click(await screen.findByRole("button", { name: "About and diagnostics" }));
+    await screen.findByText("No problems since the app started.");
+  });
+});

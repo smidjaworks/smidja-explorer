@@ -34,6 +34,9 @@ type Scans struct {
 	// Found is told what a walk or a refresh listed: the root with
 	// everything below it (dirs nil), or those folders. nil tells no one.
 	Found func(ctx context.Context, root string, dirs []c.DirID)
+	// Problems is told of each walk that found its folder missing or
+	// failed. nil tells no one.
+	Problems *Problems
 
 	work sync.Mutex // one walk or one refresh at a time
 
@@ -204,9 +207,11 @@ func (s *Scans) walk(ctx context.Context, path string) {
 	case errors.Is(err, context.Canceled):
 		// Dropped or stopped: there is nothing to say about it.
 	case errors.Is(err, index.ErrRootUnreadable):
+		s.Problems.Add(api.ProblemScan, api.ScanMissing, path)
 		s.progress(path, api.ScanMissing, p)
 	default:
 		log.Printf("scan of %s: %v", path, err)
+		s.Problems.Add(api.ProblemScan, api.ScanFailed, path)
 		s.progress(path, api.ScanFailed, p)
 	}
 }

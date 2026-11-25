@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import type { MoveProgress, StartupProblem } from "../api";
+import type { MoveProgress, StartupProblem, UpdateProgress } from "../api";
 import { errorText, formatSize, t } from "../i18n";
 import * as up from "../startup";
 import { Button, Dialog, Progress } from "../ui";
@@ -26,6 +26,8 @@ export interface ProblemProps {
 function Problem({ problem }: ProblemProps): JSX.Element | null {
   if (!problem) return null;
   if (problem.kind === "moving") return <Moving to={problem.to} />;
+  if (problem.kind === "newer") return <Newer path={problem.path} version={problem.version} />;
+  if (problem.kind === "updating") return <Updating />;
   return <Unreachable path={problem.path} />;
 }
 
@@ -52,6 +54,76 @@ function movingLabel(now: MoveProgress | null): string {
   if (!now?.file) return "";
   if (now.checking) return t("startup.moving.checking", { file: now.file });
   return t("startup.moving.copying", { file: now.file, done: formatSize(now.done), total: formatSize(now.total) });
+}
+
+export interface NewerProps {
+  path: string;
+  version: string;
+}
+
+/** A database was written by a newer version of the app: it is not opened, and the app can only quit. */
+function Newer({ path, version }: NewerProps): JSX.Element {
+  return (
+    <Dialog
+      title={t("startup.newer.title")}
+      confirm={t("startup.quit")}
+      cancel={t("startup.choose")}
+      onConfirm={() => void up.quit()}
+      onCancel={() => void up.choose(t("startup.pick"))}
+      onClose={() => undefined}
+    >
+      <span class="startup__body">
+        <span>{t("startup.newer.body", { version })}</span>
+        <span class="startup__path">{path}</span>
+        {up.failed.value ? <span class="startup__note">{errorText(up.failed.value)}</span> : null}
+      </span>
+    </Dialog>
+  );
+}
+
+/** The databases are brought up to date after an update of the app; the app starts again when they are. */
+function Updating(): JSX.Element {
+  useEffect(() => up.followUpdate(), []);
+  const now = up.updating.value;
+  if (now?.failed) return <UpdateFailed now={now} />;
+  return (
+    <Dialog title={t("startup.updating.title")} onClose={() => undefined}>
+      <span class="startup__body">
+        <span>{t("startup.updating.body")}</span>
+        <Progress
+          value={now && now.total > 0 ? (now.done / now.total) * 100 : 0}
+          label={
+            now && now.total > 0
+              ? t("startup.updating.step", { step: Math.min(now.done + 1, now.total), total: now.total })
+              : ""
+          }
+        />
+      </span>
+    </Dialog>
+  );
+}
+
+export interface UpdateFailedProps {
+  now: UpdateProgress;
+}
+
+/** The update failed: the copy is back in place, and the reason and the log are named. */
+function UpdateFailed({ now }: UpdateFailedProps): JSX.Element {
+  return (
+    <Dialog
+      title={t("startup.updateFailed.title")}
+      confirm={t("startup.quit")}
+      onConfirm={() => void up.quit()}
+      onClose={() => undefined}
+    >
+      <span class="startup__body">
+        <span>{t("startup.updateFailed.body", { file: now.file })}</span>
+        <span class="startup__path">{now.detail}</span>
+        <span>{t("startup.updateFailed.log")}</span>
+        <span class="startup__path">{now.logFolder}</span>
+      </span>
+    </Dialog>
+  );
 }
 
 export interface FolderProps {

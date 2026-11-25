@@ -221,6 +221,14 @@ pub fn parseLine(backing: std.mem.Allocator, line: []const u8) error{OutOfMemory
     return .{ .request = req };
 }
 
+/// Why a request may not come at this point of the conversation, or null:
+/// `hello` comes first, and only once.
+pub fn orderProblem(greeted: bool, method: Method) ?[]const u8 {
+    if (!greeted and method != .hello) return "the first request must be hello";
+    if (greeted and method == .hello) return "hello was already sent";
+    return null;
+}
+
 /// Reads and checks fields of `params`. The first problem is remembered in
 /// `problem`, naming the field; later reads then return harmless defaults, so
 /// a handler reads everything and checks once:
@@ -288,6 +296,16 @@ pub const Fields = struct {
             return default;
         }
         return v.bool;
+    }
+
+    /// A required list of `min_len` to `max_len` non-negative integers.
+    pub fn intList(self: *Fields, name: []const u8, min_len: usize, max_len: usize) void {
+        const v = self.obj.get(name) orelse return self.fail(name, "is required");
+        if (v != .array) return self.fail(name, "must be a list of non-negative integers");
+        for (v.array.items) |item| {
+            if (item != .integer or item.integer < 0) return self.fail(name, "must be a list of non-negative integers");
+        }
+        if (v.array.items.len < min_len or v.array.items.len > max_len) self.fail(name, "has the wrong length");
     }
 
     /// A number from `min` to `max`; integers are accepted.
@@ -401,7 +419,7 @@ pub fn setLevel(name: []const u8) bool {
 
 /// One line on stderr: the level, a space, then the text.
 pub fn log(level: Level, comptime fmt: []const u8, args: anytype) void {
-    if (@intFromEnum(level) > @intFromEnum(log_level)) return;
+    if (@backingInt(level) > @backingInt(log_level)) return;
     const prefix = switch (level) {
         .err => "error ",
         .warn => "warn ",
@@ -465,6 +483,13 @@ test "lines that are not requests" {
         try t.expectEqual(c[1], p.reject.id);
         try t.expectEqualStrings(c[2], p.reject.message);
     }
+}
+
+test "hello comes first, and only once" {
+    try t.expectEqualStrings("the first request must be hello", orderProblem(false, .thumbnail).?);
+    try t.expect(orderProblem(false, .hello) == null);
+    try t.expectEqualStrings("hello was already sent", orderProblem(true, .hello).?);
+    try t.expect(orderProblem(true, .tag) == null);
 }
 
 test "json strings and base64" {

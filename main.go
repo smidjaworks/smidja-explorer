@@ -56,11 +56,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if startupFirst(folder) {
+	if startupFirst(folder) || databasesFirst(folder) {
 		return
 	}
 	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir, folder: folder}
+	sh := &shell{dataDir: dataDir, folder: folder, webView: webView}
 	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",

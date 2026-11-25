@@ -23,6 +23,7 @@ type StartupService struct {
 	progress api.MoveProgress // how far a move is
 	moving   DataFolder       // the folder to move; Path is empty when there is none
 	begun    sync.Once
+	update   *updating // the databases to bring up to date; nil when there are none
 }
 
 // startupFolders is what the start-up window works with.

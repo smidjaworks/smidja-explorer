@@ -45,11 +45,17 @@ func (s *LibraryService) Missing() ([]api.MissingFile, error) {
 
 // MissingCount is how many files are missing.
 func (s *LibraryService) MissingCount() (int, error) {
-	found, err := s.core.Lib.QueryIDs(context.Background(), c.Query{Missing: true, ShowHidden: s.core.showsHidden()})
+	n, err := s.core.missingCount(context.Background())
 	if err != nil {
 		return 0, storeError(err, errFileUnknown())
 	}
-	return len(found), nil
+	return n, nil
+}
+
+// missingCount is how many files are missing.
+func (k *Core) missingCount(ctx context.Context) (int, error) {
+	found, err := k.Lib.QueryIDs(ctx, c.Query{Missing: true, ShowHidden: k.showsHidden()})
+	return len(found), err
 }
 
 // RemoveMissing deletes the rows of missing files and their thumbnails. A

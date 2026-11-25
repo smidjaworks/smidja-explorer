@@ -59,7 +59,7 @@ Changed after the first draft:
 - **0004** now stores thumbnails in one SQLite file; the first draft used one file per thumbnail. 0026 adds a second size.
 - **0008**, **0009**, **0011**, **0014**, **0019**, **0020** and **0021** carry dated amendments from the owner's answers of 2026-11-23. **0004**, **0012** and **0017** were edited in place for the two thumbnail sizes ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)) and `.yaml` sidecars.
 - **0003** now describes two database files; 0027 adds a third for embeddings; 0029 says how the Go code reads and writes it and how its schema changes.
-- **0029** carries an amendment of 2026-11-23: the second migration adds the rest of the data model.
+- **0029** carries an amendment of 2026-11-23: the second migration adds the rest of the data model; and one of 2026-11-25: the start-up dialogs for a database newer than the app and for one that needs an update, with the copy put back on a failure.
 - **0030** carries an amendment of 2026-11-23: errors carry a reason and values beside the code.
 - **0009** now separates capture from enrichment and stops bundling gallery-dl.
 - **0032** drops reverse lookup and makes gallery-dl an option; 0009, 0010, 0012 and 0016 carry an amendment of 2026-11-24 for it.
