@@ -21,7 +21,8 @@ type MenuCommand =
   | "cut"
   | "copy"
   | "paste"
-  | "pasteInto";
+  | "pasteInto"
+  | "togglePin";
 
 /** Cut and Copy, and Paste into a folder while something waits to be pasted. */
 function moveItems(): MenuEntry<MenuCommand>[] {
@@ -47,12 +48,19 @@ function tagItems(): MenuEntry<MenuCommand>[] {
   return ["-", { value: "tags", label: t("tags.title"), hint: t("key.tag") }];
 }
 
+/** Pin to sidebar, or Unpin when every selected entry has a pin (board 34). */
+function pinItem(): MenuEntry<MenuCommand> {
+  const label = act.pinnedAlready() ? t("pins.menu.unpinSelected") : t("pins.menu.pin");
+  return { value: "togglePin", label, hint: t("key.pin") };
+}
+
 /** On a file or a folder: what the selection bar offers, and Open. */
 function entryItems(): MenuEntry<MenuCommand>[] {
   return [
     { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
+    pinItem(),
     "-",
     ...moveItems(),
     { value: "rename", label: t("action.rename"), hint: t("key.rename") },

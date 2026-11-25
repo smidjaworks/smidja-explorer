@@ -64,6 +64,9 @@ export interface DragExit {
   relatedTarget: EventTarget | null;
 }
 
+/** The items of the app being dragged, or null: for a drop on the pins, which pins them (board 34). */
+export const carriedItems = (): transfers.Items | null => carried;
+
 /** A drag of these items starts. */
 export function begin(event: DragPress, items: transfers.Items): void {
   if (items.files.length + items.dirs.length === 0) return;

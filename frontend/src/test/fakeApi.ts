@@ -52,6 +52,7 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { fakePins } from "./fakePins";
 
 interface Folder {
   id: number;
@@ -125,6 +126,8 @@ export interface Controls {
   unlisted: Set<number>;
   /** Sends a thumbs.cleanup event, as the Go side does when a run starts or ends. */
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
+  /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
+  pinAway: (pin: number, why: string) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -196,6 +199,15 @@ function inLibrary(id: number): boolean {
 /** The files on the fake disk directly in a folder. */
 const filesOf = (dir: number): number[] =>
   [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
+
+/** The folder a file of the fake disk is in, with the file's path and name. */
+function fileAt(id: number): { dir: number; path: string; name: string } {
+  const dir = allFolders().find((f) => filesOf(f.id).includes(id))?.id;
+  if (dir === undefined) throw rejection("not_found", "file_unknown");
+  const name = fileRow(id).name;
+  const folderPath = pathOf(dir);
+  return { dir, path: folderPath.endsWith("\\") ? folderPath + name : `${folderPath}\\${name}`, name };
+}
 
 /** A folder and every folder below it. */
 const subtree = (dir: number): number[] => [dir, ...kids(dir).flatMap((k) => subtree(k.id))];
@@ -1174,7 +1186,8 @@ export function fakeApi() {
   const renames = fakeRenames(refused, tags);
   const moves = fakeTransfers(refused);
   const cleanup = fakeCleanup();
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup];
+  const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, pins];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -1185,6 +1198,7 @@ export function fakeApi() {
     ...renames.spies,
     ...moves.spies,
     ...cleanup.spies,
+    ...pins.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1216,6 +1230,7 @@ export function fakeApi() {
     transfer: moves.send,
     cleanup: cleanup.send,
     libraryFolder: (dir) => libraryRoots.add(dir),
+    pinAway: pins.pinAway,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());

@@ -3,7 +3,8 @@
 // underneath. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { isTyping } from "../keymap";
+import { commandFor as browserCommandFor, isTyping } from "../keymap";
+import { togglePinned } from "../pins";
 import * as s from "../state";
 import * as v from "../viewer";
 import { Problem } from "./Problem";
@@ -19,9 +20,10 @@ export interface OpenViewerProps {
   index: number;
 }
 
-/** A key of the viewer runs its command. In the note, only Escape is the viewer's: it leaves the note. */
+/** A key of the viewer runs its command, and Ctrl+D pins the file. In the note, only Escape is the viewer's: it leaves the note. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return; // a question on screen has the keys
+  if (pinShown(event)) return;
   const command = v.commandFor(event);
   if (command === undefined) return;
   if (isTyping(event.target)) {
@@ -30,6 +32,15 @@ function onKey(event: KeyboardEvent): void {
   }
   event.preventDefault();
   v.run(command);
+}
+
+/** Ctrl+D pins the file shown, or unpins it (board 34). Says whether the key was it. */
+function pinShown(event: KeyboardEvent): boolean {
+  const id = v.file();
+  if (browserCommandFor(event) !== "togglePin" || id === undefined || isTyping(event.target)) return false;
+  event.preventDefault();
+  void togglePinned([{ kind: "file", id }]);
+  return true;
 }
 
 /** The viewer over the browser, or nothing while it is closed. */

@@ -1,8 +1,10 @@
-// The panel at the left: the folder tree, under a heading per group of roots,
-// and the tags of the open folder with the way to the tag manager.
+// The panel at the left: the pins (board 34), the folder tree under a heading
+// per group of roots, and the tags of the open folder with the way to the tag
+// manager. Every heading folds, and the folds are kept.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
+import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as s from "../state";
@@ -10,23 +12,27 @@ import { openTags } from "../tabs";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
+import { Pins } from "./Pins";
+import { SidebarHeading } from "./SidebarHeading";
 import { onTagContextMenu } from "./TagMenu";
 
 export interface TreeGroupProps {
+  heading: folds.Heading;
   title: string;
   roots: readonly DirNode[];
 }
 
-/** The folder tree: the library folders once there are any, then the standard folders and the drives. */
+/** The pins, then the folder tree: the library folders once there are any, then the standard folders and the drives. */
 export function Sidebar(): JSX.Element {
   const p = s.places.value;
   return (
     <nav class="panel sidebar" aria-label={t("sidebar.label")}>
       {p ? (
         <>
+          <Pins />
           <MissingRow />
-          <TreeGroup title={t("sidebar.library")} roots={p.library ?? []} />
-          <TreeGroup title={t("sidebar.thisPc")} roots={s.roots()} />
+          <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
+          <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
           <TagsInView />
         </>
       ) : (
@@ -54,13 +60,13 @@ function MissingRow(): JSX.Element | null {
   );
 }
 
-/** One titled tree; nothing when it has no roots. */
-function TreeGroup({ title, roots }: TreeGroupProps): JSX.Element | null {
+/** One titled tree, folded or not; nothing when it has no roots. */
+function TreeGroup({ heading, title, roots }: TreeGroupProps): JSX.Element | null {
   if (roots.length === 0) return null;
   return (
     <section class="sidebar__group">
-      <h2 class="section-label">{title}</h2>
-      <FolderTree roots={roots} />
+      <SidebarHeading heading={heading} title={title} />
+      {folds.isFolded(heading) ? null : <FolderTree roots={roots} />}
     </section>
   );
 }
@@ -92,11 +98,15 @@ function TagsInView(): JSX.Element | null {
   if (counts.length === 0 && tagging.vocabulary.value.length === 0) return null;
   return (
     <section class="sidebar__group" aria-label={t("sidebar.tagsInView")}>
-      <h2 class="section-label">{t("sidebar.tagsInView")}</h2>
-      {counts.map((c) => (
-        <TagRow key={c.tag} tag={c.tag} count={c.count} />
-      ))}
-      <SidebarRow label={t("tags.manage")} onClick={() => openTags()} />
+      <SidebarHeading heading="tags" title={t("sidebar.tagsInView")} />
+      {folds.isFolded("tags") ? null : (
+        <>
+          {counts.map((c) => (
+            <TagRow key={c.tag} tag={c.tag} count={c.count} />
+          ))}
+          <SidebarRow label={t("tags.manage")} onClick={() => openTags()} />
+        </>
+      )}
     </section>
   );
 }

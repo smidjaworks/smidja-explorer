@@ -36,6 +36,10 @@ type SettingsDTO struct {
 	RemoteOn   bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel PanelDTO `json:"panel"`
+	// Folded are the sidebar's headings the owner folded (board 34): the
+	// UI's own names for them, such as "pins" or "library". None until the
+	// owner folds one.
+	Folded []string `json:"folded"`
 }
 
 // PanelDTO is which parts of the viewer's panel are open. Until the owner
@@ -96,7 +100,7 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs and Panel are left as they are.
+	// Set stores the settings; Tabs, Panel and Folded are left as they are.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -104,6 +108,9 @@ type SettingsAPI interface {
 	// SavePanel stores which parts of the viewer's panel are open, which
 	// comes back in SettingsDTO.Panel.
 	SavePanel(p PanelDTO) error
+	// SaveFolded stores which headings of the sidebar are folded, which
+	// comes back in SettingsDTO.Folded.
+	SaveFolded(folded []string) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

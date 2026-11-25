@@ -198,6 +198,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewSettingsService(core)),
 		application.NewService(app.NewJobService(core)),
 		application.NewService(app.NewFileOpsService(core)),
+		application.NewService(app.NewPinService(core)),
 	}
 }
 

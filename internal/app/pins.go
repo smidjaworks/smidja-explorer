@@ -1,0 +1,333 @@
+package app
+
+import (
+	"context"
+	"log"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// The pins of the sidebar (ADR 0041, board 34): folders and files the owner
+// keeps at hand. The store keeps them; this side says whether each target
+// can be reached, and sends pins.changed after every change, and after a
+// rename or a move in the app that changed a pin's path.
+
+// keyPinsUsed says a pin was ever made: until then the sidebar shows where
+// pins go.
+const keyPinsUsed = "pinsUsed"
+
+// pinIcons are the icons a pin may take, as the design system offers them.
+var pinIcons = []string{
+	"folder", "star", "heart", "bookmark", "pin", "image", "images", "palette", "brush", "pencil", "user", "users",
+	"camera", "film", "book", "flag", "tag", "box", "home", "download", "cloud", "sparkle", "eye", "layers",
+}
+
+// pinTints are the colours a pin's icon may take; the first is the default.
+var pinTints = []string{api.TintInk, api.TintCool, api.TintWarm}
+
+// pinEvents sends pins.changed. last is the pins' paths when it was last
+// sent for a move, so a move that changed none sends nothing.
+type pinEvents struct {
+	emit Emit
+	revs sequence
+
+	mu   sync.Mutex
+	last []string
+}
+
+// send says the pins changed.
+func (e *pinEvents) send() {
+	e.revs.send(e.emit, api.EvPinsChanged, func(rev api.Rev) (any, bool) { return rev, true })
+}
+
+// moved sends pins.changed when the paths of the pins are not those last
+// seen: a rename or a move in the app took a pinned folder or file along.
+func (e *pinEvents) moved(paths []string) {
+	e.mu.Lock()
+	same := slices.Equal(paths, e.last)
+	e.last = paths
+	e.mu.Unlock()
+	if !same {
+		e.send()
+	}
+}
+
+// PinService is api.PinAPI. Every exported method is callable from the UI.
+type PinService struct{ core *Core }
+
+var _ api.PinAPI = (*PinService)(nil)
+
+func NewPinService(core *Core) *PinService { return &PinService{core: core} }
+
+func (s *PinService) Pins(ctx context.Context) (api.PinList, error) {
+	pins, err := s.core.Lib.Pins(ctx)
+	if err != nil {
+		return api.PinList{}, storeError(err, errNotBuilt())
+	}
+	used, err := readSetting[bool](ctx, s.core.Lib, keyPinsUsed)
+	if err != nil {
+		return api.PinList{}, storeError(err, errNotBuilt())
+	}
+	return api.PinList{Rev: s.core.pins.revs.last(), Pins: mapSlice(pins, pinOut), Used: used || len(pins) > 0}, nil
+}
+
+func (s *PinService) PinDir(dir int64, at int) (api.PinDTO, error) {
+	ctx := context.Background()
+	d, err := s.core.dir(ctx, dir)
+	if err != nil {
+		return api.PinDTO{}, err
+	}
+	return s.core.pin(ctx, c.Pin{Kind: c.PinDir, Dir: d.ID, Path: d.Path}, at)
+}
+
+func (s *PinService) PinFile(file int64, at int) (api.PinDTO, error) {
+	ctx := context.Background()
+	path, err := s.core.filePath(ctx, file)
+	if err != nil {
+		return api.PinDTO{}, err
+	}
+	return s.core.pin(ctx, c.Pin{Kind: c.PinFile, File: c.FileID(file), Path: path}, at)
+}
+
+func (s *PinService) Unpin(pin int64) error {
+	return s.core.changePins(s.core.Lib.RemovePin(context.Background(), c.PinID(pin)))
+}
+
+// Rename keeps a name of spaces alone, or the target's own, as no name.
+func (s *PinService) Rename(pin int64, label string) error {
+	return s.core.updatePin(pin, func(p *c.Pin) error {
+		p.Label = strings.TrimSpace(label)
+		if p.Label == pinName(*p) {
+			p.Label = ""
+		}
+		return nil
+	})
+}
+
+func (s *PinService) SetIcon(pin int64, icon, tint string) error {
+	if !slices.Contains(pinIcons, icon) || !slices.Contains(pinTints, tint) {
+		return fail(api.APIInvalid, api.ReasonPinIcon, "A pin does not take this icon or colour",
+			map[string]string{"icon": icon, "tint": tint})
+	}
+	return s.core.updatePin(pin, func(p *c.Pin) error {
+		p.Icon, p.Tint = icon, tint
+		return nil
+	})
+}
+
+func (s *PinService) Move(pin int64, to int) error {
+	return s.core.changePins(s.core.Lib.MovePin(context.Background(), c.PinID(pin), to))
+}
+
+// LookAgain gives a target that is back a row, if it has none, and links
+// the pin to it.
+func (s *PinService) LookAgain(pin int64) (api.PinDTO, error) {
+	var out c.Pin
+	err := s.core.updatePin(pin, func(p *c.Pin) error {
+		out = *p
+		return s.core.storeTarget(context.Background(), *p)
+	})
+	if err != nil {
+		return api.PinDTO{}, err
+	}
+	return s.core.pinByID(context.Background(), int64(out.ID))
+}
+
+// PointAt refuses a path that is not a folder on disk.
+func (s *PinService) PointAt(pin int64, path string) (api.PinDTO, error) {
+	ctx := context.Background()
+	if !filepath.IsAbs(path) {
+		return api.PinDTO{}, fail(api.APIInvalid, api.ReasonPathNotFull, "The path is not a full path", nil)
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		return api.PinDTO{}, diskError(path, os.ErrNotExist)
+	}
+	d, err := s.core.Lib.EnsureDir(ctx, path)
+	if err != nil {
+		return api.PinDTO{}, storeError(err, errFolderUnknown())
+	}
+	err = s.core.updatePin(pin, func(p *c.Pin) error {
+		p.Kind, p.Path = c.PinDir, d.Path
+		return nil
+	})
+	if err != nil {
+		return api.PinDTO{}, err
+	}
+	return s.core.pinByID(ctx, pin)
+}
+
+func errPinUnknown() error {
+	return fail(api.APINotFound, api.ReasonPinUnknown, "This pin is no longer there", nil)
+}
+
+// pinOut is a pin as the sidebar draws it.
+func pinOut(p c.Pin) api.PinDTO {
+	return api.PinDTO{
+		ID: int64(p.ID), Kind: string(p.Kind), Dir: int64(p.Dir), File: int64(p.File), Path: p.Path,
+		Name: pinName(p), Label: p.Label, Icon: p.Icon, Tint: p.Tint, Away: reach(p.Path),
+	}
+}
+
+// pinName is the name of a pin's target: its last element, or a drive's path.
+func pinName(p c.Pin) string {
+	if base := filepath.Base(p.Path); base != "" && base != string(filepath.Separator) && base != "." {
+		return base
+	}
+	return p.Path
+}
+
+// pin stores a new pin, unless its target has one: a folder pin takes the
+// folder icon and a file pin the image icon, in ink.
+func (k *Core) pin(ctx context.Context, p c.Pin, at int) (api.PinDTO, error) {
+	pins, err := k.Lib.Pins(ctx)
+	if err != nil {
+		return api.PinDTO{}, storeError(err, errNotBuilt())
+	}
+	if had := slices.IndexFunc(pins, func(q c.Pin) bool { return samePin(q, p) }); had >= 0 {
+		return pinOut(pins[had]), nil
+	}
+	p.Icon, p.Tint = "image", api.TintInk
+	if p.Kind == c.PinDir {
+		p.Icon = "folder"
+	}
+	stored, err := k.Lib.AddPin(ctx, p, at)
+	if err != nil {
+		return api.PinDTO{}, storeError(err, errNotBuilt())
+	}
+	if err := k.put(ctx, keyPinsUsed, true); err != nil {
+		return api.PinDTO{}, err
+	}
+	k.pins.send()
+	return pinOut(stored), nil
+}
+
+// samePin says two pins have one target: the same row, or the same path.
+func samePin(a, b c.Pin) bool {
+	if a.Kind != b.Kind {
+		return false
+	}
+	if (a.Dir != 0 && a.Dir == b.Dir) || (a.File != 0 && a.File == b.File) {
+		return true
+	}
+	return c.PathKey(a.Path) == c.PathKey(b.Path)
+}
+
+// pinPath pins a folder or a file dragged in from Explorer at a position.
+// A folder gets a row first; a file's folder is listed first when the file
+// has none, so the pin follows its row.
+func (k *Core) pinPath(ctx context.Context, path string, at int) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return diskError(path, err)
+	}
+	if info.IsDir() {
+		d, err := k.Lib.EnsureDir(ctx, path)
+		if err != nil {
+			return storeError(err, errFolderUnknown())
+		}
+		_, err = k.pin(ctx, c.Pin{Kind: c.PinDir, Dir: d.ID, Path: d.Path}, at)
+		return err
+	}
+	p := c.Pin{Kind: c.PinFile, Path: filepath.Clean(path)}
+	if err := k.storeTarget(ctx, p); err != nil {
+		return err
+	}
+	_, err = k.pin(ctx, p, at)
+	return err
+}
+
+// storeTarget gives a pin's target a row when it is on disk: a folder its
+// own, a file the rows of its folder's listing.
+func (k *Core) storeTarget(ctx context.Context, p c.Pin) error {
+	if reach(p.Path) != "" {
+		return nil
+	}
+	var err error
+	if p.Kind == c.PinDir {
+		_, err = k.Lib.EnsureDir(ctx, p.Path)
+	} else {
+		_, err = k.Scan.ScanDir(ctx, filepath.Dir(p.Path))
+	}
+	return storeError(err, errFolderUnknown())
+}
+
+// updatePin changes one pin with change and stores it; the store links it
+// again when its path changed or it had no row.
+func (k *Core) updatePin(id int64, change func(p *c.Pin) error) error {
+	ctx := context.Background()
+	p, err := k.storedPin(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := change(&p); err != nil {
+		return err
+	}
+	return k.changePins(k.Lib.UpdatePin(ctx, p))
+}
+
+// storedPin is one pin as the store holds it.
+func (k *Core) storedPin(ctx context.Context, id int64) (c.Pin, error) {
+	pins, err := k.Lib.Pins(ctx)
+	if err != nil {
+		return c.Pin{}, storeError(err, errNotBuilt())
+	}
+	at := slices.IndexFunc(pins, func(p c.Pin) bool { return int64(p.ID) == id })
+	if at < 0 {
+		return c.Pin{}, errPinUnknown()
+	}
+	return pins[at], nil
+}
+
+// pinByID is one pin as the sidebar draws it.
+func (k *Core) pinByID(ctx context.Context, id int64) (api.PinDTO, error) {
+	p, err := k.storedPin(ctx, id)
+	return pinOut(p), err
+}
+
+// changePins is the end of a change of the pins: pins.changed when it was
+// stored, the UI's error when not.
+func (k *Core) changePins(err error) error {
+	if err != nil {
+		return storeError(err, errPinUnknown())
+	}
+	k.pins.send()
+	return nil
+}
+
+// pinsFollow sends pins.changed after a rename or a move in the app that
+// took a pinned folder or file along.
+func (k *Core) pinsFollow(ctx context.Context) {
+	pins, err := k.Lib.Pins(ctx)
+	if err != nil {
+		return
+	}
+	k.pins.moved(mapSlice(pins, func(p c.Pin) string { return p.Path }))
+}
+
+// pinDropped pins what was dragged in from Explorer onto the pins, in the
+// order dropped, from position at on. One that cannot be pinned is logged
+// and the others still are; with none pinned it is errNothingToMove.
+func (k *Core) pinDropped(ctx context.Context, paths []string, at int) error {
+	pinned := 0
+	for _, path := range paths {
+		if !filepath.IsAbs(path) {
+			continue
+		}
+		if err := k.pinPath(ctx, path, at+pinned); err != nil {
+			log.Printf("pin %s: %v", path, err)
+			continue
+		}
+		pinned++
+	}
+	if pinned == 0 {
+		return errNothingToMove()
+	}
+	return nil
+}

@@ -233,6 +233,47 @@ textarea {
   letter-spacing: var(--type-label-tracking);
 }
 
+/* A heading of the sidebar that folds (board 34): the smallest icon button, then the title. */
+.sidebar__heading {
+  display: flex;
+  align-items: center;
+  color: var(--mute);
+}
+
+.sidebar__heading > .section-label {
+  padding-left: 0;
+}
+
+/* The pins (board 34): the hint until the first pin, and the line where a drop would go. */
+.pins__rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.pins__hint {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--mute);
+  font: var(--type-body);
+}
+
+.pins__drop {
+  height: 2px;
+  margin: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+}
+
+.pins__rename {
+  padding: 2px var(--space-1) 2px 0;
+}
+
+.pins.file-drop-target-active {
+  outline: 2px dashed var(--text);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
 /* The expander lies over the indent its row leaves at the left: one level of the row's own indent. */
 .tree__line {
   position: relative;

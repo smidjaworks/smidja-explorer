@@ -100,6 +100,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 	if err := s.core.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
 		return api.FileRow{}, s.core.notRecorded(ctx, filepath.Dir(path), f.Name, err)
 	}
+	s.core.pinsFollow(ctx)
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
 	return s.core.fileRow(f), err
 }
@@ -130,6 +131,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	if err != nil {
 		return api.DirNode{}, s.core.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
 	}
+	s.core.pinsFollow(ctx)
 	if d, err = s.core.dir(ctx, int64(d.ID)); err != nil {
 		return api.DirNode{}, err
 	}

@@ -221,8 +221,9 @@ type FileStore interface {
 	// files and everything stored for them, and returns the files removed.
 	// It keeps a library folder and every folder below it, excluded or not;
 	// the folders open in the app (open, by path) with every folder below
-	// them; a folder that holds a file with tags, notes or a source; and
-	// every folder above a kept one. Nothing on disk is touched. It deletes
+	// them; a folder that holds a file with tags, notes or a source;
+	// a folder with a pin or holding a pinned file (ADR 0041); and every
+	// folder above a kept one. Nothing on disk is touched. It deletes
 	// in short parts, deepest folders first, and stops between two parts
 	// when ctx ends: removed then holds what went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
@@ -355,6 +356,7 @@ type Library interface {
 	JobQueue
 	SentLog
 	SettingsStore
+	PinStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

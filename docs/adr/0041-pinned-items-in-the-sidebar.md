@@ -1,6 +1,6 @@
 # 0041: Pinned items in the sidebar
 
-Status: Proposed. Drawn on board 34 of the design canvas ("Sidebar with pinned items"); nothing is built before the owner agrees the board. Adds to [0020](0020-explorer-navigation.md).
+Status: Accepted. Drawn on board 34 of the design canvas ("Sidebar with pinned items") and built in phase 1d. Adds to [0020](0020-explorer-navigation.md).
 
 ## Context
 
@@ -16,15 +16,16 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
   - a tint: ink (the text colour), slate (`thumb-cool`) or clay (`thumb-warm`); no other colour, so the chrome keeps its rule that the images are the colour. The design system draws it with `SidebarRow`'s `tint` and offers both with `IconPicker`;
   - a place in the order.
 - **Opening**: a folder pin opens the folder in the tab; a file pin opens the file in the viewer among the files of its folder; middle click opens either in a new tab. A pin is a shortcut: it does not unfold its subfolders.
-- **Pinning**: "Pin to sidebar" in the menu of a file or folder (grid, tree, viewer), Ctrl+D on the open folder or the selection (again to unpin), the pin button in the toolbar for the open folder, or a drag onto the section (the drop line says where; a drop on a pin pins, it never moves files into that folder).
+- **Pinning**: "Pin to sidebar" in the menu of a file or folder (grid and tree), Ctrl+D on the open folder or the selection (again to unpin; in the viewer, on the file shown), the pin button in the toolbar for the open folder, or a drag onto the section, from the app or from Explorer (the drop line says where; a drop on a pin pins, it never moves files into that folder). A folder dragged in from Explorer is stored as a folder the app has listed; it is not added to the library.
 - **Changing a pin**: its menu has Open, Open in a new tab, Show in Explorer, Copy path, Change the icon, Rename the pin (F2), Move up and Move down (Ctrl+Shift+Up and Down), Unpin (Ctrl+D or Delete on the pin: never the folder). Drag reorders within the section.
-- **A target that is gone** is drawn muted with "Not found", or "Not connected" while its drive is away, like a drive on board 2. It opens from what is stored under the banner of board 8; its menu adds Look again and "Point it at another folder". The app never removes a pin by itself.
-- **Keys**: Ctrl+D pin and unpin, Alt+1 to Alt+9 open the first nine pins, F2 rename, Ctrl+Shift+Up and Down reorder. None is taken in `keymap.ts`; they join the key map and the key help (board 13) when built.
-- **With no pin** the section shows one line, "Drag a folder here, or press Ctrl+D", until the first pin; once the owner has unpinned everything, the section is hidden. Every sidebar heading folds, and the folds are kept.
+- **A target that is gone** is drawn muted with "Not found", or "Not connected" while its drive is away, like a drive on board 2. Opening it shows what the app shows for any folder that is gone (the stored listing under the banner of board 8 for a library folder, otherwise "This folder does not exist"); its menu is Look again, "Point it at another folder", Change the icon, Rename the pin and Unpin. The pins are read again after a pin is opened and on F5, so a folder moved outside the app shows "Not found" then. The app never removes a pin by itself.
+- **Keys**: Ctrl+D pin and unpin, Alt+1 to Alt+9 open the first nine pins, F2 rename, Ctrl+Shift+Up and Down reorder, Up and Down move between pins. They are in `keymap.ts` (Ctrl+D, Alt and a digit) and on the focused pin's row, and in the key help (board 13).
+- **With no pin** the section shows one line, "Drag a folder here, or press Ctrl+D", until the first pin; once the owner has unpinned everything, the section is hidden. Whether a pin was ever made is the setting `pinsUsed`.
+- **Every sidebar heading folds** (Pinned, Library folders, This PC, Tags in view), and the folds are kept in the setting `folded` (`SettingsAPI.SaveFolded`). A drag over a folded Pinned section opens it while the drag lasts.
 
 ### Where pins are kept
 
-**A `pins` table in `library.db`**, added by a new pair of migration scripts in `internal/library/sqlitelib/migrations` (described here, written when the board is agreed):
+**A `pins` table in `library.db`**, added by the migration pair `20261125000009_pins` in `internal/library/sqlitelib/migrations`:
 
 | Column | Holds |
 |---|---|
@@ -35,11 +36,11 @@ The sidebar lists the library folders and This PC (drives and the usual folders)
 | `label` | `''` shows the target's name |
 | `icon`, `tint` | A design-system icon name, and `ink`, `cool` or `warm` |
 | `position` | The order, from 0 |
-| `created_at` | Unix milliseconds |
+| `created_at` | Unix nanoseconds, as the other tables of `library.db` |
 
-- **The row ID, not the path, is what a pin follows**: a rename or move made in the app keeps the row of the folder or file, so the pin follows it with no extra work. A move outside the app leaves the old row missing, and the pin shows "Not found" until Look again finds the path again or the owner points it elsewhere; phase 2's file identity can later find a moved file by size, time and MD5.
+- **The row ID, not the path, is what a pin follows**: a rename or move made in the app keeps the row of the folder or file, so the pin follows it, and the store brings the pin's `path` up to date in the same transaction. A move outside the app leaves the old row missing, and the pin shows "Not found" until Look again finds the path again or the owner points it elsewhere; phase 2's file identity can later find a moved file by size, time and MD5.
 - **Pruning keeps pinned folders**: the 30-day pruning of visited folders outside the library ([0020](0020-explorer-navigation.md)) skips a folder with a pin, a folder holding a pinned file, and their parents.
-- The store gets `Pins`, `AddPin`, `UpdatePin` (label, icon, tint), `MovePin` and `RemovePin` in `sqlitelib`, `memlib` and the shared tests of `libtest` in the same change. The UI's calls send the pins as DTOs with plain types; an event `pins.changed` tells every tab.
+- The store has `Pins`, `AddPin`, `UpdatePin` (label, icon, tint; a changed path or kind links the pin to the row at that path, for Look again and "Point it at another folder"), `MovePin` and `RemovePin` in `sqlitelib`, `memlib` and the shared tests of `libtest`. `PinService` sends the pins as DTOs with plain types, each with `away` worked out from its path when read; the event `pins.changed` tells every tab after a change and after a move in the app that changed a pin's path.
 
 ## Alternatives considered
 

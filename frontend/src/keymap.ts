@@ -28,7 +28,8 @@ export type Command =
   | "view.list"
   | "view.details"
   | "groupPrevious"
-  | "groupNext";
+  | "groupNext"
+  | "togglePin";
 
 /** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -74,6 +75,7 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+3": "view.details",
   "ctrl+ArrowUp": "groupPrevious",
   "ctrl+ArrowDown": "groupNext",
+  "ctrl+d": "togglePin",
 };
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */
@@ -113,4 +115,11 @@ function nameOf(press: KeyPress): string | undefined {
   // A letter comes in capitals while Shift or Caps Lock is on.
   const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
   return with_ === "" ? key : `${with_}+${key}`;
+}
+
+/** Alt+1 to Alt+9 (board 34): the number of the pin to open, or undefined for any other press. */
+export function pinNumberFor(press: KeyPress): number | undefined {
+  const name = nameOf(press);
+  const digit = name?.match(/^alt\+([1-9])$/)?.[1];
+  return digit === undefined ? undefined : Number(digit);
 }

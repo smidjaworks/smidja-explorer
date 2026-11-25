@@ -6,7 +6,7 @@
 import { signal } from "@preact/signals";
 
 export const groups = [
-  { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh"] },
+  { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh", "pin", "openPin"] },
   { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
   { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
   { id: "files", rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal"] },

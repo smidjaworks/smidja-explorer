@@ -45,7 +45,7 @@ class Component extends DCLogic {
 renderVals() {
 const G = (title, rows) => ({ title, keys: rows.map(r => ({ what: r[0], key: r[1] })) });
 const groups = [
-G('Move around', [['Open the folder or the image', 'Enter'], ['Up one folder', 'Alt Up'], ['Back, forward', 'Alt Left, Alt Right'], ['Type a path', 'Ctrl L'], ['Filter by name', 'Ctrl K'], ['Refresh', 'F5']]),
+G('Move around', [['Open the folder or the image', 'Enter'], ['Up one folder', 'Alt Up'], ['Back, forward', 'Alt Left, Alt Right'], ['Type a path', 'Ctrl L'], ['Filter by name', 'Ctrl K'], ['Refresh', 'F5'], ['Pin or unpin', 'Ctrl D'], ['Open the first nine pins', 'Alt 1…9']]),
 G('Tabs', [['New tab in this folder', 'Ctrl T'], ['Close the tab', 'Ctrl W'], ['Next tab, previous tab', 'Ctrl Tab, Ctrl Shift Tab'], ['Open a folder in a new tab', 'Middle click']]),
 G('Select', [['Move the focus', 'Arrow keys'], ['First file of the previous, next date group', 'Ctrl Up, Ctrl Down'], ['Select or clear one', 'Space'], ['Extend the selection', 'Shift Arrow'], ['Select everything', 'Ctrl A'], ['Clear the selection', 'Esc']]),
 G('Files', [['Rename', 'F2'], ['Copy, cut, paste', 'Ctrl C, Ctrl X, Ctrl V'], ['Move to the recycle bin', 'Del'], ['New folder', 'Ctrl Shift N'], ['Copy the path', 'Ctrl Shift C'], ['Show in Explorer', 'Ctrl E']]),
