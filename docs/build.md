@@ -68,6 +68,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 | UI | `npm ci` | npm registry | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | Nothing: they run the UI's unit tests (`wails3 task test`) | `npm ci` | npm registry | MIT |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |
+| mingw-w64 runtime | Worker | Comes with Zig (`lib/libc/mingw`) | mingw-w64.org | ZPL-2.1 |
 
 ### Prebuilt native libraries
 
@@ -334,7 +335,7 @@ tasks:
       - go run ./tools/stage
 ```
 
-**Step 5, package.** Until the app is shared, this step only copies the app, the worker, the libvips DLLs and the licences into one folder. Later: `wails3 package` builds an NSIS installer from the script under `build/windows/nsis`, which already includes the WebView2 bootstrapper. The script is edited once to add the worker, the libvips DLLs and a licences folder.
+**Step 5, package.** Until the app is shared, this step only copies the app, the worker, the libvips DLLs and the licences into one folder: `wails3 task portable` builds, then `cmd/portable` fills `bin/portable/reflib/` and writes `bin/portable/reflib-portable.zip`. The licences come from `internal/notices/licences.json`, which `wails3 task notices` writes on every build (`cmd/notices`): the Go modules compiled in, the UI's npm production packages, the libraries in libvips' DLL, and the fixed parts of `build/licenses/components.json`. The texts it cannot find in a package are kept in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`, fetched once from each project's repository), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and the mingw-w64 runtime at the top. A library added to libvips' build needs a row and a text there, or the generator stops. Later: `wails3 package` builds an NSIS installer from the script under `build/windows/nsis`, which already includes the WebView2 bootstrapper. The script is edited once to add the worker, the libvips DLLs and a licences folder.
 
 ## Development loop
 
@@ -358,7 +359,8 @@ The image routes are services mounted on paths, which Wails v3 checks before the
   reflib.exe                 app, UI embedded
   rlworker.exe               worker
   libvips-42.dll, ...        libvips and its decoder DLLs
-  licenses/
+  licenses/                  one text per component, from internal/notices
+  LICENSE, THIRD-PARTY-NOTICES.md
 
 <data folder>/               setting; default under the user's app data; best on an SSD
   library.db
@@ -398,6 +400,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | Wails, Preact, Vite | MIT | Notice |
 | Vitest, `@testing-library/preact`, happy-dom | MIT | None: used for the tests, not shipped |
 | modernc SQLite | BSD-style | Notice |
+| mingw-w64 runtime (in the worker) | ZPL-2.1 | Notice; its text is in `build/licenses/mingw-w64.txt` |
 | Bun | BSD-2-Clause | Notice |
 | Geist and Geist Mono fonts | SIL OFL 1.1 | Ship the licence with the font files (`frontend/src/ui/fonts/OFL.txt`); do not sell the fonts on their own |
 | Models | Per model | Shown in the catalogue before download |

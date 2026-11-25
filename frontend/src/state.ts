@@ -235,9 +235,7 @@ function arrive(dir: number, arrival: Arrival): void {
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
-  if (!stays(arrival) && (filter.value.text !== "" || filter.value.tags.length > 0)) {
-    filter.value = flt.forAnotherFolder(filter.value);
-  }
+  if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
   rowCache.clear();
   staleRows = new Map();
   forgetFailedPictures();
@@ -292,7 +290,7 @@ async function show(request: Request): Promise<void> {
     const asked = request.open();
     stopRead = "cancel" in asked ? () => asked.cancel() : null;
     const loc = await asked;
-    const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(filter.value);
+    const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(loc.shows);
     const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
     const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
     if (mine !== opening) return;
@@ -489,9 +487,12 @@ export function setFilterText(text: string): void {
   typing = setTimeout(relist, text === "" ? 0 : FILTER_MS);
 }
 
+/** Shows one kind of file, or every kind, and stores the choice with the folder (ADR 0020). */
 export function setFilterKind(kind: flt.KindFilter): void {
   filter.value = { ...filter.value, kind };
   relist();
+  const dir = location.value?.dir.id;
+  if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(report);
 }
 
 /** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. */

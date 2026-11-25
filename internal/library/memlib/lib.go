@@ -281,6 +281,17 @@ func (l *Library) SetDirOrder(_ context.Context, id c.DirID, order []c.SortBy) e
 	return nil
 }
 
+func (l *Library) SetDirShows(_ context.Context, id c.DirID, shows string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.Shows = c.CleanShows(shows)
+	return nil
+}
+
 func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

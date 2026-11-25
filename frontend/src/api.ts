@@ -40,6 +40,8 @@ import type {
   UpdateProgress,
   MoveTarget,
   LibraryDir,
+  LicensedPart,
+  Licences,
   ListingStatus,
   Location,
   MissingFile,
@@ -78,6 +80,8 @@ export type {
   UpdateProgress,
   MoveTarget,
   LibraryDir,
+  LicensedPart,
+  Licences,
   ListingStatus,
   Location,
   MissingFile,
@@ -97,6 +101,8 @@ export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 /** What the page "About and diagnostics" shows (board UiAbout). */
 export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
+/** What the app is built from that others made, with the licences' texts. */
+export const licences = (): Promise<Licences> => AppService.Licences();
 
 /** The settings, as the boot information carries them. */
 export type Settings = SettingsDTO;
@@ -264,6 +270,9 @@ export interface SortBy {
 
 /** Stores the order picked in a folder; an empty one gives it back to the default. */
 export const setOrder = (dir: number, order: readonly SortBy[]): Promise<void> => NavService.SetOrder(dir, [...order]);
+
+/** Stores the kind filter picked in a folder, which it shows again when opened again; "" is every kind. */
+export const setShows = (dir: number, shows: string): Promise<void> => NavService.SetShows(dir, shows);
 
 const noFilter: Filter = {
   missing: false,

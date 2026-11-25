@@ -49,7 +49,7 @@ button{font:inherit;cursor:pointer}
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Thumbnail states in the grid</span>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" label="Ready" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" label="Being made" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" kind="PSD" label="No preview for this kind" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="error" reason="Damaged" label="Failed; reason in Queue" style="display: block"></x-import></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" label="Ready" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" label="Being made" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" kind="PSD" icon="{{docIcon}}" label="No preview: the system's icon and the type" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="error" reason="Damaged" label="Failed; reason in Queue" style="display: block"></x-import></div>
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -81,7 +81,8 @@ button{font:inherit;cursor:pointer}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-return { yes: true };
+const docIcon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M11 4h18l9 9v31H11z" fill="#fbfbfb" stroke="#8d8d8d"/><path d="M29 4v9h9" fill="#e4e4e4" stroke="#8d8d8d"/><path d="M16 21h16M16 26h16M16 31h16M16 36h10" stroke="#b5b5b5"/></svg>');
+return { yes: true, docIcon };
 }
 }
 </script>

@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { failedPictures, forgetFailedPictures, pictureFailed, pictureUrl, fullUrl, type Pictured } from "./picture";
+import {
+  failedPictures,
+  forgetFailedPictures,
+  iconUrl,
+  pictureFailed,
+  pictureUrl,
+  fullUrl,
+  type Pictured,
+} from "./picture";
 
 const image = (over: Partial<Pictured> = {}): Pictured => ({
   id: 7,
@@ -71,5 +79,29 @@ describe("fullUrl", () => {
     expect(fullUrl(image({ kind: "video" }))).toBeUndefined();
     pictureFailed("/file/7");
     expect(fullUrl(image())).toBeUndefined();
+  });
+});
+
+describe("iconUrl", () => {
+  afterEach(forgetFailedPictures);
+
+  it("asks for the icon of the type, in the size the system has that fills the space", () => {
+    expect(iconUrl({ id: 7, name: "scan_0412.PSD" }, 40)).toBe("/icon/psd?s=48");
+    expect(iconUrl({ id: 7, name: "notes.txt" }, 16)).toBe("/icon/txt?s=16");
+    expect(iconUrl({ id: 7, name: "a.zip" }, 72)).toBe("/icon/zip?s=256");
+    expect(iconUrl({ id: 7, name: "a.zip" }, 900)).toBe("/icon/zip?s=256");
+  });
+
+  it("asks by the file for the types whose files carry their own icon", () => {
+    expect(iconUrl({ id: 7, name: "Tool.EXE" }, 32)).toBe("/icon/exe?s=32&id=7");
+    expect(iconUrl({ id: 8, name: "link.lnk" }, 32)).toBe("/icon/lnk?s=32&id=8");
+  });
+
+  it("gives none for a name without a type, or after the icon failed", () => {
+    expect(iconUrl({ id: 7, name: "README" }, 32)).toBeUndefined();
+    expect(iconUrl({ id: 7, name: "dot." }, 32)).toBeUndefined();
+    expect(iconUrl({ id: 7, name: "a.strange type" }, 32)).toBeUndefined();
+    pictureFailed("/icon/psd?s=48");
+    expect(iconUrl({ id: 7, name: "a.psd" }, 48)).toBeUndefined();
   });
 });

@@ -43,6 +43,9 @@ type Location struct {
 	Dirs   []DirNode `json:"dirs"`   // subfolders, for the tiles in folder view
 	// Order is the folder's own order; empty when it follows the default (ADR 0035).
 	Order []SortBy `json:"order"`
+	// Shows is the kind filter picked in the folder: "media", "image",
+	// "video" or "other"; empty for every kind (ADR 0020).
+	Shows string `json:"shows"`
 	// MayAdd says the folder is outside every library folder and may become
 	// one: the grid offers to add it (board 2).
 	MayAdd bool `json:"mayAdd"`
@@ -79,9 +82,6 @@ const (
 	EvListingProgress = "listing.progress" // ListingStatus
 )
 
-// RouteIcon serves the system icon for a file type: /icon/<extension>?size=<px>
-const RouteIcon = "/icon/"
-
 // NavAPI is the folder tree and the address bar. Open is the one call in the
 // whole surface that accepts a path typed by the user.
 type NavAPI interface {
@@ -99,6 +99,9 @@ type NavAPI interface {
 	// SetOrder stores the order picked while the folder is open; an empty one
 	// gives it back to the default order (ADR 0035).
 	SetOrder(dir int64, order []SortBy) error
+	// SetShows stores the kind filter picked in a folder, which it shows
+	// again when it is opened again; empty is every kind.
+	SetShows(dir int64, shows string) error
 	// Reveal shows a folder in the file manager.
 	Reveal(dir int64) error
 	// StopWalk ends the walk behind an expanded view.

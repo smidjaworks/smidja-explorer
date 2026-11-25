@@ -18,7 +18,33 @@ tasks:
     deps:
       - task: worker
     cmds:
+      - task: notices
       - task: windows:build
+
+  notices:
+    summary: Writes internal/notices/licences.json, every part of the build that others made with its licence; the app embeds it
+    deps:
+      - task: worker:deps
+      - task: common:install:frontend:deps
+    sources:
+      - go.mod
+      - go.sum
+      - frontend/package-lock.json
+      - deps.lock.json
+      - LICENSE
+      - build/licenses/**/*
+      - build/windows/info.json
+    generates:
+      - internal/notices/licences.json
+    cmds:
+      - go run ./cmd/notices
+
+  portable:
+    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences
+    cmds:
+      - task: build
+      - cmd: powershell -NoProfile -Command "if (Test-Path bin/portable) { Remove-Item -Recurse -Force bin/portable }"
+      - go run ./cmd/portable
 
   worker:
     summary: Builds the Zig worker into bin/rlworker.exe

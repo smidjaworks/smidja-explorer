@@ -110,7 +110,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 |---|---|---|
 | `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | Made on the request, in the thumbnails' turns with the worker, newest first, and stored; the large size too (ADR 0026, amended 2026-11-25) |
 | `/file/<id>` | The original, for formats the webview can show | 404 |
-| `/icon/<extension>?size=<px>` | The system icon for a file type | A generic icon |
+| `/icon/<type>?s=<px>[&id=<file id>]` | The system's icon of a file type as PNG, in the smallest of the system's sizes (16, 32, 48, 256) at least `s` wide; for `exe`, `lnk` and `ico` with an `id`, the file's own icon. Kept in memory by type and size (by path for the three), and by the webview for a day | 501 on a system without icons, 404 when the shell has none: the tile then shows the type alone |
 | `/preview/<id>?v=<version>` | A worker-made JPEG of 2,560 px for an image the webview cannot show, from the preview cache in `thumbs.db` (512 MB, least recently used out) | Made in the previews' own turn with the worker, so it never waits behind thumbnails, then kept |
 
 - A thumbnail URL with a version and a size never changes its content, so it is served with a long cache lifetime.
@@ -128,7 +128,7 @@ The app browses any folder ([ADR 0020](adr/0020-explorer-navigation.md)). This a
 | Address bar | Breadcrumbs that turn into a text field; a typed path goes to `NavAPI.Open` |
 | History | Back, forward and up, kept in the UI, one history per tab |
 | View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; in 1a offered on library folders only, until the walk of 1b |
-| Cell forms | Folder tile, media thumbnail, or, from 1b, the system icon from `/icon/<extension>` (a plain tile in 1a) |
+| Cell forms | Folder tile, media thumbnail, or the system's icon of the type from `/icon/<type>` with the type under it; the type alone when the icon fails |
 | Walk status | Count of folders and files found so far in an expanded view that is still being walked, with a stop button |
 
 How a folder opens:
@@ -366,7 +366,7 @@ Phase 1a:
 Phase 1b:
 
 15. The expanded view of a folder not stored yet: `walk.progress` and `StopWalk`.
-16. System icons through `/icon`.
+16. System icons through `/icon` (built 2026-11-25).
 17. File operations: new folder, rename, move, copy; files dropped in from Explorer.
 18. List and details views.
 

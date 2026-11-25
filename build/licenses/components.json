@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Reference library",
+    "version": "",
+    "licence": "MIT",
+    "part": "app",
+    "url": "",
+    "files": [
+      "LICENSE"
+    ],
+    "versionFrom": "info.json"
+  },
+  {
+    "name": "Go standard library",
+    "version": "",
+    "versionFrom": "go.mod",
+    "licence": "BSD-3-Clause",
+    "part": "go",
+    "url": "https://go.dev",
+    "files": [
+      "build/licenses/go.txt"
+    ]
+  },
+  {
+    "name": "Geist and Geist Mono",
+    "version": "1.9.2",
+    "licence": "OFL-1.1",
+    "part": "font",
+    "url": "https://github.com/vercel/geist-font",
+    "files": [
+      "frontend/src/ui/fonts/OFL.txt"
+    ]
+  },
+  {
+    "name": "Zig standard library",
+    "version": "",
+    "versionFrom": "deps.lock.json",
+    "licence": "MIT",
+    "part": "worker",
+    "url": "https://ziglang.org",
+    "files": [
+      "build/licenses/zig.txt"
+    ]
+  },
+  {
+    "name": "mingw-w64 runtime",
+    "version": "with Zig ",
+    "versionFrom": "deps.lock.json",
+    "licence": "ZPL-2.1",
+    "part": "worker",
+    "url": "https://www.mingw-w64.org",
+    "files": [
+      "build/licenses/mingw-w64.txt"
+    ]
+  }
+]

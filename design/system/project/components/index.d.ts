@@ -184,6 +184,10 @@ export interface GridTileProps {
   height?: number;
   /** For a file that is not an image: its type, shown in place of a picture. */
   kind?: string;
+  /** For a file that is not an image: the system's icon of its type, centred above the type. */
+  icon?: string;
+  /** The icon did not load. */
+  onIconError?: () => void;
   /** File name under the tile, in text colour. */
   name?: string;
   /** For error: why. Default No preview. */

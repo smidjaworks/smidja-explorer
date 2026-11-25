@@ -19,6 +19,8 @@ export interface GridTileProps {
   height?: number;
   /** For a file that is not an image: its type, shown in place of a picture. */
   kind?: string;
+  /** For a file that is not an image: the system's icon of its type, centred above the type. */
+  icon?: string;
   /** File name under the tile, in text colour. */
   name?: string;
   /** For error: why, in a few words. */
@@ -28,13 +30,18 @@ export interface GridTileProps {
   onDblClick?: () => void;
   /** The picture did not load. */
   onPictureError?: () => void;
+  /** The icon did not load; the tile keeps the type alone. */
+  onIconError?: () => void;
   /** Overlay inside the image box. */
   children?: ComponentChildren;
 }
 
+/** A file that is not an image: it has a type or an icon in place of a picture. */
+const isKind = (kind: string | undefined, icon: string | undefined): boolean => has(kind) || has(icon);
+
 /** Loading, failed and non-image tiles are flat: no picture, no tone, no overlay. */
-const isFlat = (state: GridTileProps["state"], kind: string | undefined): boolean =>
-  state === "loading" || state === "error" || has(kind);
+const isFlat = (state: GridTileProps["state"], kind: boolean): boolean =>
+  state === "loading" || state === "error" || kind;
 
 /** The size of the image box, and its colour when it has one. */
 function boxStyle(height: number | undefined, ratio: string, background: string | undefined): CSSProperties {
@@ -52,11 +59,13 @@ function Picture({
   tone,
   height,
   kind,
+  icon,
   reason,
   onPictureError,
+  onIconError,
   children,
 }: GridTileProps): JSX.Element {
-  const flat = isFlat(state, kind);
+  const flat = isFlat(state, isKind(kind, icon));
   return (
     <div class="ap-tile__img" style={boxStyle(height, ratio, flat ? undefined : tone)}>
       {src && !flat ? (
@@ -64,6 +73,9 @@ function Picture({
       ) : null}
       {flat ? null : children}
       {state === "error" && has(reason) ? <span>{reason}</span> : null}
+      {state !== "error" && has(icon) ? (
+        <img class="ap-tile__icon" src={icon} alt="" draggable={false} onError={onIconError} />
+      ) : null}
       {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
     </div>
@@ -72,9 +84,13 @@ function Picture({
 
 /** One image or file in the grid. */
 export function GridTile(props: GridTileProps): JSX.Element {
-  const { state = "default", kind, name, label, title, onDblClick } = props;
+  const { state = "default", kind, icon, name, label, title, onDblClick } = props;
   return (
-    <div class={cx("ap-tile", `ap-tile--${state}`, has(kind) && "ap-tile--kind")} title={title} onDblClick={onDblClick}>
+    <div
+      class={cx("ap-tile", `ap-tile--${state}`, isKind(kind, icon) && "ap-tile--kind")}
+      title={title}
+      onDblClick={onDblClick}
+    >
       <Picture {...props} />
       {name ? <span class="ap-tile__name">{name}</span> : null}
       {label ? <span class="ap-tile__label">{label}</span> : null}

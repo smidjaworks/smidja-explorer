@@ -1330,6 +1330,53 @@ textarea {
   font: var(--type-count);
 }
 
+/* ---- the licences, on the same page ---- */
+
+.licences__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.licences__part {
+  margin: var(--space-3) 0 var(--space-1);
+  font: var(--type-label);
+  color: var(--mute);
+}
+
+.licences__row {
+  border-top: 1px solid var(--line);
+}
+
+.licences__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px) minmax(0, 220px);
+  gap: var(--space-3);
+  align-items: baseline;
+  min-height: 28px;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+
+.licences__name,
+.licences__licence {
+  overflow-wrap: anywhere;
+}
+
+.licences__licence {
+  color: var(--mute);
+}
+
+.licences__text {
+  max-height: 320px;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font: var(--type-count);
+  white-space: pre-wrap;
+}
+
 /* ---- the keyboard help (board 13) ---- */
 
 .keys-help {

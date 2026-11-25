@@ -76,6 +76,25 @@ type Dir struct {
 	ListedAt  time.Time
 	VisitedAt time.Time // drives pruning of folders that hold no user data
 	Order     []SortBy  // the folder's own order; empty = it follows the default (ADR 0035)
+	Shows     string    // the kind filter picked in the folder, a Shows constant; empty = every kind (ADR 0020)
+}
+
+// What the kind filter of a folder may show (ADR 0020). Media is images and
+// video together; other is everything that is neither.
+const (
+	ShowsMedia = "media"
+	ShowsImage = "image"
+	ShowsVideo = "video"
+	ShowsOther = "other"
+)
+
+// CleanShows keeps a kind filter the app knows; anything else is every kind.
+func CleanShows(shows string) string {
+	switch shows {
+	case ShowsMedia, ShowsImage, ShowsVideo, ShowsOther:
+		return shows
+	}
+	return ""
 }
 
 // Why a folder inside a library folder is left out of it (ADR 0025).

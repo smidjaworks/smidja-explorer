@@ -202,3 +202,24 @@ func TestAFolderKeepsTheOrderPickedInIt(t *testing.T) {
 		t.Errorf("after going back to the default: %+v", again.Order)
 	}
 }
+
+func TestAFolderKeepsTheKindFilterPickedInIt(t *testing.T) {
+	core, _, root := newCore(t)
+	nav := NewNavService(core)
+	loc, err := nav.Open(context.Background(), root)
+	if err != nil || loc.Shows != "" {
+		t.Fatalf("a folder never filtered: %q, %v", loc.Shows, err)
+	}
+	if err := nav.SetShows(loc.Dir.ID, "media"); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := nav.Open(context.Background(), root); again.Shows != "media" {
+		t.Errorf("opened again: %q", again.Shows)
+	}
+	if sub, _ := nav.Open(context.Background(), root+`\sub`); sub.Shows != "" {
+		t.Errorf("a subfolder took the filter: %q", sub.Shows)
+	}
+	if err := nav.SetShows(999999, "media"); code(err) != api.APINotFound {
+		t.Errorf("an unknown folder: %v", err)
+	}
+}

@@ -165,6 +165,9 @@ type FileStore interface {
 	// SetDirOrder stores the order the owner picked for a folder (ADR 0035);
 	// an empty one gives the folder back to the default order.
 	SetDirOrder(ctx context.Context, id DirID, order []SortBy) error
+	// SetDirShows stores the kind filter picked in a folder (ADR 0020), a
+	// Shows constant; empty, or one the app does not know, is every kind.
+	SetDirShows(ctx context.Context, id DirID, shows string) error
 	// LibraryDirs lists the folders marked with SetLibrary themselves, not
 	// the folders below them, sorted by path.
 	LibraryDirs(ctx context.Context) ([]Dir, error)

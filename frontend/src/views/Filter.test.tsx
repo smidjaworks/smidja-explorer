@@ -47,6 +47,19 @@ describe("the filter in the toolbar", () => {
     await vi.waitFor(() => expect(s.filter.value.kind).toBe("video"));
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
+
+  it("offers media only, remembered by the folder and shown again when it is opened again", async () => {
+    const { s, api } = await started();
+    const { Toolbar } = await import("./Toolbar");
+    render(<Toolbar />);
+    fireEvent.click(await screen.findByRole("button", { name: "Media" }));
+    await vi.waitFor(() => expect(api.setShows).toHaveBeenCalledWith(4, "media"));
+    await s.openDir(5);
+    expect(s.filter.value.kind).toBe("all");
+    await s.openDir(4);
+    expect(s.filter.value.kind).toBe("media");
+    expect((await screen.findByRole("button", { name: "Media" })).getAttribute("aria-pressed")).toBe("true");
+  });
 });
 
 describe("a folder with everything filtered out", () => {

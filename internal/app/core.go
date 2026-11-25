@@ -61,6 +61,7 @@ type Core struct {
 	About About
 
 	refills sync.WaitGroup // refills being queued after the thumbnail settings changed
+	icons   iconCache      // the system's icons the /icon/ route gave
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
