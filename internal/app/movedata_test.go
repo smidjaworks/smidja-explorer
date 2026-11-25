@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"reflib/internal/api"
@@ -204,5 +205,30 @@ func TestAFailedMoveStartsOnTheOldFolderAndSaysWhy(t *testing.T) {
 	folder, err := FindDataFolder(def)
 	if err != nil || folder.Path != from || folder.MoveTo != "" || folder.MoveFailed != api.MoveCheckFailed {
 		t.Errorf("after a failed move: %+v, %v", folder, err)
+	}
+}
+
+// Hiding the note and reading the data folder from many calls at once
+// leaves it hidden, in memory and on disk, with each call seeing it whole.
+func TestHidingTheOldCopyWhileItIsReadLeavesItHidden(t *testing.T) {
+	svc, core, _, _ := movingCore(t)
+	kept := t.TempDir()
+	core.Folder.KeptCopy = kept
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if err := svc.HideKeptCopy(); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() { _, _ = svc.DataFolder() })
+		wg.Go(func() { _ = svc.OpenKeptCopy() })
+	}
+	wg.Wait()
+	if core.folder().KeptCopy != "" {
+		t.Errorf("still named: %+v", core.folder())
+	}
+	if again, err := FindDataFolder(core.DataDir); err != nil || again.KeptCopy != "" {
+		t.Errorf("recorded: %+v, %v", again, err)
 	}
 }

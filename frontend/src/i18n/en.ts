@@ -846,6 +846,7 @@ export const en = defineMessages({
   "error.drive_name": "A drive is not renamed here",
   "error.transfer_unknown": "This copy or move is no longer known",
   "error.not_asking": "That question was answered already",
+  "error.bad_choice": '"{choice}" is not an answer to a name that is taken',
   "error.nothing_to_move": "There is nothing to copy or move",
   "error.busy": "Something else is using this. Try again in a moment.",
 
