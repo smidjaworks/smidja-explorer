@@ -4,12 +4,13 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as s from "./state";
+import { applyTheme, asTheme, type Theme } from "./theme";
 
 /** The settings screen lies over the browser. */
 export const open = signal(false);
 
 /** The sections of the screen, in the order of their list. */
-export const sections = ["folders", "data", "files"] as const;
+export const sections = ["folders", "files", "data", "appearance"] as const;
 export type Section = (typeof sections)[number];
 
 /** The section that is shown. */
@@ -41,6 +42,26 @@ export async function setDefaultOrder(next: readonly api.SortBy[]): Promise<void
     s.info.value = { ...boot, settings };
     s.followDefault();
   } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
+/** The theme chosen in the settings; the system's until one is. */
+export function theme(): Theme {
+  return asTheme(s.info.value?.settings?.theme);
+}
+
+/** Stores the theme and shows it at once. */
+export async function setTheme(next: Theme): Promise<void> {
+  const boot = s.info.value;
+  if (!boot) return;
+  const settings: api.Settings = { ...boot.settings, theme: next };
+  applyTheme(next);
+  try {
+    await api.saveSettings(settings);
+    s.info.value = { ...boot, settings };
+  } catch (err) {
+    applyTheme(asTheme(boot.settings.theme));
     s.problem.value = api.toApiError(err);
   }
 }

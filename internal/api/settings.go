@@ -8,7 +8,7 @@ type SettingsDTO struct {
 	DataDir      string   `json:"dataDir"`
 	ThumbSize    int      `json:"thumbSize"` // the normal size; the large size is twice this (ADR 0026)
 	ThumbQuality int      `json:"thumbQuality"`
-	Theme        string   `json:"theme"` // "system" (default), "light", "dark"
+	Theme        string   `json:"theme"` // "system" (default), "paper", "graphite"
 	// Exclusions (ADR 0025).
 	ExcludedDirs    []string `json:"excludedDirs"`    // subfolders of library folders left out
 	ExcludePatterns []string `json:"excludePatterns"` // name wildcards, * and ?

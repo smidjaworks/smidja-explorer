@@ -72,6 +72,5 @@ The ten components ported last differ from the design system in these ways, and 
 
 All 25 components are ported. What is left:
 
-- The setting that forces a theme. The attribute it will set is in place.
 - Keyboard use of `GridTile` (focus, selection, opening with Enter) arrives with the selection model.
 - The design system has no toolbar, status bar or spinner. Those are layout in `views/` and `style.css` until it has them.

@@ -11,6 +11,7 @@
 // done with the selection, viewer.ts the viewer, settings.ts the settings and
 // deleting.ts the question before a delete. Only these call the API.
 
+import { applyTheme, asTheme } from "./theme";
 import { batch, computed, signal } from "@preact/signals";
 import * as api from "./api";
 import * as flt from "./filter";
@@ -150,6 +151,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
   const booted = api.boot().then(
     (b) => {
       info.value = b;
+      applyTheme(asTheme(b.settings.theme));
       if (!worker.value || b.worker.rev > worker.value.rev) worker.value = b.worker;
       return b;
     },
