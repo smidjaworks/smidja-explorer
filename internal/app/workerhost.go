@@ -35,6 +35,7 @@ type WorkerHost struct {
 	super   *worker.Supervisor
 	before  int  // restarts counted by the supervisors before this one
 	lowered bool // a worker runs below normal priority
+	closed  bool // Stop was called: no worker starts after it
 	restart sync.Mutex // one Restart at a time
 }
 
@@ -43,21 +44,41 @@ func NewWorkerHost(emit Emit, logs io.Writer) *WorkerHost {
 }
 
 // Start finds the worker and keeps it running until Stop. It returns at
-// once; the states come as worker.state events.
+// once; the states come as worker.state events. It starts nothing after
+// Stop.
 func (h *WorkerHost) Start() {
-	var super *worker.Supervisor
+	if h.isClosed() {
+		return
+	}
+	super := h.supervise()
+	h.mu.Lock()
+	closed := h.closed
+	if !closed {
+		h.super = super
+	}
+	h.mu.Unlock()
+	if closed { // Stop came while it started
+		super.Stop()
+	}
+}
+
+// supervise makes the supervisor of a new worker and starts it.
+func (h *WorkerHost) supervise() *worker.Supervisor {
 	exe, err := worker.Locate()
 	if err != nil {
-		super = worker.Failed(err, h.report)
-	} else {
-		super = worker.NewSupervisor(exe, h.logs, h.report)
-		super.OnStart = h.started
-		super.Prepare = h.Prepare
-		go super.Run()
+		return worker.Failed(err, h.report)
 	}
+	super := worker.NewSupervisor(exe, h.logs, h.report)
+	super.OnStart = h.started
+	super.Prepare = h.Prepare
+	go super.Run()
+	return super
+}
+
+func (h *WorkerHost) isClosed() bool {
 	h.mu.Lock()
-	h.super = super
-	h.mu.Unlock()
+	defer h.mu.Unlock()
+	return h.closed
 }
 
 func (h *WorkerHost) started(pid int) {
@@ -135,24 +156,26 @@ func (h *WorkerHost) Thumbnail(ctx context.Context, p contracts.ThumbnailParams)
 
 // Restart starts the worker again after its supervisor gave up, with a
 // clean count of exits; the owner asked for it (board 28). It does nothing
-// while a worker runs or starts.
+// while a worker runs or starts, nor after Stop.
 func (h *WorkerHost) Restart() {
 	h.restart.Lock()
 	defer h.restart.Unlock()
-	if h.State().State != worker.StateFailed {
+	if h.isClosed() || h.State().State != worker.StateFailed {
 		return
 	}
 	log.Printf("worker: restarted by the owner")
 	h.mu.Lock()
-	h.before += h.super.State().Restarts + 1 // the owner's restart counts too
+	super := h.super
+	h.before += super.State().Restarts + 1 // the owner's restart counts too
 	h.mu.Unlock()
-	h.Stop()
+	super.Stop()
 	h.Start()
 }
 
-// Stop closes the worker at shutdown.
+// Stop closes the worker at shutdown. No worker starts after it.
 func (h *WorkerHost) Stop() {
 	h.mu.Lock()
+	h.closed = true
 	super := h.super
 	h.mu.Unlock()
 	if super != nil {

@@ -81,6 +81,25 @@ func TestAnErrorThatMayPassDoesNotStopTheBacklog(t *testing.T) {
 	}
 }
 
+// A Restart that comes after the shutdown stopped the worker starts none:
+// it would run on with nothing to stop it.
+func TestNoWorkerStartsAfterStop(t *testing.T) {
+	t.Setenv("REFLIB_WORKER", "")
+	ev := &events{}
+	h := NewWorkerHost(ev.add, nil)
+	h.Start()
+	if st := h.State(); st.State != worker.StateFailed {
+		h.Stop()
+		t.Skipf("a worker was found: %+v", st)
+	}
+	h.Stop()
+	before := ev.count(api.EvWorkerState)
+	h.Restart()
+	if ev.count(api.EvWorkerState) != before {
+		t.Error("Restart after Stop started a worker")
+	}
+}
+
 func TestRestartGivesAFailedWorkerAFreshStart(t *testing.T) {
 	t.Setenv("REFLIB_WORKER", "") // no worker in the test folder: Start fails at once
 	ev := &events{}
