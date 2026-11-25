@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"errors"
+	"os/exec"
 	"time"
 )
 
@@ -148,6 +149,9 @@ type Platform interface {
 	Activity(ownPIDs []int) (Activity, error)
 	// LowerPriority puts a child process below normal priority.
 	LowerPriority(pid int) error
+	// HideConsole prepares a console program the app starts, before it
+	// starts, so the system opens no console window for it.
+	HideConsole(cmd *exec.Cmd)
 	// FileIcon returns the system's icon for a file as PNG, in the
 	// smallest of the system's icon sizes that is at least size pixels, or
 	// the largest. A name that is only an extension (".psd") gives the icon

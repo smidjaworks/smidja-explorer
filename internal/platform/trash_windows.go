@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -209,16 +210,38 @@ func onShellThread(fn func() error) error {
 	done := make(chan error, 1)
 	go func() {
 		runtime.LockOSThread() // never unlocked: the thread ends with the goroutine
-		const apartment = windows.COINIT_APARTMENTTHREADED | windows.COINIT_DISABLE_OLE1DDE
-		if err := windows.CoInitializeEx(0, apartment); err != nil {
-			done <- fmt.Errorf("start COM: %w", err)
+		started, err := startCOM()
+		if err != nil {
+			done <- err
 			return
 		}
-		defer windows.CoUninitialize()
+		if started {
+			defer windows.CoUninitialize()
+		}
 		done <- fn()
 	}()
 	return <-done
 }
+
+// startCOM starts COM on the calling thread, single-threaded as the shell
+// wants it. A thread that already has COM is used as it is: S_FALSE (this
+// mode, started before) still needs its CoUninitialize; RPC_E_CHANGED_MODE
+// (the other mode) does not, and the shell calls work in it too. started
+// says whether CoUninitialize is owed.
+func startCOM() (started bool, err error) {
+	const apartment = windows.COINIT_APARTMENTTHREADED | windows.COINIT_DISABLE_OLE1DDE
+	switch err := windows.CoInitializeEx(0, apartment); {
+	case err == nil, errors.Is(err, syscall.Errno(sFalse)):
+		return true, nil
+	case errors.Is(err, syscall.Errno(windows.RPC_E_CHANGED_MODE)):
+		return false, nil
+	default:
+		return false, fmt.Errorf("start COM: %w", err)
+	}
+}
+
+// sFalse is the HRESULT S_FALSE: done before, nothing new.
+const sFalse = 1
 
 // comCall calls method n of a COM object and turns a failed result into an
 // error.

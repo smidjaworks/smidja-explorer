@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
+
 	c "reflib/internal/contracts"
 )
 
@@ -259,7 +261,7 @@ func (l *Library) Release(ctx context.Context, ids []c.JobID) error {
 		return nil
 	}
 	_, err := l.db.NewUpdate().Model((*jobRow)(nil)).Set("state = ?", c.JobPending).
-		Where("state = ?", c.JobRunning).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
+		Where("state = ?", c.JobRunning).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
 	return err
 }
 

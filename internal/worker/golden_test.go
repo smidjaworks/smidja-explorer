@@ -157,7 +157,6 @@ func goldenLines(t *testing.T, name string) []string {
 func startRaw(t *testing.T, exe string) *rawWorker {
 	t.Helper()
 	cmd := exec.Command(exe, "--log=error")
-	hideWindow(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

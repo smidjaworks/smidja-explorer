@@ -66,9 +66,8 @@ type Backlog struct {
 	RefillDone func()
 
 	wake chan struct{}
-	quit chan struct{}
-	done chan struct{}
-	once sync.Once
+	life group // the loop
+	sent throttle
 
 	mu       sync.Mutex
 	paused   bool   // by the owner
@@ -78,29 +77,21 @@ type Backlog struct {
 	refill   bool   // the queue holds a refill after the thumbnail settings changed
 	rev      int64  // of jobs.progress
 	bgRev    int64  // of background.state
-	sent     time.Time
 }
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
 	return &Backlog{
 		lib: lib, thumbs: thumbs, ready: ready, places: 2, Fault: WriteFault,
-		wake: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{}),
+		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
 	}
 }
 
-// Start puts back what an earlier run left running and starts the loop.
-func (b *Backlog) Start(ctx context.Context) {
-	if err := b.lib.ResetRunning(ctx); err != nil {
-		log.Printf("backlog: %v", err)
-	}
-	go b.loop()
-}
+// Start starts the loop. What an earlier run left running was put back
+// when library.db was opened (contracts.JobQueue.ResetRunning).
+func (b *Backlog) Start() { b.life.Go(b.loop) }
 
 // Stop ends the loop and waits for the jobs with the worker.
-func (b *Backlog) Stop() {
-	b.once.Do(func() { close(b.quit) })
-	<-b.done
-}
+func (b *Backlog) Stop() { b.life.Stop() }
 
 // Hold holds the backlog for the governor's reason, or lets it go on when
 // reason is empty. The owner's pause stays as it is either way.
@@ -187,25 +178,18 @@ func (b *Backlog) Pause(on bool) {
 	}
 }
 
-func (b *Backlog) loop() {
-	defer close(b.done)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go func() {
-		<-b.quit
-		cancel()
-	}()
-	for b.waitTurn() {
+func (b *Backlog) loop(ctx context.Context) {
+	for b.waitTurn(ctx) {
 		batch, err := b.lib.Take(ctx, thumbJobs, backlogBatch)
 		switch {
 		case err != nil:
 			if ctx.Err() == nil && !b.stop(err) {
 				log.Printf("backlog: %v", err)
 			}
-			b.sleep(backlogIdle)
+			b.sleep(ctx, backlogIdle)
 		case len(batch) == 0:
 			b.progress(true)
-			b.sleep(0) // until a kick
+			b.sleep(ctx, 0) // until a kick
 		default:
 			b.run(ctx, batch)
 			b.progress(false)
@@ -215,17 +199,15 @@ func (b *Backlog) loop() {
 
 // waitTurn returns when the backlog may run: not paused, and the worker
 // answers. It returns false once Stop was called.
-func (b *Backlog) waitTurn() bool {
+func (b *Backlog) waitTurn(ctx context.Context) bool {
 	for {
-		select {
-		case <-b.quit:
+		if ctx.Err() != nil {
 			return false
-		default:
 		}
 		if !b.isPaused() && b.ready() {
 			return true
 		}
-		if !b.sleep(backlogIdle) {
+		if !b.sleep(ctx, backlogIdle) {
 			return false
 		}
 	}
@@ -233,7 +215,7 @@ func (b *Backlog) waitTurn() bool {
 
 // sleep waits for a kick, for d when it is not zero, or for Stop; it
 // returns false for Stop.
-func (b *Backlog) sleep(d time.Duration) bool {
+func (b *Backlog) sleep(ctx context.Context, d time.Duration) bool {
 	var timeout <-chan time.Time
 	if d > 0 {
 		timer := time.NewTimer(d)
@@ -241,7 +223,7 @@ func (b *Backlog) sleep(d time.Duration) bool {
 		timeout = timer.C
 	}
 	select {
-	case <-b.quit:
+	case <-ctx.Done():
 		return false
 	case <-b.wake:
 	case <-timeout:

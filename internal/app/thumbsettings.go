@@ -57,11 +57,7 @@ func thumbSettingsIn(next api.SettingsDTO, now ThumbSettings) (ThumbSettings, er
 // storedThumbSettings are the stored settings, or the defaults when none
 // are stored or what is stored is not offered.
 func storedThumbSettings(ctx context.Context, store c.SettingsStore) (ThumbSettings, error) {
-	s, err := readSetting[ThumbSettings](ctx, store, keyThumbSettings)
-	if err != nil || !s.valid() {
-		return DefaultThumbSettings, err
-	}
-	return s, nil
+	return readOffered(ctx, store, keyThumbSettings, ThumbSettings.valid, DefaultThumbSettings)
 }
 
 // LoadThumbSettings hands the stored settings to the thumbnails, and tells
@@ -101,8 +97,8 @@ func (k *Core) putThumbSettings(ctx context.Context, next api.SettingsDTO) error
 	if err != nil || asked == now {
 		return err
 	}
-	if err := writeSetting(ctx, k.Lib, keyThumbSettings, asked); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := k.put(ctx, keyThumbSettings, asked); err != nil {
+		return err
 	}
 	k.Thumbs.SetSettings(asked)
 	log.Printf("thumbnails: %d px at quality %d, were %d px at %d", asked.Size, asked.Quality, now.Size, now.Quality)
@@ -115,21 +111,18 @@ func (k *Core) startRefill(ctx context.Context) error {
 	if k.Backlog == nil {
 		return nil
 	}
-	if err := writeSetting(ctx, k.Lib, keyThumbRefill, true); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := k.put(ctx, keyThumbRefill, true); err != nil {
+		return err
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	roots := mapSlice(marked, func(d c.Dir) string { return d.Path })
-	k.refills.Add(1)
-	go func() {
-		defer k.refills.Done()
-		if err := k.Backlog.Refill(context.Background(), roots); err != nil {
+	k.life.Go(func(ctx context.Context) {
+		if err := k.Backlog.Refill(ctx, marked); err != nil && ctx.Err() == nil {
 			log.Printf("refill of the thumbnails: %v", err)
 		}
-	}()
+	})
 	return nil
 }
 

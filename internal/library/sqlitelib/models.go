@@ -51,24 +51,6 @@ func fromJSON[T any](s string) T {
 	return v
 }
 
-// raw turns typed IDs into what a query takes.
-func raw[T ~int64](in []T) []int64 {
-	out := make([]int64, len(in))
-	for i, v := range in {
-		out[i] = int64(v)
-	}
-	return out
-}
-
-// typed is the way back.
-func typed[T ~int64](in []int64) []T {
-	out := make([]T, len(in))
-	for i, v := range in {
-		out[i] = T(v)
-	}
-	return out
-}
-
 // mapSlice applies f to every element. It never returns nil.
 func mapSlice[A, B any](in []A, f func(A) B) []B {
 	out := make([]B, len(in))

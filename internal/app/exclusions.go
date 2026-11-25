@@ -51,11 +51,11 @@ func (k *Core) loadRules(ctx context.Context) error {
 // putRules stores the rules, hands them to the scanner and walks the
 // library folders again, so the marks follow.
 func (k *Core) putRules(ctx context.Context, r index.Rules) error {
-	if err := writeSetting(ctx, k.Lib, keyExcludedDirs, r.Dirs); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := k.put(ctx, keyExcludedDirs, r.Dirs); err != nil {
+		return err
 	}
-	if err := writeSetting(ctx, k.Lib, keyExcludePatterns, r.Patterns); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := k.put(ctx, keyExcludePatterns, r.Patterns); err != nil {
+		return err
 	}
 	k.Scan.SetRules(r)
 	if err := k.ScanLibrary(ctx); err != nil {

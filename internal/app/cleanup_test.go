@@ -290,3 +290,34 @@ func TestCleanUpNowRunsAndRecordsTheRun(t *testing.T) {
 		t.Errorf("status: %+v, %v", st, err)
 	}
 }
+
+// stuckStore has room to give back that Compact never gives.
+type stuckStore struct {
+	*thumbs.Memory
+	steps int
+}
+
+func (s *stuckStore) Space(context.Context) (c.StoreSpace, error) {
+	return c.StoreSpace{Bytes: 1 << 30, Free: 512 << 20}, nil
+}
+
+func (s *stuckStore) Compact(context.Context, int64) (int64, error) {
+	s.steps++
+	return 512 << 20, nil
+}
+
+func TestACompactionThatGivesNothingBackEnds(t *testing.T) {
+	store := &stuckStore{Memory: thumbs.NewMemory()}
+	s := newSweeper(memlib.New(), store)
+	s.turn = func(context.Context) error { return nil }
+	done := make(chan error, 1)
+	go func() { done <- s.compact(context.Background()) }()
+	select {
+	case err := <-done:
+		if err != nil || store.steps != 1 {
+			t.Errorf("compaction: %v after %d steps; want it to end after the first", err, store.steps)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the compaction still runs")
+	}
+}

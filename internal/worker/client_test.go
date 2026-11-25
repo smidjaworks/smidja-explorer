@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -78,9 +79,13 @@ func fake(t *testing.T, mode string) string {
 
 func start(t *testing.T) *Client {
 	t.Helper()
-	cl, err := Start(fake(t, "1"), io.Discard)
+	prepared := false
+	cl, err := Start(fake(t, "1"), io.Discard, func(*exec.Cmd) { prepared = true })
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !prepared {
+		t.Error("the command was started without being prepared")
 	}
 	return cl
 }

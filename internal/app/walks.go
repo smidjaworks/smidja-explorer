@@ -140,10 +140,9 @@ func (w *Walks) restart(id c.DirID) (context.Context, bool) {
 
 // walkOnce walks one folder and logs how it ended.
 func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
-	var last time.Time
+	sent := throttle{every: w.Every}
 	report := func(p index.Progress) {
-		if now := time.Now(); now.Sub(last) >= w.Every {
-			last = now
+		if sent.due(false) {
 			w.send(d.ID, p, false)
 		}
 	}
