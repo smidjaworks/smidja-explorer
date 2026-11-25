@@ -23,6 +23,7 @@ body{margin:0}
 
 <div style="flex: 1 1 380px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 2.4 MB · 2480 × 3508" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" default-open="{{yes}}" action="Copy all" style="display: block">
 <sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.title}}</span>
@@ -33,7 +34,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keywords (IPTC)</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">portrait</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">coat</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">winter</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">studio light</x-import></div></div>
 
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="chevron-right" style="align-self: flex-start">Other fields (14)</x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Other fields (14)" style="display: block"></x-import>
 </x-import>
 </div>
 
