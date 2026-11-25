@@ -46,6 +46,7 @@ const (
 	CodeIntoItself  = "into_itself"
 	CodeGone        = "not_found"
 	CodeNotRecycled = "not_recycled" // Replace could not send the file there to the recycle bin
+	CodeSameFile    = "same_file"    // Replace was asked of the file onto itself, by another path
 	CodeFailed      = "failed"
 )
 

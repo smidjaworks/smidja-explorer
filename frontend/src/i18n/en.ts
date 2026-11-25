@@ -551,6 +551,7 @@ export const en = defineMessages({
   "transfer.code.into_itself": "A folder cannot go into itself",
   "transfer.code.not_found": "It is no longer there",
   "transfer.code.not_recycled": "The file there could not go to the recycle bin",
+  "transfer.code.same_file": "The file there is this file itself, so it was not replaced",
   "transfer.code.failed": "It could not be done",
   "drop.move": { one: "Move {count} item to {dest}", other: "Move {count} items to {dest}" },
   "drop.copy": { one: "Copy {count} item to {dest}", other: "Copy {count} items to {dest}" },

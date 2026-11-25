@@ -238,6 +238,30 @@ func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
 	}
 }
 
+// The file there is the arriving file itself, by another path (a hard link
+// here; a junction or another spelling in use): Replace would send the
+// source to the recycle bin, so it is refused.
+func TestReplaceRefusesTheFileItself(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "mine")
+	if err := os.Link(a, filepath.Join(r.dest, "a.png")); err != nil {
+		t.Skipf("no hard links here: %v", err)
+	}
+	r.lib.mu.Lock()
+	r.lib.replace = true
+	r.lib.mu.Unlock()
+	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	must(t, r.e.Answer(context.Background(), id, Replace, false))
+	s := r.wait(id, ended)
+	if s.Done != 0 || len(s.Failed) != 1 || s.Failed[0].Code != CodeSameFile || r.read(a) != "mine" {
+		t.Fatalf("after replace onto itself: %+v", s)
+	}
+	if len(r.lib.replaced) != 0 {
+		t.Errorf("the file went to Replace: %v", r.lib.replaced)
+	}
+}
+
 func TestSkipLeavesTheFileThere(t *testing.T) {
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
