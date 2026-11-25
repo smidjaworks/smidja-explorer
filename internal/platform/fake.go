@@ -190,6 +190,11 @@ func (f *Fake) WebViewVersion() (string, error) {
 	return "1.0", f.Err
 }
 
+// ProcessMemory is a small, steady amount for any process.
+func (f *Fake) ProcessMemory(int) (contracts.MemoryUse, error) {
+	return contracts.MemoryUse{Now: 64 << 20, Peak: 80 << 20}, f.Err
+}
+
 // SystemVersion is that of a Windows 11.
 func (f *Fake) SystemVersion() (contracts.SystemVersion, error) {
 	return contracts.SystemVersion{Major: 10, Build: 26200}, f.Err

@@ -124,6 +124,13 @@ type SystemVersion struct {
 	Major, Minor, Build int
 }
 
+// MemoryUse is the memory a process holds, in bytes: now, and the most it
+// has held since it started. On Windows these are its working set and peak
+// working set.
+type MemoryUse struct {
+	Now, Peak int64
+}
+
 // Platform is the small set of OS-specific operations. The interface is the
 // same on every operating system; internal/platform has one implementation
 // per system and a fake. Nothing outside that package may ask which system
@@ -180,6 +187,9 @@ type Platform interface {
 	Watch(root string, tree bool, changed func(FolderChange)) (stop func(), err error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
+	// ProcessMemory says how much memory a process holds: this app or its
+	// worker, for the measured targets (cmd/measure).
+	ProcessMemory(pid int) (MemoryUse, error)
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
 	// Rename gives a file or folder another name or place, and never

@@ -203,6 +203,11 @@ reflib/
   shell.go, window.go        the running app: services, log, single instance, window, shutdown
   Taskfile.yml              build tasks; includes the worker and staging tasks
   deps.lock.json            the single source of truth for fetched binaries
+  cmd/
+    fetchdeps/              fetches what deps.lock.json pins into worker/deps/
+    dbtool/                 the migrations of the three database files, for development
+    synthlib/               writes the synthetic library: a folder tree of images from a seed
+    measure/                the phase 0 targets measured headless on a library folder (measured-targets.md)
   internal/
     contracts/              shared types and interfaces; depends on nothing else
     api/                    the call surface to the UI: DTOs, events, service interfaces

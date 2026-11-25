@@ -56,4 +56,7 @@ func TestNative(t *testing.T) {
 	if _, err := p.Activity(nil); err != nil {
 		t.Errorf("Activity: %v", err)
 	}
+	if mem, err := p.ProcessMemory(os.Getpid()); !errors.Is(err, ErrNotImplemented) && (err != nil || mem.Now <= 0 || mem.Peak < mem.Now) {
+		t.Errorf("ProcessMemory of this process: %+v, %v", mem, err)
+	}
 }

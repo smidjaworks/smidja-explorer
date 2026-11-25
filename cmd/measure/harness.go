@@ -1,0 +1,175 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"sync"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/app"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/thumbs/sqlitethumbs"
+
+	c "reflib/internal/contracts"
+)
+
+// harness is the app's core as shell.go builds it, without the window: the
+// stores in a data folder of its own, the worker host, the core with its
+// scans and thumbnails, the backlog, and the services the UI calls. The
+// governor is left out, so a game or the battery cannot hold the backlog
+// while it is measured.
+type harness struct {
+	plat    c.Platform
+	lib     *sqlitelib.Library
+	thumbs  *sqlitethumbs.Store
+	host    *app.WorkerHost
+	core    *app.Core
+	backlog *app.Backlog
+	nav     *app.NavService
+	files   *app.LibraryService
+	routes  http.Handler
+
+	mu     sync.Mutex
+	listed time.Time // when the walk of the library ended
+	queued time.Time // when its images were queued for the backlog
+}
+
+// open builds the harness on the data folder dir. The worker's and the
+// app's log lines go to logs.
+func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*harness, error) {
+	lib, err := sqlitelib.Open(ctx, filepath.Join(dir, sqlitelib.FileName))
+	if err != nil {
+		return nil, err
+	}
+	thumbs, err := sqlitethumbs.Open(ctx, filepath.Join(dir, sqlitethumbs.FileName))
+	if err != nil {
+		_ = lib.Close()
+		return nil, err
+	}
+	h := &harness{plat: plat, lib: lib, thumbs: thumbs}
+	h.host = app.NewWorkerHost(nil, logs)
+	h.host.Lower = plat.LowerPriority
+	core := app.NewCore(lib, plat)
+	core.DataDir = dir
+	h.host.Problems = core.Problems
+	core.Thumbs = app.NewThumbs(thumbs, h.host, lib)
+	h.backlog = app.NewBacklog(lib, core.Thumbs, h.host.Ready)
+	core.UseBacklog(h.backlog)
+	h.timeFound(core)
+	if err := core.LoadThumbSettings(ctx); err != nil {
+		log.Print("the thumbnail settings: ", err)
+	}
+	h.core = core
+	h.nav, h.files = app.NewNavService(core), app.NewLibraryService(core)
+	h.routes = core.Routes(http.NotFoundHandler())
+	return h, nil
+}
+
+// timeFound notes when a walk ended and when its images were queued.
+func (h *harness) timeFound(core *app.Core) {
+	found := core.Scans.Found
+	core.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
+		if dirs == nil {
+			h.mu.Lock()
+			h.listed = time.Now()
+			h.mu.Unlock()
+		}
+		found(ctx, root, dirs)
+		if dirs == nil {
+			h.mu.Lock()
+			h.queued = time.Now()
+			h.mu.Unlock()
+		}
+	}
+}
+
+// start runs the worker and the backlog, held by the owner's pause, and
+// waits for the worker to answer.
+func (h *harness) start(ctx context.Context) error {
+	h.backlog.Pause(true)
+	h.host.Start()
+	h.backlog.Start(ctx)
+	return h.waitReady(ctx, time.Minute)
+}
+
+// waitReady waits for a worker that answers.
+func (h *harness) waitReady(ctx context.Context, limit time.Duration) error {
+	end := time.Now().Add(limit)
+	for !h.host.Ready() {
+		if time.Now().After(end) {
+			st := h.host.State()
+			return fmt.Errorf("the worker is not ready after %s: %s %s", limit, st.State, st.Message)
+		}
+		if err := pause(ctx, 20*time.Millisecond); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// close stops the parts in the order of shell.stop.
+func (h *harness) close() {
+	h.core.Open.Stop()
+	h.core.Scans.Stop()
+	h.backlog.Stop()
+	h.host.Stop()
+	if err := h.thumbs.Close(); err != nil {
+		log.Print("closing the thumbnails: ", err)
+	}
+	if err := h.lib.Close(); err != nil {
+		log.Print("closing the library: ", err)
+	}
+}
+
+// thumb asks the thumbnail route for a file's normal thumbnail, as the
+// grid does, and says how long the answer took.
+func (h *harness) thumb(ctx context.Context, id int64, version string) (time.Duration, error) {
+	url := api.RouteThumb + strconv.FormatInt(id, 10) + "?v=" + version + "&s=" + string(c.ThumbNormal)
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	rec := httptest.NewRecorder()
+	start := time.Now()
+	h.routes.ServeHTTP(rec, req)
+	took := time.Since(start)
+	if rec.Code != http.StatusOK {
+		return took, fmt.Errorf("thumbnail of file %d: %d %s", id, rec.Code, rec.Body.String())
+	}
+	return took, nil
+}
+
+// memory is the working set of the app and of the worker, added up: now,
+// and the sum of their peaks.
+func (h *harness) memory() (c.MemoryUse, error) {
+	use, err := h.plat.ProcessMemory(os.Getpid())
+	if err != nil {
+		return use, err
+	}
+	if pid := h.host.PID(); pid != 0 {
+		w, err := h.plat.ProcessMemory(pid)
+		if err != nil {
+			return use, err
+		}
+		use.Now += w.Now
+		use.Peak += w.Peak
+	}
+	return use, nil
+}
+
+// pause waits d, or less when ctx ends.
+func pause(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}

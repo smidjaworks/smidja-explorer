@@ -293,10 +293,12 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
   | Opening a stored folder | 100 ms to first rows |
   | Memory, browsing with no models loaded | Under 500 MB for the app and worker together |
 
+  Measured on the synthetic library on 2026-11-25 by `cmd/measure` ([measured-targets.md](measured-targets.md)): listing 4.4 s, a missing thumbnail p95 77 ms, the newest first screen 0.3 s and 202 MB are met; the backlog (54 files a second) and opening a folder of 12,576 files (p95 408 ms) are not; the window and scrolling need the window and are not measured yet.
+
 - [x] Fix the perceptual hash definition ([worker.md](worker.md#5-perceptual-hash-in-the-go-app)). Stored hashes are compared with new ones, so it cannot change after 1a. Fixed on 2026-11-24 as proposed, with a margin of 10⁻⁶ above the median so that a plain image hashes to 0; `internal/phash`, checked against a separate implementation of the definition.
 - [x] Choose the file-watching mechanism and test it on a folder of 150,000 files, including the overflow case. The system's own notices behind `Platform.Watch`, `ReadDirectoryChangesW` on Windows ([0037](adr/0037-watching-library-folders.md)). On 150,000 generated files: the walk 2.5 s, a burst of about 10,700 changes stored and matching the disk within 4 s; the overflow is reported and answered by a walk.
 - [ ] Measure the webview's largest usable scroll height, which decides how the virtual grid handles 150,000 items.
-- [ ] Generate the synthetic 150,000-row library, so every later measurement has something to run on.
+- [x] Generate the synthetic 150,000-row library, so every later measurement has something to run on. Built on 2026-11-25: `cmd/synthlib` writes 150,000 small JPEG and PNG images in 489 folders from a seed, one in a thousand broken on purpose ([measured-targets.md](measured-targets.md)).
 - [ ] A lock file of every pinned download with its checksum, and the script that fetches them. Built: `deps.lock.json` and `cmd/fetchdeps`, holding libvips. Not in it yet: Zig, ONNX Runtime, the GPU pack.
 
 Done when every check has a written result, each target above is confirmed or replaced by a measured number, and no risk in the table below is still marked unknown for phase 1a.
@@ -351,7 +353,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] Preview cache for formats the webview cannot show, with its own priority lane. Built: the previews are kept in `thumbs.db` (table `previews`), up to 512 MB, the least recently used going first; one of the worker's four places is the previews' own, the thumbnails take the other three ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md) and [0031](adr/0031-stores-for-thumbnails-and-vectors.md), amended 2026-11-25).
 - [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw). Built: the two database dialogs at start; a library folder that cannot be reached, a folder not in the library, a thumbnail failed for good, and the count of a first listing. Not built: the rows of the table without "Built".
 - [x] A WebView2 check at start, since the app runs without an installer. Before anything else the app looks for the runtime; without one, a message box of the system offers the download page ([0011](adr/0011-windows-first-portable.md), amended 2026-11-25).
-- [ ] Tests: Go unit tests on the core, golden transcripts on both sides of the protocol, UI tests against the mock API, and the measured targets as a repeatable script.
+- [x] Tests: Go unit tests on the core, golden transcripts on both sides of the protocol, UI tests against the mock API, and the measured targets as a repeatable script. The script: `wails3 task measure` (`cmd/measure`), headless through the real worker, with two kills of the worker mid-backlog; first run on 2026-11-25 on the synthetic 150,000, in [measured-targets.md](measured-targets.md). Not met there: the backlog's 100 files a second (54, two jobs at a time) and 100 ms to open a folder of 12,576 files (408 ms). No job was lost.
 
 Done when, on the real 150k folder and on the synthetic library, the phase 0 targets are met as measured by the script, every state in the table is reachable and drawn, killing the worker mid-backlog loses no job, and any other folder can be opened and browsed. The app is run from its build folder.
 
