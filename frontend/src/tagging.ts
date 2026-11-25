@@ -63,6 +63,20 @@ async function changed(files: readonly number[]): Promise<void> {
   changes.value++;
 }
 
+/**
+ * Tags of these files changed (tags.changed), all of them when too many to name: their rows (the details
+ * column), the vocabulary (the counts of the tags), the tags in the sidebar and the tag editor read again.
+ * A tag filter is listed again, since files may have come into it or left it.
+ */
+export async function changedElsewhere(files: readonly number[], all: boolean): Promise<void> {
+  if (all) s.rereadAll();
+  else s.reread(files);
+  if (s.filter.value.tags.length > 0) s.reloadAfterDisk();
+  if (editing.value) void readCounts();
+  await readVocabulary();
+  changes.value++;
+}
+
 /** Puts a tag on files by hand: an existing one, or a new one of the kind General by its name. */
 export async function add(files: readonly number[], tag: api.Tag | string): Promise<boolean> {
   if (files.length === 0) return false;

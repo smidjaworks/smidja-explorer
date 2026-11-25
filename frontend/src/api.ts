@@ -17,9 +17,12 @@ import {
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
+  TagsChanged as TagsChangedEvent,
+  ThumbsReady as ThumbsReadyEvent,
   TransferProgress as TransferEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
+import { gapCheck } from "./revs";
 import type {
   AboutApp,
   AboutData,
@@ -232,6 +235,34 @@ export function onFilesReset(fn: () => void): () => void {
   return Events.On(FilesChangedEvent, (event) => {
     if (event.data.reset) fn();
   });
+}
+
+/** Calls back with the files whose thumbnails were stored; all says too many to name. Returns the function that stops it. */
+export function onThumbsReady(fn: (files: number[], all: boolean) => void): () => void {
+  return Events.On(ThumbsReadyEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
+}
+
+/** Calls back with the files whose tags changed; all says too many to name. Returns the function that stops it. */
+export function onTagsChanged(fn: (files: number[], all: boolean) => void): () => void {
+  return Events.On(TagsChangedEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
+}
+
+/**
+ * Calls back when an event that says what changed was missed, found by a gap in its revisions (ADR 0019):
+ * what is shown should be read again. Returns the function that stops it.
+ */
+export function onMissedEvent(fn: () => void): () => void {
+  const gap = gapCheck();
+  const check = (name: string, rev: number): void => {
+    if (gap(name, rev)) fn();
+  };
+  const stops = [
+    Events.On(FilesChangedEvent, (event) => check(FilesChangedEvent, event.data.rev)),
+    Events.On(DirsChangedEvent, (event) => check(DirsChangedEvent, event.data.rev)),
+    Events.On(ThumbsReadyEvent, (event) => check(ThumbsReadyEvent, event.data.rev)),
+    Events.On(TagsChangedEvent, (event) => check(TagsChangedEvent, event.data.rev)),
+  ];
+  return () => stops.forEach((stop) => stop());
 }
 
 // ---- navigation ----

@@ -40,3 +40,5 @@ The first draft of this record stored each thumbnail as its own file. That recre
 - The pure-Go SQLite driver does not expose SQLite's chunked file growth, so the file grows in small steps and may fragment on a hard disk. See [0017](0017-storage-layout-and-query-strategy.md).
 
 Note, 2026-11-22: the project moved to Wails v3 ([0002](0002-go-wails-preact.md)). Where this record says asset handler, read: a service mounted on an HTTP route ([0019](0019-ui-to-app-communication.md)). The decision is unchanged.
+
+Note, 2026-11-25: a miss is made on the request and answered with the thumbnail, not with a placeholder; the event is for the tiles whose request failed ([0026](0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25).
