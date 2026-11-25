@@ -1269,3 +1269,66 @@ textarea {
 .settings__data > :first-child {
   font-weight: 600;
 }
+
+/* ---- the keyboard help (board 13) ---- */
+
+.keys-help {
+  width: min(1040px, calc(100vw - 2 * var(--space-6)));
+  max-width: none;
+  max-height: calc(100vh - 2 * var(--space-6));
+  gap: var(--space-4);
+  overflow: auto;
+}
+
+.keys-help__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keys-help__heading {
+  font: var(--type-heading);
+}
+
+.keys-help__mute {
+  color: var(--mute);
+}
+
+.keys-help__search {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 320px;
+  margin-left: auto;
+}
+
+.keys-help__groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6) calc(var(--space-4) * 2);
+}
+
+.keys-help__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.keys-help__title {
+  padding-bottom: 6px;
+  color: var(--mute);
+  font: var(--type-label);
+}
+
+.keys-help__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 28px;
+}
+
+.keys-help__row > .ap-badge {
+  flex: none;
+  white-space: nowrap;
+}

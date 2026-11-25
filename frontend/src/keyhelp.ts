@@ -1,0 +1,48 @@
+// The keyboard help (design board 13): every key the app answers to, in the
+// six groups of the board, and the search over them. The texts are in the
+// catalogue under help.*; this module holds only their order.
+
+import { signal } from "@preact/signals";
+
+export const groups = [
+  { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh"] },
+  { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
+  { id: "select", rows: ["cursor", "toggle", "extend", "all", "clear"] },
+  { id: "files", rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal"] },
+  { id: "viewer", rows: ["stepImage", "fitFull", "flipGrey", "zoom", "tag", "back"] },
+  { id: "view", rows: ["views", "size", "settings"] },
+] as const;
+
+export type Group = (typeof groups)[number];
+export type GroupId = Group["id"];
+export type Row = Group["rows"][number];
+
+/** A group with the rows that are left after a search. */
+export interface Found {
+  id: GroupId;
+  rows: readonly Row[];
+}
+
+/** True while the help is over the window. */
+export const open = signal(false);
+
+export const show = (): void => {
+  open.value = true;
+};
+
+export const hide = (): void => {
+  open.value = false;
+};
+
+export const toggle = (): void => {
+  open.value = !open.value;
+};
+
+/** The groups with the rows whose texts hold the search, ignoring case; a group with none is left out. */
+export function matching(search: string, texts: (row: Row) => readonly string[]): Found[] {
+  const wanted = search.trim().toLowerCase();
+  const fits = (row: Row): boolean => wanted === "" || texts(row).some((text) => text.toLowerCase().includes(wanted));
+  return groups
+    .map((group): Found => ({ id: group.id, rows: group.rows.filter(fits) }))
+    .filter((group) => group.rows.length > 0);
+}

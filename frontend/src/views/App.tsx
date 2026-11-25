@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { Browser } from "./Browser";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
+import { KeysHelp } from "./KeysHelp";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
 import { TagEditor } from "./TagEditor";
@@ -34,6 +35,7 @@ export function App(): JSX.Element {
       <TagEditor />
       <TagMenu />
       <DescribeTag />
+      <KeysHelp />
     </div>
   );
 }

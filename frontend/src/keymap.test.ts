@@ -15,6 +15,17 @@ describe("commandFor", () => {
     expect(commandFor(press("ArrowUp", alt))).toBe("up");
   });
 
+  it("puts the cursor into the address with Ctrl+L", () => {
+    expect(commandFor(press("l", ctrl))).toBe("address");
+  });
+
+  it("makes the tiles bigger with Ctrl and plus, on either key, and smaller with Ctrl and minus", () => {
+    expect(commandFor(press("=", ctrl))).toBe("bigger");
+    expect(commandFor(press("+", { ctrlKey: true, shiftKey: true }))).toBe("bigger");
+    expect(commandFor(press("+", ctrl))).toBe("bigger");
+    expect(commandFor(press("-", ctrl))).toBe("smaller");
+  });
+
   it("goes back with Backspace", () => {
     expect(commandFor(press("Backspace"))).toBe("back");
   });
@@ -82,6 +93,10 @@ describe("commandFor", () => {
 });
 
 describe("tabCommandFor", () => {
+  it("opens the settings with Ctrl and comma", () => {
+    expect(tabCommandFor(press(",", ctrl))).toBe("tab.settings");
+  });
+
   it("opens, closes and moves between tabs with Ctrl", () => {
     expect(tabCommandFor(press("t", ctrl))).toBe("tab.new");
     expect(tabCommandFor(press("W", ctrl))).toBe("tab.close");

@@ -6,7 +6,7 @@ export { Breadcrumbs, type BreadcrumbsProps } from "./Breadcrumbs";
 export { Button, type ButtonProps } from "./Button";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
 export { Chip, type ChipProps } from "./Chip";
-export { Dialog, type DialogProps } from "./Dialog";
+export { Dialog, useModal, type DialogProps } from "./Dialog";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Field, type FieldProps } from "./Field";
 export { FolderTile, type FolderTileProps } from "./FolderTile";

@@ -18,6 +18,7 @@ import * as s from "./state";
 import * as tagging from "./tagging";
 import type { Items } from "./transfers";
 import * as tabs from "./tabs";
+import * as tiles from "./tilesize";
 import * as viewer from "./viewer";
 
 /** The context menu that is open: where, and whether on an entry or on the empty part. */
@@ -260,6 +261,9 @@ const commands: Readonly<Record<Command, () => void>> = {
   pasteInto,
   tags: editTags,
   filter: s.focusFilter,
+  address: s.focusAddress,
+  bigger: () => tiles.step(1),
+  smaller: () => tiles.step(-1),
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),
