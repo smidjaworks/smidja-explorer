@@ -58,11 +58,8 @@ func cleanupEveryIn(asked string) (string, error) {
 
 // storedCleanupEvery is the stored interval, or every week.
 func storedCleanupEvery(ctx context.Context, store c.SettingsStore) (string, error) {
-	every, err := readSetting[string](ctx, store, keyCleanupEvery)
-	if err != nil || !slices.Contains(CleanupIntervals, every) {
-		return api.CleanupWeek, err
-	}
-	return every, nil
+	offered := func(v string) bool { return slices.Contains(CleanupIntervals, v) }
+	return readOffered(ctx, store, keyCleanupEvery, offered, api.CleanupWeek)
 }
 
 // Cleanup runs the sweep of thumbs.db on its schedule and when the owner
@@ -185,10 +182,7 @@ func (k *Core) putCleanupEvery(ctx context.Context, every string) error {
 	if every == "" {
 		return nil
 	}
-	if err := writeSetting(ctx, k.Lib, keyCleanupEvery, every); err != nil {
-		return storeError(err, errNotBuilt())
-	}
-	return nil
+	return k.put(ctx, keyCleanupEvery, every)
 }
 
 // ThumbCleanup is the clean-up of thumbs.db: whether it runs and what the
