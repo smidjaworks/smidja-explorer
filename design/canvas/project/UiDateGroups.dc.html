@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Date groups in the browser</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start">
+
+<div style="flex: 999 1 820px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs" badge="Library" style="flex: 2 1 260px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this folder by name" style="flex: 1 1 200px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Added ↓,Changed,Name,Size" default-value="Added ↓"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Groups" default-checked="{{yes}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 4px 12px 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 2px 4px; border-bottom: 1px solid var(--line)"><span style="font-weight: 600">{{g.name}}</span><x-import component-from-global-scope="AtelierPaper.Badge">{{g.count}}</x-import><span style="margin-left: auto; font-size: 12px; color: var(--mute)">{{g.note}}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{g.tiles}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" height="104" tone="{{t.bg}}" state="{{t.state}}" style="flex: {{t.ar}} 1 {{t.w}}; min-width: 0"></x-import></sc-for></div>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">When the groups show</span>
+<span style="color: var(--mute)">When the first sort key is a date: Added or Changed. Sorted by name, size, kind or file type, the grid has no groups and the switch is not shown.</span>
+<span style="color: var(--mute)">"Groups" is on until the owner turns it off. It holds for every folder and every tab, and is remembered between starts.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The groups, in local time</span>
+<span style="color: var(--mute)">Today · Yesterday · Earlier this week · Last week · Earlier this month · each earlier month of this year by its name · each earlier year by its number. An empty group is not shown. Newest first or oldest first follows the sort.</span>
+<span style="color: var(--mute)">The header names the group and counts its files. It stays at the top of the grid while its group is scrolled. Folders stay above the groups, as now.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Selecting and keys</span>
+<span style="color: var(--mute)">A click on a header selects the files of its group; Ctrl and a click adds them to the selection. So "everything downloaded today" is one click, ready to tag or move.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Up</x-import><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl Down</x-import><span style="color: var(--mute)">the first file of the previous or next group</span></div>
+<span style="color: var(--mute)">The arrow keys pass over the headers as if they were not there.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">In the list and details views</span>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 2px 2px"><span style="font-weight: 600">Today</span><x-import component-from-global-scope="AtelierPaper.Badge">38</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row1}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row2}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 2px 2px"><span style="font-weight: 600">Yesterday</span><x-import component-from-global-scope="AtelierPaper.Badge">112</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{row3}}" columns="minmax(0, 1fr) 80px 120px" style="display: block"></x-import>
+<span style="color: var(--mute)">The same headers, as rows between the files.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">No new component</span>
+<span style="color: var(--mute)">A header is the body type in its strong weight, a count Badge and the divider line of the design system. The grid stays windowed: a header is one more row, so a folder of 150,000 files scrolls as now.</span></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const tones = ["#6b7f93", "#7d6a85", "#85665c", "#8c7767", "#9a8d7b", "#5f7c80", "#5d7568", "#4f5d72"];
+const ars = [[0.7, "73px"], [1.4, "146px"], [0.75, "78px"], [1, "104px"], [0.7, "73px"], [1.5, "156px"], [0.8, "83px"], [1.2, "125px"]];
+const tiles = (n, sel) => Array.from({ length: n }, (_, i) => ({ bg: tones[(i * 3 + n) % 8], ar: ars[i % 8][0], w: ars[i % 8][1], state: sel ? "selected" : "default" }));
+return Object.assign({ yes: true }, {
+  groups: [
+    { name: "Today", count: "38", note: "Selected by a click on the header", tiles: tiles(8, true) },
+    { name: "Yesterday", count: "112", note: "", tiles: tiles(8, false) },
+    { name: "Earlier this week", count: "406", note: "", tiles: tiles(7, false) },
+    { name: "October", count: "2,941", note: "", tiles: tiles(8, false) },
+    { name: "2025", count: "41,877", note: "", tiles: tiles(6, false) }
+  ],
+  head: ["Name", "Size", "Added"],
+  row1: ["aemeath_fullbody_03.jpg", { text: "2.4 MB", mono: true }, "Today 11:40"],
+  row2: ["coat_folds_ref.png", { text: "1.1 MB", mono: true }, "Today 09:02"],
+  row3: ["hands_study_12.jpg", { text: "860 KB", mono: true }, "Yesterday 22:15"]
+});
+}
+}
+</script>
+</body>
+</html>

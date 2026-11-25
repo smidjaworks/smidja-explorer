@@ -237,7 +237,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 |---|---|
 | Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
-| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3) | Search results (3); date groups in the browser |
+| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); date groups (board 30) and metadata in the viewer (board 31), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -384,7 +384,7 @@ Phases 2 to 5 are lists of parts. Each needs a short design note before it start
 - [ ] Filename parsers for the sites that encode an ID or hash.
 - [ ] Evidence producers beyond embedded metadata: sidecar files (same name, `.txt`, `.json`, `.yaml`), filename, origin.
 - [ ] Sidebar filters: site, batch.
-- [ ] The metadata of a file in the viewer's panel (EXIF, XMP, IPTC, PNG text), read-only. Drawn on the canvas first.
+- [ ] The metadata of a file in the viewer's panel (EXIF, XMP, IPTC, PNG text), read-only (board 31, to be agreed).
 - [ ] Exact and near-duplicate list from MD5 and perceptual hash.
 - [ ] Removing a duplicate moves its tags, note and sources onto the copy kept. "Keep all" and "not the same picture" are remembered.
 - [ ] The purge of rows deleted more than 30 days ago, and re-attaching a missing file that reappears elsewhere ([0024](adr/0024-deleted-and-missing-files.md)).
@@ -488,7 +488,7 @@ None blocks use by the owner; each needs a decision before the app is given to a
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| Which phase gets date groups in the browser ("Today", "Yesterday")? Designed first; the phase follows the design | Nothing |
+| Which phase gets date groups in the browser ("Today", "Yesterday")? Drawn as board 30, to be agreed; the phase follows the design | Nothing |
 | Which formats are in the collection, and so whether the libvips build (the one-DLL `web` build now) is enough | Nothing yet |
 
 ### Settled

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metadata in the viewer's panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+
+<div style="flex: 999 1 420px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 10px; background: var(--panel)">
+<div style="position: relative; height: 560px; aspect-ratio: 0.707; border-radius: 4px; overflow: hidden; background: #6b7f93"><div style="position: absolute; left: 32%; right: 32%; bottom: 0; height: 60%; border-radius: 999px 999px 0 0; background: #c9d4de"></div>
+<div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div></div></div>
+
+<div style="flex: 1 1 380px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show the file"></x-import><span style="font-size: 15px; font-weight: 600">File</span><span style="margin-left: auto; color: var(--mute)">JPEG · 2.4 MB · 2480 × 3508</span></div>
+<div style="display: flex; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide the metadata"></x-import><span style="font-size: 15px; font-weight: 600">Metadata</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" style="margin-left: auto">Copy all</x-import></div>
+
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">{{s.title}}</span>
+<sc-for list="{{s.rows}}" as="r" hint-placeholder-count="4"><div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">{{r.k}}</span><span style="min-width: 0; overflow-wrap: anywhere">{{r.v}}</span></div></sc-for>
+</div>
+</sc-for>
+
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keywords (IPTC)</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">portrait</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">coat</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">winter</x-import><x-import component-from-global-scope="AtelierPaper.Chip" muted="{{yes}}">studio light</x-import></div></div>
+
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" icon="chevron-right" style="align-self: flex-start">Other fields (14)</x-import>
+</div>
+
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it sits</span>
+<span style="color: var(--mute)">Under "File" in the viewer's panel (board 20), above the tags and the note. Both parts fold; the panel remembers which are open. The file part folded shows kind, size and dimensions on one line.</span>
+<span style="color: var(--mute)">Read-only. It shows what the file carries, as the worker read it when the thumbnail was made; nothing is written back to the file.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The parts, each only when present</span>
+<span style="color: var(--mute)">Camera (EXIF) · Text in the file (PNG text) · Description and rights (XMP) · Keywords (IPTC). Well-known fields get plain names, dates and numbers go through the formatting module. "Other fields" lists the rest under their own names.</span>
+<span style="color: var(--mute)">Keywords are drawn as muted chips: they are not tags. Phase 3 can suggest tags from them; only the owner confirms one.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A PNG with text in it</span>
+<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">parameters</span><span style="min-width: 0; overflow-wrap: anywhere; font-family: 'Geist Mono', monospace; font-size: 12px">full body, long coat, winter street, soft rim light, looking back, detailed fabric folds, muted palette…</span></div>
+<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Show all</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Copy</x-import></div>
+<span style="color: var(--mute)">A long value shows three lines, then "Show all". Text is shown in the mono face, as written.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">States</span>
+<span style="color: var(--mute)">Nothing found: "This file carries no metadata." Not read yet (a file whose thumbnail is still to come): "Read when the thumbnail is made." Not an image: the part is not shown.</span>
+<span style="color: var(--mute)">A location in the file is shown as numbers only; no map, nothing is sent anywhere.</span></div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return Object.assign({ yes: true }, {
+  sections: [
+    { title: "Camera (EXIF)", rows: [
+      { k: "Camera", v: "Canon EOS R6" },
+      { k: "Lens", v: "RF 50mm F1.8 STM" },
+      { k: "Taken", v: "3 Sep 2024, 14:22" },
+      { k: "Exposure", v: "1/250 s · f/4 · ISO 400" },
+      { k: "Software", v: "Adobe Photoshop 25.1" },
+      { k: "Location", v: "48.1486, 17.1077" }
+    ] },
+    { title: "Description and rights (XMP)", rows: [
+      { k: "Creator", v: "M. Ilves" },
+      { k: "Rights", v: "© 2024 M. Ilves. For study only." },
+      { k: "Description", v: "Costume test, winter coat, three-quarter view." }
+    ] }
+  ]
+});
+}
+}
+</script>
+</body>
+</html>
