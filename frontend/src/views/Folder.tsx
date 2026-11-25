@@ -25,6 +25,7 @@ import {
   NoMatch,
   WalkingEmpty,
   WalkProgress,
+  ListingProgress,
   walkHere,
 } from "./States";
 
@@ -50,6 +51,7 @@ export function Folder(): JSX.Element {
       <FolderBanner />
       <Content />
       <WalkProgress />
+      <ListingProgress />
       <SelectionActions />
       <StopBanner />
       <DropOverlay />

@@ -24,7 +24,11 @@ import (
 func (k *Core) UseListing(emit Emit) {
 	var rev atomic.Int64
 	k.Scan.Listed = func(path string, files int) {
-		emit(api.EvListingProgress, api.ListingStatus{Rev: api.Rev{Rev: rev.Add(1)}, Path: path, Files: files})
+		st := api.ListingStatus{Rev: api.Rev{Rev: rev.Add(1)}, Path: path, Files: files}
+		if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {
+			st.Dir = int64(d.ID) // its row is there: the listing writes into it
+		}
+		emit(api.EvListingProgress, st)
 	}
 }
 
