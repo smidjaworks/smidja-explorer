@@ -97,8 +97,11 @@ type bitmapInfoHeader struct {
 
 // iconTries is how often FileIcon asks the shell before it gives up, and
 // iconRetry the wait after the first try, doubled after each. The shell
-// fills its image lists in the background and the GDI calls fail when the
-// machine is short of resources, so a busy machine may need a second ask.
+// fills its image lists in the background, and the GDI calls and even the
+// start of COM fail when the machine is short of resources (CoInitializeEx
+// answered HRESULT_FROM_WIN32(ERROR_CANNOT_FIND_WND_CLASS) under load: a
+// single-threaded apartment makes a hidden window). Each try runs on a new
+// thread with COM started afresh, so a busy machine may need a second ask.
 const (
 	iconTries = 4
 	iconRetry = 25 * time.Millisecond
