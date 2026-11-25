@@ -12,7 +12,17 @@ const shims = @import("shims.zig");
 /// Starts libvips. Each request uses one pool thread, so libvips' own
 /// threading is turned down to one: the two would multiply.
 pub fn init() bool {
-    return shims.rl_vips_init(1) == shims.ok;
+    return shims.rl_vips_init(1, libraryLog) == shims.ok;
+}
+
+/// How many lines libvips and GLib have logged.
+var library_lines = std.atomic.Value(u32).init(0);
+
+/// A log line of libvips or GLib, into the worker's own log on stderr.
+fn libraryLog(level: c_int, text: [*:0]const u8) callconv(.c) void {
+    _ = library_lines.fetchAdd(1, .monotonic);
+    const known: u8 = @intCast(std.math.clamp(level, 0, 3));
+    protocol.log(@fromBackingInt(@intCast(known)), "{s}", .{std.mem.span(text)});
 }
 
 /// The formats libvips can load, as a JSON array; `[]` when it cannot say.
@@ -143,21 +153,16 @@ fn writeMeta(b: *protocol.Buf, meta: []const u8) !void {
 
 fn writeResult(b: *protocol.Buf, bytes: []const u8, p: Params, made: *const Made) !void {
     try b.byte('{');
-    try b.key("width");
-    try b.int(made.width);
-    try b.key("height");
-    try b.int(made.height);
-    try b.key("data");
-    try b.base64(made.data);
+    try b.fields(.{ .width = made.width, .height = made.height, .data = protocol.Base64{ .bytes = made.data } });
     if (p.probe) {
         var digest: [16]u8 = undefined;
         std.crypto.hash.Md5.hash(bytes, &digest, .{});
-        try b.key("md5");
-        try b.string(&std.fmt.bytesToHex(digest, .lower));
-        try b.key("grey");
-        try b.base64(&made.grey);
-        try b.key("source_format");
-        try b.string(std.mem.sliceTo(&made.source_format, 0));
+        const md5 = std.fmt.bytesToHex(digest, .lower);
+        try b.fields(.{
+            .md5 = &md5,
+            .grey = protocol.Base64{ .bytes = &made.grey },
+            .source_format = std.mem.sliceTo(&made.source_format, 0),
+        });
         try b.key("metadata");
         try writeMeta(b, made.meta);
     }
@@ -178,15 +183,52 @@ pub fn thumbnail(reply: *protocol.ReplyWriter, req: *protocol.Request, max_mb: u
 }
 
 const t = std.testing;
+const testpng = @import("testpng.zig");
 
 // The smallest GIF: one white pixel.
 const one_pixel_gif = "GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;";
 
-test "a thumbnail of a real image, with what a probe adds" {
+fn testParams(format: c_int, probe: bool) Params {
+    return .{ .path = "", .size = 64, .quality = 80, .format = format, .probe = probe };
+}
+
+/// A thumbnail that must succeed; free it with `free`.
+fn testMake(file: []const u8, p: Params) !Made {
     try t.expect(init());
     var made: Made = undefined;
-    const p: Params = .{ .path = "", .size = 256, .quality = 80, .format = shims.format_webp, .probe = true };
-    try t.expectEqual(shims.ok, make(one_pixel_gif, p, &made));
+    try t.expectEqual(shims.ok, make(file, p, &made));
+    return made;
+}
+
+/// The metadata of a probe of `file`, as the reply writes it.
+fn testMeta(file: []const u8) ![]u8 {
+    const made = try testMake(file, testParams(shims.format_webp, true));
+    defer made.free();
+    var b = protocol.Buf.init(t.allocator);
+    defer b.deinit();
+    try writeMeta(&b, made.meta);
+    return t.allocator.dupe(u8, b.slice());
+}
+
+/// The value of `name` among the metadata pairs of a probe of `file`.
+fn testValue(file: []const u8, name: []const u8) ![]u8 {
+    const made = try testMake(file, testParams(shims.format_webp, true));
+    defer made.free();
+    var parts = std.mem.splitScalar(u8, made.meta, 0);
+    while (parts.next()) |key| {
+        const value = parts.next() orelse break;
+        if (std.mem.eql(u8, key, name)) return t.allocator.dupe(u8, value);
+    }
+    return error.TestUnexpectedResult;
+}
+
+/// A one-pixel PNG with one text chunk of `kind`.
+fn testPng(kind: *const [4]u8, data: []const u8) ![]u8 {
+    return testpng.png(t.allocator, .{ .width = 1, .height = 1, .pixels = "\x80", .chunks = &.{.{ .kind = kind, .data = data }} });
+}
+
+test "a thumbnail of a real image, with what a probe adds" {
+    const made = try testMake(one_pixel_gif, testParams(shims.format_webp, true));
     defer made.free();
     try t.expectEqual(@as(c_int, 1), made.width);
     try t.expectEqual(@as(c_int, 1), made.height);
@@ -196,61 +238,113 @@ test "a thumbnail of a real image, with what a probe adds" {
     try t.expectEqual(@as(u8, 255), made.grey[shims.grey_len - 1]);
 }
 
-/// The one-pixel PNG with a tEXt chunk put in after its header.
-fn pngWithText(alloc: std.mem.Allocator, keyword: []const u8, text: []const u8) ![]u8 {
-    const png = "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89" ++
-        "\x00\x00\x00\x0aIDAT\x78\x9c\x63\x00\x01\x00\x00\x05\x00\x01\x0d\x0a\x2d\xb4\x00\x00\x00\x00IEND\xaeB`\x82";
-    const head = 33; // the signature and IHDR
-    var chunk: std.ArrayList(u8) = .empty;
-    defer chunk.deinit(alloc);
-    try chunk.appendSlice(alloc, "tEXt");
-    try chunk.appendSlice(alloc, keyword);
-    try chunk.append(alloc, 0);
-    try chunk.appendSlice(alloc, text);
-    var len: [4]u8 = undefined;
-    std.mem.writeInt(u32, &len, @intCast(chunk.items.len - 4), .big);
-    var crc: [4]u8 = undefined;
-    std.mem.writeInt(u32, &crc, std.hash.Crc32.hash(chunk.items), .big);
-    return std.mem.concat(alloc, u8, &.{ png[0..head], &len, chunk.items, &crc, png[head..] });
+test "a 16-bit image gives the same grey as an 8-bit one" {
+    const cases = [_]struct { u8, []const u8 }{
+        .{ 0, &@as([8]u8, @splat(0x80)) },
+        .{ 2, &@as([24]u8, @splat(0x80)) },
+    };
+    for (cases) |c| {
+        const file = try testpng.png(t.allocator, .{ .width = 2, .height = 2, .depth = 16, .colour = c[0], .pixels = c[1] });
+        defer t.allocator.free(file);
+        const made = try testMake(file, testParams(shims.format_webp, true));
+        defer made.free();
+        try t.expectEqual(@as(u8, 128), made.grey[0]);
+    }
 }
 
 test "a probe gives the embedded metadata, and none when there is none" {
-    try t.expect(init());
-    const file = try pngWithText(t.allocator, "parameters", "a cat, \"quoted\"\nsteps: 20");
+    const chunk = try testpng.text(t.allocator, "parameters", "a cat, \"quoted\"\nsteps: 20");
+    defer t.allocator.free(chunk);
+    const file = try testPng("tEXt", chunk);
     defer t.allocator.free(file);
-    const p: Params = .{ .path = "", .size = 64, .quality = 80, .format = shims.format_webp, .probe = true };
-    var made: Made = undefined;
-    try t.expectEqual(shims.ok, make(file, p, &made));
-    defer made.free();
-    var b = protocol.Buf.init(t.allocator);
-    defer b.deinit();
-    try writeMeta(&b, made.meta);
-    try t.expectEqualStrings("{\"png.parameters\":\"a cat, \\\"quoted\\\"\\nsteps: 20\"}", b.slice());
+    const json = try testMeta(file);
+    defer t.allocator.free(json);
+    try t.expectEqualStrings("{\"png.parameters\":\"a cat, \\\"quoted\\\"\\nsteps: 20\"}", json);
 
-    var plain: Made = undefined;
-    try t.expectEqual(shims.ok, make(one_pixel_gif, p, &plain));
-    defer plain.free();
-    var e = protocol.Buf.init(t.allocator);
-    defer e.deinit();
-    try writeMeta(&e, plain.meta);
-    try t.expectEqualStrings("{}", e.slice());
+    const none = try testMeta(one_pixel_gif);
+    defer t.allocator.free(none);
+    try t.expectEqualStrings("{}", none);
+}
+
+test "a long value is cut at a character to 64 KiB" {
+    const long = try std.mem.join(t.allocator, "", &@as([40000][]const u8, @splat("\xc3\xa9")));
+    defer t.allocator.free(long);
+    const chunk = try testpng.text(t.allocator, "parameters", long);
+    defer t.allocator.free(chunk);
+    const file = try testPng("tEXt", chunk);
+    defer t.allocator.free(file);
+    const value = try testValue(file, "png.parameters");
+    defer t.allocator.free(value);
+    try t.expectEqual(@as(usize, shims.meta_value_max), value.len);
+    try t.expect(std.unicode.utf8ValidateSlice(value));
+}
+
+test "bytes that are not UTF-8 become U+FFFD, still within 64 KiB" {
+    const chunk = try testpng.itext(t.allocator, "XML:com.adobe.xmp", &@as([70000]u8, @splat(0x80)));
+    defer t.allocator.free(chunk);
+    const file = try testPng("iTXt", chunk);
+    defer t.allocator.free(file);
+    const value = try testValue(file, "xmp.packet");
+    defer t.allocator.free(value);
+    try t.expect(value.len > shims.meta_value_max - 3 and value.len <= shims.meta_value_max);
+    try t.expect(std.unicode.utf8ValidateSlice(value));
+    try t.expectEqualStrings("\u{FFFD}", value[0..3]);
+}
+
+test "a key that is not UTF-8 is written as UTF-8" {
+    const chunk = try testpng.text(t.allocator, "caf\xe9", "x");
+    defer t.allocator.free(chunk);
+    const file = try testPng("tEXt", chunk);
+    defer t.allocator.free(file);
+    const json = try testMeta(file);
+    defer t.allocator.free(json);
+    try t.expectEqualStrings("{\"png.caf\u{FFFD}\":\"x\"}", json);
+}
+
+test "the value of an EXIF field as libvips writes it" {
+    const cases = [_]struct { []const u8, []const u8 }{
+        // Plain text.
+        .{ "Canon (Canon, ASCII, 6 components, 6 bytes)", "Canon" },
+        // Text with " (" inside.
+        .{ "Adobe Photoshop 25.1 (Windows) (Adobe Photoshop 25.1 (Windows), ASCII, 31 components, 31 bytes)", "Adobe Photoshop 25.1 (Windows)" },
+        // Text whose start comes again inside it.
+        .{ "A (A, B) (A (A, B), ASCII, 9 components, 9 bytes)", "A (A, B)" },
+        // libexif reads a copyright in its own way.
+        .{ "Jane Doe (Jane Doe (Photographer) - [None] (Editor), ASCII, 9 components, 9 bytes)", "Jane Doe" },
+        // Empty text, and an empty string.
+        .{ " (, ASCII, 1 components, 1 bytes)", "" },
+        .{ "", "" },
+        // Numbers, read by libexif the same or otherwise.
+        .{ "3 (3, Short, 1 components, 2 bytes)", "3" },
+        .{ "1 (Top-left, Short, 1 components, 2 bytes)", "1" },
+        .{ "1/100 (1/100 sec., Rational, 1 components, 8 bytes)", "1/100" },
+        .{ "72/1 72/1 (72, Rational, 2 components, 16 bytes)", "72/1 72/1" },
+        // No brackets, or cut short by libvips: kept whole.
+        .{ "plain text", "plain text" },
+        .{ "Long text cut short (Long text c", "Long text cut short (Long text c" },
+    };
+    for (cases) |c| {
+        const z = try t.allocator.dupeSentinel(u8, c[0], 0);
+        defer t.allocator.free(z);
+        try t.expectEqualStrings(c[1], c[0][0..shims.rl_exif_value_length(z)]);
+    }
 }
 
 test "jpeg output" {
-    try t.expect(init());
-    var made: Made = undefined;
-    const p: Params = .{ .path = "", .size = 64, .quality = 80, .format = shims.format_jpeg, .probe = false };
-    try t.expectEqual(shims.ok, make(one_pixel_gif, p, &made));
+    const made = try testMake(one_pixel_gif, testParams(shims.format_jpeg, false));
     defer made.free();
     try t.expectEqualStrings("\xff\xd8", made.data[0..2]);
 }
 
-test "bytes that are no image, and an image cut short" {
+test "bytes that are no image, and an image cut short, logged as the worker logs" {
     try t.expect(init());
     var made: Made = undefined;
-    const p: Params = .{ .path = "", .size = 64, .quality = 80, .format = shims.format_webp, .probe = false };
+    const p = testParams(shims.format_webp, false);
     try t.expectEqual(shims.unsupported, make("this is not an image at all", p, &made));
+    const before = library_lines.load(.monotonic);
     try t.expectEqual(shims.decode_failed, make(one_pixel_gif[0..20], p, &made));
+    // libvips' warning about the cut came through the worker's log.
+    try t.expect(library_lines.load(.monotonic) > before);
     shims.rl_vips_free(shims.rl_vips_error());
 }
 
