@@ -91,3 +91,26 @@ func TestADatabaseFromANewerAppIsNamedWithThisVersion(t *testing.T) {
 		t.Error("Quit did not quit")
 	}
 }
+
+// The windows that move or update the data folder have no folder dialog:
+// a call to choose a folder there is refused with a code, not a crash, and
+// nothing is recorded or started.
+func TestAWindowWithoutAChoiceRefusesToChoose(t *testing.T) {
+	restarted := 0
+	start := func() { restarted++ }
+	services := map[string]*StartupService{
+		"updating": NewUpdatingService(t.TempDir(), nil, start, func() {}),
+		"moving":   NewMovingService(DataFolder{Path: t.TempDir(), Default: t.TempDir(), MoveTo: t.TempDir()}, libFile, start, func() {}),
+	}
+	for name, s := range services {
+		if _, err := s.Choose("Data folder"); code(err) != api.APIUnavailable {
+			t.Errorf("%s: Choose gave %v, want unavailable", name, err)
+		}
+	}
+	if err := services["updating"].StartNew(t.TempDir()); code(err) != api.APIUnavailable {
+		t.Errorf("updating: StartNew gave %v, want unavailable", err)
+	}
+	if restarted != 0 {
+		t.Errorf("started again %d times", restarted)
+	}
+}
