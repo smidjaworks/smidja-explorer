@@ -1,14 +1,16 @@
 // The panel beside the stage: what the file is, what can be done with it,
-// its tags and its note.
+// the metadata it carries, its tags and its note (boards 5 and 31).
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
 import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
+import * as meta from "../metadata";
 import * as s from "../state";
-import { Button, Field, PropertyList, type PropertyItem } from "../ui";
+import { Button, Disclosure, Field, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
 import { kindText } from "./kind";
+import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerTags } from "./TagEditor";
 
 export interface ViewerInfoProps {
@@ -23,6 +25,11 @@ export interface NoteFieldProps {
 
 export interface FactsProps {
   row: FileRow;
+}
+
+export interface FilePartProps {
+  /** The file's row; the part is empty until it has come. */
+  row: FileRow | undefined;
 }
 
 /** The size of the picture in pixels, once it has loaded. */
@@ -53,6 +60,25 @@ function Facts({ row }: FactsProps): JSX.Element {
   return <PropertyList items={facts(row)} />;
 }
 
+/** The folded file part on one line: kind, size and, for a picture, its dimensions. */
+function summary(row: FileRow): string {
+  return meta.joined([kindText(row), formatSize(row.size), row.kind === "image" ? dimensions() : ""]);
+}
+
+/** The file's part of the panel, which folds to its summary. */
+function FilePart({ row }: FilePartProps): JSX.Element {
+  return (
+    <Disclosure
+      title={t("viewer.file")}
+      open={meta.panel.value.file}
+      onToggle={(open) => meta.setOpen("file", open)}
+      summary={row ? summary(row) : ""}
+    >
+      {row ? <Facts row={row} /> : null}
+    </Disclosure>
+  );
+}
+
 /** The note of the file. Until it has been read the field is empty; typing then starts a new note. */
 function NoteField({ id }: NoteFieldProps): JSX.Element {
   const note = v.note.value;
@@ -73,8 +99,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
   const row = s.row(id);
   return (
     <aside class="panel viewer__info">
-      <h2 class="viewer__heading">{t("viewer.file")}</h2>
-      {row ? <Facts row={row} /> : null}
+      <FilePart row={row} />
       <div class="viewer__actions">
         <Button size="sm" onClick={() => void copyFile(id)}>
           {t("action.copyPath")}
@@ -83,6 +108,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
           {t("viewer.openExternal")}
         </Button>
       </div>
+      {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerTags />
       <NoteField id={id} />
       <div class="viewer__keys">

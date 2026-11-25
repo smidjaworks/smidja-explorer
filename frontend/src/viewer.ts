@@ -7,6 +7,7 @@ import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as del from "./deleting";
 import type { KeyPress } from "./keymap";
+import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tagging from "./tagging";
@@ -114,6 +115,7 @@ function show(index: number): void {
   });
   s.need(idsIn(stripAround(index, s.ids.value.length)));
   readDetail(id);
+  meta.read(id);
 }
 
 /** Opens the viewer on a file of the open folder. */
@@ -137,6 +139,7 @@ export function close(): void {
   if (index === null) return;
   saveNote();
   shown = undefined;
+  meta.forget();
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
     at.value = null;
@@ -163,6 +166,7 @@ export function refill(): void {
   if (last >= 0) return show(Math.min(index, last));
   saveNote();
   shown = undefined;
+  meta.forget();
   batch(() => {
     at.value = null;
     note.value = null;

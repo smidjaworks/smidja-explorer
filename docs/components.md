@@ -73,6 +73,7 @@ Details in [wails.md](wails.md).
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |
 | Viewer | Fit, actual size, previous and next, flip, grey, info panel, note | 1 |
+| Metadata in the viewer's panel | The file's part folded to kind, size and dimensions; the embedded metadata read-only in parts (camera, text in the file, description and rights), keywords as muted chips, other fields folded; Copy all; the folds kept between starts (`frontend/src/metadata.ts`, `views/ViewerMetadata.tsx`, `internal/metadata`, board 31) | 2 |
 | Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |
 | Keyboard map | One table of shortcuts with a help overlay ([key map](wails.md#key-map)) | 1 |
 | Status pill and status line | Background work and why it waits, one pause and resume button; counts and worker state | 1 |

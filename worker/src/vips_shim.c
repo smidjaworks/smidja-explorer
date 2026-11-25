@@ -65,11 +65,20 @@ static void meta_add(GString *out, const char *prefix, const char *key, const ch
 }
 
 /* libvips writes an EXIF field as "Canon (Canon, ASCII, 6 components, 6
-   bytes)": the value, then what it is. The value alone is kept. */
+   bytes)": the value, then in brackets libexif's reading of it and what it
+   is. The value alone is kept. Text may hold " (" itself, as in
+   "Photoshop 25.1 (Windows)"; libexif reads text as it is written, so the
+   cut is where the brackets open on the value again. A number holds no
+   " (", so for it the first is the cut. */
 static size_t exif_value_length(const char *s) {
     size_t n = strlen(s);
-    const char *open = g_strrstr(s, " (");
-    return open && n > 0 && s[n - 1] == ')' ? (size_t)(open - s) : n;
+    const char *first = strstr(s, " (");
+    if (!first || n == 0 || s[n - 1] != ')') return n;
+    for (const char *open = first; open; open = strstr(open + 1, " (")) {
+        size_t len = (size_t)(open - s);
+        if (strncmp(open + 2, s, len) == 0 && open[2 + len] == ',') return len;
+    }
+    return (size_t)(first - s);
 }
 
 /* An EXIF field: "exif-ifd0-Make" gives "exif.Make". IFD 1 is the embedded

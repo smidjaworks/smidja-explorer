@@ -15,6 +15,7 @@ import (
 const (
 	keyAllowDelete  = "allowDelete"
 	keyTabs         = "tabs"
+	keyPanel        = "panel"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
@@ -136,6 +137,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 		return s, err
 	}
 	pausesOut(&s, pauses)
+	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
+		return s, err
+	}
 	return k.libraryDirsIn(ctx, s)
 }
 
@@ -233,6 +237,25 @@ func (k *Core) putShowHidden(ctx context.Context, on bool) error {
 // older copy of the other settings.
 func (s *SettingsService) SaveTabs(tabs string) error {
 	return s.core.put(context.Background(), keyTabs, tabs)
+}
+
+// defaultPanel is the viewer's panel until the owner folds or opens a part.
+var defaultPanel = api.PanelDTO{File: false, Metadata: true}
+
+// storedPanel is which parts of the viewer's panel are open.
+func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, error) {
+	text, ok, err := store.Setting(ctx, keyPanel)
+	if err != nil || !ok {
+		return defaultPanel, err
+	}
+	return parsedOr(text, defaultPanel), nil
+}
+
+// SavePanel stores which parts of the viewer's panel are open. Like the
+// tabs, it has a call of its own, so it never writes an older copy of the
+// other settings.
+func (s *SettingsService) SavePanel(p api.PanelDTO) error {
+	return s.core.put(context.Background(), keyPanel, p)
 }
 
 // PickFolder opens the folder dialog of the system. Empty means cancelled.

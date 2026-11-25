@@ -1,0 +1,43 @@
+// Metadata as Go sends it, for the tests of the panel (board 31).
+
+import type { FileMetadata, MetadataField } from "../api";
+
+/** A field as Go sends it, with what a test gives over the zero values. */
+export function field(given: Partial<MetadataField>): MetadataField {
+  return {
+    code: "",
+    origin: "exif",
+    name: "",
+    text: "",
+    ms: 0,
+    exposure: { seconds: 0, fNumber: 0, iso: 0, focalMm: 0 },
+    lat: 0,
+    lon: 0,
+    ...given,
+  };
+}
+
+export const TAKEN_MS = Date.UTC(2024, 8, 3, 12, 22, 5);
+
+/** A photograph with every part, as the board draws it. */
+export const photo: FileMetadata = {
+  state: "found",
+  parts: [
+    {
+      code: "camera",
+      fields: [
+        field({ code: "camera", name: "Model", text: "Canon EOS R6" }),
+        field({ code: "taken", name: "DateTimeOriginal", text: "2024:09:03 14:22:05", ms: TAKEN_MS }),
+        field({
+          code: "exposure",
+          name: "ExposureTime",
+          exposure: { seconds: 0.004, fNumber: 4, iso: 400, focalMm: 50 },
+        }),
+        field({ code: "location", name: "GPSLatitude", lat: 48.14856, lon: -17.1077 }),
+      ],
+    },
+    { code: "rights", fields: [field({ code: "creator", origin: "xmp", name: "dc:creator", text: "M. Ilves" })] },
+  ],
+  keywords: ["portrait", "studio light"],
+  other: [field({ name: "Orientation", text: "1" })],
+};

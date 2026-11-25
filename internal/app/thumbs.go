@@ -296,16 +296,18 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
 	}
+	// The probe is kept before thumbs.ready is sent, so the viewer's panel,
+	// which reads the metadata again on it, finds it (board 31).
+	var kept error
+	if probe {
+		if kept = t.keepProbe(ctx, key.id, res); kept != nil {
+			log.Printf("probe of file %d: %v", key.id, kept)
+		}
+	}
 	if t.Stored != nil {
 		t.Stored(key.id)
 	}
-	if probe {
-		if err := t.keepProbe(ctx, key.id, res); err != nil {
-			log.Printf("probe of file %d: %v", key.id, err)
-			return res.Data, err
-		}
-	}
-	return res.Data, nil
+	return res.Data, kept
 }
 
 // keepProbe stores what a probe read: the size, hashes and format on the

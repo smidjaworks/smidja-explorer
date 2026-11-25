@@ -24,6 +24,7 @@ import type {
   Exclusions,
   FileDetail,
   FileList,
+  FileMetadata,
   FileRow,
   JobFailure,
   JobStatus,
@@ -33,6 +34,7 @@ import type {
   Location,
   MissingFile,
   NameCheck,
+  Panel,
   Removed,
   Roots,
   ScanStatus,
@@ -63,6 +65,8 @@ export type SentJobs = Omit<JobStatus, "kind" | "perMin" | "refill"> & Partial<P
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** What fileMetadata answers for a file; a file not in it has none. */
+  metadata: Map<number, FileMetadata>;
   /** Folders that cannot be opened or listed, with the reason of the error. */
   broken: Map<number, string>;
   /** Makes the next action on a file or folder fail once with this reason. */
@@ -676,6 +680,7 @@ function fakeSettings({ act }: Refusals) {
     saveTabs: vi.fn(async (next: string): Promise<void> => {
       tabs = next;
     }),
+    savePanel: vi.fn(async (_panel: Panel): Promise<void> => act()),
     deleteFiles: vi.fn(async (ids: number[]): Promise<Deleted> => {
       if (!allowDelete) throw rejection("denied", "delete_off");
       await act();
@@ -957,6 +962,7 @@ function fakeEvents() {
 /** The rows and the details of files, with their tags and notes. */
 function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const notes = new Map<number, string>();
+  const metadata = new Map<number, FileMetadata>();
   const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
@@ -979,8 +985,19 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
       await act();
       notes.set(id, note);
     }),
+    fileMetadata: vi.fn(
+      async (id: number): Promise<FileMetadata> =>
+        metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [] },
+    ),
   };
-  return { spies, reset: () => notes.clear() };
+  return {
+    spies,
+    metadata,
+    reset: () => {
+      notes.clear();
+      metadata.clear();
+    },
+  };
 }
 
 const NOT_IN_NAMES = '<>:"/\|?*';
@@ -1171,6 +1188,7 @@ export function fakeApi() {
   };
   const controls: Controls = {
     broken: dirs.broken,
+    metadata: files.metadata,
     changed: settings.changed,
     refuse: refused.refuse,
     keptTabs: settings.keptTabs,

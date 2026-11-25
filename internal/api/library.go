@@ -100,6 +100,60 @@ type FileDetail struct {
 	Batch     int64       `json:"batch"`
 }
 
+// What FileMetadata found (design board 31).
+const (
+	MetadataNotImage = "not_image" // the file is no image; the panel has no metadata part
+	MetadataNotRead  = "not_read"  // the worker has not read the file yet: it does when it makes the thumbnail
+	MetadataNone     = "none"      // the file carries none
+	MetadataFound    = "found"
+)
+
+// MetadataDTO is the embedded metadata of a file, read-only, in the parts
+// of the viewer's panel. Parts are in the order shown and only those with a
+// field: "camera" (EXIF), "text" (PNG text chunks), "rights" (description
+// and rights: XMP, then IPTC and EXIF where XMP has none).
+type MetadataDTO struct {
+	State    string          `json:"state"` // a Metadata constant
+	Parts    []MetadataPart  `json:"parts"`
+	Keywords []string        `json:"keywords"` // IPTC keywords and XMP subjects, each once; not tags
+	Other    []MetadataField `json:"other"`    // every other field, under its own name
+}
+
+// MetadataPart is a group of fields under one code.
+type MetadataPart struct {
+	Code   string          `json:"code"`
+	Fields []MetadataField `json:"fields"`
+}
+
+// MetadataField is one value. Code names a well-known field: "camera",
+// "lens", "taken", "edited", "exposure", "software", "location", "title",
+// "creator", "rights", "description", "comment"; empty for any other, which
+// the UI shows under Name, its name as the file has it ("parameters",
+// "Orientation", "xmp:CreatorTool").
+type MetadataField struct {
+	Code   string `json:"code"`
+	Origin string `json:"origin"` // "exif", "xmp", "iptc" or "png"
+	Name   string `json:"name"`
+	// Text is the value as written; empty for "exposure" and "location".
+	Text string `json:"text"`
+	// Ms is the date of "taken" and "edited", Unix milliseconds; 0 when the
+	// text is no date. A date without an offset in the file is read as this
+	// machine's local time.
+	Ms       int64            `json:"ms"`
+	Exposure MetadataExposure `json:"exposure"` // "exposure" only
+	Lat      float64          `json:"lat"`      // "location" only, degrees; south is negative
+	Lon      float64          `json:"lon"`      // west is negative
+}
+
+// MetadataExposure is the parts of an exposure; each 0 when the file does
+// not give it.
+type MetadataExposure struct {
+	Seconds float64 `json:"seconds"` // 0.004 for 1/250 s
+	FNumber float64 `json:"fNumber"`
+	ISO     int     `json:"iso"`
+	FocalMm float64 `json:"focalMm"`
+}
+
 type SidebarEntry struct {
 	ID    int64  `json:"id"`
 	Label string `json:"label"`
@@ -143,6 +197,9 @@ type LibraryAPI interface {
 	// Rows returns rows in the order of ids. An unknown ID is skipped.
 	Rows(ids []int64) ([]FileRow, error)
 	Detail(id int64) (FileDetail, error)
+	// FileMetadata is the metadata embedded in the file, as the worker read
+	// it when it made the thumbnail (design board 31). Read-only.
+	FileMetadata(id int64) (MetadataDTO, error)
 	Sidebar() (Sidebar, error)
 	// SetVisible tells the scheduler what is on screen. The UI debounces it.
 	SetVisible(ids []int64) error
