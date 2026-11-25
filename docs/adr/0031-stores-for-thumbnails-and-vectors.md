@@ -107,7 +107,7 @@ On the development machine (i7-12700K), 2026-11-23, by the tests `TestAWholeLibr
 
 - `sqlitelib` keeps its public names (`Open`, `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema`, `FileName`, `BackupSuffix`, `MigrationsDir`) and gains `Schema`. `ErrNewerSchema` is now the error of `sqlitedb`, and its text says "the file" instead of "the library".
 - Nothing opens the two new files yet. The thumbnail route and pipeline (phase 1a) and the vector index (phase 4) do, each with one call to `Open`.
-- A schema change to any of the three files is a pair of scripts in that store's `migrations/`, made with `wails3 task db:new -- -store <name> <migration>`.
+- A schema change to any of the three files is a pair of scripts in that store's `migrations/`, made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
 
 ## Amended 2026-11-25 (the preview cache)
 

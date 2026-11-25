@@ -119,3 +119,22 @@ func testPruneGoesInPartsAndStops(t *testing.T, l Store) {
 		t.Errorf("%d files left", len(left))
 	}
 }
+
+// testDirByPathChangesNothing: DirByPath finds a stored folder by its path
+// as it is, missing mark and all, and makes no row for an unknown one.
+func testDirByPathChangesNothing(t *testing.T, l Store) {
+	gone, err := l.EnsureDir(ctx, p("/drive/gone"))
+	must(t, err)
+	must(t, l.MarkDirsMissing(ctx, []c.DirID{gone.ID}))
+	got, err := l.DirByPath(ctx, p("/drive/gone"))
+	must(t, err)
+	if got.ID != gone.ID || !got.Missing {
+		t.Errorf("DirByPath: %+v, want folder %d still missing", got, gone.ID)
+	}
+	if _, err := l.DirByPath(ctx, p("/drive/never")); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("DirByPath of an unknown folder: %v, want ErrNoRow", err)
+	}
+	if hasDir(t, l, "drive", "never") {
+		t.Errorf("DirByPath made a row")
+	}
+}

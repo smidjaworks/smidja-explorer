@@ -236,6 +236,16 @@ func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
 	return l.view(d), nil
 }
 
+func (l *Library) DirByPath(_ context.Context, path string) (c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	id, ok := l.dirByPath[c.PathKey(c.CleanDirPath(path))]
+	if !ok {
+		return c.Dir{}, ErrNotFound
+	}
+	return l.view(l.dirs[id]), nil
+}
+
 // FileCounts counts the files directly in each folder.
 func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
 	l.mu.Lock()

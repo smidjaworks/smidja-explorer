@@ -24,6 +24,12 @@ import (
 // queue, so it is not done for every file.
 const backlogBatch = 16
 
+// backlogPlaces is how many backlog jobs are with the worker at once. Of
+// the thumbnails' turns (worker.MaxInFlight less the preview lane) it
+// leaves some for the screen, which goes first. One job takes about 37 ms
+// of the worker; five at once give about 120 a second (docs/measured-targets.md).
+const backlogPlaces = 5
+
 // backlogRetry is how long a job that failed for a passing reason waits.
 const backlogRetry = time.Minute
 
@@ -81,7 +87,7 @@ type Backlog struct {
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
 	return &Backlog{
-		lib: lib, thumbs: thumbs, ready: ready, places: 2, Fault: WriteFault,
+		lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault,
 		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
 	}
 }

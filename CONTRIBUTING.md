@@ -111,10 +111,10 @@ A short summary line in the imperative ("Add the SQLite library"), a blank line,
 - **The schema changes only through migrations.** Create a pair of scripts, write both, and never edit one that has been merged:
 
   ```powershell
-  wails3 task db:new -- add_something
+  wails3 task db:new CLI_ARGS=add_something
   ```
 
-  The down script is run in the tests, so it has to work. For `thumbs.db` or `vectors.db`: `wails3 task db:new -- -store thumbs add_something`.
+  The down script is run in the tests, so it has to work. For `thumbs.db` or `vectors.db`: `wails3 task db:new CLI_ARGS="-store thumbs add_something"`. `wails3 task` drops arguments written after `--`.
 - Bun models and Bun types stay inside the store packages. SQL is never built by joining strings with input.
 
 ### UI

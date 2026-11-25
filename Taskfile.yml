@@ -131,7 +131,7 @@ tasks:
       - go run ./cmd/measure -worker {{.BIN_DIR}}/rlworker.exe {{.CLI_ARGS}}
 
   db:status:
-    summary: "Lists the migrations of library.db, applied and pending; for another file: task db:status -- -store thumbs (or vectors)"
+    summary: "Lists the migrations of library.db, applied and pending; for another file: wails3 task db:status CLI_ARGS=\"-store thumbs\" (or vectors)"
     cmds:
       - go run ./cmd/dbtool {{.CLI_ARGS}} status
 
@@ -146,7 +146,7 @@ tasks:
       - go run ./cmd/dbtool {{.CLI_ARGS}} rollback
 
   db:new:
-    summary: "Creates an empty up and down script: task db:new -- add_something, or task db:new -- -store thumbs add_something"
+    summary: "Creates an empty up and down script: wails3 task db:new CLI_ARGS=add_something, or CLI_ARGS=\"-store thumbs add_something\""
     cmds:
       - go run ./cmd/dbtool new {{.CLI_ARGS}}
 

@@ -51,9 +51,9 @@ wails3 task worker:deps          fetch libvips into worker/deps (run by the buil
 wails3 task synthlib CLI_ARGS="-out <folder> -n 150000"     the synthetic library
 wails3 task measure CLI_ARGS="-lib <folder> -data <folder>" the phase 0 targets, headless (not part of test)
 wails3 task db:status            migrations of library.db, applied and pending
-wails3 task db:new -- <name>     an empty up and down script
+wails3 task db:new CLI_ARGS=<name>     an empty up and down script
 wails3 task db:rollback          undo the last migration group (copies library.db first)
-wails3 task db:status -- -store thumbs     the same tasks for thumbs.db or vectors.db
+wails3 task db:status CLI_ARGS="-store thumbs"     the same tasks for thumbs.db or vectors.db (wails3 task drops arguments after --)
 ```
 
 To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder and `REFLIB_PLACES` to the test folders (`Name=Path;Name=Path`; the first is the start folder); see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).

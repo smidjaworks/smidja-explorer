@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"time"
 
 	"reflib/internal/api"
 
@@ -78,7 +79,49 @@ func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, erro
 	if err != nil {
 		return api.Location{}, storeError(err, errFolderUnknown())
 	}
+	if keptCurrent(d) && reach(d.Path) == "" {
+		return s.openStored(ctx, d)
+	}
 	return s.open(ctx, d.Path)
+}
+
+// keptCurrent says a folder's rows are kept in step with the disk while the
+// app runs: a library folder listed before, which the library's watch
+// follows. Such a folder opens from its rows; reading 12,000 entries again
+// would cost several times the 100 ms an opening may take.
+func keptCurrent(d c.Dir) bool {
+	return d.Library && d.Excluded == "" && !d.Missing && !d.ListedAt.IsZero()
+}
+
+// checkAfter is how old a folder's last listing is before opening it lists
+// it again as a check. The screen reads a folder again when it changed,
+// which opens it again: a listing that new needs no check, which also ends
+// that round.
+const checkAfter = time.Minute
+
+// openStored opens a folder from its stored rows. When its last listing is
+// older than checkAfter, it lists it again in the background and says it
+// changed, so the screen reads it again; the screen keeps its place.
+func (s *NavService) openStored(ctx context.Context, d c.Dir) (api.Location, error) {
+	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
+		log.Printf("visit of %s: %v", d.Path, err) // the folder opens all the same
+	}
+	s.core.Open.Follow(d)
+	if time.Since(d.ListedAt) > checkAfter {
+		s.core.life.Go(func(ctx context.Context) { s.check(ctx, d) })
+	}
+	return s.locate(ctx, d)
+}
+
+// check lists a folder opened from its rows again and says it changed.
+func (s *NavService) check(ctx context.Context, d c.Dir) {
+	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
+		if ctx.Err() == nil {
+			log.Printf("listing %s again after opening it: %v", d.Path, err)
+		}
+		return
+	}
+	s.core.Scans.changed([]c.DirID{d.ID}, false)
 }
 
 func (s *NavService) open(ctx context.Context, path string) (api.Location, error) {

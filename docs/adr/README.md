@@ -35,7 +35,7 @@ Status meanings:
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
 | [0024](0024-deleted-and-missing-files.md) | What happens to the records of deleted and missing files | Accepted in principle; amended: the missing-files list as built; missing files keep their thumbnails |
 | [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted; amended: exclusions as built, hidden files |
-| [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted; amended: the backlog as built; the settings, the refill and the preview cache with its own lane; no placeholder answer, and the "thumbnail ready" event |
+| [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted; amended: the backlog as built; the settings, the refill and the preview cache with its own lane; no placeholder answer, and the "thumbnail ready" event; eight requests with the worker, five for the backlog |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
@@ -74,6 +74,7 @@ Changed after the first draft:
 - **0031** carries a second amendment of 2026-11-25: rows of `thumbs.db` whose file is gone are deleted where the rows go and by a scheduled sweep, and the file has `auto_vacuum = INCREMENTAL` so the room goes back to the disk in short steps; 0024 carries one of the same day saying missing files keep their thumbnails until removed.
 - **0037** chooses how library folders are watched: `Platform.Watch`, built on Windows now; it replaces the last point of 0025's amendment of 2026-11-24. An amendment of the same day watches the open folder too.
 - **0019** and **0026** carry an amendment of 2026-11-25: `thumbs.ready` and `tags.changed` are sent through a hub that gathers file IDs, the UI reads what it shows again after a gap in the revisions, and the thumbnail route has no placeholder answer, since the request is the wait; 0004 carries a note of the same day for it.
+- **0026** carries one more amendment of 2026-11-25, from the measured targets: eight requests with the worker, five of them for the backlog.
 - **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days. A later amendment of the same day makes a visit only the opening of the folder, not a listing of its parent, and has a pass delete in parts.
 - **0011** carries an amendment of 2026-11-25 on long paths: what works past 260 characters, and the two operations the shell refuses (the recycle bin, opening with the default program), which answer with a reason.
 - **0011** carries an amendment of 2026-11-25 on the portable folder, the generated list of licences and the licences page; **0020** one on the system icons and the media-only filter remembered per folder (phase 1b).

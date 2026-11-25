@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,6 +46,15 @@ func TestALibraryFolderAwayIsShownFromWhatIsStored(t *testing.T) {
 	found, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
 	if err != nil || len(found.IDs) != 3 {
 		t.Errorf("its files stay: %+v, %v", found, err)
+	}
+
+	// A path never stored under it is unknown, and opening it makes no row.
+	never := filepath.Join(root, "never")
+	if _, err := nav.Open(ctx, never); err == nil {
+		t.Errorf("opening a folder never stored under one that is away succeeded")
+	}
+	if _, err := core.Lib.DirByPath(ctx, never); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("opening it made a row: %v", err)
 	}
 
 	// A folder outside every library folder that is gone is still an error.

@@ -37,8 +37,9 @@ var ErrStopped = errors.New("worker: the worker process has stopped")
 var ErrHung = fmt.Errorf("%w: a request passed its deadline", ErrStopped)
 
 // MaxInFlight is how many requests the worker holds at once. A request over
-// it waits for one to end.
-const MaxInFlight = 4
+// it waits for one to end. The worker decodes on as many threads as the
+// cores; eight keep it busy without a long queue in it.
+const MaxInFlight = 8
 
 // deadlines is how long each method may take. A file the decoder takes
 // longer over is treated as one that crashed it.

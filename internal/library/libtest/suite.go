@@ -46,6 +46,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"PruneGoesInPartsAndStops":                testPruneGoesInPartsAndStops,
 		"OnlyAVisitKeepsAFolder":                  testOnlyAVisitKeepsAFolder,
 		"VisitingBelow":                           testVisitingBelow,
+		"DirByPathChangesNothing":                 testDirByPathChangesNothing,
 		"HasChildrenShownOnly":                    testHasChildrenShownOnly,
 		"PruneSparesLibraryAndOpenFolders":        testPruneSparesLibraryAndOpenFolders,
 		"Sources":                                 testSources,

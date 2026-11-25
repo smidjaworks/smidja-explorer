@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
@@ -253,5 +255,85 @@ func TestFolderTilesCountTheirFiles(t *testing.T) {
 	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Recursive: true})
 	if err != nil || len(res.IDs) != 4 {
 		t.Errorf("the expanded view: %v, %v, want 4 files", res.IDs, err)
+	}
+}
+
+func TestALibraryFolderOpensFromItsRowsAndIsCheckedAfter(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	nav, lib := NewNavService(core), NewLibraryService(core)
+	mem, ok := core.Lib.(*memlib.Library)
+	if !ok {
+		t.Fatal("the test core has no memlib")
+	}
+	earlier := time.Now().Add(-2 * checkAfter)
+	mem.SetClock(func() time.Time { return earlier }) // listed a while ago
+	var mu sync.Mutex
+	var changed []int64
+	core.Scans.Emit = func(name string, data any) {
+		if ids, ok := data.(api.IDsChanged); ok && name == api.EvDirsChanged {
+			mu.Lock()
+			changed = append(changed, ids.IDs...)
+			mu.Unlock()
+		}
+	}
+	loc, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := nav.SetLibrary(loc.Dir.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	core.Scans.Wait()
+	mem.SetClock(time.Now)
+	mu.Lock()
+	changed = nil // what adding the folder said
+	mu.Unlock()
+	if err := os.WriteFile(filepath.Join(root, "new.png"), []byte("n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	direct := func() int {
+		res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(res.IDs)
+	}
+	if _, err := nav.OpenDir(ctx, loc.Dir.ID); err != nil {
+		t.Fatal(err)
+	}
+	core.life.Wait()
+	if got := direct(); got != 4 {
+		t.Errorf("after the check in the background: %d files, want 4 with the new one", got)
+	}
+	// The screen reads it again, which opens it again: no second check.
+	if _, err := nav.OpenDir(ctx, loc.Dir.ID); err != nil {
+		t.Fatal(err)
+	}
+	core.life.Wait()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(changed) != 1 || changed[0] != loc.Dir.ID {
+		t.Errorf("folders said changed: %v, want the opened one once", changed)
+	}
+}
+
+func TestAFolderOutsideTheLibraryIsReadOnOpening(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	nav, lib := NewNavService(core), NewLibraryService(core)
+	loc, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "new.png"), []byte("n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := nav.OpenDir(ctx, loc.Dir.ID); err != nil {
+		t.Fatal(err)
+	}
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
+	if err != nil || len(res.IDs) != 4 {
+		t.Errorf("the folder as opened: %v, %v, want 4 files read from the disk", res.IDs, err)
 	}
 }

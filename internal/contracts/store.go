@@ -158,6 +158,10 @@ type FileStore interface {
 	// ErrNoRow for a folder it does not know.
 	VisitDir(ctx context.Context, id DirID, below bool) error
 	Dir(ctx context.Context, id DirID) (Dir, error)
+	// DirByPath returns the row for a folder as it is stored, changing
+	// nothing: no row is made and a missing mark stays. ErrNoRow when the
+	// folder has no row.
+	DirByPath(ctx context.Context, path string) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	// HasChildren says which of the folders have a subfolder the UI shows:
 	// one not missing, and not hidden unless showHidden. A folder with none
