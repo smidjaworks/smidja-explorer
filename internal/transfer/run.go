@@ -28,7 +28,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	if j.stopped() || ctx.Err() != nil {
 		end = Cancelled
 	}
-	e.lib.Landed(ctx, j.Dest)
+	e.lib.Landed(ctx, j.Dest, j.below)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	log.Printf("%s: %d done, %d skipped, %d failed into %s (%s)", j.Op, j.Done, j.Skipped, len(j.Failed), j.Dest, end)
 }
@@ -40,7 +40,9 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 	case stepMkdir:
 		if err := os.Mkdir(st.to, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
 			e.fail(j, st.from, err)
+			return
 		}
+		j.wrote(st.to)
 	case stepWhole:
 		e.whole(ctx, j, st)
 	case stepTidy:
@@ -87,6 +89,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		e.fail(j, st.from, err)
 		return
 	}
+	j.wrote(filepath.Dir(to))
 	if j.Op == Move {
 		if err := e.lib.FileMoved(ctx, st.from, to); err != nil {
 			log.Printf("move: the library did not follow %s: %v", to, err)
@@ -239,4 +242,18 @@ func codeOf(err error) string {
 		return CodeGone
 	}
 	return CodeFailed
+}
+
+// wrote records that the run made the folder dir or put a file in it.
+// Only the run's goroutine calls it.
+func (j *job) wrote(dir string) {
+	key := c.PathKey(dir)
+	if key == c.PathKey(j.Dest) || j.seen[key] {
+		return
+	}
+	if j.seen == nil {
+		j.seen = map[string]bool{}
+	}
+	j.seen[key] = true
+	j.below = append(j.below, dir)
 }

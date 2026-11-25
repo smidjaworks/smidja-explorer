@@ -46,6 +46,8 @@ type job struct {
 	clashes int    // counted when planned
 	asked   int
 	emitted time.Time
+	below   []string        // the folders below Dest the run made or put files in, parents first
+	seen    map[string]bool // below, by c.PathKey
 }
 
 // New starts the engine's goroutine; Close ends it.
