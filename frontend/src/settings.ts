@@ -30,21 +30,45 @@ export function allowDelete(): boolean {
   return s.info.value?.settings?.allowDelete ?? false;
 }
 
+let saves: Promise<unknown> = Promise.resolve(); // the saves under way, one after another
+
+/**
+ * Stores a change of the settings, and then does `after`. The Go side
+ * writes every field at once, so saves run one after another and each puts
+ * its change into the settings as they are when it is sent: one change never
+ * undoes another. The settings show the change once the Go side has it.
+ * Says whether it was stored; a failure shows as the problem.
+ */
+export function updateSettings(patch: Partial<api.Settings>, after?: () => unknown): Promise<boolean> {
+  const run = saves.then(async () => {
+    const stored = await store(patch);
+    if (stored && after) await after();
+    return stored;
+  });
+  saves = run;
+  return run;
+}
+
+async function store(patch: Partial<api.Settings>): Promise<boolean> {
+  const boot = s.info.value;
+  if (!boot) return false;
+  try {
+    await api.saveSettings({ ...boot.settings, ...patch });
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return false;
+  }
+  const now = s.info.value ?? boot;
+  s.info.value = { ...now, settings: { ...now.settings, ...patch } };
+  return true;
+}
+
 /** The order every folder without one of its own follows (ADR 0035). */
 export const defaultOrder = (): readonly api.SortBy[] => s.defaultOrder();
 
 /** Stores the default order; the open folder follows it unless it has its own. */
 export async function setDefaultOrder(next: readonly api.SortBy[]): Promise<void> {
-  const boot = s.info.value;
-  if (!boot) return;
-  const settings: api.Settings = { ...boot.settings, defaultOrder: [...next] };
-  try {
-    await api.saveSettings(settings);
-    s.info.value = { ...boot, settings };
-    s.followDefault();
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+  await updateSettings({ defaultOrder: [...next] }, s.followDefault);
 }
 
 /** The theme chosen in the settings; the system's until one is. */
@@ -54,17 +78,9 @@ export function theme(): Theme {
 
 /** Stores the theme and shows it at once. */
 export async function setTheme(next: Theme): Promise<void> {
-  const boot = s.info.value;
-  if (!boot) return;
-  const settings: api.Settings = { ...boot.settings, theme: next };
+  if (!s.info.value) return;
   applyTheme(next);
-  try {
-    await api.saveSettings(settings);
-    s.info.value = { ...boot, settings };
-  } catch (err) {
-    applyTheme(asTheme(boot.settings.theme));
-    s.problem.value = api.toApiError(err);
-  }
+  if (!(await updateSettings({ theme: next }))) applyTheme(theme());
 }
 
 /** Whether hidden and system files are shown. Off until the settings have been read (ADR 0020). */
@@ -77,31 +93,15 @@ export function showHidden(): boolean {
  * screen is read again: the open folder, the tree and the library counts.
  */
 export async function setShowHidden(on: boolean): Promise<void> {
-  const boot = s.info.value;
-  if (!boot) return;
-  const next: api.Settings = { ...boot.settings, showHidden: on };
-  try {
-    await api.saveSettings(next);
-    s.info.value = { ...boot, settings: next };
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-    return;
-  }
-  s.reloadShown();
-  await lib.load();
+  await updateSettings({ showHidden: on }, async () => {
+    s.reloadShown();
+    await lib.load();
+  });
 }
 
 /** Stores the switch. It shows the new state only once the Go side has it. */
 export async function setAllowDelete(on: boolean): Promise<void> {
-  const boot = s.info.value;
-  if (!boot) return;
-  const next: api.Settings = { ...boot.settings, allowDelete: on };
-  try {
-    await api.saveSettings(next);
-    s.info.value = { ...boot, settings: next };
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+  await updateSettings({ allowDelete: on });
 }
 
 /** The thumbnail sizes and qualities the settings offer (board 7, ADR 0026). */
@@ -143,15 +143,7 @@ export const cleanupChoice = (): CleanupChoice =>
 
 /** Stores the interval of the clean-up. It shows the new one only once the Go side has it. */
 export async function setThumbCleanup(every: CleanupChoice): Promise<void> {
-  const boot = s.info.value;
-  if (!boot || every === cleanupChoice()) return;
-  const next: api.Settings = { ...boot.settings, thumbCleanup: every };
-  try {
-    await api.saveSettings(next);
-    s.info.value = { ...boot, settings: next };
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+  if (every !== cleanupChoice()) await updateSettings({ thumbCleanup: every });
 }
 
 /**
@@ -160,15 +152,6 @@ export async function setThumbCleanup(every: CleanupChoice): Promise<void> {
  * again carry the new versions.
  */
 export async function setThumbs(size: number, quality: number): Promise<void> {
-  const boot = s.info.value;
-  if (!boot || (size === thumbSize() && quality === thumbQuality())) return;
-  const next: api.Settings = { ...boot.settings, thumbSize: size, thumbQuality: quality };
-  try {
-    await api.saveSettings(next);
-    s.info.value = { ...boot, settings: next };
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-    return;
-  }
-  s.reloadShown();
+  if (size === thumbSize() && quality === thumbQuality()) return;
+  await updateSettings({ thumbSize: size, thumbQuality: quality }, s.reloadShown);
 }
