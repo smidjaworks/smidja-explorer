@@ -17,11 +17,22 @@ export const chosen = signal<ReadonlySet<number>>(new Set());
 /** "Look again" is walking the library folders. */
 export const looking = signal(false);
 
-/** The location the filter was opened over; it shows while that location stays. */
-const over = signal<api.Location | null>(null);
+/** The list the filter was opened over: its folder, and the number of the list (state.generation). */
+interface Over {
+  dir: number;
+  generation: number;
+}
 
-/** Whether the list of missing files is shown in place of the open folder. */
-export const shown = computed(() => over.value !== null && over.value === s.location.value);
+/** What the filter was opened over; it shows while that list stays, read again after a change on disk or not. */
+const over = signal<Over | null>(null);
+
+/** Whether the list of missing files is shown in place of the open folder. Opening a folder, the same one too, leaves it. */
+export const shown = computed(
+  () =>
+    over.value !== null &&
+    over.value.dir === s.location.value?.dir.id &&
+    over.value.generation === s.generation.value,
+);
 
 let listening = false;
 /** The library folders whose walk is queued or running, by path, as library.scan tells. */
@@ -89,7 +100,8 @@ async function reload(): Promise<void> {
 
 /** Shows the missing files over the open folder. */
 export function show(): void {
-  over.value = s.location.value;
+  const dir = s.location.value?.dir.id;
+  over.value = dir === undefined ? null : { dir, generation: s.generation.value };
   list.value = null;
   chosen.value = new Set();
   void reload();

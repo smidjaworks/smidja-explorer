@@ -681,12 +681,13 @@ export function renamedDir(d: api.DirNode): Promise<void> {
 /** Reads the open folder again now, as after a change on disk: a new folder shows. */
 export const readOpenAgain = (): Promise<void> => readAgain();
 
-/** Files left the open folder: they go from its list, and the selection with them. */
+/** Files left the open folder: they go from its list, and the selection with them. Files of another folder change nothing. */
 export function removed(gone: readonly number[]): void {
-  if (gone.length === 0) return;
   const out = new Set(gone);
+  const kept = ids.value.filter((id) => !out.has(id));
+  if (kept.length === ids.value.length) return;
   batch(() => {
-    ids.value = ids.value.filter((id) => !out.has(id));
+    ids.value = kept;
     selection.value = sel.none;
   });
 }
