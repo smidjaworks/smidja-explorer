@@ -171,6 +171,14 @@ func (l *Library) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 	return view(ctx, l.db, row)
 }
 
+func (l *Library) DirByPath(ctx context.Context, path string) (c.Dir, error) {
+	var row dirRow
+	if err := l.db.NewSelect().Model(&row).Where("path_key = ?", key(c.CleanDirPath(path))).Scan(ctx); err != nil {
+		return c.Dir{}, found(err)
+	}
+	return view(ctx, l.db, row)
+}
+
 // FileCounts counts the files directly in each folder with one grouped read.
 func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
 	out := map[c.DirID]int{}

@@ -90,7 +90,7 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 	if why == "" {
 		return api.Location{}, false, nil
 	}
-	d, err := k.Lib.EnsureDir(ctx, path)
+	d, err := k.Lib.DirByPath(ctx, path) // as stored: its missing mark stays, and no row is made
 	if err != nil {
 		return api.Location{}, true, storeError(err, errFolderUnknown())
 	}

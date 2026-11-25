@@ -107,7 +107,7 @@ On the development machine (i7-12700K), 2026-11-23, by the tests `TestAWholeLibr
 
 - `sqlitelib` keeps its public names (`Open`, `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema`, `FileName`, `BackupSuffix`, `MigrationsDir`) and gains `Schema`. `ErrNewerSchema` is now the error of `sqlitedb`, and its text says "the file" instead of "the library".
 - Nothing opens the two new files yet. The thumbnail route and pipeline (phase 1a) and the vector index (phase 4) do, each with one call to `Open`.
-- A schema change to any of the three files is a pair of scripts in that store's `migrations/`, made with `wails3 task db:new -- -store <name> <migration>`.
+- A schema change to any of the three files is a pair of scripts in that store's `migrations/`, made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
 
 ## Amended 2026-11-25 (the preview cache)
 
@@ -129,6 +129,8 @@ CREATE INDEX previews_used ON previews (used);
 - The trim keeps the most recently used rows whose bytes add up to the cap, and always the last one used.
 
 ## Amended 2026-11-25 (the clean-up and compaction of `thumbs.db`)
+
+The decision itself, with the owner's choice that the interval is a setting in the app, is [0038](0038-cleaning-up-thumbnails.md); this amendment keeps how it is stored and run.
 
 Answers "Compaction" under "Not decided here" for `thumbs.db`; `vectors.db` stays as it was.
 
