@@ -72,11 +72,7 @@ func (l *Library) PutAlias(ctx context.Context, a c.Alias) error {
 
 // Assignments returns a file's tags in every state, ordered by tag ID.
 func (l *Library) Assignments(ctx context.Context, file c.FileID) ([]c.TagAssignment, error) {
-	var rows []assignmentRow
-	if err := l.db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order("tag_id").Scan(ctx); err != nil {
-		return nil, err
-	}
-	return mapSlice(rows, assignmentRow.assignment), nil
+	return rowsOfFile(ctx, l.db, file, "tag_id", assignmentRow.assignment)
 }
 
 func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.MergeResult) error {
@@ -268,8 +264,7 @@ func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 
 // SetTagDescription stores what an image with the tag shows.
 func (l *Library) SetTagDescription(ctx context.Context, tag c.TagID, text string) error {
-	return changed(l.db.NewUpdate().Model((*tagRow)(nil)).
-		Set("description = ?", text).Where("id = ?", int64(tag)).Exec(ctx))
+	return setColumn[tagRow](ctx, l.db, "description", text, int64(tag))
 }
 
 // TagsOf lists the confirmed tags of each file, by tag ID.
