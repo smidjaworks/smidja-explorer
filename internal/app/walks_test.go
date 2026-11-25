@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -115,13 +116,29 @@ func TestAWalkAskedForWhileItStopsRunsOnceMore(t *testing.T) {
 
 // TestAWalkOf50000Files is the "done when" of phase 1b: a folder of 50,000
 // files that is not in the library expands with progress and can be
-// stopped, over the SQLite library.
+// stopped, over the SQLite library. It runs without -short (wails3 task
+// test:full); TestAWalkOf5000Files is the same at a tenth of the size.
 func TestAWalkOf50000Files(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
+	walkAndStop(t, 100, 500, scanEvery)
+}
+
+// TestAWalkOf5000Files is TestAWalkOf50000Files in every run of the tests,
+// with a report after each folder.
+func TestAWalkOf5000Files(t *testing.T) {
+	walkAndStop(t, 10, 500, 0)
+}
+
+// walkAndStop makes folders × files files, walks them and stops the walk
+// after its third report, then walks them whole. every is the shortest time
+// between two reports.
+func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
+	t.Helper()
+	total := folders * files
 	root := filepath.Join(t.TempDir(), "big")
-	timed(t, "making 50,000 files", func() { makeTree(t, root, 100, 500) })
+	timed(t, fmt.Sprintf("making %d files", total), func() { makeTree(t, root, folders, files) })
 	ctx := context.Background()
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	if err != nil {
@@ -129,10 +146,13 @@ func TestAWalkOf50000Files(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = lib.Close() })
 	core := NewCore(lib, platform.NewFake())
+	core.Walks.Every = every
+	t.Cleanup(core.Walks.Close)
 	nav := NewNavService(core)
 
-	stopped := walkOnce(t, core, nav, root, true)
-	if stopped.Files == 0 || stopped.Files >= 50_000 {
+	var stopped api.WalkStatus
+	timed(t, "the walk until stopped", func() { stopped = walkOnce(t, core, nav, root, true) })
+	if stopped.Files == 0 || stopped.Files >= total {
 		t.Fatalf("the stopped walk ended with %+v", stopped)
 	}
 	if n := expandedCount(t, core, stopped.Dir); n < stopped.Files {
@@ -140,29 +160,31 @@ func TestAWalkOf50000Files(t *testing.T) {
 	}
 	var full api.WalkStatus
 	timed(t, "the whole walk", func() { full = walkOnce(t, core, nav, root, false) })
-	if full.Files != 50_000 || expandedCount(t, core, full.Dir) != 50_000 {
-		t.Errorf("the whole walk ended with %+v", full)
+	if full.Files != total || expandedCount(t, core, full.Dir) != total {
+		t.Errorf("the whole walk ended with %+v, want %d files", full, total)
 	}
 }
 
-// walkOnce opens root, walks it, stopping it after its third report when
-// stop, and returns how it ended with the number of reports.
+// walkOnce opens root, walks it, stopping it at its third report when
+// stop, and returns how it ended. The stop is asked for from the report
+// itself, before the walk goes on, as a click on Stop while the count runs.
 func walkOnce(t *testing.T, core *Core, nav *NavService, root string, stop bool) api.WalkStatus {
 	t.Helper()
 	ev := &events{}
-	core.UseWalks(ev.add)
 	loc, err := nav.Open(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)
 	}
+	core.UseWalks(func(name string, data any) {
+		ev.add(name, data)
+		if st, ok := data.(api.WalkStatus); ok && stop && !st.Done && ev.count(api.EvWalkProgress) == 3 {
+			if err := nav.StopWalk(loc.Dir.ID); err != nil {
+				t.Error(err)
+			}
+		}
+	})
 	if err := nav.Walk(loc.Dir.ID); err != nil {
 		t.Fatal(err)
-	}
-	if stop {
-		eventually(t, "three reports", func() bool { return ev.count(api.EvWalkProgress) >= 3 })
-		if err := nav.StopWalk(loc.Dir.ID); err != nil {
-			t.Fatal(err)
-		}
 	}
 	end := walkEnd(t, ev, loc.Dir.ID, 2*time.Minute)
 	t.Logf("walk ended with %d files in %d folders after %d reports", end.Files, end.Folders, ev.count(api.EvWalkProgress))

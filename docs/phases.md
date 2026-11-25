@@ -41,6 +41,8 @@ Sizes are relative to each other. No dates are set. The phase 0 targets are met 
 
 **Done when:** every file operation leaves the database matching the disk, and the app runs from a copied folder on a clean machine.
 
+The file operations and the expanded view of 50,000 files are checked by automated tests (`internal/app/rescan_test.go`, `internal/app/walks_test.go`; [plan](plan.md#phase-1b-full-explorer)); the copied folder on a clean machine is checked by hand.
+
 ## Phase 1c: tags by hand
 
 **Delivers:** tags added and taken off by hand, on one file in the viewer and on a selection; a list of existing tags while typing, and new tags made in place; a filter by tag and the tags in the sidebar ([ADR 0034](adr/0034-tags-added-by-hand.md)); a description on each tag, for the matching of phase 4 ([ADR 0036](adr/0036-tags-with-a-description-matched-on-demand.md)).
@@ -50,6 +52,8 @@ Sizes are relative to each other. No dates are set. The phase 0 targets are met 
 **Not in it:** suggestions and their review, search, undo.
 
 **Done when:** 500 files can be tagged in one selection and found again by that tag.
+
+Checked by an automated test, with a rename of their folder in the app between (`internal/app/tagselection_test.go`).
 
 ## Phase 2: sources
 
