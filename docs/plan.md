@@ -273,11 +273,11 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
 - [ ] A Wails v3 service route serves a blob into an `<img>` fast enough for a grid, and a 30 MB original into the viewer.
 - [x] A Wails v3 window without the system title bar, with the tab strip drawn in its place: dragging the window, double-click to maximise, the snap layouts on the maximise button, and resizing from the edges all still work. The design depends on it; the fallback is the tab strip under a normal title bar.
 - [x] Dropping files from Explorer onto the Wails window gives their paths and the element under the pointer. Dragging out is not supported, so it is not checked. Built in 1b on it: the window's `EnableFileDrop` and the `data-drop-*` attributes ([Not covered by any phase](#not-covered-by-any-phase)).
-- [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists.
+- [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists. Skipped by the owner on 2026-11-25: judged in real use once the app is done.
 - [ ] From Go without cgo: detect a full-screen and a borderless-window game, and read GPU use per process from NVIDIA's library ([0021](adr/0021-activity-aware-background-work.md)). Built for 1a without a check against a real game: `SHQueryUserNotificationState` (busy, Direct3D full screen, presentation), leaving out the app's own window in front. Still to check: that it reports a borderless-window game, and the GPU part.
 - [ ] Time a call that returns 150,000 IDs from Go to the UI ([0019](adr/0019-ui-to-app-communication.md)).
-- [ ] Collect the test corpus: every format in the collection, corrupt files, odd names, huge images.
-- [ ] Measure the stored size of the normal and the large thumbnail on a sample of the collection ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
+- [ ] Collect the test corpus: every format in the collection, corrupt files, odd names, huge images. Skipped by the owner on 2026-11-25: judged in real use once the app is done.
+- [ ] Measure the stored size of the normal and the large thumbnail on a sample of the collection ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). Skipped by the owner on 2026-11-25: judged in real use once the app is done.
 - [x] Tell a fixed drive from a removable or network one, from Go ([0025](adr/0025-library-folder-rules-and-exclusions.md)). Built for 1a: `Platform.DriveKind`, which refuses a library folder on a network or removable drive.
 - [ ] Write the performance targets down as numbers. Proposed, to be corrected by the measurements above:
 
