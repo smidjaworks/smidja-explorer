@@ -101,6 +101,12 @@ export interface Controls {
   offered: Set<number>;
   /** Files whose thumbnail failed for good, each with the job's code. */
   thumbFailed: Map<number, string>;
+  /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
+  thumbsReady: (files: number[], all?: boolean) => void;
+  /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
+  tagsChanged: (files: number[], all?: boolean) => void;
+  /** Tells whoever listens that an event was missed, as a gap in its revisions does. */
+  missedEvent: () => void;
   /** Sends a listing.progress event: the folder being read has this many files so far. */
   listing: (files: number) => void;
   /** Sends a walk.progress event of the walk of a folder; one that is done ends it. */
@@ -659,6 +665,9 @@ function fakeEvents() {
   const jobs = listeners<[number, JobStatus[]]>();
   const background = listeners<[BackgroundState]>();
   const workers = listeners<[WorkerState]>();
+  const thumbs = listeners<[number[], boolean]>();
+  const tagChanges = listeners<[number[], boolean]>();
+  const missed = listeners<[]>();
   let failed: JobFailure[] = [];
   let rev = 0;
   let workerRev = 1;
@@ -684,6 +693,9 @@ function fakeEvents() {
     onDirsChanged: vi.fn(dirs.on),
     onFilesReset: vi.fn(resets.on),
     onWorkerState: vi.fn(workers.on),
+    onThumbsReady: vi.fn(thumbs.on),
+    onTagsChanged: vi.fn(tagChanges.on),
+    onMissedEvent: vi.fn(missed.on),
     /** Writes again, and they work: the stop is let go as the Go side does. */
     tryWritesAgain: vi.fn(async () => governor("")),
     /** Starts the worker again, which says so. */
@@ -718,7 +730,7 @@ function fakeEvents() {
   const sendJobs = (at: number, thumbnails: SentJobs): void =>
     jobs.send(at, [{ kind: "thumbnail", perMin: 0, refill: false, ...thumbnails }]);
   const reset = (): void => {
-    [dirs, resets, jobs, background, workers].forEach((l) => l.reset());
+    [dirs, resets, jobs, background, workers, thumbs, tagChanges, missed].forEach((l) => l.reset());
     rev = 0;
     workerRev = 1;
     failed = [];
@@ -726,7 +738,21 @@ function fakeEvents() {
   const fail = (rows: JobFailure[]): void => {
     failed = rows;
   };
-  return { spies, changedOnDisk, sendJobs, governor, workerState, fail, reset };
+  const thumbsReady = (files: number[], all = false): void => thumbs.send(files, all);
+  const tagsChanged = (files: number[], all = false): void => tagChanges.send(files, all);
+  const missedEvent = (): void => missed.send();
+  return {
+    spies,
+    changedOnDisk,
+    sendJobs,
+    governor,
+    workerState,
+    fail,
+    reset,
+    thumbsReady,
+    tagsChanged,
+    missedEvent,
+  };
 }
 
 /** The rows and the details of files, with their tags and notes. */
@@ -960,6 +986,9 @@ export function fakeApi() {
     thumbFailed,
     listing: dirs.listing,
     walked: dirs.walked,
+    thumbsReady: events.thumbsReady,
+    tagsChanged: events.tagsChanged,
+    missedEvent: events.missedEvent,
     transfer: moves.send,
     libraryFolder: (dir) => libraryRoots.add(dir),
     unlisted,

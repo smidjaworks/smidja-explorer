@@ -133,11 +133,13 @@ export function FolderBanner(): JSX.Element | null {
   );
 }
 
-/** A folder with nothing in it. */
+/** A folder with nothing in it, and that what is added to it shows by itself (it is watched while open). */
 export function EmptyFolder(): JSX.Element {
   return (
     <div class="state">
-      <EmptyState plain title={t("folder.empty.title")} />
+      <EmptyState plain title={t("folder.empty.title")}>
+        {t("folder.empty.text")}
+      </EmptyState>
     </div>
   );
 }

@@ -86,8 +86,8 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | Event | Payload | Sent when | UI reaction |
 |---|---|---|---|
 | `files.changed` | Added, removed, changed IDs, or `reset` | Scan or watcher finds changes. Sent so far only with `reset`, after a whole library folder was walked | Re-run the query if it could be affected |
-| `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
-| `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
+| `thumbs.ready` | File IDs, or `reset` | A thumbnail was put in `thumbs.db`: by the route, the backlog or the refill ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) | A tile of one of them that fell back to the file's type loads its picture again; a row marked as failed for good is read again. Nothing else is drawn again |
+| `tags.changed` | File IDs, or `reset` | A tag was put on or taken off by hand (later also the merge) | The rows held of those files (the details column), the vocabulary, the tags in the sidebar, the tag editor's counts and the viewer's panel when it shows one of them are read again; a folder filtered by a tag is listed again |
 | `review.count` | Count | Suggestions change | Update the badge |
 | `transfer.progress` | A copy or move: its phase, files and bytes done, the clash it asks about, what failed | At every change of phase, and at most ten times a second while it runs | The progress dialog or pill, the clash question, the toast and the failure banner |
 | `jobs.progress` | Status per job kind, with the jobs done since the queue was last empty | At most four times a second while jobs run, and when the queue empties or is paused | Update the queue screen and the status pill |
@@ -99,9 +99,9 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `library.scan` | A library folder's path, its state (waiting, scanning, ready, watching, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
 | `walk.progress` | The folder, folders and files found, done flag | While the expanded view of a folder outside the library is walked, at most four times a second, and once with the done flag when the walk ended, was stopped or failed | The count and Stop under the entries; the list is read again at most once a second and at the end |
 
-- The hub buffers changes and emits each event name at most about ten times a second.
-- ID lists are capped (a few thousand); beyond that the hub sends `reset`.
-- Each event carries a revision number per event name. A gap makes the UI refetch its current view.
+- `thumbs.ready` and `tags.changed` go through `IDHub` (`internal/app/hub.go`), which gathers the IDs and sends each event name at most once every 100 ms. The other events are sent by the part that changes the state, at the rate given above.
+- ID lists are capped at 2,000; beyond that the hub sends `reset: true` and no IDs.
+- Each event carries a revision number per event name. `api.onMissedEvent` checks those of `files.changed`, `dirs.changed`, `thumbs.ready` and `tags.changed`; a gap reads the open folder (keeping the place), its rows, the tree, the tags and the missing files again. The events that carry a whole state are not checked: the next one replaces what was missed.
 - Nothing is emitted before the UI has called `Boot()`.
 
 ### Asset routes
@@ -232,7 +232,7 @@ The grid is the part that decides whether the app feels fast, so it gets its own
 3. A cell with a row sets its image URL from the ID and the row's thumbnail version.
 4. While the user is flinging the scrollbar, cells show a placeholder and set no URL; the image is requested only after the position has been still for a moment. Otherwise a fast drag requests thousands of thumbnails nobody sees.
 5. The visible IDs are sent to `SetVisible`, debounced, so the scheduler generates what is on screen first.
-6. On `thumbs.ready`, cells on screen that still show a placeholder refetch their row.
+6. On `thumbs.ready`, a cell whose picture failed to load (it fell back to the file's type) loads it again, and a cell marked as failed for good refetches its row. A cell still waiting for the route needs nothing: the route answers with the thumbnail once it is made.
 
 **Selection and keyboard**
 

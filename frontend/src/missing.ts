@@ -38,7 +38,7 @@ export function listen(): void {
 }
 
 /** Reads the count again, and the list when it is shown. */
-async function refresh(): Promise<void> {
+export async function refresh(): Promise<void> {
   await refreshCount();
   if (shown.value) await reload();
 }

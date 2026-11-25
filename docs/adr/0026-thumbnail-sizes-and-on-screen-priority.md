@@ -62,3 +62,8 @@ Status: Accepted (2026-11-23), at the owner's decision. Amends [0004](0004-thumb
 - **A third size in the `thumbs` table**: one table, but the cap and the eviction would have to leave the thumbnails alone, and its version follows other settings.
 - **A file of its own**: a fourth database to open, migrate and move with the data folder, for a few hundred rows.
 - **In memory only**: lost at every start, and 0.5 to 2 MB a picture held in the app's memory.
+
+## Amended 2026-11-25 (no placeholder answer; the "thumbnail ready" event)
+
+- **No placeholder answer.** [0004](0004-thumbnail-cache-and-asset-handler.md) had the route answer a miss at once with an uncacheable placeholder, queue the file's job, and the grid reload the image when the event came. As built, the route makes the thumbnail on the request in the on-screen lane and answers with it, so the request is the wait: the tile shows the ground of the loading tile ("Being made", board 8) until its picture is drawn. A placeholder answer would add a second request per tile and an event per thumbnail on screen for nothing, so there is none.
+- **The event.** `thumbs.ready` names each file whose thumbnail was stored, by the route, the backlog or the refill, gathered and sent at most ten times a second ([0019](0019-ui-to-app-communication.md), amended the same day). It is for the tiles the route could not serve: a request that failed or timed out (the worker busy, restarting or stopped) leaves the tile showing the file's type, and a file failed for good shows its mark. Only those tiles load their picture again, and only those rows are read again; a tile already showing its picture is not touched.

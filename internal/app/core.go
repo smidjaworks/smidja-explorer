@@ -61,6 +61,10 @@ type Core struct {
 	Problems *Problems
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
+	// ThumbsReady sends thumbs.ready and TagsChanged tags.changed. Set them
+	// with UseEvents; nil sends nothing.
+	ThumbsReady *IDHub
+	TagsChanged *IDHub
 
 	refills sync.WaitGroup // refills being queued after the thumbnail settings changed
 }
@@ -76,6 +80,16 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	}
 	k.Walks = newWalks(scan, k.walkSkips)
 	return k
+}
+
+// UseEvents makes the hubs of the events that name files, and has the
+// thumbnails say when one is stored. Call it after Thumbs is set.
+func (k *Core) UseEvents(emit Emit) {
+	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
+	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
+	if k.Thumbs != nil && k.ThumbsReady != nil {
+		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
+	}
 }
 
 // UseBacklog hands the backlog what the scans find.

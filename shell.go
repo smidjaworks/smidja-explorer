@@ -137,6 +137,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 			SetTitle(title).PromptForSingleSelection()
 	}
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
+	core.UseEvents(sh.emit)
 	sh.backlog = app.NewBacklog(lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)

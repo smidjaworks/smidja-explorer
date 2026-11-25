@@ -104,6 +104,7 @@ export const en = defineMessages({
   "folder.away.folder.text": "Thumbnails and tags are kept. Files open again when the folder is back.",
   "folder.away.lookAgain": "Look again",
   "folder.empty.title": "This folder is empty",
+  "folder.empty.text": "Files you add here appear by themselves.",
   "folder.nomatch.title": "Nothing matches these filters",
   "folder.nomatch.clear": "Clear filters",
 

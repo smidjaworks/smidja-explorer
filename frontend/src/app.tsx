@@ -1,5 +1,6 @@
 // The entry of the UI: the window, and what starts its state.
 
+import * as api from "./api";
 import * as datafolder from "./datafolder";
 import * as jobs from "./jobs";
 import * as library from "./library";
@@ -8,6 +9,7 @@ import * as state from "./state";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as transfers from "./transfers";
+import * as viewer from "./viewer";
 
 export { App } from "./views/App";
 
@@ -21,4 +23,24 @@ export function start(): void {
   void datafolder.announce();
   void tagging.readVocabulary();
   tagging.start();
+  listenToChanges();
+}
+
+/** Listens to the events that say what changed: stored thumbnails, changed tags, and a missed event of either kind. */
+export function listenToChanges(): void {
+  api.onThumbsReady(state.thumbsReady);
+  api.onTagsChanged((files, all) => {
+    void tagging.changedElsewhere(files, all);
+    viewer.tagsChanged(files, all);
+  });
+  api.onMissedEvent(readShownAgain);
+}
+
+/** An event was missed (ADR 0019): everything shown is read again, keeping the place in the open folder. */
+export function readShownAgain(): void {
+  state.reloadShown();
+  state.thumbsReady([], true);
+  void tagging.changedElsewhere([], true);
+  viewer.tagsChanged([], true);
+  void missing.refresh();
 }
