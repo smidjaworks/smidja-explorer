@@ -113,6 +113,9 @@ func (s *Scans) ended(path string) {
 	s.mu.Lock()
 	w, on := s.watches[key]
 	delete(s.watches, key)
+	if on {
+		s.done.Add(1) // under the lock that took the watch: a Stop after it waits for it
+	}
 	s.mu.Unlock()
 	if on {
 		stopEnded(&s.done, w, func() { s.Queue(path) })
@@ -121,9 +124,10 @@ func (s *Scans) ended(path string) {
 
 // stopEnded stops a watch that ended by itself, then calls then when it is
 // not nil. It does so on a goroutine of its own, since it is told from the
-// watch's own goroutine, which stop waits for; wg tracks that goroutine.
+// watch's own goroutine, which stop waits for. The caller has added the
+// goroutine to wg, under the lock it took the watch with: the Stop that
+// takes the other watches under that lock then waits for this one too.
 func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
-	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		w.stop()

@@ -88,6 +88,25 @@ func (o *OpenWatch) Release(path string) {
 func (o *OpenWatch) take(key string) watching {
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	return o.takeLocked(key)
+}
+
+// takeEnded takes the watch of key, which ended by itself, when it is still
+// the one watched, and counts its stopping in ended under the same lock, so
+// that Stop waits for it.
+func (o *OpenWatch) takeEnded(key string) (watching, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	w := o.takeLocked(key)
+	if w.watch == nil {
+		return w, false
+	}
+	o.ended.Add(1)
+	return w, true
+}
+
+// takeLocked is take; the caller holds mu.
+func (o *OpenWatch) takeLocked(key string) watching {
 	if key != "" && key != o.key {
 		return watching{}
 	}
@@ -104,7 +123,9 @@ func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 	if r.Ended {
 		// A folder opened since has a watch of its own.
 		o.listAbove(ctx, path)
-		stopEnded(&o.ended, o.take(c.PathKey(path)), nil)
+		if w, ok := o.takeEnded(c.PathKey(path)); ok {
+			stopEnded(&o.ended, w, nil)
+		}
 		return
 	}
 	d, err := o.scan.ScanDir(ctx, path)
