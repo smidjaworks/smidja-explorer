@@ -155,7 +155,7 @@ func writeReplace(path string, data []byte) error {
 // DataFolder says where the data folder is and how much its databases hold,
 // and names the old one a move kept while it still holds databases.
 func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
-	f := s.core.Folder
+	f := s.core.folder()
 	info := api.DataFolderInfo{
 		Path:       s.core.DataDir,
 		Bytes:      databaseBytes(s.core.DataDir),

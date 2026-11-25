@@ -5,6 +5,7 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -52,7 +53,9 @@ type Core struct {
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
 	// Folder is how the data folder was found: its bootstrap file, the old
-	// copy a move kept, and how the last move went.
+	// copy a move kept, and how the last move went. Set it before the
+	// services run; after that it is read with folder and changed with
+	// changeFolder, since calls of the UI change it.
 	Folder DataFolder
 	// Restart ends the app and starts it again once its databases are
 	// closed. main.go sets it; nil means the app cannot restart itself.
@@ -75,8 +78,29 @@ type Core struct {
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
 
-	life  group     // the core's own background work: refills being queued after the thumbnail settings changed
-	icons iconCache // the system's icons the /icon/ route gave
+	life     group      // the core's own background work: refills being queued after the thumbnail settings changed
+	icons    iconCache  // the system's icons the /icon/ route gave
+	folderMu sync.Mutex // guards Folder once the services run
+}
+
+// folder is Folder as it is now.
+func (k *Core) folder() DataFolder {
+	k.folderMu.Lock()
+	defer k.folderMu.Unlock()
+	return k.Folder
+}
+
+// changeFolder hands change a copy of Folder, under the lock, and keeps the
+// copy when change returns no error: one change at a time, none lost.
+func (k *Core) changeFolder(change func(f *DataFolder) error) error {
+	k.folderMu.Lock()
+	defer k.folderMu.Unlock()
+	f := k.Folder
+	if err := change(&f); err != nil {
+		return err
+	}
+	k.Folder = f
+	return nil
 }
 
 // Stop cancels the core's own background work and waits for it. Call it

@@ -58,9 +58,12 @@ func (s *AppService) MoveDataFolder(path string) error {
 	if err := s.core.checkMoveTarget(path, databaseBytes(s.core.DataDir)); err != nil {
 		return err
 	}
-	f := s.core.Folder.settled()
-	f.Path, f.MoveTo = s.core.DataDir, path
-	if err := f.save(); err != nil {
+	err := s.core.changeFolder(func(now *DataFolder) error {
+		f := now.settled() // recorded for the next start; this one keeps its own
+		f.Path, f.MoveTo = s.core.DataDir, path
+		return f.save()
+	})
+	if err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
 	log.Printf("data folder: moves from %s to %s at the next start", s.core.DataDir, path)
@@ -72,7 +75,7 @@ func (s *AppService) MoveDataFolder(path string) error {
 
 // OpenKeptCopy opens the old data folder a move kept.
 func (s *AppService) OpenKeptCopy() error {
-	kept := s.core.Folder.KeptCopy
+	kept := s.core.folder().KeptCopy
 	if kept == "" {
 		return nil
 	}
@@ -84,16 +87,20 @@ func (s *AppService) OpenKeptCopy() error {
 
 // HideKeptCopy stops naming the old data folder. The folder is not touched.
 func (s *AppService) HideKeptCopy() error {
-	f := s.core.Folder
-	if f.KeptCopy == "" {
-		return nil
-	}
-	f.KeptCopy = ""
-	if err := f.settled().save(); err != nil {
+	var kept string
+	err := s.core.changeFolder(func(f *DataFolder) error {
+		kept, f.KeptCopy = f.KeptCopy, ""
+		if kept == "" {
+			return nil
+		}
+		return f.settled().save()
+	})
+	if err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)
 	}
-	log.Printf("data folder: the note on the old copy %s is hidden; the folder stays", s.core.Folder.KeptCopy)
-	s.core.Folder = f
+	if kept != "" {
+		log.Printf("data folder: the note on the old copy %s is hidden; the folder stays", kept)
+	}
 	return nil
 }
 
