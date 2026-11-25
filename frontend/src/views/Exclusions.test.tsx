@@ -66,3 +66,17 @@ describe("Settings, exclusions", () => {
     expect(api.setExcludePatterns).toHaveBeenLastCalledWith([]);
   });
 });
+
+describe("Settings, Escape", () => {
+  it("is the field's while it holds text, and closes the screen from an empty one", async () => {
+    await opened();
+    const set = await import("../settings");
+    const field = screen.getByRole("textbox", { name: "Add a name or pattern" });
+    fireEvent.input(field, { target: { value: "*.tmp" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(set.open.value).toBe(true);
+    fireEvent.input(field, { target: { value: "" } });
+    fireEvent.keyDown(field, { key: "Escape" });
+    await vi.waitFor(() => expect(set.open.value).toBe(false));
+  });
+});

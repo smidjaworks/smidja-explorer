@@ -18,9 +18,13 @@ import { Exclusions } from "./Exclusions";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** Escape goes back to the folder. */
+/** A field with text in it: Escape there is the field's, not the screen's. */
+const holdsText = (target: EventTarget | null): boolean =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";
+
+/** Escape goes back to the folder, unless it was pressed in a field with text in it. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "Escape" || questionOpen()) return;
+  if (event.defaultPrevented || event.key !== "Escape" || questionOpen() || holdsText(event.target)) return;
   event.preventDefault();
   closeSettings();
 }
