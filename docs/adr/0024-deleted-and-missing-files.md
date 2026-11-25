@@ -8,6 +8,8 @@ A file's row holds things that cannot be rebuilt: confirmed tags, a note, its so
 
 ## Decision
 
+Diagram, as built with the amendments below: [the life of a file's row](../diagrams/lifecycle.svg).
+
 | Case | The file | The row |
 |---|---|---|
 | Deleted in the app | Moved to the Windows recycle bin | Marked deleted, with the time. Hidden everywhere. Removed for good 30 days later |

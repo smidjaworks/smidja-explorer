@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 540" width="1300" height="540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, or pruning a folder outside the library, drops the row and everything attached to it.">
+<title>Reference library: The life of a file&#8217;s row</title>
+<style>
+.bg{fill:#fbfbfd}
+.node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
+.inner{fill:#fff}
+.ext{fill:#fbfbfd;stroke:#3b4252;stroke-width:1.3;stroke-dasharray:5 4}
+.store{fill:#eef1f7;stroke:#3b4252;stroke-width:1.3}
+.lip{fill:none;stroke:#3b4252;stroke-width:1.3}
+.group{fill:#e9eef8;stroke:#8793ad;stroke-width:1}
+.edge{fill:none;stroke:#3b4252;stroke-width:1.4}
+.dash{stroke:#b4530a;stroke-dasharray:6 4}
+.head{fill:#3b4252}
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#1d2330}
+.t{font-size:14px;font-weight:600}
+.g{font-size:14px;font-weight:700;letter-spacing:.02em}
+.s{font-size:12px;fill:#4d5669}
+.strong{fill:#1d2330;font-weight:600}
+.l{font-size:12px;fill:#39507f}
+@media (prefers-color-scheme:dark){
+.bg{fill:#14171d}
+.node,.inner{fill:#1e232c;stroke:#b9c2d6}
+.ext{fill:#14171d;stroke:#b9c2d6}
+.store{fill:#262d39;stroke:#b9c2d6}
+.lip{stroke:#b9c2d6}
+.group{fill:#1a2030;stroke:#56617a}
+.edge{stroke:#b9c2d6}
+.dash{stroke:#f0a45b}
+.head{fill:#b9c2d6}
+text{fill:#e7ebf3}
+.s{fill:#a6afc2}
+.strong{fill:#e7ebf3}
+.l{fill:#9db6ea}
+}
+</style>
+<defs><marker id="arr-lifecycle" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1300" height="540"/>
+
+<!-- start -->
+<rect x="80" y="40" width="260" height="50" rx="25" class="ext"/>
+<text x="210" y="61" class="t" text-anchor="middle">A listing finds a new file</text>
+<text x="210" y="79" class="s" text-anchor="middle">opening, watch, walk</text>
+
+<!-- states -->
+<rect x="80" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="210" y="229" class="t" text-anchor="middle">On disk</text>
+<text x="210" y="248" class="s" text-anchor="middle">shown; tags, note, evidence, thumbnails</text>
+<rect x="520" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="650" y="229" class="t" text-anchor="middle">Missing</text>
+<text x="650" y="248" class="s" text-anchor="middle">hidden; in the missing-files list</text>
+<rect x="960" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="1090" y="229" class="t" text-anchor="middle">Set aside</text>
+<text x="1090" y="248" class="s" text-anchor="middle">off its name; keeps everything</text>
+<rect x="80" y="400" width="260" height="70" rx="6" class="node"/>
+<text x="210" y="429" class="t" text-anchor="middle">Deleted in the app</text>
+<text x="210" y="448" class="s" text-anchor="middle">in the recycle bin; hidden; keeps all</text>
+<rect x="520" y="400" width="260" height="70" rx="6" class="node"/>
+<text x="650" y="429" class="t" text-anchor="middle">Row removed</text>
+<text x="650" y="448" class="s" text-anchor="middle">tags, note, evidence, thumbnails go</text>
+
+<!-- edges -->
+<path d="M210 90 V200" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="218" y="150" class="l">new row</text>
+<path d="M340 222 H520" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="214" class="l" text-anchor="middle">a listing misses it</text>
+<path d="M520 252 H340" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="244" class="l" text-anchor="middle">found at its path</text>
+<path d="M650 200 V150 H300 V200" class="edge dash" marker-end="url(#arr-lifecycle)"/>
+<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: file identity, phase 2</text>
+<path d="M180 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="172" y="340" class="l" text-anchor="end">Delete</text>
+<path d="M260 400 V270" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="268" y="340" class="l">restored, found again</text>
+<path d="M320 270 V320 H600 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="470" y="312" class="l" text-anchor="middle">folder pruned (outside the library)</text>
+<path d="M700 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="708" y="340" class="l">Remove from the library</text>
+<path d="M780 235 H960" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="870" y="227" class="l" text-anchor="middle">name taken in the app</text>
+<path d="M1090 270 V435 H780" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="935" y="427" class="l" text-anchor="middle">Remove from the library</text>
+<path d="M340 435 H520" class="edge dash" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="427" class="l" text-anchor="middle">after 30 days, phase 2</text>
+</svg>
