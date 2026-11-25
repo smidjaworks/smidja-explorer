@@ -18,8 +18,14 @@ describe("latest", () => {
     const older = deferred<string>();
     const newer = deferred<string>();
     const taken: string[] = [];
-    const first = reads.read(() => older.promise, (a) => taken.push(a));
-    const second = reads.read(() => newer.promise, (a) => taken.push(a));
+    const first = reads.read(
+      () => older.promise,
+      (a) => taken.push(a),
+    );
+    const second = reads.read(
+      () => newer.promise,
+      (a) => taken.push(a),
+    );
     newer.resolve("new");
     await second;
     older.resolve("old");
@@ -31,20 +37,19 @@ describe("latest", () => {
     const reads = latest();
     const older = deferred<string>();
     const fail = vi.fn();
-    const first = reads.read(() => older.promise, () => undefined, fail);
-    await reads.read(() => Promise.reject(new Error("newer")), () => undefined, fail);
+    const first = reads.read(
+      () => older.promise,
+      () => undefined,
+      fail,
+    );
+    await reads.read(
+      () => Promise.reject(new Error("newer")),
+      () => undefined,
+      fail,
+    );
     older.reject(new Error("older"));
     await first;
     expect(fail).toHaveBeenCalledTimes(1);
     expect(fail).toHaveBeenCalledWith(new Error("newer"));
-  });
-
-  it("takes nothing of the reads dropped", async () => {
-    const reads = latest();
-    const take = vi.fn();
-    const under = reads.read(() => Promise.resolve(1), take);
-    reads.drop();
-    await under;
-    expect(take).not.toHaveBeenCalled();
   });
 });

@@ -29,9 +29,7 @@ const over = signal<Over | null>(null);
 /** Whether the list of missing files is shown in place of the open folder. Opening a folder, the same one too, leaves it. */
 export const shown = computed(
   () =>
-    over.value !== null &&
-    over.value.dir === s.location.value?.dir.id &&
-    over.value.generation === s.generation.value,
+    over.value !== null && over.value.dir === s.location.value?.dir.id && over.value.generation === s.generation.value,
 );
 
 let listening = false;

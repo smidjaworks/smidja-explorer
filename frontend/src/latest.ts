@@ -7,12 +7,10 @@
 export interface Latest {
   /**
    * Calls `read`. Its answer goes to `take` and a failure to `fail`, but
-   * only while no newer read was started and the reads were not dropped
-   * meanwhile. Resolves once the answer is dealt with.
+   * only while no newer read was started meanwhile. Resolves once the
+   * answer is dealt with.
    */
   read<T>(read: () => Promise<T>, take: (answer: T) => void, fail?: (err: unknown) => void): Promise<void>;
-  /** Drops the reads under way: their answers are not taken. */
-  drop(): void;
 }
 
 /** A new run of reads. */
@@ -29,9 +27,6 @@ export function latest(): Latest {
         },
       );
       if (answer && mine === newest) take(answer.value);
-    },
-    drop() {
-      newest++;
     },
   };
 }
