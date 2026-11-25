@@ -348,6 +348,21 @@ tasks:
 
 In dev mode the app finds the worker through a setting or environment variable pointing at `worker/zig-out/bin`.
 
+### Running the app on test folders only
+
+Two environment variables keep a run for development or a test away from the owner's own folders and data:
+
+| Variable | Does | Form |
+|---|---|---|
+| `REFLIB_DATA` | Takes the place of the default data folder: `library.db`, `thumbs.db`, `vectors.db` and the log are kept there | A folder path; made on the first start |
+| `REFLIB_PLACES` | Replaces the standard folders and the drives in the tree (`platform.WithPlaces`); the first is the folder the app starts in | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
+
+With both set, a fresh data folder has no library folders and no saved tabs, so the first folder the app lists is the first place. The log says `places from REFLIB_PLACES only: ...` at the start. A `REFLIB_PLACES` that names no full path stops the app before it opens a window, instead of falling back to the owner's folders. In Git Bash:
+
+```
+REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:	mpeflib-test' bin/reflib.exe
+```
+
 Because the protocol is text on stdin and stdout, the worker can be tested end to end with a file of requests and a file of expected replies.
 
 The image routes are services mounted on paths, which Wails v3 checks before the Vite dev server, so they work in dev mode ([wails.md](wails.md#constraints-that-shape-the-code)).

@@ -50,6 +50,8 @@ wails3 task db:rollback          undo the last migration group (copies library.d
 wails3 task db:status -- -store thumbs     the same tasks for thumbs.db or vectors.db
 ```
 
+To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder and `REFLIB_PLACES` to the test folders (`Name=Path;Name=Path`; the first is the start folder); see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
+
 `go build ./...`, `go vet ./...` and `go test ./...` also work on their own. The worker alone: `zig build` and `zig build test` in `worker/`.
 
 ## Rules
