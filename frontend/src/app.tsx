@@ -15,15 +15,22 @@ export { App } from "./views/App";
 
 /** Starts the state of the screens with the tabs of the last run, the listening to the library's walks, the missing files and the background work, the tags, and how a move of the data folder went. */
 export function start(): void {
-  state.start(tabs.start);
+  const booted = state.start(tabs.start);
   library.start();
-  jobs.start();
-  transfers.listen();
-  missing.listen();
+  // Go sends events only once Boot has been called, so what is read with
+  // them is read after it: no change falls between the read and the events.
+  void booted.then(listenToWork);
   void datafolder.announce();
   void tagging.readVocabulary();
   tagging.start();
   listenToChanges();
+}
+
+/** Reads the background work, the transfers and the missing files, and listens to their events. */
+function listenToWork(): void {
+  jobs.start();
+  transfers.listen();
+  missing.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, and a missed event of either kind. */

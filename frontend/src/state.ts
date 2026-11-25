@@ -192,8 +192,10 @@ export function roots(): readonly api.DirNode[] {
 /**
  * Starts reading. Once the boot information and the top of the tree are
  * there, `first` opens what is shown first: by default the start folder.
+ * Returns the boot information once Boot has answered, null when it failed;
+ * Go sends events only from Boot on (docs/wails.md).
  */
-export function start(first: (boot: api.BootInfo | null) => void = () => openStart()): void {
+export function start(first: (boot: api.BootInfo | null) => void = () => openStart()): Promise<api.BootInfo | null> {
   api.onWorkerState((next) => {
     if (!worker.value || next.rev > worker.value.rev) worker.value = next;
   });
@@ -218,6 +220,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
       first(await booted);
     })
     .catch(report);
+  return booted;
 }
 
 /** Reads the top of the tree again, after the library folders changed. */

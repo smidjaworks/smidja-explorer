@@ -40,6 +40,7 @@ type shell struct {
 	restart, stopped bool
 
 	wails   *application.App
+	gate    *app.Gate // holds the events back until Boot; made by build
 	window  *application.WebviewWindow
 	place   placeKeeper
 	host    *app.WorkerHost
@@ -90,8 +91,12 @@ func instanceID(dataDir string) string {
 	return "reflib-" + hex.EncodeToString(sum[:8])
 }
 
-// emit sends an event to the UI, once there is one.
-func (sh *shell) emit(name string, data any) {
+// emit sends an event to the UI once it has booted: through the gate,
+// which Boot opens (docs/wails.md).
+func (sh *shell) emit(name string, data any) { sh.gate.Emit(name, data) }
+
+// send sends an event to the UI, once there is one.
+func (sh *shell) send(name string, data any) {
 	if sh.wails != nil {
 		sh.wails.Event.Emit(name, data)
 	}
@@ -108,6 +113,7 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 // build opens the stores and makes the core, the worker host, the backlog
 // and the services.
 func (sh *shell) build(plat contracts.Platform) error {
+	sh.gate = app.NewGate(sh.send)
 	lib, thumbs, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
 		return err
@@ -127,10 +133,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 		// Not inside the call that asked: the shutdown waits for calls to end.
 		go sh.wails.Quit()
 	}
-	core.Scans.Emit = sh.emit
-	core.UseTransfers(sh.emit)
-	core.UseListing(sh.emit)
-	core.UseWalks(sh.emit)
+	sh.emitFrom(core)
 	core.Pick = func(title string) (string, error) {
 		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
 			SetTitle(title).PromptForSingleSelection()
@@ -154,6 +157,16 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// emitFrom hands the core the gate, which Boot opens, and the parts of the
+// core that send events the emitter behind it.
+func (sh *shell) emitFrom(core *app.Core) {
+	core.Gate = sh.gate
+	core.Scans.Emit = sh.emit
+	core.UseTransfers(sh.emit)
+	core.UseListing(sh.emit)
+	core.UseWalks(sh.emit)
 }
 
 // newHost makes the worker host, which starts the worker below normal

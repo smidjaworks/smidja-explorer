@@ -68,6 +68,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | File watcher: the Windows API through `golang.org/x/sys` ([ADR 0037](adr/0037-watching-library-folders.md)); no library of its own | App | `go mod` | Go module proxy | BSD-style |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 and `@preact/preset-vite` | UI | `npm install` (the build task) | npm registry | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | Nothing: they run the UI's unit tests (`wails3 task test`) | `npm install` (the build task) | npm registry | MIT |
+| `github.com/santhosh-tekuri/jsonschema/v6` (JSON Schema, draft 2020-12) and `golang.org/x/text`, which it uses | Nothing: a Go test checks the worker protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`, `wails3 task test`) | `go mod` | Go module proxy | Apache-2.0; BSD-3-Clause |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |
 | mingw-w64 runtime | Worker | Comes with Zig (`lib/libc/mingw`) | mingw-w64.org | ZPL-2.1 |
 
@@ -421,6 +422,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | Wails, `@wailsio/runtime`, Preact, `@preact/signals` and `@preact/signals-core` | MIT | Notice |
 | Vite, `@preact/preset-vite`, TypeScript, Prettier | MIT, Apache-2.0 | None: used to build, not shipped |
 | Vitest, `@testing-library/preact`, happy-dom | MIT | None: used for the tests, not shipped |
+| `github.com/santhosh-tekuri/jsonschema/v6`, `golang.org/x/text` | Apache-2.0, BSD-3-Clause | None: used for the Go tests, not shipped |
 | modernc SQLite | BSD-style | Notice |
 | mingw-w64 runtime (in the worker) | ZPL-2.1 | Notice; its text is in `build/licenses/mingw-w64.txt` |
 | Bun and its SQLite dialect | BSD-2-Clause | Notice |
