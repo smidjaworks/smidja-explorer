@@ -109,7 +109,7 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 
 | Design | Artifact | Sources |
 |---|---|---|
-| Design canvas: every screen, boards 1 to 31 on the "Full UI" page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
+| Design canvas: every screen, boards 1 to 32 on the "Full UI" page | https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M | `design/canvas/project/` |
 | Design system "Atelier Paper": tokens and 25 components | https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW | `design/system/project/` |
 | Architecture diagrams, nine on one page | https://claude.ai/artifact/A4x5sKeWetLZ5BZqWsYPB7 | `design/diagram-page.html`, `docs/diagrams/` |
 
