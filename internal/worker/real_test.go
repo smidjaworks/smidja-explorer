@@ -21,14 +21,7 @@ import (
 // worker has not been built: `wails3 task test` builds it first.
 func realWorker(t *testing.T) *Client {
 	t.Helper()
-	exe, err := filepath.Abs(filepath.Join("..", "..", "bin", ExeName))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(exe); err != nil {
-		t.Skip("the worker is not built: ", exe)
-	}
-	cl, err := Start(exe, io.Discard, "--log=error")
+	cl, err := Start(builtWorker(t), io.Discard, "--log=error")
 	if err != nil {
 		t.Fatal(err)
 	}

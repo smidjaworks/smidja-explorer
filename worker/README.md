@@ -18,12 +18,14 @@
 - Answers `hello`, with the formats libvips can load.
 - Answers `thumbnail`: WebP or JPEG, the original's size, and with `probe` the MD5, the 32 by 32 grey image and the format. `metadata` is sent empty.
 - Answers every malformed line with `id` 0 and `bad_request`, and carries on.
-- Refuses any first request that is not `hello`.
+- Refuses any first request that is not `hello`, and a second `hello`.
+- Checks the required params of the model methods, then answers `runtime_missing`; `unload_model` succeeds, since nothing is loaded.
+- Passes the replay transcripts in `docs/design/protocol/golden` (`internal/worker/golden_test.go`).
 - Exits with code 2 on a line longer than 8 MiB or a failed write to stdout; exits 0 when stdin closes.
 
 ## Still to add
 
-Embedded metadata in a probe, `infer.zig`, `models.zig` and `ort_shim.c`, float formatting for vectors, per-model queues, and the golden-transcript test runner.
+Embedded metadata in a probe, `infer.zig`, `models.zig` and `ort_shim.c`, float formatting for vectors, and per-model queues.
 
 ## libvips
 
