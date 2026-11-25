@@ -55,4 +55,20 @@ describe("Menu", () => {
     act(() => menu.unmount()); // Preact runs the cleanups when its effects are flushed
     expect(document.activeElement).toBe(elsewhere);
   });
+
+  it("keeps the keys pressed on its items from the window, and Escape without onClose goes on", () => {
+    const heard = vi.fn<(event: KeyboardEvent) => void>();
+    window.addEventListener("keydown", heard);
+    const view = render(<Menu items={ITEMS} />);
+    fireEvent.keyDown(item("Copy"), { key: "Delete" });
+    fireEvent.keyDown(item("Copy"), { key: "g" });
+    expect(heard).not.toHaveBeenCalled();
+    fireEvent.keyDown(item("Copy"), { key: "Escape" });
+    expect(heard).toHaveBeenCalledOnce();
+    view.unmount();
+    render(<Menu items={ITEMS} onClose={() => undefined} />);
+    fireEvent.keyDown(item("Copy"), { key: "Escape" });
+    window.removeEventListener("keydown", heard);
+    expect(heard).toHaveBeenCalledOnce();
+  });
 });

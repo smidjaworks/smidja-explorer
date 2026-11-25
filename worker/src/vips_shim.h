@@ -19,8 +19,20 @@
 /* The longest metadata value kept, in bytes (docs/design/protocol.md). */
 #define RL_META_VALUE_MAX 65536
 
-/* Starts libvips. threads is how many of its own threads one image may use. */
-int rl_vips_init(int threads);
+/* The levels of a log line, as the worker's own: error, warn, info, debug. */
+#define RL_LOG_ERROR 0
+#define RL_LOG_WARN 1
+#define RL_LOG_INFO 2
+#define RL_LOG_DEBUG 3
+
+/* Receives one log line of libvips or GLib: "VIPS: text". Called on any
+   thread. */
+typedef void (*rl_log_fn)(int level, const char *text);
+
+/* Starts libvips. threads is how many of its own threads one image may use.
+   Every log line of libvips and GLib goes to log, never to stdout or
+   stderr; only the first call's log is kept. */
+int rl_vips_init(int threads, rl_log_fn log);
 
 /* The formats libvips can load, as a JSON array of lower-case names. Free it
    with rl_vips_free. NULL when out of memory. */
@@ -48,6 +60,10 @@ int rl_thumbnail(const void *file, size_t file_len,
                  char source_format[RL_FORMAT_NAME],
                  unsigned char *grey,
                  char **meta, size_t *meta_len);
+
+/* How much of an EXIF field as libvips writes it is the value: "Canon" of
+   "Canon (Canon, ASCII, 6 components, 6 bytes)". */
+size_t rl_exif_value_length(const char *s);
 
 /* libvips' error text since the last call, and clears it. Free it with
    rl_vips_free. The buffer is one for the process, so with several threads

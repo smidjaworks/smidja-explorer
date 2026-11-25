@@ -281,3 +281,20 @@ describe("after a delete", () => {
     expect(v.isOpen()).toBe(false);
   });
 });
+
+describe("the tags of the file shown", () => {
+  it("keep the newest read when an older one answers after it", async () => {
+    const { api, v } = await started();
+    v.open(250);
+    await vi.waitFor(() => expect(v.fileTags.value?.file).toBe(250));
+    const before = await api.detail(250);
+    let answer: () => void = () => undefined;
+    vi.mocked(api.detail).mockImplementationOnce(() => new Promise((yes) => (answer = () => yes(before))));
+    v.tagsChanged([250], false); // an event: its read waits
+    await v.tag("rim light"); // the tag goes on and the tags are read again
+    await vi.waitFor(() => expect(v.fileTags.value?.tags.map((x) => x.name)).toEqual(["rim light"]));
+    answer(); // the read of the event answers last, from before the tag
+    await new Promise((done) => setTimeout(done, 0));
+    expect(v.fileTags.value?.tags.map((x) => x.name)).toEqual(["rim light"]);
+  });
+});

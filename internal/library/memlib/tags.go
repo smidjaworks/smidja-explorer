@@ -187,13 +187,7 @@ func (l *Library) ReviewItems(_ context.Context, kind c.ReviewKind, limit int) (
 }
 
 func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if _, ok := l.reviews[id]; !ok {
-		return ErrNotFound
-	}
-	delete(l.reviews, id)
-	return nil
+	return remove(l, l.reviews, id)
 }
 
 // TakeOff is the owner taking a tag off files by hand (ADR 0034).
@@ -269,15 +263,7 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 
 // SetTagDescription stores what an image with the tag shows.
 func (l *Library) SetTagDescription(_ context.Context, tag c.TagID, text string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	t, ok := l.tags[tag]
-	if !ok {
-		return ErrNotFound
-	}
-	t.Description = text
-	l.tags[tag] = t
-	return nil
+	return editValue(l, l.tags, tag, func(t *c.Tag) { t.Description = text })
 }
 
 // TagsOf lists the confirmed tags of each file, by tag ID.

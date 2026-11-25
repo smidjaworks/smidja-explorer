@@ -30,6 +30,23 @@ export const questionAsked = (): boolean =>
 /** A dialog is open and has the keys: a question, or the keyboard help. */
 export const questionOpen = (): boolean => questionAsked() || helpOpen.value;
 
+/** A field with text in it: Escape there is the field's, not the screen's. */
+const holdsText = (target: EventTarget | null): boolean =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";
+
+/**
+ * The keys of a tool shown over the browser (the settings, the tag
+ * manager): Escape goes back with `close`, unless something nearer used it,
+ * it was pressed in a field with text in it, or a question is open.
+ */
+export const escapeCloses =
+  (close: () => void) =>
+  (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.key !== "Escape" || questionOpen() || holdsText(event.target)) return;
+    event.preventDefault();
+    close();
+  };
+
 /**
  * Focuses the element the returned ref is put on and listens to the
  * window's keys with `onKey` while it is mounted; the focus goes back after.

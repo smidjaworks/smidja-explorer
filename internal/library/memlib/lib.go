@@ -278,36 +278,15 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 }
 
 func (l *Library) SetLibrary(_ context.Context, id c.DirID, on bool) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	d.own = on
-	return nil
+	return edit(l, l.dirs, id, func(d *dir) { d.own = on })
 }
 
 func (l *Library) SetExcluded(_ context.Context, id c.DirID, why string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	d.Excluded = why
-	return nil
+	return edit(l, l.dirs, id, func(d *dir) { d.Excluded = why })
 }
 
 func (l *Library) SetDirHidden(_ context.Context, id c.DirID, hidden bool) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	d.Hidden = hidden
-	return nil
+	return edit(l, l.dirs, id, func(d *dir) { d.Hidden = hidden })
 }
 
 func (l *Library) ExcludedDirs(context.Context) ([]c.Dir, error) {
@@ -324,28 +303,15 @@ func (l *Library) ExcludedDirs(context.Context) ([]c.Dir, error) {
 }
 
 func (l *Library) SetDirOrder(_ context.Context, id c.DirID, order []c.SortBy) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
-		return ErrNotFound
+	clean := c.CleanOrder(order)
+	if len(clean) == 0 {
+		clean = nil
 	}
-	d.Order = nil
-	if clean := c.CleanOrder(order); len(clean) > 0 {
-		d.Order = clean
-	}
-	return nil
+	return edit(l, l.dirs, id, func(d *dir) { d.Order = clean })
 }
 
 func (l *Library) SetDirShows(_ context.Context, id c.DirID, shows string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	d.Shows = c.CleanShows(shows)
-	return nil
+	return edit(l, l.dirs, id, func(d *dir) { d.Shows = c.CleanShows(shows) })
 }
 
 func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
@@ -534,25 +500,11 @@ func (l *Library) MarkDeleted(_ context.Context, ids []c.FileID, when time.Time)
 }
 
 func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.files[id]
-	if f == nil {
-		return ErrNotFound
-	}
-	f.ProbeInfo, f.Probed = p, true
-	return nil
+	return edit(l, l.files, id, func(f *c.File) { f.ProbeInfo, f.Probed = p, true })
 }
 
 func (l *Library) SetNote(_ context.Context, id c.FileID, note string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	f := l.files[id]
-	if f == nil {
-		return ErrNotFound
-	}
-	f.Note = note
-	return nil
+	return edit(l, l.files, id, func(f *c.File) { f.Note = note })
 }
 
 // Files returns the rows in the order of ids. An unknown ID is skipped.

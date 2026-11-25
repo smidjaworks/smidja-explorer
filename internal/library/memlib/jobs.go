@@ -135,41 +135,23 @@ func (l *Library) created(f c.FileID) time.Time {
 }
 
 func (l *Library) Complete(_ context.Context, id c.JobID) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if _, ok := l.jobs[id]; !ok {
-		return ErrNotFound
-	}
-	delete(l.jobs, id)
-	return nil
+	return remove(l, l.jobs, id)
 }
 
 func (l *Library) Retry(_ context.Context, id c.JobID, notBefore time.Time, reason string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	j, ok := l.jobs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	j.Attempts++
-	j.LastError = reason
-	if j.Attempts >= MaxAttempts {
-		j.State = c.JobFailed
-		return nil
-	}
-	j.State, j.NotBefore = c.JobPending, notBefore
-	return nil
+	return edit(l, l.jobs, id, func(j *c.Job) {
+		j.Attempts++
+		j.LastError = reason
+		if j.Attempts >= MaxAttempts {
+			j.State = c.JobFailed
+			return
+		}
+		j.State, j.NotBefore = c.JobPending, notBefore
+	})
 }
 
 func (l *Library) Fail(_ context.Context, id c.JobID, reason string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	j, ok := l.jobs[id]
-	if !ok {
-		return ErrNotFound
-	}
-	j.State, j.LastError = c.JobFailed, reason
-	return nil
+	return edit(l, l.jobs, id, func(j *c.Job) { j.State, j.LastError = c.JobFailed, reason })
 }
 
 func (l *Library) RequeueAfterCrash(_ context.Context, kinds []c.JobKind) error {

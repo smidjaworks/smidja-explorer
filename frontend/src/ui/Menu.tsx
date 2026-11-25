@@ -64,14 +64,24 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuR
   );
 }
 
+/**
+ * The keys of the menu. They are its own and go no further: the keys of the
+ * window (Delete, letters, Ctrl+A) must not act on what lies under an open
+ * menu. Escape goes on only when the menu has no onClose to call.
+ */
 function onKey(event: KeyboardEvent, onClose: (() => void) | undefined): void {
-  if (event.key !== "Escape") return moveFocus(event, ITEM, "vertical");
+  if (event.key !== "Escape") {
+    event.stopPropagation();
+    moveFocus(event, ITEM, "vertical");
+    return;
+  }
   if (!onClose) return;
+  event.stopPropagation();
   event.preventDefault();
   onClose();
 }
 
-/** A list of commands or choices. Arrow keys, Home and End move; Escape closes. */
+/** A list of commands or choices. Arrow keys, Home and End move; Escape closes. Its keys stay in it. */
 export function Menu<V extends string | number>({
   items,
   onSelect,

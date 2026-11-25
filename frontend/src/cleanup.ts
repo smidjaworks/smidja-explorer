@@ -22,9 +22,7 @@ function take(next: api.ThumbCleanup): void {
 export function watch(): () => void {
   rev = -1;
   const off = api.onThumbCleanup(take);
-  api.thumbCleanup().then(take, (err: unknown) => {
-    s.problem.value = api.toApiError(err);
-  });
+  api.thumbCleanup().then(take, s.complain);
   return off;
 }
 
@@ -33,7 +31,7 @@ export async function cleanUpNow(): Promise<void> {
   try {
     await api.cleanUpThumbs();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 

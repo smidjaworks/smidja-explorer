@@ -48,11 +48,7 @@ function poll<T>(read: () => Promise<T>, take: (answer: T) => void, last?: (answ
 
 /** Reads the problem. */
 export async function load(): Promise<void> {
-  try {
-    problem.value = await api.startupProblem();
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  await api.failInto(failed, async () => (problem.value = await api.startupProblem()));
 }
 
 /**
@@ -79,29 +75,23 @@ export function followUpdate(): () => void {
 
 /** Looks for the data folder again; the app starts when it is there. */
 export async function tryAgain(): Promise<void> {
-  stillAway.value = !(await api.startupTryAgain());
+  await api.failInto(failed, async () => (stillAway.value = !(await api.startupTryAgain())));
 }
 
 /** Asks for another data folder. One without a library is asked about first. */
 export async function choose(title: string): Promise<void> {
-  try {
-    failed.value = null;
+  failed.value = null;
+  await api.failInto(failed, async () => {
     const got = await api.startupChoose(title);
     if (got.path && !got.hasLibrary) asking.value = got.path;
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  });
 }
 
 /** The owner agreed: a new, empty library in the folder asked about. */
 export async function startNew(): Promise<void> {
   const path = asking.value;
   if (!path) return;
-  try {
-    await api.startupStartNew(path);
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  await api.failInto(failed, () => api.startupStartNew(path));
 }
 
 /** Back from the question to the first dialog. */

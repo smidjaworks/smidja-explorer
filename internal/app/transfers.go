@@ -44,7 +44,10 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: ms(s.Started),
 		Failed: make([]api.TransferFailure, 0, len(s.Failed)),
 	}
-	if d, err := k.Lib.EnsureDir(ctx, s.Dest); err == nil {
+	// Only read: a finished transfer stays in the list, and its folder may
+	// be gone or moved since; making a row for it would put back a folder
+	// that is not on disk.
+	if d, err := k.Lib.DirByPath(ctx, s.Dest); err == nil {
 		t.Dest, t.DestName = int64(d.ID), d.Name
 	}
 	for _, f := range s.Failed {
@@ -144,11 +147,15 @@ func (k *Core) replaced(ctx context.Context, id c.FileID) error {
 	return nil
 }
 
-// Landed lists the folder again, so the files that arrived have rows.
-func (f *follower) Landed(ctx context.Context, dest string) {
+// Landed lists the folder again, and the folders below it the transfer
+// wrote into, so the files that arrived have rows, in a copied folder tree
+// too.
+func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 	f.forget()
-	if _, err := f.k.Scan.ScanDir(ctx, dest); err != nil && ctx.Err() == nil {
-		log.Printf("listing %s after a transfer: %v", dest, err)
+	for _, dir := range append([]string{dest}, below...) {
+		if _, err := f.k.Scan.ScanDir(ctx, dir); err != nil && ctx.Err() == nil {
+			log.Printf("listing %s after a transfer: %v", dir, err)
+		}
 	}
 }
 

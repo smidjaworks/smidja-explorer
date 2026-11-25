@@ -51,7 +51,7 @@ import type {
   WorkerState,
 } from "../api";
 import { valid } from "../order";
-import { toApiError, type ApiError } from "../apiError";
+import { failInto, toApiError, type ApiError } from "../apiError";
 
 interface Folder {
   id: number;
@@ -1232,6 +1232,7 @@ export function fakeApi() {
     WORKER_FAILED: "failed",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
     toApiError,
+    failInto,
     [CONTROLS]: controls,
   };
 }

@@ -26,12 +26,7 @@ export interface LicenceGroup {
 /** Reads the list, unless it has been read. */
 export async function load(): Promise<void> {
   if (licences.value) return;
-  try {
-    licences.value = await api.licences();
-    failed.value = null;
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  if (await api.failInto(failed, async () => (licences.value = await api.licences()))) failed.value = null;
 }
 
 /** The components by part, each part under its heading; a part with none is left out. */

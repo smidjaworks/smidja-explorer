@@ -6,7 +6,50 @@
 #include <string.h>
 #include <vips/vips.h>
 
-int rl_vips_init(int threads) {
+static rl_log_fn log_to;
+
+static void append_field(GString *s, const GLogField *f) {
+    if (f->length < 0)
+        g_string_append(s, f->value);
+    else
+        g_string_append_len(s, f->value, f->length);
+}
+
+static int log_level(GLogLevelFlags flags) {
+    if (flags & (G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL)) return RL_LOG_ERROR;
+    if (flags & G_LOG_LEVEL_WARNING) return RL_LOG_WARN;
+    if (flags & G_LOG_LEVEL_DEBUG) return RL_LOG_DEBUG;
+    return RL_LOG_INFO;
+}
+
+/* GLib's own writer puts info and debug lines on stdout, which carries only
+   replies: every line goes to the worker's log instead. GLib's rule of what
+   is dropped (G_MESSAGES_DEBUG) still holds. */
+static GLogWriterOutput log_writer(GLogLevelFlags flags, const GLogField *fields, gsize n, gpointer unused) {
+    (void)unused;
+    GString *domain = g_string_new(NULL);
+    GString *text = g_string_new(NULL);
+    for (gsize i = 0; i < n; i++) {
+        if (strcmp(fields[i].key, "GLIB_DOMAIN") == 0) append_field(domain, &fields[i]);
+        if (strcmp(fields[i].key, "MESSAGE") == 0) append_field(text, &fields[i]);
+    }
+    if (!g_log_writer_default_would_drop(flags, domain->len ? domain->str : NULL)) {
+        if (domain->len) g_string_prepend(g_string_prepend(text, ": "), domain->str);
+        log_to(log_level(flags), text->str);
+    }
+    g_string_free(domain, TRUE);
+    g_string_free(text, TRUE);
+    return G_LOG_WRITER_HANDLED;
+}
+
+int rl_vips_init(int threads, rl_log_fn log) {
+    static gsize once = 0;
+    /* GLib takes a writer once per process, before anything is logged. */
+    if (g_once_init_enter(&once)) {
+        log_to = log;
+        g_log_set_writer_func(log_writer, NULL, NULL);
+        g_once_init_leave(&once, 1);
+    }
     if (VIPS_INIT("rlworker")) return RL_INTERNAL;
     vips_concurrency_set(threads);
     /* Every request is a different file: a cache of operations only holds
@@ -43,23 +86,29 @@ static void oriented_size(VipsImage *im, int *w, int *h) {
     *h = turned ? vips_image_get_width(im) : vips_image_get_height(im);
 }
 
-/* How much of a value is kept: up to its first zero byte, cut to
-   RL_META_VALUE_MAX bytes back to the start of a character. */
-static size_t kept_length(const char *value, size_t len) {
-    len = strnlen(value, len);
-    if (len <= RL_META_VALUE_MAX) return len;
-    len = RL_META_VALUE_MAX;
-    while (len > 0 && ((unsigned char)value[len] & 0xC0) == 0x80) len--;
-    return len;
+/* The value up to its first zero byte as valid UTF-8, what is not becoming
+   U+FFFD, and at most RL_META_VALUE_MAX bytes, cut at the start of a
+   character. It is made valid before it is cut, because a replacement is
+   longer than the byte it replaces. Free it with g_free. */
+static char *kept_value(const char *value, size_t len, size_t *kept) {
+    char *valid = g_utf8_make_valid(value, (gssize)strnlen(value, MIN(len, RL_META_VALUE_MAX)));
+    size_t n = strlen(valid);
+    if (n > RL_META_VALUE_MAX) {
+        n = RL_META_VALUE_MAX;
+        while (((unsigned char)valid[n] & 0xC0) == 0x80) n--;
+    }
+    *kept = n;
+    return valid;
 }
 
-/* Adds one pair, the value as valid UTF-8: what is not becomes U+FFFD. */
+/* Adds one pair: the prefix and key, then the value as kept_value has it. */
 static void meta_add(GString *out, const char *prefix, const char *key, const char *value, size_t len) {
-    char *valid = g_utf8_make_valid(value, (gssize)kept_length(value, len));
+    size_t n = 0;
+    char *valid = kept_value(value, len, &n);
     g_string_append(out, prefix);
     g_string_append(out, key);
     g_string_append_c(out, 0);
-    g_string_append(out, valid);
+    g_string_append_len(out, valid, (gssize)n);
     g_string_append_c(out, 0);
     g_free(valid);
 }
@@ -68,27 +117,38 @@ static void meta_add(GString *out, const char *prefix, const char *key, const ch
    bytes)": the value, then in brackets libexif's reading of it and what it
    is. The value alone is kept. Text may hold " (" itself, as in
    "Photoshop 25.1 (Windows)"; libexif reads text as it is written, so the
-   cut is where the brackets open on the value again. A number holds no
-   " (", so for it the first is the cut. */
-static size_t exif_value_length(const char *s) {
+   cut is where the brackets open on the value again, followed only by the
+   format and the counts, which hold no bracket. A number holds no " (", and
+   libexif may read it otherwise ("1/100 sec."), so for it the first is the
+   cut. */
+size_t rl_exif_value_length(const char *s) {
     size_t n = strlen(s);
     const char *first = strstr(s, " (");
-    if (!first || n == 0 || s[n - 1] != ')') return n;
+    if (!first || s[n - 1] != ')') return n;
     for (const char *open = first; open; open = strstr(open + 1, " (")) {
         size_t len = (size_t)(open - s);
-        if (strncmp(open + 2, s, len) == 0 && open[2 + len] == ',') return len;
+        if (strncmp(open + 2, s, len) != 0) continue;
+        const char *rest = open + 2 + len;
+        if (*rest == ',' && !strchr(rest, '(')) return len;
     }
     return (size_t)(first - s);
 }
 
-/* An EXIF field: "exif-ifd0-Make" gives "exif.Make". IFD 1 is the embedded
-   thumbnail's, which says nothing about the image. */
-static void meta_exif(VipsImage *im, const char *name, GString *out) {
-    const char *tag = strchr(name + strlen("exif-ifd"), '-');
+/* The part of a field's name after the dash that follows its first skip
+   bytes: "exif-ifd0-Make" gives "Make"; NULL when there is none. */
+static const char *name_tail(const char *name, size_t skip) {
+    const char *dash = strchr(name + skip, '-');
+    return dash ? dash + 1 : NULL;
+}
+
+/* A field whose value is a string, under prefix and the tail of its name;
+   value_length says how much of the string is the value. */
+static void meta_string(VipsImage *im, const char *name, size_t skip, const char *prefix,
+                        size_t (*value_length)(const char *), GString *out) {
+    const char *key = name_tail(name, skip);
     const char *s = NULL;
-    if (!tag || g_str_has_prefix(name, "exif-ifd1-")) return;
-    if (vips_image_get_string(im, name, &s) || !s) return;
-    meta_add(out, "exif.", tag + 1, s, exif_value_length(s));
+    if (!key || vips_image_get_string(im, name, &s) || !s) return;
+    meta_add(out, prefix, key, s, value_length(s));
 }
 
 /* The XMP packet as its text; the IPTC block, which is binary, in base64,
@@ -106,25 +166,21 @@ static void meta_blob(VipsImage *im, const char *name, GString *out) {
     g_free(text);
 }
 
-/* A PNG text chunk: "png-comment-0-parameters" gives "png.parameters".
+/* An EXIF field: "exif-ifd0-Make" gives "exif.Make". IFD 1 is the embedded
+   thumbnail's, which says nothing about the image.
+
+   A PNG text chunk: "png-comment-0-parameters" gives "png.parameters".
    libvips hands the text on as UTF-8: an iTXt chunk, or a tEXt chunk
    holding UTF-8, arrives whole; a letter beyond ASCII in a tEXt chunk
    written in Latin-1, as the PNG standard has it, is already U+FFFD here. */
-static void meta_png(VipsImage *im, const char *name, GString *out) {
-    const char *key = strchr(name + strlen("png-comment-"), '-');
-    const char *s = NULL;
-    if (!key || vips_image_get_string(im, name, &s) || !s) return;
-    meta_add(out, "png.", key + 1, s, strlen(s));
-}
-
 static void *meta_field(VipsImage *im, const char *name, GValue *value, void *a) {
     (void)value;
-    if (g_str_has_prefix(name, "exif-ifd"))
-        meta_exif(im, name, a);
+    if (g_str_has_prefix(name, "exif-ifd") && !g_str_has_prefix(name, "exif-ifd1-"))
+        meta_string(im, name, strlen("exif-ifd"), "exif.", rl_exif_value_length, a);
     else if (strcmp(name, VIPS_META_XMP_NAME) == 0 || strcmp(name, VIPS_META_IPTC_NAME) == 0)
         meta_blob(im, name, a);
     else if (g_str_has_prefix(name, "png-comment-"))
-        meta_png(im, name, a);
+        meta_string(im, name, strlen("png-comment-"), "png.", strlen, a);
     return NULL;
 }
 
@@ -141,6 +197,20 @@ static int probe_header(const void *file, size_t len, int *w, int *h, char name[
     if (meta) vips_image_map(im, meta_field, meta);
     g_object_unref(im);
     return RL_OK;
+}
+
+/* The thumbnail, its colours in sRGB because the saved image keeps no
+   profile. The loaders read a file once, top to bottom, and the thumbnail
+   is read twice: its pixels are held in memory. NULL when it fails. */
+static VipsImage *shrink(const void *file, size_t len, int size) {
+    VipsImage *thumb = NULL;
+    if (vips_thumbnail_buffer((void *)file, len, &thumb, size,
+                              "height", size, "size", VIPS_SIZE_DOWN,
+                              "export_profile", "srgb", NULL))
+        return NULL;
+    VipsImage *held = vips_image_copy_memory(thumb);
+    g_object_unref(thumb);
+    return held;
 }
 
 /* Puts transparent parts on white. Gives a new reference either way. */
@@ -191,6 +261,18 @@ static int encode(VipsImage *thumb, int quality, int format, void **out, size_t 
     return failed ? RL_INTERNAL : RL_OK;
 }
 
+/* The pixel work after the header: the thumbnail, the grey image when grey
+   is not NULL, the encoded result. */
+static int make(const void *file, size_t file_len, int size, int quality, int format,
+                void **out, size_t *out_len, unsigned char *grey) {
+    VipsImage *thumb = shrink(file, file_len, size);
+    if (!thumb) return RL_DECODE_FAILED;
+    int rc = grey ? write_grey(thumb, grey) : RL_OK;
+    if (rc == RL_OK) rc = encode(thumb, quality, format, out, out_len);
+    g_object_unref(thumb);
+    return rc;
+}
+
 int rl_thumbnail(const void *file, size_t file_len,
                  int size, int quality, int format,
                  void **out, size_t *out_len,
@@ -198,48 +280,24 @@ int rl_thumbnail(const void *file, size_t file_len,
                  char source_format[RL_FORMAT_NAME],
                  unsigned char *grey,
                  char **meta, size_t *meta_len) {
-    VipsImage *thumb = NULL;
-    void *data = NULL;
-    size_t data_len = 0;
     int w = 0, h = 0;
     char name[RL_FORMAT_NAME];
     GString *pairs = meta ? g_string_new(NULL) : NULL;
-
     /* A loader can leave text behind on a file it still managed to read. */
     vips_error_clear();
     int rc = probe_header(file, file_len, &w, &h, name, pairs);
-    if (rc != RL_OK) goto done;
-    /* Colours go to sRGB here, because the saved image keeps no profile. */
-    if (vips_thumbnail_buffer((void *)file, file_len, &thumb, size,
-                              "height", size, "size", VIPS_SIZE_DOWN,
-                              "export_profile", "srgb", NULL)) {
-        rc = RL_DECODE_FAILED;
-        goto done;
+    if (rc == RL_OK) rc = make(file, file_len, size, quality, format, out, out_len, grey);
+    if (rc == RL_OK) {
+        *orig_w = w;
+        *orig_h = h;
+        memcpy(source_format, name, RL_FORMAT_NAME);
     }
-    /* The loaders read a file once, top to bottom, and the thumbnail is read
-       twice below: hold its pixels in memory. */
-    VipsImage *held = vips_image_copy_memory(thumb);
-    if (!held) {
-        rc = RL_DECODE_FAILED;
-        goto done;
-    }
-    g_object_unref(thumb);
-    thumb = held;
-    if (grey && (rc = write_grey(thumb, grey)) != RL_OK) goto done;
-    if ((rc = encode(thumb, quality, format, &data, &data_len)) != RL_OK) goto done;
-    *out = data;
-    *out_len = data_len;
-    *orig_w = w;
-    *orig_h = h;
-    memcpy(source_format, name, RL_FORMAT_NAME);
-    if (pairs) {
+    if (rc == RL_OK && pairs) {
         *meta_len = pairs->len;
         *meta = g_string_free(pairs, FALSE);
-        pairs = NULL;
+    } else if (pairs) {
+        g_string_free(pairs, TRUE);
     }
-done:
-    if (pairs) g_string_free(pairs, TRUE);
-    if (thumb) g_object_unref(thumb);
     /* Pool threads are not libvips' own: give back what it kept for this one. */
     vips_thread_shutdown();
     return rc;

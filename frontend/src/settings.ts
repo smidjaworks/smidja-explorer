@@ -55,7 +55,7 @@ async function store(patch: Partial<api.Settings>): Promise<boolean> {
   try {
     await api.saveSettings({ ...boot.settings, ...patch });
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
     return false;
   }
   const now = s.info.value ?? boot;

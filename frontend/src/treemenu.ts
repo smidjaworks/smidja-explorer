@@ -44,7 +44,7 @@ export async function run(command: TreeCommand): Promise<void> {
   try {
     await commands[command](node);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 
