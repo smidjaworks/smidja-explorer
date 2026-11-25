@@ -96,7 +96,7 @@ func (h *harness) timeFound(core *app.Core) {
 func (h *harness) start(ctx context.Context) error {
 	h.backlog.Pause(true)
 	h.host.Start()
-	h.backlog.Start(ctx)
+	h.backlog.Start()
 	return h.waitReady(ctx, time.Minute)
 }
 
