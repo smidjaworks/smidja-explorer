@@ -48,6 +48,8 @@ The window should appear before the walks end and without waiting for the worker
 
 ### Shutdown order
 
+The parts and their order are drawn in [background work](diagrams/background.svg).
+
 1. Save the window state: its normal bounds and whether it is maximised, in `window.json` in the data folder. At the next start a place that is on no screen is not used.
 2. Stop the governor and the transfers (a copy stops at a whole file), the watches and the walks, then the background work in the order each part uses the next: the pruner, the refills of the thumbnail settings, the backlog (it stops handing out jobs), the clean-up of `thumbs.db`, the thumbnails being made, and the `thumbs.ready` and `tags.changed` events not sent yet. Each part cancels what it runs and waits for it.
 3. Close the worker's stdin and wait up to five seconds; then kill it.
