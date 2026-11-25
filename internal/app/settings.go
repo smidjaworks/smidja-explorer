@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"slices"
 
 	"reflib/internal/api"
 
@@ -15,7 +16,19 @@ const (
 	keyAllowDelete  = "allowDelete"
 	keyTabs         = "tabs"
 	keyDefaultOrder = "defaultOrder"
+	keyTheme        = "theme"
 )
+
+// themes are the themes the settings offer; the first is the default.
+var themes = []string{"system", "paper", "graphite"}
+
+// themeOf is a theme the settings offer, or the default for anything else.
+func themeOf(v string) string {
+	if slices.Contains(themes, v) {
+		return v
+	}
+	return themes[0]
+}
 
 // readSetting returns one stored setting. A key never written, or a value
 // that does not parse, gives the zero value: for a switch, off.
@@ -56,6 +69,11 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
 		return s, err
 	}
+	theme, err := readSetting[string](ctx, k.Lib, keyTheme)
+	if err != nil {
+		return s, err
+	}
+	s.Theme = themeOf(theme)
 	stored, err := readSetting[[]api.SortBy](ctx, k.Lib, keyDefaultOrder)
 	if err != nil {
 		return s, err
@@ -99,11 +117,14 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 	return got, nil
 }
 
-// Set stores the settings that are built so far: the switch for deleting
-// and the default order. The other fields are not read yet.
+// Set stores the settings that are built so far: the switch for deleting,
+// the default order and the theme. The other fields are not read yet.
 func (s *SettingsService) Set(next api.SettingsDTO) error {
 	ctx := context.Background()
 	if err := writeSetting(ctx, s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	if err := writeSetting(ctx, s.core.Lib, keyTheme, themeOf(next.Theme)); err != nil {
 		return storeError(err, errNotBuilt())
 	}
 	order := orderOut(orderIn(next.DefaultOrder))

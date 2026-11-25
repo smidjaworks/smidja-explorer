@@ -811,6 +811,16 @@ textarea {
   background: var(--raised);
 }
 
+/* A row of a setting and its control, without the raised ground (board 7). */
+.settings__row--plain {
+  padding: 0;
+  background: none;
+}
+
+.settings__label {
+  flex: 1 1 240px;
+}
+
 .settings__path {
   flex: 1 1 240px;
   font: var(--type-count);

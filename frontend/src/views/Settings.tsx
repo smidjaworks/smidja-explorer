@@ -10,7 +10,8 @@ import * as ex from "../exclusions";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
-import { Banner, Button, SidebarRow, Status, Switch } from "../ui";
+import { themes } from "../theme";
+import { Banner, Button, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
 import { OrderRows } from "./SortOrder";
@@ -70,9 +71,29 @@ function SectionContent(): JSX.Element {
       );
     case "data":
       return <DataSection />;
+    case "appearance":
+      return <Appearance />;
     default:
       return <Files />;
   }
+}
+
+/** The theme: Paper, Graphite, or the one Windows uses. */
+function Appearance(): JSX.Element {
+  return (
+    <section class="settings__section settings__section--wide">
+      <h2 class="settings__heading">{t("settings.appearance")}</h2>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">{t("settings.theme")}</span>
+        <SegmentedControl
+          aria-label={t("settings.theme")}
+          options={themes.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+          value={set.theme()}
+          onChange={(next) => void set.setTheme(next)}
+        />
+      </div>
+    </section>
+  );
 }
 
 /** The library folders: the list, the button that adds one, and why the last one was refused. */
