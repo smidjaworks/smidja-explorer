@@ -185,7 +185,7 @@ func (sh *shell) start() {
 	sh.host.Start()
 	sh.gov.Start()
 	sh.prune.Start()
-	sh.backlog.Start(context.Background())
+	sh.backlog.Start()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}
@@ -235,8 +235,12 @@ func (sh *shell) stop() {
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
+	sh.core.Stop()    // the refills it queues, before the backlog they feed
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
+	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
+	sh.core.ThumbsReady.Close()
+	sh.core.TagsChanged.Close()
 	sh.host.Stop()
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)

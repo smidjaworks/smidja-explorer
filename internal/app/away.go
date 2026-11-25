@@ -89,10 +89,15 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 	if err != nil {
 		return api.Location{}, true, storeError(err, errFolderUnknown())
 	}
+	crumbs, err := k.dirNodes(ctx, k.ancestors(ctx, d))
+	if err != nil {
+		return api.Location{}, true, storeError(err, errFolderUnknown())
+	}
+	node := crumbs[len(crumbs)-1] // the chain ends with d
 	return api.Location{
-		Dir:    marked([]api.DirNode{k.dirNode(ctx, d)}, why)[0],
+		Dir:    marked([]api.DirNode{node}, why)[0],
 		Dirs:   kids,
-		Crumbs: k.dirNodes(ctx, k.ancestors(ctx, d)),
+		Crumbs: crumbs,
 		Order:  orderOut(d.Order),
 		Shows:  d.Shows,
 	}, true, nil
@@ -100,12 +105,12 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 
 // libraryRoots are the nodes of the library folders, each marked when it
 // cannot be reached.
-func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) []api.DirNode {
-	nodes := k.dirNodes(ctx, dirs)
+func (k *Core) libraryRoots(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+	nodes, err := k.dirNodes(ctx, dirs)
 	for i := range nodes {
 		nodes[i].Unreachable = reach(nodes[i].Path)
 	}
-	return nodes
+	return nodes, err
 }
 
 // mayAdd reports whether a folder may be added to the library from the

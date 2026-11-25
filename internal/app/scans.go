@@ -189,11 +189,10 @@ func (s *Scans) run() {
 // watches it once it has been walked.
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
-	last := time.Now()
+	sent := throttle{every: scanEvery, last: time.Now()}
 	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
-		if time.Since(last) >= scanEvery {
-			last = time.Now()
+		if sent.due(false) {
 			s.progress(path, api.ScanScanning, p)
 		}
 	})

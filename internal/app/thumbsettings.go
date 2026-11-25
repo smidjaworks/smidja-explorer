@@ -122,14 +122,11 @@ func (k *Core) startRefill(ctx context.Context) error {
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	roots := mapSlice(marked, func(d c.Dir) string { return d.Path })
-	k.refills.Add(1)
-	go func() {
-		defer k.refills.Done()
-		if err := k.Backlog.Refill(context.Background(), roots); err != nil {
+	k.life.Go(func(ctx context.Context) {
+		if err := k.Backlog.Refill(ctx, marked); err != nil && ctx.Err() == nil {
 			log.Printf("refill of the thumbnails: %v", err)
 		}
-	}()
+	})
 	return nil
 }
 

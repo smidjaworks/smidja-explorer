@@ -27,8 +27,10 @@ type IDHub struct {
 	rev   int64
 	ids   []int64
 	seen  map[int64]bool
-	reset bool
-	timer *time.Timer
+	reset   bool
+	timer   *time.Timer
+	pending sync.WaitGroup // a flush that is due or running
+	closed  bool
 }
 
 // NewIDHub sends the event name through emit; nil emit gives nil, which
@@ -47,12 +49,32 @@ func (h *IDHub) Add(ids ...int64) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.closed {
+		return
+	}
 	if !h.reset {
 		h.gather(ids)
 	}
 	if h.timer == nil {
+		h.pending.Add(1)
 		h.timer = time.AfterFunc(h.every, h.flush)
 	}
+}
+
+// Close drops what was gathered and not sent, and waits for an event being
+// sent. Add does nothing after it.
+func (h *IDHub) Close() {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	h.closed = true
+	if h.timer != nil && h.timer.Stop() {
+		h.timer = nil
+		h.pending.Done()
+	}
+	h.mu.Unlock()
+	h.pending.Wait()
 }
 
 // gather keeps the IDs not named yet, or turns the event into a reset when
@@ -72,6 +94,7 @@ func (h *IDHub) gather(ids []int64) {
 
 // flush sends what was gathered as one event.
 func (h *IDHub) flush() {
+	defer h.pending.Done()
 	h.mu.Lock()
 	h.rev++
 	event := api.IDsChanged{Rev: api.Rev{Rev: h.rev}, IDs: h.ids, Reset: h.reset}

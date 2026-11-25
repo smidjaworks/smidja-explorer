@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"log"
 	"path/filepath"
 
 	"reflib/internal/api"
@@ -24,7 +25,9 @@ func (s *NavService) Roots() (api.Roots, error) {
 	if err != nil {
 		return roots, storeError(err, errFolderUnknown())
 	}
-	roots.Library = s.core.libraryRoots(ctx, marked)
+	if roots.Library, err = s.core.libraryRoots(ctx, marked); err != nil {
+		return roots, storeError(err, errFolderUnknown())
+	}
 	places, err := s.core.Plat.Places()
 	if err != nil {
 		return roots, withDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
@@ -34,7 +37,10 @@ func (s *NavService) Roots() (api.Roots, error) {
 		if err != nil {
 			continue
 		}
-		n := s.core.dirNode(ctx, d)
+		n, err := s.core.dirNode(ctx, d) // one place at a time: each may be a drive of its own
+		if err != nil {
+			return roots, storeError(err, errFolderUnknown())
+		}
 		n.Name = p.Name
 		if p.Kind == "drive" {
 			roots.Drives = append(roots.Drives, n)
@@ -83,16 +89,23 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		}
 		return api.Location{}, diskError(path, err)
 	}
+	if err := s.core.Lib.VisitDir(ctx, d.ID); err != nil {
+		log.Printf("visit of %s: %v", path, err) // the folder opens all the same
+	}
 	s.core.Open.Follow(d)
 	kids, err := s.core.folderTiles(ctx, d.ID)
 	if err != nil {
 		return api.Location{}, err
 	}
-	node := s.core.dirNode(ctx, d)
+	crumbs, err := s.core.dirNodes(ctx, s.core.ancestors(ctx, d))
+	if err != nil {
+		return api.Location{}, storeError(err, errFolderUnknown())
+	}
+	node := crumbs[len(crumbs)-1] // the chain ends with d
 	return api.Location{
 		Dir:    node,
 		Dirs:   kids,
-		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
+		Crumbs: crumbs,
 		Order:  orderOut(d.Order),
 		Shows:  d.Shows,
 		MayAdd: s.core.mayAdd(ctx, d, node),

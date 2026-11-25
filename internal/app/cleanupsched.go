@@ -75,12 +75,9 @@ type Cleanup struct {
 
 	force atomic.Bool // the owner asked for a run
 	wake  chan struct{}
-	quit  chan struct{}
-	done  chan struct{}
-	once  sync.Once
+	looks periodic
 
 	mu      sync.Mutex
-	started bool
 	running bool
 	rev     int64
 }
@@ -89,7 +86,7 @@ type Cleanup struct {
 // held (the owner's pause, the governor, a failed write); the sweep waits
 // while it is. nil holds never.
 func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
-	u := &Cleanup{lib: lib, wake: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{})}
+	u := &Cleanup{lib: lib, wake: make(chan struct{}, 1)}
 	u.sweep = sweeper{
 		lib: lib, store: store, now: time.Now,
 		turn: func(ctx context.Context) error { return waitWhile(ctx, held) },
@@ -98,30 +95,10 @@ func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
 }
 
 // Start begins the schedule. Call it once the first screen is ready.
-func (u *Cleanup) Start() {
-	u.mu.Lock()
-	defer u.mu.Unlock()
-	select {
-	case <-u.quit:
-		return
-	default:
-	}
-	if !u.started {
-		u.started = true
-		go u.loop()
-	}
-}
+func (u *Cleanup) Start() { u.looks.Start(cleanupFirstWait, cleanupLookEvery, u.wake, u.look) }
 
 // Stop ends a run at its next step and waits for it.
-func (u *Cleanup) Stop() {
-	u.once.Do(func() { close(u.quit) })
-	u.mu.Lock()
-	started := u.started
-	u.mu.Unlock()
-	if started {
-		<-u.done
-	}
-}
+func (u *Cleanup) Stop() { u.looks.Stop() }
 
 // RunNow asks for a run whatever the schedule says.
 func (u *Cleanup) RunNow() {
@@ -129,28 +106,6 @@ func (u *Cleanup) RunNow() {
 	select {
 	case u.wake <- struct{}{}:
 	default:
-	}
-}
-
-func (u *Cleanup) loop() {
-	defer close(u.done)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go func() {
-		<-u.quit
-		cancel()
-	}()
-	for wait := cleanupFirstWait; ; wait = cleanupLookEvery {
-		timer := time.NewTimer(wait)
-		select {
-		case <-u.quit:
-			timer.Stop()
-			return
-		case <-u.wake:
-			timer.Stop()
-		case <-timer.C:
-		}
-		u.look(ctx)
 	}
 }
 

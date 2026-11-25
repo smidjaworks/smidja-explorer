@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"log"
 	"time"
 
@@ -28,36 +29,21 @@ type Governor struct {
 	reason string    // the hold now, or empty
 	clear  time.Time // when its signal ended, while waiting to resume
 
-	quit chan struct{}
-	done chan struct{}
+	looks periodic
 }
 
 func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
-	return &Governor{plat: plat, own: own, hold: hold, quit: make(chan struct{}), done: make(chan struct{})}
+	return &Governor{plat: plat, own: own, hold: hold}
 }
 
-// Start looks at the machine every governorEvery until Stop.
+// Start looks at the machine at once and then every governorEvery until
+// Stop.
 func (g *Governor) Start() {
-	go func() {
-		defer close(g.done)
-		tick := time.NewTicker(governorEvery)
-		defer tick.Stop()
-		for {
-			g.look(time.Now())
-			select {
-			case <-g.quit:
-				return
-			case <-tick.C:
-			}
-		}
-	}()
+	g.looks.Start(0, governorEvery, nil, func(context.Context) { g.look(time.Now()) })
 }
 
-// Stop ends the looking.
-func (g *Governor) Stop() {
-	close(g.quit)
-	<-g.done
-}
+// Stop ends the looking. It may be called before Start and more than once.
+func (g *Governor) Stop() { g.looks.Stop() }
 
 // look reads the machine once and holds or releases the work.
 func (g *Governor) look(now time.Time) {

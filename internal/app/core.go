@@ -4,9 +4,7 @@ import (
 	"context"
 	"log"
 	"path/filepath"
-	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -70,9 +68,13 @@ type Core struct {
 	ThumbsReady *IDHub
 	TagsChanged *IDHub
 
-	refills sync.WaitGroup // refills being queued after the thumbnail settings changed
-	icons   iconCache      // the system's icons the /icon/ route gave
+	life  group     // the core's own background work: refills being queued after the thumbnail settings changed
+	icons iconCache // the system's icons the /icon/ route gave
 }
+
+// Stop cancels the core's own background work and waits for it. Call it
+// before the backlog and the databases stop.
+func (k *Core) Stop() { k.life.Stop() }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
 	scan := &index.Scanner{Store: lib}
@@ -142,25 +144,59 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 	}
 }
 
-func (k *Core) dirNode(ctx context.Context, d c.Dir) api.DirNode {
-	n := api.DirNode{
-		ID:          int64(d.ID),
-		Parent:      int64(d.Parent),
-		Name:        d.Name,
-		Path:        d.Path,
-		Library:     d.Library,
-		Excluded:    d.Excluded != "",
-		Denied:      d.Denied,
-		HasChildren: true, // a guess until the folder has been listed
+// dirNode is one folder as the UI gets it.
+func (k *Core) dirNode(ctx context.Context, d c.Dir) (api.DirNode, error) {
+	nodes, err := k.dirNodes(ctx, []c.Dir{d})
+	if err != nil {
+		return api.DirNode{}, err
 	}
-	if kind, err := k.Plat.DriveKind(d.Path); err == nil {
-		n.CanBeLibrary = kind == "fixed"
+	return nodes[0], nil
+}
+
+// dirNodes are folders as the UI gets them. Which of them have subfolders
+// is one read for all of them, and the kind of drive is asked once per
+// drive.
+func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) ([]api.DirNode, error) {
+	listed := []c.DirID{}
+	for _, d := range dirs {
+		if !d.ListedAt.IsZero() {
+			listed = append(listed, d.ID)
+		}
 	}
-	if !d.ListedAt.IsZero() {
-		kids, _ := k.Lib.ChildDirs(ctx, d.ID)
-		n.HasChildren = slices.ContainsFunc(kids, k.shown)
+	kids, err := k.Lib.HasChildren(ctx, listed, k.showsHidden())
+	if err != nil {
+		return nil, err
 	}
-	return n
+	fixed := map[string]bool{}
+	return mapSlice(dirs, func(d c.Dir) api.DirNode {
+		return api.DirNode{
+			ID:           int64(d.ID),
+			Parent:       int64(d.Parent),
+			Name:         d.Name,
+			Path:         d.Path,
+			Library:      d.Library,
+			Excluded:     d.Excluded != "",
+			Denied:       d.Denied,
+			CanBeLibrary: k.onFixedDrive(fixed, d.Path),
+			HasChildren:  d.ListedAt.IsZero() || kids[d.ID], // a guess until the folder has been listed
+		}
+	}), nil
+}
+
+// onFixedDrive says whether path is on a fixed drive, asking the platform
+// once per drive; seen keeps the answers of one batch.
+func (k *Core) onFixedDrive(seen map[string]bool, path string) bool {
+	vol := filepath.VolumeName(path)
+	if vol == "" {
+		vol = path // no drive in the path: asked for each
+	}
+	fixed, ok := seen[vol]
+	if !ok {
+		kind, err := k.Plat.DriveKind(path)
+		fixed = err == nil && kind == "fixed"
+		seen[vol] = fixed
+	}
+	return fixed
 }
 
 // shown reports whether the UI shows a folder: it is on disk, and it is not
@@ -172,10 +208,6 @@ func (k *Core) shown(d c.Dir) bool {
 // showsHidden reports whether the settings show hidden and system files.
 func (k *Core) showsHidden() bool { return k.Scan.ShowsHidden() }
 
-func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) []api.DirNode {
-	return mapSlice(dirs, func(d c.Dir) api.DirNode { return k.dirNode(ctx, d) })
-}
-
 // childDirs returns the subfolders the UI shows: those on disk, without the
 // hidden ones unless the settings show them.
 func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
@@ -183,7 +215,7 @@ func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, er
 	if err != nil {
 		return nil, err
 	}
-	return k.dirNodes(ctx, kids), nil
+	return k.dirNodes(ctx, kids)
 }
 
 // shownChildren are the subfolders the UI shows, as the store has them.
@@ -219,7 +251,10 @@ func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, 
 	if err != nil {
 		return nil, err
 	}
-	nodes := k.dirNodes(ctx, kids)
+	nodes, err := k.dirNodes(ctx, kids)
+	if err != nil {
+		return nil, err
+	}
 	for i, d := range kids {
 		nodes[i].Counted = !d.ListedAt.IsZero()
 		nodes[i].Files = counts[d.ID]

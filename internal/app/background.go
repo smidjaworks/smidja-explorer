@@ -1,0 +1,124 @@
+package app
+
+import (
+	"context"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// group runs goroutines under one context until Stop, which cancels it and
+// waits for them. The zero value is ready; a group stopped once starts
+// nothing more.
+type group struct {
+	mu      sync.Mutex
+	ctx     context.Context
+	cancel  context.CancelFunc
+	stopped bool
+	wg      sync.WaitGroup
+}
+
+// init makes the context on first use. The caller holds mu.
+func (g *group) init() {
+	if g.ctx == nil {
+		g.ctx, g.cancel = context.WithCancel(context.Background())
+	}
+}
+
+// Context is the group's context: cancelled by Stop.
+func (g *group) Context() context.Context {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.init()
+	return g.ctx
+}
+
+// Go runs f on a goroutine of its own, under the group's context. It runs
+// nothing after Stop and then returns false.
+func (g *group) Go(f func(ctx context.Context)) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.stopped {
+		return false
+	}
+	g.init()
+	g.wg.Add(1)
+	go func(ctx context.Context) {
+		defer g.wg.Done()
+		f(ctx)
+	}(g.ctx)
+	return true
+}
+
+// Wait returns once every goroutine started so far has returned.
+func (g *group) Wait() { g.wg.Wait() }
+
+// Stop cancels the context and waits for the goroutines. It may be called
+// more than once, and before anything ran.
+func (g *group) Stop() {
+	g.mu.Lock()
+	g.stopped = true
+	g.init()
+	g.cancel()
+	g.mu.Unlock()
+	g.wg.Wait()
+}
+
+// periodic runs a task in the background on a schedule until Stop. The
+// zero value is ready.
+type periodic struct {
+	g       group
+	started atomic.Bool
+}
+
+// Start runs run first after first, then every after each run ends, and at
+// once at each wake (nil wakes never). Only the first Start does anything,
+// and none after Stop.
+func (p *periodic) Start(first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
+	if p.started.Swap(true) {
+		return
+	}
+	p.g.Go(func(ctx context.Context) { repeat(ctx, first, every, wake, run) })
+}
+
+// Stop cancels the context run gets and waits for a run under way. It may
+// be called before Start and more than once.
+func (p *periodic) Stop() { p.g.Stop() }
+
+// repeat is the loop of periodic.
+func repeat(ctx context.Context, first, every time.Duration, wake <-chan struct{}, run func(ctx context.Context)) {
+	timer := time.NewTimer(first)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-wake:
+			timer.Stop()
+		case <-timer.C:
+		}
+		run(ctx)
+		timer.Reset(every)
+	}
+}
+
+// throttle says when something reported often is due again: at most once
+// every every, unless forced. The zero value is due at once; set last to
+// wait a whole every first. It is safe for concurrent use.
+type throttle struct {
+	every time.Duration
+	mu    sync.Mutex
+	last  time.Time
+}
+
+// due reports whether it is time, and if so starts the next wait.
+func (t *throttle) due(force bool) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := time.Now()
+	if !force && now.Sub(t.last) < t.every {
+		return false
+	}
+	t.last = now
+	return true
+}

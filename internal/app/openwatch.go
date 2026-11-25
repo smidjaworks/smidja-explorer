@@ -20,7 +20,8 @@ type OpenWatch struct {
 	scan    *index.Scanner
 	scans   *Scans // sends the events, so that their numbers stay one sequence
 
-	follow sync.Mutex // one Follow or Stop at a time
+	follow sync.Mutex     // one Follow or Stop at a time
+	ended  sync.WaitGroup // watches that ended by themselves, being stopped
 
 	mu      sync.Mutex
 	key     string   // path key of the folder watched; empty when none
@@ -65,6 +66,7 @@ func (o *OpenWatch) Stop() {
 	o.stopped = true
 	o.mu.Unlock()
 	o.take("").stop()
+	o.ended.Wait()
 }
 
 // Release ends the watch when the folder watched is path or lies below it,
@@ -97,9 +99,8 @@ func (o *OpenWatch) take(key string) watching {
 // is let go: the folder went away, and opening it again says so.
 func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 	if r.Ended {
-		// A folder opened since has a watch of its own. Not stopped from
-		// here: this is the watch's own goroutine, which stop waits for.
-		go o.take(c.PathKey(path)).stop()
+		// A folder opened since has a watch of its own.
+		stopEnded(&o.ended, o.take(c.PathKey(path)), nil)
 		return
 	}
 	d, err := o.scan.ScanDir(ctx, path)
