@@ -183,7 +183,7 @@ export const en = defineMessages({
   "missing.col.seen": "Last seen",
   "missing.col.size": "Size",
   "missing.choose": "Select {name}",
-  "missing.of": "of {total}",
+  "missing.chosen": { one: "{count} of {total} selected", other: "{count} of {total} selected" },
   "missing.chooseAll": { one: "Select all {count}", other: "Select all {count}" },
   "missing.lookAgain": "Look again",
   "missing.looking": "Looking again",
