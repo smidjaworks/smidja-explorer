@@ -235,7 +235,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 
 | Drawn | Not drawn yet |
 |---|---|
-| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 24, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
+| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
 | Review, tags, saved views and collections (board 24), tags with a description (board 27) (3) | Search results (3); date groups in the browser |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
