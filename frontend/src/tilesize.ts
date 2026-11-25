@@ -15,3 +15,12 @@ export function step(by: -1 | 1): void {
   const next = sizes[sizes.indexOf(size.value) + by];
   if (next !== undefined) size.value = next;
 }
+
+/**
+ * Whether a tile asks for the large thumbnail: when its picture, in device pixels, is bigger than the normal
+ * thumbnail (ADR 0026). tile is the picture's size in CSS pixels, ratio the screen's devicePixelRatio, normal
+ * the thumbnail size setting.
+ */
+export function wantsLarge(tile: number, ratio: number, normal: number): boolean {
+  return tile * ratio > normal;
+}

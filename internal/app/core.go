@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -58,6 +59,8 @@ type Core struct {
 	Problems *Problems
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
+
+	refills sync.WaitGroup // refills being queued after the thumbnail settings changed
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
@@ -77,6 +80,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Problems = k.Problems
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.showsHidden
+	b.RefillDone = k.refillDone
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
 			log.Printf("backlog of %s: %v", root, err)

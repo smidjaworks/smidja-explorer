@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"strconv"
 
 	"reflib/internal/api"
 
@@ -100,4 +101,9 @@ func storeError(err, missing error) error {
 	}
 	log.Printf("library: %v", err)
 	return fail(api.APIInternal, "", "internal error; see the log", nil)
+}
+
+func errThumbSetting(s ThumbSettings) error {
+	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
+		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})
 }

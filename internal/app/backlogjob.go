@@ -117,21 +117,29 @@ func (b *Backlog) count() {
 	b.progress(false)
 }
 
-// Status is how far the backlog is.
+// Status is how far the backlog is. A refill ends here, when the queue is
+// found empty.
 func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	counts, err := b.lib.CountJobs(ctx, c.JobThumbnail)
 	if err != nil {
 		return api.JobStatus{}, err
 	}
 	b.mu.Lock()
-	defer b.mu.Unlock()
-	if counts.Pending+counts.Running == 0 {
-		b.finished = 0 // the next backlog counts from nothing
+	empty := counts.Pending+counts.Running == 0
+	refilled := empty && b.refill
+	if empty {
+		b.finished, b.refill = 0, false // the next backlog counts from nothing
 	}
-	return api.JobStatus{
+	st := api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
 		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "" || b.stopped != "",
-	}, nil
+		Refill: b.refill,
+	}
+	b.mu.Unlock()
+	if refilled && b.RefillDone != nil {
+		b.RefillDone()
+	}
+	return st, nil
 }
 
 // progress sends jobs.progress, at most every progressEvery unless now is
@@ -192,14 +200,49 @@ func (b *Backlog) sendBackground() {
 // otherwise of those folders alone, as files that just appeared.
 func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error {
 	q := c.Query{Kinds: []c.MediaKind{c.KindImage}, Unprobed: true, Dirs: dirs, ShowHidden: b.ShowHidden != nil && b.ShowHidden()}
-	priority := c.PriorityNew
-	if dirs == nil {
+	if dirs != nil {
+		return b.queue(ctx, q, c.PriorityNew)
+	}
+	d, err := b.lib.EnsureDir(ctx, root)
+	if err != nil {
+		return err
+	}
+	q.Dirs, q.Recursive, q.InLibrary = []c.DirID{d.ID}, true, true
+	return b.queue(ctx, q, c.PriorityBacklog)
+}
+
+// Refill gives the backlog every image of the library folders roots, read
+// or not, at the lowest priority: their thumbnails are made again after the
+// thumbnail settings changed (ADR 0026). A job makes the normal size, and
+// the large size of a file that had one.
+func (b *Backlog) Refill(ctx context.Context, roots []string) error {
+	for _, root := range roots {
 		d, err := b.lib.EnsureDir(ctx, root)
 		if err != nil {
 			return err
 		}
-		q.Dirs, q.Recursive, q.InLibrary, priority = []c.DirID{d.ID}, true, true, c.PriorityBacklog
+		q := c.Query{
+			Kinds: []c.MediaKind{c.KindImage}, Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true,
+			ShowHidden: b.ShowHidden != nil && b.ShowHidden(),
+		}
+		if err := b.queue(ctx, q, c.PriorityRefill); err != nil {
+			return err
+		}
 	}
+	b.SetRefill(true) // after the jobs: an empty queue ends the refill
+	b.progress(true)
+	return nil
+}
+
+// SetRefill says that the queue holds a refill an earlier run started.
+func (b *Backlog) SetRefill(on bool) {
+	b.mu.Lock()
+	b.refill = on
+	b.mu.Unlock()
+}
+
+// queue makes a job of each file q finds, at priority.
+func (b *Backlog) queue(ctx context.Context, q c.Query, priority c.Priority) error {
 	ids, err := b.lib.QueryIDs(ctx, q)
 	if err != nil || len(ids) == 0 {
 		return err

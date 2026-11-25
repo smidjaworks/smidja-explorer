@@ -105,8 +105,8 @@ func writePicture(w http.ResponseWriter, r *http.Request, mime, version string, 
 }
 
 // servePreview answers /preview/<file id>?v=<version>: the image as a JPEG
-// for the viewer, for a format the webview cannot draw. It is made at every
-// request the webview has not kept and is not stored.
+// for the viewer, for a format the webview cannot draw. It comes from the
+// preview cache, or is made in the previews' own lane and kept there.
 func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
 	f, path, ok := k.routeFile(w, r, api.RoutePreview)
 	if !ok {
@@ -117,7 +117,7 @@ func (k *Core) servePreview(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := k.Thumbs.Preview(r.Context(), path)
+	data, err := k.Thumbs.Preview(r.Context(), f, path)
 	switch {
 	case errors.Is(err, errNoThumb):
 		http.Error(w, "no preview can be made of this file", http.StatusUnsupportedMediaType)

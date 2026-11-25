@@ -357,6 +357,19 @@ export const en = defineMessages({
     "A file could not be copied. The app still uses {path}, as before. The log in the data folder says why.",
   "settings.data.notMoved.check":
     "A copy did not pass its check. The app still uses {path}, as before. The log in the data folder says why.",
+  "settings.thumbs.size": "Thumbnail size",
+  "settings.thumbs.sizeHint": "Changing it remakes all thumbnails in the background.",
+  "settings.thumbs.px": "{size} px",
+  "settings.thumbs.quality": "Thumbnail quality",
+  "settings.thumbs.qualityHint": "Sharper thumbnails take more room in the data folder.",
+  "settings.thumbs.quality.70": "Smaller",
+  "settings.thumbs.quality.80": "Balanced",
+  "settings.thumbs.quality.90": "Sharper",
+  "settings.thumbs.large":
+    "Large tiles and high-density screens get thumbnails twice this size, made when they are first shown.",
+  "settings.thumbs.refill": "Remaking thumbnails · {done} of {total}",
+  "settings.thumbs.refillPaused": "Remaking thumbnails, paused · {done} of {total}",
+  "settings.thumbs.refillHint": "What is on screen is made first; the rest follows in the background.",
   "startup.moving.title": "Moving the data folder",
   "startup.moving.body": "Copying to {path}. The old folder is kept as it is.",
   "startup.moving.copying": "{file} · {done} of {total}",
@@ -651,6 +664,7 @@ export const en = defineMessages({
     "\"{pattern}\" holds a \\ or a /. A name matches a folder's or a file's own name, not a path.",
   "error.search_unavailable": "This search is not available yet",
   "error.not_built": "Not built yet",
+  "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
   "error.open_failed": "Could not open the file: {detail}",
   "error.open_too_long":

@@ -7,7 +7,8 @@ import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
-import { size } from "../tilesize";
+import { thumbSize } from "../settings";
+import { size, wantsLarge } from "../tilesize";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
@@ -99,7 +100,8 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   if (!r) return <GridTile state="loading" height={height} />;
   const state = selected ? "selected" : cut ? "cut" : "default";
   const named = editing ? {} : { name: r.name };
-  const src = pictureUrl(r, failedPictures.value);
+  const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
+  const src = pictureUrl(r, failedPictures.value, large);
   if (src !== undefined) {
     const failed = (): void => pictureFailed(src);
     return <GridTile src={src} state={state} height={height} title={r.name} onPictureError={failed} {...named} />;
