@@ -58,6 +58,8 @@ Built: automatic pause of the backlog for a full-screen program and on battery, 
 
 The governor, signals, schedule and policy are Go; the worker needs no change ([0005](0005-worker-process.md)).
 
+The thumbnail backlog does not wait for the user to be away: it runs below normal priority whenever the governor does not hold it, and what is on screen comes first.
+
 ## Alternatives considered
 
 Rejected: low priority alone (nothing for the GPU), manual start or a schedule alone, detection in the worker (no view of the queue).
@@ -71,5 +73,4 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 ## Not decided
 
 - Thresholds: how free the GPU must be, the quiet period (phase 4).
-- The thumbnail backlog does not wait for the user to be away: it runs below normal priority whenever the governor does not hold it, and what is on screen comes first.
 - Whether game launchers are pre-filled in the program list (phase 4).
