@@ -29,7 +29,10 @@ func NewAppService(version string, w *WorkerHost, core *Core) *AppService {
 }
 
 // Boot is everything the UI needs to draw its first frame.
+// It opens the gate first, so that a state read here or in a call after it
+// is never older than the events the UI is sent.
 func (s *AppService) Boot() (api.BootInfo, error) {
+	s.core.Gate.Open()
 	ctx := context.Background()
 	settings, err := s.core.settings(ctx)
 	if err != nil {

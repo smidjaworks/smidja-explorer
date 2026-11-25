@@ -106,7 +106,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 - `thumbs.ready` and `tags.changed` go through `IDHub` (`internal/app/hub.go`), which gathers the IDs and sends each event name at most once every 100 ms. The other events are sent by the part that changes the state, at the rate given above.
 - ID lists are capped at 2,000; beyond that the hub sends `reset: true` and no IDs.
 - Each event carries a revision number per event name. `api.onMissedEvent` checks those of `files.changed`, `dirs.changed`, `thumbs.ready` and `tags.changed`; a gap reads the open folder (keeping the place), its rows, the tree, the tags and the missing files again. The events that carry a whole state are not checked: the next one replaces what was missed.
-- Nothing is emitted before the UI has called `Boot()`.
+- Nothing is emitted before the UI has called `Boot()`. An event from before is dropped, not kept: every event goes through `app.Gate` (`internal/app/gate.go`), which `Boot` opens before it reads anything. The UI reads what it shows at `Boot`, and reads the jobs, the background work, the transfers and the missing files once `Boot` has answered, so no change falls between a read and the events after it. The revisions go on counting while the gate is shut; the UI's first event of a name sets where its gap check starts (`frontend/src/revs.ts`), so the first events after `Boot` are no gap.
 
 ### Asset routes
 
