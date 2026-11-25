@@ -21,6 +21,9 @@ export type Command =
   | "pasteInto"
   | "tags"
   | "filter"
+  | "address"
+  | "bigger"
+  | "smaller"
   | "view.grid"
   | "view.list"
   | "view.details";
@@ -54,6 +57,11 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+a": "selectAll",
   "ctrl+e": "reveal",
   "ctrl+k": "filter",
+  "ctrl+l": "address",
+  "ctrl+=": "bigger",
+  "ctrl++": "bigger",
+  "ctrl+shift++": "bigger",
+  "ctrl+-": "smaller",
   "ctrl+shift+c": "copyPath",
   "ctrl+shift+n": "newFolder",
   "ctrl+x": "cut",
@@ -71,14 +79,15 @@ function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
   return shiftKey ? undefined : "";
 }
 
-export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous";
+export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings";
 
-/** The keys of the tabs. They work on every tab, the settings' too. */
+/** The keys of the tabs, and the one that opens the settings' tab. They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
   "ctrl+Tab": "tab.next",
   "ctrl+shift+Tab": "tab.previous",
+  "ctrl+,": "tab.settings",
 };
 
 /** The command a key press asks for, or undefined when it is not in the map. */

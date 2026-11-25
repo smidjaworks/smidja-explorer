@@ -7,14 +7,14 @@ import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
+import { size } from "../tilesize";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
 import { FILES, FOLDERS, type CellProps, type Item } from "./sections";
 
-const PICTURE = 168; // the `tile` token: height of the picture
-const CELL = PICTURE + 8; // the narrowest a tile may be, with the gap beside it
-const ROW = PICTURE + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
+const cellOf = (picture: number): number => picture + 8; // the narrowest a tile may be, with the gap beside it
+const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const FOLDER_CELL = 200 + 8; // the narrowest a folder tile may be, with the gap beside it
 const FOLDER_ROW = 56 + 8; // a folder tile and the space under it
 const HEADING = 22 + 8; // one line of title type and the space under it
@@ -44,6 +44,7 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
 
 /** Folders and files as two sections of tiles, each under its heading. */
 export function gridSections(dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
+  const picture = size.value;
   return [
     {
       key: FOLDERS,
@@ -56,8 +57,8 @@ export function gridSections(dirs: readonly DirNode[], files: readonly number[])
     {
       key: FILES,
       items: files,
-      cellWidth: CELL,
-      rowHeight: ROW,
+      cellWidth: cellOf(picture),
+      rowHeight: rowOf(picture),
       heading: <SectionHead title={t("folder.files")} count={files.length} />,
       headingHeight: dirs.length > 0 ? HEADING + BETWEEN : HEADING,
     },
@@ -76,7 +77,10 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
   return (
     <div class="renaming">
       {tile}
-      <div class={typeof item === "number" ? "name-spot name-spot--tile" : "name-spot name-spot--folder"}>
+      <div
+        class={typeof item === "number" ? "name-spot name-spot--tile" : "name-spot name-spot--folder"}
+        style={`--tile: ${size.value}px`}
+      >
         <NameField onTab={renameNext} />
       </div>
     </div>
@@ -86,13 +90,14 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
 /** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. No name while it is renamed. */
 function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   const r = row(id);
-  if (!r) return <GridTile state="loading" height={PICTURE} />;
+  const height = size.value;
+  if (!r) return <GridTile state="loading" height={height} />;
   const state = selected ? "selected" : cut ? "cut" : "default";
   const named = editing ? {} : { name: r.name };
   const src = pictureUrl(r, failedPictures.value);
   if (src !== undefined) {
     const failed = (): void => pictureFailed(src);
-    return <GridTile src={src} state={state} height={PICTURE} title={r.name} onPictureError={failed} {...named} />;
+    return <GridTile src={src} state={state} height={height} title={r.name} onPictureError={failed} {...named} />;
   }
-  return <GridTile kind={tileType(r)} state={state} height={PICTURE} title={r.name} {...named} />;
+  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...named} />;
 }

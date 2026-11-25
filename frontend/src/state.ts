@@ -58,6 +58,9 @@ export const ownOrder = signal(false);
 export const filter = signal<flt.Filter>(flt.none);
 /** Goes up when the keys ask for the name filter, so its field takes them. */
 export const filterFocus = signal(0);
+
+/** Counts the asks to put the cursor into the address field (Ctrl+L). */
+export const addressFocus = signal(0);
 export const busy = signal(false);
 /** A folder is being read and it is taking long enough to say so. */
 export const loading = signal(false);
@@ -449,6 +452,11 @@ export function toggleTagFilter(tag: number): void {
 export function clearFilter(): void {
   filter.value = flt.none;
   relist();
+}
+
+/** Puts the cursor into the address field, its text selected. */
+export function focusAddress(): void {
+  addressFocus.value++;
 }
 
 /** Puts the cursor into the name filter. */

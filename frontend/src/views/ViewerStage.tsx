@@ -29,6 +29,13 @@ export interface StripTileProps {
   current: boolean;
 }
 
+/** Ctrl and the wheel: up shows the picture at its actual size, down fits it again. */
+function zoomByWheel(event: WheelEvent): void {
+  if (!event.ctrlKey || event.deltaY === 0) return;
+  event.preventDefault();
+  v.zoom.value = event.deltaY < 0 ? "full" : "fit";
+}
+
 /** The file itself: its picture, or its type when it has none or the picture failed. */
 function Picture({ row }: PictureProps): JSX.Element {
   if (!row) return <GridTile state="loading" height={PLAIN} />;
@@ -99,7 +106,7 @@ export function ViewerStage({ id, index }: OpenViewerProps): JSX.Element {
           disabled={index <= 0}
           onClick={() => v.step(-1)}
         />
-        <div class={cx("viewer__frame", v.zoom.value === "full" && "is-full")}>
+        <div class={cx("viewer__frame", v.zoom.value === "full" && "is-full")} onWheel={zoomByWheel}>
           <Picture row={s.row(id)} />
         </div>
         <Button

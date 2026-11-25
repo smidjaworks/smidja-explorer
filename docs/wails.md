@@ -246,7 +246,7 @@ The grid is the part that decides whether the app feels fast, so it gets its own
 
 ### Key map
 
-One table in the UI drives both the key handling and the help overlay ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 13). The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, the same key is used. Proposed on 2026-11-23; `?` opens the overlay.
+The keys are handled in `keymap.ts` (the browser and the tabs) and `viewer.ts` (the viewer); the help overlay lists them in the groups of board 13 from `keyhelp.ts`, with its texts in the catalogue ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 13). A key added to a handler gets its row in `keyhelp.ts` in the same change. The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, the same key is used. `?` opens the overlay anywhere, unless the keys go into a text.
 
 | Area | Keys |
 |---|---|
@@ -255,10 +255,10 @@ One table in the UI drives both the key handling and the help overlay ([design](
 | Select | Arrow keys move the focus; `Space` selects or clears one; `Shift+Arrow` extends; `Ctrl+A` everything; `Esc` clears |
 | Tags | `T` add a tag: in the viewer the field of the panel, in the browser the tag editor for the selection (1c) |
 | Files | `Del` recycle bin, in the browser and the viewer, only while deleting is switched on; there is no `Shift+Del` (1a). `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder (1b). `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
-| Viewer | As the viewer's board writes them: `Left`, `Right` previous and next; `F` flip; `G` grey; `Esc` back to the folder. Not built yet: `Ctrl+wheel` zoom. `T` add a tag (3) |
-| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details (1b); `Ctrl++`, `Ctrl+-` thumbnail size; `Ctrl+I` info panel; `Ctrl+,` settings |
+| Viewer | `Left`, `Right` previous and next; `F` fit, `1` actual size, and `Ctrl+wheel` up and down for the same; `H` flip; `G` grey; `T` add a tag; `Esc` back to the folder |
+| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details; `Ctrl++` (or `Ctrl+=`), `Ctrl+-` thumbnail size, in four steps; `Ctrl+,` settings. `Ctrl+I` comes with an info panel to show or hide |
 
-A key that belongs to a later phase is left out of the overlay until that phase. Board 13 draws the whole map, later phases included.
+A key that has nothing to act on yet is left out of the overlay and of the board until it has.
 
 ### Viewer
 

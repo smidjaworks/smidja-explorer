@@ -23,7 +23,7 @@ a{color:inherit}
 <div style="width: 100%; max-width: 1040px; max-height: 100%; box-sizing: border-box; padding: 20px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 16px 40px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
 <span style="font-size: 20px; line-height: 28px; font-weight: 600">Keyboard</span>
-<span class="mute">Press <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">?</x-import> anywhere to open this, <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Esc</x-import> to close it.</span>
+<span class="mute">Press ? anywhere to open this, Esc to close it.</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a shortcut" focused="{{yes}}" style="flex: 1 1 240px; min-width: 0; margin-left: auto; max-width: 320px"></x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 32px">
@@ -36,7 +36,7 @@ a{color:inherit}
 </div>
 </sc-for>
 </div>
-<span class="mute">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key. This is the whole map: rename, copy and paste, new folder, list and details views, and tags appear here when their phase is built.</span>
+<span class="mute">The keys are fixed in the first version. Where Windows Explorer has a key for the same thing, this is the same key.</span>
 </div>
 </div>
 </x-dc>
@@ -49,8 +49,8 @@ G('Move around', [['Open the folder or the image', 'Enter'], ['Up one folder', '
 G('Tabs', [['New tab in this folder', 'Ctrl T'], ['Close the tab', 'Ctrl W'], ['Next tab, previous tab', 'Ctrl Tab, Ctrl Shift Tab'], ['Open a folder in a new tab', 'Middle click']]),
 G('Select', [['Move the focus', 'Arrow keys'], ['Select or clear one', 'Space'], ['Extend the selection', 'Shift Arrow'], ['Select everything', 'Ctrl A'], ['Clear the selection', 'Esc']]),
 G('Files', [['Rename', 'F2'], ['Copy, cut, paste', 'Ctrl C, Ctrl X, Ctrl V'], ['Move to the recycle bin', 'Del'], ['New folder', 'Ctrl Shift N'], ['Copy the path', 'Ctrl Shift C'], ['Show in Explorer', 'Ctrl E']]),
-G('Viewer', [['Previous, next image', 'Left, Right'], ['Fit, actual size', 'F, 1'], ['Flip, greyscale', 'H, G'], ['Zoom', 'Ctrl wheel'], ['Add a tag', 'T'], ['Back to the grid', 'Esc']]),
-G('View', [['Grid, list, details', 'Ctrl 1, Ctrl 2, Ctrl 3'], ['Bigger, smaller thumbnails', 'Ctrl +, Ctrl -'], ['Show or hide the info panel', 'Ctrl I'], ['Settings', 'Ctrl ,']])
+G('Viewer', [['Previous, next image', 'Left, Right'], ['Fit, actual size', 'F, 1'], ['Flip, greyscale', 'H, G'], ['Fit or actual size', 'Ctrl wheel'], ['Add a tag', 'T'], ['Back to the grid', 'Esc']]),
+G('View', [['Grid, list, details', 'Ctrl 1, Ctrl 2, Ctrl 3'], ['Bigger, smaller thumbnails', 'Ctrl +, Ctrl -'], ['Settings', 'Ctrl ,']])
 ];
 return { yes: true, groups };
 }

@@ -82,6 +82,7 @@ function onTabKey(event: KeyboardEvent): void {
   event.preventDefault();
   if (command === "tab.new") tabs.newTab();
   else if (command === "tab.close") tabs.closeActive();
+  else if (command === "tab.settings") tabs.openSettings();
   else tabs.step(command === "tab.next" ? 1 : -1);
 }
 
