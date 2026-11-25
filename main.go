@@ -44,6 +44,10 @@ func init() {
 
 func main() {
 	plat := platform.New()
+	webView, ok := app.WebView(plat)
+	if !ok {
+		return
+	}
 	defaultDir, err := defaultFolder(plat)
 	if err != nil {
 		log.Fatal(err)
@@ -75,6 +79,7 @@ func main() {
 		OnShutdown: sh.shutdown,
 	})
 	sh.startLog()
+	log.Printf("web view %s", webView)
 	if err := folder.Settle(); err != nil {
 		log.Printf("data folder: forget the last move: %v", err)
 	}
