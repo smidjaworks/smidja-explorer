@@ -27,29 +27,42 @@ func (g *group) init() {
 	}
 }
 
-// Context is the group's context: cancelled by Stop.
-func (g *group) Context() context.Context {
+// enter counts one more piece of work, which must call wg.Done, and gives
+// it the group's context; ok is false after Stop, and nothing is counted.
+func (g *group) enter() (ctx context.Context, ok bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.stopped {
+		return nil, false
+	}
 	g.init()
-	return g.ctx
+	g.wg.Add(1)
+	return g.ctx, true
 }
 
 // Go runs f on a goroutine of its own, under the group's context. It runs
 // nothing after Stop and then returns false.
 func (g *group) Go(f func(ctx context.Context)) bool {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.stopped {
-		return false
+	ctx, ok := g.enter()
+	if ok {
+		go func() {
+			defer g.wg.Done()
+			f(ctx)
+		}()
 	}
-	g.init()
-	g.wg.Add(1)
-	go func(ctx context.Context) {
+	return ok
+}
+
+// Do runs f on the caller's goroutine, under the group's context and
+// counted among its work, so Stop waits for it as for the goroutines. It
+// runs nothing after Stop and then returns false.
+func (g *group) Do(f func(ctx context.Context)) bool {
+	ctx, ok := g.enter()
+	if ok {
 		defer g.wg.Done()
 		f(ctx)
-	}(g.ctx)
-	return true
+	}
+	return ok
 }
 
 // Wait returns once every goroutine started so far has returned.

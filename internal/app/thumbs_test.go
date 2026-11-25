@@ -387,3 +387,31 @@ func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
 		t.Errorf("got %d %q, want the thumbnail", got.Code, got.Body.String())
 	}
 }
+
+// Close waits for a thumbnail being made on the caller's own goroutine, as
+// the backlog's Fill makes it, so none writes to the store after Close,
+// whatever order the shutdown stops things in. A Fill after Close makes none.
+func TestCloseWaitsForAFillOnTheCallersGoroutine(t *testing.T) {
+	maker := &fakeMaker{hold: make(chan struct{})}
+	th := NewThumbs(thumbs.NewMemory(), maker, nil)
+	f := c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}
+	filled := make(chan error, 1)
+	go func() { filled <- th.Fill(context.Background(), f, "a.png") }()
+	eventually(t, "the worker is asked", func() bool { return maker.calls.Load() == 1 })
+	closed := make(chan struct{})
+	go func() {
+		th.Close()
+		close(closed)
+	}()
+	select {
+	case <-closed:
+		t.Fatal("Close returned while a fill was with the worker")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(maker.hold)
+	<-closed
+	<-filled
+	if err := th.Fill(context.Background(), c.File{ID: 2, Kind: c.KindImage, Name: "b.png"}, "b.png"); !errors.Is(err, errThumbsClosed) {
+		t.Errorf("a fill after Close gave %v, want errThumbsClosed", err)
+	}
+}
