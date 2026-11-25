@@ -179,7 +179,7 @@ type ScopeChoice = "folder" | "below";
 
 const scopes: readonly ScopeChoice[] = ["folder", "below"];
 
-/** This folder alone, or with everything below it (the expanded view). Offered on library folders only, until phase 1b walks the others. */
+/** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so. */
 function Scope(): JSX.Element | null {
   if (!s.canExpand(s.location.value)) return null;
   const options = scopes.map((scope): SegmentOption<ScopeChoice> => ({

@@ -21,6 +21,7 @@ import {
   ThumbsCleanup as ThumbsCleanupEvent,
   ThumbsReady as ThumbsReadyEvent,
   TransferProgress as TransferEvent,
+  WalkProgress as WalkEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import { gapCheck } from "./revs";
@@ -61,6 +62,7 @@ import type {
   Transfer,
   TransferClash,
   TransferFailure,
+  WalkStatus,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
@@ -95,6 +97,7 @@ export type {
   TagCount,
   TagOnFile,
   ThumbCleanup,
+  WalkStatus,
   WorkerState,
 };
 
@@ -288,6 +291,14 @@ export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(
 /** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */
 export function onListing(fn: (status: ListingStatus) => void): () => void {
   return Events.On(ListingEvent, (event) => fn(event.data));
+}
+/** Walks everything below a folder outside the library, for its expanded view; walk.progress says how far. */
+export const walk = (dir: number): Promise<void> => NavService.Walk(dir);
+/** Stops the walk of a folder; what it found stays stored. */
+export const stopWalk = (dir: number): Promise<void> => NavService.StopWalk(dir);
+/** Calls back while a folder is walked for its expanded view, and once when the walk is done. Returns the function that stops it. */
+export function onWalk(fn: (status: WalkStatus) => void): () => void {
+  return Events.On(WalkEvent, (event) => fn(event.data));
 }
 /** The subfolders of a folder, read from the disk: what the tree shows below it. */
 export const children = (dir: number): Promise<DirNode[]> => NavService.Children(dir).then((d) => d ?? []);

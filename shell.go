@@ -46,6 +46,7 @@ type shell struct {
 	core    *app.Core
 	backlog *app.Backlog
 	gov     *app.Governor
+	prune   *app.Pruner
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	down    sync.Once
@@ -130,6 +131,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Scans.Emit = sh.emit
 	core.UseTransfers(sh.emit)
 	core.UseListing(sh.emit)
+	core.UseWalks(sh.emit)
 	core.Pick = func(title string) (string, error) {
 		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
 			SetTitle(title).PromptForSingleSelection()
@@ -145,6 +147,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
+	sh.prune = app.NewPruner(core)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
 	sh.core = core
@@ -181,6 +184,7 @@ func (sh *shell) ownPIDs() []int {
 func (sh *shell) start() {
 	sh.host.Start()
 	sh.gov.Start()
+	sh.prune.Start()
 	sh.backlog.Start(context.Background())
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
@@ -229,6 +233,8 @@ func (sh *shell) stop() {
 	sh.core.Transfers.Close() // what it copies stops at a whole file
 	sh.core.Open.Stop()       // the watches before the library closes under them
 	sh.core.Scans.Stop()
+	sh.core.Walks.Close()
+	sh.prune.Stop()
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
 	sh.host.Stop()

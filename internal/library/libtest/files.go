@@ -301,7 +301,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	now = t0.Add(48 * time.Hour)
 	_, err := l.EnsureDir(ctx, p("/recent"))
 	must(t, err)
-	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour))
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
 	must(t, err)
 	same(t, "removed", removed, []c.FileID{ids[1]})
 	same(t, "left", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}), []c.FileID{ids[0], ids[2]})
@@ -560,5 +560,32 @@ func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
 	}
 	if lib := query(t, l, c.Query{Dirs: []c.DirID{root.ID}, Recursive: true, InLibrary: true}); !slices.Contains(lib, cc) {
 		t.Errorf("library query after clearing: %v", lib)
+	}
+}
+
+func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	for _, dir := range []string{"/lib/skip", "/tab/below", "/old"} {
+		must(t, l.UpsertScan(ctx, p(dir), []c.ScanEntry{entry("a.png", 1, t0)}))
+	}
+	lib, _ := l.EnsureDir(ctx, p("/lib"))
+	must(t, l.SetLibrary(ctx, lib.ID, true))
+	skip, _ := l.EnsureDir(ctx, p("/lib/skip"))
+	must(t, l.SetExcluded(ctx, skip.ID, c.ExcludedByPattern))
+
+	now = t0.Add(48 * time.Hour)
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), []string{p("/TAB")}) // any case
+	must(t, err)
+	if len(removed) != 1 {
+		t.Errorf("removed %v, want only the file of /old", removed)
+	}
+	for _, kept := range [][]string{{"lib", "skip"}, {"tab", "below"}} {
+		if !hasDir(t, l, kept...) {
+			t.Errorf("%v was pruned", kept)
+		}
+	}
+	if hasDir(t, l, "old") {
+		t.Errorf("/old is still stored")
 	}
 }
