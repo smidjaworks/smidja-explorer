@@ -107,6 +107,15 @@ export type {
 
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
+/** The name of an event the Go side sends, and what it carries. */
+type EventName = keyof Events.CustomEvents;
+type EventData<E extends EventName> = Events.WailsEventData<E>;
+
+/** Calls back with the data of every event of this name. Returns the function that stops it. */
+function on<E extends EventName>(name: E, fn: (data: EventData<E>) => void): () => void {
+  return Events.On(name, (event) => fn(event.data));
+}
+
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 /** What the page "About and diagnostics" shows (board UiAbout). */
 export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
@@ -121,9 +130,7 @@ export const saveSettings = (next: Settings): Promise<void> => SettingsService.S
 export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTabs(tabs);
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
-export function onWorkerState(fn: (state: WorkerState) => void): () => void {
-  return Events.On(WorkerStateEvent, (event) => fn(event.data));
-}
+export const onWorkerState = (fn: (state: WorkerState) => void): (() => void) => on(WorkerStateEvent, fn);
 
 // ---- the window ----
 
@@ -193,14 +200,11 @@ export const startupBeginUpdate = (): Promise<void> => StartupService.BeginUpdat
 export const startupUpdateProgress = (): Promise<UpdateProgress> => StartupService.UpdateProgress();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
-export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {
-  return Events.On(JobsProgressEvent, (event) => fn(event.data.rev, event.data.jobs ?? []));
-}
+export const onJobsProgress = (fn: (rev: number, jobs: JobStatus[]) => void): (() => void) =>
+  on(JobsProgressEvent, (d) => fn(d.rev, d.jobs ?? []));
 
 /** Calls back on every background.state event. Returns the function that stops it. */
-export function onBackground(fn: (state: BackgroundState) => void): () => void {
-  return Events.On(BackgroundStateEvent, (event) => fn(event.data));
-}
+export const onBackground = (fn: (state: BackgroundState) => void): (() => void) => on(BackgroundStateEvent, fn);
 
 // ---- library folders ----
 
@@ -229,43 +233,35 @@ export const excludeDir = (path: string): Promise<void> => SettingsService.Exclu
 export const includeDir = (path: string): Promise<void> => SettingsService.IncludeDir(path);
 /** Replaces the excluded names. */
 export const setExcludePatterns = (names: string[]): Promise<void> => SettingsService.SetExcludePatterns(names);
-/** Shows the .ignore file of a folder in Explorer. */
 /** Whether the clean-up of the thumbnails runs, and what its last run did. */
 export const thumbCleanup = (): Promise<ThumbCleanup> => SettingsService.ThumbCleanup();
 /** Runs the clean-up of the thumbnails now, in the background. */
 export const cleanUpThumbs = (): Promise<void> => SettingsService.CleanUpThumbs();
 /** Calls back when a clean-up of the thumbnails starts and ends. Returns the function that stops it. */
-export function onThumbCleanup(fn: (status: ThumbCleanup) => void): () => void {
-  return Events.On(ThumbsCleanupEvent, (event) => fn(event.data));
-}
+export const onThumbCleanup = (fn: (status: ThumbCleanup) => void): (() => void) => on(ThumbsCleanupEvent, fn);
+/** Shows the .ignore file of a folder in Explorer. */
 export const showIgnoreFile = (path: string): Promise<void> => SettingsService.ShowIgnoreFile(path);
 
 /** Calls back on every library.scan event. Returns the function that stops it. */
-export function onLibraryScan(fn: (status: ScanStatus) => void): () => void {
-  return Events.On(LibraryScanEvent, (event) => fn(event.data));
-}
+export const onLibraryScan = (fn: (status: ScanStatus) => void): (() => void) => on(LibraryScanEvent, fn);
 
 /** Calls back with the folders a change on disk was listed in again. Returns the function that stops it. */
-export function onDirsChanged(fn: (dirs: number[]) => void): () => void {
-  return Events.On(DirsChangedEvent, (event) => fn(event.data.ids ?? []));
-}
+export const onDirsChanged = (fn: (dirs: number[]) => void): (() => void) =>
+  on(DirsChangedEvent, (d) => fn(d.ids ?? []));
 
 /** Calls back when too much changed on disk to name it. Returns the function that stops it. */
-export function onFilesReset(fn: () => void): () => void {
-  return Events.On(FilesChangedEvent, (event) => {
-    if (event.data.reset) fn();
+export const onFilesReset = (fn: () => void): (() => void) =>
+  on(FilesChangedEvent, (d) => {
+    if (d.reset) fn();
   });
-}
 
 /** Calls back with the files whose thumbnails were stored; all says too many to name. Returns the function that stops it. */
-export function onThumbsReady(fn: (files: number[], all: boolean) => void): () => void {
-  return Events.On(ThumbsReadyEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
-}
+export const onThumbsReady = (fn: (files: number[], all: boolean) => void): (() => void) =>
+  on(ThumbsReadyEvent, (d) => fn(d.ids ?? [], d.reset));
 
 /** Calls back with the files whose tags changed; all says too many to name. Returns the function that stops it. */
-export function onTagsChanged(fn: (files: number[], all: boolean) => void): () => void {
-  return Events.On(TagsChangedEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
-}
+export const onTagsChanged = (fn: (files: number[], all: boolean) => void): (() => void) =>
+  on(TagsChangedEvent, (d) => fn(d.ids ?? [], d.reset));
 
 /**
  * Calls back when an event that says what changed was missed, found by a gap in its revisions (ADR 0019):
@@ -277,10 +273,10 @@ export function onMissedEvent(fn: () => void): () => void {
     if (gap(name, rev)) fn();
   };
   const stops = [
-    Events.On(FilesChangedEvent, (event) => check(FilesChangedEvent, event.data.rev)),
-    Events.On(DirsChangedEvent, (event) => check(DirsChangedEvent, event.data.rev)),
-    Events.On(ThumbsReadyEvent, (event) => check(ThumbsReadyEvent, event.data.rev)),
-    Events.On(TagsChangedEvent, (event) => check(TagsChangedEvent, event.data.rev)),
+    on(FilesChangedEvent, (d) => check(FilesChangedEvent, d.rev)),
+    on(DirsChangedEvent, (d) => check(DirsChangedEvent, d.rev)),
+    on(ThumbsReadyEvent, (d) => check(ThumbsReadyEvent, d.rev)),
+    on(TagsChangedEvent, (d) => check(TagsChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -295,17 +291,13 @@ export interface Stoppable<T> extends Promise<T> {
 export const openPath = (path: string): Stoppable<Location> => NavService.Open(path);
 export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(dir);
 /** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */
-export function onListing(fn: (status: ListingStatus) => void): () => void {
-  return Events.On(ListingEvent, (event) => fn(event.data));
-}
+export const onListing = (fn: (status: ListingStatus) => void): (() => void) => on(ListingEvent, fn);
 /** Walks everything below a folder outside the library, for its expanded view; walk.progress says how far. */
 export const walk = (dir: number): Promise<void> => NavService.Walk(dir);
 /** Stops the walk of a folder; what it found stays stored. */
 export const stopWalk = (dir: number): Promise<void> => NavService.StopWalk(dir);
 /** Calls back while a folder is walked for its expanded view, and once when the walk is done. Returns the function that stops it. */
-export function onWalk(fn: (status: WalkStatus) => void): () => void {
-  return Events.On(WalkEvent, (event) => fn(event.data));
-}
+export const onWalk = (fn: (status: WalkStatus) => void): (() => void) => on(WalkEvent, fn);
 /** The subfolders of a folder, read from the disk: what the tree shows below it. */
 export const children = (dir: number): Promise<DirNode[]> => NavService.Children(dir).then((d) => d ?? []);
 /** Shows a folder in Explorer. */
@@ -475,6 +467,4 @@ export const retryTransfer = (transfer: number): Promise<number> => FileOpsServi
 export const copyText = (text: string): Promise<void> => navigator.clipboard.writeText(text);
 
 /** Calls back on every change of a transfer. Returns the function that stops it. */
-export function onTransfer(fn: (transfer: Transfer) => void): () => void {
-  return Events.On(TransferEvent, (event) => fn(event.data));
-}
+export const onTransfer = (fn: (transfer: Transfer) => void): (() => void) => on(TransferEvent, fn);
