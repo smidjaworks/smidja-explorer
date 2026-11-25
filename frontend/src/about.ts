@@ -179,7 +179,7 @@ export function problemLine(p: Problem): ProblemLine {
 
 /** The page as text, section by section, for a bug report. */
 export function detailsText(d: Diagnostics, now: number): string {
-  const lines = [t("about.title")];
+  const lines = [t("settings.section.about")];
   for (const s of sections(d, now)) {
     lines.push("", s.title, ...s.rows.map((r) => t("about.copy.line", { label: r.label, value: r.value })));
   }

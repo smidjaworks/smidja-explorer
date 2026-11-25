@@ -15,7 +15,7 @@ export interface KeyGroupProps {
 }
 
 /** What a row does and its key, as the search reads them. */
-const texts = (row: help.Row): readonly string[] => [t(`help.${row}`), t(`help.${row}.key`)];
+const texts = (row: help.Row): readonly string[] => [t(`help.${row}`), t(`key.${row}`)];
 
 /** ? opens or closes the help, unless the keys go into a text or a question is asked. */
 function onKey(event: KeyboardEvent): void {
@@ -38,7 +38,7 @@ function KeyGroup({ group }: KeyGroupProps): JSX.Element {
       {group.rows.map((row) => (
         <div key={row} class="keys-help__row">
           <span>{t(`help.${row}`)}</span>
-          <Badge variant="key">{t(`help.${row}.key`)}</Badge>
+          <Badge variant="key">{t(`key.${row}`)}</Badge>
         </div>
       ))}
     </div>

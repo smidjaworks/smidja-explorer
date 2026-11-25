@@ -73,7 +73,7 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "paused":
       return (
         <>
-          <HeadingText title={t("queue.heading.paused")} text={t("queue.text.paused")} tone="warn" />
+          <HeadingText title={t("jobs.paused")} text={t("queue.text.paused")} tone="warn" />
           <Button onClick={() => void jobs.resume()}>{t("jobs.resume")}</Button>
         </>
       );
@@ -179,7 +179,7 @@ function Failures(): JSX.Element {
           </Button>
         ) : null}
         <Button variant="quiet" size="sm" onClick={() => void queue.showLog()}>
-          {t("queue.failed.showLog")}
+          {t("action.openLogFolder")}
         </Button>
       </div>
       {list.length > 0 ? <FailureTable rows={list} /> : <p class="queue__mute">{t("queue.failed.none")}</p>}

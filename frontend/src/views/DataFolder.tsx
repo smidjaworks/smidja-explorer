@@ -20,7 +20,7 @@ export function DataSection(): JSX.Element {
   const target = data.target.value;
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.data.title")}</h2>
+      <h2 class="settings__heading">{t("settings.section.data")}</h2>
       <div class="settings__row">
         <span class="settings__data">
           <span>{t("settings.data.folder")}</span>

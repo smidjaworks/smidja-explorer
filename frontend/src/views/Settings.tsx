@@ -90,7 +90,7 @@ function SectionContent(): JSX.Element {
 function Appearance(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.appearance")}</h2>
+      <h2 class="settings__heading">{t("settings.section.appearance")}</h2>
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.theme")}</span>
         <SegmentedControl
