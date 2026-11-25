@@ -40,6 +40,7 @@ func init() {
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
+	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
 }
 
 func main() {

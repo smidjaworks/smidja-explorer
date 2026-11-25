@@ -63,7 +63,22 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 		return nil, err
 	}
 	rows := mapSlice(files, s.core.fileRow)
+	if err := s.withFailures(ctx, rows); err != nil {
+		return nil, err
+	}
 	return rows, s.withTags(ctx, rows)
+}
+
+// withFailures marks the rows whose thumbnail failed for good with why.
+func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) error {
+	failed, err := s.core.Lib.FailedOf(ctx, c.JobThumbnail, mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) }))
+	if err != nil {
+		return storeError(err, errFileUnknown())
+	}
+	for i := range rows {
+		rows[i].ThumbFailed = failed[c.FileID(rows[i].ID)]
+	}
+	return nil
 }
 
 // withTags puts the IDs of the owner's tags on each row.

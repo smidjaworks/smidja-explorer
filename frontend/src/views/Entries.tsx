@@ -128,14 +128,16 @@ export function Entries(): JSX.Element {
     renaming?.where === "entries" &&
     renaming.id === keyOf(item) &&
     (renaming.kind === "file") === (typeof item === "number");
+  const away = Boolean(s.location.value?.dir.unreachable); // a library folder that cannot be reached: all greyed out
+  const dim = (item: Item): boolean => away || isCut(item);
   const renderItem = (item: Item, index: number): JSX.Element => (
     <Entry
       index={index}
       folder={typeof item === "number" ? undefined : item}
       cursor={index === selection.cursor}
-      cut={isCut(item)}
+      cut={dim(item)}
     >
-      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: isCut(item) })}
+      {cellFor(mode, { item, selected: has(selection, index), editing: editing(item), cut: dim(item) })}
     </Entry>
   );
   return (

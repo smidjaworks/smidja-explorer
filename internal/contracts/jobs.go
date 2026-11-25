@@ -155,6 +155,9 @@ type JobQueue interface {
 	// FailedJobs returns up to limit failed jobs of a kind, the latest
 	// first (by ID, highest first).
 	FailedJobs(ctx context.Context, kind JobKind, limit int) ([]Job, error)
+	// FailedOf says which of these files have a job of a kind that failed
+	// for good, each with the job's reason. The others are not in the map.
+	FailedOf(ctx context.Context, kind JobKind, files []FileID) (map[FileID]string, error)
 	// RetryFailed puts every failed job of a kind back to pending, from
 	// nothing, as Ensure with retryFailed does, and says how many.
 	RetryFailed(ctx context.Context, kind JobKind) (int, error)

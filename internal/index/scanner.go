@@ -16,9 +16,17 @@ import (
 	c "reflib/internal/contracts"
 )
 
+// listChunk is how many files of one folder ScanDir writes at a time, so a
+// long listing can say how far it is and be stopped between two parts.
+const listChunk = 2000
+
 // Scanner lists folders into a FileStore.
 type Scanner struct {
 	Store c.FileStore
+	// Listed is told, after each part of a ScanDir listing longer than
+	// listChunk files, how many of its files are written so far. nil tells
+	// no one. Set it before the first listing.
+	Listed func(path string, files int)
 
 	box        ruleBox     // what is left out of the library; see SetRules
 	showHidden atomic.Bool // walks go into hidden folders; see SetShowHidden
@@ -42,7 +50,7 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	if err != nil {
 		return c.Dir{}, err
 	}
-	l, err := s.store(ctx, path, listing)
+	l, err := s.store(ctx, path, listing, s.Listed)
 	if err != nil {
 		return c.Dir{}, err
 	}
@@ -56,8 +64,9 @@ type listed struct {
 	subdirs []string // names of the subfolders a walk goes into
 }
 
-// store brings the store in step with one folder's listing.
-func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry) (listed, error) {
+// store brings the store in step with one folder's listing. tell, when not
+// nil, is told how far the writing of the files is (see Scanner.Listed).
+func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry, tell func(string, int)) (listed, error) {
 	dir, err := s.Store.EnsureDir(ctx, path)
 	if err != nil {
 		return listed{}, err
@@ -73,13 +82,33 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry)
 	if err := ctx.Err(); err != nil {
 		return listed{}, err
 	}
-	if err := s.Store.UpsertScan(ctx, path, files); err != nil {
+	if err := s.upsert(ctx, path, files, tell); err != nil {
 		return listed{}, err
 	}
 	if err := s.markGone(ctx, dir.ID, files); err != nil {
 		return listed{}, err
 	}
 	return listed{dir: dir.ID, files: len(files), subdirs: walk}, nil
+}
+
+// upsert writes a folder's files: at once, or for a long listing that
+// someone follows, in parts, telling them after each and stopping between
+// two when ctx is done.
+func (s *Scanner) upsert(ctx context.Context, path string, files []c.ScanEntry, tell func(string, int)) error {
+	if tell == nil || len(files) <= listChunk {
+		return s.Store.UpsertScan(ctx, path, files)
+	}
+	for from := 0; from < len(files); from += listChunk {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		to := min(from+listChunk, len(files))
+		if err := s.Store.UpsertScan(ctx, path, files[from:to]); err != nil {
+			return err
+		}
+		tell(path, to)
+	}
+	return nil
 }
 
 // subfolder is one subfolder of a listing.
@@ -162,7 +191,7 @@ func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progres
 			p.Skipped++
 			continue
 		}
-		l, err := s.store(ctx, path, listing)
+		l, err := s.store(ctx, path, listing, nil)
 		if err != nil {
 			return p, err
 		}

@@ -257,6 +257,22 @@ func (l *Library) FailedJobs(_ context.Context, kind c.JobKind, limit int) ([]c.
 	return out, nil
 }
 
+func (l *Library) FailedOf(_ context.Context, kind c.JobKind, files []c.FileID) (map[c.FileID]string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	wanted := map[c.FileID]bool{}
+	for _, f := range files {
+		wanted[f] = true
+	}
+	out := map[c.FileID]string{}
+	for _, j := range l.jobs {
+		if j.Kind == kind && j.State == c.JobFailed && wanted[j.File] {
+			out[j.File] = j.LastError
+		}
+	}
+	return out, nil
+}
+
 func (l *Library) RetryFailed(_ context.Context, kind c.JobKind) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

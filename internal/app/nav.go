@@ -24,7 +24,7 @@ func (s *NavService) Roots() (api.Roots, error) {
 	if err != nil {
 		return roots, storeError(err, errFolderUnknown())
 	}
-	roots.Library = s.core.dirNodes(ctx, marked)
+	roots.Library = s.core.libraryRoots(ctx, marked)
 	places, err := s.core.Plat.Places()
 	if err != nil {
 		return roots, withDetail(api.APIInternal, api.ReasonDrivesFailed, "Could not list the drives", err)
@@ -51,6 +51,9 @@ func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, er
 		return nil, storeError(err, errFolderUnknown())
 	}
 	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
+		if kids, away, err := s.core.awayChildren(ctx, d); away {
+			return kids, err
+		}
 		return nil, diskError(d.Path, err)
 	}
 	return s.core.childDirs(ctx, d.ID)
@@ -75,6 +78,9 @@ func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, erro
 func (s *NavService) open(ctx context.Context, path string) (api.Location, error) {
 	d, err := s.core.Scan.ScanDir(ctx, path)
 	if err != nil {
+		if loc, away, err := s.core.awayLocation(ctx, path); away {
+			return loc, err
+		}
 		return api.Location{}, diskError(path, err)
 	}
 	s.core.Open.Follow(d)
@@ -82,11 +88,13 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 	if err != nil {
 		return api.Location{}, err
 	}
+	node := s.core.dirNode(ctx, d)
 	return api.Location{
-		Dir:    s.core.dirNode(ctx, d),
+		Dir:    node,
 		Dirs:   kids,
 		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
 		Order:  orderOut(d.Order),
+		MayAdd: s.core.mayAdd(ctx, d, node),
 	}, nil
 }
 

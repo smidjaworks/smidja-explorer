@@ -209,13 +209,13 @@ The UI designs must show these, not only the full, happy screen.
 | State | Where it shows | What the owner sees |
 |---|---|---|
 | Empty folder | Grid | A line saying the folder is empty |
-| Folder being listed for the first time | Grid | Items appear as found; a count in the status bar |
+| Folder being listed for the first time | Grid | Placeholder tiles, then a count of the files found so far with Stop under them (board 8); the files appear when the listing ends. Stop keeps the folder on screen and what was written. Built |
 | Thumbnail not made yet | Grid cell | A placeholder with the file's shape |
-| Thumbnail failed for good | Grid cell | A file-type tile with a mark; the reason in the queue screen |
+| Thumbnail failed for good | Grid cell | A file-type tile with a mark and why in a few words (board 8); the reason in the queue screen. Built |
 | Folder that cannot be read | Grid and tree | A lock mark and one line; no error dialog |
-| Library folder unreachable (drive unplugged) | Tree and grid | Greyed out; its files stay in the database; no scan runs |
+| Library folder unreachable (drive unplugged) | Tree and grid | Greyed out; its files stay in the database; no scan runs. The tree's row says "Not connected" (or "Not found" when the drive is there); the folder opens from what is stored, its tiles dimmed, under a banner with Look again (board 8). Built |
 | Missing files | Hidden by default | A filter shows them; the owner can remove them from the database ([0024](adr/0024-deleted-and-missing-files.md)) |
-| Folder is not in the library | Grid | A banner with "Add to library" |
+| Folder is not in the library | Grid | A banner with "Add to library" (board 2), on a folder outside every library folder that may be one: not inside an excluded folder, not on a network or removable drive, clear of the data folder. It has no close button. Built |
 | Worker starting, restarting, or stopped after repeated crashes | Status bar | The state, and a restart button in the last case; stored thumbnails still show |
 | Background work paused | Status bar | The reason (game, battery, by hand) and a resume button. Set hours and "Run now" are phase 4 |
 | Disk full or database write failed | Banner | The queue is paused; retry button |
@@ -349,7 +349,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location. Built: the diagnostics page, Settings › About and diagnostics (board UiAbout). `AppAPI.Diagnostics` returns data, never text: the app's version, build date, database format and start, the Windows build (`Platform.SystemVersion`) and the WebView2 version found at start; the worker's state, version and protocol, restarts, image decoders (from its hello) and last stop; the data folder, the size of each database file, the space free on its drive and the last copy made before a migration; the library's folders, files, missing files and jobs; and the last 20 problems of the run (a failed thumbnail, a folder scan that found its folder missing or failed, a worker that went away) as kind, code and path, kept in memory beside the log. The UI writes it out; Copy details puts the same text on the clipboard, and Open the log folder shows `logs/reflib.log`.
 - [x] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4. Built: the pill "Thumbnails 380 of 412" with Pause, and "Paused by you" with Resume, at the end of the status line until the tab strip exists.
 - [x] Preview cache for formats the webview cannot show, with its own priority lane. Built: the previews are kept in `thumbs.db` (table `previews`), up to 512 MB, the least recently used going first; one of the worker's four places is the previews' own, the thumbnails take the other three ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md) and [0031](adr/0031-stores-for-thumbnails-and-vectors.md), amended 2026-11-25).
-- [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw). Built: the two database dialogs at start. Not built: the rows of the table without "Built".
+- [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw). Built: the two database dialogs at start; a library folder that cannot be reached, a folder not in the library, a thumbnail failed for good, and the count of a first listing. Not built: the rows of the table without "Built".
 - [x] A WebView2 check at start, since the app runs without an installer. Before anything else the app looks for the runtime; without one, a message box of the system offers the download page ([0011](adr/0011-windows-first-portable.md), amended 2026-11-25).
 - [ ] Tests: Go unit tests on the core, golden transcripts on both sides of the protocol, UI tests against the mock API, and the measured targets as a repeatable script.
 

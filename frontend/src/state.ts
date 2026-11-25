@@ -31,7 +31,7 @@ export interface Visit {
 
 /** How a folder comes on screen, which decides what the history and the scroll position do. */
 type Arrival = "visit" | "back" | "forward" | "sorted" | "refreshed";
-type Opener = () => Promise<api.Location>;
+type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
 
 interface Request {
   open: Opener;
@@ -64,6 +64,8 @@ export const addressFocus = signal(0);
 export const busy = signal(false);
 /** A folder is being read and it is taking long enough to say so. */
 export const loading = signal(false);
+/** How many files the folder being read has so far, while a long listing of it is written; null otherwise. */
+export const listed = signal<number | null>(null);
 /** The last error. The view turns it into text, so the text follows the language. */
 export const problem = signal<api.ApiError | null>(null);
 /** The folder asked for could not be shown: it is gone or cannot be read. Drawn in place of its files. */
@@ -97,6 +99,7 @@ let opening = 0; // a newer open makes the answer of an older one unwanted
 let current: Opener | null = null; // opens the folder on screen again
 let pending: Request | null = null; // the open still under way, if any
 let failed: Request | null = null; // the open behind `failure`, to try again
+let stopRead: (() => void) | null = null; // stops the read of the open under way, when it can be stopped
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
@@ -175,6 +178,9 @@ export function roots(): readonly api.DirNode[] {
 export function start(first: (boot: api.BootInfo | null) => void = () => openStart()): void {
   api.onWorkerState((next) => {
     if (!worker.value || next.rev > worker.value.rev) worker.value = next;
+  });
+  api.onListing((status) => {
+    if (pending) listed.value = status.files;
   });
   const booted = api.boot().then(
     (b) => {
@@ -261,11 +267,21 @@ function begin(request: Request): void {
 
 function end(): void {
   pending = null;
+  stopRead = null;
   clearTimeout(slow);
   batch(() => {
     busy.value = false;
     loading.value = false;
+    listed.value = null;
   });
+}
+
+/** Stops reading the folder asked for (board 8, "Stop"): the folder on screen stays, with what was read of the other kept for next time. */
+export function stopReading(): void {
+  if (!pending) return;
+  stopRead?.();
+  opening++;
+  end();
 }
 
 /** Opens a folder and lists its files. Every navigation goes through here. */
@@ -273,7 +289,9 @@ async function show(request: Request): Promise<void> {
   const mine = ++opening;
   begin(request);
   try {
-    const loc = await request.open();
+    const asked = request.open();
+    stopRead = "cancel" in asked ? () => asked.cancel() : null;
+    const loc = await asked;
     const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(filter.value);
     const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
     const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
