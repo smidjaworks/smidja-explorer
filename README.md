@@ -4,7 +4,7 @@
 
 Browse any folder like in Explorer, and keep 150,000 images within reach: newest first, shown at once, findable by tag, by source and by what is in the picture. Everything runs on your machine.
 
-> **Status: early development.** The base works: you can open folders and see their files. Most of what is described under [Planned](#planned) is not built yet. There are no releases; you build it from source.
+> **Status: early development.** Phases 1a, 1b and 1c are built: a file explorer with thumbnails, a viewer and tags added by hand. What is described under [Planned](#planned) is not built yet. There are no releases; you build it from source.
 
 ## Contents
 
@@ -19,14 +19,15 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 
 ## What works today
 
-- **Open any folder**, from the list of drives and standard folders or by typing a path.
-- **A grid that does not slow down.** Only the rows on screen are drawn, so a folder of 150,000 files scrolls like one of 50.
-- **Four sorts**: when added, when changed, name and size, each in both directions.
-- **Breadcrumbs and subfolders** for moving around; double-click a file to show it in Explorer.
-- **A library that remembers.** What you open is indexed into a local SQLite file and is there at the next start. Files and folders that disappear from disk are marked missing, not forgotten.
-- **A separate worker process** for image decoding, started and watched by the app. It only reports its version so far.
-
-Images are still shown from the original files. Thumbnails are the next step.
+- **Open any folder**, from the folder tree, the drives and standard folders or by typing a path. Tabs, back, forward and up.
+- **A grid that does not slow down.** Only the rows on screen are drawn, so a folder of 150,000 files scrolls like one of 50. List and details views beside it.
+- **Sorts and filters**: by when added, when changed, name, size, kind and file type, up to three keys at once; a filter by name, by kind and by tag.
+- **Thumbnails** made at once for the folder on screen, and for the rest of the library in the background, which pauses during a full-screen game and on battery.
+- **A viewer** with flip and greyscale that never change the file, and a note on each file.
+- **A full file explorer**: rename, new folder, copy, move, cut and paste, drag between folders, files dropped in from Explorer. Delete goes to the recycle bin, and only once you switch it on in the settings.
+- **Tags by hand**, on one file or a selection, and the tags in use in the sidebar.
+- **A library that remembers.** Library folders are indexed into local SQLite files and watched for changes. Files that disappear from disk are marked missing, not forgotten.
+- **A separate worker process** for image decoding, started and watched by the app; a crash loses no job.
 
 ## Planned
 
@@ -34,10 +35,9 @@ The work is split into phases; [docs/phases.md](docs/phases.md) has the short ve
 
 | Phase | You get |
 |---|---|
-| 1a | Daily use on image folders: tabs, folder tree, thumbnails, a viewer with flip and greyscale, delete to the recycle bin, notes, automatic pause while you play or run on battery |
-| 1b | A full file explorer: rename, copy, move |
+| 1a, 1b, 1c | Built: see [What works today](#what-works-today) |
 | 2 | Where each image came from, duplicates, safe renames |
-| 3 | Tags by hand, a review screen, search |
+| 3 | Suggested tags, a review screen, search, the tag manager |
 | 4 | Automatic tags, "find similar", groups |
 | 5 | Saving from a web address, captions from a vision model |
 | 6 | Video, documents, a browser extension, Linux, other interface languages |
@@ -79,9 +79,14 @@ wails3 dev
 | Command | Does |
 |---|---|
 | `wails3 task test` | `go vet`, `go test`, the worker's tests and the UI's unit tests |
+| `wails3 task test:full` | The same with the long scale tests of the thumbnail and vector stores |
 | `wails3 task lint` | The Go linters, the UI format check and the type check |
 | `wails3 task fmt` | Formats Go and UI code |
-| `wails3 task db:status` | Lists the migrations of the library file, applied and pending |
+| `wails3 task portable` | Builds, then makes the portable folder `bin/portable/reflib/` and its zip, with the licences |
+| `wails3 task db:status` | Lists the migrations of the library file, applied and pending; `CLI_ARGS="-store thumbs"` (or `vectors`) for the other two |
+| `wails3 task synthlib`, `wails3 task measure` | The synthetic library and the measured targets ([docs/measured-targets.md](docs/measured-targets.md)); run on request only ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)) |
+
+To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES`: see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
 
 ## How it is built
 
@@ -107,11 +112,12 @@ Each decision has a record with its reasons and the alternatives: [docs/adr](doc
 
 | What | Where |
 |---|---|
-| The library (`library.db`) | `%LocalAppData%\reflib\` |
+| The library (`library.db`) and the thumbnails (`thumbs.db`) | `%LocalAppData%\reflib\` |
 | A copy made before a schema change | `library.db.before-migration.bak`, beside it |
+| The log | `logs\reflib.log`, beside it |
 | Your images | Where they already are |
 
-Set the environment variable `REFLIB_DATA` to keep the library somewhere else. Deleting the data folder removes everything the app knows; your files are untouched.
+Settings › Data and thumbnails moves the data folder somewhere else; `data-folder.json` in the default folder then says where it is. The environment variable `REFLIB_DATA` replaces the default folder. Deleting the data folder removes everything the app knows; your files are untouched.
 
 ## Documentation
 
@@ -122,6 +128,7 @@ Set the environment variable `REFLIB_DATA` to keep the library somewhere else. D
 | [docs/adr](docs/adr/README.md) | Decision records |
 | [docs/build.md](docs/build.md) | Toolchains, dependencies, repository layout |
 | [docs/wails.md](docs/wails.md), [docs/worker.md](docs/worker.md) | The shell and the worker in detail |
+| [docs/measured-targets.md](docs/measured-targets.md) | The phase 0 targets as measured on the synthetic library |
 | [docs/diagrams](docs/diagrams) | Architecture, pipeline and dependency diagrams |
 | [design/README.md](design/README.md) | The design canvas and the design system "Atelier Paper" |
 

@@ -16,7 +16,7 @@
 ## What it does today
 
 - Answers `hello`, with the formats libvips can load.
-- Answers `thumbnail`: WebP or JPEG, the original's size, and with `probe` the MD5, the 32 by 32 grey image and the format. `metadata` is sent empty.
+- Answers `thumbnail`: WebP or JPEG, the original's size, and with `probe` the MD5, the 32 by 32 grey image, the format and the embedded metadata (EXIF fields, the XMP packet, the IPTC block, PNG text chunks).
 - Answers every malformed line with `id` 0 and `bad_request`, and carries on.
 - Refuses any first request that is not `hello`, and a second `hello`.
 - Checks the required params of the model methods, then answers `runtime_missing`; `unload_model` succeeds, since nothing is loaded.
@@ -25,7 +25,7 @@
 
 ## Still to add
 
-Embedded metadata in a probe, `infer.zig`, `models.zig` and `ort_shim.c`, float formatting for vectors, and per-model queues.
+`infer.zig`, `models.zig` and `ort_shim.c`, float formatting for vectors, and per-model queues.
 
 ## libvips
 

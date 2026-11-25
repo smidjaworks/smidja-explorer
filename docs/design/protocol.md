@@ -57,7 +57,7 @@ Exactly one of `result` and `error` is present.
 - **Responses arrive in any order.** The app matches them by `id`.
 - **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally, so one bad file fails only its own request.
 - **Control methods are serial.** The worker handles `hello`, `load_runtime`, `load_model` and `unload_model` one at a time, in arrival order. The app waits for the response to `load_model` before sending work for that model.
-- **No cancellation.** The app puts a deadline on every request: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime` and 5 for `load_model`. The deadline holds when the caller stops waiting. A request that passes it means the worker is hung; the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)).
+- **No cancellation.** The app puts a deadline on every request: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime` and 5 for `load_model`. The deadline holds when the caller stops waiting. A request that passes it means the worker is hung; the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). The thumbnails set a shorter wait of their own, 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`): the caller gives up on that image and the request is left to its 60-second deadline, so a slow image is not taken for a hung worker.
 - **Flow control** is the pipe: a full pipe blocks the writer. The app also has at most 8 requests in flight; a ninth waits for one to end. The backlog has 5 of them at most, the previews 1 ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
 - **Restart.** A worker that exits or is killed is started again after a second. After the third exit within a minute the app stops trying and shows the worker as not running.
 - **Paths** are absolute, in the operating system's native form, as JSON strings. The worker opens them itself and handles long Windows paths.
@@ -264,7 +264,7 @@ info worker 0.1.0 started, 16 decode threads
 warn thumbnail D:\refs\a81f.jpg: premature end of JPEG data
 ```
 
-The app copies these to its log file with the worker's process ID, and keeps the last lines before a crash for the queue screen. Lines that do not start with a level, such as output from a native library, are logged as `info`.
+The app copies each line as it is to its log file, with the time and the worker's process ID; a line longer than 4 KiB is cut. Lines that do not start with a level, such as output from a native library, are copied the same way. Not built yet: keeping the last lines before a crash for the queue screen.
 
 The level is set when the worker starts, with the `--log=<level>` argument. It is the worker's only argument.
 
@@ -281,7 +281,7 @@ The level is set when the worker starts, with the `--log=<level>` argument. It i
 - to validate every line of the golden transcripts;
 - in the app's test builds, to validate what the real worker sends back.
 
-It does not generate code, and neither program loads it at run time.
+It does not generate code, and neither program loads it at run time. Today the transcripts are checked against it by `protocol/validate.py`, a stand-in run by hand; no Go test reads it yet.
 
 A golden transcript is a `.jsonl` file of real wire lines: a request, then its response, in pairs. A line with a `method` is a request. The set is described in the [golden folder's README](protocol/golden/README.md).
 
@@ -292,5 +292,7 @@ Each side must pass them:
 | Go client | Encodes each request from its Go value and gets the same JSON; decodes each response into its Go type without loss |
 | Zig worker | Parses every request; for the replay transcripts, gives the same `id` and error code, or a result where the transcript has one. The runner is `internal/worker/golden_test.go`, part of `wails3 task test` |
 | Both | Every line validates against the schema |
+
+Built so far: the replay of the worker. The Go client's encode and decode check, and the worker's parse of every request, are not written yet.
 
 Responses that depend on real files and on the library versions, such as thumbnail bytes and embedding values, cannot be compared byte for byte. Those are checked against a test corpus of real files, which phase 0 of the [plan](../plan.md#phases) collects.

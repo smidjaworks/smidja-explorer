@@ -1,6 +1,6 @@
 # The worker: everything written in Zig
 
-Date: 2026-11-22. Status: design; nothing is built yet.
+Date: 2026-11-22, updated 2026-11-25. Status: parts 1 to 4, 6, 7, 12 and 13 are built for `hello` and `thumbnail` (see `worker/README.md`); the model parts (8 to 10) are design.
 
 `rlworker.exe` is the one part of the project that is not Go or TypeScript. This document lists every part of it, what each part must do, and how the parts fit together ([diagram](diagrams/worker.svg)).
 
@@ -41,18 +41,18 @@ Zig 0.17 cannot read C headers directly, so each library is wrapped by a C file 
 
 | # | Part | File | Used from phase | Rough size |
 |---|---|---|---|---|
-| 1 | Start-up and reader loop | `main.zig` | 1 | Small |
+| 1 | Start-up and reader loop; one handler per method | `main.zig`, `handlers.zig` | 1 | Small |
 | 2 | Protocol types, parser and writer | `protocol.zig` | 1 | Medium |
 | 3 | Thread pool and dispatch | `pool.zig` | 1 | Small |
 | 4 | Image work | `image.zig` | 1 | Medium |
 | 5 | Perceptual hash | Moved to the Go app | | |
 | 6 | Windows specifics | `os.zig` | 1 | Small |
-| 7 | libvips shim | `vips_shim.c`, `vips_shim.h` | 1 | Small, C |
+| 7 | libvips shim, and its declarations for Zig | `vips_shim.c`, `vips_shim.h`, `shims.zig` | 1 | Small, C |
 | 8 | Inference | `infer.zig` | 4 | Medium |
 | 9 | Model families | `models.zig` | 4 | Medium |
 | 10 | ONNX Runtime shim | `ort_shim.c`, `ort_shim.h` | 4 | Small, C |
 | 11 | Tokenizer | Moved to the Go app | | |
-| 12 | Tests | `test/` | 1 onwards | Medium |
+| 12 | Tests | `test` blocks in each source file | 1 onwards | Medium |
 | 13 | Build script | `build.zig`, `build.zig.zon` | 0 | Small |
 
 Sizes are guesses: small is under 200 lines, medium is 200 to 600. The whole worker should land between 1,000 and 2,000 lines of Zig and a few hundred of C.
@@ -122,20 +122,22 @@ The grey image comes from libvips, so a different libvips version may shift a fe
 ### 6. Windows specifics (`os.zig`)
 
 - Switch off the system's crash and "missing DLL" dialogs for the process. Without this, a crash shows a dialog and the worker hangs instead of exiting.
-- Put stdin and stdout into binary mode.
+- Read and write the standard streams through raw handles, so no carriage returns are added.
 - Convert UTF-8 paths to wide strings and add the long-path prefix where needed.
 - Open and read files through the wide-character API.
+- The locks and condition variables the threads share, taken from the system rather than from Zig's `std.Io`.
 
-A Linux version of this file is a few lines, because none of the four is needed there.
+The other systems go through the C library in the same file; that branch is not built or run yet.
 
 ### 7. libvips shim (`vips_shim.c`)
 
-C, because libvips' API is built on variadic functions and GObject macros that are awkward to declare by hand in Zig. The header is in [build.md](build.md#the-libvips-shim). It does four things:
+C, because libvips' API is built on variadic functions and GObject macros that are awkward to declare by hand in Zig. The header is in [build.md](build.md#the-libvips-shim). It does these things:
 
-- Initialise libvips.
-- Thumbnail from a memory buffer: shrink on load, apply the orientation tag, convert to sRGB, encode as WebP or JPEG.
-- Decode from a memory buffer to a square RGB buffer, with transparent areas placed on white.
-- Return libvips' error text for the current thread.
+- Initialise libvips, with one thread of its own per image and its operation cache off.
+- List the formats libvips can load, for `hello`.
+- Thumbnail from a memory buffer: shrink on load, apply the orientation tag, convert to sRGB, encode as WebP or JPEG; with a probe also the grey image and the metadata.
+- Decode from a memory buffer to a square RGB buffer, with transparent areas placed on white (phase 4, not built yet).
+- Return libvips' error text. The buffer is one for the process, so when several threads fail at once a text may hold another thread's lines.
 
 File names never reach libvips; it only sees bytes.
 
@@ -190,6 +192,8 @@ Not part of the worker. Turning text into token numbers is plain computation, so
 | Known-answer tests | Each model family matches its reference output | The GPU pack and models |
 | Soak run | Many thousands of requests with steady memory use | The corpus |
 
+Built so far: the unit tests (without float formatting, which comes with the vectors) and the replay of the golden transcripts.
+
 ### 13. Build script
 
 `build.zig` compiles the Zig code and the two C files, links libvips from the prebuilt package, and copies the DLLs beside the executable. Details and a sketch are in [build.md](build.md#build-steps).
@@ -200,7 +204,7 @@ Not part of the worker. Turning text into token numbers is plain computation, so
 
 1. The reader parses and validates the line and puts the request on the decode pool.
 2. A pool thread reads the file, computes the MD5, and calls the shim.
-3. The same thread computes the perceptual hash and builds the reply.
+3. The same thread builds the reply, with the grey image from which the app computes the perceptual hash.
 4. The reply goes through the locked writer to stdout.
 
 `embed_image` and `tag`:
@@ -243,6 +247,7 @@ A sketch of the hand-written declarations; the real ones are in `worker/src/shim
 ```zig
 // shims.zig
 pub extern fn rl_vips_init(threads: c_int) c_int;
+pub extern fn rl_vips_formats() ?[*:0]u8;
 pub extern fn rl_thumbnail(
     file: [*]const u8, file_len: usize,
     size: c_int, quality: c_int, format: c_int,
@@ -252,12 +257,12 @@ pub extern fn rl_thumbnail(
     grey32: ?*[32 * 32]u8,
     meta: ?*?[*]u8, meta_len: ?*usize,
 ) c_int;
-pub extern fn rl_decode_rgb(
+pub extern fn rl_decode_rgb( // phase 4, not declared yet
     file: [*]const u8, file_len: usize,
     size: c_int, resize: c_int, rgb: *?[*]u8,
 ) c_int;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
-pub extern fn rl_vips_error() [*:0]const u8;
+pub extern fn rl_vips_error() ?[*:0]u8; // freed with rl_vips_free
 ```
 
 The ONNX Runtime shim is declared the same way. Any change to a shim header must be made in this file too; nothing checks that they agree except the tests.
@@ -275,7 +280,6 @@ The ONNX Runtime shim is declared the same way. Any change to a shim header must
 
 | Point | Needed by |
 |---|---|
-| The exact perceptual hash variant | Phase 1 |
 | Batch size and gathering time per model family | Phase 4, by measurement |
 | Which Go tokenizer to use; it is the app's concern | End of phase 4 |
 | Whether animated images should give more than the first frame | Later |

@@ -11,11 +11,12 @@ Phase 1 is split into 1a and 1b ([plan](plan.md#phases)). A phase of 1 in the ta
 | Library store | All `library.db` access, schema, migrations | 1 | `Library`; [0003](adr/0003-sqlite-single-store.md) |
 | Thumbnail store | `thumbs.db` read and write, versions | 1 | `ThumbStore`; [0004](adr/0004-thumbnail-cache-and-asset-handler.md) |
 | Lister | Reads one folder's entries and writes scan columns; used on every folder the owner opens | 1 | `FileStore`, `Platform`; [0020](adr/0020-explorer-navigation.md) |
-| Walker | Lists a whole subtree for the expanded view and for library folders; skips junctions and links | 1a for library folders; 1b on demand | [0020](adr/0020-explorer-navigation.md) |
-| Folder tree and pruning | Parent links, library flag, removal of unused visited folders | 1a; pruning in 1b | `Dir`, `FileStore` |
-| System icons | The icon for a file type, fetched once per extension | 1b | `Platform` |
+| Walker | Lists a whole subtree for the expanded view and for library folders; skips junctions and links. Built: the walk on demand reports `walk.progress` (`internal/app/walks.go`) | 1a for library folders; 1b on demand | [0020](adr/0020-explorer-navigation.md) |
+| Folder tree and pruning | Parent links, library flag, removal of the rows of folders outside the library not opened for 30 days. Built (`internal/app/prune.go`) | 1a; pruning in 1b | `Dir`, `FileStore`; [0020](adr/0020-explorer-navigation.md) |
+| System icons | The icon for a file type, fetched once per extension and served on `/icon/`. Built (`Platform.FileIcon`, `internal/app/icons.go`) | 1b | `Platform`; [0020](adr/0020-explorer-navigation.md) |
 | Watcher | Picks up new, changed and removed files: always for library folders, and for the open folder while it is shown. Built ([0037](adr/0037-watching-library-folders.md)) | 1 | `Platform` |
 | File identity (new) | Recognises a moved or renamed file by size, time and MD5, so tags follow it | 2 | none yet |
+| Thumbnail clean-up | Deletes the thumbnails of files that are gone where their rows go, and a sweep on the interval set in the app; event `thumbs.cleanup`. Built (`internal/app/cleanup.go`, `cleanupsched.go`) | 1 | `ThumbStore`; [0038](adr/0038-cleaning-up-thumbnails.md) |
 | Job queue and scheduler | Priorities, on-screen set, retries, crash isolation | 1 | `JobQueue`; [0005](adr/0005-worker-process.md). Built for the thumbnail backlog (`internal/app/backlog.go`, [0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) |
 | Governor | Decides when background work may run: games, listed programs, GPU and CPU use by others, battery, schedule | 1, full in 4 | `Governor`, `Activity`; [0021](adr/0021-activity-aware-background-work.md) |
 | Perceptual hash | Computed in Go from the worker's small grey image | 1 | `PerceptualHash` |
@@ -49,12 +50,12 @@ Phase 1 is split into 1a and 1b ([plan](plan.md#phases)). A phase of 1 in the ta
 
 | Component | Does | Phase | Contract or ADR |
 |---|---|---|---|
-| Services | Thin call surface for the UI, with DTOs; ten structs registered with Wails v3 | 1 | [0019](adr/0019-ui-to-app-communication.md) |
-| Event hub | Coalesced change events to the UI | 1 | [0019](adr/0019-ui-to-app-communication.md) |
-| Routes | `/thumb/`, `/file/`, `/preview/` as services that serve HTTP; `/icon/` in 1b | 1 | [0004](adr/0004-thumbnail-cache-and-asset-handler.md), [0019](adr/0019-ui-to-app-communication.md) |
-| Settings | Typed settings in `library.db`; the data folder's location in a small bootstrap file under the user's app data | 1 | `Settings` |
+| Services | Thin call surface for the UI, with DTOs; seven structs registered with Wails v3 so far (`services` in `shell.go`), and one for the start-up window | 1 | [0019](adr/0019-ui-to-app-communication.md) |
+| Event hub | Coalesced change events to the UI; `thumbs.ready` and `tags.changed` gather file IDs through `IDHub` (`internal/app/hub.go`) | 1 | [0019](adr/0019-ui-to-app-communication.md) |
+| Routes | `/thumb/`, `/file/`, `/preview/` as services that serve HTTP; `/icon/` in 1b (`api.RouteThumb` and the others in `internal/api/events.go`) | 1 | [0004](adr/0004-thumbnail-cache-and-asset-handler.md), [0019](adr/0019-ui-to-app-communication.md) |
+| Settings | Typed settings in `library.db`; the data folder's location in a small bootstrap file under the user's app data (`data-folder.json`); moving the data folder, with the old one kept | 1 | `Settings`; [0017](adr/0017-storage-layout-and-query-strategy.md) |
 | Platform layer | Windows-specific code behind interfaces | 1 | `Platform`; [0011](adr/0011-windows-first-portable.md) |
-| Logging and diagnostics (new) | Rotating log file, worker stderr capture, "copy diagnostics" | 1 | none yet |
+| Logging and diagnostics (new) | Rotating log file (`internal/app/logfile.go`), worker stderr capture, "copy diagnostics" (`AppService.Diagnostics`) | 1 | none |
 | App lifecycle (new) | Single instance, a window without the system title bar, window size and position, clean shutdown of worker and jobs | 1 | [0022](adr/0022-tabs-and-window-chrome.md) |
 | Library folder rules (new) | Fixed local drives only; excluded folders, name patterns and `.ignore` files, checked by the scanner and the watcher | 1a | [0025](adr/0025-library-folder-rules-and-exclusions.md) |
 | Start location | Opens the last folder shown, or the pictures folder the first time; no set-up screen | 1 | [0020](adr/0020-explorer-navigation.md) |
@@ -83,7 +84,7 @@ Details, including the virtual grid, are in [wails.md](wails.md).
 | Tab strip and tab store (new) | Folder and tool tabs in place of the title bar; one set of browser stores per folder tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | Window buttons (new) | Minimise, maximise and close drawn in the strip; the strip is the drag region | 1a |
 | API module | The only code that calls Go; error parsing; mock for browser development | 1 |
-| Stores | View state in signals, per tab; refetch on events; a hidden tab is marked stale and refetched when shown | 1 |
+| Stores | View state in signals, per tab; refetch on events; a hidden tab keeps its list and reads its folder again when shown ([0022](adr/0022-tabs-and-window-chrome.md), amended) | 1 |
 | Virtual grid | Renders only visible rows; folder tiles, media and other files; reports the on-screen set | 1 |
 | Folder tree | Drives, known folders, pinned library folders; lazy children; expand all below | 1 |
 | Address bar and history | Breadcrumbs, typed paths, back, forward, up; one history per tab | 1 |
@@ -119,8 +120,8 @@ Details, including the virtual grid, are in [wails.md](wails.md).
 | Protocol tests | Golden request and reply pairs run against the real worker | 1 |
 | Known-answer tests | Reference outputs per model family | 4 |
 | Performance budget (new) | Written targets: time to first screen, scroll frame time, query time, thumbnails per second | 0 |
-| Package | A portable folder with the worker and DLLs beside the app in 1b; an NSIS installer when the app is shared | 1b, later |
+| Package | A portable folder with the worker and DLLs beside the app in 1b (`cmd/portable`, `wails3 task portable`); an NSIS installer when the app is shared | 1b, later |
 | Command line `rl.exe` (new) | Console front end over the core: `ls`, `find`, `info`, `tags`, `similar`, `status`; `--json` | 7 |
 | MCP server (new) | `rl mcp` over stdin and stdout; read tools, tag changes only when allowed; honours the privacy rules | 7 |
 | Update path (new) | How a new version replaces the old one and migrates the databases | 3 |
-| Third-party notices | Licence texts for shipped libraries | 1a for the fonts; the full page in 1b |
+| Third-party notices | Licence texts for shipped libraries; `internal/notices/licences.json`, written by `cmd/notices` on every build and shown under Licences | 1a for the fonts; the full page in 1b |
