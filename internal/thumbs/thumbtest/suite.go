@@ -25,6 +25,11 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
 		"AnEmptyThumbnailIsStillAHit":     testAnEmptyThumbnailIsStillAHit,
 		"DeletingNothingAndUnknownIsFine": testDeletingNothingAndUnknownIsFine,
+		"StoredVersionIsWhateverIsThere":  testStoredVersionIsWhateverIsThere,
+		"APreviewIsKeptByVersion":         testAPreviewIsKeptByVersion,
+		"DeleteTakesThePreviewToo":        testDeleteTakesThePreviewToo,
+		"TrimKeepsTheRecentlyUsed":        testTrimKeepsTheRecentlyUsed,
+		"TrimAlwaysKeepsTheLastUsed":      testTrimAlwaysKeepsTheLastUsed,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
@@ -141,4 +146,90 @@ func testDeletingNothingAndUnknownIsFine(t *testing.T, s c.ThumbStore) {
 		t.Errorf("deleting a file that has no thumbnail: %v", err)
 	}
 	want(t, s, 1, c.ThumbNormal, "v1", "kept")
+}
+
+func testStoredVersionIsWhateverIsThere(t *testing.T, s c.ThumbStore) {
+	if _, ok, err := s.StoredVersion(ctx, 1, c.ThumbLarge); err != nil || ok {
+		t.Errorf("nothing stored: %v, %v; want a miss", ok, err)
+	}
+	put(t, s, 1, c.ThumbNormal, "v1", "n")
+	put(t, s, 1, c.ThumbLarge, "v2", "l")
+	for size, want := range map[c.ThumbSize]string{c.ThumbNormal: "v1", c.ThumbLarge: "v2"} {
+		got, ok, err := s.StoredVersion(ctx, 1, size)
+		if err != nil || !ok || got != want {
+			t.Errorf("size %s: %q, %v, %v; want %q", size, got, ok, err, want)
+		}
+	}
+}
+
+func putPreview(t *testing.T, s c.ThumbStore, id c.FileID, version, jpeg string) {
+	t.Helper()
+	if err := s.PutPreview(ctx, id, version, []byte(jpeg)); err != nil {
+		t.Fatalf("put preview %d %s: %v", id, version, err)
+	}
+}
+
+// wantPreview checks one read of a preview: the bytes, or a miss when jpeg
+// is "". A hit marks the preview used.
+func wantPreview(t *testing.T, s c.ThumbStore, id c.FileID, version, jpeg string) {
+	t.Helper()
+	got, ok, err := s.GetPreview(ctx, id, version)
+	if err != nil {
+		t.Fatalf("get preview %d %s: %v", id, version, err)
+	}
+	if ok != (jpeg != "") || string(got) != jpeg {
+		t.Errorf("get preview %d %s: %q, %v; want %q", id, version, got, ok, jpeg)
+	}
+}
+
+func trim(t *testing.T, s c.ThumbStore, maxBytes int64) {
+	t.Helper()
+	if err := s.TrimPreviews(ctx, maxBytes); err != nil {
+		t.Fatalf("trim to %d: %v", maxBytes, err)
+	}
+}
+
+func testAPreviewIsKeptByVersion(t *testing.T, s c.ThumbStore) {
+	wantPreview(t, s, 1, "v1", "")
+	putPreview(t, s, 1, "v1", "old")
+	wantPreview(t, s, 1, "v2", "")
+	putPreview(t, s, 1, "v2", "new")
+	wantPreview(t, s, 1, "v1", "")
+	wantPreview(t, s, 1, "v2", "new")
+	put(t, s, 1, c.ThumbNormal, "v2", "thumb") // a thumbnail is not a preview
+	wantPreview(t, s, 1, "v2", "new")
+	want(t, s, 1, c.ThumbNormal, "v2", "thumb")
+}
+
+func testDeleteTakesThePreviewToo(t *testing.T, s c.ThumbStore) {
+	putPreview(t, s, 1, "v1", "one")
+	putPreview(t, s, 2, "v1", "two")
+	if err := s.Delete(ctx, []c.FileID{1}); err != nil {
+		t.Fatal(err)
+	}
+	wantPreview(t, s, 1, "v1", "")
+	wantPreview(t, s, 2, "v1", "two")
+}
+
+func testTrimKeepsTheRecentlyUsed(t *testing.T, s c.ThumbStore) {
+	for id := c.FileID(1); id <= 4; id++ {
+		putPreview(t, s, id, "v1", "0123456789") // 10 bytes each
+	}
+	wantPreview(t, s, 1, "v1", "0123456789") // 1 is now the most recently used
+	trim(t, s, 40)                           // all fit
+	trim(t, s, 25)                           // 1 and 4 stay, 3 and 2 go
+	wantPreview(t, s, 2, "v1", "")
+	wantPreview(t, s, 3, "v1", "")
+	wantPreview(t, s, 4, "v1", "0123456789")
+	wantPreview(t, s, 1, "v1", "0123456789")
+}
+
+func testTrimAlwaysKeepsTheLastUsed(t *testing.T, s c.ThumbStore) {
+	putPreview(t, s, 1, "v1", "an old one")
+	putPreview(t, s, 2, "v1", "larger than the cap")
+	trim(t, s, 5)
+	wantPreview(t, s, 1, "v1", "")
+	wantPreview(t, s, 2, "v1", "larger than the cap")
+	trim(t, s, 0)
+	wantPreview(t, s, 2, "v1", "larger than the cap")
 }

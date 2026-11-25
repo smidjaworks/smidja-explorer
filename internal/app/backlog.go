@@ -61,6 +61,9 @@ type Backlog struct {
 	Fault func(error) string
 	// Problems is told of each file whose thumbnail failed. nil tells no one.
 	Problems *Problems
+	// RefillDone is called once the queue is empty after a refill. nil
+	// calls nothing. Set it before Start.
+	RefillDone func()
 
 	wake chan struct{}
 	quit chan struct{}
@@ -72,6 +75,7 @@ type Backlog struct {
 	held     string // by the governor: why, or empty
 	stopped  string // by a failed write: its reason, or empty
 	finished int    // jobs done since the queue was last empty
+	refill   bool   // the queue holds a refill after the thumbnail settings changed
 	rev      int64  // of jobs.progress
 	bgRev    int64  // of background.state
 	sent     time.Time

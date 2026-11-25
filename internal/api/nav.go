@@ -23,6 +23,11 @@ type DirNode struct {
 	// rows are kept and no walk runs; the tree and the grid show what is
 	// stored, greyed out.
 	Unreachable string `json:"unreachable"`
+	// Files is how many files are directly in the folder, for its tile;
+	// it is known only when Counted. Only Location.Dirs are counted, and a
+	// folder that was never listed is not.
+	Files   int  `json:"files"`
+	Counted bool `json:"counted"`
 }
 
 // Why a library folder cannot be reached (DirNode.Unreachable).

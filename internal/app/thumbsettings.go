@@ -1,0 +1,142 @@
+package app
+
+import (
+	"context"
+	"log"
+	"slices"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// ThumbSettings is the size and quality the thumbnails are made at (ADR
+// 0026). Both are in every thumbnail's version, so changing one makes every
+// stored thumbnail a miss; the refill makes them again in the background.
+type ThumbSettings struct {
+	Size    int // the longest side of the normal size, pixels; the large size is twice this
+	Quality int // of the WebP, 1 to 100
+}
+
+// DefaultThumbSettings are the settings until the owner changes them.
+var DefaultThumbSettings = ThumbSettings{Size: 384, Quality: 80}
+
+// What the settings offer (board 7): three sizes and three qualities.
+var (
+	ThumbSizes     = []int{256, 384, 512}
+	ThumbQualities = []int{70, 80, 90}
+)
+
+// The keys of the thumbnail settings and of a refill that has not ended.
+const (
+	keyThumbSettings = "thumbSettings"
+	keyThumbRefill   = "thumbRefill"
+)
+
+// valid says whether the settings offer both values.
+func (s ThumbSettings) valid() bool {
+	return slices.Contains(ThumbSizes, s.Size) && slices.Contains(ThumbQualities, s.Quality)
+}
+
+// thumbSettingsIn is what the UI asks for. A value of zero keeps the one
+// in use; any other value the settings do not offer is refused.
+func thumbSettingsIn(next api.SettingsDTO, now ThumbSettings) (ThumbSettings, error) {
+	asked := ThumbSettings{Size: next.ThumbSize, Quality: next.ThumbQuality}
+	if asked.Size == 0 {
+		asked.Size = now.Size
+	}
+	if asked.Quality == 0 {
+		asked.Quality = now.Quality
+	}
+	if !asked.valid() {
+		return now, errThumbSetting(asked)
+	}
+	return asked, nil
+}
+
+// storedThumbSettings are the stored settings, or the defaults when none
+// are stored or what is stored is not offered.
+func storedThumbSettings(ctx context.Context, store c.SettingsStore) (ThumbSettings, error) {
+	s, err := readSetting[ThumbSettings](ctx, store, keyThumbSettings)
+	if err != nil || !s.valid() {
+		return DefaultThumbSettings, err
+	}
+	return s, nil
+}
+
+// LoadThumbSettings hands the stored settings to the thumbnails, and tells
+// the backlog of a refill an earlier run did not end. Call it at start,
+// after UseBacklog.
+func (k *Core) LoadThumbSettings(ctx context.Context) error {
+	s, err := storedThumbSettings(ctx, k.Lib)
+	if err != nil {
+		return err
+	}
+	k.Thumbs.SetSettings(s)
+	refill, err := readSetting[bool](ctx, k.Lib, keyThumbRefill)
+	if err != nil || k.Backlog == nil {
+		return err
+	}
+	k.Backlog.SetRefill(refill)
+	return nil
+}
+
+// thumbSettingsOut adds the thumbnail settings to what the UI gets.
+func (k *Core) thumbSettingsOut(s *api.SettingsDTO) {
+	now := DefaultThumbSettings
+	if k.Thumbs != nil {
+		now = k.Thumbs.Settings()
+	}
+	s.ThumbSize, s.ThumbQuality = now.Size, now.Quality
+}
+
+// putThumbSettings stores the size and quality. When either changed, every
+// thumbnail of the library folders is made again in the background.
+func (k *Core) putThumbSettings(ctx context.Context, next api.SettingsDTO) error {
+	if k.Thumbs == nil {
+		return nil
+	}
+	now := k.Thumbs.Settings()
+	asked, err := thumbSettingsIn(next, now)
+	if err != nil || asked == now {
+		return err
+	}
+	if err := writeSetting(ctx, k.Lib, keyThumbSettings, asked); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	k.Thumbs.SetSettings(asked)
+	log.Printf("thumbnails: %d px at quality %d, were %d px at %d", asked.Size, asked.Quality, now.Size, now.Quality)
+	return k.startRefill(ctx)
+}
+
+// startRefill records that a refill runs, so a restart goes on with it, and
+// queues it in the background: listing 150,000 files takes a moment.
+func (k *Core) startRefill(ctx context.Context) error {
+	if k.Backlog == nil {
+		return nil
+	}
+	if err := writeSetting(ctx, k.Lib, keyThumbRefill, true); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	marked, err := k.Lib.LibraryDirs(ctx)
+	if err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	roots := mapSlice(marked, func(d c.Dir) string { return d.Path })
+	k.refills.Add(1)
+	go func() {
+		defer k.refills.Done()
+		if err := k.Backlog.Refill(context.Background(), roots); err != nil {
+			log.Printf("refill of the thumbnails: %v", err)
+		}
+	}()
+	return nil
+}
+
+// refillDone forgets a refill once the backlog has made it.
+func (k *Core) refillDone() {
+	if err := writeSetting(context.Background(), k.Lib, keyThumbRefill, false); err != nil {
+		log.Printf("refill of the thumbnails: %v", err)
+	}
+	log.Printf("thumbnails: the refill is done")
+}

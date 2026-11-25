@@ -35,12 +35,12 @@ Status meanings:
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
 | [0024](0024-deleted-and-missing-files.md) | What happens to the records of deleted and missing files | Accepted in principle; amended: the missing-files list as built |
 | [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted; amended: exclusions as built, hidden files |
-| [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
+| [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted; amended: the backlog as built; the settings, the refill and the preview cache with its own lane |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
 | [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
-| [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens and migrates every file, no copy of a file that can be made again, vectors at half precision | Accepted |
+| [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens and migrates every file, no copy of a file that can be made again, vectors at half precision | Accepted; amended: the table of previews |
 | [0032](0032-no-reverse-lookup.md) | No reverse lookup: no image or hash is sent to a service to identify it. gallery-dl is an option in settings, off by default | Accepted |
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
 | [0034](0034-tags-added-by-hand.md) | Tags added by hand: confirmed at once, around the merge; on one file and on a selection; built before phase 2 | Accepted; built in phase 1c (amendment of 2026-11-24) |
@@ -70,6 +70,7 @@ Changed after the first draft:
 - **0025** carries an amendment of 2026-11-24 on library folders inside one another and on when a library folder is walked, and two of 2026-11-25: the exclusions as built, and the mark that hides hidden and system files unless the setting shows them.
 - **0036** gives a tag a description and matches images to it on demand; 0008, 0010, 0012 and 0013 carry an amendment of 2026-11-24 for it.
 - **0026** carries an amendment of 2026-11-24 on the thumbnail backlog as built: two lanes, one read per file, the pause, and where its pill sits until the tab strip exists.
+- **0026** carries a second amendment, of 2026-11-25: the thumbnail size and quality settings, the refill after a change, the grid's choice of the large size, and the preview cache with its own lane in the worker; 0031 carries one of the same day for the table of previews in `thumbs.db`.
 - **0037** chooses how library folders are watched: `Platform.Watch`, built on Windows now; it replaces the last point of 0025's amendment of 2026-11-24. An amendment of the same day watches the open folder too.
 - **0011** carries an amendment of 2026-11-25 on long paths: what works past 260 characters, and the two operations the shell refuses (the recycle bin, opening with the default program), which answer with a reason.
 

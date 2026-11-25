@@ -138,6 +138,9 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.backlog = app.NewBacklog(lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
+	if err := core.LoadThumbSettings(context.Background()); err != nil {
+		log.Print("the thumbnail settings: ", err)
+	}
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart

@@ -222,3 +222,36 @@ func reason(err error) string {
 	}
 	return ""
 }
+
+// A folder tile counts the files directly in its folder once the folder has
+// been listed, and has no count before; the expanded view lists the files of
+// everything below.
+func TestFolderTilesCountTheirFiles(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	nav, lib := NewNavService(core), NewLibraryService(core)
+
+	loc, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sub := loc.Dirs[0]; sub.Counted || sub.Files != 0 {
+		t.Errorf("a folder never listed has a count: %+v", sub)
+	}
+	if _, err := nav.OpenDir(ctx, loc.Dirs[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if loc, err = nav.Open(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	if sub := loc.Dirs[0]; !sub.Counted || sub.Files != 1 {
+		t.Errorf("the listed subfolder: %+v, want 1 file counted", sub)
+	}
+	if loc.Dir.Counted {
+		t.Errorf("only the tiles are counted: %+v", loc.Dir)
+	}
+	res, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Recursive: true})
+	if err != nil || len(res.IDs) != 4 {
+		t.Errorf("the expanded view: %v, %v, want 4 files", res.IDs, err)
+	}
+}

@@ -146,6 +146,10 @@ type FileStore interface {
 	EnsureDir(ctx context.Context, path string) (Dir, error)
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
+	// FileCounts says how many files each folder holds directly, in one
+	// read for all of them: files on disk and not deleted, hidden ones only
+	// with showHidden. A folder with none is left out of the map.
+	FileCounts(ctx context.Context, dirs []DirID, showHidden bool) (map[DirID]int, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
 	// SetExcluded sets why a folder is left out of the library, an Excluded
 	// constant, or clears it with "". The folder and everything below it are
@@ -283,7 +287,22 @@ type ThumbStore interface {
 	// Get returns ok=false when the stored thumbnail is missing or has a
 	// different version.
 	Get(ctx context.Context, id FileID, size ThumbSize, version string) (webp []byte, ok bool, err error)
+	// StoredVersion returns the version of what is stored for that file and
+	// size, whatever it is; ok is false when nothing is. The refill uses it
+	// to remake a large thumbnail only for a file that had one (ADR 0026).
+	StoredVersion(ctx context.Context, id FileID, size ThumbSize) (version string, ok bool, err error)
+	// Delete removes every size and the preview of the files.
 	Delete(ctx context.Context, ids []FileID) error
+
+	// The preview cache: one picture per file for the viewer, of an image
+	// the webview cannot draw (ADR 0026, amended 2026-11-25). PutPreview
+	// replaces what was stored for the file. GetPreview is a miss for
+	// another version, and marks a hit as the most recently used.
+	PutPreview(ctx context.Context, id FileID, version string, jpeg []byte) error
+	GetPreview(ctx context.Context, id FileID, version string) (jpeg []byte, ok bool, err error)
+	// TrimPreviews removes the least recently used previews until the bytes
+	// of those left are at most maxBytes. The one used last is always kept.
+	TrimPreviews(ctx context.Context, maxBytes int64) error
 }
 
 // ThumbSize names a stored thumbnail size.

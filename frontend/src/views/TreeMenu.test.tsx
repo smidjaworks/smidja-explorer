@@ -19,6 +19,8 @@ const node = (over: Partial<DirNode>): DirNode => ({
   denied: false,
   modifiedMs: 0,
   unreachable: "",
+  files: 0,
+  counted: false,
   ...over,
 });
 

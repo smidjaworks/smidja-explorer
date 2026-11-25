@@ -7,7 +7,8 @@ import type { DirNode } from "../api";
 import { formatNumber, t, textFor } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
-import { size } from "../tilesize";
+import { thumbSize } from "../settings";
+import { size, wantsLarge } from "../tilesize";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
@@ -71,7 +72,7 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
     typeof item === "number" ? (
       <FileTile id={item} selected={selected} editing={editing} cut={cut} />
     ) : (
-      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} />
+      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
     );
   if (!editing) return tile;
   return (
@@ -85,6 +86,11 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
       </div>
     </div>
   );
+}
+
+/** What a folder tile says it holds: the files directly in it, once its folder has been listed; nothing before. */
+function folderCount(dir: DirNode): { count?: string } {
+  return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
 }
 
 /** Why a thumbnail failed for good, in a few words, from the job's code. */
@@ -104,7 +110,8 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   if (r.thumbFailed && state === "default") {
     return <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} />;
   }
-  const src = pictureUrl(r, failedPictures.value);
+  const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
+  const src = pictureUrl(r, failedPictures.value, large);
   if (src !== undefined) {
     const failed = (): void => pictureFailed(src);
     return <GridTile src={src} state={state} height={height} title={r.name} onPictureError={failed} {...named} />;

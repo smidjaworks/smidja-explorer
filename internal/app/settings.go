@@ -88,6 +88,7 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 		return s, err
 	}
 	s.ExcludedDirs, s.ExcludePatterns = r.Dirs, r.Patterns
+	k.thumbSettingsOut(&s)
 	return k.libraryDirsIn(ctx, s)
 }
 
@@ -121,11 +122,16 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 	return got, nil
 }
 
-// Set stores the settings that are built so far: the switch for deleting,
-// the default order, the theme and the switch for hidden files. The folder
-// lists have calls of their own.
+// Set stores the settings that are built so far: the thumbnail size and
+// quality, the switch for deleting, the default order, the theme and the
+// switch for hidden files. The folder lists have calls of their own. A
+// thumbnail size or quality the settings do not offer refuses the whole
+// call before anything is stored.
 func (s *SettingsService) Set(next api.SettingsDTO) error {
 	ctx := context.Background()
+	if err := s.core.putThumbSettings(ctx, next); err != nil {
+		return err
+	}
 	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
 		return err
 	}

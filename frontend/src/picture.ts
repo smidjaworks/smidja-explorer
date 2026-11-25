@@ -14,8 +14,12 @@ export type Pictured = Pick<FileRow, "id" | "kind" | "thumbV" | "previewed">;
 /** The address of a file's own bytes. Only for formats the webview can draw. */
 export const fileUrl = (id: number): string => `/file/${id}`;
 
-/** The address of a file's thumbnail. The version names the file's state, so the webview may keep the answer. */
-export const thumbUrl = (id: number, version: string): string => `/thumb/${id}?v=${encodeURIComponent(version)}`;
+/**
+ * The address of a file's thumbnail, the large size when large is set (ADR 0026). The version names the
+ * file's state and the thumbnail settings, so the webview may keep the answer.
+ */
+export const thumbUrl = (id: number, version: string, large = false): string =>
+  `/thumb/${id}?v=${encodeURIComponent(version)}${large ? "&s=l" : ""}`;
 
 /** The address of a large picture the app makes of an image the webview cannot draw. */
 export const previewUrl = (id: number, version: string): string => `/preview/${id}?v=${encodeURIComponent(version)}`;
@@ -36,10 +40,17 @@ export function forgetFailedPictures(): void {
   if (failed.value.size > 0) failed.value = new Set();
 }
 
-/** The address of the picture for a file, or undefined when it has none or the picture failed. */
-export function pictureUrl(r: Pictured, failures: ReadonlySet<string> = failed.value): string | undefined {
+/**
+ * The address of the picture for a file, or undefined when it has none or the picture failed. large asks
+ * for the large thumbnail: see wantsLarge in tilesize.ts.
+ */
+export function pictureUrl(
+  r: Pictured,
+  failures: ReadonlySet<string> = failed.value,
+  large = false,
+): string | undefined {
   if (r.kind !== "image") return undefined;
-  const url = r.thumbV ? thumbUrl(r.id, r.thumbV) : r.previewed ? undefined : fileUrl(r.id);
+  const url = r.thumbV ? thumbUrl(r.id, r.thumbV, large) : r.previewed ? undefined : fileUrl(r.id);
   return url !== undefined && failures.has(url) ? undefined : url;
 }
 

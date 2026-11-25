@@ -103,3 +103,51 @@ export async function setAllowDelete(on: boolean): Promise<void> {
     s.problem.value = api.toApiError(err);
   }
 }
+
+/** The thumbnail sizes and qualities the settings offer (board 7, ADR 0026). */
+export const thumbSizes = ["256", "384", "512"] as const;
+export type ThumbSizeChoice = (typeof thumbSizes)[number];
+export const thumbQualities = ["70", "80", "90"] as const;
+export type ThumbQualityChoice = (typeof thumbQualities)[number];
+
+const DEFAULT_THUMB_SIZE = 384;
+const DEFAULT_THUMB_QUALITY = 80;
+
+/** The longest side of a normal thumbnail in pixels; the large one is twice this. */
+export function thumbSize(): number {
+  return s.info.value?.settings?.thumbSize || DEFAULT_THUMB_SIZE;
+}
+
+/** The quality the thumbnails are made at. */
+export function thumbQuality(): number {
+  return s.info.value?.settings?.thumbQuality || DEFAULT_THUMB_QUALITY;
+}
+
+/** The offered choice that is a stored value; the default's when it is none of them. */
+const choiceOf = <V extends string>(choices: readonly V[], value: number, fallback: V): V =>
+  choices.find((c) => c === String(value)) ?? fallback;
+
+/** The thumbnail size as the settings offer it. */
+export const thumbSizeChoice = (): ThumbSizeChoice => choiceOf(thumbSizes, thumbSize(), "384");
+
+/** The thumbnail quality as the settings offer it. */
+export const thumbQualityChoice = (): ThumbQualityChoice => choiceOf(thumbQualities, thumbQuality(), "80");
+
+/**
+ * Stores the thumbnail size and quality. The Go side checks them and, when
+ * one changed, makes every thumbnail again in the background; the rows read
+ * again carry the new versions.
+ */
+export async function setThumbs(size: number, quality: number): Promise<void> {
+  const boot = s.info.value;
+  if (!boot || (size === thumbSize() && quality === thumbQuality())) return;
+  const next: api.Settings = { ...boot.settings, thumbSize: size, thumbQuality: quality };
+  try {
+    await api.saveSettings(next);
+    s.info.value = { ...boot, settings: next };
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return;
+  }
+  s.reloadShown();
+}

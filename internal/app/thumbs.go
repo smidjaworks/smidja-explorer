@@ -7,28 +7,30 @@ import (
 	"fmt"
 	"log"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
 
 	"reflib/internal/phash"
+	"reflib/internal/worker"
 
 	c "reflib/internal/contracts"
 )
 
-// The thumbnail settings until the settings screen stores them (ADR 0026).
+// A preview is the picture the viewer shows of an image the webview cannot
+// draw: large enough for a screen, and good enough to study. The last ones
+// shown are kept in thumbs.db up to PreviewCacheBytes, the least recently
+// used going first (ADR 0026, amended 2026-11-25).
 const (
-	DefaultThumbSize    = 384
-	DefaultThumbQuality = 80
+	PreviewSize       = 2560
+	PreviewQuality    = 90
+	PreviewCacheBytes = 512 << 20
 )
 
-// A preview is the picture the viewer shows of an image the webview cannot
-// draw: large enough for a screen, and good enough to study.
-const (
-	PreviewSize    = 2560
-	PreviewQuality = 90
-)
+// previewPlaces is how many previews are made at once. The worker holds
+// worker.MaxInFlight requests; the thumbnails take the others, so a viewer
+// never waits behind a scrolling grid or the backlog.
+const previewPlaces = 1
 
 // thumbDeadline is how long the worker gets for one image.
 const thumbDeadline = 30 * time.Second
@@ -67,15 +69,18 @@ var thumbFormats = map[string]bool{
 // The first normal thumbnail of a file that was never read is made with the
 // probe (ADR 0026): the worker reads the file once for both.
 type Thumbs struct {
-	Store   c.ThumbStore
-	Maker   ThumbMaker
-	Probes  ProbeStore // nil reads no probes
-	Size    int        // longest side of the normal size, pixels; the large one is twice this
-	Quality int
+	Store  c.ThumbStore
+	Maker  ThumbMaker
+	Probes ProbeStore // nil reads no probes
+	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
+	// unless a test sets less.
+	PreviewCap int64
 
-	turns *turns // how many images are with the worker at once
+	turns    *turns // how many thumbnails are with the worker at once
+	previews *turns // the previews' own lane
 
 	mu      sync.Mutex
+	set     ThumbSettings
 	making  map[thumbKey]*thumbCall
 	refused map[thumbKey]bool
 }
@@ -96,15 +101,31 @@ type thumbCall struct {
 
 func NewThumbs(store c.ThumbStore, maker ThumbMaker, probes ProbeStore) *Thumbs {
 	return &Thumbs{
-		Store:   store,
-		Maker:   maker,
-		Probes:  probes,
-		Size:    DefaultThumbSize,
-		Quality: DefaultThumbQuality,
-		turns:   newTurns(max(2, runtime.NumCPU()/2)),
-		making:  map[thumbKey]*thumbCall{},
-		refused: map[thumbKey]bool{},
+		Store:      store,
+		Maker:      maker,
+		Probes:     probes,
+		PreviewCap: PreviewCacheBytes,
+		set:        DefaultThumbSettings,
+		turns:      newTurns(worker.MaxInFlight - previewPlaces),
+		previews:   newTurns(previewPlaces),
+		making:     map[thumbKey]*thumbCall{},
+		refused:    map[thumbKey]bool{},
 	}
+}
+
+// Settings are the size and quality the thumbnails are made at now.
+func (t *Thumbs) Settings() ThumbSettings {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.set
+}
+
+// SetSettings changes the size and quality. Every version changes with
+// them, so a stored thumbnail of the old ones is a miss from now on.
+func (t *Thumbs) SetSettings(s ThumbSettings) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.set = s
 }
 
 // Version is what goes into a thumbnail's address. It is empty for a file
@@ -113,30 +134,48 @@ func (t *Thumbs) Version(f c.File) string {
 	if t == nil || f.Kind != c.KindImage || !thumbFormats[strings.ToLower(filepath.Ext(f.Name))] {
 		return ""
 	}
-	return c.ThumbVersion(f, t.Size, t.Quality)
+	return t.version(f)
 }
 
+// version is the current version of a file's thumbnail.
+func (t *Thumbs) version(f c.File) string {
+	s := t.Settings()
+	return c.ThumbVersion(f, s.Size, s.Quality)
+}
+
+// pixels is the longest side of a size: the setting, or twice it for the
+// large one.
 func (t *Thumbs) pixels(size c.ThumbSize) int {
 	if size == c.ThumbLarge {
-		return 2 * t.Size
+		return 2 * t.Settings().Size
 	}
-	return t.Size
+	return t.Settings().Size
 }
 
 // Get returns the stored thumbnail of a file, making it first when it is
 // not there. path is where the file is on disk. It fails with errNoThumb
 // for a file the worker cannot draw.
 func (t *Thumbs) Get(ctx context.Context, f c.File, path string, size c.ThumbSize) ([]byte, error) {
-	key := thumbKey{f.ID, size, c.ThumbVersion(f, t.Size, t.Quality)}
+	key := thumbKey{f.ID, size, t.version(f)}
 	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || ok {
 		return data, err
 	}
+	return t.await(ctx, key, path, t.probes(f, size), true)
+}
+
+// await makes key, or joins the call that makes it, and waits for it. A call
+// started here runs on after ctx ends when detach is set: the image is
+// wanted again at the next scroll.
+func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
 	if call == nil {
 		return nil, errNoThumb
 	}
-	if mine {
-		go t.run(key, call, path, t.probes(f, size))
+	switch {
+	case mine && detach:
+		go t.run(key, call, path, probe)
+	case mine:
+		t.run(key, call, path, probe)
 	}
 	select {
 	case <-call.done:
@@ -162,30 +201,32 @@ func (t *Thumbs) join(key thumbKey) (call *thumbCall, mine bool) {
 	return call, true
 }
 
-// Fill makes what the backlog wants of a file: its normal thumbnail, and
-// its probe when it was never read. It returns at once when both are
-// there, and fails with errNoThumb for a file the worker cannot draw.
+// Fill makes what the backlog wants of a file: its normal thumbnail, its
+// probe when it was never read, and its large thumbnail again when it has
+// one of another version, as after the settings changed (ADR 0026). It
+// returns at once when all are there, and fails with errNoThumb for a file
+// the worker cannot draw.
 func (t *Thumbs) Fill(ctx context.Context, f c.File, path string) error {
-	key := thumbKey{f.ID, c.ThumbNormal, c.ThumbVersion(f, t.Size, t.Quality)}
-	probe := t.probes(f, c.ThumbNormal)
+	key := thumbKey{f.ID, c.ThumbNormal, t.version(f)}
+	if err := t.fill(ctx, key, path, t.probes(f, c.ThumbNormal)); err != nil {
+		return err
+	}
+	stored, ok, err := t.Store.StoredVersion(ctx, f.ID, c.ThumbLarge)
+	if err != nil || !ok || stored == key.version {
+		return err
+	}
+	return t.fill(ctx, thumbKey{f.ID, c.ThumbLarge, key.version}, path, false)
+}
+
+// fill makes one thumbnail unless it is stored, and waits for it.
+func (t *Thumbs) fill(ctx context.Context, key thumbKey, path string, probe bool) error {
 	if !probe {
 		if _, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || ok {
 			return err
 		}
 	}
-	call, mine := t.join(key)
-	if call == nil {
-		return errNoThumb
-	}
-	if mine {
-		t.run(key, call, path, probe)
-	}
-	select {
-	case <-call.done:
-		return call.err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	_, err := t.await(ctx, key, path, probe, false)
+	return err
 }
 
 // probes says whether making this thumbnail reads the file's probe too.
@@ -220,7 +261,7 @@ func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
 	if data, ok, err := t.Store.Get(ctx, key.id, key.size, key.version); err != nil || (ok && !probe) {
 		return data, err
 	}
-	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Quality, Probe: probe}
+	p := c.ThumbnailParams{Path: path, Size: t.pixels(key.size), Quality: t.Settings().Quality, Probe: probe}
 	res, err := t.Maker.Thumbnail(ctx, p)
 	if err != nil {
 		return nil, thumbError(err)
@@ -269,12 +310,31 @@ func probeInfo(res c.ThumbnailResult) c.ProbeInfo {
 	return p
 }
 
-// Preview makes a large JPEG of the image at path. It takes a turn with the
-// thumbnails, so a viewer and a scrolling grid share the worker, and stops
-// when ctx does. It fails with errNoThumb for a file the worker cannot draw.
-func (t *Thumbs) Preview(ctx context.Context, path string) ([]byte, error) {
-	t.turns.take()
-	defer t.turns.give()
+// Preview returns a large JPEG of the image f at path for the viewer: from
+// the cache, or made by the worker and kept. Making one takes a turn of the
+// previews' own lane, newest request first, and stops when ctx does. It
+// fails with errNoThumb for a file the worker cannot draw.
+func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, error) {
+	version := c.ThumbVersion(f, PreviewSize, PreviewQuality)
+	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
+		return data, err
+	}
+	t.previews.take()
+	defer t.previews.give()
+	// A request that waited may find what the one before it made.
+	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
+		return data, err
+	}
+	data, err := t.makePreview(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	t.keepPreview(f.ID, version, data)
+	return data, nil
+}
+
+// makePreview asks the worker for the JPEG.
+func (t *Thumbs) makePreview(ctx context.Context, path string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, thumbDeadline)
 	defer cancel()
 	p := c.ThumbnailParams{Path: path, Size: PreviewSize, Quality: PreviewQuality, Format: "jpeg"}
@@ -283,6 +343,19 @@ func (t *Thumbs) Preview(ctx context.Context, path string) ([]byte, error) {
 		return nil, thumbError(err)
 	}
 	return res.Data, nil
+}
+
+// keepPreview stores a preview and trims the cache to its cap. A failed
+// write is logged: the viewer has its picture all the same.
+func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
+	ctx := context.Background() // kept even when the viewer has moved on
+	if err := t.Store.PutPreview(ctx, id, version, data); err != nil {
+		log.Printf("preview of file %d: %v", id, err)
+		return
+	}
+	if err := t.Store.TrimPreviews(ctx, t.PreviewCap); err != nil {
+		log.Printf("trimming the previews: %v", err)
+	}
 }
 
 // thumbError turns the worker's answer about the file itself into

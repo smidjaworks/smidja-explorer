@@ -10,6 +10,9 @@ type JobStatus struct {
 	Done    int    `json:"done"` // since the queue of this kind was last empty: "380 of 412"
 	Paused  bool   `json:"paused"`
 	PerMin  int    `json:"perMin"` // recent rate, for a time estimate
+	// Refill says the queue holds thumbnails made again after the thumbnail
+	// settings changed; it is false again once the queue is empty (ADR 0026).
+	Refill bool `json:"refill"`
 }
 
 // JobsProgress is the jobs.progress event: the status of each kind that runs.

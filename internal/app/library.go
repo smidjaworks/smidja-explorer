@@ -31,7 +31,8 @@ func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResu
 }
 
 // toQuery is Filter with the core's types, showing hidden files when the
-// settings say so.
+// settings say so. The expanded view is of a library folder, so it leaves
+// out the excluded folders below it, as the library does.
 func (k *Core) toQuery(f api.Filter) c.Query {
 	return c.Query{
 		ShowHidden:  k.showsHidden(),
@@ -40,6 +41,7 @@ func (k *Core) toQuery(f api.Filter) c.Query {
 		Semantic:    f.Semantic,
 		Dirs:        ids[c.DirID](f.Dirs),
 		Recursive:   f.Recursive,
+		InLibrary:   f.Recursive,
 		AllTags:     ids[c.TagID](f.AllTags),
 		AnyTags:     ids[c.TagID](f.AnyTags),
 		NoTags:      ids[c.TagID](f.NoTags),

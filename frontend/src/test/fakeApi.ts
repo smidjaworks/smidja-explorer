@@ -53,6 +53,9 @@ interface Folder {
   files: number[];
 }
 
+/** A jobs.progress of the thumbnails as a test sends it; refill is false unless given. */
+export type SentJobs = Omit<JobStatus, "kind" | "perMin" | "refill"> & Partial<Pick<JobStatus, "refill">>;
+
 /** What a test steers the fake with. */
 export interface Controls {
   /** Folders that cannot be opened or listed, with the reason of the error. */
@@ -76,7 +79,7 @@ export interface Controls {
   /** Sends a library.scan event to whoever listens. */
   scan: (status: ScanStatus) => void;
   /** Sends a jobs.progress event with the thumbnail backlog, to whoever listens. */
-  jobs: (rev: number, thumbnails: Omit<JobStatus, "kind" | "perMin">) => void;
+  jobs: (rev: number, thumbnails: SentJobs) => void;
   /** Sends background.state as the governor does: held for a reason, or let go with "". */
   governor: (reason: string) => void;
   /** Sends a worker.state event with this state ("failed", "starting", "ready"). */
@@ -99,6 +102,10 @@ export interface Controls {
   thumbFailed: Map<number, string>;
   /** Sends a listing.progress event: the folder being read has this many files so far. */
   listing: (files: number) => void;
+  /** Makes a folder a library folder, with everything below it: it offers the expanded view. */
+  libraryFolder: (dir: number) => void;
+  /** Folders never listed: their tiles have no count. */
+  unlisted: Set<number>;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -139,6 +146,10 @@ const gone = new Set<number>();
 const away = new Map<number, string>();
 const offered = new Set<number>();
 const thumbFailed = new Map<number, string>();
+/** Folders a test made library folders. */
+const libraryRoots = new Set<number>();
+/** Folders a test left unlisted. */
+const unlisted = new Set<number>();
 
 const allFolders = (): Folder[] => [...folders, ...made];
 
@@ -156,6 +167,20 @@ export function pathOf(id: number): string {
   return above.endsWith("\\") ? above + f.name : `${above}\\${f.name}`;
 }
 
+/** A folder is in the library when it or a folder above it was made a library folder. */
+function inLibrary(id: number): boolean {
+  if (libraryRoots.has(id)) return true;
+  const parent = folder(id).parent;
+  return parent !== 0 && inLibrary(parent);
+}
+
+/** The files on the fake disk directly in a folder. */
+const filesOf = (dir: number): number[] =>
+  [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
+
+/** A folder and every folder below it. */
+const subtree = (dir: number): number[] => [dir, ...kids(dir).flatMap((k) => subtree(k.id))];
+
 function node(id: number): DirNode {
   const f = folder(id);
   return {
@@ -166,10 +191,12 @@ function node(id: number): DirNode {
     hasChildren: allFolders().some((x) => x.parent === id),
     canBeLibrary: true,
     excluded: false,
-    library: false,
+    library: inLibrary(id),
     denied: false,
     modifiedMs: 0,
     unreachable: away.get(id) ?? "",
+    files: 0,
+    counted: false,
   };
 }
 
@@ -177,6 +204,10 @@ const kids = (id: number): DirNode[] =>
   allFolders()
     .filter((x) => x.parent === id)
     .map((x) => node(x.id));
+
+/** The subfolders as tiles, as Location.dirs has them: counted once listed. */
+const tiles = (id: number): DirNode[] =>
+  kids(id).map((k) => (unlisted.has(k.id) ? k : { ...k, files: filesOf(k.id).length, counted: true }));
 
 function crumbs(id: number): DirNode[] {
   const f = folder(id);
@@ -227,10 +258,10 @@ function compareBy(order: readonly SortBy[], a: number, b: number): number {
   return (a - b) * (last?.ascending === false ? -1 : 1);
 }
 
-async function filesIn(dir: number, { order, text, kinds }: Listing): Promise<number[]> {
+async function filesIn(dir: number, { order, text, kinds, recursive }: Listing): Promise<number[]> {
   const wanted = (r: FileRow): boolean =>
     r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
-  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id) && wanted(fileRow(id)));
+  const files = (recursive ? subtree(dir) : [dir]).flatMap(filesOf).filter((id) => wanted(fileRow(id)));
   const by: readonly SortBy[] = order.length > 0 ? order : NEWEST;
   return files.sort((a, b) => compareBy(by, a, b));
 }
@@ -284,7 +315,7 @@ function fakeFolders({ act }: Refusals) {
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [], mayAdd: offered.has(id) };
+    return { dir: node(id), crumbs: crumbs(id), dirs: tiles(id), order: orders.get(id) ?? [], mayAdd: offered.has(id) };
   };
   const spies = {
     openDir: vi.fn(open),
@@ -327,6 +358,8 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     listings.reset();
+    libraryRoots.clear();
+    unlisted.clear();
   };
   return { spies, broken, hold, listing, reset };
 }
@@ -428,23 +461,28 @@ function fakeSettings({ act }: Refusals) {
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
+  let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
-    Partial<Pick<Settings, "tabs" | "defaultOrder" | "showHidden">> => ({
+    Partial<Pick<Settings, "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality">> => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
     ...(showHidden ? { showHidden } : {}),
+    ...(thumbs ?? {}),
     defaultOrder,
   });
   const spies = {
     boot: vi.fn(async () => ({ appVersion: "0.0.0", dataDrive: "C:", worker, settings: settings() })),
     saveSettings: vi.fn(
       async (
-        next: Pick<Settings, "allowDelete"> & Partial<Pick<Settings, "defaultOrder" | "showHidden">>,
+        next: Pick<Settings, "allowDelete"> &
+          Partial<Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality">>,
       ): Promise<void> => {
         await act();
         allowDelete = next.allowDelete;
+        if (next.thumbSize && next.thumbQuality)
+          thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
       },
@@ -464,6 +502,7 @@ function fakeSettings({ act }: Refusals) {
     tabs = "";
     defaultOrder = [...NEWEST];
     showHidden = false;
+    thumbs = null;
     changed.clear();
   };
   return { spies, changed, keptTabs: (record: string) => (tabs = record), reset };
@@ -661,8 +700,8 @@ function fakeEvents() {
     if (changed.length === 0) resets.send();
     else dirs.send(changed);
   };
-  const sendJobs = (at: number, thumbnails: Omit<JobStatus, "kind" | "perMin">): void =>
-    jobs.send(at, [{ kind: "thumbnail", perMin: 0, ...thumbnails }]);
+  const sendJobs = (at: number, thumbnails: SentJobs): void =>
+    jobs.send(at, [{ kind: "thumbnail", perMin: 0, refill: false, ...thumbnails }]);
   const reset = (): void => {
     [dirs, resets, jobs, background, workers].forEach((l) => l.reset());
     rev = 0;
@@ -906,6 +945,8 @@ export function fakeApi() {
     thumbFailed,
     listing: dirs.listing,
     transfer: moves.send,
+    libraryFolder: (dir) => libraryRoots.add(dir),
+    unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

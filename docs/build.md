@@ -44,7 +44,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | Go version | 1.26 or later | Required by Wails v3 | The installed 1.27.3 is new enough once it is the 64-bit build |
 | Wails CLI (`wails3`) | v3, pinned exactly (3.1.0 on 2026-11-22) | Generates bindings, runs the build tasks, dev mode, installer | Builds are Taskfiles that the CLI runs |
 | Node and npm | 22.12 or later, pinned in `.nvmrc` | UI build (Vite 8) | Build time only |
-| Zig | Exactly one release (0.17.1 at the time of writing), recorded in `deps.lock.json` | Worker and shims | Pre-1.0; upgrading is a deliberate task |
+| Zig | Exactly one release (0.17.1 at the time of writing), recorded as `zig` in `deps.lock.json` | Worker and shims | Pre-1.0; upgrading is a deliberate task. The worker build stops with a message when another release is installed (`go run ./cmd/fetchdeps -check-zig`) |
 | NSIS | Any recent | Installer | Not needed until the app is shared; the first builds are a portable folder |
 
 ## Dependencies and where they come from
