@@ -45,7 +45,7 @@ Status on 2026-11-25: phases 1a, 1b and 1c are built, item by item in the [plan]
 |---|---|
 | Phase 0 | All results; the chosen file watcher; the fixed perceptual hash |
 | Design | The design system ported to Preact (25 components); all 1a screens are drawn (boards 1 to 3, 6 to 8, 13 to 21, 28 and 29) |
-| Design system | Tabs with stable identity and a slot for the status pill; a third action on Dialog. (Open findings from [review.md](review.md), not yet in the plan) |
+| Design system | Tabs with stable identity and a slot for the status pill. (A third action on Dialog is skipped for now, owner 2026-11-25; [review.md](review.md) #17) |
 | You | Nothing blocking |
 
 **Not in it:** tags, search, sources, models, rename, copy and move.
@@ -82,7 +82,7 @@ Status on 2026-11-25: phases 1a, 1b and 1c are built, item by item in the [plan]
 
 ## Phase 2: sources
 
-**Delivers:** where each file came from, read from what Windows recorded at download, from file names and from files next to the image (`.txt`, `.json`, `.yaml`); batches of downloads; exact and near duplicates with merge; a file moved or renamed outside the app keeps its notes; a scheduled backup of the database.
+**Delivers:** where each file came from, read from what Windows recorded at download, from file names and from files next to the image (`.txt`, `.json`, `.yaml`); batches of downloads; exact and near duplicates with merge; a file moved or renamed outside the app keeps its notes (the same size and the same hash make the same file).
 
 **Needs:**
 
@@ -141,7 +141,7 @@ Status on 2026-11-25: phases 1a, 1b and 1c are built, item by item in the [plan]
 
 ## Phase 7: command line and MCP server
 
-**Delivers:** `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)).
+**Delivers:** `rl.exe`, a console program with `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm` and `status`, each with `--json`; and `rl mcp`, an MCP server so an assistant can list, search and read the library as a tool ([ADR 0028](adr/0028-command-line-and-mcp-server.md)). Last of all, a scheduled backup of `library.db` with a restore command (moved here by the owner on 2026-11-25).
 
 | Needs | |
 |---|---|

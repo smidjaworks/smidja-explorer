@@ -1,6 +1,6 @@
 # 0035: Sorting by several keys
 
-Status: Accepted in principle (2026-11-24). The owner asked for sorting by more than one parameter as an option, and settled the scope: one order for all folders, and a folder remembers another order picked in it. The other details are a proposal the owner can overturn. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
+Status: Accepted (2026-11-24; fully accepted by the owner on 2026-11-25, as built). The owner asked for sorting by more than one parameter as an option, and settled the scope: one order for all folders, and a folder remembers another order picked in it. The other details are a proposal the owner can overturn. Adds to [0017](0017-storage-layout-and-query-strategy.md) and [0020](0020-explorer-navigation.md).
 
 ## Context
 

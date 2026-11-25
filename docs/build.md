@@ -106,10 +106,11 @@ Downloaded at run time from Hugging Face according to the catalogue ([ADR 0014](
 
 Today it holds the Zig release, which the worker build checks, and libvips. `cmd/fetchdeps` (Go) reads it, downloads what is missing, refuses an archive whose size or SHA-256 differs, and unpacks into `worker/deps/`, which is not in git. `wails3 task worker:deps` runs it, and the worker's build and tests depend on that task.
 
-Two files are to be generated from it and checked against it, never edited by hand. Neither exists yet: libvips comes through `cmd/fetchdeps`, not Zig's package manager, and there is no CI.
+Zig's own package manager is not used, so there is no `worker/build.zig.zon` ([ADR 0018](adr/0018-build-and-dependencies.md), amended 2026-11-25). One file is to be generated from the lock file in phase 4 and checked against it, never edited by hand:
 
-- `worker/build.zig.zon`, which Zig needs for its own fetching.
 - `catalogue/runtime.json`, which the app reads to download the GPU pack and tools.
+
+There is no CI; the checks run on the owner's machine.
 
 `catalogue/models.json` is separate, because models are chosen by the user and updated independently of app releases.
 

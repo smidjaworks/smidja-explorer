@@ -273,11 +273,11 @@ Throwaway tests before any app code. One exception, at the owner's decision on 2
 - [ ] A Wails v3 service route serves a blob into an `<img>` fast enough for a grid, and a 30 MB original into the viewer.
 - [x] A Wails v3 window without the system title bar, with the tab strip drawn in its place: dragging the window, double-click to maximise, the snap layouts on the maximise button, and resizing from the edges all still work. The design depends on it; the fallback is the tab strip under a normal title bar.
 - [x] Dropping files from Explorer onto the Wails window gives their paths and the element under the pointer. Dragging out is not supported, so it is not checked. Built in 1b on it: the window's `EnableFileDrop` and the `data-drop-*` attributes ([Not covered by any phase](#not-covered-by-any-phase)).
-- [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists.
+- [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists. Skipped by the owner on 2026-11-25: judged in real use once the app is done.
 - [ ] From Go without cgo: detect a full-screen and a borderless-window game, and read GPU use per process from NVIDIA's library ([0021](adr/0021-activity-aware-background-work.md)). Built for 1a without a check against a real game: `SHQueryUserNotificationState` (busy, Direct3D full screen, presentation), leaving out the app's own window in front. Still to check: that it reports a borderless-window game, and the GPU part.
 - [ ] Time a call that returns 150,000 IDs from Go to the UI ([0019](adr/0019-ui-to-app-communication.md)).
-- [ ] Collect the test corpus: every format in the collection, corrupt files, odd names, huge images.
-- [ ] Measure the stored size of the normal and the large thumbnail on a sample of the collection ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
+- [ ] Collect the test corpus: every format in the collection, corrupt files, odd names, huge images. Skipped by the owner on 2026-11-25: judged in real use once the app is done.
+- [ ] Measure the stored size of the normal and the large thumbnail on a sample of the collection ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). Skipped by the owner on 2026-11-25: judged in real use once the app is done.
 - [x] Tell a fixed drive from a removable or network one, from Go ([0025](adr/0025-library-folder-rules-and-exclusions.md)). Built for 1a: `Platform.DriveKind`, which refuses a library folder on a network or removable drive.
 - [ ] Write the performance targets down as numbers. Proposed, to be corrected by the measurements above:
 
@@ -399,11 +399,11 @@ Phases 2 to 5 are lists of parts, not yet work lists. Each needs a short design 
 - [ ] Filename parsers for the sites that encode an ID or hash.
 - [ ] The first evidence producers beyond embedded metadata: sidecar files (same name, `.txt`, `.json`, `.yaml`), filename, origin.
 - [ ] Sidebar filters: site, batch.
+- [ ] The metadata of a file in the viewer's panel: what the probe stored since 1a (EXIF fields, XMP, IPTC, PNG text such as a generator's prompt), read-only. Drawn on the canvas first and agreed with the owner (owner, 2026-11-25).
 - [ ] Exact and near-duplicate list from MD5 and perceptual hash.
 - [ ] Removing a duplicate moves its tags, note and sources onto the copy that is kept. "Keep all" and "not the same picture" are remembered, so the set is not offered again.
-- [ ] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase, because notes exist from 1a.
+- [ ] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase, because notes exist from 1a. A file is the same file when it has the same size and the same hash (owner, 2026-11-25); its ADR settles what happens when more than one candidate matches.
 - [ ] The purge of rows deleted more than 30 days ago, and re-attaching a missing file that reappears elsewhere ([0024](adr/0024-deleted-and-missing-files.md)).
-- [ ] A scheduled backup copy of `library.db` and a restore command, moved here from phase 3 because this phase is the first to hold data that cannot be rebuilt cheaply.
 
 To settle first: how a moved file is recognised (size and MD5, or the file system's own ID); the rule that splits batches; which sites' file names are parsed; which copy of a duplicate set is suggested (the design says the largest).
 
@@ -420,7 +420,7 @@ Done when a sample of 200 real files shows the right site for every file that ha
 - [ ] Saved views, favourites and collections.
 - [ ] Undo for tag and file operations.
 - [ ] Sidecar JSON export.
-- [ ] Update path: a new version migrates the databases. An integrity check at start, and a repair path that rebuilds from the last backup.
+- [ ] Update path: a new version migrates the databases. An integrity check at start, and a repair path that rebuilds from the backup once it exists (phase 7).
 
 To settle first: the confidence formula of the merge; search syntax; what undo covers and for how long. The review proposed cutting this phase into 3a (tags, manual tagging, search) and 3b (the rest); decide when it starts.
 
@@ -480,6 +480,8 @@ Asked for by the owner on 2026-11-23, as the last phase ([ADR 0028](adr/0028-com
 - [ ] `rl mcp`: an MCP server over stdin and stdout with `list_folder`, `search`, `get_file`, `list_tags`, `find_similar`, and tag changes only when allowed.
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
+- [ ] The app keeps running in the system tray when its window is closed, and `rl` starts it to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Drawn first; it may come before this phase.
+- [ ] The last step of the last phase: a scheduled backup copy of `library.db` and a restore command. The owner moved it here on 2026-11-25 (it was in phase 2, and before that in phase 3).
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
 
@@ -495,7 +497,7 @@ Parts that no earlier document covered. Each now has a row in the [component inv
 | File identity across moves and renames | Without it, tidying the folder in Explorer silently drops tags and sources | 2 |
 | File operations inside the app | A browser that cannot delete or move is only half a replacement for Explorer | 1a (delete, as an option: [0033](adr/0033-deleting-is-an-option-with-guards.md)), 1b (the rest) |
 | Formats the webview cannot display | The viewer would show a broken image for formats only the worker can decode. Formats neither can decode, PSD among them, show a file-type tile | 1a |
-| Backup of what the owner typed | Thumbnails and model output can be rebuilt; confirmed tags and notes cannot | 2 |
+| Backup of what the owner typed | Thumbnails and model output can be rebuilt; confirmed tags and notes cannot | 7, its last step (moved by the owner on 2026-11-25) |
 | Undo | Bulk tagging 500 files by mistake needs a way back | 3 |
 | Logging and diagnostics | A failed job needs a reason the owner can read | 1a |
 | App lifecycle | Two instances would both write the databases | 1a |
@@ -525,16 +527,17 @@ Found in the coverage check of 2026-11-23. None blocks phase 1a; each needs a de
 
 | Question | Why it matters |
 |---|---|
-| How are folder sizes and counts shown? (How long an unused visited folder is kept was answered on 2026-11-25: 30 days.) | Explorer behaviour in 1a and 1b ([0020](adr/0020-explorer-navigation.md)) |
-| May the command line write when the app is closed? Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| Are MCP answers recorded in the sent list? (Writes with the app closed and running all the time were answered on 2026-11-25: the app runs in the tray and `rl` writes through it, [0040](adr/0040-the-app-keeps-running-in-the-tray.md).) | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
 
 Raised by the review of 2026-11-23:
 
 | Question | Blocks |
 |---|---|
-| Do date groups in the browser ("Today", "Yesterday") get a phase? | Nothing in 1a |
+| Do date groups in the browser ("Today", "Yesterday") get a phase? The owner wants them designed first (2026-11-25); the phase follows the design | Nothing |
 
 ### Answered on 2026-11-23
+
+Answered on 2026-11-25: folders show the count of the files they hold directly, once listed, and no size (a folder's size means reading everything below it). The app runs in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
 
 The first three were read from the development machine. The rest were settled when the owner asked for the open design questions to be closed; each is a proposal the owner can overturn.
 

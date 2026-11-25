@@ -20,7 +20,7 @@ Diagram, as built with the amendments below: [the life of a file's row](../diagr
 
 Details:
 
-- "Removed for good" deletes the row, its evidence, its tags and its thumbnail. The scheduled backup of phase 2 still holds it until that backup is rotated out.
+- "Removed for good" deletes the row, its evidence, its tags and its thumbnail. The scheduled backup (the last step of phase 7 since 2026-11-25) still holds it until that backup is rotated out.
 - The 30 days are fixed in the first version. A setting can follow if it is ever asked for.
 - A library folder that is unreachable (a drive that is unplugged) does not make its files missing. Nothing is marked until the folder can be read again.
 - The delete confirmation says how long tags and notes are kept. The toast after a delete names the recycle bin and offers no undo until phase 3 has one.
@@ -29,7 +29,7 @@ Details:
 ### Phases
 
 - 1a: the deleted and missing marks, the missing-files filter, removal by hand.
-- 2: the purge after 30 days, running with the backup job; re-attachment through file identity.
+- 2: the purge after 30 days, on its own schedule (the backup it was to run with moved to the last step of phase 7 on 2026-11-25); re-attachment through file identity.
 
 ### What the missing-files list needs
 

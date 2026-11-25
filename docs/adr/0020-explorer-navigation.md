@@ -99,7 +99,7 @@ Being an explorer makes these first-class: new folder, rename, move, copy, delet
 | How long an unused visited folder is kept before pruning | Answered 2026-11-25: 30 days without a visit (amendment below) |
 | Whether marking a parent as library can exclude a subfolder | Answered 2026-11-23: yes, by a list or name patterns in settings, or a `.ignore` file in the folder |
 | Whether network and removable drives are listed only, or can be library folders | Answered 2026-11-23: listed and browsable only; never library folders |
-| How folder sizes and item counts are shown, since computing them means walking | Phase 1 |
+| How folder sizes and item counts are shown, since computing them means walking | Answered 2026-11-25: the count of the files a folder holds directly, once listed; no size |
 | Whether tabs or two panes are wanted | Answered 2026-11-23: tabs, in phase 1a ([0022](0022-tabs-and-window-chrome.md)). History is per tab, not per window; the app restores its tabs at start; files without a preview show a plain tile in 1a and the system icon from 1b |
 
 ## Amended 2026-11-23

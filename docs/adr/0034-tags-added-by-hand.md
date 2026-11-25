@@ -1,6 +1,6 @@
 # 0034: Tags added by hand
 
-Status: Accepted in principle (2026-11-24). The owner asked for tags by hand and agreed that they are built first, before phase 2. The rules for what is stored are a proposal the owner can overturn. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
+Status: Accepted (2026-11-24; fully accepted by the owner on 2026-11-25, as built). The owner asked for tags by hand and agreed that they are built first, before phase 2. The rules for what is stored are a proposal the owner can overturn. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
 
 ## Context
 

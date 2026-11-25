@@ -46,6 +46,6 @@ The design system is the source for tokens and component rules. A change starts 
 ## Consequences
 
 - Phase 1a starts with the UI foundation: tokens, themes, fonts and the ported components, before any screen.
-- A screen can be built and tested against the mock API with real components and no Go code ([0019](0019-ui-to-app-communication.md)).
+- A screen can be tested against the fake API with real components and no Go code, in the unit tests ([0019](0019-ui-to-app-communication.md), amended 2026-11-25).
 - Two copies of the components exist, React in the design system and Preact in the app. They can drift; the shared stylesheet and class names keep the drift visible.
 - Screen-reader support is still not planned, but the components carry roles and labels, so it is not ruled out.
