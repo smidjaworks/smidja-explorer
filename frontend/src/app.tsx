@@ -9,6 +9,7 @@ import * as missing from "./missing";
 import * as state from "./state";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
+import * as tagman from "./tagmanager";
 import * as transfers from "./transfers";
 import * as viewer from "./viewer";
 
@@ -44,6 +45,7 @@ export function listenToChanges(): void {
   api.onTagsChanged((files, all) => {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
+    if (tabs.tagsShown()) void tagman.load();
   });
   api.onMissedEvent(readShownAgain);
 }
@@ -55,5 +57,6 @@ export function readShownAgain(): void {
   metadata.thumbsReady([], true);
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);
+  if (tabs.tagsShown()) void tagman.load();
   void missing.refresh();
 }

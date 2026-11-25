@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
-// filter, selection and place in the list, or a tool: the settings or the
-// queue, at most one tab of each. The active folder tab lives in the signals of
+// filter, selection and place in the list, or a tool: the settings, the
+// queue or the tag manager, at most one tab of each. The active folder tab lives in the signals of
 // state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -10,9 +10,12 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as set from "./settings";
 import * as s from "./state";
+import * as tagman from "./tagmanager";
 import * as viewer from "./viewer";
 
-export type TabKind = "folder" | "settings" | "queue";
+export type TabKind = "folder" | ToolKind;
+/** The tools that open in a tab of their own. */
+export type ToolKind = "settings" | "queue" | "tags";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -52,10 +55,13 @@ function folderTab(path: string, name: string): Tab {
   return { id: nextId++, kind: "folder", path, name, state: null };
 }
 
-const toolTab = (kind: "settings" | "queue"): Tab => ({ id: nextId++, kind, path: "", name: "", state: null });
+const toolTab = (kind: ToolKind): Tab => ({ id: nextId++, kind, path: "", name: "", state: null });
 
 /** The queue is on screen: its tab is the one shown (design board 29). */
 export const queueShown = (): boolean => activeTab()?.kind === "queue";
+
+/** The tag manager is on screen (design board 32). */
+export const tagsShown = (): boolean => activeTab()?.kind === "tags";
 
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
@@ -82,6 +88,7 @@ function stash(): void {
 /** Shows a tab: a tool, or a folder with its state, or the folder a new tab opens. Resolves once a folder is open. */
 function show(t: Tab): Promise<void> {
   set.open.value = t.kind === "settings";
+  if (t.kind === "tags") void tagman.load();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -118,7 +125,7 @@ export function newTab(): void {
 }
 
 /** Shows a tool in its own tab; there is never a second one of it. */
-function openTool(kind: "settings" | "queue"): void {
+function openTool(kind: ToolKind): void {
   const open = tabs.value.find((t) => t.kind === kind);
   if (open) {
     void activate(open.id);
@@ -134,6 +141,34 @@ export const openSettings = (): void => openTool("settings");
 
 /** Shows the queue, in its own tab (design board 29). */
 export const openQueue = (): void => openTool("queue");
+
+/** Shows the tag manager in its own tab, on a tag when one is given (design board 32). */
+export function openTags(tag = 0): void {
+  tagman.openOn(tag);
+  openTool("tags");
+}
+
+/** Closes the tag manager's tab. */
+export function closeTags(): void {
+  const open = tabs.value.find((t) => t.kind === "tags");
+  if (open) close(open.id);
+}
+
+/** The folder the files of a tag are shown in: the last folder tab's, else the start folder. */
+function homeFolder(): { path: string; name: string } | undefined {
+  const folder = [...tabs.value].reverse().find((t) => t.kind === "folder" && t.path !== "");
+  if (folder) return described(folder);
+  return s.startDir();
+}
+
+/** Opens a new tab with the files of a tag: the folder with everything below it, filtered by the tag. */
+export async function showTagged(tag: number): Promise<void> {
+  const home = homeFolder();
+  if (!home) return;
+  await openFolder(home.path, home.name);
+  s.setExpanded(true);
+  if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
+}
 
 /** Closes the settings' tab, or only the screen when the settings were shown without one. */
 export function closeSettings(): void {
@@ -182,7 +217,7 @@ function keptTab(v: unknown): KeptTab | null {
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
-  if (kind !== "folder" && kind !== "settings" && kind !== "queue") return null;
+  if (kind !== "folder" && kind !== "settings" && kind !== "queue" && kind !== "tags") return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
   return { kind, path, name };

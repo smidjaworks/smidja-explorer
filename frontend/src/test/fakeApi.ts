@@ -23,6 +23,7 @@ import type {
   DirNode,
   Exclusions,
   FileDetail,
+  FileList,
   FileMetadata,
   FileRow,
   JobFailure,
@@ -41,6 +42,7 @@ import type {
   SortBy,
   SortKey,
   Tag,
+  TagKind,
   TagCount,
   TagOnFile,
   ThumbCleanup,
@@ -283,6 +285,12 @@ async function filesIn(dir: number, { order, text, kinds, recursive }: Listing):
   return files.sort((a, b) => compareBy(by, a, b));
 }
 
+/** The date of each file under the first key when it is a date, as the Go side sends them; none otherwise. */
+function datesOf(ids: readonly number[], first: SortKey): number[] {
+  if (first === "created") return ids.map((id) => fileRow(id).createdMs);
+  return first === "modified" ? ids.map((id) => fileRow(id).modifiedMs) : [];
+}
+
 const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, stop: "", message: "", lowered: true };
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
@@ -508,7 +516,120 @@ function fakeTags({ act }: Refusals) {
       vocabulary.set(tag, { ...known(tag), description: text.trim() });
     }),
   };
-  return { spies, idsOn: store.idsOn, on: store.on, carriesAll: store.carriesAll, reset: store.reset };
+  return {
+    spies: { ...spies, ...fakeTagManager(store, act) },
+    idsOn: store.idsOn,
+    on: store.on,
+    carriesAll: store.carriesAll,
+    reset: store.reset,
+  };
+}
+
+/** An alias as the Go side stores it: lower case, no leading #, spaces for _, one space between words. */
+const normalAlias = (text: string): string =>
+  text.trim().replace(/^#/, "").replace(/_/g, " ").trim().replace(/\s+/g, " ").toLowerCase();
+
+type TagStore = ReturnType<typeof tagStore>;
+
+/** The refusal of a name another tag of the kind has, naming that tag. */
+function nameTaken(store: TagStore, id: number, type: string, name: string): void {
+  const other = [...store.vocabulary.values()].find(
+    (t) => t.id !== id && t.type === type && t.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (other)
+    throw rejection("invalid", "tag_name_taken", { tag: String(other.id), name: other.name, kind: other.type });
+}
+
+/** The tag an alias belongs to. */
+const aliasOwner = (store: TagStore, text: string): Tag | undefined =>
+  [...store.vocabulary.values()].find((t) => (t.aliases ?? []).includes(text));
+
+/** Renaming, kinds, series and aliases, as the tag manager changes them. */
+function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
+  const { vocabulary, known } = store;
+  return {
+    renameTag: vi.fn(async (tag: number, name: string): Promise<void> => {
+      await act();
+      const clean = name.trim().replace(/\s+/g, " ");
+      if (clean === "") throw rejection("invalid", "tag_name_empty");
+      const was = known(tag);
+      nameTaken(store, tag, was.type, clean);
+      vocabulary.set(tag, { ...was, name: clean });
+    }),
+    setTagKind: vi.fn(async (tag: number, kind: TagKind): Promise<void> => {
+      await act();
+      const was = known(tag);
+      nameTaken(store, tag, kind, was.name);
+      vocabulary.set(tag, { ...was, type: kind, parent: kind === "character" ? was.parent : 0 });
+    }),
+    setTagSeries: vi.fn(async (tag: number, series: number): Promise<void> => {
+      await act();
+      const was = known(tag);
+      if (was.type !== "character") throw rejection("invalid", "tag_not_character");
+      if (series !== 0 && known(series).type !== "series")
+        throw rejection("invalid", "tag_not_series", { name: known(series).name });
+      vocabulary.set(tag, { ...was, parent: series });
+    }),
+    addTagAlias: vi.fn(async (tag: number, alias: string): Promise<void> => {
+      await act();
+      const text = normalAlias(alias);
+      if (text === "") throw rejection("invalid", "alias_empty");
+      const was = known(tag);
+      const owner = aliasOwner(store, text);
+      if (owner && owner.id !== tag)
+        throw rejection("invalid", "alias_taken", { alias: text, tag: String(owner.id), name: owner.name });
+      if (!owner) vocabulary.set(tag, { ...was, aliases: [...(was.aliases ?? []), text].sort() });
+    }),
+    removeTagAlias: vi.fn(async (tag: number, alias: string): Promise<void> => {
+      await act();
+      const was = known(tag);
+      const text = normalAlias(alias);
+      vocabulary.set(tag, { ...was, aliases: (was.aliases ?? []).filter((a) => a !== text) });
+    }),
+  };
+}
+
+/** Merging and deleting, as the tag manager does them. */
+function fakeTagManager(store: TagStore, act: () => Promise<void>) {
+  const { vocabulary, carried, uses, known } = store;
+  const drop = (tag: number): void => {
+    vocabulary.delete(tag);
+    carried.delete(tag);
+  };
+  return {
+    ...fakeTagEdits(store, act),
+    managedTags: vi.fn(async (): Promise<Tag[]> =>
+      [...vocabulary.values()].map((t) => ({ ...t, count: uses(t.id) })).sort((a, b) => b.count - a.count),
+    ),
+    mergeTags: vi.fn(async (from: number, into: number): Promise<void> => {
+      await act();
+      if (from === into) throw rejection("invalid", "tag_merge_self");
+      const src = known(from);
+      const dst = known(into);
+      const on = new Set([...(carried.get(into) ?? []), ...(carried.get(from) ?? [])]);
+      carried.set(into, on);
+      const names = [...(dst.aliases ?? []), ...(src.aliases ?? []), normalAlias(src.name)].filter(
+        (a) => a !== normalAlias(dst.name),
+      );
+      vocabulary.set(into, {
+        ...dst,
+        aliases: [...new Set(names)].sort(),
+        description: dst.description || src.description,
+      });
+      drop(from);
+    }),
+    deleteTag: vi.fn(async (tag: number): Promise<void> => {
+      await act();
+      known(tag);
+      drop(tag);
+    }),
+    deleteEmptyTags: vi.fn(async (): Promise<number> => {
+      await act();
+      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0);
+      empty.forEach(drop);
+      return empty.length;
+    }),
+  };
 }
 
 /** The settings, the tabs kept in them, and deleting, which they allow. */
@@ -517,16 +638,21 @@ function fakeSettings({ act }: Refusals) {
   let tabs = "";
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
+  let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
     Partial<
-      Pick<Settings, "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">
+      Pick<
+        Settings,
+        "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups"
+      >
     > => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
+    ...(dateGroups === undefined ? {} : { dateGroups }),
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(thumbs ?? {}),
@@ -537,7 +663,9 @@ function fakeSettings({ act }: Refusals) {
     saveSettings: vi.fn(
       async (
         next: Pick<Settings, "allowDelete"> &
-          Partial<Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">>,
+          Partial<
+            Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups">
+          >,
       ): Promise<void> => {
         await act();
         allowDelete = next.allowDelete;
@@ -546,6 +674,7 @@ function fakeSettings({ act }: Refusals) {
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
+        if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
       },
     ),
     saveTabs: vi.fn(async (next: string): Promise<void> => {
@@ -564,6 +693,7 @@ function fakeSettings({ act }: Refusals) {
     tabs = "";
     defaultOrder = [...NEWEST];
     showHidden = false;
+    dateGroups = undefined;
     thumbs = null;
     thumbCleanup = "";
     changed.clear();
@@ -835,9 +965,10 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const metadata = new Map<number, FileMetadata>();
   const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
   const spies = {
-    filesIn: vi.fn(async (dir: number, listing: Listing): Promise<number[]> =>
-      (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing)),
-    ),
+    filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
+      const ids = (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing));
+      return { ids, times: datesOf(ids, listing.order[0]?.key ?? "created") };
+    }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
       row: rowWithTags(id),

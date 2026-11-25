@@ -76,6 +76,16 @@ func TestOpenQueryRows(t *testing.T) {
 	if !rows[1].Previewed {
 		t.Errorf("a TIFF needs a preview: %+v", rows[1])
 	}
+	if len(res.Times) != 0 {
+		t.Errorf("by name the files come without dates: %v", res.Times)
+	}
+	byDate, err := lib.Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "modified"}}})
+	if err != nil || len(byDate.Times) != len(byDate.IDs) {
+		t.Fatalf("by date: %+v, %v", byDate, err)
+	}
+	if dated, _ := lib.Rows(byDate.IDs[:1]); byDate.Times[0] != dated[0].ModifiedMs || dated[0].ModifiedMs == 0 {
+		t.Errorf("the first file's date is %d, its row says %d", byDate.Times[0], dated[0].ModifiedMs)
+	}
 	if next, _ := lib.Query(ctx, api.Filter{}); next.Token <= res.Token {
 		t.Errorf("tokens must go up: %d then %d", res.Token, next.Token)
 	}

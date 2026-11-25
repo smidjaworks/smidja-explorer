@@ -29,7 +29,11 @@ type SettingsDTO struct {
 	// (ADR 0021). Both on until the owner turns one off.
 	PauseFullScreen bool `json:"pauseFullScreen"`
 	PauseOnBattery  bool `json:"pauseOnBattery"`
-	RemoteOn        bool `json:"remoteOn"`
+	// DateGroups shows the files in groups by date (Today, Yesterday, ...)
+	// while the first sort key is a date (board 30). One switch for every
+	// folder and tab; on until the owner turns it off.
+	DateGroups bool `json:"dateGroups"`
+	RemoteOn   bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel PanelDTO `json:"panel"`
 }

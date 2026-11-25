@@ -19,6 +19,9 @@ export const MAX_KEYS = 3;
 /** The order of a folder that has none of its own and of a library without a default: added, newest first. */
 export const fallback: readonly SortBy[] = [{ key: "created", ascending: false }];
 
+/** The keys that are dates: a list sorted first by one of them is shown in date groups (board 30). */
+export const isDate = (key: SortKey | undefined): boolean => key === "created" || key === "modified";
+
 /** Names read A to Z; dates newest first and sizes largest first. */
 export const natural = (key: SortKey): boolean => key === "name" || key === "kind" || key === "ext";
 

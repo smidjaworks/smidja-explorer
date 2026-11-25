@@ -37,7 +37,7 @@ Sizes are relative to each other. No dates are set. The phase 0 targets are met 
 
 ## Phase 1b: full explorer
 
-**Delivers:** rename, new folder, move, copy, cut and paste, and drag between folders; files dropped in from Explorer; pruning of unused visited folders; a media-only filter; list and details views; folders outside the library shown with all their subfolders; system icons; a portable build with licence notices.
+**Delivers:** rename, new folder, move, copy, cut and paste, and drag between folders; files dropped in from Explorer; pruning of unused visited folders; a media-only filter; list and details views; the files grouped by date (Today, Yesterday, ...) while sorted by a date; folders outside the library shown with all their subfolders; system icons; a portable build with licence notices.
 
 **Done when:** every file operation leaves the database matching the disk, and the app runs from a copied folder on a clean machine.
 
@@ -45,7 +45,9 @@ Sizes are relative to each other. No dates are set. The phase 0 targets are met 
 
 **Delivers:** tags added and taken off by hand, on one file in the viewer and on a selection; a list of existing tags while typing, and new tags made in place; a filter by tag and the tags in the sidebar ([ADR 0034](adr/0034-tags-added-by-hand.md)); a description on each tag, for the matching of phase 4 ([ADR 0036](adr/0036-tags-with-a-description-matched-on-demand.md)).
 
-**Not in it:** the tag manager, suggestions and their review, search, undo.
+**Also in it, agreed later:** a first tag manager for tags made by hand (board 32): rename, kind, a character's series, aliases, merge, delete.
+
+**Not in it:** suggestions and their review, search, undo.
 
 **Done when:** 500 files can be tagged in one selection and found again by that tag.
 

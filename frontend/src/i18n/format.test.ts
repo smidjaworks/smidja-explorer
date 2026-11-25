@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cached, choicesIn, dateIn, numberIn, sizeIn } from "./format";
+import { cached, choicesIn, dateIn, monthIn, numberIn, sizeIn, yearIn } from "./format";
 
 describe("numbers", () => {
   it("groups digits the way the language does", () => {
@@ -31,6 +31,13 @@ describe("dates", () => {
   it("writes a day from Unix milliseconds", () => {
     const noon = new Date(2026, 10, 23, 12).getTime();
     expect(dateIn("en", noon)).toBe("Nov 23, 2026");
+  });
+
+  it("names the month and the year of a time, for the date groups", () => {
+    const noon = new Date(2026, 9, 3, 12).getTime();
+    expect(monthIn("en", noon)).toBe("October");
+    expect(monthIn("de", noon)).toBe("Oktober");
+    expect(yearIn("en", noon)).toBe("2026");
   });
 });
 

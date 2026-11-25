@@ -32,6 +32,36 @@ func errTagNameEmpty() error {
 	return fail(api.APIInvalid, api.ReasonTagNameEmpty, "A tag needs a name", nil)
 }
 
+func errTagNameTaken(other c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonTagNameTaken, "Another tag of this kind is called "+other.Name,
+		map[string]string{"tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
+}
+
+func errTagKindUnknown(kind string) error {
+	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{"kind": kind})
+}
+
+func errTagNotCharacter() error {
+	return fail(api.APIInvalid, api.ReasonTagNotCharacter, "Only a character belongs to a series", nil)
+}
+
+func errTagNotSeries(name string) error {
+	return fail(api.APIInvalid, api.ReasonTagNotSeries, name+" is not a series", map[string]string{"name": name})
+}
+
+func errTagMergeSelf() error {
+	return fail(api.APIInvalid, api.ReasonTagMergeSelf, "A tag cannot be merged into itself", nil)
+}
+
+func errAliasEmpty() error {
+	return fail(api.APIInvalid, api.ReasonAliasEmpty, "Another name needs a letter or a digit", nil)
+}
+
+func errAliasTaken(alias string, other c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasTaken, alias+" is another name of "+other.Name,
+		map[string]string{"alias": alias, "tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name})
+}
+
 func errFileUnknown() error {
 	return fail(api.APINotFound, api.ReasonFileUnknown, "This file is no longer known", nil)
 }

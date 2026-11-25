@@ -8,6 +8,7 @@ import * as clip from "./clipboard";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
+import { stepGroup } from "./grouping";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
@@ -267,6 +268,8 @@ const commands: Readonly<Record<Command, () => void>> = {
   "view.grid": () => s.setView("grid"),
   "view.list": () => s.setView("list"),
   "view.details": () => s.setView("details"),
+  groupPrevious: () => stepGroup(-1),
+  groupNext: () => stepGroup(1),
 };
 
 export function run(command: Command): void {

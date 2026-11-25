@@ -9,7 +9,7 @@ import { row } from "../state";
 import { GridTile, Icon, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
-import { twoSections, type CellProps, type Item } from "./sections";
+import { twoSections, type CellProps, type Files, type Item } from "./sections";
 
 const PICTURE = 28; // the small picture of the design
 const CELL = 280; // the narrowest a column may be
@@ -25,7 +25,7 @@ export interface ListPictureProps {
   item: Item;
 }
 
-export function listSections(dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
+export function listSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   return twoSections(dirs, files, { cellWidth: CELL, rowHeight: ROW });
 }
 

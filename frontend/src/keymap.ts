@@ -26,7 +26,9 @@ export type Command =
   | "smaller"
   | "view.grid"
   | "view.list"
-  | "view.details";
+  | "view.details"
+  | "groupPrevious"
+  | "groupNext";
 
 /** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -70,6 +72,8 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+1": "view.grid",
   "ctrl+2": "view.list",
   "ctrl+3": "view.details",
+  "ctrl+ArrowUp": "groupPrevious",
+  "ctrl+ArrowDown": "groupNext",
 };
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */

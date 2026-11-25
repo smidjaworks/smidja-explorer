@@ -31,6 +31,8 @@ export interface GridSection<T> {
   heading?: ComponentChildren;
   /** Height of the heading in px, with the space around it. */
   headingHeight?: number;
+  /** The heading stays at the top of the grid while the section's rows are scrolled. */
+  sticky?: boolean;
 }
 
 /** The items of one section that are drawn: from `start` up to, not including, `end`, as positions in its `items`. */
@@ -107,6 +109,7 @@ function measuresOf<T>(sections: readonly GridSection<T>[]): SectionMeasure[] {
     cellWidth: s.cellWidth,
     rowHeight: s.rowHeight,
     headingHeight: s.heading === undefined ? 0 : (s.headingHeight ?? 0),
+    sticky: s.sticky ?? false,
   }));
 }
 
@@ -149,10 +152,17 @@ function SectionRows<T>({
     gridTemplateColumns: `repeat(${box.cols}, minmax(0, 1fr))`,
     gridAutoRows: `${box.rowHeight}px`,
   };
+  // A sticky heading sticks within its section, which is then as tall as all its rows.
+  const where: CSSProperties = box.sticky
+    ? { top: `${box.top}px`, height: `${box.height}px` }
+    : { top: `${box.top}px` };
   return (
-    <div class="ap-vgrid__section" style={{ top: `${box.top}px` }}>
+    <div class="ap-vgrid__section" style={where}>
       {section.heading !== undefined ? (
-        <div class="ap-vgrid__heading" style={{ height: `${box.bodyTop - box.top}px` }}>
+        <div
+          class={box.sticky ? "ap-vgrid__heading ap-vgrid__heading--sticky" : "ap-vgrid__heading"}
+          style={{ height: `${box.bodyTop - box.top}px` }}
+        >
           {section.heading}
         </div>
       ) : null}

@@ -247,6 +247,21 @@ describe("VirtualGrid with sections", () => {
     scrollTo(100_170);
     expect(onRange).toHaveBeenLastCalledWith([{ section: "files", start: 4990, end: 5040 }]);
   });
+  it("makes a sticky heading's section as tall as its rows, so the heading sticks while they scroll", () => {
+    const groups = [
+      section(12, { key: "today", heading: "Today", headingHeight: 36, sticky: true }),
+      { ...section(BIG, { key: "older", heading: "2025", headingHeight: 36, sticky: true }), items: numbers(BIG, 100) },
+    ];
+    const { container } = render(<VirtualGrid {...props(0, { sections: groups })} />);
+    const sections = [...container.querySelectorAll<HTMLElement>(".ap-vgrid__section")];
+    expect(sections.map((s) => [s.style.top, s.style.height])).toEqual([
+      ["0px", "336px"],
+      ["336px", `${36 + (BIG / 5) * 100}px`],
+    ]);
+    expect(container.querySelectorAll(".ap-vgrid__heading--sticky")).toHaveLength(2);
+    scrollTo(336 + 36 + 50_000);
+    expect(drawn()[0]).toBe(`item ${100 + 498 * 5}`); // the rows of the second group, two above the screen
+  });
 });
 
 describe("VirtualGrid with the keyboard", () => {

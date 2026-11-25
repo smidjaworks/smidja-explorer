@@ -196,7 +196,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
-| Tag manager | Rename, merge and retype tags; edit aliases | 3 |
+| Tag manager | Rename, merge and retype tags; edit aliases; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3 | 1c, 3 |
 | Saved views and collections | A stored filter; a hand-picked set | 3 |
 | Models | Catalogue per role, download progress, the GPU pack (4); the caption server's address and model, and whether it answers (5) | 4 |
 | Clusters | Visually similar groups in the untagged backlog; name once to tag all | 4 |
@@ -235,9 +235,9 @@ The components are React 18 code in the design system. The app uses Preact, so t
 
 | Drawn | Not drawn yet |
 |---|---|
-| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
+| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
-| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); date groups (board 30), metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
+| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -245,7 +245,7 @@ Shown on the phase 1 boards but built later:
 
 | Board | Shown, but later |
 |---|---|
-| 1 Browser | Rows of mixed-width thumbnails grouped by day and the month scale (no phase yet). Search by tag or description, the search tab, "To review", "Not tagged yet", suggested tags (3). "From pixiv" and the source link (2). "Find similar" (4) |
+| 1 Browser | Rows of mixed-width thumbnails and the month scale (no phase yet); the groups by date are built (board 30). Search by tag or description, the search tab, "To review", "Not tagged yet", suggested tags (3). "From pixiv" and the source link (2). "Find similar" (4) |
 | 2 Any folder | The Review tab (3) |
 | 3 Viewer | Suggestions and caption in the side panel (3 and 5) |
 | 6 Queue, 7 Settings | Set hours, the list of programs to pause for, GPU use, models in memory: the phase 4 governor |
@@ -352,6 +352,7 @@ Changes neither the protocol nor the schema beyond one column (`dirs.shows`).
 - [x] Rename and new folder, keeping the database in step (board 15).
 - [x] Copy and move (`internal/transfer`), with progress, the clash question and the failures banner; replaced files go to the recycle bin ([0033](adr/0033-deleting-is-an-option-with-guards.md), board 23).
 - [x] List and details views (board 22).
+- [x] Date groups in the browser (board 30), built after phase 1c: while the first sort key is a date, the files fall under sticky headers (Today, Yesterday, Earlier this week, Last week, Earlier this month, each earlier month of this year, each earlier year) in the grid, list and details views; a click on a header selects its files, Ctrl and a click adds them; Ctrl+Up and Ctrl+Down go to the next group. One switch "Groups" beside the sort, on until turned off (`dateGroups`). `Query` sends each file's date with the IDs; the week starts on Monday.
 - [x] Cut, copy and paste, and drag between folders; files dropped in from Explorer are copied, or moved with Shift. No dragging out.
 - [x] The media-only filter, remembered per folder (`dirs.shows`).
 - [x] A portable build with notices and a licences page (`wails3 task portable`, `internal/notices`, [0011](adr/0011-windows-first-portable.md)). The installer, signing and updates wait until the app is shared.
@@ -370,7 +371,12 @@ Built before phase 2 ([0034](adr/0034-tags-added-by-hand.md)); needs only 1a. Bo
 - [x] Tags as a column of the details view.
 - [x] A description on a tag, edited from its menu ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)); read from phase 4.
 
-Not in it: the tag manager, the merge and suggestions, the review screen, search, undo (phase 3).
+Agreed afterwards and built before phase 3: the first tag manager (board 32, [0034](adr/0034-tags-added-by-hand.md)).
+
+- [x] Its calls in Go: the list of every tag with its kind, series, aliases, description and files, those on no file too; rename and change of kind, refused with the tag that has the name so the UI can offer the merge; a character's series; aliases added and removed; merge; delete one tag, and every tag on no file.
+- [x] Its screen: a tab of its own, opened by "Manage tags" at the foot of the sidebar's tag list and "Manage this tag" in a tag's menu; "Show its files" opens a tab on the last folder with everything below it, filtered by the tag.
+
+Not in it: suggestions and their merge, the review screen, search, undo (phase 3).
 
 Done when 500 files can be tagged by hand in a selection, found again by that tag, and the tags are still there after the folder is renamed in the app's own library (a rename outside the app is phase 2).
 
@@ -399,7 +405,7 @@ Done when a sample of 200 real files shows the right site for every file that ha
 - [ ] Merge step: normalise and merge by trust (no model resolver yet).
 - [ ] Review screen.
 - [ ] Full-text search.
-- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand is drawn as board 32, proposed to come before this phase.
+- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping.
 - [ ] Saved views, favourites and collections.
 - [ ] Undo for tag and file operations.
 - [ ] Sidecar JSON export.
@@ -488,7 +494,6 @@ None blocks use by the owner; each needs a decision before the app is given to a
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| Which phase gets date groups in the browser ("Today", "Yesterday")? Drawn as board 30, to be agreed; the phase follows the design | Nothing |
 | Which formats are in the collection, and so whether the libvips build (the one-DLL `web` build now) is enough | Nothing yet |
 
 ### Settled
@@ -506,6 +511,7 @@ Each is a proposal the owner can overturn.
 | What are "tags from file"? | Metadata inside the image, and a file next to it with the same name (`.json`, `.txt`, `.yaml`); phase 2 |
 | Will the app be shared? | Later; nothing may block it: no hard-coded paths, notices kept, settings and data outside the program folder |
 | Folder tiles | The count of files directly inside, once listed; no size |
+| Which phase gets date groups in the browser? | Phase 1b, built after 1c as board 30 draws them |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
 
 ## Risks

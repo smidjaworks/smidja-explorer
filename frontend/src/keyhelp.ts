@@ -8,7 +8,7 @@ import { signal } from "@preact/signals";
 export const groups = [
   { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh"] },
   { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
-  { id: "select", rows: ["cursor", "toggle", "extend", "all", "clear"] },
+  { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
   { id: "files", rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal"] },
   { id: "viewer", rows: ["stepImage", "fitFull", "flipGrey", "zoom", "tag", "back"] },
   { id: "view", rows: ["views", "size", "settings"] },

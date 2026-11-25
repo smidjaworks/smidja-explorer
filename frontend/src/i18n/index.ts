@@ -4,7 +4,7 @@
 
 import { textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
 import { en } from "./en";
-import { choicesIn, coordinateIn, dateIn, dateTimeIn, listIn, numberIn, sizeIn } from "./format";
+import { choicesIn, coordinateIn, dateIn, dateTimeIn, listIn, monthIn, numberIn, sizeIn, yearIn } from "./format";
 import { language, type Language } from "./language";
 import type { Values } from "./message";
 
@@ -46,6 +46,8 @@ export function errorText(err: CodedError): string {
 // Dates, numbers and sizes for the active language. Times are Unix milliseconds.
 export const formatNumber = (value: number): string => numberIn(language.value, value);
 export const formatDate = (ms: number): string => dateIn(language.value, ms);
+export const formatMonth = (ms: number): string => monthIn(language.value, ms);
+export const formatYear = (ms: number): string => yearIn(language.value, ms);
 export const formatDateTime = (ms: number): string => dateTimeIn(language.value, ms);
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);

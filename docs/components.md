@@ -68,21 +68,23 @@ Details in [wails.md](wails.md).
 | Tab strip, tab store, window buttons | Folder and tool tabs in place of the title bar; browser stores per tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
 | Stores | View state in signals, per tab; refetch on events; a hidden tab reads its folder again when shown | 1 |
-| Virtual grid | Draws visible rows only; folder tiles, media, other files; reports the on-screen set | 1 |
+| Virtual grid | Draws visible rows only; folder tiles, media, other files; reports the on-screen set; sections with sticky headings | 1 |
+| Date groups | Files sorted by a date under sticky `GroupHeader`s (Today to each earlier year), as sections of the grid; a header selects its group; Ctrl+Up and Ctrl+Down; the switch "Groups" (board 30; `dategroups.ts`, `grouping.ts`) | 1b |
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |
 | Viewer | Fit, actual size, previous and next, flip, grey, info panel, note | 1 |
 | Metadata in the viewer's panel | The file's part folded to kind, size and dimensions; the embedded metadata read-only in parts (camera, text in the file, description and rights), keywords as muted chips, other fields folded; Copy all; the folds kept between starts (`frontend/src/metadata.ts`, `views/ViewerMetadata.tsx`, `internal/metadata`, board 31) | 2 |
-| Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list | 1 |
+| Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |
 | Keyboard map | One table of shortcuts with a help overlay ([key map](wails.md#key-map)) | 1 |
 | Status pill and status line | Background work and why it waits, one pause and resume button; counts and worker state | 1 |
 | Banners, toasts, dialogs, menus | Driven by error codes and states; the start-up dialogs | 1 |
 | Settings and queue screens | Folders, data folder, appearance, background work, keyboard, about; jobs by kind, failures | 1 |
 | Drop target | Files dragged in from Explorer go into the folder under the pointer | 1b |
 | Tag editor | Add and remove on a selection | 1c |
+| Tag manager, first version | A tab of its own (board 32): tags by kind and on no file, found by name or another name; rename, kind, a character's series, other names, description, merge, delete; `tagmanager.ts`, `views/TagManager*.tsx` | 1c |
 | Sidebar | Folder tree and tags; later sites, batches, saved views | 1 onwards |
 | Batch labelling, duplicates screen | | 2 |
-| Tag manager, review screen, search box | | 3 |
+| Tag manager's suggestions, review screen, search box | | 3 |
 | Model screens, clusters screen | | 4 |
 | Capture and privacy screens | | 5 |
 

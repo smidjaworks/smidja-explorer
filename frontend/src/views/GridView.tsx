@@ -1,5 +1,5 @@
 // The grid view (design board 2): folder tiles under "Folders", then a tile
-// per file under "Files".
+// per file under "Files", or under the header of its date group (board 30).
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
@@ -12,7 +12,8 @@ import { size, wantsLarge } from "../tilesize";
 import { FolderTile, GridTile, type GridSection } from "../ui";
 import { tileType } from "./kind";
 import { NameField } from "./NameField";
-import { FILES, FOLDERS, type CellProps, type Item } from "./sections";
+import { groupSections } from "./DateHeader";
+import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
 
 const cellOf = (picture: number): number => picture + 8; // the narrowest a tile may be, with the gap beside it
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
@@ -46,24 +47,26 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
   );
 }
 
-/** Folders and files as two sections of tiles, each under its heading. */
-export function gridSections(dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
+/** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers. */
+export function gridSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   const picture = size.value;
+  const tiles = { cellWidth: cellOf(picture), rowHeight: rowOf(picture) };
+  const folders: GridSection<Item> = {
+    key: FOLDERS,
+    items: dirs,
+    cellWidth: FOLDER_CELL,
+    rowHeight: FOLDER_ROW,
+    heading: <SectionHead title={t("folder.folders")} count={dirs.length} />,
+    headingHeight: HEADING,
+  };
+  if (files.groups) return [folders, ...groupSections(files.groups, tiles)];
   return [
-    {
-      key: FOLDERS,
-      items: dirs,
-      cellWidth: FOLDER_CELL,
-      rowHeight: FOLDER_ROW,
-      heading: <SectionHead title={t("folder.folders")} count={dirs.length} />,
-      headingHeight: HEADING,
-    },
+    folders,
     {
       key: FILES,
-      items: files,
-      cellWidth: cellOf(picture),
-      rowHeight: rowOf(picture),
-      heading: <SectionHead title={t("folder.files")} count={files.length} />,
+      items: files.ids,
+      ...tiles,
+      heading: <SectionHead title={t("folder.files")} count={files.ids.length} />,
       headingHeight: dirs.length > 0 ? HEADING + BETWEEN : HEADING,
     },
   ];

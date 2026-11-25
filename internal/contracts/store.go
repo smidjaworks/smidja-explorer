@@ -102,11 +102,28 @@ func (q Query) Ordered() []SortBy {
 	return DefaultOrder
 }
 
+// DateKey is the order's first key when it is a date (created or
+// modified), and "" for any other first key.
+func (q Query) DateKey() SortKey {
+	if first := q.Ordered()[0].Key; first == SortCreated || first == SortModified {
+		return first
+	}
+	return ""
+}
+
+// DatedFile is one file of a listing with the date its order's first key
+// holds: when it was added or when it changed.
+type DatedFile struct {
+	ID FileID
+	At time.Time
+}
+
 // Every store returns these, whatever it is made of.
 var (
 	ErrNoRow        = errors.New("no such row")
 	ErrNotSupported = errors.New("not supported by this store")
 	ErrIntoItself   = errors.New("a folder cannot go into itself or a folder below it")
+	ErrTagTaken     = errors.New("another tag of this kind has this name")
 )
 
 // FileStore is the file index.
@@ -210,6 +227,11 @@ type FileStore interface {
 	// QueryIDs returns every matching ID in order. The UI holds this list
 	// (8 bytes per file) and asks for rows only for what is on screen.
 	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
+	// QueryDated is QueryIDs with the date of the order's first key beside
+	// each file, for an order whose first key is a date (Query.DateKey).
+	// The browser groups the files by it (board 30). For any other first
+	// key the dates are zero.
+	QueryDated(ctx context.Context, q Query) ([]DatedFile, error)
 	Files(ctx context.Context, ids []FileID) ([]File, error)
 	Path(ctx context.Context, id FileID) (string, error)
 	// ExistingFiles returns those of the files that have a row, whatever
@@ -244,8 +266,28 @@ type EvidenceStore interface {
 // TagStore holds the tag vocabulary, assignments and review items.
 type TagStore interface {
 	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	// PutTag creates a tag, or changes the type, name and parent of the one
+	// with the given ID. Creating one whose type and name exist returns that
+	// tag's ID; changing one onto them returns ErrTagTaken.
 	PutTag(ctx context.Context, t Tag) (TagID, error)
+	// PutAlias stores an alias, normalised by the caller (NormalAlias); an
+	// alias of another tag moves to this one.
 	PutAlias(ctx context.Context, a Alias) error
+	// DeleteAlias removes the alias with this text.
+	DeleteAlias(ctx context.Context, text string) error
+	// MergeTags folds one tag into another in one transaction (ADR 0034).
+	// The files of from get into; a file that has both keeps the stronger
+	// state (confirmed, then rejected, then suggested), and into's row when
+	// they are equal. from's aliases and its name become aliases of into,
+	// its description goes to into if into has none, and the characters of
+	// a series follow it when into is a series. from is deleted.
+	MergeTags(ctx context.Context, from, into TagID) error
+	// DeleteTag removes a tag with its aliases and its assignments; the
+	// files are not touched, and characters of a series lose their parent.
+	DeleteTag(ctx context.Context, tag TagID) error
+	// DeleteEmptyTags deletes every tag that no file carries confirmed and
+	// returns their IDs, in order.
+	DeleteEmptyTags(ctx context.Context) ([]TagID, error)
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// ReplaceSuggestions swaps a file's suggested rows and review items for

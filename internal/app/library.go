@@ -22,12 +22,35 @@ var _ api.LibraryAPI = (*LibraryService)(nil)
 
 func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core: core} }
 
+// Query lists the matching files in order. When the first key is a date,
+// each file's date comes with it, for the date groups (board 30).
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
-	found, err := s.core.Lib.QueryIDs(ctx, s.core.toQuery(f))
+	res, err := s.core.listed(ctx, s.core.toQuery(f))
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
-	return api.QueryResult{Token: s.token.Add(1), IDs: plain(found)}, nil
+	res.Token = s.token.Add(1)
+	return res, nil
+}
+
+// listed is the files a query matches, with their dates when its first key is one.
+func (k *Core) listed(ctx context.Context, q c.Query) (api.QueryResult, error) {
+	if q.DateKey() == "" {
+		found, err := k.Lib.QueryIDs(ctx, q)
+		return api.QueryResult{IDs: plain(found)}, err
+	}
+	dated, err := k.Lib.QueryDated(ctx, q)
+	ids, times := datedOut(dated)
+	return api.QueryResult{IDs: ids, Times: times}, err
+}
+
+// datedOut is the files of a listing and their dates, apart, as the UI gets them.
+func datedOut(dated []c.DatedFile) (ids, times []int64) {
+	ids, times = make([]int64, len(dated)), make([]int64, len(dated))
+	for i, d := range dated {
+		ids[i], times[i] = int64(d.ID), ms(d.At)
+	}
+	return ids, times
 }
 
 // toQuery is Filter with the core's types, showing hidden files when the
