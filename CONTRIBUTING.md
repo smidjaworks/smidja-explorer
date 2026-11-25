@@ -4,7 +4,7 @@ How to set up, how a change is made, and the rules it has to follow. The short f
 
 ## Set up
 
-You need Windows 11, 64-bit Go 1.27, Node 22.12 or later, Zig, and two Go tools:
+You need Windows 11, 64-bit Go 1.27, Node 22.12 or later, Zig 0.17.1 exactly (the worker's build checks it against `deps.lock.json`), and two Go tools, installed with the 64-bit Go:
 
 ```powershell
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
@@ -24,13 +24,13 @@ wails3 build
 wails3 task test
 ```
 
-[docs/build.md](docs/build.md) explains each tool and where the dependencies come from.
+The first build fetches libvips into `worker/deps/` (`wails3 task worker:deps`). [docs/build.md](docs/build.md) explains each tool and where the dependencies come from. To run the app on test folders only, set `REFLIB_DATA` and `REFLIB_PLACES` ([docs/build.md](docs/build.md#running-the-app-on-test-folders-only)).
 
 ## Find your way
 
 | Path | Holds |
 |---|---|
-| `main.go`, `internal/app/` | The Wails shell: window, services, routes |
+| `main.go`, `shell.go`, `window.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, the log, the shutdown |
 | `internal/contracts/` | Shared structs and interfaces; standard library only |
 | `internal/api/` | What the UI may call: DTOs, events, service interfaces |
 | `internal/library/sqlitelib/` | The library over SQLite; `migrations/` holds the schema |
@@ -39,7 +39,11 @@ wails3 task test
 | `internal/thumbs/`, `internal/vectors/` | The thumbnail and vector stores: in memory, over SQLite (`sqlitethumbs/`, `sqlitevec/`), and the tests both forms run |
 | `internal/platform/` | Everything specific to an operating system |
 | `internal/index/`, `internal/worker/` | The folder scanner; the worker's client |
-| `frontend/` | The Preact UI |
+| `internal/transfer/` | Copy and move |
+| `internal/phash/` | The perceptual hash |
+| `internal/notices/` | `licences.json`, the components the app ships with their licences; written by `cmd/notices` |
+| `cmd/` | Tools for development and the build: `dbtool`, `fetchdeps`, `notices`, `portable`, `synthlib`, `measure` |
+| `frontend/` | The Preact UI; `src/i18n/` is the message catalogue |
 | `worker/` | The Zig worker |
 | `docs/`, `design/` | Plan, decision records, diagrams; design sources |
 
@@ -53,7 +57,7 @@ Before a larger change, read the part of [docs/plan.md](docs/plan.md) it belongs
    git worktree add .claude/worktrees/<name> -b <type>/<name>
    ```
 
-   Branch types in use: `feat`, `fix`, `chore`, `docs`, `scaffold`.
+   Branch types in use: `feat`, `fix`, `chore`, `docs`, `design`, `refactor`, `test`, `perf`, `scaffold`.
 
 2. **Design first, for anything you can see.** A new or changed screen or component is drawn on the design canvas with the design system and agreed before UI code is written. See [Design](#design).
 
@@ -77,7 +81,7 @@ Before a larger change, read the part of [docs/plan.md](docs/plan.md) it belongs
    wails3 task test
    ```
 
-   For a change to the UI or the shell, also start `bin\reflib.exe` and look at it.
+   For a change to the UI or the shell, also start `bin\reflib.exe` and look at it, on test folders only. The performance measurement (`wails3 task measure`, `wails3 task perf`) is not one of the checks: it runs only when the owner asks ([ADR 0039](docs/adr/0039-measuring-performance-on-request.md)).
 
 5. **Update the documents** in the same change: see [Documents](#documents).
 
@@ -104,6 +108,7 @@ A short summary line in the imperative ("Add the SQLite library"), a blank line,
 - Files and folders are plain structs. Interfaces go only where an implementation is swapped or faked: stores, worker, platform.
 - Every exported method of a type registered as a Wails service can be called from the UI. Keep anything else on a separate type.
 - Nothing in `internal/api` exposes a store type. DTOs use plain types, and times in Unix milliseconds.
+- **A file of the owner's leaves only by a trip to the recycle bin** ([ADR 0033](docs/adr/0033-deleting-is-an-option-with-guards.md)): through `Platform.Trash`, after the switch in the settings has been checked in Go. No code deletes a file for good; the linter forbids `os.Remove` and `os.RemoveAll` outside the places named in `.golangci.yml`.
 
 ### The library and its schema
 

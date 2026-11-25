@@ -17,9 +17,11 @@ Date: 2026-11-23. The short form of the [plan](plan.md#phases): what each phase 
 
 Sizes are relative to each other. No dates are set.
 
+Status on 2026-11-25: phases 1a, 1b and 1c are built, item by item in the [plan](plan.md#phase-1-browser). Phase 0 still has checks open. The phase 0 targets are met on the synthetic library ([measured-targets.md](measured-targets.md)); the run on the real folder and the two targets that need the window are still to do, so 1a is not yet done by its own test.
+
 ## Phase 0: prove the risky parts
 
-**Delivers:** a written result for every risk, a test corpus, a synthetic library of 150,000 rows, and performance targets as measured numbers. Nothing here is kept as app code.
+**Delivers:** a written result for every risk, a test corpus, a synthetic library of 150,000 rows, and performance targets as measured numbers. Nothing here is kept as app code, except the base shell the owner chose to keep and the measuring tools (`cmd/synthlib`, `cmd/measure`).
 
 **Checks:** Zig links libvips and thumbnails real files; ONNX Runtime loads with CUDA; a Wails v3 route feeds images to a grid fast enough; the window works without a title bar; files dropped from Explorer arrive; game detection and per-process GPU use from Go; fixed drives told apart from network and removable ones; both thumbnail sizes measured; the origin Windows records on a downloaded file is readable; a 150,000-ID call is fast enough; a file watcher survives a folder of 150,000 files.
 
@@ -58,8 +60,8 @@ Sizes are relative to each other. No dates are set.
 
 | From | What |
 |---|---|
-| Phase 1a | Everything; no change to the database or the protocol |
-| Design | Copy and move progress, the name-clash dialog, new folder, list and details views |
+| Phase 1a | Everything; no change to the protocol, and one column in the database (`dirs.shows`) |
+| Design | Copy and move progress, the name-clash dialog, new folder, list and details views (drawn: boards 22 and 23) |
 
 **Done when:** every file operation leaves the database matching the disk, and the app runs from a copied folder on a clean machine.
 

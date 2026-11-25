@@ -24,9 +24,9 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/notices/` | The list of the components the app ships with their licences: `licences.json`, embedded in the app and shown under Licences; a test fails when a dependency is missing from it |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build, from the Go modules, the UI's npm packages, libvips' libraries and `build/licenses` |
 | `cmd/portable/` | Makes the portable build (`wails3 task portable`): `bin/portable/reflib` with the app, the worker, libvips, the licence and the notices, and a zip of it |
-| `main.go`, `shell.go`, `window.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime, the log, the shutdown |
+| `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime, the log, the shutdown; the start-up window for the data folder and the database dialogs; `REFLIB_PLACES` |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
-| `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `watch_windows.go`, `trash_windows.go`, `other.go`, `fake.go` |
+| `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go` and the other `*_windows.go` files (watch, trash, copy, rename, file icons, long paths, shell, WebView2), `other.go`, `fake.go` |
 | `internal/transfer/` | Copy and move (board 23): one transfer at a time, the clash question, progress, what failed; the library side is behind its `Library` interface |
 | `internal/index/` | The scanner: it lists a folder into the library, walks a library folder with everything below it, and gathers what a watch reports (`watch.go`) |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |

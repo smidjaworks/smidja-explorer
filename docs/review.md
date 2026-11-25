@@ -1,13 +1,13 @@
 # Design review, 2026-11-22
 
-An independent read of every document under `docs`, looking for contradictions, gaps and undecided questions, plus a fact-check of the Wails claims against Wails v2.17.1. Nothing is built yet, so every finding is about the design.
+An independent read of every document under `docs`, looking for contradictions, gaps and undecided questions, plus a fact-check of the Wails claims against Wails v2.17.1. Nothing was built then, so every finding is about the design. The states below were brought up to date on 2026-11-25 against the code.
 
 Summary:
 
 | Kind | Found | State |
 |---|---|---|
 | Contradictions between documents | 12 | All fixed in the documents |
-| Gaps: things the design needs and no document specifies | 11 | Recorded here; six added to phase 1 of the [plan](plan.md#phases); none designed in detail |
+| Gaps: things the design needs and no document specifies | 11 | Recorded here; six added to phase 1 of the [plan](plan.md#phases); eight built by 2026-11-25 |
 | Open questions that block a phase | 11 | Two block phase 1 and need the owner |
 | Wails facts that differed from what the documents assumed | 4 | Fixed in [wails.md](wails.md) and ADRs [0002](adr/0002-go-wails-preact.md), [0019](adr/0019-ui-to-app-communication.md) |
 | Places that may be over-designed | 10 | Listed for the owner to decide; nothing was cut |
@@ -65,30 +65,30 @@ Confirmed as assumed: lifecycle hooks, generated bindings and TypeScript models,
 
 ## Gaps
 
-Each needs a short design before the phase that uses it.
+Each needs a short design before the phase that uses it. The last column says where a gap stands on 2026-11-25.
 
-| # | Gap | Phase | Proposed direction |
-|---|---|---|---|
-| G1 | Supervision has no numbers: deadline per method, in-flight cap, restart back-off, a worker that never starts | 1 | A table of deadlines that includes queue time in the worker; stop after several quick restarts and show the worker as failed |
-| G2 | An overwritten file keeps its old thumbnail, hashes, evidence, vectors and suggestions | 1 and 2 | One "content changed" routine that the scanner and the watcher both call |
-| G3 | Missing files and unplugged drives: an unreachable folder would mark everything missing | 1 | Skip the scan when a root is unreachable; hide missing rows; never purge automatically |
-| G4 | Start-up rescan, how deletions are found, watcher overflow, half-downloaded files | 1 | Full directory-entry rescan at start and on overflow; a settle delay before a new file is queued |
-| G5 | The preview path: priority against the backlog, caching, behaviour during a worker restart | 1 | A priority lane ahead of the backlog; a small disk cache; a capped size |
-| G6 | Disk full or a failed database write would burn retry attempts across the whole queue | 1 | Pause the queue and show a banner; check free space before a model download |
-| G7 | Migrations and backup were planned for phase 3, but the schema changes in phase 2 and the owner types notes from phase 1 | 1 | Schema version, copy before migrate, refuse a newer database |
-| G8 | Confirming 500 mixed suggestions would be 500 transactions, with an unclear re-merge after each | 3 | One batch call in one transaction; re-classify once afterwards |
-| G9 | Changing the thumbnail size re-queues only what is on screen | 1 | A background refill at backlog priority; no re-probe |
-| G10 | Switching the embedding model: who queues the re-embed, whether both models fit in GPU memory, how to cancel | 4 | Decide together with the over-design item on pending and active models |
-| G11 | Identical files are processed separately, and move detection is ambiguous when two rows share a hash | 2 | Reuse results by MD5; define the move rule for duplicates |
+| # | Gap | Phase | Proposed direction | State |
+|---|---|---|---|---|
+| G1 | Supervision has no numbers: deadline per method, in-flight cap, restart back-off, a worker that never starts | 1 | A table of deadlines that includes queue time in the worker; stop after several quick restarts and show the worker as failed | Built: a restart after a second, given up after three quick ones within a minute (`internal/worker/supervisor.go`); eight requests in flight (`worker.MaxInFlight`) |
+| G2 | An overwritten file keeps its old thumbnail, hashes, evidence, vectors and suggestions | 1 and 2 | One "content changed" routine that the scanner and the watcher both call | Built for phase 1: a listing that finds another size or time clears the probe and the content evidence ([ADR 0012](adr/0012-evidence-and-merge-pipeline.md), amended 2026-11-24) |
+| G3 | Missing files and unplugged drives: an unreachable folder would mark everything missing | 1 | Skip the scan when a root is unreachable; hide missing rows; never purge automatically | Built: an unreachable library folder keeps its rows and is not walked (`internal/app/away.go`); missing files are removed only by hand ([ADR 0024](adr/0024-deleted-and-missing-files.md)) |
+| G4 | Start-up rescan, how deletions are found, watcher overflow, half-downloaded files | 1 | Full directory-entry rescan at start and on overflow; a settle delay before a new file is queued | Built: every library folder is walked at each start; a lost watch (`FolderChange.Lost`) lists again; changes settle before a listing (`internal/index/watch.go`) |
+| G5 | The preview path: priority against the backlog, caching, behaviour during a worker restart | 1 | A priority lane ahead of the backlog; a small disk cache; a capped size | Built: the preview cache with its own lane ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) |
+| G6 | Disk full or a failed database write would burn retry attempts across the whole queue | 1 | Pause the queue and show a banner; check free space before a model download | Built for the stores: a full drive or a write that cannot succeed stops the background work (`sqlitedb.FaultOf`, board 28); model downloads come in phase 4 |
+| G7 | Migrations and backup were planned for phase 3, but the schema changes in phase 2 and the owner types notes from phase 1 | 1 | Schema version, copy before migrate, refuse a newer database | Built: a copy before a migration, a newer file refused, the start-up dialogs ([ADR 0029](adr/0029-bun-and-sql-migrations.md), amended 2026-11-25) |
+| G8 | Confirming 500 mixed suggestions would be 500 transactions, with an unclear re-merge after each | 3 | One batch call in one transaction; re-classify once afterwards | Open |
+| G9 | Changing the thumbnail size re-queues only what is on screen | 1 | A background refill at backlog priority; no re-probe | Built: the refill (`internal/app/thumbsettings.go`, [ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) |
+| G10 | Switching the embedding model: who queues the re-embed, whether both models fit in GPU memory, how to cancel | 4 | Decide together with the over-design item on pending and active models | Open |
+| G11 | Identical files are processed separately, and move detection is ambiguous when two rows share a hash | 2 | Reuse results by MD5; define the move rule for duplicates | Open |
 
 ## Open questions
 
 | Question | Blocks | Who |
 |---|---|---|
-| Which file-watching mechanism; and the undecided points of [ADR 0020](adr/0020-explorer-navigation.md): pruning period, excluding a subfolder from a library folder, network and removable drives | Phase 1 | Phase 0 for the first; owner for the rest |
-| Exact perceptual hash definition | Phase 1 | A definition is now proposed in [worker.md](worker.md#5-perceptual-hash-in-the-go-app); confirm it |
+| Which file-watching mechanism; and the undecided points of [ADR 0020](adr/0020-explorer-navigation.md): pruning period, excluding a subfolder from a library folder, network and removable drives | Phase 1 | Answered: the system's change notices ([ADR 0037](adr/0037-watching-library-folders.md)); pruning after 30 days ([ADR 0020](adr/0020-explorer-navigation.md), amended 2026-11-25); excluded subfolders and fixed local drives only ([ADR 0025](adr/0025-library-folder-rules-and-exclusions.md)) |
+| Exact perceptual hash definition | Phase 1 | Built in `internal/phash`, as [worker.md](worker.md#5-perceptual-hash-in-the-go-app) defines it; the definition is now fixed |
 | Which libvips build, and so which formats | Phases 0 and 1 | Phase 0, once the formats in the collection are known |
-| How long a 150,000-ID call takes; the real scroll-height limit | Phase 1 | Phase 0 measurement |
+| How long a 150,000-ID call takes; the real scroll-height limit | Phase 1 | Phase 0 measurement; results in [measured-targets.md](measured-targets.md) |
 | One stored thumbnail size or two for high-density screens | Phase 1 | Answered 2026-11-23: two |
 | File identity after a move, including merging two rows | Phase 2 | Design |
 | Near-duplicate threshold | Phase 2 | Measurement on the real collection |
@@ -133,8 +133,8 @@ Clean: the counts (25 components, 16 icons, 10 services) agree everywhere; every
 | 5 | "Undo" drawn before phase 3 | Fixed: removed from the rename and example toasts; the Toast rule no longer requires it |
 | 6 | The 1a boards show more later-phase features than the plan admitted | Fixed: a table in the plan's UI design section |
 | 7 | Missing-files board ahead of ADR 0024 | Fixed: last-seen time and "Look again" added to the ADR; the list is a filter in a folder tab; the Tags column and the 30-day setting removed |
-| 8 | `api.go` lacks `RemoveMissing`, `RestartWorker` and the settings for tabs and theme | Open: listed in wails.md as "to add"; done in step 1 of the work list. `RemoveMissing` is built, with `Missing` and `MissingCount` |
-| 9 | The Tabs component identifies a tab by its title, closes only the active one, and has no place for the status pill or the window buttons | Open: change it in the design system before it is ported, and add minimise and maximise icons |
+| 8 | `api.go` lacks `RemoveMissing`, `RestartWorker` and the settings for tabs and theme | Fixed: `RemoveMissing` is built, with `Missing` and `MissingCount`; `JobAPI.RestartWorker`; `SettingsDTO.Theme`, `SettingsDTO.Tabs` and `SaveTabs` |
+| 9 | The Tabs component identifies a tab by its title, closes only the active one, and has no place for the status pill or the window buttons | Partly fixed: `Tabs` identifies a tab by its value; the status pill and the window buttons sit beside it in `WindowStrip`. It still closes only the active tab |
 | 10 | The four browser boards have three different toolbars | Open: one toolbar to be settled when list and details are drawn |
 | 11 | 1a items with no drawing | Fixed in the plan: added to "Not drawn yet". Still to draw |
 | 12 | The two Settings boards listed different sections | Fixed: one list; "Models" removed, "Captions and privacy" is "Privacy" |
@@ -168,8 +168,8 @@ An independent read of the plan, phases, wails, components, ADRs 0019 to 0026, t
 | 10 | phases.md disagreed with the plan on phase 0 checks, 1b contents and where the installer sits | Fixed |
 | 11 | No way to tell a fixed drive; no field for "may be a library folder" or "excluded" | `Platform.DriveKind`, `DirNode.CanBeLibrary`, `DirNode.Excluded` added |
 | 12 | One global pause button had no method; caption server states were untyped; no missing-files filter | `Pause("")` and `Resume("")` mean everything; `EndpointDTO.State`; `Filter.Missing`, `FileRow.LastSeen` |
-| 13 | Exclusions are one flat list in `SettingsDTO`, while ADR 0025 says per library folder; core `Settings` has no exclusion, theme or tabs fields | Open |
-| 14 | No methods yet for duplicates, backup and restore, saved views, undo, export, clusters, the sent list, moving the data folder | Open: to be added with the phase that builds each |
-| 15 | `LibraryAPI.Delete` and `FileOpsAPI.Delete` overlap | Open |
+| 13 | Exclusions are one flat list in `SettingsDTO`, while ADR 0025 says per library folder; core `Settings` has no exclusion, theme or tabs fields | Settled as built ([ADR 0025](adr/0025-library-folder-rules-and-exclusions.md), amended 2026-11-25): one list of folders, each inside a library folder, and one of names; they, the theme and the tabs are stored as settings by key, not as fields of `contracts.Settings` |
+| 14 | No methods yet for duplicates, backup and restore, saved views, undo, export, clusters, the sent list, moving the data folder | Open: to be added with the phase that builds each. Moving the data folder is built (`AppAPI.MoveDataFolder`) |
+| 15 | `LibraryAPI.Delete` and `FileOpsAPI.Delete` overlap | Fixed: only `LibraryAPI.Delete` is left |
 | 16 | Older documents (build.md, worker.md, ADRs 0001 to 0018) were only searched for stale terms, not re-read | Not checked |
 

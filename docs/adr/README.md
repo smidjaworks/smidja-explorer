@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Decisions from the design discussion on 2026-11-22 and the UI design work of 2026-11-23. Nothing is built yet, so every record can still change; phase 0 of the [plan](../plan.md) tests the riskiest ones.
+Decisions from the design discussion on 2026-11-22 and the UI design work of 2026-11-23, with the amendments made as the app was built. Phase 0 of the [plan](../plan.md) tested the riskiest ones; what each phase has built is in [phases](../phases.md).
 
 Status meanings:
 
@@ -20,7 +20,7 @@ Status meanings:
 | [0008](0008-two-tier-image-description.md) | Two tiers of image description | Proposed |
 | [0009](0009-source-capture.md) | Source capture at download time, enrichment for the backlog | Proposed |
 | [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification | Proposed |
-| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed; amended: the WebView2 check at start, the portable folder and the licences |
+| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed; amended: the WebView2 check at start, long paths, the portable folder and the licences |
 | [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags | Accepted in principle; amended 2026-11-24 (evidence read from a file's bytes is dropped when they change) |
 | [0013](0013-categorisation.md) | Categorisation as two facets, from embeddings | Accepted in principle |
 | [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
@@ -38,15 +38,15 @@ Status meanings:
 | [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted; amended: the backlog as built; the settings, the refill and the preview cache with its own lane; no placeholder answer, and the "thumbnail ready" event; eight requests with the worker, five for the backlog |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
-| [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted |
+| [0029](0029-bun-and-sql-migrations.md) | Bun over SQLite, with the schema as SQL migrations | Accepted; amended 2026-11-25: the start-up dialogs |
 | [0030](0030-interface-languages.md) | The interface is ready for other languages; English only for now | Accepted |
 | [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens and migrates every file, no copy of a file that can be made again, vectors at half precision | Accepted; amended: the table of previews; the clean-up of `thumbs.db` with incremental vacuum |
 | [0032](0032-no-reverse-lookup.md) | No reverse lookup: no image or hash is sent to a service to identify it. gallery-dl is an option in settings, off by default | Accepted |
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
-| [0034](0034-tags-added-by-hand.md) | Tags added by hand: confirmed at once, around the merge; on one file and on a selection; built before phase 2 | Accepted; built in phase 1c (amendment of 2026-11-24) |
-| [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted; built in phase 1a (amendment of 2026-11-24) |
+| [0034](0034-tags-added-by-hand.md) | Tags added by hand: confirmed at once, around the merge; on one file and on a selection; built before phase 2 | Accepted in principle; built in phase 1c (amendment of 2026-11-24) |
+| [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys, each with its direction; one default order, and a folder remembers its own | Accepted in principle; built in phase 1a (amendment of 2026-11-24) |
 | [0036](0036-tags-with-a-description-matched-on-demand.md) | A tag can carry a description; images are matched to it by embedding, then checked by Qwen, when asked; the result is a suggestion | Accepted in principle; the description stored from 1c (amendment of 2026-11-24) |
-| [0037](0037-watching-library-folders.md) | Library folders are watched with the system's own change notices behind the platform interface; a change lists the folder again | Accepted |
+| [0037](0037-watching-library-folders.md) | Library folders are watched with the system's own change notices behind the platform interface; a change lists the folder again | Accepted; amended 2026-11-24: the open folder is watched too |
 | [0038](0038-cleaning-up-thumbnails.md) | Thumbnails of files that are gone are deleted where the rows go, and a sweep catches the rest on an interval set in the app (day, week, month) | Accepted |
 | [0039](0039-measuring-performance-on-request.md) | The performance measurement runs only when the owner asks, in its own folder outside the repository, never as a check | Accepted |
 
@@ -79,6 +79,10 @@ Changed after the first draft:
 - **0019** and **0026** carry an amendment of 2026-11-25: `thumbs.ready` and `tags.changed` are sent through a hub that gathers file IDs, the UI reads what it shows again after a gap in the revisions, and the thumbnail route has no placeholder answer, since the request is the wait; 0004 carries a note of the same day for it.
 - **0026** carries one more amendment of 2026-11-25, from the measured targets: eight requests with the worker, five of them for the backlog.
 - **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days. A later amendment of the same day makes a visit only the opening of the folder, not a listing of its parent, and has a pass delete in parts.
+- **0011** carries an amendment of 2026-11-25 on the WebView2 check at start: the runtime is looked for before anything else, and a system message box offers the download when it is missing.
+- **0017** carries two amendments of 2026-11-25: the bootstrap file `data-folder.json`, a chosen folder that is never made and the start-up window; and moving the data folder, with the old one kept.
+- **0012** carries a further amendment of 2026-11-24: evidence read from a file's bytes is dropped when they change.
+- **0022** carries two amendments of 2026-11-24: the window without a title bar, checked, and the tabs as built in phase 1a. **0024** carries one of the same day for the missing-files list as built. **0034**, **0035** and **0036** carry one each on what was built.
 - **0011** carries an amendment of 2026-11-25 on long paths: what works past 260 characters, and the two operations the shell refuses (the recycle bin, opening with the default program), which answer with a reason.
 - **0011** carries an amendment of 2026-11-25 on the portable folder, the generated list of licences and the licences page; **0020** one on the system icons and the media-only filter remembered per folder (phase 1b).
 

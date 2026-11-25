@@ -1,6 +1,6 @@
 # The Wails part: shell and UI
 
-Date: 2026-11-22, updated 2026-11-23 for tabs, the UI foundation and the key map. Status: design; nothing is built yet.
+Date: 2026-11-22, updated 2026-11-23 for tabs, the UI foundation and the key map, and on 2026-11-25 to follow the code. Status: the shell and the UI of phases 1a to 1c are built; what the tables mark as a later phase is design.
 
 Everything that has to be written between the user's screen and the Go core: the Preact frontend, and the thin Go layer that connects it to the rest of the app ([diagram](diagrams/wails-app.svg)).
 
@@ -22,11 +22,11 @@ The Go core (library, scheduler, governor, worker client, pipeline) knows nothin
 |---|---|---|---|
 | 1 | Entry point | Builds the application: embedded UI files, the services, the routes, single instance, the main window | 1 |
 | 2 | Lifecycle | Start-up and shutdown order (below) | 1 |
-| 3 | Services | Ten structs: App, Nav, Library, FileOps, Tag, Review, Job, Model, Capture, Settings | 1 onwards |
+| 3 | Services | Ten structs: App, Nav, Library, FileOps, Tag, Review, Job, Model, Capture, Settings; seven are registered so far (not Review, Model, Capture). Startup is registered only in the start-up window | 1 onwards |
 | 4 | DTO mapping | Store types to UI types and back; the only place that knows both | 1 |
 | 5 | Error mapping | Core errors to `APIError` codes; the `MarshalError` hook | 1 |
 | 6 | Event hub | Collects changes from the core, coalesces, numbers and emits them | 1 |
-| 7 | Routes | `/thumb/`, `/file/`, `/preview/`: services that serve HTTP; `/icon/` in 1b | 1 |
+| 7 | Routes | `/thumb/`, `/file/`, `/preview/`, and `/icon/` from 1b: middleware of the asset server (`Core.Routes`) | 1 |
 | 8 | Window state | Creates the window without the system title bar ([ADR 0022](adr/0022-tabs-and-window-chrome.md)). Saves size, position and maximised state; restores them, and ignores a saved position that is off every screen | 1 |
 | 9 | Native actions | Mostly provided by Wails: folder picker, reveal, open with default program, context menus. Ours: the recycle bin | 1 |
 | 10 | Logging | One rotating log file for the shell, the core and the worker's stderr | 1 |
@@ -34,24 +34,24 @@ The Go core (library, scheduler, governor, worker client, pipeline) knows nothin
 ### Start-up order
 
 0. (Nothing in this list needs a folder to be chosen: the app opens in the last folder shown, or the pictures folder the first time.)
-1. Read the small bootstrap file that says where the data folder is. (Not built yet: the data folder is the system's default, or `REFLIB_DATA`.)
-2. Take the single-instance lock, one per data folder. A second launch brings the first window forward and exits before it opens anything.
-3. Open the log: `logs/reflib.log` in the data folder, with the worker's stderr in it a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`, replacing the one before. A crash of the Go runtime is written to `logs/crash.log`.
-4. Open `library.db` and `thumbs.db`; run migrations. Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; the database is newer than the app (nothing is opened or changed); the database is older (a copy of `library.db` is saved, then the migrations run with progress in the start-up window before the main window opens, and the app starts again; on failure the copy is put back). The check reads each file's schema without changing it (`sqlitedb.Schema.State`) ([plan](plan.md#states-every-1a-screen-must-draw)).
-5. Reset jobs left "running" by the last session.
+1. Check the WebView2 runtime; without it a message box offers the download and the app ends. Then read the bootstrap file `data-folder.json` in the default data folder (the system's, or `REFLIB_DATA`), which names the data folder the owner chose ([ADR 0017](adr/0017-storage-layout-and-query-strategy.md)). `REFLIB_PLACES` replaces the places of the tree with test folders.
+2. Check the data folder and the schema of each database without changing it (`sqlitedb.Schema.State`). Four dialogs can take the place of the main window here: the data folder cannot be reached; the chosen folder has no library; a database is newer than the app (nothing is opened or changed); a database is older (a copy of `library.db` is saved, then the migrations run with progress in the start-up window before the main window opens, and the app starts again; on failure the copy is put back) ([plan](plan.md#states-every-1a-screen-must-draw)).
+3. Take the single-instance lock, one per data folder. A second launch brings the first window forward and exits before it opens a database.
+4. Open the log: `logs/reflib.log` in the data folder, with the worker's stderr in it a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`, replacing the one before. A crash of the Go runtime is written to `logs/crash.log`.
+5. Open `library.db` and `thumbs.db`; run migrations. Reset jobs left "running" by the last session.
 6. Start the worker and send `hello`. A worker that fails to start does not stop the app: browsing works from stored thumbnails, and the UI shows the worker state.
-7. Start the scheduler, the event hub and the watcher.
-8. Show the window. The UI calls `Boot()` once, restores the saved tabs and draws the active one.
-9. List the folder being shown, then start the rescan of the library folders in the background.
+7. Start the governor, the pruner and the thumbnail backlog.
+8. Queue the walk of the library folders in the background; each is watched once it has been walked.
+9. Show the window. The UI calls `Boot()` once, restores the saved tabs and draws the active one, listing the folder it shows.
 
-The window should appear before the scan starts and without waiting for the worker. Steps 1 to 5 are the only ones the first frame waits for.
+The window should appear before the walks end and without waiting for the worker. Steps 1 to 5 are the only ones the first frame waits for.
 
 ### Shutdown order
 
 1. Save the window state: its normal bounds and whether it is maximised, in `window.json` in the data folder. At the next start a place that is on no screen is not used.
-2. Stop the watches and the walks, then the background work in the order each part uses the next: the pruner, the refills of the thumbnail settings, the backlog (it stops handing out jobs), the clean-up of `thumbs.db`, the thumbnails being made, and the `thumbs.ready` and `tags.changed` events not sent yet. Each part cancels what it runs and waits for it.
+2. Stop the governor and the transfers (a copy stops at a whole file), the watches and the walks, then the background work in the order each part uses the next: the pruner, the refills of the thumbnail settings, the backlog (it stops handing out jobs), the clean-up of `thumbs.db`, the thumbnails being made, and the `thumbs.ready` and `tags.changed` events not sent yet. Each part cancels what it runs and waits for it.
 3. Close the worker's stdin and wait up to five seconds; then kill it.
-4. Flush and close the databases.
+4. Flush and close the databases: `thumbs.db`, then `library.db`.
 5. Close the log.
 
 The same steps run whether the app quits or its last window is closed (Wails' `Run` returns without its shutdown hook then). If they take more than 15 seconds the app exits all the same; SQLite keeps the databases whole.
@@ -65,7 +65,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 - **Thin.** A method validates input, calls the core, maps the result. Anything longer belongs in the core.
 - **Fast.** A call returns within tens of milliseconds. Work that takes longer is started as a job and reports through events. The exceptions are `Query` on a large filter, opening a folder for the first time, and the native folder dialog; the first two take a context and can be cancelled.
 - **Concurrent.** Calls can arrive at the same time, so services hold no state of their own.
-- **Paths enter in few places.** The UI names files and folders by ID; the shell looks up the path. The exceptions are the address bar (`NavAPI.Open`), the folder settings, and files dropped in from Explorer, which reach Go from the window itself, not through a call.
+- **Paths enter in few places.** The UI names files and folders by ID; the shell looks up the path. The exceptions are the address bar (`NavAPI.Open`), the folder settings, the data folder (`AppAPI.MoveDataFolder`, `StartupAPI.StartNew`), and files dropped in from Explorer, which reach Go from the window itself, not through a call.
 
 | Service | Methods | First needed |
 |---|---|---|
@@ -91,7 +91,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `review.count` | Count | Suggestions change. Phase 3, not sent yet | Update the badge |
 | `transfer.progress` | A copy or move: its phase, files and bytes done, the clash it asks about, what failed | At every change of phase, and at most ten times a second while it runs | The progress dialog or pill, the clash question, the toast and the failure banner |
 | `jobs.progress` | Status per job kind, with the jobs done since the queue was last empty | At most four times a second while jobs run, and when the queue empties or is paused | Update the queue screen and the status pill |
-| `background.state` | Whether background work runs, and why not | The owner pauses or resumes (later: the governor) | The status pill |
+| `background.state` | Whether background work runs, and why not | The owner pauses or resumes; the governor holds the work for a full-screen program or the battery, or lets it go on; a write fails, or `TryAgain` ends that | The status pill |
 | `thumbs.cleanup` | Whether the clean-up of `thumbs.db` runs, when the last run ended, the files and bytes it freed | A run starts or ends | The clean-up rows of Settings › Data and thumbnails |
 | `models.progress` | Status per download | During downloads. Phase 4, not sent yet | Progress bars |
 | `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
@@ -111,14 +111,14 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | Route | Serves | On a miss |
 |---|---|---|
 | `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | Made on the request, in the thumbnails' turns with the worker, newest first, and stored; the large size too (ADR 0026, amended 2026-11-25) |
-| `/file/<id>` | The original, for formats the webview can show | 404 |
-| `/icon/<type>?s=<px>[&id=<file id>]` | The system's icon of a file type as PNG, in the smallest of the system's sizes (16, 32, 48, 256) at least `s` wide; for `exe`, `lnk` and `ico` with an `id`, the file's own icon. Kept in memory by type and size (by path for the three), and by the webview for a day | 501 on a system without icons, 404 when the shell has none: the tile then shows the type alone |
+| `/file/<id>` | The original of an image or a video, sandboxed so that it never runs as a page of the app | 404; 415 for another kind of file |
+| `/icon/<type>?s=<px>[&id=<file id>]` | The system's icon of a file type as PNG, in the smallest of the system's sizes (16, 32, 48, 256) at least `s` wide (32 when unsaid); for `exe`, `lnk` and `ico` with an `id`, the file's own icon. Kept in memory by type and size (by path for the three), and a type's icon by the webview for a day | 501 on a system without icons, 404 when the shell has none: the tile then shows the type alone |
 | `/preview/<id>?v=<version>` | A worker-made JPEG of 2,560 px for an image the webview cannot show, from the preview cache in `thumbs.db` (512 MB, least recently used out) | Made in the previews' own turn with the worker, so it never waits behind thumbnails, then kept |
 
 - A thumbnail URL with a version and a size never changes its content, so it is served with a long cache lifetime.
 - The grid asks for the large size only when a cell is bigger, in device pixels, than the normal size.
 - IDs only, never paths.
-- Each is a service mounted on its path prefix. See [Constraints](#constraints-that-shape-the-code).
+- They are one middleware of the asset server (`Core.Routes` in `internal/app/routes.go`), matched by path prefix with its trailing slash. See [Constraints](#constraints-that-shape-the-code).
 
 ## Explorer navigation
 
@@ -137,13 +137,13 @@ How a folder opens:
 
 1. The UI calls `Open(path)` or `OpenDir(id)` and gets the folder, its breadcrumbs and its subfolders. Each subfolder carries the number of files directly in it (`DirNode.Files`), counted in one grouped read for all of them; `Counted` is false for a folder never listed, whose tile shows no count.
 2. It calls `Query` with that folder, and `recursive` set for the expanded view.
-3. A stored folder answers at once from the database; the lister then re-reads the disk and a `files.changed` event corrects the view.
+3. A library folder listed before answers at once from its rows; its visit is written in the background, and when its last listing is more than a minute old it is listed again there and a `dirs.changed` event corrects the view. Any other folder is listed from the disk before the call returns.
 4. A folder seen for the first time fills in as it is listed.
 5. In folder view, the subfolder tiles take the first cells of the grid and the files follow, so one grid shows both.
 
 Rules that change:
 
-- **Paths.** Two calls accept paths: `NavAPI.Open` and `LibraryAPI.AddLibraryDir`. Files dropped in from Explorer reach Go from the window's drop event (`WindowFilesDropped`), with the attributes of the place they land on: `data-drop-dir` (a folder's ID) or `data-drop-path` (a tab's folder), and `data-drop-move`, which the page keeps in step with Shift. Go checks the folder before it starts the copy or move. Everything else names files and folders by ID.
+- **Paths.** The calls that accept paths are `NavAPI.Open`, the folder settings of `SettingsAPI` (`AddLibraryDir`, `RemoveLibraryDir`, `ExcludeDir`, `IncludeDir`, `ShowIgnoreFile`) and the data folder's (`AppAPI.MoveDataFolder`, `StartupAPI.StartNew`). Files dropped in from Explorer reach Go from the window's drop event (`WindowFilesDropped`), with the attributes of the place they land on: `data-drop-dir` (a folder's ID) or `data-drop-path` (a tab's folder), and `data-drop-move`, which the page keeps in step with Shift. Go checks the folder before it starts the copy or move. Everything else names files and folders by ID.
 - **Selection** can hold folders and files together; file operations take both.
 - **Models never run because a folder was opened.** Only library folders, or an explicit request, start that work.
 
@@ -297,7 +297,7 @@ Checked on 2026-11-22 against the Wails source at tag v3.1.0, the latest stable 
 | Drag files in from Explorer | Files can be dropped on the window | Copy them into the folder under the pointer (1b) |
 | Drag a file out to another app | None | Not supported; decided 2026-11-23 |
 | Developer tools | In dev builds | Nothing |
-| WebView2 runtime present | The installer includes the bootstrapper | A check at start in 1a, since the app runs without an installer until it is shared |
+| WebView2 runtime present | The installer includes the bootstrapper | A check at start in 1a, since the app runs without an installer until it is shared. Built: without it a message box offers the download |
 
 ### Constraints that shape the code
 

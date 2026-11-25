@@ -264,7 +264,7 @@ info worker 0.1.0 started, 16 decode threads
 warn thumbnail D:\refs\a81f.jpg: premature end of JPEG data
 ```
 
-The app copies these to its log file with the worker's process ID, and keeps the last lines before a crash for the queue screen. Lines that do not start with a level, such as output from a native library, are logged as `info`.
+The app copies each line as it is to its log file, with the time and the worker's process ID; a line longer than 4 KiB is cut. Lines that do not start with a level, such as output from a native library, are copied the same way. Not built yet: keeping the last lines before a crash for the queue screen.
 
 The level is set when the worker starts, with the `--log=<level>` argument. It is the worker's only argument.
 
@@ -281,7 +281,7 @@ The level is set when the worker starts, with the `--log=<level>` argument. It i
 - to validate every line of the golden transcripts;
 - in the app's test builds, to validate what the real worker sends back.
 
-It does not generate code, and neither program loads it at run time.
+It does not generate code, and neither program loads it at run time. Today the transcripts are checked against it by `protocol/validate.py`, a stand-in run by hand; no Go test reads it yet.
 
 A golden transcript is a `.jsonl` file of real wire lines: a request, then its response, in pairs. A line with a `method` is a request. The set is described in the [golden folder's README](protocol/golden/README.md).
 
@@ -292,5 +292,7 @@ Each side must pass them:
 | Go client | Encodes each request from its Go value and gets the same JSON; decodes each response into its Go type without loss |
 | Zig worker | Parses every request; for the replay transcripts, gives the same `id` and error code, or a result where the transcript has one. The runner is `internal/worker/golden_test.go`, part of `wails3 task test` |
 | Both | Every line validates against the schema |
+
+Built so far: the replay of the worker. The Go client's encode and decode check, and the worker's parse of every request, are not written yet.
 
 Responses that depend on real files and on the library versions, such as thumbnail bytes and embedding values, cannot be compared byte for byte. Those are checked against a test corpus of real files, which phase 0 of the [plan](../plan.md#phases) collects.
