@@ -154,9 +154,4 @@ func (s *TagService) TakeOff(files []int64, tag int64) error {
 }
 
 // tagError is a store error of a call about a tag: a missing row is the tag.
-func tagError(err error) error {
-	if err == nil {
-		return nil
-	}
-	return storeError(err, errTagUnknown())
-}
+func tagError(err error) error { return storeError(err, errTagUnknown()) }

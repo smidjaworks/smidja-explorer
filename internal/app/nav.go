@@ -53,9 +53,9 @@ func (s *NavService) Roots() (api.Roots, error) {
 }
 
 func (s *NavService) Children(ctx context.Context, dir int64) ([]api.DirNode, error) {
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(ctx, dir)
 	if err != nil {
-		return nil, storeError(err, errFolderUnknown())
+		return nil, err
 	}
 	if _, err := s.core.Scan.ScanDir(ctx, d.Path); err != nil {
 		if kids, away, err := s.core.awayChildren(ctx, d); away {
@@ -75,9 +75,9 @@ func (s *NavService) Open(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) OpenDir(ctx context.Context, dir int64) (api.Location, error) {
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(ctx, dir)
 	if err != nil {
-		return api.Location{}, storeError(err, errFolderUnknown())
+		return api.Location{}, err
 	}
 	if keptCurrent(d) && reach(d.Path) == "" {
 		return s.openStored(ctx, d)
@@ -144,9 +144,9 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 }
 
 func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(ctx, dir)
 	if err != nil {
-		return api.Location{}, storeError(err, errFolderUnknown())
+		return api.Location{}, err
 	}
 	return s.locate(ctx, d)
 }
@@ -177,27 +177,21 @@ func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) 
 
 // SetOrder stores the order the owner picked in a folder (ADR 0035).
 func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
-	if err := s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)); err != nil {
-		return storeError(err, errFolderUnknown())
-	}
-	return nil
+	return storeError(s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)), errFolderUnknown())
 }
 
 // SetShows stores the kind filter picked in a folder (ADR 0020).
 func (s *NavService) SetShows(dir int64, shows string) error {
-	if err := s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows); err != nil {
-		return storeError(err, errFolderUnknown())
-	}
-	return nil
+	return storeError(s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows), errFolderUnknown())
 }
 
 // SetLibrary marks a folder as a library folder, or takes the mark off. It
 // refuses what the settings refuse (ADR 0025).
 func (s *NavService) SetLibrary(dir int64, on bool) error {
 	ctx := context.Background()
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(ctx, dir)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return err
 	}
 	if on {
 		return s.core.addLibrary(ctx, d.Path)
@@ -207,9 +201,9 @@ func (s *NavService) SetLibrary(dir int64, on bool) error {
 
 // Reveal shows a folder in the file manager.
 func (s *NavService) Reveal(dir int64) error {
-	d, err := s.core.Lib.Dir(context.Background(), c.DirID(dir))
+	d, err := s.core.dir(context.Background(), dir)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return err
 	}
 	if err := s.core.Plat.RevealInFileManager(d.Path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)

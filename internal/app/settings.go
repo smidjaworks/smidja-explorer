@@ -39,12 +39,8 @@ func themeOf(v string) string {
 // readSetting returns one stored setting. A key never written, or a value
 // that does not parse, gives the zero value: for a switch, off.
 func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) (T, error) {
-	text, ok, err := store.Setting(ctx, key)
-	if err != nil || !ok {
-		var zero T
-		return zero, err
-	}
-	return parsed[T](text), nil
+	var zero T
+	return readSettingOr(ctx, store, key, zero)
 }
 
 // readSettingOr returns one stored setting, or fallback for a key never
@@ -55,12 +51,6 @@ func readSettingOr[T any](ctx context.Context, store c.SettingsStore, key string
 		return fallback, err
 	}
 	return parsedOr(text, fallback), nil
-}
-
-// parsed reads a stored value; text that is not one gives the zero value.
-func parsed[T any](text string) T {
-	var zero T
-	return parsedOr(text, zero)
 }
 
 // parsedOr reads a stored value; text that is not one gives fallback.
@@ -93,10 +83,7 @@ func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string,
 // put stores one setting the owner changed; a failed write is the error
 // the UI gets.
 func (k *Core) put(ctx context.Context, key string, v any) error {
-	if err := writeSetting(ctx, k.Lib, key, v); err != nil {
-		return storeError(err, errNotBuilt())
-	}
-	return nil
+	return storeError(writeSetting(ctx, k.Lib, key, v), errNotBuilt())
 }
 
 // settings is what the UI gets: the defaults, with what is stored over them.
@@ -163,10 +150,7 @@ func NewSettingsService(core *Core) *SettingsService { return &SettingsService{c
 
 func (s *SettingsService) Get() (api.SettingsDTO, error) {
 	got, err := s.core.settings(context.Background())
-	if err != nil {
-		return got, storeError(err, errNotBuilt())
-	}
-	return got, nil
+	return got, storeError(err, errNotBuilt())
 }
 
 // Set stores the settings that are built so far: the thumbnail size and
@@ -226,10 +210,7 @@ func (k *Core) putShowHidden(ctx context.Context, on bool) error {
 		return nil
 	}
 	k.Scan.SetShowHidden(on)
-	if err := k.ScanLibrary(ctx); err != nil {
-		return storeError(err, errFolderUnknown())
-	}
-	return nil
+	return storeError(k.ScanLibrary(ctx), errFolderUnknown())
 }
 
 // SaveTabs stores the UI's record of its open tabs (ADR 0022). It has a call
@@ -244,11 +225,7 @@ var defaultPanel = api.PanelDTO{File: false, Metadata: true}
 
 // storedPanel is which parts of the viewer's panel are open.
 func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, error) {
-	text, ok, err := store.Setting(ctx, keyPanel)
-	if err != nil || !ok {
-		return defaultPanel, err
-	}
-	return parsedOr(text, defaultPanel), nil
+	return readSettingOr(ctx, store, keyPanel, defaultPanel)
 }
 
 // SavePanel stores which parts of the viewer's panel are open. Like the

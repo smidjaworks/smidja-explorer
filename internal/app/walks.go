@@ -184,9 +184,9 @@ func (k *Core) UseWalks(emit Emit) { k.Walks.Emit = emit }
 // Walk starts the walk behind the expanded view of a folder outside the
 // library. A library folder needs none, and is left alone.
 func (s *NavService) Walk(dir int64) error {
-	d, err := s.core.Lib.Dir(context.Background(), c.DirID(dir))
+	d, err := s.core.dir(context.Background(), dir)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return err
 	}
 	if !d.Library {
 		s.core.Walks.Start(d)

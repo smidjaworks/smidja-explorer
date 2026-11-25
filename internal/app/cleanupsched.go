@@ -194,10 +194,7 @@ func (s *SettingsService) ThumbCleanup() (api.ThumbCleanup, error) {
 		return api.ThumbCleanup{}, nil
 	}
 	st, err := s.core.Cleanup.Status(context.Background())
-	if err != nil {
-		return st, storeError(err, errNotBuilt())
-	}
-	return st, nil
+	return st, storeError(err, errNotBuilt())
 }
 
 // CleanUpThumbs runs the clean-up now, in the background; thumbs.cleanup
