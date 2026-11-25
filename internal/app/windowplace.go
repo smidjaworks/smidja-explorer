@@ -40,13 +40,13 @@ func LoadWindowPlace(dataDir string) (WindowPlace, bool) {
 	return p, true
 }
 
-// Save writes the place to dataDir.
+// Save writes the place to dataDir, whole or not at all.
 func (p WindowPlace) Save(dataDir string) error {
 	data, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dataDir, WindowPlaceName), data, 0o644)
+	return writeReplace(filepath.Join(dataDir, WindowPlaceName), data)
 }
 
 // OnScreen is whether the top of the window, where it is dragged, lies far

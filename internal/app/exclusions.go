@@ -58,10 +58,7 @@ func (k *Core) putRules(ctx context.Context, r index.Rules) error {
 		return err
 	}
 	k.Scan.SetRules(r)
-	if err := k.ScanLibrary(ctx); err != nil {
-		return storeError(err, errFolderUnknown())
-	}
-	return nil
+	return storeError(k.ScanLibrary(ctx), errFolderUnknown())
 }
 
 // Exclusions lists the excluded folders, those chosen here and those with a

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -187,13 +188,21 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 	}
 }
 
+// take takes a turn that is sure to come.
+func take(t *testing.T, q *turns) {
+	t.Helper()
+	if err := q.take(context.Background()); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 	q := newTurns(1)
-	q.take()
+	take(t, q)
 	got := make(chan int, 3)
 	for i := range 3 {
 		go func() {
-			q.take()
+			take(t, q)
 			got <- i
 		}()
 		// Each one must be waiting before the next is started.
@@ -211,7 +220,35 @@ func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 		}
 	}
 	q.give()
-	q.take() // the place is free again
+	take(t, q) // the place is free again
+}
+
+// A request that goes away while it waits for a turn, as a viewer that
+// moved on, stops waiting and leaves the queue; the place goes to no one.
+func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
+	q := newTurns(1)
+	take(t, q)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- q.take(ctx) }()
+	eventually(t, "the request waits", func() bool {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		return len(q.waiting) == 1
+	})
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("take gave %v, want the context's error", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a request that went away kept waiting for its turn")
+	}
+	q.give()
+	if q.free != 1 || len(q.waiting) != 0 {
+		t.Errorf("%d free, %d waiting; want the place free", q.free, len(q.waiting))
+	}
 }
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
@@ -262,7 +299,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 	maker := &fakeMaker{}
 	th := NewThumbs(thumbs.NewMemory(), maker, nil)
 	for range worker.MaxInFlight - previewPlaces {
-		th.turns.take() // a scrolling grid and the backlog hold them
+		take(t, th.turns) // a scrolling grid and the backlog hold them
 	}
 	done := make(chan error, 1)
 	go func() {
@@ -327,5 +364,26 @@ func TestNoPreviewOfAFileTheWorkerCannotDrawOrThatIsNoImage(t *testing.T) {
 	}
 	if got := fetch(h, api.RoutePreview+strconv.FormatInt(rows[2].ID, 10)); got.Code != 404 {
 		t.Errorf("a text file: got %d, want 404", got.Code)
+	}
+}
+
+// refusingProbes cannot keep a probe.
+type refusingProbes struct{}
+
+func (refusingProbes) SetProbe(context.Context, c.FileID, c.ProbeInfo) error {
+	return errors.New("the probe cannot be kept")
+}
+
+func (refusingProbes) PutEvidence(context.Context, []c.Evidence) error { return nil }
+
+// A thumbnail that was made and stored is shown even when the probe made
+// with it could not be kept: the probe is the backlog's to try again.
+func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
+	core, _, rows := thumbCoreOf(t)
+	core.Thumbs.Probes = refusingProbes{}
+	png := rows[0]
+	got := fetch(core.Routes(http.NotFoundHandler()), thumbURL(png, png.ThumbV))
+	if got.Code != http.StatusOK || !strings.HasPrefix(got.Body.String(), "webp of ") {
+		t.Errorf("got %d %q, want the thumbnail", got.Code, got.Body.String())
 	}
 }

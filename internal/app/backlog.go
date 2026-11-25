@@ -71,9 +71,11 @@ type Backlog struct {
 	// calls nothing. Set it before Start.
 	RefillDone func()
 
-	wake chan struct{}
-	life group // the loop
-	sent throttle
+	wake         chan struct{}
+	life         group // the loop
+	sent         throttle
+	progressRevs sequence // of jobs.progress
+	stateRevs    sequence // of background.state
 
 	mu       sync.Mutex
 	paused   bool   // by the owner
@@ -81,8 +83,6 @@ type Backlog struct {
 	stopped  string // by a failed write: its reason, or empty
 	finished int    // jobs done since the queue was last empty
 	refill   bool   // the queue holds a refill after the thumbnail settings changed
-	rev      int64  // of jobs.progress
-	bgRev    int64  // of background.state
 }
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
@@ -102,25 +102,26 @@ func (b *Backlog) Stop() { b.life.Stop() }
 // Hold holds the backlog for the governor's reason, or lets it go on when
 // reason is empty. The owner's pause stays as it is either way.
 func (b *Backlog) Hold(reason string) {
-	b.mu.Lock()
-	changed := b.held != reason
-	b.held = reason
-	b.mu.Unlock()
-	if changed {
+	if swap(&b.mu, &b.held, reason) {
 		b.changed()
 	}
 }
 
 // TryAgain lets the backlog go on after a failed write stopped it.
 func (b *Backlog) TryAgain() {
-	b.mu.Lock()
-	changed := b.stopped != ""
-	b.stopped = ""
-	b.mu.Unlock()
-	if changed {
+	if swap(&b.mu, &b.stopped, "") {
 		log.Printf("backlog: trying the writes again")
 		b.changed()
 	}
+}
+
+// swap sets *field to v under mu and reports whether that changed it.
+func swap[T comparable](mu *sync.Mutex, field *T, v T) bool {
+	mu.Lock()
+	defer mu.Unlock()
+	changed := *field != v
+	*field = v
+	return changed
 }
 
 // WriteFault is the reason a failed write of a store stops the backlog, or
@@ -146,11 +147,7 @@ func (b *Backlog) stop(err error) bool {
 	if reason == "" {
 		return false
 	}
-	b.mu.Lock()
-	changed := b.stopped != reason
-	b.stopped = reason
-	b.mu.Unlock()
-	if changed {
+	if swap(&b.mu, &b.stopped, reason) {
 		log.Printf("backlog: stopped, %s: %v", reason, err)
 		b.changed()
 	}
@@ -175,11 +172,7 @@ func (b *Backlog) Kick() {
 // Pause holds the backlog, or lets it go on. What is on screen is made all
 // the same.
 func (b *Backlog) Pause(on bool) {
-	b.mu.Lock()
-	changed := b.paused != on
-	b.paused = on
-	b.mu.Unlock()
-	if changed {
+	if swap(&b.mu, &b.paused, on) {
 		b.changed()
 	}
 }
@@ -244,8 +237,11 @@ func (b *Backlog) Held() bool { return b.isPaused() }
 func (b *Backlog) isPaused() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.paused || b.held != "" || b.stopped != ""
+	return b.pausedLocked()
 }
+
+// pausedLocked is isPaused; the caller holds mu.
+func (b *Backlog) pausedLocked() bool { return b.paused || b.held != "" || b.stopped != "" }
 
 // run hands a batch to the worker, places jobs at a time. A pause, a stop
 // or a worker that went away ends it early: the jobs not started go back

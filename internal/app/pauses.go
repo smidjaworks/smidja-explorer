@@ -28,11 +28,7 @@ const keyPauses = "backgroundPauses"
 // storedPauses are the stored switches, or the defaults when none are
 // stored or what is stored does not parse.
 func storedPauses(ctx context.Context, store c.SettingsStore) (Pauses, error) {
-	text, ok, err := store.Setting(ctx, keyPauses)
-	if err != nil || !ok {
-		return DefaultPauses, err
-	}
-	return parsedOr(text, DefaultPauses), nil
+	return readSettingOr(ctx, store, keyPauses, DefaultPauses)
 }
 
 // pausesIn is what the UI asks for.

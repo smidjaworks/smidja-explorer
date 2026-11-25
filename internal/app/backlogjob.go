@@ -145,7 +145,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	}
 	st := api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
-		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "" || b.stopped != "",
+		Failed: counts.Failed, Done: b.finished, Paused: b.pausedLocked(),
 		Refill: b.refill,
 	}
 	b.mu.Unlock()
@@ -156,28 +156,30 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 }
 
 // progress sends jobs.progress, at most every progressEvery unless now is
-// set.
+// set. The status is read under the sequence's lock, so the newest event
+// always says the newest state.
 func (b *Backlog) progress(now bool) {
 	if b.Emit == nil || !b.sent.due(now) {
 		return
 	}
-	st, err := b.Status(context.Background())
-	if err != nil {
-		log.Printf("backlog: %v", err)
-		return
-	}
-	b.mu.Lock()
-	b.rev++
-	event := api.JobsProgress{Rev: api.Rev{Rev: b.rev}, Jobs: []api.JobStatus{st}}
-	b.mu.Unlock()
-	b.Emit(api.EvJobsProgress, event)
+	b.progressRevs.send(b.Emit, api.EvJobsProgress, func(rev api.Rev) (any, bool) {
+		st, err := b.Status(context.Background())
+		if err != nil {
+			log.Printf("backlog: %v", err)
+			return nil, false
+		}
+		return api.JobsProgress{Rev: rev, Jobs: []api.JobStatus{st}}, true
+	})
 }
 
 // Background is whether background work runs, and why not.
-func (b *Backlog) Background() api.BackgroundState {
+func (b *Backlog) Background() api.BackgroundState { return b.background(b.stateRevs.last()) }
+
+// background is the state with its revision.
+func (b *Backlog) background(rev api.Rev) api.BackgroundState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	st := api.BackgroundState{Rev: api.Rev{Rev: b.bgRev}, Light: "run", Heavy: "run"}
+	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run"}
 	switch {
 	case b.stopped != "": // nothing else helps until the write works
 		st.Light, st.Heavy, st.Reason = "paused", "paused", b.stopped
@@ -190,13 +192,7 @@ func (b *Backlog) Background() api.BackgroundState {
 }
 
 func (b *Backlog) sendBackground() {
-	if b.Emit == nil {
-		return
-	}
-	b.mu.Lock()
-	b.bgRev++
-	b.mu.Unlock()
-	b.Emit(api.EvBackgroundState, b.Background())
+	b.stateRevs.send(b.Emit, api.EvBackgroundState, func(rev api.Rev) (any, bool) { return b.background(rev), true })
 }
 
 // Queue gives the backlog the images of a library folder that the worker

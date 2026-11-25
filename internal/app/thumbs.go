@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -257,7 +258,10 @@ func (t *Thumbs) probes(f c.File, size c.ThumbSize) bool {
 // that started it goes away: the image is wanted again at the next scroll.
 // life is the thumbnails' own context, which Close ends.
 func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path string, probe bool) {
-	t.turns.take()
+	if err := t.turns.take(life); err != nil {
+		t.finish(key, call, path, nil, err)
+		return
+	}
 	data, err := t.make(life, key, path, probe)
 	t.turns.give()
 	t.finish(key, call, path, data, err)
@@ -268,9 +272,12 @@ func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path s
 // asked again when it is back.
 func (t *Thumbs) finish(key thumbKey, call *thumbCall, path string, data []byte, err error) {
 	call.data, call.err = data, err
+	// Not under the lock: a folder on a drive that does not answer would
+	// hold up every thumbnail.
+	refuse := errors.Is(err, errNoThumb) && !folderGone(path)
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(err, errNoThumb) && !folderGone(path) {
+	if refuse {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()
@@ -351,7 +358,9 @@ func (t *Thumbs) Preview(ctx context.Context, f c.File, path string) ([]byte, er
 	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
 		return data, err
 	}
-	t.previews.take()
+	if err := t.previews.take(ctx); err != nil {
+		return nil, err // the viewer moved on while it waited
+	}
 	defer t.previews.give()
 	// A request that waited may find what the one before it made.
 	if data, ok, err := t.Store.GetPreview(ctx, f.ID, version); err != nil || ok {
@@ -421,18 +430,39 @@ type turns struct {
 
 func newTurns(places int) *turns { return &turns{free: places} }
 
-// take returns when the caller has a place.
-func (q *turns) take() {
+// take returns when the caller has a place, or with the context's error
+// when it ends first; the caller then has none and leaves the queue.
+func (q *turns) take(ctx context.Context) error {
 	q.mu.Lock()
 	if q.free > 0 {
 		q.free--
 		q.mu.Unlock()
-		return
+		return nil
 	}
 	mine := make(chan struct{})
 	q.waiting = append(q.waiting, mine)
 	q.mu.Unlock()
-	<-mine
+	select {
+	case <-mine:
+		return nil
+	case <-ctx.Done():
+		q.leave(mine)
+		return ctx.Err()
+	}
+}
+
+// leave takes a waiter that went away out of the queue. One that was given
+// a place meanwhile hands it on.
+func (q *turns) leave(mine chan struct{}) {
+	q.mu.Lock()
+	i := slices.Index(q.waiting, mine)
+	if i >= 0 {
+		q.waiting = slices.Delete(q.waiting, i, i+1)
+	}
+	q.mu.Unlock()
+	if i < 0 {
+		q.give()
+	}
 }
 
 // give hands the caller's place to the newest waiter, or frees it.

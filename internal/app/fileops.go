@@ -32,10 +32,9 @@ func NewFileOpsService(core *Core) *FileOpsService { return &FileOpsService{core
 const maxFreeName = 999
 
 func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameCheck, error) {
-	ctx := context.Background()
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(context.Background(), dir)
 	if err != nil {
-		return api.NameCheck{}, storeError(err, errFolderUnknown())
+		return api.NameCheck{}, err
 	}
 	if check := s.core.Plat.CheckName(name); check.Problem != "" {
 		return api.NameCheck{Problem: nameReason(check.Problem), Chars: check.Chars}, nil
@@ -48,9 +47,9 @@ func (s *FileOpsService) CheckName(dir int64, name, current string) (api.NameChe
 
 func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, error) {
 	ctx := context.Background()
-	d, err := s.core.Lib.Dir(ctx, c.DirID(parent))
+	d, err := s.core.dir(ctx, parent)
 	if err != nil {
-		return api.DirNode{}, storeError(err, errFolderUnknown())
+		return api.DirNode{}, err
 	}
 	if err := s.core.nameError(name); err != nil {
 		return api.DirNode{}, err
@@ -61,7 +60,7 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 	}
 	made, err := s.core.Lib.EnsureDir(ctx, path)
 	if err != nil {
-		return api.DirNode{}, err
+		return api.DirNode{}, storeError(err, errFolderUnknown())
 	}
 	log.Printf("new folder: %s", path)
 	return s.core.dirNode(ctx, made)
@@ -107,10 +106,10 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 
 func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) {
 	ctx := context.Background()
-	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	d, err := s.core.dir(ctx, dir)
 	switch {
 	case err != nil:
-		return api.DirNode{}, storeError(err, errFolderUnknown())
+		return api.DirNode{}, err
 	case d.Parent == 0:
 		return api.DirNode{}, fail(api.APIInvalid, api.ReasonDriveName, "A drive is not renamed here", nil)
 	case name == d.Name:
@@ -131,7 +130,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	if err != nil {
 		return api.DirNode{}, s.core.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
 	}
-	if d, err = s.core.Lib.Dir(ctx, d.ID); err != nil {
+	if d, err = s.core.dir(ctx, int64(d.ID)); err != nil {
 		return api.DirNode{}, err
 	}
 	return s.core.dirNode(ctx, d)
@@ -139,15 +138,15 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 
 // fileAndPath is a file's row and where it is.
 func (k *Core) fileAndPath(ctx context.Context, id c.FileID) (c.File, string, error) {
-	files, err := k.Lib.Files(ctx, []c.FileID{id})
-	if err != nil || len(files) == 0 {
-		return c.File{}, "", storeError(err, errFileUnknown())
-	}
-	path, err := k.Lib.Path(ctx, id)
+	f, err := k.file(ctx, id)
 	if err != nil {
-		return c.File{}, "", storeError(err, errFileUnknown())
+		return c.File{}, "", err
 	}
-	return files[0], path, nil
+	path, err := k.filePath(ctx, int64(id))
+	if err != nil {
+		return c.File{}, "", err
+	}
+	return f, path, nil
 }
 
 // releaseWatches stops the watches of the library folders at path or below
