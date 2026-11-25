@@ -129,6 +129,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	core.Scans.Emit = sh.emit
 	core.UseTransfers(sh.emit)
+	core.UseListing(sh.emit)
 	core.Pick = func(title string) (string, error) {
 		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
 			SetTitle(title).PromptForSingleSelection()

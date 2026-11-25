@@ -18,6 +18,7 @@ const node = (over: Partial<DirNode>): DirNode => ({
   library: true,
   denied: false,
   modifiedMs: 0,
+  unreachable: "",
   ...over,
 });
 

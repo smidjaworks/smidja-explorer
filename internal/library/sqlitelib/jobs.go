@@ -297,6 +297,21 @@ func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]
 	return mapSlice(rows, jobRow.job), nil
 }
 
+func (l *Library) FailedOf(ctx context.Context, kind c.JobKind, files []c.FileID) (map[c.FileID]string, error) {
+	out := map[c.FileID]string{}
+	if len(files) == 0 {
+		return out, nil
+	}
+	var rows []jobRow
+	err := l.db.NewSelect().Model(&rows).Column("file_id", "last_error").
+		Where("j.kind = ?", kind).Where("j.state = ?", c.JobFailed).
+		Where("j.file_id IN (?)", bun.List(files)).Scan(ctx)
+	for _, r := range rows {
+		out[c.FileID(r.FileID)] = r.LastError
+	}
+	return out, err
+}
+
 func (l *Library) RetryFailed(ctx context.Context, kind c.JobKind) (int, error) {
 	res, err := l.db.NewUpdate().Model((*jobRow)(nil)).
 		Set("state = ?", c.JobPending).Set("attempts = 0").Set("last_error = ''").

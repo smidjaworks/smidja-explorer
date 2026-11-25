@@ -16,6 +16,7 @@ import {
   JobsProgress as JobsProgressEvent,
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
+  ListingProgress as ListingEvent,
   TransferProgress as TransferEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
@@ -39,6 +40,7 @@ import type {
   UpdateProgress,
   MoveTarget,
   LibraryDir,
+  ListingStatus,
   Location,
   MissingFile,
   NameCheck,
@@ -76,6 +78,7 @@ export type {
   UpdateProgress,
   MoveTarget,
   LibraryDir,
+  ListingStatus,
   Location,
   MissingFile,
   NameCheck,
@@ -234,8 +237,16 @@ export function onFilesReset(fn: () => void): () => void {
 // ---- navigation ----
 
 export const roots = (): Promise<Roots> => NavService.Roots();
-export const openPath = (path: string): Promise<Location> => NavService.Open(path);
-export const openDir = (dir: number): Promise<Location> => NavService.OpenDir(dir);
+/** A call that can be stopped while it runs: the Go side's context is then done. */
+export interface Stoppable<T> extends Promise<T> {
+  cancel(): void;
+}
+export const openPath = (path: string): Stoppable<Location> => NavService.Open(path);
+export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(dir);
+/** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */
+export function onListing(fn: (status: ListingStatus) => void): () => void {
+  return Events.On(ListingEvent, (event) => fn(event.data));
+}
 /** The subfolders of a folder, read from the disk: what the tree shows below it. */
 export const children = (dir: number): Promise<DirNode[]> => NavService.Children(dir).then((d) => d ?? []);
 /** Shows a folder in Explorer. */

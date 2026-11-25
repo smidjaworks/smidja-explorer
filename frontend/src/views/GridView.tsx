@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode } from "../api";
-import { formatNumber, t } from "../i18n";
+import { formatNumber, t, textFor } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { size } from "../tilesize";
@@ -87,13 +87,23 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
   );
 }
 
-/** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. No name while it is renamed. */
+/** Why a thumbnail failed for good, in a few words, from the job's code. */
+const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t("tile.failed.other");
+
+/**
+ * A file as a tile: its thumbnail, or its type when it has no picture or the
+ * picture failed. One whose thumbnail failed for good is marked with why
+ * (board 8), unless it is selected or cut. No name while it is renamed.
+ */
 function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   const r = row(id);
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const state = selected ? "selected" : cut ? "cut" : "default";
   const named = editing ? {} : { name: r.name };
+  if (r.thumbFailed && state === "default") {
+    return <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} />;
+  }
   const src = pictureUrl(r, failedPictures.value);
   if (src !== undefined) {
     const failed = (): void => pictureFailed(src);

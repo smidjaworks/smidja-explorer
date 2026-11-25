@@ -360,6 +360,18 @@ textarea {
   overflow: hidden;
 }
 
+/* The count of a long first listing, at the foot, with Stop at the right (board 8). */
+.state__count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.state__count > :last-child {
+  margin-left: auto;
+}
+
 /* ---- sorting by several keys (board 26) ---- */
 
 .toolbar__sort {

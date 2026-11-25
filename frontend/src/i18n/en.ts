@@ -69,12 +69,26 @@ export const en = defineMessages({
   "tree.exclude": "Exclude from the library",
   "tree.remove": "Remove from library folders",
   "tree.lookAgain": "Look for changes now",
+  // A library folder that cannot be reached, by why (api.DirNode.unreachable)
+  "tree.away.drive": "Not connected",
+  "tree.away.folder": "Not found",
 
   // The open folder
   "folder.path.label": "Folder path",
   "folder.folders": "Folders",
   "folder.files": "Files",
   "folder.loading": "Reading the folder…",
+  "folder.listing": { one: "Found {count} file so far", other: "Found {count} files so far" },
+  "folder.listing.stop": "Stop",
+  "folder.notInLibrary.text":
+    "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
+  "folder.notInLibrary.add": "Add to library",
+  // A library folder that cannot be reached, by why (api.DirNode.unreachable)
+  "folder.away.drive.title": "Drive {drive} is not connected.",
+  "folder.away.drive.text": "Thumbnails and tags are kept. Files open again when the drive is back.",
+  "folder.away.folder.title": "This library folder cannot be found.",
+  "folder.away.folder.text": "Thumbnails and tags are kept. Files open again when the folder is back.",
+  "folder.away.lookAgain": "Look again",
   "folder.empty.title": "This folder is empty",
   "folder.nomatch.title": "Nothing matches these filters",
   "folder.nomatch.clear": "Clear filters",
@@ -88,6 +102,13 @@ export const en = defineMessages({
 
   // Files
   "files.label": "Files",
+  // A tile whose thumbnail failed for good, in a few words, by the job's code (api.FileRow.thumbFailed)
+  "tile.failed.decode_failed": "Damaged",
+  "tile.failed.unsupported": "Not supported",
+  "tile.failed.not_found": "Not found",
+  "tile.failed.timeout": "Took too long",
+  "tile.failed.worker_crashed": "Stopped the worker",
+  "tile.failed.other": "Failed",
   "files.count": { one: "{count} file", other: "{count} files" },
   "folders.count": { one: "{count} folder", other: "{count} folders" },
 

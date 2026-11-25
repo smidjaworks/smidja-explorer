@@ -43,6 +43,30 @@ export async function add(title: string): Promise<void> {
   }
 }
 
+/** Adds the open folder to the library, from the banner over it (board 2). A refusal shows as the window's problem. */
+export async function addOpenFolder(): Promise<void> {
+  const path = s.location.value?.dir.path;
+  if (!path) return;
+  try {
+    await api.addLibraryDir(path);
+    await changed();
+    s.refresh();
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
+/** Looks again for library folders that could not be reached (board 8): they are walked, and the tree and the open folder read again. */
+export async function lookAgain(): Promise<void> {
+  try {
+    await api.rescan();
+    await s.reloadRoots();
+    s.refresh();
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
 /** Takes a folder out of the library. Nothing on disk and nothing stored for its files is removed. */
 export async function remove(path: string): Promise<void> {
   try {

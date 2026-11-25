@@ -197,6 +197,14 @@ func testFailedJobs(t *testing.T, l Store) {
 	if one, _ := l.FailedJobs(ctx, c.JobThumbnail, 1); len(one) != 1 || one[0].ID != failed[0].ID {
 		t.Errorf("with a limit of 1: %+v", one)
 	}
+	of, err := l.FailedOf(ctx, c.JobThumbnail, []c.FileID{a, cc})
+	must(t, err)
+	if len(of) != 1 || of[a] != c.ErrDecodeFailed {
+		t.Errorf("FailedOf a and c: %v, want a alone with its reason", of)
+	}
+	if none, err := l.FailedOf(ctx, c.JobThumbnail, nil); err != nil || len(none) != 0 {
+		t.Errorf("FailedOf no files: %v, %v", none, err)
+	}
 
 	n, err := l.RetryFailed(ctx, c.JobThumbnail)
 	must(t, err)

@@ -27,6 +27,7 @@ import type {
   JobStatus,
   LibraryDir,
   Listing,
+  ListingStatus,
   Location,
   MissingFile,
   NameCheck,
@@ -90,6 +91,14 @@ export interface Controls {
   dataFolder: (next: Partial<DataFolderInfo>) => void;
   /** Files the library has marked missing; one in `onDisk` is back at its path and is kept by a removal. */
   lost: (files: MissingFile[], onDisk?: number[]) => void;
+  /** Library folders that cannot be reached, each with why ("drive" or "folder"), as the Go side marks them. */
+  away: Map<number, string>;
+  /** Folders the Go side would offer to add to the library (Location.mayAdd). */
+  offered: Set<number>;
+  /** Files whose thumbnail failed for good, each with the job's code. */
+  thumbFailed: Map<number, string>;
+  /** Sends a listing.progress event: the folder being read has this many files so far. */
+  listing: (files: number) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -126,6 +135,10 @@ let nextFolder = 100;
 const added = new Map<number, number[]>();
 /** Files a test took off the disk. */
 const gone = new Set<number>();
+/** Folders that cannot be reached, files whose thumbnail failed, folders offered to the library: see Controls. */
+const away = new Map<number, string>();
+const offered = new Set<number>();
+const thumbFailed = new Map<number, string>();
 
 const allFolders = (): Folder[] => [...folders, ...made];
 
@@ -156,6 +169,7 @@ function node(id: number): DirNode {
     library: false,
     denied: false,
     modifiedMs: 0,
+    unreachable: away.get(id) ?? "",
   };
 }
 
@@ -183,6 +197,7 @@ function fileRow(id: number): FileRow {
     modifiedMs: 1_700_000_000_000 + id,
     lastSeen: 0,
     thumbV: "",
+    thumbFailed: thumbFailed.get(id) ?? "",
     missing: false,
     hasSource: false,
     review: 0,
@@ -260,6 +275,8 @@ function fakeFolders({ act }: Refusals) {
   const broken = new Map<number, string>();
   const waiting = new Map<number, Promise<void>>();
   const orders = new Map<number, SortBy[]>(); // the order the owner picked in a folder
+  const listings = listeners<[ListingStatus]>();
+  let listingRev = 0;
   const check = (id: number): void => {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
@@ -267,7 +284,7 @@ function fakeFolders({ act }: Refusals) {
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [] };
+    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [], mayAdd: offered.has(id) };
   };
   const spies = {
     openDir: vi.fn(open),
@@ -289,7 +306,9 @@ function fakeFolders({ act }: Refusals) {
     revealDir: vi.fn((_dir: number): Promise<void> => act()),
     openExternal: vi.fn((_id: number): Promise<void> => act()),
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
+    onListing: vi.fn(listings.on),
   };
+  const listing = (files: number): void => listings.send({ rev: ++listingRev, path: "", files });
   const hold = (dir: number): (() => void) => {
     let release: () => void = () => undefined;
     waiting.set(dir, new Promise<void>((done) => (release = done)));
@@ -304,8 +323,12 @@ function fakeFolders({ act }: Refusals) {
     orders.clear();
     added.clear();
     gone.clear();
+    away.clear();
+    offered.clear();
+    thumbFailed.clear();
+    listings.reset();
   };
-  return { spies, broken, hold, reset };
+  return { spies, broken, hold, listing, reset };
 }
 
 /** The tags in memory: the vocabulary, which files carry each tag, and what is read from them. */
@@ -526,6 +549,7 @@ function fakeLibrary({ act }: Refusals) {
       const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
       if (!found) throw rejection("not_found", "folder_missing", { path });
       if (library.some((d) => d.id === found.id)) return;
+      offered.delete(found.id);
       const dir: LibraryDir = {
         id: found.id,
         path: pathOf(found.id),
@@ -877,6 +901,10 @@ export function fakeApi() {
     ignore: library.ignore,
     dataFolder: library.dataFolder,
     hold: dirs.hold,
+    away,
+    offered,
+    thumbFailed,
+    listing: dirs.listing,
     transfer: moves.send,
     reset: () => {
       parts.forEach((part) => part.reset());

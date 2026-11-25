@@ -18,7 +18,18 @@ type DirNode struct {
 	Library     bool   `json:"library"`
 	Denied      bool   `json:"denied"`
 	ModifiedMs  int64  `json:"modifiedMs"`
+	// Unreachable is set on a library folder, and on a folder in one, that
+	// cannot be reached: an Unreachable constant, empty when it can. Its
+	// rows are kept and no walk runs; the tree and the grid show what is
+	// stored, greyed out.
+	Unreachable string `json:"unreachable"`
 }
+
+// Why a library folder cannot be reached (DirNode.Unreachable).
+const (
+	UnreachableDrive  = "drive"  // its drive is not connected
+	UnreachableFolder = "folder" // its drive is there, the folder is not
+)
 
 // Location is what the UI needs after opening a folder.
 type Location struct {
@@ -27,6 +38,9 @@ type Location struct {
 	Dirs   []DirNode `json:"dirs"`   // subfolders, for the tiles in folder view
 	// Order is the folder's own order; empty when it follows the default (ADR 0035).
 	Order []SortBy `json:"order"`
+	// MayAdd says the folder is outside every library folder and may become
+	// one: the grid offers to add it (board 2).
+	MayAdd bool `json:"mayAdd"`
 }
 
 // Roots are the top of the tree.
@@ -46,9 +60,18 @@ type WalkStatus struct {
 	Done    bool  `json:"done"`
 }
 
+// ListingStatus is the payload of listing.progress: a long listing of one
+// folder, opened or expanded, has written this many of its files so far.
+type ListingStatus struct {
+	Rev
+	Path  string `json:"path"`
+	Files int    `json:"files"`
+}
+
 const (
-	EvDirsChanged  = "dirs.changed"  // IDsChanged: folders whose children changed
-	EvWalkProgress = "walk.progress" // WalkStatus
+	EvDirsChanged     = "dirs.changed"     // IDsChanged: folders whose children changed
+	EvWalkProgress    = "walk.progress"    // WalkStatus
+	EvListingProgress = "listing.progress" // ListingStatus
 )
 
 // RouteIcon serves the system icon for a file type: /icon/<extension>?size=<px>

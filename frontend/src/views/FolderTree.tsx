@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { DirNode } from "../api";
-import { t } from "../i18n";
+import { t, textFor } from "../i18n";
 import * as s from "../state";
 import * as tabs from "../tabs";
 import * as rn from "../renaming";
@@ -78,16 +78,24 @@ function RenamingLine({ depth }: Pick<TreeRow<DirNode>, "depth">): JSX.Element {
   );
 }
 
-/** One folder of the tree: its row, and the expander when it has folders inside. */
+/** What a row of a library folder that cannot be reached says at its right: not connected, or not found. */
+function awayNote(node: DirNode): Pick<SidebarRowProps, "note"> {
+  if (!node.unreachable) return {};
+  return { note: textFor(`tree.away.${node.unreachable}`) ?? t("tree.away.folder") };
+}
+
+/** One folder of the tree: its row, and the expander when it has folders inside. A folder that cannot be reached is greyed out, and takes no drop. */
 function TreeLine({ row, current }: TreeLineProps): JSX.Element {
   const { node, depth, expanded } = row;
   const locked = node.denied || tree.unreadable.value.has(node.id);
   const lock: Pick<SidebarRowProps, "icon"> = locked ? { icon: "lock" } : {};
+  const away = node.unreachable !== "";
+  const takes = !locked && !away;
   const renaming = rn.target.value;
   if (renaming?.where === "tree" && renaming.place === row.key) return <RenamingLine depth={depth} />;
   return (
     <div
-      {...(locked ? {} : drag.dropTarget({ id: node.id }))}
+      {...(takes ? drag.dropTarget({ id: node.id }) : {})}
       class="tree__line"
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
       onAuxClick={(e) => {
@@ -98,19 +106,20 @@ function TreeLine({ row, current }: TreeLineProps): JSX.Element {
         e.preventDefault();
         if (!locked) tm.open(node, { x: e.clientX, y: e.clientY });
       }}
-      onDragOver={locked ? undefined : (e) => drag.over(e, { id: node.id, name: node.name })}
+      onDragOver={takes ? (e) => drag.over(e, { id: node.id, name: node.name }) : undefined}
       onDragLeave={drag.leave}
-      onDrop={locked ? undefined : (e) => drag.drop(e, { id: node.id, name: node.name })}
+      onDrop={takes ? (e) => drag.drop(e, { id: node.id, name: node.name }) : undefined}
     >
       {hasFolders(node) && !locked ? <Expander node={node} depth={depth} expanded={expanded} /> : null}
       <SidebarRow
         label={node.name}
         level={depth + 1}
         current={current}
-        muted={locked}
+        muted={locked || away}
         title={node.path}
         onClick={() => void s.openDir(node.id)}
         {...lock}
+        {...awayNote(node)}
       />
     </div>
   );
