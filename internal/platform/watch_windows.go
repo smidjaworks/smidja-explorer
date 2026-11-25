@@ -74,7 +74,7 @@ func (native) Watch(root string, tree bool, changed func(contracts.FolderChange)
 
 // open takes the handles and asks for the first changes.
 func (w *dirWatch) open() error {
-	name, err := windows.UTF16PtrFromString(w.root)
+	name, err := winPath(w.root)
 	if err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (w *dirWatch) moved() bool {
 	if windows.GetFileInformationByHandle(w.dir, &mine) != nil {
 		return true
 	}
-	name, err := windows.UTF16PtrFromString(w.root)
+	name, err := winPath(w.root)
 	if err != nil {
 		return true
 	}

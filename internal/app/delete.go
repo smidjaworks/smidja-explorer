@@ -116,6 +116,8 @@ func trashError(err error) error {
 		return fail(api.APIFileSystem, api.ReasonNoRecycleBin, "This drive has no recycle bin, so nothing was deleted", nil)
 	case errors.Is(err, c.ErrTooLargeForBin):
 		return fail(api.APIFileSystem, api.ReasonTooLargeForBin, "A file is too large for the recycle bin, so nothing was deleted", nil)
+	case errors.Is(err, c.ErrTooLongForBin):
+		return fail(api.APIFileSystem, api.ReasonTooLongForBin, "A file's path is too long for the recycle bin, so nothing was deleted", nil)
 	}
 	log.Printf("delete: %v", err)
 	return withDetail(api.APIFileSystem, api.ReasonDeleteFailed, "Could not move to the recycle bin", err)

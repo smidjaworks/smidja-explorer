@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"reflib/internal/library/memlib"
@@ -189,5 +190,32 @@ func TestKindOf(t *testing.T) {
 		if got := KindOf(name); got != want {
 			t.Errorf("KindOf(%s) = %s, want %s", name, got, want)
 		}
+	}
+}
+
+// A folder whose path is longer than Windows' old limit of 260 characters
+// is listed and walked like any other.
+func TestScanALongPath(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	deep := root
+	for len(deep) < 300 {
+		deep = filepath.Join(deep, strings.Repeat("d", 40))
+	}
+	write(t, filepath.Join(deep, "a.png"), "aa")
+	write(t, filepath.Join(deep, "sub", "b.png"), "b")
+
+	lib := memlib.New()
+	s := &Scanner{Store: lib}
+	dir, err := s.ScanDir(ctx, deep)
+	if err != nil {
+		t.Fatalf("list a folder of %d characters: %v", len(deep), err)
+	}
+	if got := names(t, lib, c.Query{Dirs: []c.DirID{dir.ID}}); len(got) != 1 || got[0] != "a.png" {
+		t.Errorf("files: %v", got)
+	}
+	got, err := s.ScanTree(ctx, root, nil)
+	if err != nil || got.Files != 2 || got.Skipped != 0 {
+		t.Errorf("walk down to it: %+v %v", got, err)
 	}
 }

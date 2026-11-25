@@ -5,8 +5,6 @@ package platform
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"reflib/internal/contracts"
 
@@ -21,11 +19,11 @@ func (native) CheckName(name string) contracts.NameCheck { return windowsName(na
 // rename for another file to fall into. A change of case alone renames the
 // same file, which Windows allows.
 func (native) Rename(from, to string) error {
-	src, err := windows.UTF16PtrFromString(longPath(from))
+	src, err := winPath(from)
 	if err != nil {
 		return err
 	}
-	dst, err := windows.UTF16PtrFromString(longPath(to))
+	dst, err := winPath(to)
 	if err != nil {
 		return err
 	}
@@ -48,17 +46,4 @@ func renameError(err error) error {
 		return fmt.Errorf("%w (%w)", contracts.ErrOtherDrive, err)
 	}
 	return err
-}
-
-// longPath gives a path past the old limit of 260 characters the prefix
-// that lifts it, as the os package does for its own calls.
-func longPath(p string) string {
-	if len(p) < 248 || strings.HasPrefix(p, `\\?\`) || !filepath.IsAbs(p) {
-		return p
-	}
-	p = filepath.Clean(p)
-	if strings.HasPrefix(p, `\\`) {
-		return `\\?\UNC\` + p[2:]
-	}
-	return `\\?\` + p
 }

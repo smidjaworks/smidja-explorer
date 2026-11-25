@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -170,10 +171,19 @@ func (s *LibraryService) OpenExternal(id int64) error {
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
-	if err := s.core.Plat.Open(path); err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the file", err)
+	return openError(s.core.Plat.Open(path))
+}
+
+// openError turns a refusal of the system to open a file into what the UI
+// shows.
+func openError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, c.ErrTooLong):
+		return fail(api.APIFileSystem, api.ReasonOpenTooLong, "The path is too long for Windows to open the file", nil)
 	}
-	return nil
+	return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the file", err)
 }
 
 // CopyPaths puts the paths on the clipboard, one per line, folders first.

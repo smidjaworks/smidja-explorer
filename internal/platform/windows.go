@@ -6,7 +6,6 @@ import (
 	"bufio"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -44,7 +43,7 @@ func Created(info fs.FileInfo) time.Time {
 // MarkHidden gives a file or folder the hidden attribute. The tests use it
 // to make what the scans must leave out.
 func MarkHidden(path string) error {
-	name, err := windows.UTF16PtrFromString(path)
+	name, err := winPath(path)
 	if err != nil {
 		return err
 	}
@@ -203,35 +202,6 @@ func (native) CreatedTime(path string) (time.Time, error) {
 	return Created(info), nil
 }
 
-func (native) RevealInFileManager(path string) error {
-	// The path is quoted by hand: Go quotes an argument only when it holds a
-	// space, and Explorer splits an unquoted one at a comma. Explorer returns
-	// a non-zero exit code even when it worked, so only a failure to start it
-	// counts.
-	cmd := exec.Command("explorer.exe")
-	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + filepath.Clean(path) + `"`}
-	return cmd.Start()
-}
-
-// Open hands the file to the shell with its default verb. The file is looked
-// for first, so a path that is gone is an error here and never a dialog of
-// the shell's.
-func (native) Open(path string) error {
-	path = filepath.Clean(path)
-	if _, err := os.Stat(path); err != nil {
-		return err
-	}
-	file, err := windows.UTF16PtrFromString(path)
-	if err != nil {
-		return err
-	}
-	dir, err := windows.UTF16PtrFromString(filepath.Dir(path))
-	if err != nil {
-		return err
-	}
-	return windows.ShellExecute(0, nil, file, nil, dir, windows.SW_SHOWNORMAL)
-}
-
 func (native) DataDir() (string, error) {
 	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
 	if err != nil {
@@ -241,7 +211,7 @@ func (native) DataDir() (string, error) {
 }
 
 func (native) FreeSpace(path string) (int64, error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := winPath(path)
 	if err != nil {
 		return 0, err
 	}
@@ -260,12 +230,7 @@ func (native) SystemVersion() (contracts.SystemVersion, error) {
 }
 
 func (native) DriveKind(path string) (string, error) {
-	// The long-path forms: \\?\UNC\host\share is a share, \\?\C:\ is a drive.
-	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {
-		path = `\\` + rest
-	} else if rest, ok := strings.CutPrefix(path, `\\?\`); ok {
-		path = rest
-	}
+	path = plainPath(path)
 	vol := filepath.VolumeName(path)
 	if strings.HasPrefix(vol, `\\`) {
 		return "network", nil

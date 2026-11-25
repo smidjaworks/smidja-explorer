@@ -43,3 +43,14 @@ The app will be shared as a normal app later; for now it has one user. Installer
 - Without an installer, nothing brings the WebView2 runtime, and Wails leaves a blank window when it is missing. So before anything else, the app looks for the runtime where Microsoft documents it: the `pv` value of its EdgeUpdate client key, per machine or per user (`Platform.WebViewVersion`). The version it finds is written to the log.
 - When there is none, the app shows a message box of the system (`Platform.Tell`) and ends. OK opens the download page of the Evergreen Runtime. There is no page to draw a dialog in yet, so this is the one message written in Go rather than taken from the message catalogue ([0030](0030-interface-languages.md)).
 
+
+## Amended 2026-11-25 (long paths)
+
+Every `Platform` operation takes a path longer than the old limit of 260 characters (`MAX_PATH`), or says why it cannot:
+
+- **The os package** handles long paths itself (Go marks the process as long-path aware), so listing, reading, `Lstat` and the creation time need nothing more. The worker does the same in its own code.
+- **The Win32 calls** of `internal/platform` (rename, copy and move, removing an empty folder, the watch, the hidden mark, free space) get the `\\?\` form, or `\\?\UNC\` for a share, through one helper (`longPath`), as the os package did before Go relied on the process flag.
+- **The shell** reads a path as it is and refuses the `\\?\` form. Reveal in Explorer passes a long path as an item list (`SHParseDisplayName`, then `SHOpenFolderAndSelectItems`), since Explorer's command line stops at the limit; a shorter path keeps `explorer.exe /select`.
+- **Two operations the shell cannot do**, tried on Windows 11 in every form (as it is, as its 8.3 name, as an item list):
+  - The recycle bin does not take a file whose path is 260 characters or more: the shell asks instead whether to delete it for good. That question must never come up ([0033](0033-deleting-is-an-option-with-guards.md)), so `Platform.Trash` checks the length first and moves nothing (`ErrTooLongForBin`, reason `too_long_for_bin`).
+  - Opening a file with its default program fails in `ShellExecute` and `ShellExecuteEx`. `Platform.Open` refuses such a path before asking the shell (`ErrTooLong`, reason `open_too_long`); Reveal still works for it.

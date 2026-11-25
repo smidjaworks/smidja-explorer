@@ -3,11 +3,14 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
 )
 
 // opened is a folder with its files listed by name, and the services over it.
@@ -55,6 +58,10 @@ func TestOpenExternal(t *testing.T) {
 	var e *api.APIError
 	if !errors.As(err, &e) || e.Code != api.APIFileSystem || e.Reason != api.ReasonOpenFailed || e.Values["detail"] != "no program" {
 		t.Errorf("a refusal of the system: %+v", err)
+	}
+	plat.Err = fmt.Errorf("open: %w", c.ErrTooLong)
+	if err := o.lib.OpenExternal(o.rows[0].ID); reason(err) != api.ReasonOpenTooLong {
+		t.Errorf("a path too long to open: %v", err)
 	}
 	if len(plat.Opened) != 1 {
 		t.Errorf("a refused file was recorded as opened: %v", plat.Opened)
