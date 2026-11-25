@@ -48,6 +48,9 @@ func (native) Activity([]int) (contracts.Activity, error) {
 func (native) LowerPriority(int) error         { return ErrNotImplemented }
 func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
 
+// HideConsole has nothing to do: these systems open no window for a child.
+func (native) HideConsole(*exec.Cmd) {}
+
 // WebViewVersion: WebKitGTK is a dependency of the package, not something
 // the owner installs, so there is nothing to look for.
 func (native) WebViewVersion() (string, error) { return "system", nil }

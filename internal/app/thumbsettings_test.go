@@ -115,7 +115,7 @@ func (bt *backlogTest) changeSettings(t *testing.T, size, quality int) {
 	if err := svc.Set(s); err != nil {
 		t.Fatal(err)
 	}
-	bt.core.refills.Wait()
+	bt.core.life.Wait()
 }
 
 func TestARefillIsQueuedAtTheLowestPriority(t *testing.T) {

@@ -137,15 +137,29 @@ func (s sweeper) compact(ctx context.Context) error {
 		return err
 	}
 	log.Printf("clean-up: giving %d MB of thumbs.db back to the disk", space.Free>>20)
-	for free := space.Free; free > 0; {
+	free := space.Free
+	for range compactSteps(free) {
 		if err := s.turn(ctx); err != nil {
 			return err
 		}
-		if free, err = s.store.Compact(ctx, compactStep); err != nil {
+		left, err := s.store.Compact(ctx, compactStep)
+		if err != nil || left == 0 {
 			return err
 		}
+		if left >= free {
+			log.Printf("clean-up: a step gave nothing back; %d MB stay free in thumbs.db", left>>20)
+			return nil
+		}
+		free = left
 	}
 	return nil
+}
+
+// compactSteps is the most steps a compaction takes: enough for the free
+// room at compactStep each, and a few more, since the room may grow while
+// it runs.
+func compactSteps(free int64) int64 {
+	return free/compactStep + 8
 }
 
 // waitWhile returns once held says no, or with the context's error. It

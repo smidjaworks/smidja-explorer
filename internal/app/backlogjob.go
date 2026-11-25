@@ -158,16 +158,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 // progress sends jobs.progress, at most every progressEvery unless now is
 // set.
 func (b *Backlog) progress(now bool) {
-	if b.Emit == nil {
-		return
-	}
-	b.mu.Lock()
-	due := now || time.Since(b.sent) >= progressEvery
-	if due {
-		b.sent = time.Now()
-	}
-	b.mu.Unlock()
-	if !due {
+	if b.Emit == nil || !b.sent.due(now) {
 		return
 	}
 	st, err := b.Status(context.Background())
@@ -216,24 +207,37 @@ func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error 
 	if dirs != nil {
 		return b.queue(ctx, q, c.PriorityNew)
 	}
-	d, err := b.lib.EnsureDir(ctx, root)
-	if err != nil {
+	d, ok, err := b.libraryRoot(ctx, root)
+	if err != nil || !ok {
 		return err
 	}
 	q.Dirs, q.Recursive, q.InLibrary = []c.DirID{d.ID}, true, true
 	return b.queue(ctx, q, c.PriorityBacklog)
 }
 
+// libraryRoot is the row of the library folder at root, read without
+// changing it: a library folder on a drive that is away keeps its missing
+// mark. ok is false when root is no longer a library folder.
+func (b *Backlog) libraryRoot(ctx context.Context, root string) (c.Dir, bool, error) {
+	marked, err := b.lib.LibraryDirs(ctx)
+	if err != nil {
+		return c.Dir{}, false, err
+	}
+	key := c.PathKey(root)
+	for _, d := range marked {
+		if c.PathKey(d.Path) == key {
+			return d, true, nil
+		}
+	}
+	return c.Dir{}, false, nil
+}
+
 // Refill gives the backlog every image of the library folders roots, read
 // or not, at the lowest priority: their thumbnails are made again after the
 // thumbnail settings changed (ADR 0026). A job makes the normal size, and
 // the large size of a file that had one.
-func (b *Backlog) Refill(ctx context.Context, roots []string) error {
-	for _, root := range roots {
-		d, err := b.lib.EnsureDir(ctx, root)
-		if err != nil {
-			return err
-		}
+func (b *Backlog) Refill(ctx context.Context, roots []c.Dir) error {
+	for _, d := range roots {
 		q := c.Query{
 			Kinds: []c.MediaKind{c.KindImage}, Dirs: []c.DirID{d.ID}, Recursive: true, InLibrary: true,
 			ShowHidden: b.ShowHidden != nil && b.ShowHidden(),

@@ -29,7 +29,7 @@ Status meanings:
 | [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed (two parts accepted); amended: the bootstrap file and the start-up window; moving the data folder, the old one kept |
 | [0018](0018-build-and-dependencies.md) | Three toolchains, prebuilt native libraries | Proposed |
 | [0019](0019-ui-to-app-communication.md) | Three channels between the UI and the app | Proposed; amended 2026-11-25: the events that name files, as built, and the UI's check of revisions |
-| [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle; amended 2026-11-25: the walk on demand and pruning; system icons and the media-only filter per folder |
+| [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle; amended 2026-11-25: the walk on demand and pruning; system icons and the media-only filter per folder; a visit is opening the folder |
 | [0021](0021-activity-aware-background-work.md) | Background work yields to the user and to other programs | Accepted in principle |
 | [0022](0022-tabs-and-window-chrome.md) | Tabs, drawn in place of the title bar | Accepted in principle; amended 2026-11-24 (the window without a title bar, checked; the tabs, as built) |
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
@@ -74,7 +74,7 @@ Changed after the first draft:
 - **0031** carries a second amendment of 2026-11-25: rows of `thumbs.db` whose file is gone are deleted where the rows go and by a scheduled sweep, and the file has `auto_vacuum = INCREMENTAL` so the room goes back to the disk in short steps; 0024 carries one of the same day saying missing files keep their thumbnails until removed.
 - **0037** chooses how library folders are watched: `Platform.Watch`, built on Windows now; it replaces the last point of 0025's amendment of 2026-11-24. An amendment of the same day watches the open folder too.
 - **0019** and **0026** carry an amendment of 2026-11-25: `thumbs.ready` and `tags.changed` are sent through a hub that gathers file IDs, the UI reads what it shows again after a gap in the revisions, and the thumbnail route has no placeholder answer, since the request is the wait; 0004 carries a note of the same day for it.
-- **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days.
+- **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days. A later amendment of the same day makes a visit only the opening of the folder, not a listing of its parent, and has a pass delete in parts.
 - **0011** carries an amendment of 2026-11-25 on long paths: what works past 260 characters, and the two operations the shell refuses (the recycle bin, opening with the default program), which answer with a reason.
 - **0011** carries an amendment of 2026-11-25 on the portable folder, the generated list of licences and the licences page; **0020** one on the system icons and the media-only filter remembered per folder (phase 1b).
 

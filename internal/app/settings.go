@@ -23,9 +23,12 @@ const (
 // themes are the themes the settings offer; the first is the default.
 var themes = []string{"system", "paper", "graphite"}
 
+// isTheme says whether the settings offer a theme.
+func isTheme(v string) bool { return slices.Contains(themes, v) }
+
 // themeOf is a theme the settings offer, or the default for anything else.
 func themeOf(v string) string {
-	if slices.Contains(themes, v) {
+	if isTheme(v) {
 		return v
 	}
 	return themes[0]
@@ -52,12 +55,31 @@ func parsed[T any](text string) T {
 	return v
 }
 
+// readOffered returns a stored setting the settings offer, and fallback for
+// one never stored or no longer offered.
+func readOffered[T any](ctx context.Context, store c.SettingsStore, key string, offered func(T) bool, fallback T) (T, error) {
+	v, err := readSetting[T](ctx, store, key)
+	if err != nil || !offered(v) {
+		return fallback, err
+	}
+	return v, nil
+}
+
 func writeSetting[T any](ctx context.Context, store c.SettingsStore, key string, v T) error {
 	text, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	return store.PutSetting(ctx, key, string(text))
+}
+
+// put stores one setting the owner changed; a failed write is the error
+// the UI gets.
+func (k *Core) put(ctx context.Context, key string, v any) error {
+	if err := writeSetting(ctx, k.Lib, key, v); err != nil {
+		return storeError(err, errNotBuilt())
+	}
+	return nil
 }
 
 // settings is what the UI gets: the defaults, with what is stored over them.
@@ -73,16 +95,14 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
 		return s, err
 	}
-	theme, err := readSetting[string](ctx, k.Lib, keyTheme)
+	if s.Theme, err = readOffered(ctx, k.Lib, keyTheme, isTheme, themes[0]); err != nil {
+		return s, err
+	}
+	order, err := readOffered(ctx, k.Lib, keyDefaultOrder, isOrder, orderOut(c.DefaultOrder))
 	if err != nil {
 		return s, err
 	}
-	s.Theme = themeOf(theme)
-	stored, err := readSetting[[]api.SortBy](ctx, k.Lib, keyDefaultOrder)
-	if err != nil {
-		return s, err
-	}
-	s.DefaultOrder = orderOut(defaultOrder(stored))
+	s.DefaultOrder = orderOut(orderIn(order))
 	r, err := k.rules(ctx)
 	if err != nil {
 		return s, err
@@ -95,13 +115,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	return k.libraryDirsIn(ctx, s)
 }
 
-// defaultOrder is the stored default order, or added, newest first.
-func defaultOrder(stored []api.SortBy) []c.SortBy {
-	if order := orderIn(stored); len(order) > 0 {
-		return order
-	}
-	return c.DefaultOrder
-}
+// isOrder says whether an order names a key the app sorts by. Without one,
+// the default order is added, newest first.
+func isOrder(o []api.SortBy) bool { return len(orderIn(o)) > 0 }
 
 // libraryDirsIn adds the library folders to the settings.
 func (k *Core) libraryDirsIn(ctx context.Context, s api.SettingsDTO) (api.SettingsDTO, error) {
@@ -146,17 +162,13 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
 		return err
 	}
-	if err := writeSetting(ctx, s.core.Lib, keyAllowDelete, next.AllowDelete); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {
+		return err
 	}
-	if err := writeSetting(ctx, s.core.Lib, keyTheme, themeOf(next.Theme)); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := s.core.put(ctx, keyTheme, themeOf(next.Theme)); err != nil {
+		return err
 	}
-	order := orderOut(orderIn(next.DefaultOrder))
-	if err := writeSetting(ctx, s.core.Lib, keyDefaultOrder, order); err != nil {
-		return storeError(err, errNotBuilt())
-	}
-	return nil
+	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
 }
 
 // loadShowHidden hands the stored switch for hidden files to the scanner.
@@ -172,8 +184,8 @@ func (k *Core) loadShowHidden(ctx context.Context) error {
 // scanner follows it and the library folders are walked again, so turning
 // it on lists what is in hidden folders.
 func (k *Core) putShowHidden(ctx context.Context, on bool) error {
-	if err := writeSetting(ctx, k.Lib, keyShowHidden, on); err != nil {
-		return storeError(err, errNotBuilt())
+	if err := k.put(ctx, keyShowHidden, on); err != nil {
+		return err
 	}
 	if on == k.showsHidden() {
 		return nil
@@ -189,10 +201,7 @@ func (k *Core) putShowHidden(ctx context.Context, on bool) error {
 // of its own so that saving the tabs, which happens often, never writes an
 // older copy of the other settings.
 func (s *SettingsService) SaveTabs(tabs string) error {
-	if err := writeSetting(context.Background(), s.core.Lib, keyTabs, tabs); err != nil {
-		return storeError(err, errNotBuilt())
-	}
-	return nil
+	return s.core.put(context.Background(), keyTabs, tabs)
 }
 
 // PickFolder opens the folder dialog of the system. Empty means cancelled.

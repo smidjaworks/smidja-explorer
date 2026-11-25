@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log"
-	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -27,11 +25,8 @@ const (
 func (k *Core) Prune(ctx context.Context, now time.Time) (int, error) {
 	open := append(k.tabFolders(ctx), k.Walks.Paths()...)
 	removed, err := k.Lib.PruneVisited(ctx, now.Add(-pruneAfter), open)
-	if err != nil {
-		return 0, err
-	}
-	k.dropThumbs(ctx, removed)
-	return len(removed), nil
+	k.dropThumbs(context.WithoutCancel(ctx), removed) // what went, also when it stopped early
+	return len(removed), err
 }
 
 // tabRecord is what tabFolders reads of the UI's record of its tabs.
@@ -70,54 +65,29 @@ type Pruner struct {
 	core  *Core
 	first time.Duration
 	every time.Duration
-
-	once    sync.Once
-	started atomic.Bool
-	quit    chan struct{}
-	done    chan struct{}
+	runs  periodic
 }
 
 func NewPruner(core *Core) *Pruner {
-	return &Pruner{core: core, first: pruneFirst, every: pruneEvery, quit: make(chan struct{}), done: make(chan struct{})}
+	return &Pruner{core: core, first: pruneFirst, every: pruneEvery}
 }
 
 // Start begins the schedule, once.
-func (p *Pruner) Start() {
-	if p.started.Swap(true) {
-		return
-	}
-	go func() {
-		defer close(p.done)
-		wait := time.NewTimer(p.first)
-		defer wait.Stop()
-		for {
-			select {
-			case <-p.quit:
-				return
-			case <-wait.C:
-			}
-			p.run()
-			wait.Reset(p.every)
-		}
-	}()
-}
+func (p *Pruner) Start() { p.runs.Start(p.first, p.every, nil, p.run) }
 
-// Stop ends the schedule, waiting for a pass under way. Start does
-// nothing after it.
-func (p *Pruner) Stop() {
-	p.once.Do(func() { close(p.quit) })
-	if !p.started.Swap(true) {
-		return // never started, and now never will
-	}
-	<-p.done
-}
+// Stop ends the schedule: a pass under way stops between two parts, and
+// Stop waits for it. Start does nothing after it.
+func (p *Pruner) Stop() { p.runs.Stop() }
 
 // run prunes once and says what went.
-func (p *Pruner) run() {
-	n, err := p.core.Prune(context.Background(), time.Now())
-	if err != nil {
+func (p *Pruner) run(ctx context.Context) {
+	n, err := p.core.Prune(ctx, time.Now())
+	switch {
+	case ctx.Err() != nil:
+		log.Printf("prune: stopped after %d files", n)
+	case err != nil:
 		log.Printf("prune: %v", err)
-		return
+	default:
+		log.Printf("prune: %d files of folders not opened for %d days removed from the library", n, int(pruneAfter.Hours()/24))
 	}
-	log.Printf("prune: %d files of folders not opened for %d days removed from the library", n, int(pruneAfter.Hours()/24))
 }

@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
+
 	c "reflib/internal/contracts"
 )
 
@@ -107,7 +109,7 @@ func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, err
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
-	return typed[c.FileID](ids), nil
+	return sqlitedb.Typed[c.FileID](ids), nil
 }
 
 // ---- batches ----
@@ -214,6 +216,6 @@ func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, err
 		return known, nil
 	}
 	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
-		Where("id IN (?)", bun.List(raw(files))).Scan(ctx, &known)
+		Where("id IN (?)", bun.List(sqlitedb.IDs(files))).Scan(ctx, &known)
 	return known, err
 }

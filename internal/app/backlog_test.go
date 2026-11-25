@@ -55,7 +55,7 @@ func (bt *backlogTest) addLibrary(t *testing.T) {
 }
 
 func (bt *backlogTest) start(t *testing.T) {
-	bt.b.Start(context.Background())
+	bt.b.Start()
 	t.Cleanup(bt.b.Stop)
 }
 

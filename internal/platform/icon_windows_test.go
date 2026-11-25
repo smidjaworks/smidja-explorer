@@ -4,6 +4,7 @@ package platform
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/png"
 	"os"
@@ -64,4 +65,12 @@ func shows(img image.Image) bool {
 		}
 	}
 	return false
+}
+
+func TestABitmapWithoutPixelsIsNoIcon(t *testing.T) {
+	for _, size := range [][2]int{{0, 0}, {0, 16}, {16, 0}} {
+		if _, err := bitmapBits(0, size[0], size[1]); !errors.Is(err, errNoIconForThis) {
+			t.Errorf("%d by %d: %v, want errNoIconForThis", size[0], size[1], err)
+		}
+	}
 }

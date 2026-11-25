@@ -113,8 +113,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 		return err
 	}
 	sh.lib, sh.thumbs = lib, thumbs
-	sh.host = app.NewWorkerHost(sh.emit, log.Writer())
-	sh.host.Lower = plat.LowerPriority
+	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
@@ -157,6 +156,15 @@ func (sh *shell) build(plat contracts.Platform) error {
 	return nil
 }
 
+// newHost makes the worker host, which starts the worker below normal
+// priority and without a console window.
+func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
+	host := app.NewWorkerHost(sh.emit, log.Writer())
+	host.Lower = plat.LowerPriority
+	host.Prepare = plat.HideConsole
+	return host
+}
+
 // services are the types the UI calls (docs/wails.md).
 func services(svc *app.AppService, core *app.Core) []application.Service {
 	return []application.Service{
@@ -185,7 +193,7 @@ func (sh *shell) start() {
 	sh.host.Start()
 	sh.gov.Start()
 	sh.prune.Start()
-	sh.backlog.Start(context.Background())
+	sh.backlog.Start()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}
@@ -235,8 +243,12 @@ func (sh *shell) stop() {
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
+	sh.core.Stop()    // the refills it queues, before the backlog they feed
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
+	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
+	sh.core.ThumbsReady.Close()
+	sh.core.TagsChanged.Close()
 	sh.host.Stop()
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)

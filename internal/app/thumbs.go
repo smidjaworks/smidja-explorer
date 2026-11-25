@@ -54,6 +54,9 @@ type ProbeStore interface {
 // is wrapped with it, for its code.
 var errNoThumb = errors.New("no thumbnail can be made of this file")
 
+// errThumbsClosed says the app is stopping and makes no more thumbnails.
+var errThumbsClosed = errors.New("the thumbnails are closed")
+
 // thumbFormats lists the extensions the worker decodes. An image with
 // another extension gets no thumbnail address, and the UI falls back to the
 // file itself or to a plain tile.
@@ -82,6 +85,7 @@ type Thumbs struct {
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
+	runs     group  // the calls that make thumbnails; Close ends them
 
 	mu      sync.Mutex
 	set     ThumbSettings
@@ -167,9 +171,17 @@ func (t *Thumbs) Get(ctx context.Context, f c.File, path string, size c.ThumbSiz
 	return t.await(ctx, key, path, t.probes(f, size), true)
 }
 
+// Close stops the calls that make thumbnails and waits for them, so none
+// writes to the store after it. Call it before the store closes.
+func (t *Thumbs) Close() {
+	if t != nil {
+		t.runs.Stop()
+	}
+}
+
 // await makes key, or joins the call that makes it, and waits for it. A call
 // started here runs on after ctx ends when detach is set: the image is
-// wanted again at the next scroll.
+// wanted again at the next scroll. Close ends it either way.
 func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, detach bool) ([]byte, error) {
 	call, mine := t.join(key)
 	if call == nil {
@@ -177,9 +189,12 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 	}
 	switch {
 	case mine && detach:
-		go t.run(key, call, path, probe)
+		started := t.runs.Go(func(life context.Context) { t.run(life, key, call, path, probe) })
+		if !started {
+			t.finish(key, call, path, nil, errThumbsClosed)
+		}
 	case mine:
-		t.run(key, call, path, probe)
+		t.run(t.runs.Context(), key, call, path, probe)
 	}
 	select {
 	case <-call.done:
@@ -240,14 +255,22 @@ func (t *Thumbs) probes(f c.File, size c.ThumbSize) bool {
 
 // run makes one thumbnail and stores it. It does not stop when the request
 // that started it goes away: the image is wanted again at the next scroll.
-func (t *Thumbs) run(key thumbKey, call *thumbCall, path string, probe bool) {
+// life is the thumbnails' own context, which Close ends.
+func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path string, probe bool) {
 	t.turns.take()
-	call.data, call.err = t.make(key, path, probe)
+	data, err := t.make(life, key, path, probe)
 	t.turns.give()
+	t.finish(key, call, path, data, err)
+}
 
+// finish answers everyone who waits for a call. A file is remembered as
+// refused only while its folder is there: one on a drive that went away is
+// asked again when it is back.
+func (t *Thumbs) finish(key thumbKey, call *thumbCall, path string, data []byte, err error) {
+	call.data, call.err = data, err
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(call.err, errNoThumb) && !folderGone(path) {
+	if errors.Is(err, errNoThumb) && !folderGone(path) {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()
@@ -256,8 +279,8 @@ func (t *Thumbs) run(key thumbKey, call *thumbCall, path string, probe bool) {
 
 // make asks the worker for one thumbnail, with the probe when probe is
 // set, and stores what it answers.
-func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), thumbDeadline)
+func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe bool) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(life, thumbDeadline)
 	defer cancel()
 	// A request that looked in the store just before an earlier call wrote to
 	// it starts a call of its own. It finds the thumbnail here. A probe is

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"reflib/internal/api"
 )
@@ -78,5 +79,44 @@ func TestIconRoute(t *testing.T) {
 	plat.NoIcons = true
 	if got := get("/icon/zip?s=16").Code; got != http.StatusNotImplemented {
 		t.Errorf("a system without icons: got %d, want 501", got)
+	}
+}
+
+func TestAFileWithItsOwnIconIsAskedAgainOnceChanged(t *testing.T) {
+	ctx := context.Background()
+	core, plat, root := newCore(t)
+	tool := filepath.Join(root, "tool.exe")
+	if err := os.WriteFile(tool, []byte("MZ"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	loc, _ := NewNavService(core).Open(ctx, root)
+	res, _ := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}, Order: []api.SortBy{{Key: "name", Ascending: true}}})
+	rows, _ := NewLibraryService(core).Rows(res.IDs)
+	id := ""
+	for _, r := range rows {
+		if r.Name == "tool.exe" {
+			id = strconv.FormatInt(r.ID, 10)
+		}
+	}
+	h := core.Routes(http.NotFoundHandler())
+	get := func() {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/icon/exe?s=32&id="+id, nil))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("the icon: %d", rec.Code)
+		}
+	}
+	get()
+	get()
+	if len(plat.Icons) != 1 {
+		t.Fatalf("an unchanged program was asked for %d times, want once", len(plat.Icons))
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(tool, later, later); err != nil {
+		t.Fatal(err)
+	}
+	get()
+	if len(plat.Icons) != 2 {
+		t.Errorf("a changed program was asked for %d times, want twice", len(plat.Icons))
 	}
 }

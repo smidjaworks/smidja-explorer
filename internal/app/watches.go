@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -113,14 +114,22 @@ func (s *Scans) ended(path string) {
 	w, on := s.watches[key]
 	delete(s.watches, key)
 	s.mu.Unlock()
-	if !on {
-		return
+	if on {
+		stopEnded(&s.done, w, func() { s.Queue(path) })
 	}
-	s.done.Add(1)
-	go func() { // not from the watch's own goroutine, which Stop waits for
-		defer s.done.Done()
+}
+
+// stopEnded stops a watch that ended by itself, then calls then when it is
+// not nil. It does so on a goroutine of its own, since it is told from the
+// watch's own goroutine, which stop waits for; wg tracks that goroutine.
+func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
 		w.stop()
-		s.Queue(path)
+		if then != nil {
+			then()
+		}
 	}()
 }
 

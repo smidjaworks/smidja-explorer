@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -190,6 +191,13 @@ func (native) LowerPriority(pid int) error {
 	}
 	defer func() { _ = windows.CloseHandle(h) }()
 	return windows.SetPriorityClass(h, windows.BELOW_NORMAL_PRIORITY_CLASS)
+}
+
+// HideConsole stops Windows from opening a console for a console program
+// that a window program starts, such as the worker.
+func (native) HideConsole(cmd *exec.Cmd) {
+	const createNoWindow = 0x08000000
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 }
 
 func (native) CreatedTime(path string) (time.Time, error) {

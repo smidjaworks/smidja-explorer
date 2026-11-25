@@ -64,7 +64,7 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 		return api.DirNode{}, err
 	}
 	log.Printf("new folder: %s", path)
-	return s.core.dirNode(ctx, made), nil
+	return s.core.dirNode(ctx, made)
 }
 
 // makeFreeDir makes the folder name in parent, or the first free
@@ -114,7 +114,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	case d.Parent == 0:
 		return api.DirNode{}, fail(api.APIInvalid, api.ReasonDriveName, "A drive is not renamed here", nil)
 	case name == d.Name:
-		return s.core.dirNode(ctx, d), nil
+		return s.core.dirNode(ctx, d)
 	}
 	if err := s.core.nameError(name); err != nil {
 		return api.DirNode{}, err
@@ -131,8 +131,10 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	if err != nil {
 		return api.DirNode{}, s.core.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
 	}
-	d, err = s.core.Lib.Dir(ctx, d.ID)
-	return s.core.dirNode(ctx, d), err
+	if d, err = s.core.Lib.Dir(ctx, d.ID); err != nil {
+		return api.DirNode{}, err
+	}
+	return s.core.dirNode(ctx, d)
 }
 
 // fileAndPath is a file's row and where it is.
