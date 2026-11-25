@@ -101,7 +101,15 @@ let typing: ReturnType<typeof setTimeout> | undefined;
 /** The subfolders the name filter leaves; the files are filtered by the query. */
 const shownDirs = computed<readonly api.DirNode[]>(() => flt.byName(location.value?.dirs ?? [], filter.value.text));
 
-export const row = (id: number): api.FileRow | undefined => rowCache.get(id) ?? staleRows.get(id);
+/**
+ * The row of a file, once it is here. Reading it subscribes to the arrival
+ * of rows: a component that reads a signal is drawn again only for its own
+ * signals and props, so one waiting for its row must listen for it itself.
+ */
+export function row(id: number): api.FileRow | undefined {
+  rowsVersion.value;
+  return rowCache.get(id) ?? staleRows.get(id);
+}
 
 /** The subfolders of the open folder that the filter shows. */
 export const dirs = (): readonly api.DirNode[] => shownDirs.value;
