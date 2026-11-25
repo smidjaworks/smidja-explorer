@@ -26,8 +26,8 @@ func testOnlyAVisitKeepsAFolder(t *testing.T, l Store) {
 	must(t, err)
 	_, err = l.EnsureDir(ctx, p("/new"))
 	must(t, err)
-	must(t, l.VisitDir(ctx, opened.ID))
-	if err := l.VisitDir(ctx, 9999); !errors.Is(err, c.ErrNoRow) {
+	must(t, l.VisitDir(ctx, opened.ID, false))
+	if err := l.VisitDir(ctx, 9999, false); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("VisitDir of an unknown folder: %v, want ErrNoRow", err)
 	}
 	_, err = l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
@@ -37,6 +37,27 @@ func testOnlyAVisitKeepsAFolder(t *testing.T, l Store) {
 	}
 	if !hasDir(t, l, "opened") || !hasDir(t, l, "new") {
 		t.Errorf("a folder opened, or just made, was pruned")
+	}
+}
+
+// testVisitingBelow: a visit with below takes every folder below, hidden
+// and excluded ones too; one without takes the folder alone.
+func testVisitingBelow(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	top, _ := l.EnsureDir(ctx, p("/was/lib"))
+	hidden, _ := l.EnsureDir(ctx, p("/was/lib/hidden/deep"))
+	_, _ = l.EnsureDir(ctx, p("/other/lib"))
+	must(t, l.SetDirHidden(ctx, hidden.ID, true))
+	now = t0.Add(48 * time.Hour)
+	must(t, l.VisitDir(ctx, top.ID, true))
+	_, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
+	must(t, err)
+	if !hasDir(t, l, "was", "lib", "hidden", "deep") {
+		t.Errorf("a folder below the one visited with below was pruned")
+	}
+	if hasDir(t, l, "other") {
+		t.Errorf("a folder not visited was kept")
 	}
 }
 

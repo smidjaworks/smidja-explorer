@@ -59,13 +59,14 @@ func TestAFolderViewReadsItsSubfoldersAtOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Once for the listing and once for the tiles; once for the tiles and
-	// once for the crumbs. None of it grows with the number of subfolders.
+	// Once for the listing and once for the tiles; once each for the tiles,
+	// the folder and the crumbs. None of it grows with the number of
+	// subfolders.
 	if got := lib.childDirs.Load(); got > 2 {
 		t.Errorf("subfolders read %d times, want at most twice", got)
 	}
-	if got := plat.driveKinds.Load(); got > 2 {
-		t.Errorf("the drive asked about %d times, want at most twice", got)
+	if got := plat.driveKinds.Load(); got > 3 {
+		t.Errorf("the drive asked about %d times, want at most three times", got)
 	}
 	if len(loc.Dirs) != n {
 		t.Fatalf("%d tiles, want %d", len(loc.Dirs), n)

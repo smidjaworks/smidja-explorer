@@ -180,14 +180,15 @@ func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 	return l.view(d), nil
 }
 
-func (l *Library) VisitDir(_ context.Context, id c.DirID) error {
+func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	d, ok := l.dirs[id]
-	if !ok {
+	if _, ok := l.dirs[id]; !ok {
 		return ErrNotFound
 	}
-	d.VisitedAt = l.Clock()
+	for v := range l.dirSet(c.Query{Dirs: []c.DirID{id}, Recursive: below, ShowHidden: true}) {
+		l.dirs[v].VisitedAt = l.Clock()
+	}
 	return nil
 }
 

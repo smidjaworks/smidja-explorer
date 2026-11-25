@@ -146,9 +146,11 @@ type FileStore interface {
 	// creates counts as visited now; a row that was there keeps its visit,
 	// since listings and walks call it for every folder they pass.
 	EnsureDir(ctx context.Context, path string) (Dir, error)
-	// VisitDir records that the owner opened the folder now, which keeps it
-	// from PruneVisited (ADR 0020). ErrNoRow for a folder it does not know.
-	VisitDir(ctx context.Context, id DirID) error
+	// VisitDir records a visit of the folder now, which keeps it from
+	// PruneVisited (ADR 0020): the owner opened it, or, with below, took
+	// the library mark off it, which visits every folder below it too.
+	// ErrNoRow for a folder it does not know.
+	VisitDir(ctx context.Context, id DirID, below bool) error
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
 	// HasChildren says which of the folders have a subfolder the UI shows:

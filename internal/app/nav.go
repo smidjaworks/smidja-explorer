@@ -89,7 +89,7 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		}
 		return api.Location{}, diskError(path, err)
 	}
-	if err := s.core.Lib.VisitDir(ctx, d.ID); err != nil {
+	if err := s.core.Lib.VisitDir(ctx, d.ID, false); err != nil {
 		log.Printf("visit of %s: %v", path, err) // the folder opens all the same
 	}
 	s.core.Open.Follow(d)
@@ -97,11 +97,14 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 	if err != nil {
 		return api.Location{}, err
 	}
+	node, err := s.core.dirNode(ctx, d) // on its own: the folder may be a drive of its own
+	if err != nil {
+		return api.Location{}, storeError(err, errFolderUnknown())
+	}
 	crumbs, err := s.core.dirNodes(ctx, s.core.ancestors(ctx, d))
 	if err != nil {
 		return api.Location{}, storeError(err, errFolderUnknown())
 	}
-	node := crumbs[len(crumbs)-1] // the chain ends with d
 	return api.Location{
 		Dir:    node,
 		Dirs:   kids,

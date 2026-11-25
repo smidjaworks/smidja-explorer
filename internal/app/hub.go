@@ -23,10 +23,10 @@ type IDHub struct {
 	emit  Emit
 	every time.Duration
 
-	mu    sync.Mutex
-	rev   int64
-	ids   []int64
-	seen  map[int64]bool
+	mu      sync.Mutex
+	rev     int64
+	ids     []int64
+	seen    map[int64]bool
 	reset   bool
 	timer   *time.Timer
 	pending sync.WaitGroup // a flush that is due or running

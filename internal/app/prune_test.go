@@ -52,7 +52,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 
 	now = t0.Add(20 * 24 * time.Hour)
 	recent, _ := lib.EnsureDir(ctx, at("recent"))
-	if err := lib.VisitDir(ctx, recent.ID); err != nil { // opened again
+	if err := lib.VisitDir(ctx, recent.ID, false); err != nil { // opened again
 		t.Fatal(err)
 	}
 	now = t0.Add(31 * 24 * time.Hour)
@@ -112,5 +112,30 @@ func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
 	}
 	if !opened.VisitedAt.Equal(now) {
 		t.Errorf("the opened folder was visited at %s, want %s", opened.VisitedAt, now)
+	}
+}
+
+func TestAFolderTakenOutOfTheLibraryGetsTheWholeWait(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	lib, ok := core.Lib.(*memlib.Library)
+	if !ok {
+		t.Fatal("the test core is not on memlib")
+	}
+	t0 := time.Now()
+	now := t0
+	lib.SetClock(func() time.Time { return now })
+	settings := NewSettingsService(core)
+	if err := settings.AddLibraryDir(root); err != nil {
+		t.Fatal(err)
+	}
+	core.Scans.Wait()
+	t.Cleanup(core.Scans.Stop)
+	now = t0.Add(40 * 24 * time.Hour)
+	if err := settings.RemoveLibraryDir(root); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := core.Prune(ctx, now.Add(time.Hour)); err != nil || n != 0 {
+		t.Errorf("pruned %d files, %v, of a folder just taken out of the library", n, err)
 	}
 }

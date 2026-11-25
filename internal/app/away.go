@@ -89,11 +89,14 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 	if err != nil {
 		return api.Location{}, true, storeError(err, errFolderUnknown())
 	}
+	node, err := k.dirNode(ctx, d)
+	if err != nil {
+		return api.Location{}, true, storeError(err, errFolderUnknown())
+	}
 	crumbs, err := k.dirNodes(ctx, k.ancestors(ctx, d))
 	if err != nil {
 		return api.Location{}, true, storeError(err, errFolderUnknown())
 	}
-	node := crumbs[len(crumbs)-1] // the chain ends with d
 	return api.Location{
 		Dir:    marked([]api.DirNode{node}, why)[0],
 		Dirs:   kids,

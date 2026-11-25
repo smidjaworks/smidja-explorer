@@ -132,9 +132,14 @@ func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 	return out, err
 }
 
-func (l *Library) VisitDir(ctx context.Context, id c.DirID) error {
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("visited_at = ?", nanos(l.clock())).Where("id = ?", int64(id)).Exec(ctx))
+func (l *Library) VisitDir(ctx context.Context, id c.DirID, below bool) error {
+	q := l.db.NewUpdate().Model((*dirRow)(nil)).Set("visited_at = ?", nanos(l.clock()))
+	if below {
+		q = q.Where("id IN "+inSubtree, bun.List([]int64{int64(id)}), true)
+	} else {
+		q = q.Where("id = ?", int64(id))
+	}
+	return changed(q.Exec(ctx))
 }
 
 // HasChildren finds the folders with a shown subfolder in one grouped read.

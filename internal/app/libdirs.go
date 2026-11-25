@@ -79,7 +79,9 @@ func (k *Core) addLibrary(ctx context.Context, path string) error {
 }
 
 // removeLibrary takes the mark off a folder. Its rows stay: the folder is
-// then one that was visited. A folder that is not marked is left alone.
+// then one that was visited, with every folder below it, just now, so
+// pruning gives them the whole wait. A folder that is not marked is left
+// alone.
 func (k *Core) removeLibrary(ctx context.Context, path string) error {
 	marked, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
@@ -95,6 +97,9 @@ func (k *Core) unmark(ctx context.Context, marked []c.Dir, chosen func(c.Dir) bo
 			continue
 		}
 		if err := k.Lib.SetLibrary(ctx, m.ID, false); err != nil {
+			return storeError(err, errFolderUnknown())
+		}
+		if err := k.Lib.VisitDir(ctx, m.ID, true); err != nil {
 			return storeError(err, errFolderUnknown())
 		}
 		k.Scans.Drop(m.Path)

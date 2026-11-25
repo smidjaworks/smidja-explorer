@@ -45,6 +45,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,
 		"PruneGoesInPartsAndStops":                testPruneGoesInPartsAndStops,
 		"OnlyAVisitKeepsAFolder":                  testOnlyAVisitKeepsAFolder,
+		"VisitingBelow":                           testVisitingBelow,
 		"HasChildrenShownOnly":                    testHasChildrenShownOnly,
 		"PruneSparesLibraryAndOpenFolders":        testPruneSparesLibraryAndOpenFolders,
 		"Sources":                                 testSources,
