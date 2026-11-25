@@ -20,6 +20,9 @@ export const en = defineMessages({
   "filter.kind.other": "Other",
   "toolbar.sort.label": "Sort by",
   "toolbar.view.label": "View",
+  "toolbar.scope.label": "Which files",
+  "toolbar.scope.folder": "This folder",
+  "toolbar.scope.below": "With subfolders",
   "toolbar.settings": "Settings",
 
   // The three ways to draw a folder
@@ -90,6 +93,7 @@ export const en = defineMessages({
   "files.label": "Files",
   "files.count": { one: "{count} file", other: "{count} files" },
   "folders.count": { one: "{count} folder", other: "{count} folders" },
+  "folder.tile.files": { one: "{count} file", other: "{count} files" },
 
   // The details view: its columns, and the kind of a file from its code
   // (contracts.MediaKind) and the extension of its name, or without one

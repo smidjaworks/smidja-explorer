@@ -4,6 +4,7 @@
 //
 //	go run ./cmd/fetchdeps            fetch what is missing or out of date
 //	go run ./cmd/fetchdeps -lock f    use another lock file
+//	go run ./cmd/fetchdeps -check-zig fail unless zig is the release the lock file names
 package main
 
 import (
@@ -18,6 +19,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -39,20 +41,27 @@ const stamp = ".fetched"
 
 func main() {
 	lock := flag.String("lock", "deps.lock.json", "the lock file")
+	checkZig := flag.Bool("check-zig", false, "only check that zig is the pinned release")
 	flag.Parse()
-	if err := run(*lock, &http.Client{Timeout: 10 * time.Minute}); err != nil {
+	var err error
+	if *checkZig {
+		err = checkZigVersion(*lock, installedZig)
+	} else {
+		err = run(*lock, &http.Client{Timeout: 10 * time.Minute})
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "fetchdeps:", err)
 		os.Exit(1)
 	}
 }
 
 func run(lock string, client *http.Client) error {
-	deps, err := readLock(lock)
+	file, err := readLock(lock)
 	if err != nil {
 		return err
 	}
 	root := filepath.Dir(lock)
-	for _, d := range deps {
+	for _, d := range file.Deps {
 		// The folder is emptied before it is filled: it must be one inside
 		// the repository.
 		if !filepath.IsLocal(filepath.FromSlash(d.Dir)) {
@@ -70,18 +79,49 @@ func run(lock string, client *http.Client) error {
 	return nil
 }
 
-func readLock(path string) ([]dep, error) {
+// lockFile is deps.lock.json: the Zig release the worker is written for and
+// the prebuilt libraries.
+type lockFile struct {
+	Zig  string `json:"zig"`
+	Deps []dep  `json:"deps"`
+}
+
+func readLock(path string) (lockFile, error) {
+	var file lockFile
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
-	}
-	var file struct {
-		Deps []dep `json:"deps"`
+		return file, err
 	}
 	if err := json.Unmarshal(raw, &file); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return file, fmt.Errorf("%s: %w", path, err)
 	}
-	return file.Deps, nil
+	return file, nil
+}
+
+// checkZigVersion fails unless the installed zig is the release the lock
+// file pins: Zig is before 1.0 and the worker builds with one release only.
+func checkZigVersion(lock string, installed func() (string, error)) error {
+	file, err := readLock(lock)
+	if err != nil {
+		return err
+	}
+	if file.Zig == "" {
+		return fmt.Errorf("%s names no zig release", lock)
+	}
+	got, err := installed()
+	if err != nil {
+		return fmt.Errorf("zig not found (%w); install zig %s, see docs/build.md", err, file.Zig)
+	}
+	if got != file.Zig {
+		return fmt.Errorf("zig %s is installed, the worker needs zig %s (docs/build.md)", got, file.Zig)
+	}
+	return nil
+}
+
+// installedZig is the output of `zig version`.
+func installedZig() (string, error) {
+	out, err := exec.Command("zig", "version").Output()
+	return strings.TrimSpace(string(out)), err
 }
 
 func upToDate(dir string, d dep) bool {

@@ -146,6 +146,10 @@ type FileStore interface {
 	EnsureDir(ctx context.Context, path string) (Dir, error)
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
+	// FileCounts says how many files each folder holds directly, in one
+	// read for all of them: files on disk and not deleted, hidden ones only
+	// with showHidden. A folder with none is left out of the map.
+	FileCounts(ctx context.Context, dirs []DirID, showHidden bool) (map[DirID]int, error)
 	SetLibrary(ctx context.Context, id DirID, on bool) error
 	// SetExcluded sets why a folder is left out of the library, an Excluded
 	// constant, or clears it with "". The folder and everything below it are

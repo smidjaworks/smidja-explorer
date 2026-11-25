@@ -127,13 +127,13 @@ The app browses any folder ([ADR 0020](adr/0020-explorer-navigation.md)). This a
 | Folder tree | Library folders pinned on top, then known folders and drives. A node asks for its children when opened. "Expand all below" opens a subtree |
 | Address bar | Breadcrumbs that turn into a text field; a typed path goes to `NavAPI.Open` |
 | History | Back, forward and up, kept in the UI, one history per tab |
-| View toggle | Folder view (subfolder tiles, then files) or expanded view (every file below, one flat list) |
+| View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; in 1a offered on library folders only, until the walk of 1b |
 | Cell forms | Folder tile, media thumbnail, or, from 1b, the system icon from `/icon/<extension>` (a plain tile in 1a) |
 | Walk status | Count of folders and files found so far in an expanded view that is still being walked, with a stop button |
 
 How a folder opens:
 
-1. The UI calls `Open(path)` or `OpenDir(id)` and gets the folder, its breadcrumbs and its subfolders.
+1. The UI calls `Open(path)` or `OpenDir(id)` and gets the folder, its breadcrumbs and its subfolders. Each subfolder carries the number of files directly in it (`DirNode.Files`), counted in one grouped read for all of them; `Counted` is false for a folder never listed, whose tile shows no count.
 2. It calls `Query` with that folder, and `recursive` set for the expanded view.
 3. A stored folder answers at once from the database; the lister then re-reads the disk and a `files.changed` event corrects the view.
 4. A folder seen for the first time fills in as it is listed.

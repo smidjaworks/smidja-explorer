@@ -18,6 +18,8 @@ const node = (over: Partial<DirNode>): DirNode => ({
   library: true,
   denied: false,
   modifiedMs: 0,
+  files: 0,
+  counted: false,
   ...over,
 });
 
