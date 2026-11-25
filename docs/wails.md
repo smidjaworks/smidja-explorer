@@ -75,7 +75,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `Missing`, `MissingCount`, `RemoveMissing` (rows only, never a file on disk; a file found at its path again is kept: [0024](adr/0024-deleted-and-missing-files.md)), `Rescan` | Phase 1 |
 | `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir`; `Copy`, `Move`, `Transfers`, `AnswerClash`, `CancelTransfer`, `RetryTransfer` (1b, built) | A rename never replaces: a taken name is `name_taken`. `CheckName` gives the reasons `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; the disk's refusals are `in_use`, `rename_denied`, `rename_failed`. `Copy` and `Move` return a transfer's ID; its changes arrive as `transfer.progress`. `AnswerClash` takes `skip`, `keep_both` or `replace`; Replace needs deleting on (`delete_off`). Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28); `Failures` and `RetryFailed` for the queue screen (board 29) |
-| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile` ([0025](adr/0025-library-folder-rules-and-exclusions.md)) | Phase 1 |
+| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile` ([0025](adr/0025-library-folder-rules-and-exclusions.md)) | Phase 1. `Set` takes the thumbnail size and quality and refuses a value the settings do not offer (`thumb_setting`); a change starts the refill, whose progress is `JobStatus.Refill` in `jobs.progress` ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) |
 | `TagAPI` | `Tags`, `Counts`, `Add`, `AddNew`, `TakeOff`, `InView`, `SetDescription` (tags by hand: [0034](adr/0034-tags-added-by-hand.md)) | Phase 1c. The tag manager adds `Rename`, `Merge`, `Retype` and `AddAlias`, and the review screen confirming and rejecting, in phase 3 |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
 | `ModelAPI` | `Catalogue`, `Download`, `CancelDownload`, `Remove`, `Select`, `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 4 |
@@ -108,10 +108,10 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Route | Serves | On a miss |
 |---|---|---|
-| `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | A small placeholder marked not cacheable, and a thumbnail job is ensured for that file. A miss on the large size answers with the normal one |
+| `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | Made on the request, in the thumbnails' turns with the worker, newest first, and stored; the large size too (ADR 0026, amended 2026-11-25) |
 | `/file/<id>` | The original, for formats the webview can show | 404 |
 | `/icon/<extension>?size=<px>` | The system icon for a file type | A generic icon |
-| `/preview/<id>?size=<px>` | A worker-made WebP, for formats the worker can decode but the webview cannot show, and for oversized images | The request waits for the worker, with a deadline |
+| `/preview/<id>?v=<version>` | A worker-made JPEG of 2,560 px for an image the webview cannot show, from the preview cache in `thumbs.db` (512 MB, least recently used out) | Made in the previews' own turn with the worker, so it never waits behind thumbnails, then kept |
 
 - A thumbnail URL with a version and a size never changes its content, so it is served with a long cache lifetime.
 - The grid asks for the large size only when a cell is bigger, in device pixels, than the normal size.
@@ -242,7 +242,7 @@ The grid is the part that decides whether the app feels fast, so it gets its own
 
 **High-density screens**
 
-- Thumbnails are stored at two pixel sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). A cell uses the normal one until its size in device pixels passes it, then the large one, which is made the first time it is asked for.
+- Thumbnails are stored at two pixel sizes ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). A cell uses the normal one until its size in device pixels passes it, then the large one, which is made the first time it is asked for. Built: `wantsLarge` in `tilesize.ts` compares the tile's picture height times `devicePixelRatio` with the size setting, which comes with the settings (`thumbSize`).
 
 ### Key map
 
@@ -263,7 +263,7 @@ A key that has nothing to act on yet is left out of the overlay and of the board
 ### Viewer
 
 - Uses `/file/<id>` when the row says the webview can decode the format, `/preview/<id>` otherwise.
-- The preview is a JPEG of at most 2560 px made by the worker at each request the webview has not kept; it is not stored.
+- The preview is a JPEG of at most 2560 px made by the worker in a lane of its own and kept in the preview cache of `thumbs.db`, up to 512 MB, the least recently used going first ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25).
 - It walks every file of the folder in the folder's order. A file that is no image shows its type and is opened with its program from the panel.
 - The note is saved 600 ms after the last key, and at once when another file is shown or the viewer closes.
 - Not built yet: preloading the next and previous image, zoom beyond fit and 100%, panning by dragging, deleting.

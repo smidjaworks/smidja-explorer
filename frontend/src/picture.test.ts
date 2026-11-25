@@ -16,6 +16,17 @@ describe("pictureUrl", () => {
     expect(pictureUrl(image({ thumbV: "abc-1 2" }))).toBe("/thumb/7?v=abc-1%202");
   });
 
+  it("asks for the large thumbnail when told to, and only of a thumbnail", () => {
+    expect(pictureUrl(image({ thumbV: "abc" }), new Set(), true)).toBe("/thumb/7?v=abc&s=l");
+    expect(pictureUrl(image(), new Set(), true)).toBe("/file/7");
+  });
+
+  it("keeps the failures of the two sizes apart", () => {
+    pictureFailed("/thumb/7?v=abc&s=l");
+    expect(pictureUrl(image({ thumbV: "abc" }), failedPictures.value, true)).toBeUndefined();
+    expect(pictureUrl(image({ thumbV: "abc" }))).toBe("/thumb/7?v=abc");
+  });
+
   it("gives the file itself when only the webview can draw it", () => {
     expect(pictureUrl(image())).toBe("/file/7");
   });

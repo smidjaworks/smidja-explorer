@@ -118,7 +118,7 @@ func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
 		t.Errorf("a file with no thumbnail was probed")
 	}
 	bt.checkMetadata(t, files)
-	if p, ok := bt.maker.last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != DefaultThumbSize {
+	if p, ok := bt.maker.last.Load().(c.ThumbnailParams); !ok || !p.Probe || p.Size != DefaultThumbSettings.Size {
 		t.Errorf("the worker was asked for %+v", bt.maker.last.Load())
 	}
 	eventually(t, "the last jobs.progress says so", func() bool {

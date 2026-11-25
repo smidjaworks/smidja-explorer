@@ -53,6 +53,13 @@ func (m *fakeMaker) Thumbnail(_ context.Context, p c.ThumbnailParams) (c.Thumbna
 // a.png, b.tif and notes.txt, in that order.
 func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
 	t.Helper()
+	core, maker, rows := thumbCoreOf(t)
+	return core.Routes(http.NotFoundHandler()), maker, rows
+}
+
+// thumbCoreOf is thumbCore with the core itself.
+func thumbCoreOf(t *testing.T) (*Core, *fakeMaker, []api.FileRow) {
+	t.Helper()
 	ctx := context.Background()
 	core, _, root := newCore(t)
 	maker := &fakeMaker{}
@@ -70,7 +77,7 @@ func thumbCore(t *testing.T) (http.Handler, *fakeMaker, []api.FileRow) {
 	if err != nil || len(rows) != 3 {
 		t.Fatalf("rows: %v, %v", rows, err)
 	}
-	return core.Routes(http.NotFoundHandler()), maker, rows
+	return core, maker, rows
 }
 
 func thumbURL(r api.FileRow, version string) string {
@@ -101,7 +108,7 @@ func TestAThumbnailIsMadeOnceAndThenComesFromTheStore(t *testing.T) {
 	if n := maker.calls.Load(); n != 1 {
 		t.Errorf("the worker was asked %d times, want once", n)
 	}
-	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != DefaultThumbSize || p.Quality != DefaultThumbQuality {
+	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != DefaultThumbSettings.Size || p.Quality != DefaultThumbSettings.Quality {
 		t.Errorf("asked for %+v", p)
 	}
 }
@@ -119,7 +126,7 @@ func TestTheLargeSizeIsTwiceTheNormal(t *testing.T) {
 	if got := fetch(h, thumbURL(rows[0], rows[0].ThumbV)+"&s=l"); got.Code != 200 {
 		t.Fatalf("got %d", got.Code)
 	}
-	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != 2*DefaultThumbSize {
+	if p, _ := maker.last.Load().(c.ThumbnailParams); p.Size != 2*DefaultThumbSettings.Size {
 		t.Errorf("asked for %d pixels", p.Size)
 	}
 }
@@ -217,7 +224,7 @@ func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
 	}
 }
 
-func TestAPreviewIsALargeJPEGAndIsNotStored(t *testing.T) {
+func TestAPreviewIsALargeJPEGMadeOnceAndThenComesFromTheCache(t *testing.T) {
 	h, maker, rows := thumbCore(t)
 	url := api.RoutePreview + strconv.FormatInt(rows[0].ID, 10) + "?v=" + rows[0].ThumbV
 	for range 2 {
@@ -229,13 +236,88 @@ func TestAPreviewIsALargeJPEGAndIsNotStored(t *testing.T) {
 			t.Errorf("Cache-Control %q: the current version may be kept", cc)
 		}
 	}
-	if n := maker.calls.Load(); n != 2 {
-		t.Errorf("the worker was asked %d times, want 2: a preview is not stored", n)
+	if n := maker.calls.Load(); n != 1 {
+		t.Errorf("the worker was asked %d times, want 1: a preview is kept", n)
 	}
 	p, _ := maker.last.Load().(c.ThumbnailParams)
 	if p.Size != PreviewSize || p.Quality != PreviewQuality || p.Format != "jpeg" {
 		t.Errorf("asked for %+v", p)
 	}
+}
+
+func TestChangedThumbnailSettingsKeepThePreview(t *testing.T) {
+	core, maker, rows := thumbCoreOf(t)
+	h := core.Routes(http.NotFoundHandler())
+	url := api.RoutePreview + strconv.FormatInt(rows[0].ID, 10)
+	fetch(h, url)
+	core.Thumbs.SetSettings(ThumbSettings{Size: 512, Quality: 90})
+	if got := fetch(h, url); got.Code != 200 || maker.calls.Load() != 1 {
+		t.Errorf("got %d after %d calls: a preview does not depend on the thumbnail settings", got.Code, maker.calls.Load())
+	}
+}
+
+// A preview is not kept waiting by thumbnails: with every thumbnail turn
+// taken, it still goes to the worker at once.
+func TestAPreviewHasItsOwnLane(t *testing.T) {
+	maker := &fakeMaker{}
+	th := NewThumbs(thumbs.NewMemory(), maker, nil)
+	for range worker.MaxInFlight - previewPlaces {
+		th.turns.take() // a scrolling grid and the backlog hold them
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := th.Preview(context.Background(), c.File{ID: 1, Kind: c.KindImage, Name: "a.png"}, "a.png")
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the preview waited for a thumbnail turn")
+	}
+}
+
+// Thumbnails and previews together never ask the worker for more than it
+// holds, so the newest-first order of the turns is the order it works in.
+func TestTheLanesFitTheWorker(t *testing.T) {
+	th := NewThumbs(thumbs.NewMemory(), &fakeMaker{}, nil)
+	if got := th.turns.free + th.previews.free; got != worker.MaxInFlight {
+		t.Errorf("%d places, the worker holds %d", got, worker.MaxInFlight)
+	}
+	if th.previews.free < 1 || th.turns.free < 1 {
+		t.Errorf("a lane without a place: %d and %d", th.turns.free, th.previews.free)
+	}
+}
+
+func TestOnlyTheLastPreviewsAreKept(t *testing.T) {
+	store := thumbs.NewMemory()
+	th := NewThumbs(store, &bigMaker{}, nil)
+	th.PreviewCap = 4 * bigPreview
+	n := 7
+	for id := range c.FileID(n) {
+		if _, err := th.Preview(context.Background(), c.File{ID: id + 1, Kind: c.KindImage, Name: "a.png"}, "a.png"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	version := c.ThumbVersion(c.File{}, PreviewSize, PreviewQuality)
+	for id := c.FileID(1); id <= c.FileID(n); id++ {
+		_, ok, _ := store.GetPreview(context.Background(), id, version)
+		if want := id > c.FileID(n-4); ok != want {
+			t.Errorf("preview %d kept: %v, want %v; the cap holds the last four", id, ok, want)
+		}
+	}
+}
+
+// bigPreview is the size of a preview of bigMaker.
+const bigPreview = 1000
+
+// bigMaker makes previews of bigPreview bytes.
+type bigMaker struct{}
+
+func (bigMaker) Thumbnail(context.Context, c.ThumbnailParams) (c.ThumbnailResult, error) {
+	return c.ThumbnailResult{Data: make([]byte, bigPreview)}, nil
 }
 
 func TestNoPreviewOfAFileTheWorkerCannotDrawOrThatIsNoImage(t *testing.T) {

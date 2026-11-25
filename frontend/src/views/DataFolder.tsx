@@ -1,7 +1,7 @@
-// The section "Data and thumbnails" of the settings (design board 7), as
-// far as it is built: where the data folder is and how much it holds,
-// opening and moving it, and the old folder a move kept. The only markup
-// written here is layout.
+// The section "Data and thumbnails" of the settings (design board 7): where
+// the data folder is and how much it holds, opening and moving it, the old
+// folder a move kept, and the thumbnail settings. The only markup written
+// here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -9,8 +9,9 @@ import type { DataFolderInfo, MoveTarget } from "../api";
 import * as data from "../datafolder";
 import { errorText, formatSize, t } from "../i18n";
 import { Banner, Button, Dialog } from "../ui";
+import { ThumbSettings } from "./ThumbSettings";
 
-/** The data folder: its path and size, the ways to open and move it, and what a move left. */
+/** The data folder: its path and size, the ways to open and move it, what a move left, and the thumbnails. */
 export function DataSection(): JSX.Element {
   useEffect(() => void data.load(), []);
   const info = data.info.value;
@@ -46,6 +47,7 @@ export function DataSection(): JSX.Element {
       ) : null}
       {info ? <MoveNotes info={info} /> : null}
       {target ? <ConfirmMove target={target} /> : null}
+      <ThumbSettings />
     </section>
   );
 }

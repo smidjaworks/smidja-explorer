@@ -76,6 +76,7 @@ const (
 type Priority int
 
 const (
+	PriorityRefill    Priority = -10 // thumbnails made again after their settings changed (ADR 0026)
 	PriorityBacklog   Priority = 0
 	PriorityNew       Priority = 10 // files that just appeared in the folder
 	PrioritySelection Priority = 20 // the owner asked for these

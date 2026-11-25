@@ -108,3 +108,22 @@ On the development machine (i7-12700K), 2026-11-23, by the tests `TestAWholeLibr
 - `sqlitelib` keeps its public names (`Open`, `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema`, `FileName`, `BackupSuffix`, `MigrationsDir`) and gains `Schema`. `ErrNewerSchema` is now the error of `sqlitedb`, and its text says "the file" instead of "the library".
 - Nothing opens the two new files yet. The thumbnail route and pipeline (phase 1a) and the vector index (phase 4) do, each with one call to `Open`.
 - A schema change to any of the three files is a pair of scripts in that store's `migrations/`, made with `wails3 task db:new -- -store <name> <migration>`.
+
+## Amended 2026-11-25 (the preview cache)
+
+`thumbs.db` gains a second table, by migration `20261125120001_previews`, for the viewer's previews ([0026](0026-thumbnail-sizes-and-on-screen-priority.md), amended the same day):
+
+```sql
+CREATE TABLE previews (
+    file_id INTEGER PRIMARY KEY,
+    version TEXT    NOT NULL,
+    jpeg    BLOB    NOT NULL,
+    bytes   INTEGER NOT NULL,   -- the length of jpeg, so a sum reads no picture
+    used    INTEGER NOT NULL    -- the last use; the highest is the most recent
+) STRICT;
+CREATE INDEX previews_used ON previews (used);
+```
+
+- `ThumbStore` gains `PutPreview`, `GetPreview` (a hit marks the row used), `TrimPreviews(maxBytes)` and, for the refill, `StoredVersion`. `Delete` takes the previews of the files too. `thumbtest` holds a test of each.
+- `used` is a counter, the highest value plus one, not a time: two uses in the same millisecond still have an order, and a clock set back does not reorder the cache.
+- The trim keeps the most recently used rows whose bytes add up to the cap, and always the last one used.

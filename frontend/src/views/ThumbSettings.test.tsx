@@ -1,0 +1,77 @@
+// The thumbnail settings in "Data and thumbnails", over a fake API: the size
+// and the quality are stored as the settings offer them, and the refill
+// shows how far it is while it runs.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { startedApp } from "../test/app";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+/** The settings open on "Data and thumbnails", with the background work listened to. */
+async function opened() {
+  const { api, fake } = await startedApp();
+  const jobs = await import("../jobs");
+  jobs.start();
+  const set = await import("../settings");
+  const { Settings } = await import("./Settings");
+  set.show();
+  render(<Settings />);
+  fireEvent.click(await screen.findByRole("button", { name: "Data and thumbnails" }));
+  await screen.findByRole("group", { name: "Thumbnail size" });
+  return { api, fake, set };
+}
+
+const pressed = (name: string): string | null => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+
+describe("Settings, thumbnails", () => {
+  it("shows the size and quality in use, the defaults until others are stored", async () => {
+    await opened();
+    expect(pressed("384 px")).toBe("true");
+    expect(pressed("Balanced")).toBe("true");
+    expect(pressed("512 px")).toBe("false");
+  });
+
+  it("stores a new size with the quality kept, and shows it once the Go side has it", async () => {
+    const { api, set } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "512 px" }));
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbSize: 512, thumbQuality: 80 })),
+    );
+    await vi.waitFor(() => expect(pressed("512 px")).toBe("true"));
+    expect(set.thumbSize()).toBe(512);
+  });
+
+  it("stores a new quality with the size kept", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Sharper" }));
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbSize: 384, thumbQuality: 90 })),
+    );
+  });
+
+  it("stores nothing when the choice in use is clicked again", async () => {
+    const { api } = await opened();
+    fireEvent.click(screen.getByRole("button", { name: "384 px" }));
+    fireEvent.click(screen.getByRole("button", { name: "Balanced" }));
+    await Promise.resolve();
+    expect(api.saveSettings).not.toHaveBeenCalled();
+  });
+
+  it("shows how far the refill is while it runs, and nothing after", async () => {
+    const { fake } = await opened();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    fake.jobs(1, { pending: 90, running: 2, failed: 0, done: 8, paused: false, refill: true });
+    expect(await screen.findByText("Remaking thumbnails · 8 of 100")).toBeTruthy();
+    fake.jobs(2, { pending: 90, running: 0, failed: 0, done: 10, paused: true, refill: true });
+    expect(await screen.findByText("Remaking thumbnails, paused · 10 of 100")).toBeTruthy();
+    fake.jobs(3, { pending: 0, running: 0, failed: 0, done: 0, paused: false });
+    await vi.waitFor(() => expect(screen.queryByRole("progressbar")).toBeNull());
+  });
+
+  it("shows no refill for a backlog of new files", async () => {
+    const { fake } = await opened();
+    fake.jobs(1, { pending: 40, running: 2, failed: 0, done: 8, paused: false });
+    await vi.waitFor(() => expect(screen.queryByText(/Remaking thumbnails/)).toBeNull());
+  });
+});

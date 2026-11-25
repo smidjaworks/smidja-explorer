@@ -38,6 +38,17 @@ type thumbRow struct {
 	WebP    []byte `bun:"webp"`
 }
 
+// previewRow is one row of the table previews.
+type previewRow struct {
+	bun.BaseModel `bun:"table:previews"`
+
+	FileID  int64  `bun:"file_id,pk"`
+	Version string `bun:"version"`
+	JPEG    []byte `bun:"jpeg"`
+	Bytes   int64  `bun:"bytes"`
+	Used    int64  `bun:"used"`
+}
+
 // Store implements contracts.ThumbStore. Create it with Open.
 type Store struct {
 	db *bun.DB
@@ -87,12 +98,104 @@ func (s *Store) Get(ctx context.Context, id c.FileID, size c.ThumbSize, version 
 	return row.WebP, true, nil
 }
 
+func (s *Store) StoredVersion(ctx context.Context, id c.FileID, size c.ThumbSize) (string, bool, error) {
+	var row thumbRow
+	err := s.db.NewSelect().Model(&row).Column("version").
+		Where("file_id = ?", int64(id)).
+		Where("size = ?", string(size)).
+		Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return row.Version, true, nil
+}
+
+// Delete removes the thumbnails and the previews of the files, in one
+// transaction.
 func (s *Store) Delete(ctx context.Context, ids []c.FileID) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	_, err := s.db.NewDelete().Model((*thumbRow)(nil)).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(ids))).
+	list := bun.List(sqlitedb.IDs(ids))
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		if _, err := tx.NewDelete().Model((*thumbRow)(nil)).Where("file_id IN (?)", list).Exec(ctx); err != nil {
+			return err
+		}
+		_, err := tx.NewDelete().Model((*previewRow)(nil)).Where("file_id IN (?)", list).Exec(ctx)
+		return err
+	})
+}
+
+// nextUse is the value of previews.used that makes a row the most recently
+// used.
+const nextUse = "(SELECT COALESCE(MAX(used), 0) + 1 FROM previews)"
+
+func (s *Store) PutPreview(ctx context.Context, id c.FileID, version string, jpeg []byte) error {
+	if jpeg == nil {
+		jpeg = []byte{} // nil would be written as NULL
+	}
+	row := previewRow{FileID: int64(id), Version: version, JPEG: jpeg, Bytes: int64(len(jpeg))}
+	_, err := s.db.NewInsert().Model(&row).
+		Value("used", nextUse).
+		On("CONFLICT (file_id) DO UPDATE").
+		Set("version = EXCLUDED.version").
+		Set("jpeg = EXCLUDED.jpeg").
+		Set("bytes = EXCLUDED.bytes").
+		Set("used = EXCLUDED.used").
+		Exec(ctx)
+	return err
+}
+
+// GetPreview reads the preview and marks it used, in one transaction.
+func (s *Store) GetPreview(ctx context.Context, id c.FileID, version string) ([]byte, bool, error) {
+	var row previewRow
+	err := s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		err := tx.NewSelect().Model(&row).Column("jpeg").
+			Where("file_id = ?", int64(id)).
+			Where("version = ?", version).
+			Scan(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = tx.NewUpdate().Model((*previewRow)(nil)).
+			Set("used = "+nextUse).
+			Where("file_id = ?", int64(id)).
+			Exec(ctx)
+		return err
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	return row.JPEG, true, nil
+}
+
+// TrimPreviews keeps the most recently used previews whose bytes add up to
+// at most maxBytes, and at least the last one used.
+func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
+	var rows []previewRow
+	err := s.db.NewSelect().Model(&rows).Column("file_id", "bytes").Order("used DESC").Scan(ctx)
+	if err != nil {
+		return err
+	}
+	var total int64
+	var gone []c.FileID
+	for i, r := range rows {
+		total += r.Bytes
+		if i > 0 && total > maxBytes {
+			gone = append(gone, c.FileID(r.FileID))
+		}
+	}
+	if len(gone) == 0 {
+		return nil
+	}
+	_, err = s.db.NewDelete().Model((*previewRow)(nil)).
+		Where("file_id IN (?)", bun.List(sqlitedb.IDs(gone))).
 		Exec(ctx)
 	return err
 }
