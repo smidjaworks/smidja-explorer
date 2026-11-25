@@ -88,6 +88,10 @@ Other systems would go through the C library in the same file; that branch is no
 
 Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread of its own per image and its operation cache off. A thumbnail shrinks on load, applies the orientation tag, converts to sRGB and encodes WebP or JPEG. The error buffer is one per process, so concurrent failures may mix lines. File names never reach libvips.
 
+GLib's own log writer puts info and debug lines on stdout (with `G_MESSAGES_DEBUG` or `VIPS_INFO` set), which would break the protocol; the shim installs a writer that hands every line of libvips and GLib to the worker's log on stderr, with its level, and keeps GLib's rule of what is dropped.
+
+A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a character, because a replacement character is longer than the byte it replaces. An EXIF field arrives from libvips as "value (libexif's reading, format, counts)"; `rl_exif_value_length` finds where the value ends, also for text that holds " (" itself.
+
 ### 8. Inference (`infer.zig`)
 
 - The runtime state (not loaded, or loaded from a folder with a version and providers) and a table of loaded models, each with one or two ONNX sessions (image, optionally text), preprocessing settings and family.
@@ -119,7 +123,7 @@ Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-wit
 
 | Test | Checks | Built |
 |---|---|---|
-| Unit tests (`zig build test`) | Parser, validation, base64, float formatting | Yes, without float formatting |
+| Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, float formatting | Yes, without float formatting |
 | Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | No |
 | Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`) | Yes |
 | Corpus run | Every corpus file gives a thumbnail or the expected error, never a crash or hang | No |

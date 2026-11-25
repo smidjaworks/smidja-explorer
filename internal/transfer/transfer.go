@@ -119,8 +119,10 @@ type Library interface {
 	// so the arriving file can take the name.
 	Replace(ctx context.Context, path string) error
 	// Landed is told a transfer into dest has ended, so the folder is
-	// listed again.
-	Landed(ctx context.Context, dest string)
+	// listed again, with the folders below it the transfer made or put
+	// files in (below, parents first): a copied folder tree gets its rows
+	// at once.
+	Landed(ctx context.Context, dest string, below []string)
 	// Tidied is told which folders a move done file by file emptied and
 	// removed, deepest first, so their rows are marked as a listing of the
 	// folder above them would mark them.

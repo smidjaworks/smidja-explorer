@@ -136,7 +136,7 @@ func byText(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		return sel
 	}
 	return sel.Where(`(instr(f.name_key, ?0) > 0
-		OR instr(lower(f.note), ?0) > 0
+		OR instr(fold(f.note), ?0) > 0
 		OR EXISTS (SELECT 1 FROM file_tags AS a JOIN tags AS t ON t.id = a.tag_id
 			WHERE a.file_id = f.id AND a.state <> ?1 AND instr(t.name_key, ?0) > 0))`, text, c.TagRejected)
 }

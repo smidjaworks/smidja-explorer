@@ -12,8 +12,11 @@ pub const format_jpeg: c_int = 1;
 
 pub const grey_len = 32 * 32;
 pub const format_name_len = 16;
+pub const meta_value_max = 65536;
 
-pub extern fn rl_vips_init(threads: c_int) c_int;
+pub const LogFn = *const fn (level: c_int, text: [*:0]const u8) callconv(.c) void;
+
+pub extern fn rl_vips_init(threads: c_int, log: LogFn) c_int;
 pub extern fn rl_vips_formats() ?[*:0]u8;
 pub extern fn rl_thumbnail(
     file: [*]const u8,
@@ -30,5 +33,6 @@ pub extern fn rl_thumbnail(
     meta: ?*?[*]u8,
     meta_len: ?*usize,
 ) c_int;
+pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
