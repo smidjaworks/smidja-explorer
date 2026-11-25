@@ -71,6 +71,9 @@ type Core struct {
 	// with UseEvents; nil sends nothing.
 	ThumbsReady *IDHub
 	TagsChanged *IDHub
+	// Gate holds the events back until the UI calls Boot, which opens it.
+	// main.go sets it; nil means the events are not held back.
+	Gate *Gate
 
 	life  group     // the core's own background work: refills being queued after the thumbnail settings changed
 	icons iconCache // the system's icons the /icon/ route gave

@@ -281,7 +281,7 @@ The level is set when the worker starts, with the `--log=<level>` argument. It i
 - to validate every line of the golden transcripts;
 - in the app's test builds, to validate what the real worker sends back.
 
-It does not generate code, and neither program loads it at run time. Today the transcripts are checked against it by `protocol/validate.py`, a stand-in run by hand; no Go test reads it yet.
+It does not generate code, and neither program loads it at run time. Every golden transcript is checked against it by `internal/worker/schema_test.go`, part of `go test ./...` and so of `wails3 task test`. The app does not yet check what the real worker sends against it.
 
 A golden transcript is a `.jsonl` file of real wire lines: a request, then its response, in pairs. A line with a `method` is a request. The set is described in the [golden folder's README](protocol/golden/README.md).
 
@@ -291,7 +291,7 @@ Each side must pass them:
 |---|---|
 | Go client | Encodes each request from its Go value and gets the same JSON; decodes each response into its Go type without loss |
 | Zig worker | Parses every request; for the replay transcripts, gives the same `id` and error code, or a result where the transcript has one. The runner is `internal/worker/golden_test.go`, part of `wails3 task test` |
-| Both | Every line validates against the schema |
+| Both | Every line validates against the schema; checked by `internal/worker/schema_test.go`, with the pairing rules of the manifest and the coverage of every method and error code |
 
 Built so far: the replay of the worker. The Go client's encode and decode check, and the worker's parse of every request, are not written yet.
 

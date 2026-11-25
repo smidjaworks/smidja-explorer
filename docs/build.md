@@ -68,6 +68,7 @@ The alternative, the `translate-c` package for the ONNX Runtime header, would cu
 | File watcher: the Windows API through `golang.org/x/sys` ([ADR 0037](adr/0037-watching-library-folders.md)); no library of its own | App | `go mod` | Go module proxy | BSD-style |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8 and `@preact/preset-vite` | UI | `npm install` (the build task) | npm registry | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | Nothing: they run the UI's unit tests (`wails3 task test`) | `npm install` (the build task) | npm registry | MIT |
+| `github.com/santhosh-tekuri/jsonschema/v6` (JSON Schema, draft 2020-12) and `golang.org/x/text`, which it uses | Nothing: a Go test checks the worker protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`, `wails3 task test`) | `go mod` | Go module proxy | Apache-2.0; BSD-3-Clause |
 | Zig standard library | Worker | Comes with Zig | ziglang.org | MIT |
 | mingw-w64 runtime | Worker | Comes with Zig (`lib/libc/mingw`) | mingw-w64.org | ZPL-2.1 |
 
@@ -105,10 +106,11 @@ Downloaded at run time from Hugging Face according to the catalogue ([ADR 0014](
 
 Today it holds the Zig release, which the worker build checks, and libvips. `cmd/fetchdeps` (Go) reads it, downloads what is missing, refuses an archive whose size or SHA-256 differs, and unpacks into `worker/deps/`, which is not in git. `wails3 task worker:deps` runs it, and the worker's build and tests depend on that task.
 
-Two files are to be generated from it and checked against it, never edited by hand. Neither exists yet: libvips comes through `cmd/fetchdeps`, not Zig's package manager, and there is no CI.
+Zig's own package manager is not used, so there is no `worker/build.zig.zon` ([ADR 0018](adr/0018-build-and-dependencies.md), amended 2026-11-25). One file is to be generated from the lock file in phase 4 and checked against it, never edited by hand:
 
-- `worker/build.zig.zon`, which Zig needs for its own fetching.
 - `catalogue/runtime.json`, which the app reads to download the GPU pack and tools.
+
+There is no CI; the checks run on the owner's machine.
 
 `catalogue/models.json` is separate, because models are chosen by the user and updated independently of app releases.
 
@@ -420,6 +422,7 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 | Wails, `@wailsio/runtime`, Preact, `@preact/signals` and `@preact/signals-core` | MIT | Notice |
 | Vite, `@preact/preset-vite`, TypeScript, Prettier | MIT, Apache-2.0 | None: used to build, not shipped |
 | Vitest, `@testing-library/preact`, happy-dom | MIT | None: used for the tests, not shipped |
+| `github.com/santhosh-tekuri/jsonschema/v6`, `golang.org/x/text` | Apache-2.0, BSD-3-Clause | None: used for the Go tests, not shipped |
 | modernc SQLite | BSD-style | Notice |
 | mingw-w64 runtime (in the worker) | ZPL-2.1 | Notice; its text is in `build/licenses/mingw-w64.txt` |
 | Bun and its SQLite dialect | BSD-2-Clause | Notice |

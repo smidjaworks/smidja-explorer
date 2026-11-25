@@ -53,7 +53,7 @@ Zig 0.17 cannot read C headers directly, so each library is wrapped by a C file 
 | 10 | ONNX Runtime shim | `ort_shim.c`, `ort_shim.h` | 4 | Small, C |
 | 11 | Tokenizer | Moved to the Go app | | |
 | 12 | Tests | `test` blocks in each source file | 1 onwards | Medium |
-| 13 | Build script | `build.zig`, `build.zig.zon` | 0 | Small |
+| 13 | Build script | `build.zig`; no `build.zig.zon`, the libraries come from `cmd/fetchdeps` ([ADR 0018](adr/0018-build-and-dependencies.md), amended) | 0 | Small |
 
 Sizes are guesses: small is under 200 lines, medium is 200 to 600. The whole worker should land between 1,000 and 2,000 lines of Zig and a few hundred of C.
 

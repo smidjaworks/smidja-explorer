@@ -27,7 +27,7 @@ These bring further modules with them (listed as indirect in `go.mod` and in `fr
 
 ## Used to build, not shipped
 
-Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT).
+Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema, with `golang.org/x/text` (BSD-3-Clause), which it uses.
 
 ## Planned, not in a build yet
 

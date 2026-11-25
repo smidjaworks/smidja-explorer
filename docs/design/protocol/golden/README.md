@@ -29,9 +29,7 @@ Real wire lines for [protocol version 1](../../protocol.md). Each `.jsonl` file 
 ## Adding a case
 
 1. Add the pair to the right transcript, or add a new file and list it in the manifest.
-2. Run `python ../validate.py` from this folder. It checks every line against the schema and that every method and error code is covered.
-
-`validate.py` is a stand-in for the shape checks until the Go and Zig test suites do them.
+2. Run `go test ./internal/worker/ -run Schema` (or `wails3 task test`). `internal/worker/schema_test.go` checks every line against the schema, that each response pairs with its request (the same `id`; in a `raw` transcript a request the schema rejects, answered with `id` 0 and `bad_request`; with `requests_valid: false` a request the schema rejects, or one refused for what came before it, answered with `bad_request`), that the folder and the manifest list the same files, and that every method and error code is covered.
 
 ## The replay runner
 

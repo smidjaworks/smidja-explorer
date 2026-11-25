@@ -141,7 +141,7 @@ Clean: the counts (25 components, 16 icons, 10 services) agree everywhere; every
 | 13 | "Two start-up dialogs" where there are four | Fixed in wails.md, components.md and the plan |
 | 14 | Theme setting defaulted to Paper | Fixed: "Same as Windows" |
 | 15, 16 | Stale phases in components.md; WebView2 row in wails.md | Fixed |
-| 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Open: add a third, plain action to Dialog |
+| 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped for now (owner, 2026-11-25): Dialog keeps two actions |
 | 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are still laid out by hand | Open: needs a table component in the design system |
 | 19 | ADRs 0019 and 0020 predate tabs and the two new events | Fixed: dated amendments |
 | 20, 21 | Lower-case type labels in the viewer; the design system still described upper-case labels | Fixed |
