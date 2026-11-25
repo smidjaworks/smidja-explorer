@@ -126,15 +126,7 @@ func (l *Library) Batches(context.Context) ([]c.Batch, error) {
 }
 
 func (l *Library) LabelBatch(_ context.Context, id c.BatchID, label string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	b, ok := l.batches[id]
-	if !ok {
-		return ErrNotFound
-	}
-	b.Label = label
-	l.batches[id] = b
-	return nil
+	return editValue(l, l.batches, id, func(b *c.Batch) { b.Label = label })
 }
 
 // ---- evidence ----
@@ -175,13 +167,7 @@ next:
 func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := []c.Evidence{}
-	for _, e := range l.evidence {
-		if e.File == file {
-			out = append(out, e)
-		}
-	}
-	return out, nil
+	return filter(l.evidence, func(e c.Evidence) bool { return e.File == file }), nil
 }
 
 // ---- sent log ----
@@ -199,11 +185,5 @@ func (l *Library) RecordSent(_ context.Context, r c.SentRecord) error {
 func (l *Library) SentFor(_ context.Context, file c.FileID) ([]c.SentRecord, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := []c.SentRecord{}
-	for _, r := range l.sent {
-		if r.File == file {
-			out = append(out, r)
-		}
-	}
-	return out, nil
+	return filter(l.sent, func(r c.SentRecord) bool { return r.File == file }), nil
 }
