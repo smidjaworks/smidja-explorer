@@ -1,8 +1,6 @@
 # Measured targets
 
-Date: 2026-11-25. Status: the script is built; on the synthetic library every target it measures is met since the run of 2026-11-25 at 12:28 (below).
-
-The phase 0 targets of the [plan](plan.md#phase-0-prove-the-risky-parts) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict.
+The phase 0 targets of the [plan](plan.md#phase-0-prove-the-risky-parts) measured by a script that can be run again at any time: `cmd/synthlib` writes the synthetic library, `cmd/measure` runs the app's own core on it without a window and prints target, measured and verdict. On the synthetic library every target it measures is met.
 
 ## How to run it
 
@@ -36,9 +34,7 @@ What it does, in order:
 
 Synthetic library of 150,000 images (seed 1), Core i7-12700K (20 threads), 128 GB, data folder and library on the same SSD.
 
-### Current: 2026-11-25, after the fixes
-
-Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended); a stored library folder opens from its rows, only reading, and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)). The backlog took 17.8 minutes.
+Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)); a stored library folder opens from its rows and is listed again in the background when its listing is over a minute old ([ADR 0020](adr/0020-explorer-navigation.md)).
 
 | Measure | Target | Measured | Verdict |
 |---|---|---|---|
@@ -57,15 +53,9 @@ Eight requests with the worker and five for the backlog ([ADR 0026](adr/0026-thu
 | Scrolling the grid | no frame over 33 ms | not measured: needs the window | — |
 | Database sizes | thumbnails 1.5 to 2 GB at 150,000 (estimate) | `library.db` 53 MB, `thumbs.db` 389 MB (normal size only) | Info |
 
-On the way there, a run with the background listing started at every opening had the large folder at p95 474 ms and the small one at 184 ms: an opening wrote its visit, and that write waited for the listing's. The visit is now written in the background too.
-
-### First run: 2026-11-25, before the fixes
-
-The whole run took 47 minutes, of which the backlog 46.6. Failed: the backlog at **54 files a second** (two jobs at a time with the worker, which decodes on 20 threads), and opening the folder of 12,576 images at **p50 342 ms, p95 408 ms** (it was read from disk again at every opening; its ID list took 15 to 22 ms). Everything else passed with numbers close to the ones above; memory 202 MB, at most 225 MB during the backlog; the ID list of the whole library 258 to 299 ms.
-
-Notes that still hold:
+Notes:
 
 - The single thumbnail with the backlog running was faster than idle: the worker's decoders were warm, and the route does not wait behind the backlog.
 - The synthetic images are simpler than photographs, so `thumbs.db` (2.6 KB a thumbnail) is smaller than the 1.5 to 2 GB estimate of [plan.md](plan.md#sizing-at-150k-images) would give for real images. That estimate is still to be checked on the real folder.
 
-Still to do for the phase 1a "Done when": the same run on the real 150k folder (not done here: the owner's folders are not touched by agents), and the two targets that need the window.
+Still to do for the phase 1a "Done when": the same run on the real 150k folder, by the owner only (agents do not touch the owner's folders), and the two targets that need the window.
