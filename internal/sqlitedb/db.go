@@ -67,3 +67,12 @@ func IDs[T ~int64](in []T) []int64 {
 	}
 	return out
 }
+
+// Typed is the way back: the IDs a query read, as their type.
+func Typed[T ~int64](in []int64) []T {
+	out := make([]T, len(in))
+	for i, v := range in {
+		out[i] = T(v)
+	}
+	return out
+}

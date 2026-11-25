@@ -142,10 +142,19 @@ type FileStore interface {
 	MoveDir(ctx context.Context, id, parent DirID, name string) error
 
 	// EnsureDir returns the row for a folder, creating it and any missing
-	// parents. Dir, ChildDirs and SetLibrary serve the folder tree.
+	// parents. Dir, ChildDirs and SetLibrary serve the folder tree. A row it
+	// creates counts as visited now; a row that was there keeps its visit,
+	// since listings and walks call it for every folder they pass.
 	EnsureDir(ctx context.Context, path string) (Dir, error)
+	// VisitDir records that the owner opened the folder now, which keeps it
+	// from PruneVisited (ADR 0020). ErrNoRow for a folder it does not know.
+	VisitDir(ctx context.Context, id DirID) error
 	Dir(ctx context.Context, id DirID) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
+	// HasChildren says which of the folders have a subfolder the UI shows:
+	// one not missing, and not hidden unless showHidden. A folder with none
+	// is left out of the map. It is one read for all of them.
+	HasChildren(ctx context.Context, ids []DirID, showHidden bool) (map[DirID]bool, error)
 	// FileCounts says how many files each folder holds directly, in one
 	// read for all of them: files on disk and not deleted, hidden ones only
 	// with showHidden. A folder with none is left out of the map.
@@ -181,7 +190,9 @@ type FileStore interface {
 	// It keeps a library folder and every folder below it, excluded or not;
 	// the folders open in the app (open, by path) with every folder below
 	// them; a folder that holds a file with tags, notes or a source; and
-	// every folder above a kept one. Nothing on disk is touched.
+	// every folder above a kept one. Nothing on disk is touched. It deletes
+	// in short parts, deepest folders first, and stops between two parts
+	// when ctx ends: removed then holds what went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryIDs returns every matching ID in order. The UI holds this list

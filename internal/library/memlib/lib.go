@@ -122,7 +122,7 @@ func (l *Library) ensureDir(path string) *dir {
 		name = path // a drive root has no last element worth showing
 	}
 	l.nextDir++
-	d := &dir{Dir: c.Dir{ID: l.nextDir, Parent: parent, Name: name, Path: path}}
+	d := &dir{Dir: c.Dir{ID: l.nextDir, Parent: parent, Name: name, Path: path, VisitedAt: l.Clock()}} // a new folder is not pruned at once
 	l.dirs[d.ID] = d
 	l.dirByPath[c.PathKey(path)] = d.ID
 	return d
@@ -170,14 +170,42 @@ func (l *Library) view(d *dir) c.Dir {
 	return out
 }
 
-// EnsureDir also counts as a visit: it is what opening a folder calls.
+// EnsureDir keeps the visit of a folder it knows: listings call it for
+// every folder they pass.
 func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	d := l.ensureDir(path)
-	d.VisitedAt = l.Clock()
 	d.Missing = false
 	return l.view(d), nil
+}
+
+func (l *Library) VisitDir(_ context.Context, id c.DirID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.VisitedAt = l.Clock()
+	return nil
+}
+
+// HasChildren finds the folders with a shown subfolder.
+func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool) (map[c.DirID]bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	wanted := map[c.DirID]bool{}
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	out := map[c.DirID]bool{}
+	for _, d := range l.dirs {
+		if wanted[d.Parent] && !d.Missing && (showHidden || !d.Hidden) {
+			out[d.Parent] = true
+		}
+	}
+	return out, nil
 }
 
 func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
@@ -336,7 +364,12 @@ func (l *Library) hasUserData(f *c.File) bool {
 	return false
 }
 
-func (l *Library) PruneVisited(_ context.Context, before time.Time, open []string) ([]c.FileID, error) {
+// PruneVisited deletes everything at once: in memory there is no
+// transaction to keep short. It honours a context that ended before it.
+func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) ([]c.FileID, error) {
+	if err := ctx.Err(); err != nil {
+		return []c.FileID{}, err
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 

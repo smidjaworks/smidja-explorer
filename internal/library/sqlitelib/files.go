@@ -15,7 +15,7 @@ const scanChunk = 500
 
 func (l *Library) UpsertScan(ctx context.Context, dirPath string, entries []c.ScanEntry) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		dir, err := ensureDir(ctx, tx, dirPath)
+		dir, err := ensureDir(ctx, tx, dirPath, nanos(l.clock()))
 		if err != nil {
 			return err
 		}

@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
+
+	"reflib/internal/sqlitedb"
 
 	c "reflib/internal/contracts"
 )
@@ -75,16 +78,17 @@ const keptDirs = `
 	)`
 
 // ensureDir returns the row of a folder, creating it and any missing parents.
-func ensureDir(ctx context.Context, db bun.IDB, path string) (dirRow, error) {
+// A row it creates is visited at now, so a new folder is not pruned at once.
+func ensureDir(ctx context.Context, db bun.IDB, path string, now int64) (dirRow, error) {
 	path = c.CleanDirPath(path)
 	var row dirRow
 	err := db.NewSelect().Model(&row).Where("path_key = ?", key(path)).Scan(ctx)
 	if err == nil || !errors.Is(err, sql.ErrNoRows) {
 		return row, err
 	}
-	row = dirRow{Name: path, Path: path, PathKey: key(path)} // a drive root has no last element worth showing
+	row = dirRow{Name: path, Path: path, PathKey: key(path), VisitedAt: now} // a drive root has no last element worth showing
 	if up := filepath.Dir(path); up != path {
-		parent, err := ensureDir(ctx, db, up)
+		parent, err := ensureDir(ctx, db, up, now)
 		if err != nil {
 			return row, err
 		}
@@ -107,22 +111,51 @@ func view(ctx context.Context, db bun.IDB, row dirRow) (c.Dir, error) {
 	return row.dir(inherited), err
 }
 
-// EnsureDir also counts as a visit: it is what opening a folder calls.
+// EnsureDir writes only a row it creates and a missing mark it clears: it
+// is called for every folder a listing passes.
 func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 	var out c.Dir
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		row, err := ensureDir(ctx, tx, path)
+		row, err := ensureDir(ctx, tx, path, nanos(l.clock()))
 		if err != nil {
 			return err
 		}
-		row.VisitedAt, row.Missing = nanos(l.clock()), false
-		if _, err := tx.NewUpdate().Model(&row).Column("visited_at", "missing").WherePK().Exec(ctx); err != nil {
-			return err
+		if row.Missing {
+			row.Missing = false
+			if _, err := tx.NewUpdate().Model(&row).Column("missing").WherePK().Exec(ctx); err != nil {
+				return err
+			}
 		}
 		out, err = view(ctx, tx, row)
 		return err
 	})
 	return out, err
+}
+
+func (l *Library) VisitDir(ctx context.Context, id c.DirID) error {
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("visited_at = ?", nanos(l.clock())).Where("id = ?", int64(id)).Exec(ctx))
+}
+
+// HasChildren finds the folders with a shown subfolder in one grouped read.
+func (l *Library) HasChildren(ctx context.Context, ids []c.DirID, showHidden bool) (map[c.DirID]bool, error) {
+	out := map[c.DirID]bool{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	q := l.db.NewSelect().Model((*dirRow)(nil)).ColumnExpr("DISTINCT d.parent_id").
+		Where("d.parent_id IN (?)", bun.List(sqlitedb.IDs(ids))).Where("NOT d.missing")
+	if !showHidden {
+		q = q.Where("NOT d.hidden")
+	}
+	var parents []int64
+	if err := q.Scan(ctx, &parents); err != nil {
+		return nil, err
+	}
+	for _, p := range parents {
+		out[c.DirID(p)] = true
+	}
+	return out, nil
 }
 
 func (l *Library) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
@@ -252,29 +285,55 @@ func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 	})
 }
 
+// pruneChunk is how many folders one transaction of PruneVisited deletes.
+const pruneChunk = 200
+
 func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) ([]c.FileID, error) {
 	keys := make([]string, 0, len(open))
 	for _, p := range open {
 		keys = append(keys, c.PathKey(p))
 	}
-	held := toJSON(keys)
-	var files, dirs []int64
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		cutoff := nanos(before)
-		if err := tx.NewRaw(keptDirs+` SELECT id FROM files WHERE dir_id NOT IN (SELECT id FROM keep) ORDER BY id`, held, cutoff).
-			Scan(ctx, &files); err != nil {
+	held, cutoff := toJSON(keys), nanos(before)
+	var removed []int64
+	for {
+		if err := ctx.Err(); err != nil {
+			return sortedIDs(removed), err
+		}
+		files, dirs, err := l.pruneChunk(ctx, held, cutoff)
+		removed = append(removed, files...)
+		if err != nil || dirs == 0 {
+			return sortedIDs(removed), err
+		}
+	}
+}
+
+// pruneChunk deletes up to pruneChunk folders PruneVisited does not keep,
+// deepest first, so a folder goes no sooner than those below it, in one
+// short transaction. It returns the files that went and how many folders.
+func (l *Library) pruneChunk(ctx context.Context, held string, cutoff int64) (files []int64, dirs int, err error) {
+	err = l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var ids []int64
+		if err := tx.NewRaw(keptDirs+` SELECT id FROM dirs WHERE id NOT IN (SELECT id FROM keep)
+			ORDER BY length(path_key) DESC, id LIMIT ?`, held, cutoff, pruneChunk).Scan(ctx, &ids); err != nil || len(ids) == 0 {
 			return err
 		}
-		if err := tx.NewRaw(keptDirs+` SELECT id FROM dirs WHERE id NOT IN (SELECT id FROM keep)`, held, cutoff).
-			Scan(ctx, &dirs); err != nil {
+		if err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
+			Where("f.dir_id IN (?)", bun.List(ids)).Scan(ctx, &files); err != nil {
 			return err
 		}
-		return dropDirs(ctx, tx, dirs, files)
+		dirs = len(ids)
+		return dropDirs(ctx, tx, ids, files)
 	})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return typed[c.FileID](files), nil
+	return files, dirs, nil
+}
+
+// sortedIDs is the IDs in order, as their type.
+func sortedIDs(ids []int64) []c.FileID {
+	slices.Sort(ids)
+	return sqlitedb.Typed[c.FileID](ids)
 }
 
 // dropDirs deletes folders with their files. Everything stored for a file
