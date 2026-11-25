@@ -131,6 +131,31 @@ func (l *Library) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 	return view(ctx, l.db, row)
 }
 
+// FileCounts counts the files directly in each folder with one grouped read.
+func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
+	out := map[c.DirID]int{}
+	if len(dirs) == 0 {
+		return out, nil
+	}
+	var rows []struct {
+		DirID int64 `bun:"dir_id"`
+		N     int   `bun:"n"`
+	}
+	q := l.db.NewSelect().Model((*fileRow)(nil)).ColumnExpr("f.dir_id, count(*) AS n").
+		Where("f.dir_id IN (?)", bun.List(raw(dirs))).Where("NOT f.missing").Where("f.deleted_at = 0").
+		Group("f.dir_id")
+	if !showHidden {
+		q = q.Where("NOT f.hidden")
+	}
+	if err := q.Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[c.DirID(r.DirID)] = r.N
+	}
+	return out, nil
+}
+
 // ChildDirs returns the subfolders sorted by name. Parent 0 lists the roots.
 func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error) {
 	q := l.db.NewSelect().Model((*dirRow)(nil)).Order("path_key")

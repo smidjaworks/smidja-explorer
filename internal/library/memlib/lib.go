@@ -190,6 +190,23 @@ func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
 	return l.view(d), nil
 }
 
+// FileCounts counts the files directly in each folder.
+func (l *Library) FileCounts(_ context.Context, dirs []c.DirID, showHidden bool) (map[c.DirID]int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	wanted := map[c.DirID]bool{}
+	for _, d := range dirs {
+		wanted[d] = true
+	}
+	out := map[c.DirID]int{}
+	for _, f := range l.files {
+		if wanted[f.Dir] && !f.Missing && f.DeletedAt.IsZero() && (showHidden || !f.Hidden) {
+			out[f.Dir]++
+		}
+	}
+	return out, nil
+}
+
 // ChildDirs returns the subfolders sorted by name. Parent 0 lists the roots.
 func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) {
 	l.mu.Lock()

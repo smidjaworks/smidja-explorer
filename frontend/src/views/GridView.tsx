@@ -71,7 +71,7 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
     typeof item === "number" ? (
       <FileTile id={item} selected={selected} editing={editing} cut={cut} />
     ) : (
-      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} />
+      <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
     );
   if (!editing) return tile;
   return (
@@ -85,6 +85,11 @@ export function GridCell({ item, selected, editing, cut = false }: CellProps): J
       </div>
     </div>
   );
+}
+
+/** What a folder tile says it holds: the files directly in it, once its folder has been listed; nothing before. */
+function folderCount(dir: DirNode): { count?: string } {
+  return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
 }
 
 /** A file as a tile: its thumbnail, or its type when it has no picture or the picture failed. No name while it is renamed. */

@@ -280,6 +280,8 @@ export interface Listing {
   kinds: string[];
   /** Tags every file must carry. */
   allTags: number[];
+  /** The expanded view: the files of every folder below as well. */
+  recursive: boolean;
 }
 
 /** The IDs of a folder's files, in order. Rows are fetched for what is on screen. */
