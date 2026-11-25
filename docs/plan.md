@@ -237,7 +237,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 |---|---|
 | Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
-| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); date groups (board 30) and metadata in the viewer (board 31), to be agreed | Search results (3) |
+| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); date groups (board 30), metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -399,7 +399,7 @@ Done when a sample of 200 real files shows the right site for every file that ha
 - [ ] Merge step: normalise and merge by trust (no model resolver yet).
 - [ ] Review screen.
 - [ ] Full-text search.
-- [ ] Tag manager: rename, merge, retype, aliases.
+- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand is drawn as board 32, proposed to come before this phase.
 - [ ] Saved views, favourites and collections.
 - [ ] Undo for tag and file operations.
 - [ ] Sidecar JSON export.
