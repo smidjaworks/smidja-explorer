@@ -64,10 +64,14 @@ Go owns all data. The UI holds only view state: the filter, the scroll position,
 
 - Three mechanisms to learn, but each screen uses them the same way: call to read, listen to know when to read again, `<img>` for pixels.
 - The services are plain Go and can be tested without Wails.
-- The UI can be built and tested in a normal browser against a mock API module.
+- The UI can be tested without Go against a fake API module (the unit tests). Running it in a normal browser against fake data was dropped for now (amendment below).
 - Not verified, for phase 0:
   - How long a call returning 150,000 IDs takes end to end. Calls are HTTP requests with a JSON body and no documented size limit. If it is slow, the list is fetched from a route as a binary array of 32-bit integers.
   - Whether range requests, which our own code must answer, give working video seeking. Each range is buffered whole on Windows. If it does not work, video is served from a loopback HTTP server with a per-session token.
 - Amended 2026-11-23: the event list has grown with `dirs.changed`, `walk.progress` and `background.state`; [wails.md](../wails.md#event-hub) holds the current list.
 - Amended 2026-11-25 (phase 1a, as built): there is no single hub; each part of the app that changes something counts the revisions of its own events. The two events that name files, `thumbs.ready` and `tags.changed`, go through `IDHub` (`internal/app/hub.go`): it gathers the IDs, sends at most one event every 100 ms, and past 2,000 IDs sends `reset: true` in place of the list. `thumbs.ready` names every thumbnail put in `thumbs.db` (by the route, the backlog or the refill); `tags.changed` every file a tag was put on or taken off. The UI checks the revisions of the four events that say what changed (`files.changed`, `dirs.changed`, `thumbs.ready`, `tags.changed`) in one place, `api.onMissedEvent`; a gap reads the open folder, its rows, the tree, the tags and the missing files again. The events that carry a whole state (`jobs.progress`, `worker.state`, `background.state`, `library.scan`, `transfer.progress`) are not checked: the next one replaces what was missed.
 - Checked on 2026-11-22 against Wails v3.1.0: responses are fully buffered on Windows, a 304 answer is turned into a 500 so the routes never send one, and the UI's origin is `http://wails.localhost`. Details in [wails.md](../wails.md#constraints-that-shape-the-code).
+
+## Amended 2026-11-25: no browser mock for now
+
+The owner decided that the UI does not need to run in a plain browser against fake data for now. The fake API exists for the unit tests only (`frontend/src/test/fakeApi.ts`); the UI runs in the app (`wails3 dev` for hot reload).

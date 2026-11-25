@@ -154,7 +154,7 @@ Rules that change:
 | # | Part | Does | Phase |
 |---|---|---|---|
 | 0 | UI foundation | Tokens, themes, fonts, the stylesheet and the 25 ported components. See [UI foundation](#ui-foundation) | 1a, first |
-| 1 | API module | The only importer of the generated bindings. Wraps every call, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. A second implementation with fake data lets the UI run in a plain browser | 1 |
+| 1 | API module | The only importer of the generated bindings. Wraps every call, reads the error's cause into `{code, message}`, cancels superseded calls, subscribes to events. The UI's unit tests replace it with a fake (`frontend/src/test/fakeApi.ts`); running the UI in a plain browser against fake data is not planned for now (owner, 2026-11-25) | 1 |
 | 2 | Query store | Current filter, the ordered ID list; cancels the previous query when a new one starts. One instance per folder tab | 1 |
 | 3 | Row cache | Rows by ID, bounded; fetches missing rows in one call per frame | 1 |
 | 4 | Selection store | Anchor and range over the ID list; "select all" without copying 150,000 IDs. One instance per folder tab | 1 |
@@ -328,7 +328,7 @@ There is no Preact template. The documented route, which becomes step 1 of the w
 
 | Task | How |
 |---|---|
-| UI work without Go | Run Vite alone in a browser against the mock API module |
+| UI work without Go | The Vitest tests against the fake API; the UI itself runs only in the app (`wails3 dev`) |
 | UI with the real app | `wails3 dev` with the Vite dev server and hot reload. The image routes work because Wails checks them before Vite |
 | Regenerate bindings | `wails3 generate bindings`, run by the dev and build tasks |
 | Production build | [build.md](build.md#build-steps) |
@@ -351,8 +351,8 @@ In build order. Each step leaves something that runs. The split into 1a and 1b i
 Phase 1a:
 
 1. Wails v3 project with a Preact 11 and TypeScript frontend ([Starting the project](#starting-the-project)); 64-bit build; one service call round trip, one cancelled call, one structured error.
-2. API module, error parsing, event subscription, and the browser mock.
-2a. UI foundation: tokens, both themes, fonts, the stylesheet and the ported components, shown on one page in the browser mock.
+2. API module, error parsing, event subscription, and the fake API for the unit tests.
+2a. UI foundation: tokens, both themes, fonts, the stylesheet and the ported components.
 2b. The window without a title bar, the tab strip and the tab store, with empty tabs.
 3. A route serving a fixed test image; confirm `<img>` loads it in dev and in a production build, and that it is cached.
 4. `Boot`, `Query`, `Rows` over a synthetic 150,000-row library; measure the ID call.
