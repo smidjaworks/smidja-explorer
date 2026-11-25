@@ -5,6 +5,7 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"reflib/internal/api"
@@ -52,7 +53,9 @@ type Core struct {
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
 	// Folder is how the data folder was found: its bootstrap file, the old
-	// copy a move kept, and how the last move went.
+	// copy a move kept, and how the last move went. Set it before the
+	// services run; after that it is read with folder and changed with
+	// changeFolder, since calls of the UI change it.
 	Folder DataFolder
 	// Restart ends the app and starts it again once its databases are
 	// closed. main.go sets it; nil means the app cannot restart itself.
@@ -75,8 +78,29 @@ type Core struct {
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
 
-	life  group     // the core's own background work: refills being queued after the thumbnail settings changed
-	icons iconCache // the system's icons the /icon/ route gave
+	life     group      // the core's own background work: refills being queued after the thumbnail settings changed
+	icons    iconCache  // the system's icons the /icon/ route gave
+	folderMu sync.Mutex // guards Folder once the services run
+}
+
+// folder is Folder as it is now.
+func (k *Core) folder() DataFolder {
+	k.folderMu.Lock()
+	defer k.folderMu.Unlock()
+	return k.Folder
+}
+
+// changeFolder hands change a copy of Folder, under the lock, and keeps the
+// copy when change returns no error: one change at a time, none lost.
+func (k *Core) changeFolder(change func(f *DataFolder) error) error {
+	k.folderMu.Lock()
+	defer k.folderMu.Unlock()
+	f := k.Folder
+	if err := change(&f); err != nil {
+		return err
+	}
+	k.Folder = f
+	return nil
 }
 
 // Stop cancels the core's own background work and waits for it. Call it
@@ -149,6 +173,32 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		ThumbV:     k.Thumbs.Version(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}
+}
+
+// dir is the folder the UI names by its ID; one the library no longer
+// knows is errFolderUnknown.
+func (k *Core) dir(ctx context.Context, id int64) (c.Dir, error) {
+	d, err := k.Lib.Dir(ctx, c.DirID(id))
+	return d, storeError(err, errFolderUnknown())
+}
+
+// file is the row of a file the UI names; one the library no longer knows
+// is errFileUnknown.
+func (k *Core) file(ctx context.Context, id c.FileID) (c.File, error) {
+	files, err := k.Lib.Files(ctx, []c.FileID{id})
+	if err == nil && len(files) == 0 {
+		err = c.ErrNoRow
+	}
+	if err != nil {
+		return c.File{}, storeError(err, errFileUnknown())
+	}
+	return files[0], nil
+}
+
+// filePath is where a file the UI names is on disk.
+func (k *Core) filePath(ctx context.Context, id int64) (string, error) {
+	path, err := k.Lib.Path(ctx, c.FileID(id))
+	return path, storeError(err, errFileUnknown())
 }
 
 // dirNode is one folder as the UI gets it.

@@ -5,6 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"reflib/internal/api"
 )
 
 // group runs goroutines under one context until Stop, which cancels it and
@@ -25,29 +27,42 @@ func (g *group) init() {
 	}
 }
 
-// Context is the group's context: cancelled by Stop.
-func (g *group) Context() context.Context {
+// enter counts one more piece of work, which must call wg.Done, and gives
+// it the group's context; ok is false after Stop, and nothing is counted.
+func (g *group) enter() (ctx context.Context, ok bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.stopped {
+		return nil, false
+	}
 	g.init()
-	return g.ctx
+	g.wg.Add(1)
+	return g.ctx, true
 }
 
 // Go runs f on a goroutine of its own, under the group's context. It runs
 // nothing after Stop and then returns false.
 func (g *group) Go(f func(ctx context.Context)) bool {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.stopped {
-		return false
+	ctx, ok := g.enter()
+	if ok {
+		go func() {
+			defer g.wg.Done()
+			f(ctx)
+		}()
 	}
-	g.init()
-	g.wg.Add(1)
-	go func(ctx context.Context) {
+	return ok
+}
+
+// Do runs f on the caller's goroutine, under the group's context and
+// counted among its work, so Stop waits for it as for the goroutines. It
+// runs nothing after Stop and then returns false.
+func (g *group) Do(f func(ctx context.Context)) bool {
+	ctx, ok := g.enter()
+	if ok {
 		defer g.wg.Done()
 		f(ctx)
-	}(g.ctx)
-	return true
+	}
+	return ok
 }
 
 // Wait returns once every goroutine started so far has returned.
@@ -121,4 +136,40 @@ func (t *throttle) due(force bool) bool {
 	}
 	t.last = now
 	return true
+}
+
+// sequence numbers the events of one name. Each event is made and sent
+// under one lock, with the next revision: an event read from older state
+// never carries a later revision than one read after it, and the events
+// leave in the order of their revisions. The UI keeps the event with the
+// highest revision (ADR 0019), so it is never left showing an older state.
+// The zero value is ready.
+type sequence struct {
+	mu  sync.Mutex
+	rev int64
+}
+
+// send makes the event with the next revision and sends it through emit.
+// build reports false to send nothing, and the revision is then not used.
+// A nil emit sends nothing. build must not call last.
+func (s *sequence) send(emit Emit, name string, build func(rev api.Rev) (any, bool)) {
+	if emit == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	event, ok := build(api.Rev{Rev: s.rev + 1})
+	if !ok {
+		return
+	}
+	s.rev++
+	emit(name, event)
+}
+
+// last is the revision of the last event sent: what a call that reads the
+// same state returns with it.
+func (s *sequence) last() api.Rev {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return api.Rev{Rev: s.rev}
 }

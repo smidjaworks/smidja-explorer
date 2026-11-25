@@ -128,3 +128,32 @@ describe("merging and deleting", () => {
     expect(tm.tags.value.map((t) => t.name)).toEqual(["rim lite"]);
   });
 });
+
+describe("reading the list", () => {
+  it("keeps the newest list when an older read answers after it", async () => {
+    const { api, tm, rim } = await started();
+    const before = await api.managedTags();
+    let answer: () => void = () => undefined;
+    vi.mocked(api.managedTags).mockImplementationOnce(() => new Promise((yes) => (answer = () => yes(before))));
+    const older = tm.load();
+    await api.renameTag(rim.id, "rim glow");
+    await tm.load();
+    answer();
+    await older;
+    expect(tm.tagById(rim.id)?.name).toBe("rim glow");
+  });
+
+  it("lets a question go when a tag it is about is gone, so the keys are not held by a dialog not drawn", async () => {
+    const { api, tm, rim, lite, tmp } = await started();
+    tm.choose(rim.id);
+    tm.askMerge(known(tm.tagById(lite.id)));
+    await api.deleteTag(rim.id);
+    await tm.load();
+    expect(tm.mergeInto.value).toBeNull();
+    tm.askDelete(known(tm.tagById(tmp.id)));
+    await api.deleteTag(tmp.id);
+    await tm.load();
+    expect(tm.deleting.value).toBeNull();
+    expect(tm.asking()).toBe(false);
+  });
+});

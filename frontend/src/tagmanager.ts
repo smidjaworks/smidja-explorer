@@ -6,6 +6,7 @@
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
+import { latest } from "./latest";
 import * as s from "./state";
 import { normal } from "./tagging";
 
@@ -43,13 +44,22 @@ export const tagById = (id: number): api.Tag | undefined => tags.value.find((t) 
 /** The tag on the right, if it is still there. */
 export const current = (): api.Tag | undefined => tagById(chosen.value);
 
-/** Reads the list again. */
-export async function load(): Promise<void> {
-  try {
-    tags.value = await api.managedTags();
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+const reads = latest();
+
+/** Reads the list again; an older read that answers late is dropped. */
+export function load(): Promise<void> {
+  return reads.read(api.managedTags, took, s.complain);
+}
+
+/** The list as read. A question about a tag that is gone goes with it: its dialog could not be drawn, yet would hold the keys. */
+function took(list: readonly api.Tag[]): void {
+  const there = (id: number): boolean => list.some((t) => t.id === id);
+  batch(() => {
+    tags.value = list;
+    if (mergeInto.value && !(there(mergeInto.value.id) && there(chosen.value))) mergeInto.value = null;
+    const what = deleting.value;
+    if (what !== null && what !== "empty" && !there(what.id)) deleting.value = null;
+  });
 }
 
 /** Opens the manager afresh, on a tag when one is given. */
@@ -120,9 +130,6 @@ export const series = (list: readonly api.Tag[]): api.Tag[] =>
 
 // ---- changes ----
 
-/** What a refused call says, as an error of the API. */
-const refusal = (err: unknown): api.ApiError => api.toApiError(err);
-
 /** Runs a change; a refusal goes to `refused`, or to the window's problem when it returns false. */
 async function change(
   call: () => Promise<unknown>,
@@ -131,7 +138,7 @@ async function change(
   try {
     await call();
   } catch (err) {
-    const e = refusal(err);
+    const e = api.toApiError(err);
     if (!refused(e)) s.problem.value = e;
     return false;
   }

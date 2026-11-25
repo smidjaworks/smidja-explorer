@@ -83,7 +83,7 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 	ctx := context.Background()
 	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
 	if err != nil {
-		return nil, err
+		return nil, storeError(err, errFileUnknown())
 	}
 	rows := mapSlice(files, s.core.fileRow)
 	if err := s.withFailures(ctx, rows); err != nil {
@@ -92,9 +92,14 @@ func (s *LibraryService) Rows(fileIDs []int64) ([]api.FileRow, error) {
 	return rows, s.withTags(ctx, rows)
 }
 
+// rowFiles are the files of rows, in their order.
+func rowFiles(rows []api.FileRow) []c.FileID {
+	return mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
+}
+
 // withFailures marks the rows whose thumbnail failed for good with why.
 func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) error {
-	failed, err := s.core.Lib.FailedOf(ctx, c.JobThumbnail, mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) }))
+	failed, err := s.core.Lib.FailedOf(ctx, c.JobThumbnail, rowFiles(rows))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
@@ -106,11 +111,7 @@ func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) e
 
 // withTags puts the IDs of the owner's tags on each row.
 func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error {
-	files := make([]c.FileID, len(rows))
-	for i, r := range rows {
-		files[i] = c.FileID(r.ID)
-	}
-	on, err := s.core.Lib.TagsOf(ctx, files)
+	on, err := s.core.Lib.TagsOf(ctx, rowFiles(rows))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
@@ -122,14 +123,10 @@ func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error
 
 func (s *LibraryService) Detail(id int64) (api.FileDetail, error) {
 	ctx := context.Background()
-	files, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(id)})
+	f, err := s.core.file(ctx, c.FileID(id))
 	if err != nil {
-		return api.FileDetail{}, storeError(err, errFileUnknown())
+		return api.FileDetail{}, err
 	}
-	if len(files) == 0 {
-		return api.FileDetail{}, errFileUnknown()
-	}
-	f := files[0]
 	path, _ := s.core.Lib.Path(ctx, f.ID)
 	d := api.FileDetail{Row: s.core.fileRow(f), Path: path, Note: f.Note, MD5: f.MD5, Sources: []api.SourceDTO{}}
 	if o, ok, _ := s.core.Lib.OriginOf(ctx, f.ID); ok {
@@ -153,13 +150,9 @@ func (s *LibraryService) tagsOn(ctx context.Context, file c.FileID) ([]api.TagOn
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
 	}
-	tags, err := s.core.Lib.Tags(ctx, "")
+	byID, err := s.core.vocabulary(ctx)
 	if err != nil {
 		return nil, storeError(err, errFileUnknown())
-	}
-	byID := make(map[c.TagID]c.Tag, len(tags))
-	for _, t := range tags {
-		byID[t.ID] = t
 	}
 	out := []api.TagOnFile{}
 	for _, a := range as {
@@ -188,16 +181,13 @@ func (s *LibraryService) SetVisible(fileIDs []int64) error {
 }
 
 func (s *LibraryService) SetNote(id int64, note string) error {
-	if err := s.core.Lib.SetNote(context.Background(), c.FileID(id), note); err != nil {
-		return storeError(err, errFileUnknown())
-	}
-	return nil
+	return storeError(s.core.Lib.SetNote(context.Background(), c.FileID(id), note), errFileUnknown())
 }
 
 func (s *LibraryService) Reveal(id int64) error {
-	path, err := s.core.Lib.Path(context.Background(), c.FileID(id))
+	path, err := s.core.filePath(context.Background(), id)
 	if err != nil {
-		return storeError(err, errFileUnknown())
+		return err
 	}
 	if err := s.core.Plat.RevealInFileManager(path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
@@ -207,9 +197,9 @@ func (s *LibraryService) Reveal(id int64) error {
 
 // OpenExternal opens a file with the program the system has for its type.
 func (s *LibraryService) OpenExternal(id int64) error {
-	path, err := s.core.Lib.Path(context.Background(), c.FileID(id))
+	path, err := s.core.filePath(context.Background(), id)
 	if err != nil {
-		return storeError(err, errFileUnknown())
+		return err
 	}
 	return openError(s.core.Plat.Open(path))
 }
@@ -245,8 +235,5 @@ var errLater = errNotBuilt()
 
 // Rescan walks every library folder again, in the background.
 func (s *LibraryService) Rescan() error {
-	if err := s.core.ScanLibrary(context.Background()); err != nil {
-		return storeError(err, errFolderUnknown())
-	}
-	return nil
+	return storeError(s.core.ScanLibrary(context.Background()), errFolderUnknown())
 }

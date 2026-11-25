@@ -27,9 +27,9 @@ type Walks struct {
 	// Every is the shortest time between two progress events of one walk.
 	Every time.Duration
 
+	revs    sequence // of walk.progress
 	mu      sync.Mutex
 	running map[c.DirID]walking
-	rev     int64
 	stopped bool
 	done    sync.WaitGroup
 }
@@ -160,13 +160,9 @@ func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
 
 // send emits walk.progress.
 func (w *Walks) send(dir c.DirID, p index.Progress, done bool) {
-	w.mu.Lock()
-	w.rev++
-	rev := w.rev
-	w.mu.Unlock()
-	if w.Emit != nil {
-		w.Emit(api.EvWalkProgress, api.WalkStatus{Rev: api.Rev{Rev: rev}, Dir: int64(dir), Folders: p.Folders, Files: p.Files, Done: done})
-	}
+	w.revs.send(w.Emit, api.EvWalkProgress, func(rev api.Rev) (any, bool) {
+		return api.WalkStatus{Rev: rev, Dir: int64(dir), Folders: p.Folders, Files: p.Files, Done: done}, true
+	})
 }
 
 // walkSkips names the folders an on-demand walk does not go into: a
@@ -188,9 +184,9 @@ func (k *Core) UseWalks(emit Emit) { k.Walks.Emit = emit }
 // Walk starts the walk behind the expanded view of a folder outside the
 // library. A library folder needs none, and is left alone.
 func (s *NavService) Walk(dir int64) error {
-	d, err := s.core.Lib.Dir(context.Background(), c.DirID(dir))
+	d, err := s.core.dir(context.Background(), dir)
 	if err != nil {
-		return storeError(err, errFolderUnknown())
+		return err
 	}
 	if !d.Library {
 		s.core.Walks.Start(d)

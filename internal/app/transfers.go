@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -27,14 +26,13 @@ import (
 // UseTransfers starts the engine that copies and moves. emit sends
 // transfer.progress; nil sends nothing.
 func (k *Core) UseTransfers(emit Emit) {
-	var rev atomic.Int64
+	var revs sequence
 	k.Transfers = transfer.New(k.Plat, &follower{k: k}, func(s transfer.State) {
-		if emit == nil {
-			return
-		}
-		t := k.transferOut(context.Background(), s)
-		t.Rev = api.Rev{Rev: rev.Add(1)}
-		emit(api.EvTransfer, t)
+		revs.send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
+			t := k.transferOut(context.Background(), s)
+			t.Rev = rev
+			return t, true
+		})
 	})
 }
 
@@ -263,9 +261,9 @@ func (s *FileOpsService) Move(files, dirs []int64, dest int64) (int64, error) {
 
 func (s *FileOpsService) start(op transfer.Op, files, dirs []int64, dest int64) (int64, error) {
 	ctx := context.Background()
-	to, err := s.core.Lib.Dir(ctx, c.DirID(dest))
+	to, err := s.core.dir(ctx, dest)
 	if err != nil {
-		return 0, storeError(err, errFolderUnknown())
+		return 0, err
 	}
 	sources, err := s.core.sourcePaths(ctx, files, dirs)
 	if err != nil {
@@ -279,16 +277,16 @@ func (s *FileOpsService) start(op transfer.Op, files, dirs []int64, dest int64) 
 func (k *Core) sourcePaths(ctx context.Context, files, dirs []int64) ([]string, error) {
 	out := make([]string, 0, len(files)+len(dirs))
 	for _, id := range files {
-		p, err := k.Lib.Path(ctx, c.FileID(id))
+		p, err := k.filePath(ctx, id)
 		if err != nil {
-			return nil, storeError(err, errFileUnknown())
+			return nil, err
 		}
 		out = append(out, p)
 	}
 	for _, id := range dirs {
-		d, err := k.Lib.Dir(ctx, c.DirID(id))
+		d, err := k.dir(ctx, id)
 		if err != nil {
-			return nil, storeError(err, errFolderUnknown())
+			return nil, err
 		}
 		if d.Parent == 0 {
 			return nil, errNothingToMove()
@@ -308,7 +306,15 @@ func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
 }
 
 func (s *FileOpsService) AnswerClash(id int64, choice string, all bool) error {
-	return transferError(s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all))
+	err := s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all)
+	if errors.Is(err, transfer.ErrBadChoice) {
+		return errBadChoice(choice)
+	}
+	return transferError(err)
+}
+
+func errBadChoice(choice string) error {
+	return fail(api.APIInvalid, api.ReasonBadChoice, "Not an answer to a name that is taken: "+choice, map[string]string{"choice": choice})
 }
 
 func (s *FileOpsService) CancelTransfer(id int64) error {
@@ -332,7 +338,7 @@ func transferError(err error) error {
 	case errors.Is(err, transfer.ErrNotAsking):
 		return fail(api.APIInvalid, api.ReasonNotAsking, "That question was answered already", nil)
 	}
-	return fail(api.APIInvalid, api.ReasonNothingToMove, "There is nothing to copy or move", nil)
+	return errNothingToMove()
 }
 
 func errNothingToMove() error {
@@ -375,11 +381,8 @@ func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int6
 // dropDest is the folder a drop goes into: by ID, else an existing folder's path.
 func (k *Core) dropDest(ctx context.Context, at DropTarget) (string, error) {
 	if id, err := strconv.ParseInt(at.Dir, 10, 64); err == nil {
-		d, err := k.Lib.Dir(ctx, c.DirID(id))
-		if err != nil {
-			return "", storeError(err, errFolderUnknown())
-		}
-		return d.Path, nil
+		d, err := k.dir(ctx, id)
+		return d.Path, err
 	}
 	if at.Path == "" || !filepath.IsAbs(at.Path) {
 		return "", errFolderUnknown()

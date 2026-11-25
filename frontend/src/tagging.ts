@@ -6,6 +6,7 @@
 
 import { batch, effect, signal } from "@preact/signals";
 import * as api from "./api";
+import { latest } from "./latest";
 import * as s from "./state";
 
 /** Every tag, most used first, as the Go side lists them. */
@@ -47,13 +48,11 @@ export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefin
   return tags.find((t) => normal(t.name) === want || (t.aliases ?? []).some((a) => normal(a) === want));
 }
 
-/** Reads the vocabulary again. */
-export async function readVocabulary(): Promise<void> {
-  try {
-    vocabulary.value = await api.tags();
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+const vocabularyReads = latest();
+
+/** Reads the vocabulary again; an older read that answers late is dropped. */
+export function readVocabulary(): Promise<void> {
+  return vocabularyReads.read(api.tags, (got) => (vocabulary.value = got), s.complain);
 }
 
 /** After a change to files: the vocabulary and their rows are read again, and every view of tags is told. */
@@ -84,7 +83,7 @@ export async function add(files: readonly number[], tag: api.Tag | string): Prom
     if (typeof tag === "string") await api.addNewTag(files, tag);
     else await api.addTag(files, tag.id);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
     return false;
   }
   await changed(files);
@@ -97,7 +96,7 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
   try {
     await api.takeOffTag(files, tag);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
     return false;
   }
   await changed(files);
@@ -109,19 +108,17 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
 /** The tags of the files the open folder shows, its tag filter left out, most common first. */
 export const inView = signal<readonly api.TagCount[]>([]);
 
-let counting = 0; // a newer count makes the answer of an older one unwanted
+const counting = latest();
 
 /** Counts the tags of the open folder again. Only the newest count is shown: an older one, or one for a folder left, is dropped. */
-export async function readInView(): Promise<void> {
+export function readInView(): Promise<void> {
   const dir = s.location.value?.dir.id;
-  if (dir === undefined) return;
-  const mine = ++counting;
-  try {
-    const got = await api.tagsInView(dir, s.currentListing());
-    if (mine === counting && s.location.value?.dir.id === dir) inView.value = got;
-  } catch (err) {
-    if (mine === counting) s.problem.value = api.toApiError(err);
-  }
+  if (dir === undefined) return Promise.resolve();
+  const listing = s.currentListing();
+  const take = (got: readonly api.TagCount[]): void => {
+    if (s.location.value?.dir.id === dir) inView.value = got;
+  };
+  return counting.read(() => api.tagsInView(dir, listing), take, s.complain);
 }
 
 /** Counts the tags of the open folder whenever its list or its tags change. Returns the function that stops it. */
@@ -153,7 +150,7 @@ export async function saveDescription(text: string): Promise<void> {
   try {
     await api.setTagDescription(tag.id, text);
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
     return;
   }
   describing.value = null;
@@ -187,16 +184,16 @@ export const editing = signal<readonly number[] | null>(null);
 /** How many of those files carry each tag. */
 export const counts = signal<readonly api.TagCount[]>([]);
 
-/** Reads how many of the edited files carry each tag. */
-export async function readCounts(): Promise<void> {
+const countReads = latest();
+
+/** Reads how many of the edited files carry each tag; an answer for files no longer edited, or an older one, is dropped. */
+export function readCounts(): Promise<void> {
   const files = editing.value;
-  if (!files) return;
-  try {
-    const got = await api.tagCounts(files);
+  if (!files) return Promise.resolve();
+  const take = (got: readonly api.TagCount[]): void => {
     if (editing.value === files) counts.value = got;
-  } catch (err) {
-    s.problem.value = api.toApiError(err);
-  }
+  };
+  return countReads.read(() => api.tagCounts(files), take, s.complain);
 }
 
 /** Opens the editor on files. */

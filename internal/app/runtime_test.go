@@ -45,6 +45,31 @@ func TestTheLogStartsANewFileAtItsLimitAndKeepsOneOld(t *testing.T) {
 	}
 }
 
+// When the old log cannot be replaced (another program holds it), the log
+// goes on in the file it has: it is never closed for the rest of the run.
+func TestTheLogGoesOnWhenTheOldLogCannotBeReplaced(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "logs")
+	l, err := OpenLog(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	// A folder that is not empty in the old log's place: no rename replaces it.
+	if err := os.MkdirAll(filepath.Join(dir, OldLogName, "held"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	l.limit = 100
+	line := strings.Repeat("a", 39) + "\n"
+	for i := range 4 {
+		if _, err := l.Write([]byte(line)); err != nil {
+			t.Fatalf("write %d after the old log could not be replaced: %v", i, err)
+		}
+	}
+	if got := size(t, filepath.Join(dir, LogName)); got != 160 {
+		t.Errorf("log holds %d bytes, want all 160", got)
+	}
+}
+
 func size(t *testing.T, path string) int64 {
 	t.Helper()
 	st, err := os.Stat(path)

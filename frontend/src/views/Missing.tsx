@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import type { MissingFile } from "../api";
-import { formatDate, formatNumber, formatSize, t } from "../i18n";
+import { formatDate, formatSize, t } from "../i18n";
 import * as missing from "../missing";
 import { Banner, Button, ListRow, SelectionBar, Status, VirtualGrid, type GridSection, type ListCell } from "../ui";
 
@@ -77,11 +77,7 @@ export interface MissingActionsProps {
 function MissingActions({ total }: MissingActionsProps): JSX.Element {
   const chosen = missing.chosen.value.size;
   return (
-    <SelectionBar
-      summary={t("selection.count", { count: chosen })}
-      detail={t("missing.of", { total: formatNumber(total) })}
-      aria-label={t("missing.label")}
-    >
+    <SelectionBar summary={t("missing.chosen", { count: chosen, total })} aria-label={t("missing.label")}>
       <Button size="sm" onClick={missing.chooseAll}>
         {t("missing.chooseAll", { count: total })}
       </Button>

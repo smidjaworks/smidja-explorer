@@ -109,7 +109,7 @@ export type {
   WorkerState,
 };
 
-export { toApiError, type ApiError, type ErrorValues } from "./apiError";
+export { failInto, toApiError, type ApiError, type ErrorValues, type FailureSink } from "./apiError";
 
 /** The name of an event the Go side sends, and what it carries. */
 type EventName = keyof Events.CustomEvents;

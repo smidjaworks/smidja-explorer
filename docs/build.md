@@ -101,7 +101,8 @@ The header is `worker/src/vips_shim.h`; `worker/src/shims.zig` declares the same
 
 | Function | Does |
 |---|---|
-| `rl_vips_init(threads)` | Starts libvips with that many threads of its own per image |
+| `rl_vips_init(threads, log)` | Starts libvips with that many threads of its own per image; `log` receives every libvips and GLib log line with its level |
+| `rl_exif_value_length(s)` | How much of an EXIF string as libvips writes it is the value, without libexif's repeated reading |
 | `rl_vips_formats()` | The loadable formats as a JSON array, for `hello` |
 | `rl_thumbnail(file, len, size, quality, format, ...)` | From bytes in memory: the encoded thumbnail (WebP or JPEG), the original's size after its orientation tag, the detected format, and optionally the 32 by 32 grey image and the metadata as zero-ended key and value strings |
 | `rl_vips_error()` | A copy of libvips' error text, cleared after |

@@ -32,6 +32,16 @@ func plain[T ~int64](in []T) []int64 {
 	return out
 }
 
+// keyed is a map of the elements by key(element); a later one with the
+// same key wins.
+func keyed[K comparable, V any](in []V, key func(V) K) map[K]V {
+	out := make(map[K]V, len(in))
+	for _, v := range in {
+		out[key(v)] = v
+	}
+	return out
+}
+
 // mapSlice applies f to every element. It never returns nil.
 func mapSlice[A, B any](in []A, f func(A) B) []B {
 	out := make([]B, len(in))

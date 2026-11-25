@@ -82,17 +82,14 @@ fn hello(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {
     if (f.problem) |msg| return ctx.reply.fail(req.id, .bad_request, msg);
     ctx.max_file_mb.store(@intCast(max_mb), .monotonic);
 
+    const formats = if (ctx.images) try image.formats(req.allocator()) else "[]";
     var b = protocol.Buf.init(req.allocator());
-    try b.byte('{');
-    try b.key("protocol");
-    try b.int(protocol.version);
-    try b.key("version");
-    try b.string(protocol.worker_version);
-    try b.key("formats");
-    try b.raw(if (ctx.images) try image.formats(req.allocator()) else "[]");
-    try b.key("ort_version");
-    try b.string("");
-    try b.byte('}');
+    try b.object(.{
+        .protocol = protocol.version,
+        .version = protocol.worker_version,
+        .formats = protocol.Raw{ .json = formats },
+        .ort_version = "",
+    });
     ctx.reply.ok(req.id, b.slice());
 }
 

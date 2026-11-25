@@ -70,14 +70,20 @@ func (l *LogFile) Write(p []byte) (int, error) {
 	return n, err
 }
 
-// turn makes the log the old log and starts a new one.
+// turn makes the log the old log and starts a new one. When the old log
+// cannot be replaced, as while another program holds it, the log goes on in
+// the file it has and tries again after another limit's worth.
 func (l *LogFile) turn() error {
 	_ = l.f.Close()
 	l.f = nil
-	if err := os.Rename(filepath.Join(l.dir, LogName), filepath.Join(l.dir, OldLogName)); err != nil {
+	moved := os.Rename(filepath.Join(l.dir, LogName), filepath.Join(l.dir, OldLogName))
+	if err := l.open(); err != nil {
 		return err
 	}
-	return l.open()
+	if moved != nil {
+		l.size = 0
+	}
+	return nil
 }
 
 // Close closes the log; later writes fail.

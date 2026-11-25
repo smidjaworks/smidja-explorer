@@ -27,6 +27,9 @@ type Engine struct {
 	disk    Disk
 	lib     Library
 	changed func(State) // told of every change, at most every emitEvery
+	// sending is held from a state's snapshot to the end of its changed
+	// call, so the states leave in the order they were made.
+	sending sync.Mutex
 
 	mu   sync.Mutex
 	next int64
@@ -194,8 +197,12 @@ func (j *job) snapshot() State {
 }
 
 // update changes a job's state and tells the UI: at once for a new phase,
-// otherwise at most every emitEvery.
+// otherwise at most every emitEvery. The states are sent in the order they
+// were made, whichever goroutine made them; changed is not called under
+// e.mu, so it may take its time without holding up the engine's calls.
 func (e *Engine) update(j *job, change func(s *State)) {
+	e.sending.Lock()
+	defer e.sending.Unlock()
 	e.mu.Lock()
 	was := j.Phase
 	change(&j.State)

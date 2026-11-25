@@ -6,6 +6,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
+import { latest } from "./latest";
 import * as s from "./state";
 
 /** The metadata of one file, as it was read. */
@@ -30,15 +31,17 @@ export const LONG_CHARS = 80;
 /** The file whose metadata is wanted; an answer for another is dropped. */
 let wanted: number | undefined;
 
+const reads = latest();
+
+/** Reads the metadata of a file; only the newest read is taken, and only while the file is wanted. */
 function fetchFor(id: number): void {
-  api
-    .fileMetadata(id)
-    .then((data) => {
-      if (wanted === id) shown.value = { file: id, data };
-    })
-    .catch((err: unknown) => {
-      if (wanted === id) s.report(err);
-    });
+  const take = (data: api.FileMetadata): void => {
+    if (wanted === id) shown.value = { file: id, data };
+  };
+  const fail = (err: unknown): void => {
+    if (wanted === id) s.report(err);
+  };
+  void reads.read(() => api.fileMetadata(id), take, fail);
 }
 
 /** Reads the metadata of the file now shown. */

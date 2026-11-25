@@ -18,11 +18,7 @@ const ended = (state: string): boolean => state !== "waiting" && state !== "scan
 
 /** Reads the list again. */
 export async function load(): Promise<void> {
-  try {
-    folders.value = await api.libraryDirs();
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  await api.failInto(refused, async () => (folders.value = await api.libraryDirs()));
 }
 
 /** The list changed: the settings and the tree both show it. */
@@ -32,15 +28,13 @@ async function changed(): Promise<void> {
 
 /** Asks for a folder with the dialog of the system and adds it. A cancelled dialog changes nothing. */
 export async function add(title: string): Promise<void> {
-  try {
+  await api.failInto(refused, async () => {
     const path = await api.pickFolder(title);
     if (!path) return;
     refused.value = null;
     await api.addLibraryDir(path);
     await changed();
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  });
 }
 
 /** Adds the open folder to the library, from the banner over it (board 2). A refusal shows as the window's problem. */
@@ -52,7 +46,7 @@ export async function addOpenFolder(): Promise<void> {
     await changed();
     s.refresh();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 
@@ -63,19 +57,17 @@ export async function lookAgain(): Promise<void> {
     await s.reloadRoots();
     s.refresh();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 
 /** Takes a folder out of the library. Nothing on disk and nothing stored for its files is removed. */
 export async function remove(path: string): Promise<void> {
-  try {
-    refused.value = null;
+  refused.value = null;
+  await api.failInto(refused, async () => {
     await api.removeLibraryDir(path);
     await changed();
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  });
 }
 
 export function dismiss(): void {

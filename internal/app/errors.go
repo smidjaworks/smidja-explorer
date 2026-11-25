@@ -119,9 +119,11 @@ func diskError(path string, err error) error {
 
 // storeError turns an error from the library into what the UI shows. missing
 // is the error for a row that is not there. Anything unexpected is logged and
-// reported as internal, without its text.
+// reported as internal, without its text. No error gives none.
 func storeError(err, missing error) error {
 	switch {
+	case err == nil:
+		return nil
 	case errors.Is(err, context.Canceled):
 		return err
 	case errors.Is(err, c.ErrNoRow):

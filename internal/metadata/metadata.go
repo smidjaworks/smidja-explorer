@@ -85,7 +85,8 @@ func (m Metadata) Empty() bool {
 }
 
 // Read sorts the probe's map into parts. A date without an offset in the
-// file is read in loc, so its clock shows as the camera wrote it.
+// file is read in loc, so its clock shows as the camera wrote it. Its lists
+// are never nil, so they reach the UI as lists.
 func Read(raw map[string]string, loc *time.Location) Metadata {
 	byOrigin := split(raw)
 	x := readXMP(byOrigin[FromXMP]["packet"])
@@ -93,7 +94,7 @@ func Read(raw map[string]string, loc *time.Location) Metadata {
 	exif := byOrigin[FromEXIF]
 	camera, used := cameraFields(exif, loc)
 	rights, rest := rightsFields(x.fields, i.fields, exifRights(exif, used))
-	m := Metadata{Keywords: unique(append(i.keywords, x.keywords...))}
+	m := Metadata{Keywords: unique(append(i.keywords, x.keywords...)), Other: []Field{}}
 	m.Parts = parts(Part{PartCamera, camera}, Part{PartText, pngFields(byOrigin[FromPNG])}, Part{PartRights, rights})
 	m.Other = append(m.Other, exifOther(exif, used)...)
 	m.Other = append(m.Other, rest...)

@@ -103,18 +103,11 @@ func (k *Core) failures(ctx context.Context, kind c.JobKind, limit int) ([]api.J
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]c.FileID, len(jobs))
-	for i, j := range jobs {
-		ids[i] = j.File
-	}
-	files, err := k.Lib.Files(ctx, ids)
+	files, err := k.Lib.Files(ctx, mapSlice(jobs, func(j c.Job) c.FileID { return j.File }))
 	if err != nil {
 		return nil, err
 	}
-	byID := make(map[c.FileID]c.File, len(files))
-	for _, f := range files {
-		byID[f.ID] = f
-	}
+	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
 	out := make([]api.JobFailure, 0, len(jobs))
 	for _, j := range jobs {
 		if f, ok := byID[j.File]; ok {

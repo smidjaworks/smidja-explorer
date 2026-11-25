@@ -168,7 +168,9 @@ export function closeBanner(): void {
 
 /** The failures as lines of text: the path, then why. */
 export function failureText(tr: api.Transfer): string {
-  return (tr.failed ?? []).map((f) => `${f.dir}\\${f.name}\t${t(`transfer.code.${codeOf(f.code)}`)}`).join("\n");
+  const line = (f: api.TransferFailure): string =>
+    t("transfer.failureLine", { path: `${f.dir}\\${f.name}`, why: t(`transfer.code.${codeOf(f.code)}`) });
+  return (tr.failed ?? []).map(line).join("\n");
 }
 
 /** Puts the list of failures on the clipboard. */

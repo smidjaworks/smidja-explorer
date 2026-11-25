@@ -15,14 +15,10 @@ import (
 // (design board 31).
 func (s *LibraryService) FileMetadata(id int64) (api.MetadataDTO, error) {
 	ctx := context.Background()
-	files, err := s.core.Lib.Files(ctx, []c.FileID{c.FileID(id)})
+	f, err := s.core.file(ctx, c.FileID(id))
 	if err != nil {
-		return api.MetadataDTO{}, storeError(err, errFileUnknown())
+		return api.MetadataDTO{}, err
 	}
-	if len(files) == 0 {
-		return api.MetadataDTO{}, errFileUnknown()
-	}
-	f := files[0]
 	switch {
 	case f.Kind != c.KindImage:
 		return noMetadata(api.MetadataNotImage), nil
@@ -52,7 +48,7 @@ func (s *LibraryService) storedMetadata(ctx context.Context, file c.FileID) (map
 			continue
 		}
 		if err := json.Unmarshal(e.Payload, &out); err != nil {
-			return nil, err
+			return nil, storeError(err, errFileUnknown())
 		}
 	}
 	return out, nil
@@ -68,7 +64,7 @@ func metadataDTO(m metadata.Metadata) api.MetadataDTO {
 		Parts: mapSlice(m.Parts, func(p metadata.Part) api.MetadataPart {
 			return api.MetadataPart{Code: p.Code, Fields: mapSlice(p.Fields, metadataField)}
 		}),
-		Keywords: m.Keywords,
+		Keywords: orEmpty(m.Keywords),
 		Other:    mapSlice(m.Other, metadataField),
 	}
 }

@@ -14,22 +14,13 @@ export const refused = signal<api.ApiError | null>(null);
 
 /** Reads the exclusions again. */
 export async function load(): Promise<void> {
-  try {
-    current.value = await api.exclusions();
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  await api.failInto(refused, async () => (current.value = await api.exclusions()));
 }
 
 /** Runs a change, then reads the exclusions and the library folders, whose counts follow. */
 async function change(run: () => Promise<void>): Promise<void> {
-  try {
-    refused.value = null;
-    await run();
-    await Promise.all([load(), lib.load()]);
-  } catch (err) {
-    refused.value = api.toApiError(err);
-  }
+  refused.value = null;
+  if (await api.failInto(refused, run)) await Promise.all([load(), lib.load()]);
 }
 
 /** Asks for a folder with the dialog of the system and leaves it out. A cancelled dialog changes nothing. */

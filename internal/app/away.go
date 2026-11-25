@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync/atomic"
 
 	"reflib/internal/api"
 
@@ -22,13 +21,15 @@ import (
 // UseListing sends listing.progress while a long listing of one folder is
 // written, so the grid can count while the folder is first read (board 8).
 func (k *Core) UseListing(emit Emit) {
-	var rev atomic.Int64
+	var revs sequence
 	k.Scan.Listed = func(path string, files int) {
-		st := api.ListingStatus{Rev: api.Rev{Rev: rev.Add(1)}, Path: path, Files: files}
-		if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {
-			st.Dir = int64(d.ID) // its row is there: the listing writes into it
-		}
-		emit(api.EvListingProgress, st)
+		revs.send(emit, api.EvListingProgress, func(rev api.Rev) (any, bool) {
+			st := api.ListingStatus{Rev: rev, Path: path, Files: files}
+			if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {
+				st.Dir = int64(d.ID) // its row is there: the listing writes into it
+			}
+			return st, true
+		})
 	}
 }
 
