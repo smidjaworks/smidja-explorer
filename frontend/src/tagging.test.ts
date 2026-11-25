@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Tag } from "./api";
+import type { Tag, TagCount } from "./api";
 import * as tagging from "./tagging";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
@@ -53,5 +53,25 @@ describe("the tags of a selection", () => {
     );
     expect(all.map((h) => h.tag.id)).toEqual([1]);
     expect(some).toEqual([{ tag: dusk, count: 1 }]);
+  });
+});
+
+describe("the tags in view", () => {
+  it("shows the newest count when an older one answers after it", async () => {
+    vi.resetModules();
+    const api = vi.mocked(await import("./api"));
+    const { controlsOf } = await import("./test/fakeApi");
+    controlsOf(api).reset();
+    const s = await import("./state");
+    const fresh = await import("./tagging");
+    await s.openDir(4);
+    let answerOld: (counts: TagCount[]) => void = () => undefined;
+    api.tagsInView.mockImplementationOnce(() => new Promise((done) => (answerOld = done)));
+    api.tagsInView.mockImplementationOnce(async () => [{ tag: 4, count: 2 }]);
+    const older = fresh.readInView();
+    await fresh.readInView();
+    answerOld([{ tag: 3, count: 9 }]);
+    await older;
+    expect(fresh.inView.value).toEqual([{ tag: 4, count: 2 }]);
   });
 });

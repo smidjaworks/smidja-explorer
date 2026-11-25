@@ -611,6 +611,7 @@ function fakeLibrary({ act }: Refusals) {
     }),
     rescan: vi.fn(async (): Promise<void> => {
       await act();
+      library = library.map((d) => ({ ...d, state: "waiting" })); // every library folder is queued
     }),
     dataFolder: vi.fn(async (): Promise<DataFolderInfo> => ({
       path: "C:\\Users\\me\\AppData\\Local\\reflib",
@@ -1006,7 +1007,11 @@ function fakeTransfers({ act }: Refusals) {
     copyText: vi.fn(async (_text: string): Promise<void> => act()),
     onTransfer: vi.fn(changes.on),
   };
-  return { spies, send: changes.send, reset: (): void => void (next = 0) };
+  const reset = (): void => {
+    next = 0;
+    changes.reset(); // the modules of an earlier test stop listening
+  };
+  return { spies, send: changes.send, reset };
 }
 
 /** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */

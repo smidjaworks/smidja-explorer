@@ -35,6 +35,11 @@ export interface MovingProps {
   to: string;
 }
 
+/** How far a move or an update is, from 0 to 100; 0 until it is known. */
+function percentOf(now: { done: number; total: number } | null): number {
+  return now && now.total > 0 ? (now.done / now.total) * 100 : 0;
+}
+
 /** The data folder is being copied to its new place; the app starts again when it is done. */
 function Moving({ to }: MovingProps): JSX.Element {
   useEffect(() => up.follow(), []);
@@ -43,7 +48,7 @@ function Moving({ to }: MovingProps): JSX.Element {
     <Dialog title={t("startup.moving.title")} onClose={() => undefined}>
       <span class="startup__body">
         <span>{t("startup.moving.body", { path: to })}</span>
-        <Progress value={now && now.total > 0 ? (now.done / now.total) * 100 : 0} label={movingLabel(now)} />
+        <Progress value={percentOf(now)} label={movingLabel(now)} />
       </span>
     </Dialog>
   );
@@ -91,7 +96,7 @@ function Updating(): JSX.Element {
       <span class="startup__body">
         <span>{t("startup.updating.body")}</span>
         <Progress
-          value={now && now.total > 0 ? (now.done / now.total) * 100 : 0}
+          value={percentOf(now)}
           label={
             now && now.total > 0
               ? t("startup.updating.step", { step: Math.min(now.done + 1, now.total), total: now.total })

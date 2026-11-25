@@ -93,10 +93,13 @@ export const FILTER_MS = 200;
 /** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
 const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
 
+/** The rows fetched, least recently wanted first; past ROWS_KEPT the oldest go, and come again when wanted. */
 const rowCache = new Map<number, api.FileRow>();
 // The rows held before a change on disk: shown until each is fetched again, so nothing blinks.
 let staleRows = new Map<number, api.FileRow>();
 const asked = new Set<number>();
+/** How many rows are held at most: many screens of a big folder, far fewer than its files. */
+export const ROWS_KEPT = 5000;
 const views = new Map<number, ViewMode>(); // the view each folder was last given
 let lastView: ViewMode = "grid"; // a folder never seen takes the view chosen last
 let scrollTop = 0; // of the list on screen, as the grid reports it
@@ -247,13 +250,22 @@ function arrive(dir: number, arrival: Arrival): void {
   scrollTop = startTop.value;
 }
 
+/**
+ * Lets go of the rows held for the list shown, and of what was asked for it.
+ * `keep` are rows shown until they are fetched again; the pictures that
+ * failed are forgotten with a list of their own.
+ */
+function dropRows(keep: Map<number, api.FileRow> = new Map(), pictures = true): void {
+  staleRows = keep;
+  rowCache.clear();
+  asked.clear();
+  if (pictures) forgetFailedPictures();
+}
+
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
   if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
-  rowCache.clear();
-  staleRows = new Map();
-  forgetFailedPictures();
-  asked.clear();
+  dropRows();
   batch(() => {
     arrive(loc.dir.id, arrival);
     location.value = loc;
@@ -500,9 +512,7 @@ function carryOver(next: api.Location, list: number[]): void {
   const before = selection.value;
   const still = new Set(list);
   const held = [...staleRows, ...rowCache].filter(([id]) => still.has(id)); // rows of files that left go
-  staleRows = new Map(held);
-  rowCache.clear();
-  asked.clear();
+  dropRows(new Map(held), false);
   batch(() => {
     location.value = next;
     ids.value = list;
@@ -719,10 +729,7 @@ export function load(t: TabState): void {
   opening++; // an answer for the tab that was left is not wanted any more
   end();
   clearTimeout(typing);
-  rowCache.clear();
-  staleRows = new Map();
-  asked.clear();
-  forgetFailedPictures();
+  dropRows();
   batch(() => {
     location.value = t.location;
     ids.value = t.ids;
@@ -813,8 +820,24 @@ export function thumbsReady(files: readonly number[], all: boolean): void {
   reread(files.filter((id) => row(id)?.thumbFailed));
 }
 
+/** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
+function keepRecent(wanted: readonly number[]): void {
+  for (const id of wanted) {
+    const r = rowCache.get(id);
+    if (r === undefined) continue;
+    rowCache.delete(id);
+    rowCache.set(id, r);
+  }
+  for (const id of rowCache.keys()) {
+    if (rowCache.size <= ROWS_KEPT) break;
+    rowCache.delete(id);
+    asked.delete(id);
+  }
+}
+
 /** Fetches the rows of these IDs that are not held yet. */
 export function need(wanted: readonly number[]): void {
+  keepRecent(wanted);
   const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
   if (missing.length === 0) return;
   for (const id of missing) asked.add(id);
@@ -826,6 +849,7 @@ export function need(wanted: readonly number[]): void {
     .then((got) => {
       if (mine !== generation.value) return;
       for (const r of got) rowCache.set(r.id, r);
+      keepRecent([]);
       rowsVersion.value++;
     })
     .catch((err: unknown) => {

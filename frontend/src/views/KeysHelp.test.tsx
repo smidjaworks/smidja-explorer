@@ -2,9 +2,11 @@
 // Escape closes it, and ? typed into a text is only text.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as help from "../keyhelp";
 import { KeysHelp } from "./KeysHelp";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 describe("KeysHelp", () => {
   it("opens with ?, finds a shortcut, and closes with Escape", async () => {
