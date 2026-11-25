@@ -1,285 +1,165 @@
 # The worker: everything written in Zig
 
-Date: 2026-11-22, updated 2026-11-25. Status: parts 1 to 4, 6, 7, 12 and 13 are built for `hello` and `thumbnail` (see `worker/README.md`); the model parts (8 to 10) are design.
-
-`rlworker.exe` is the one part of the project that is not Go or TypeScript. This document lists every part of it, what each part must do, and how the parts fit together ([diagram](diagrams/worker.svg)).
-
-Related: the decision to have a Zig worker is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the build and the two C shim headers are in [build.md](build.md#the-worker-in-detail).
+`rlworker.exe` is the one part of the project that is not Go or TypeScript ([diagram](diagrams/worker.svg)). The decision is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the shim interfaces and the build are in [build.md](build.md#the-worker-in-detail); what exists today is listed in [worker/README.md](../worker/README.md). The model parts (8 to 10) are phase 4 design.
 
 ## What the worker is
 
-A small command-line program that the app starts and feeds requests. It turns a file path into a thumbnail, hashes, an embedding or a list of tags, and sends the answer back.
+A small command-line program the app starts and feeds requests. It turns a file path into a thumbnail, hashes, an embedding or a list of tags.
 
 | The worker does | The worker does not |
 |---|---|
 | Read image files | Write any file |
-| Decode, resize and encode images | Touch either database |
+| Decode, resize and encode images | Touch a database |
 | Compute MD5 | Decide what to work on or in what order |
-| Reduce an image to 32 by 32 grey pixels for the hash | Compute the perceptual hash, or turn text into tokens: both are Go |
+| Reduce an image to 32 by 32 grey pixels | Compute the perceptual hash or tokenize text: both are Go |
 | Read embedded metadata | Retry, queue or remember anything |
 | Run ONNX models on the GPU | Download anything or open a network connection |
-| Answer requests on stdout | Talk to the caption server |
+| Answer on stdout | Talk to the caption server |
 
-It keeps no state between runs. If it crashes, the app starts a new one and repeats the set-up requests.
+It keeps no state between runs; after a crash the app starts a new one and repeats the set-up requests.
 
-## Why these parts are not in Go
-
-The rule for the project: anything that can be done in Go is done in Go. The worker holds only what needs the C libraries, plus the MD5, which stays here so that each file is read from disk once.
-
-The two libraries that do the heavy work, libvips and ONNX Runtime, are C libraries. Calling them from Go needs cgo, which the app avoids ([ADR 0002](adr/0002-go-wails-preact.md)). A native decoder can also crash on a corrupt file, and a crash in a separate process cannot take the app and its databases with it.
-
-## Language split inside the worker
-
-| Language | Share | What |
-|---|---|---|
-| Zig | Almost all of it | Everything in the table of modules below |
-| C | Two small files | The calls into libvips and ONNX Runtime |
-
-Zig 0.17 cannot read C headers directly, so each library is wrapped by a C file that exposes about half a dozen plain functions with simple argument types. Zig declares those functions by hand. `zig build` compiles the C files too, so there is still one toolchain for the worker.
+Why not Go: libvips and ONNX Runtime are C libraries, calling them from Go needs cgo, which the app avoids ([ADR 0002](adr/0002-go-wails-preact.md)), and a native decoder that crashes on a corrupt file should not take the app and its databases with it. The MD5 stays here so each file is read from disk once. Each C library is wrapped by a C file exposing a handful of plain functions that Zig declares by hand; `zig build` compiles both.
 
 ## Parts
 
-| # | Part | File | Used from phase | Rough size |
-|---|---|---|---|---|
-| 1 | Start-up and reader loop; one handler per method | `main.zig`, `handlers.zig` | 1 | Small |
-| 2 | Protocol types, parser and writer | `protocol.zig` | 1 | Medium |
-| 3 | Thread pool and dispatch | `pool.zig` | 1 | Small |
-| 4 | Image work | `image.zig` | 1 | Medium |
-| 5 | Perceptual hash | Moved to the Go app | | |
-| 6 | Windows specifics | `os.zig` | 1 | Small |
-| 7 | libvips shim, and its declarations for Zig | `vips_shim.c`, `vips_shim.h`, `shims.zig` | 1 | Small, C |
-| 8 | Inference | `infer.zig` | 4 | Medium |
-| 9 | Model families | `models.zig` | 4 | Medium |
-| 10 | ONNX Runtime shim | `ort_shim.c`, `ort_shim.h` | 4 | Small, C |
-| 11 | Tokenizer | Moved to the Go app | | |
-| 12 | Tests | `test` blocks in each source file | 1 onwards | Medium |
-| 13 | Build script | `build.zig`; no `build.zig.zon`, the libraries come from `cmd/fetchdeps` ([ADR 0018](adr/0018-build-and-dependencies.md), amended) | 0 | Small |
+| # | Part | File | Phase |
+|---|---|---|---|
+| 1 | Start-up, reader loop, one handler per method | `main.zig`, `handlers.zig` | 1 |
+| 2 | Protocol types, parser and writer | `protocol.zig` | 1 |
+| 3 | Thread pool and dispatch | `pool.zig` | 1 |
+| 4 | Image work | `image.zig` | 1 |
+| 5 | Perceptual hash | In the Go app | |
+| 6 | Windows specifics | `os.zig` | 1 |
+| 7 | libvips shim and its Zig declarations | `vips_shim.c`, `vips_shim.h`, `shims.zig` | 1 |
+| 8 | Inference | `infer.zig` | 4 |
+| 9 | Model families | `models.zig` | 4 |
+| 10 | ONNX Runtime shim | `ort_shim.c`, `ort_shim.h` | 4 |
+| 11 | Tokenizer | In the Go app | |
+| 12 | Tests | `test` blocks in each source file | 1 onwards |
+| 13 | Build script | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`) | 0 |
 
-Sizes are guesses: small is under 200 lines, medium is 200 to 600. The whole worker should land between 1,000 and 2,000 lines of Zig and a few hundred of C.
+The whole worker should stay between 1,000 and 2,000 lines of Zig and a few hundred of C.
 
 ### 1. Start-up and reader loop (`main.zig`)
 
-- Read the one argument, `--log=<level>`.
-- Call the Windows set-up in `os.zig` before anything else.
-- Initialise libvips through the shim, with its own threading turned down.
-- Start the decode pool.
-- Loop: read a line from stdin, parse it, validate it, hand it to the right place.
-- Enforce "the first request must be `hello`" and the 8 MiB line limit.
-- Handle the control methods (`hello`, `load_runtime`, `load_model`, `unload_model`) on a single control thread, one at a time, so the reader never blocks on a slow model load.
-- On end-of-file: stop reading, let started requests finish, drop queued ones, exit 0.
+- The one argument is `--log=<level>`. The Windows set-up in `os.zig` runs first, then libvips (its own threading turned down), then the decode pool.
+- Loop: read a line, parse, validate, dispatch. Enforce "the first request is `hello`" and the 8 MiB line limit.
+- Control methods (`hello`, `load_runtime`, `load_model`, `unload_model`) run on one control thread, in order, so the reader never blocks on a slow model load.
+- On end of input: stop reading, finish started requests, drop queued ones, exit 0.
 
 ### 2. Protocol (`protocol.zig`)
 
-- One Zig struct per request params and per result, matching [protocol.md](design/protocol.md) field for field.
-- Parsing with `std.json`, set to ignore unknown fields and apply defaults.
-- Validation of ranges and required fields, producing `bad_request` with a message that names the field.
-- The error code enum and its string names.
-- The reply writer: one mutex, one buffered write per line, flush after every line. Every thread sends replies through it, so lines never interleave.
-- Base64 encoding of image bytes straight into the output buffer, without building an intermediate string.
-- Float formatting for vectors: the shortest text that reads back as the same 32-bit float.
-- The stderr logger: level, then text, one line per entry.
+One struct per request's params and result, matching [protocol.md](design/protocol.md) (`std.json`, unknown fields ignored, defaults applied); validation that names the field in `bad_request`; the error code enum; the reply writer (one mutex, one buffered write and flush per line); base64 straight into the output buffer; vectors as the shortest text that reads back as the same 32-bit float; the stderr logger.
 
 ### 3. Thread pool and dispatch (`pool.zig`)
 
-- A fixed pool for decode work, sized to the number of CPU cores.
-- A queue per loaded model for inference requests (see part 8).
-- A count of requests in flight, used at shutdown.
-- No priorities and no reordering: the app has already decided the order.
+A fixed decode pool sized to the CPU cores, a queue per loaded model, a count of requests in flight for shutdown. No priorities or reordering: the app decides the order.
 
 ### 4. Image work (`image.zig`)
 
-Handles `thumbnail`, and prepares pixels for the model methods.
-
-- Open the file with the wide-character Windows API and read it into memory once. Report `not_found` if it is not there.
-- Refuse files above the size limit with `unsupported`, so one huge file cannot exhaust memory. The app sets the limit in `hello` (`max_file_mb`, default 256).
-- MD5 over the bytes with `std.crypto`, when `probe` is set.
-- Call the shim for the thumbnail. The shim also returns the original's size, a 32 by 32 grey image for the hash, the detected format, and the embedded metadata as pairs of strings (key, value, each ending in a zero byte), which the worker writes as the `metadata` object.
-- Return the grey image in the reply. The app computes the perceptual hash from it.
-- For model methods: call the shim to decode to a square RGB buffer of the size the model wants.
-- Map the shim's failure to `decode_failed` or `unsupported`, with libvips' own message.
-- Free every buffer the shim returned with the shim's free function, never with a Zig allocator.
+- Open the file with the wide-character API and read it once; `not_found` if absent. Files above `max_file_mb` from `hello` (default 256) are `unsupported`.
+- MD5 over the bytes with `std.crypto` when `probe` is set.
+- The shim gives the thumbnail, the original's size, the 32 by 32 grey image, the detected format and the metadata pairs, written as the `metadata` object.
+- For model methods, the shim decodes to a square RGB buffer of the model's size.
+- Shim failures map to `decode_failed` or `unsupported` with libvips' message. Shim buffers are freed only by the shim's free function.
 
 ### 5. Perceptual hash: in the Go app
 
-Not part of the worker. The worker returns the 32 by 32 grey image and the app computes the hash, in Go, with no library:
+The worker returns the 32 by 32 grey image; the app computes the hash in Go (`internal/phash`):
 
-1. Take the 32 by 32 grey image.
-2. Apply a two-dimensional discrete cosine transform.
-3. Keep the 8 by 8 block of lowest frequencies.
-4. Compare each value with the median of the block; one bit each, 64 bits in total.
-5. Format as 16 hexadecimal characters.
+1. Apply a two-dimensional type II discrete cosine transform, unscaled.
+2. Keep the 8 by 8 block of lowest frequencies: rows 0 to 7, columns 0 to 7.
+3. Take the median of the 63 values left after dropping the first (the average brightness).
+4. A bit is 1 when its value is greater than the median by more than 10⁻⁶; the first value's bit is always 0. The margin keeps rounding from setting bits for a plain image, which hashes to 0.
+5. Write the bits row by row, the first as the most significant, as 16 hexadecimal characters.
 
-The exact definition, fixed on 2026-11-24 when the first hashes were stored (`internal/phash`), and never changed afterwards, because stored hashes are compared with new ones:
-
-- The transform is the type II cosine transform, unscaled.
-- The block is rows 0 to 7 and columns 0 to 7 of the result.
-- The median is taken over the 63 values that are left after dropping the first (the average brightness).
-- A bit is 1 when its value is greater than the median by more than 10⁻⁶. The first value's bit is always 0. The margin keeps the rounding of the transform from setting bits for a plain image, which hashes to 0.
-- Bits are written row by row, the first as the most significant bit.
-
-The grey image comes from libvips, so a different libvips version may shift a few bits. Near-duplicates are found by counting differing bits, which tolerates that; exact equality of hashes is never relied on.
+The definition never changes, because stored hashes are compared with new ones. The grey image comes from libvips, so another libvips version may shift a few bits; near-duplicates are found by counting differing bits, and exact equality is never relied on.
 
 ### 6. Windows specifics (`os.zig`)
 
-- Switch off the system's crash and "missing DLL" dialogs for the process. Without this, a crash shows a dialog and the worker hangs instead of exiting.
-- Read and write the standard streams through raw handles, so no carriage returns are added.
-- Convert UTF-8 paths to wide strings and add the long-path prefix where needed.
-- Open and read files through the wide-character API.
-- The locks and condition variables the threads share, taken from the system rather than from Zig's `std.Io`.
+- Switch off the system's crash and missing-DLL dialogs, which would otherwise hang the worker.
+- Standard streams through raw handles, so no carriage returns are added.
+- UTF-8 paths to wide strings with the long-path prefix; files opened and read through the wide-character API.
+- The locks and condition variables come from the system, not from `std.Io`.
 
-The other systems go through the C library in the same file; that branch is not built or run yet.
+Other systems would go through the C library in the same file; that branch is not built.
 
 ### 7. libvips shim (`vips_shim.c`)
 
-C, because libvips' API is built on variadic functions and GObject macros that are awkward to declare by hand in Zig. The header is in [build.md](build.md#the-libvips-shim). It does these things:
-
-- Initialise libvips, with one thread of its own per image and its operation cache off.
-- List the formats libvips can load, for `hello`.
-- Thumbnail from a memory buffer: shrink on load, apply the orientation tag, convert to sRGB, encode as WebP or JPEG; with a probe also the grey image and the metadata.
-- Decode from a memory buffer to a square RGB buffer, with transparent areas placed on white (phase 4, not built yet).
-- Return libvips' error text. The buffer is one for the process, so when several threads fail at once a text may hold another thread's lines.
-
-File names never reach libvips; it only sees bytes.
+Interface in [build.md](build.md#the-libvips-shim). libvips runs with one thread of its own per image and its operation cache off. A thumbnail shrinks on load, applies the orientation tag, converts to sRGB and encodes WebP or JPEG. The error buffer is one per process, so concurrent failures may mix lines. File names never reach libvips.
 
 ### 8. Inference (`infer.zig`)
 
-- Hold the runtime state: not loaded, or loaded from a folder with a version and a provider list.
-- Hold a table of loaded models by ID. Each has one or two ONNX sessions (image, and optionally text), its preprocessing settings and its family.
-- One inference thread per loaded model. It takes the first waiting request, waits a few milliseconds for more, and runs them as one batch, up to a size limit. Batching is what makes GPU inference fast.
-- Decoding for a batch runs on the decode pool, in parallel, before the batch goes to the GPU. A file that fails to decode is answered with its own error and left out of the batch.
-- Split the batch output back into one reply per request.
-- Map ONNX Runtime failures to `out_of_memory` or `internal`.
-- `unload_model`: stop accepting, finish the queue, close the sessions, free GPU memory.
+- The runtime state (not loaded, or loaded from a folder with a version and providers) and a table of loaded models, each with one or two ONNX sessions (image, optionally text), preprocessing settings and family.
+- One inference thread per model takes the first waiting request, waits a few milliseconds for more and runs them as one batch, up to a limit.
+- Decoding for a batch runs on the pool in parallel; a file that fails is answered alone and left out.
+- The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`.
+- `unload_model` stops accepting, finishes the queue, closes the sessions and frees GPU memory.
 
 ### 9. Model families (`models.zig`)
 
-The code that differs between kinds of model. A new model of a known family needs only a manifest entry; a new family needs code here.
+A new model of a known family needs only a manifest entry; a new family needs code here.
 
-| Family | Input | Output handling |
+| Family | Input | Output |
 |---|---|---|
-| `siglip`, `clip` | RGB, resized and normalised per the manifest, channel-first | Take the embedding output, L2-normalise it |
-| `wd-tagger` | BGR, padded to square on white, channel-last, values 0 to 255 | One score per label; keep those at or above the threshold; attach the name and namespace from the labels file; sort by score |
+| `siglip`, `clip` | RGB, resized and normalised per the manifest, channel-first | The embedding, L2-normalised |
+| `wd-tagger` | BGR, padded to square on white, channel-last, 0 to 255 | Scores at or above the threshold, with name and namespace from the labels file, sorted |
 
-Shared here:
-
-- Turning an RGB byte buffer into the float tensor the model expects: channel order, layout, mean and standard deviation.
-- Reading a tagger's labels file once at load.
-- A known-answer test per family: a fixed image, a stored reference output, a tolerance. A mistake in preprocessing does not crash; it quietly gives worse results, and this test is the only thing that catches it.
+Shared: turning RGB bytes into the expected float tensor (channel order, layout, mean and standard deviation); reading a labels file once at load; a known-answer test per family (fixed image, reference output, tolerance), the only thing that catches a quiet preprocessing mistake.
 
 ### 10. ONNX Runtime shim (`ort_shim.c`)
 
-C, because the ONNX Runtime API is one large struct of function pointers that would have to be declared in Zig in exactly the right order. The header is in [build.md](build.md#the-onnx-runtime-shim). It:
-
-- Opens `onnxruntime.dll` by full path from the GPU pack folder, at run time. Nothing is linked at build time.
-- Checks that the library's API version matches the header it was compiled against.
-- Creates a session for a model file, on CUDA or on the CPU.
-- Runs a session on one input tensor and returns one output tensor.
-- Returns the runtime's error text.
+Interface in [build.md](build.md#the-onnx-runtime-shim). It opens `onnxruntime.dll` by full path from the GPU pack at run time, checks the API version, creates a session on CUDA or CPU, runs one input tensor to one output tensor, and returns the runtime's error text.
 
 ### 11. Tokenizer: in the Go app
 
-Not part of the worker. Turning text into token numbers is plain computation, so it is Go code in the app ([ADR 0007](adr/0007-ml-runtime-without-python.md)). `embed_text` receives the token numbers and only runs the model's text input.
+Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-without-python.md)). `embed_text` receives token numbers.
 
 ### 12. Tests
 
-| Test | Checks | Needs |
+| Test | Checks | Built |
 |---|---|---|
-| Unit tests (`zig build test`) | Parser, validation, base64, float formatting | Nothing |
-| Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | Nothing |
-| Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`, in `wails3 task test`) | The built worker |
-| Corpus run | Every file in the test corpus gives a thumbnail or the expected error, and never a crash or a hang | The corpus, libvips |
-| Parser fuzzing | Random and damaged lines never crash the reader | Nothing |
-| Known-answer tests | Each model family matches its reference output | The GPU pack and models |
-| Soak run | Many thousands of requests with steady memory use | The corpus |
-
-Built so far: the unit tests (without float formatting, which comes with the vectors) and the replay of the golden transcripts.
+| Unit tests (`zig build test`) | Parser, validation, base64, float formatting | Yes, without float formatting |
+| Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | No |
+| Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`) | Yes |
+| Corpus run | Every corpus file gives a thumbnail or the expected error, never a crash or hang | No |
+| Parser fuzzing | Damaged lines never crash the reader | No |
+| Known-answer tests | Each model family matches its reference | Phase 4 |
+| Soak run | Many thousands of requests with steady memory | No |
 
 ### 13. Build script
 
-`build.zig` compiles the Zig code and the two C files, links libvips from the prebuilt package, and copies the DLLs beside the executable. Details and a sketch are in [build.md](build.md#build-steps).
-
-## How a request moves through it
-
-`thumbnail`:
-
-1. The reader parses and validates the line and puts the request on the decode pool.
-2. A pool thread reads the file, computes the MD5, and calls the shim.
-3. The same thread builds the reply, with the grey image from which the app computes the perceptual hash.
-4. The reply goes through the locked writer to stdout.
-
-`embed_image` and `tag`:
-
-1. The reader puts the request on the model's queue.
-2. The model's inference thread gathers a batch.
-3. Pool threads decode each file to an RGB buffer.
-4. The inference thread builds one tensor, runs the session, and splits the output.
-5. One reply per request goes through the writer.
+See [build.md](build.md#build-steps).
 
 ## Threads
 
 | Thread | Count | Does |
 |---|---|---|
-| Reader | 1 | Reads stdin, parses, dispatches. Never blocks on work |
-| Control | 1 | Runs `hello`, `load_runtime`, `load_model`, `unload_model` in order |
-| Decode pool | One per CPU core | File reads, hashing, libvips calls |
-| Inference | One per loaded model | Batching and ONNX Runtime calls |
+| Reader | 1 | Reads stdin, parses, dispatches; never blocks on work |
+| Control | 1 | `hello`, `load_runtime`, `load_model`, `unload_model`, in order |
+| Decode pool | One per CPU core | A `thumbnail` whole (read, hash, shim, reply); the decodes of a model batch |
+| Inference | One per loaded model | Gathers a batch from its queue, runs one tensor, writes one reply per request |
 
-Shared between threads: the reply writer (one mutex), the model table (a read-write lock), and the queues. Nothing else.
+Shared: the reply writer (a mutex), the model table (a read-write lock) and the queues.
 
 ## Memory
 
-- Each request gets an arena allocator that is freed in one step when its reply has been written. This removes most chances to leak.
-- Long-lived data (the model table, label lists, queues) uses a general-purpose allocator, with leak checking switched on in debug builds.
-- Memory returned by a shim belongs to the C library and is freed only by that shim's free function.
-- File bytes, the thumbnail and the reply line for one request are the main allocations; with the size limit on input files, the peak is bounded by the pool size times that limit: about 4 GB in the worst case on 16 cores at the default, and far less in practice because most files are a few megabytes.
+- Each request has an arena freed in one step after its reply is written.
+- Long-lived data (model table, label lists, queues) uses a general-purpose allocator, leak-checked in debug builds.
+- Shim memory belongs to the C library and is freed only by the shim.
+- The peak is bounded by pool size times the file size limit: about 4 GB worst case on 16 cores at the default, far less in practice.
 
 ## Errors
 
-- Zig functions return error unions internally; only the top of each request handler turns an error into a protocol error code.
-- A shim function returns 0 or a non-zero code; the text comes from the shim's error function.
-- A Zig panic or a crash inside a library ends the process. That is acceptable by design: the app sees end-of-file, restarts the worker, and isolates the file that was in flight ([ADR 0005](adr/0005-worker-process.md)).
-- Nothing in the worker may print to stdout except the reply writer. A library that does so would corrupt the stream; this is checked when a library is added.
-
-## What Zig sees of the C shims
-
-A sketch of the hand-written declarations; the real ones are in `worker/src/shims.zig`, built with Zig 0.17.1.
-
-```zig
-// shims.zig
-pub extern fn rl_vips_init(threads: c_int) c_int;
-pub extern fn rl_vips_formats() ?[*:0]u8;
-pub extern fn rl_thumbnail(
-    file: [*]const u8, file_len: usize,
-    size: c_int, quality: c_int, format: c_int,
-    out: *?[*]u8, out_len: *usize,
-    orig_w: *c_int, orig_h: *c_int,
-    source_format: *[16]u8,
-    grey32: ?*[32 * 32]u8,
-    meta: ?*?[*]u8, meta_len: ?*usize,
-) c_int;
-pub extern fn rl_decode_rgb( // phase 4, not declared yet
-    file: [*]const u8, file_len: usize,
-    size: c_int, resize: c_int, rgb: *?[*]u8,
-) c_int;
-pub extern fn rl_vips_free(p: ?*anyopaque) void;
-pub extern fn rl_vips_error() ?[*:0]u8; // freed with rl_vips_free
-```
-
-The ONNX Runtime shim is declared the same way. Any change to a shim header must be made in this file too; nothing checks that they agree except the tests.
-
-## Order of work
-
-| Step | Parts | Result |
-|---|---|---|
-| Phase 0 | 13, 7, a stub of 1 | Proof that Zig links libvips and thumbnails real files |
-| Phase 1 | 1 to 4, 6, 12 | `hello` and `thumbnail`: the browser works |
-| Phase 4 | 8, 9, 10 | `load_runtime`, `load_model`, `unload_model`, `embed_image`, `tag` |
-| Phase 4, last | A second ONNX session for text input | `embed_text`, taking token numbers from the app |
+- Zig error unions inside; only the top of a handler turns an error into a protocol code. A shim returns 0 or a code, with its text from the shim's error function.
+- A panic or a crash in a library ends the process, by design: the app sees end of input, restarts the worker and isolates the file in flight ([ADR 0005](adr/0005-worker-process.md)).
+- Only the reply writer may write to stdout; a library that prints there would corrupt the stream, so this is checked when a library is added.
+- The Zig declarations of the shims are in `worker/src/shims.zig`; a change to a shim header is made there too, and only the tests check that they agree.
 
 ## Open points
 
 | Point | Needed by |
 |---|---|
 | Batch size and gathering time per model family | Phase 4, by measurement |
-| Which Go tokenizer to use; it is the app's concern | End of phase 4 |
-| Whether animated images should give more than the first frame | Later |
+| Which Go tokenizer to use | End of phase 4 |
+| Whether animated images give more than the first frame | Later |

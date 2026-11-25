@@ -1,14 +1,6 @@
 # Worker protocol, version 1
 
-The wire format between the app (`reflib.exe`, Go) and the worker (`rlworker.exe`, Zig). The decision to use JSON lines over stdin and stdout is [ADR 0006](../adr/0006-worker-protocol.md); this document is the field-by-field specification.
-
-Three things define the protocol, in this order of authority:
-
-1. This document, for meaning and rules.
-2. [schema.json](protocol/schema.json), for the exact shape of every message.
-3. The [golden transcripts](protocol/golden), which both implementations must pass.
-
-The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go). The Zig types are hand-written in the worker's `protocol.zig` ([worker.md](../worker.md)). Nothing is generated; the golden transcripts are what keeps the two in step.
+The wire format between the app (`reflib.exe`, Go) and the worker (`rlworker.exe`, Zig): JSON lines over stdin and stdout ([ADR 0006](../adr/0006-worker-protocol.md)). In order of authority, the protocol is this document (meaning and rules), [schema.json](protocol/schema.json) (the exact shape of every message) and the [golden transcripts](protocol/golden) (which both sides must pass). The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go), the Zig types hand-written in `protocol.zig` ([worker.md](../worker.md)); nothing is generated.
 
 ## Transport
 
@@ -18,17 +10,14 @@ The Go types are in [internal/contracts/protocol.go](../../internal/contracts/pr
 | Worker stdout | Worker to app | Responses, and nothing else |
 | Worker stderr | Worker to app | Log lines, never parsed as protocol |
 
-- The app starts the worker as a child process and owns all three pipes.
-- The worker writes nothing to stdout until it has a response to send.
-- The worker never sends a request or a notification. Every stdout line answers exactly one stdin line.
+The app owns all three pipes. The worker never sends a request or a notification: every stdout line answers exactly one stdin line.
 
 ## Framing
 
 - One message is one JSON object on one line, encoded as UTF-8 with no byte-order mark.
 - A line ends with a single line feed (`\n`). A receiver ignores a carriage return before it.
-- JSON strings never contain a raw line feed, so no escaping scheme is needed beyond JSON's own.
 - A line is at most 8 MiB including the line feed, in both directions. A longer request line is a fatal protocol error (see [Fatal errors](#fatal-errors)). The worker never writes a longer response: a result that would not fit is replaced by an `internal` error for that request.
-- On Windows the worker's stdout must be in binary mode, so that no carriage returns are inserted.
+- On Windows the worker's stdout is in binary mode, so no carriage returns are inserted.
 
 ## Envelope
 
@@ -57,9 +46,9 @@ Exactly one of `result` and `error` is present.
 - **Responses arrive in any order.** The app matches them by `id`.
 - **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally, so one bad file fails only its own request.
 - **Control methods are serial.** The worker handles `hello`, `load_runtime`, `load_model` and `unload_model` one at a time, in arrival order. The app waits for the response to `load_model` before sending work for that model.
-- **No cancellation.** The app puts a deadline on every request: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime` and 5 for `load_model`. The deadline holds when the caller stops waiting. A request that passes it means the worker is hung; the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). The thumbnails set a shorter wait of their own, 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`): the caller gives up on that image and the request is left to its 60-second deadline, so a slow image is not taken for a hung worker.
-- **Flow control** is the pipe: a full pipe blocks the writer. The app also has at most 8 requests in flight; a ninth waits for one to end. The backlog has 5 of them at most, the previews 1 ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
-- **Restart.** A worker that exits or is killed is started again after a second. After the third exit within a minute the app stops trying and shows the worker as not running.
+- **No cancellation.** Every request has a deadline: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime`, 5 for `load_model`. It holds even when the caller stops waiting; a request past it means the worker is hung, and the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). A thumbnail caller gives up after 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`) and leaves the request to its 60-second deadline, so a slow image is not taken for a hung worker.
+- **Flow control** is the pipe: a full pipe blocks the writer. At most 8 requests are in flight (the backlog 5 of them, the previews 1) ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
+- **Restart.** A worker that exits or is killed is started again after a second; after the third exit within a minute the app stops and shows the worker as not running.
 - **Paths** are absolute, in the operating system's native form, as JSON strings. The worker opens them itself and handles long Windows paths.
 - **Binary data** is base64 (standard alphabet, with padding) in a JSON string.
 - **Hashes** are lower-case hexadecimal strings. The 64-bit perceptual hash is a 16-character string, not a JSON number, so no tool in between can round it.
@@ -67,14 +56,12 @@ Exactly one of `result` and `error` is present.
 
 ## Lifecycle
 
-1. The app starts the worker.
-2. The app sends `hello`. It must be the first request, and is sent once. Any other first request, and a second `hello`, gets `bad_request`.
-3. The app compares `protocol` in the result with its own version and stops the worker on a mismatch.
-4. If a GPU pack is installed, the app sends `load_runtime`, then `load_model` for each selected model.
-5. Work requests flow.
-6. To stop the worker, the app closes the worker's stdin. The worker finishes requests it has started, discards requests it has not, and exits with code 0. The app kills it if it has not exited after 5 seconds.
+1. The app starts the worker and sends `hello`, first and once; any other first request, or a second `hello`, gets `bad_request`. On a `protocol` mismatch the app stops the worker.
+2. With a GPU pack installed, the app sends `load_runtime`, then `load_model` per selected model.
+3. Work requests flow.
+4. To stop, the app closes stdin. The worker finishes started requests, discards the rest and exits 0; after 5 seconds the app kills it.
 
-After any restart the app repeats steps 2 to 4. The worker keeps no state between runs.
+After a restart the app repeats steps 1 and 2.
 
 ## Methods
 
@@ -244,16 +231,7 @@ Errors: as `embed_image`.
 
 ### Fatal errors
 
-Two conditions cannot be answered with a response, because the stream itself is no longer trustworthy:
-
-- A request line longer than 8 MiB.
-- A failed write to stdout.
-
-The worker logs the reason to stderr and exits with code 2. The app treats this like any other worker exit.
-
-A line that is not valid JSON is not fatal: the worker answers with `id` 0 and `bad_request`, and carries on with the next line. An empty line is treated the same way.
-
-Exit codes: 0 for a clean stop, 2 for a fatal protocol error. Anything else is a crash.
+A request line over 8 MiB and a failed write to stdout cannot be answered, because the stream is no longer trustworthy: the worker logs the reason to stderr and exits with code 2, which the app treats like any other exit. A line that is not valid JSON, or is empty, is not fatal: it gets `id` 0 and `bad_request`. Exit codes: 0 a clean stop, 2 a fatal protocol error, anything else a crash.
 
 ## Log lines on stderr
 
@@ -264,35 +242,22 @@ info worker 0.1.0 started, 16 decode threads
 warn thumbnail D:\refs\a81f.jpg: premature end of JPEG data
 ```
 
-The app copies each line as it is to its log file, with the time and the worker's process ID; a line longer than 4 KiB is cut. Lines that do not start with a level, such as output from a native library, are copied the same way. Not built yet: keeping the last lines before a crash for the queue screen.
-
-The level is set when the worker starts, with the `--log=<level>` argument. It is the worker's only argument.
+The app copies each line, with the time and the worker's process ID, to its log, cutting it at 4 KiB; lines without a level (a native library's output) are copied the same way. The level is set by `--log=<level>`, the worker's only argument. Later: keeping the last lines before a crash for the queue screen.
 
 ## Versioning
 
-- `protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field, a changed meaning, a new required field.
-- Adding an optional field, a method or an error code does not change it. An older worker answers a method it does not know with `bad_request`.
-- The app and the worker ship together in one installer, so a mismatch means a broken install. The check exists to make that failure obvious.
+`protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field, a changed meaning, a new required field. An optional field, a method or an error code does not change it; an older worker answers an unknown method with `bad_request`. The app and the worker ship together, so a mismatch means a broken install, and the check makes that obvious.
 
 ## Schema and golden transcripts
 
-[schema.json](protocol/schema.json) is a JSON Schema (draft 2020-12). It is used only in tests:
+[schema.json](protocol/schema.json) is JSON Schema (draft 2020-12), used only in tests; it generates no code and neither program loads it. A golden transcript is a `.jsonl` file of real wire lines, request then response; the set and its rules are in the [golden folder's README](protocol/golden/README.md).
 
-- to validate every line of the golden transcripts;
-- in the app's test builds, to validate what the real worker sends back.
+| Check | Test | Built |
+|---|---|---|
+| Every line validates against the schema, pairs follow the manifest, every method and error code is covered | `internal/worker/schema_test.go` | Yes |
+| The worker gives the same `id` and error code, or a result, for the replay transcripts | `internal/worker/golden_test.go` | Yes |
+| The Go client encodes each request to the same JSON and decodes each response without loss | | No |
+| The worker parses every request | | No |
+| The app validates what the real worker sends, in test builds | | No |
 
-It does not generate code, and neither program loads it at run time. Every golden transcript is checked against it by `internal/worker/schema_test.go`, part of `go test ./...` and so of `wails3 task test`. The app does not yet check what the real worker sends against it.
-
-A golden transcript is a `.jsonl` file of real wire lines: a request, then its response, in pairs. A line with a `method` is a request. The set is described in the [golden folder's README](protocol/golden/README.md).
-
-Each side must pass them:
-
-| Side | Test |
-|---|---|
-| Go client | Encodes each request from its Go value and gets the same JSON; decodes each response into its Go type without loss |
-| Zig worker | Parses every request; for the replay transcripts, gives the same `id` and error code, or a result where the transcript has one. The runner is `internal/worker/golden_test.go`, part of `wails3 task test` |
-| Both | Every line validates against the schema; checked by `internal/worker/schema_test.go`, with the pairing rules of the manifest and the coverage of every method and error code |
-
-Built so far: the replay of the worker. The Go client's encode and decode check, and the worker's parse of every request, are not written yet.
-
-Responses that depend on real files and on the library versions, such as thumbnail bytes and embedding values, cannot be compared byte for byte. Those are checked against a test corpus of real files, which phase 0 of the [plan](../plan.md#phases) collects.
+All of these run in `wails3 task test`. Thumbnail bytes and embedding values depend on files and library versions, so they are checked against the test corpus of real files ([plan](../plan.md#phases)), not byte for byte.

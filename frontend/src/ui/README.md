@@ -1,6 +1,6 @@
 # UI components
 
-The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/`: this copy was taken from version 1 of `tokens.json` and the bundle last changed on 2026-11-23. A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
+The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr/0023-ui-foundation-and-design-system.md)). The source is `design/system/project/` (version 1 of `tokens.json`). A component keeps the design system's name, props and class names, so its stylesheet applies unchanged.
 
 ## Files
 
@@ -15,9 +15,10 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 | `windowKey.ts` | `useWindowKey`: a handler for the keys of the whole window while a component is mounted |
 | `focus.ts` | `useTakeFocus`: focus moved into an element when it appears and given back when it goes, unless taken since |
 | `<Name>.tsx` | One component each |
+| `fonts/` | Geist and Geist Mono, shipped with the app and never loaded from the network, with `OFL.txt` |
 | `index.ts` | Exports every component and its props type. Import from here |
 
-The theme follows the system. `data-theme="paper"` or `data-theme="graphite"` on the root element forces one.
+The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on the root element forces one (a setting).
 
 ## Components
 
@@ -50,28 +51,24 @@ The theme follows the system. `data-theme="paper"` or `data-theme="graphite"` on
 | `Toast` | What just happened, in one line, with at most one button | `action`, `onAction` |
 | `VirtualGrid<T>` | A grid that draws only the rows on screen. Layout only; not in the design system | `items`, `itemKey`, `cellWidth`, `rowHeight`, `renderItem`, `onRange(start, end)` |
 
-Props the first port added, which the design system now has too: `title` (a tooltip) on `Button`, `SidebarRow`, `FolderTile` and `GridTile`; `onDblClick` on `GridTile`; `spellcheck` on `Field`; `removeLabel` on `Chip`; `aria-label` on `Breadcrumbs`. `muted` on `Button` and `rounded` on `Field` are in the bundle but not in its typings. `SegmentedControl` takes its options as an array only.
+Where the port differs from the design system (whose typings list every prop named here):
 
-The ten components ported last differ from the design system in these ways, and the design system's typings now list every prop named here:
-
-- They are controlled: `checked` or `value` comes in and `onChange` goes out. The design system's own state (`defaultChecked`, a missing `value`) is not ported.
-- They write no text ([ADR 0030](../../../docs/adr/0030-interface-languages.md)). `Tabs` takes `closeLabel` and `newLabel`, `SelectionBar` takes `aria-label`, and `Dialog` has a cancel button only when `cancel` is given; the design system falls back to English for each.
-- `Tabs` and `Menu` take objects with a `value`, so two tabs may share a label and a label can be translated. `Tabs` shows the close and the plus button only when `onClose` and `onNew` are given.
-- `Switch`, `Checkbox`, `Slider` and `Progress` take `aria-label` for use without a visible label. `Menu` adds `onClose`, `autoFocus` and `aria-label`; `Dialog` adds `onClose`.
-- `Checkbox` is a native `input` under the design system's box, and `Dialog` is a native `dialog` opened as a modal; the design system has a `button` and a `div`. The rules this needs are in `extra.css`.
+- Components are controlled: `checked` or `value` in, `onChange` out. The design system's own state (`defaultChecked`, a missing `value`) is not ported.
+- They write no text ([ADR 0030](../../../docs/adr/0030-interface-languages.md)): `Tabs` takes `closeLabel` and `newLabel`, `SelectionBar` `aria-label`, and `Dialog` has a cancel button only when `cancel` is given, where the design system falls back to English.
+- `Tabs` and `Menu` take objects with a `value`, so labels may repeat and be translated. `Tabs` shows close and plus only with `onClose` and `onNew`.
+- `Switch`, `Checkbox`, `Slider` and `Progress` take `aria-label` for use without a visible label; `Menu` adds `onClose`, `autoFocus` and `aria-label`; `Dialog` adds `onClose`.
+- `Checkbox` is a native `input` under the design system's box and `Dialog` a native modal `dialog`, where the design system has a `button` and a `div`; their rules are in `extra.css`.
 - `ListRow` belongs inside an element with `role="table"`; its header cells are column headers.
+- `muted` on `Button` and `rounded` on `Field` are in the bundle but not its typings. `SegmentedControl` takes its options as an array only.
 
 ## Rules
 
 1. A component takes what it shows through props and children. It knows nothing of files, folders, the API or `state.ts`, and imports nothing from outside `ui/` except Preact.
-2. Props are typed exactly, with a named exported interface; no `any` and no casts. A component over a list is generic over its item type. Props are destructured in the signature with their defaults, the return type is written (`JSX.Element`, or `JSX.Element | null`), and a one-line doc comment above the component says what it is.
+2. Typed as [AGENTS.md](../../../AGENTS.md#ui-code) says; a component is a short function, split into named parts in the same file when it grows.
 3. Real `button`, `input` and `nav` elements, with `aria-pressed`, `aria-current` and labels where they apply. Keyboard focus is the design system's ring.
-4. A component is a short function. When it grows, split it into named parts in the same file.
-5. Colours, spacing, radii and type come only from the tokens. A look the design system does not have is added there first, then ported.
+4. Colours, spacing, radii and type come only from the tokens. A look the design system lacks is added there first, then ported.
 
-## Not ported yet
+## Gaps
 
-All 25 components are ported. What is left:
-
-- Keyboard use of `GridTile` (focus, selection, opening with Enter) arrives with the selection model.
-- The design system has no toolbar, status bar or spinner. Those are layout in `views/` and `style.css` until it has them.
+- `GridTile` draws focus and selection from its `state` prop; the keys are handled in `keymap.ts`.
+- The design system has no toolbar, status bar or spinner; those are layout in `views/` and `style.css` until it has them.

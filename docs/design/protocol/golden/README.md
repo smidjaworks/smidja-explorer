@@ -17,22 +17,21 @@ Real wire lines for [protocol version 1](../../protocol.md). Each `.jsonl` file 
 
 ## Modes
 
-- **shape**: not sent to a worker. Every line must validate against the schema. The Go client must encode each request and decode each response. The worker's parser must accept each request.
-- **replay**: sent to a real worker that has no runtime and no models. Each response must carry the same `id`, and the same error code where the transcript shows an error or a success where it shows a result. The test runner sends `hello` first unless the manifest says `send_hello: false`.
+- **shape**: not sent to a worker. Every line validates against the schema; the Go client must encode each request and decode each response; the worker's parser must accept each request.
+- **replay**: sent to a real worker with no runtime and no models. Each response must carry the same `id`, and the same error code where the transcript shows an error, or a result where it shows one. The runner sends `hello` first unless the manifest says `send_hello: false`.
 
 ## Rules for comparing
 
-- JSON is compared as values, not as bytes. Field order and number formatting may differ. The Go encoder escapes `<`, `>` and `&` by default; that is allowed.
+- JSON is compared as values, not bytes: field order, number formatting and the Go encoder's escaping of `<`, `>` and `&` may differ.
 - `message` is never compared.
-- Values in the shape transcripts are examples. The `data` strings are not real images, and `test-embed-4` is a made-up model with four dimensions, to keep the lines readable.
+- Values in the shape transcripts are examples: the `data` strings are not real images, and `test-embed-4` is a made-up four-dimensional model.
 
 ## Adding a case
 
-1. Add the pair to the right transcript, or add a new file and list it in the manifest.
-2. Run `go test ./internal/worker/ -run Schema` (or `wails3 task test`). `internal/worker/schema_test.go` checks every line against the schema, that each response pairs with its request (the same `id`; in a `raw` transcript a request the schema rejects, answered with `id` 0 and `bad_request`; with `requests_valid: false` a request the schema rejects, or one refused for what came before it, answered with `bad_request`), that the folder and the manifest list the same files, and that every method and error code is covered.
+Add the pair to the right transcript, or a new file listed in the manifest, then run `go test ./internal/worker/ -run Schema` (or `wails3 task test`). `internal/worker/schema_test.go` checks every line against the schema; that each response pairs with its request (same `id`; in a `raw` transcript a request the schema rejects is answered with `id` 0 and `bad_request`; with `requests_valid: false` a rejected request, or one refused for what came before, is answered with `bad_request`); that the folder and the manifest list the same files; and that every method and error code is covered.
 
 ## The replay runner
 
-`internal/worker/golden_test.go` runs the replay transcripts in `wails3 task test`, which builds the worker first; it skips when `bin/rlworker.exe` is missing. Each transcript gets a fresh worker. The runner's own `hello` uses an `id` no transcript uses. It sends a request line exactly as written, waits for one response line, and compares as the replay mode says: the `id`, then the error code, or that there is a result. Nothing else in a response is compared, so no line needs a placeholder. No input files are needed: the one path the worker opens, `Z:\does\not\exist.jpg`, must not exist, and every other request is answered before its path is read.
+`internal/worker/golden_test.go`, in `wails3 task test` (which builds the worker first; it skips without `bin/rlworker.exe`). Each transcript gets a fresh worker; the runner's own `hello` uses an `id` no transcript uses. It sends each request line as written, waits for one response and compares the `id`, then the error code or that there is a result; nothing else, so no line needs a placeholder. No input files are needed: the one path the worker opens, `Z:\does\not\exist.jpg`, must not exist, and every other request is answered before its path is read.
 
-Byte-exact results (thumbnail bytes, hashes, embedding values) are not tested here. They depend on real files and library versions, and are checked against the test corpus instead.
+Byte-exact results (thumbnails, hashes, embeddings) are checked against the test corpus, not here.
