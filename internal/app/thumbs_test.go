@@ -188,13 +188,21 @@ func TestRequestsForOneThumbnailShareOneCall(t *testing.T) {
 	}
 }
 
+// take takes a turn that is sure to come.
+func take(t *testing.T, q *turns) {
+	t.Helper()
+	if err := q.take(context.Background()); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 	q := newTurns(1)
-	q.take()
+	take(t, q)
 	got := make(chan int, 3)
 	for i := range 3 {
 		go func() {
-			q.take()
+			take(t, q)
 			got <- i
 		}()
 		// Each one must be waiting before the next is started.
@@ -212,7 +220,35 @@ func TestTheNewestWaiterGetsTheNextTurn(t *testing.T) {
 		}
 	}
 	q.give()
-	q.take() // the place is free again
+	take(t, q) // the place is free again
+}
+
+// A request that goes away while it waits for a turn, as a viewer that
+// moved on, stops waiting and leaves the queue; the place goes to no one.
+func TestAWaiterThatGoesAwayLeavesTheQueue(t *testing.T) {
+	q := newTurns(1)
+	take(t, q)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- q.take(ctx) }()
+	eventually(t, "the request waits", func() bool {
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		return len(q.waiting) == 1
+	})
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("take gave %v, want the context's error", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a request that went away kept waiting for its turn")
+	}
+	q.give()
+	if q.free != 1 || len(q.waiting) != 0 {
+		t.Errorf("%d free, %d waiting; want the place free", q.free, len(q.waiting))
+	}
 }
 
 func TestWithoutThumbnailsTheRouteAnswersNotFound(t *testing.T) {
@@ -263,7 +299,7 @@ func TestAPreviewHasItsOwnLane(t *testing.T) {
 	maker := &fakeMaker{}
 	th := NewThumbs(thumbs.NewMemory(), maker, nil)
 	for range worker.MaxInFlight - previewPlaces {
-		th.turns.take() // a scrolling grid and the backlog hold them
+		take(t, th.turns) // a scrolling grid and the backlog hold them
 	}
 	done := make(chan error, 1)
 	go func() {
