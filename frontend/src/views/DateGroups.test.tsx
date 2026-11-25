@@ -1,0 +1,102 @@
+// The date groups of board 30, over a fake API: Pictures is open (the
+// folders Art and Empty, then the files 103, 102 and 101, newest first),
+// with 103 and 102 added today and 101 in 2020.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import type { FileList, Listing } from "../api";
+import { startedApp } from "../test/app";
+import { layoutEachTest } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+layoutEachTest();
+
+const today = Date.now();
+const longAgo = new Date(2020, 5, 1).getTime();
+
+/** The app with the dates above in place of the fake's, while the first key is a date. */
+async function started() {
+  const { api, s } = await startedApp(async (a) => {
+    const fake = vi.mocked(a).filesIn.getMockImplementation();
+    vi.mocked(a).filesIn.mockImplementation(async (dir: number, listing: Listing): Promise<FileList> => {
+      const got = (await fake?.(dir, listing)) ?? { ids: [], times: [] };
+      return { ids: got.ids, times: got.times.length ? got.ids.map((id) => (id === 101 ? longAgo : today)) : [] };
+    });
+  });
+  const { Folder } = await import("./Folder");
+  const { Toolbar } = await import("./Toolbar");
+  const view = render(
+    <>
+      <Toolbar />
+      <Folder />
+    </>,
+  );
+  await screen.findByRole("button", { name: /^Today/ });
+  return { api, s, view };
+}
+
+const header = (name: RegExp): HTMLElement => screen.getByRole("button", { name });
+
+describe("date groups", () => {
+  it("head each group with its name and count, the folders above them, and no Files heading", async () => {
+    const { view } = await started();
+    expect(header(/^Today/).textContent).toBe("Today2");
+    expect(header(/^2020/).textContent).toBe("20201");
+    expect(screen.queryByText("Files")).toBeNull();
+    expect(screen.getByText("Folders")).toBeTruthy();
+    expect(view.container.querySelectorAll(".ap-vgrid__heading--sticky")).toHaveLength(2);
+  });
+
+  it("select a group's files on a click on its header, and add them with Ctrl", async () => {
+    const { s } = await started();
+    fireEvent.click(header(/^2020/));
+    expect(s.selection.value.ranges).toEqual([{ from: 4, to: 4 }]);
+    fireEvent.click(header(/^Today/), { ctrlKey: true });
+    expect(s.selection.value.ranges).toEqual([{ from: 2, to: 4 }]);
+    fireEvent.click(header(/^Today/));
+    expect(s.selection.value.ranges).toEqual([{ from: 2, to: 3 }]);
+  });
+
+  it("move the cursor to the first file of the next and the previous group with Ctrl+Down and Ctrl+Up", async () => {
+    const { s } = await started();
+    const { run } = await import("../actions");
+    run("groupNext");
+    expect(s.selection.value.cursor).toBe(2); // from no file: the first group
+    run("groupNext");
+    expect(s.selection.value.cursor).toBe(4);
+    run("groupNext");
+    expect(s.selection.value.cursor).toBe(4); // no group after the last
+    run("groupPrevious");
+    expect(s.selection.value.cursor).toBe(2);
+    expect(s.selection.value.ranges).toEqual([]); // the cursor moves; nothing is selected
+  });
+
+  it("go with a sort by name, and the switch with them", async () => {
+    const { s } = await started();
+    expect(screen.getByRole("switch", { name: "Groups" })).toBeTruthy();
+    s.setSort("name");
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull());
+    expect(screen.queryByRole("switch", { name: "Groups" })).toBeNull();
+    expect(screen.getByText("Files")).toBeTruthy();
+  });
+
+  it("go when the switch is turned off, which is stored for every folder", async () => {
+    const { api } = await started();
+    const groups = screen.getByRole("switch", { name: "Groups" });
+    expect(groups.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(groups);
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /^Today/ })).toBeNull());
+    expect(api.saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ dateGroups: false }));
+    expect(screen.getByRole("switch", { name: "Groups" }).getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("stand as rows between the files in the details view", async () => {
+    const { s } = await started();
+    s.setView("details");
+    const table = await screen.findByRole("table");
+    await vi.waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(2));
+    const today = within(table).getByRole("button", { name: /^Today/ });
+    expect(today.closest("[role=row]")?.classList.contains("group-row")).toBe(true);
+  });
+});

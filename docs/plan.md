@@ -235,9 +235,9 @@ The components are React 18 code in the design system. The app uses Preact, so t
 
 | Drawn | Not drawn yet |
 |---|---|
-| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
+| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
-| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); date groups (board 30), metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
+| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -245,7 +245,7 @@ Shown on the phase 1 boards but built later:
 
 | Board | Shown, but later |
 |---|---|
-| 1 Browser | Rows of mixed-width thumbnails grouped by day and the month scale (no phase yet). Search by tag or description, the search tab, "To review", "Not tagged yet", suggested tags (3). "From pixiv" and the source link (2). "Find similar" (4) |
+| 1 Browser | Rows of mixed-width thumbnails and the month scale (no phase yet); the groups by date are built (board 30). Search by tag or description, the search tab, "To review", "Not tagged yet", suggested tags (3). "From pixiv" and the source link (2). "Find similar" (4) |
 | 2 Any folder | The Review tab (3) |
 | 3 Viewer | Suggestions and caption in the side panel (3 and 5) |
 | 6 Queue, 7 Settings | Set hours, the list of programs to pause for, GPU use, models in memory: the phase 4 governor |
@@ -352,6 +352,7 @@ Changes neither the protocol nor the schema beyond one column (`dirs.shows`).
 - [x] Rename and new folder, keeping the database in step (board 15).
 - [x] Copy and move (`internal/transfer`), with progress, the clash question and the failures banner; replaced files go to the recycle bin ([0033](adr/0033-deleting-is-an-option-with-guards.md), board 23).
 - [x] List and details views (board 22).
+- [x] Date groups in the browser (board 30), built after phase 1c: while the first sort key is a date, the files fall under sticky headers (Today, Yesterday, Earlier this week, Last week, Earlier this month, each earlier month of this year, each earlier year) in the grid, list and details views; a click on a header selects its files, Ctrl and a click adds them; Ctrl+Up and Ctrl+Down go to the next group. One switch "Groups" beside the sort, on until turned off (`dateGroups`). `Query` sends each file's date with the IDs; the week starts on Monday.
 - [x] Cut, copy and paste, and drag between folders; files dropped in from Explorer are copied, or moved with Shift. No dragging out.
 - [x] The media-only filter, remembered per folder (`dirs.shows`).
 - [x] A portable build with notices and a licences page (`wails3 task portable`, `internal/notices`, [0011](adr/0011-windows-first-portable.md)). The installer, signing and updates wait until the app is shared.
@@ -493,7 +494,6 @@ None blocks use by the owner; each needs a decision before the app is given to a
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| Which phase gets date groups in the browser ("Today", "Yesterday")? Drawn as board 30, to be agreed; the phase follows the design | Nothing |
 | Which formats are in the collection, and so whether the libvips build (the one-DLL `web` build now) is enough | Nothing yet |
 
 ### Settled
@@ -511,6 +511,7 @@ Each is a proposal the owner can overturn.
 | What are "tags from file"? | Metadata inside the image, and a file next to it with the same name (`.json`, `.txt`, `.yaml`); phase 2 |
 | Will the app be shared? | Later; nothing may block it: no hard-coded paths, notices kept, settings and data outside the program folder |
 | Folder tiles | The count of files directly inside, once listed; no size |
+| Which phase gets date groups in the browser? | Phase 1b, built after 1c as board 30 draws them |
 | When the window closes | The app keeps running in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) |
 
 ## Risks

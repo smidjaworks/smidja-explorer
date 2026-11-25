@@ -30,6 +30,34 @@ func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	return sqlitedb.Typed[c.FileID](ids), nil
 }
 
+// datedRow is one file of QueryDated as it is read.
+type datedRow struct {
+	ID int64 `bun:"id"`
+	At int64 `bun:"at"`
+}
+
+// QueryDated is QueryIDs with the date of the order's first key beside
+// each file; zero when that key is not a date.
+func (l *Library) QueryDated(ctx context.Context, q c.Query) ([]c.DatedFile, error) {
+	sel, err := l.matching(q)
+	if err != nil {
+		return nil, err
+	}
+	at := "0"
+	if key := q.DateKey(); key != "" {
+		at = sortColumns[key]
+	}
+	rows := []datedRow{}
+	if err := inOrder(sel.ColumnExpr(at+" AS at"), q).Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make([]c.DatedFile, len(rows))
+	for i, r := range rows {
+		out[i] = c.DatedFile{ID: c.FileID(r.ID), At: fromNanos(r.At)}
+	}
+	return out, nil
+}
+
 // matching selects the IDs of the files a query matches, in no order.
 func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {

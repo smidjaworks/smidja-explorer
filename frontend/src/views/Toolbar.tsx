@@ -1,10 +1,12 @@
 // Back, forward and up, the address field, the filter by name and by kind,
-// the sort, the view and the way to the settings.
+// the sort with the switch for the date groups, the view and the way to the
+// settings.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { newFolder } from "../actions";
 import { kindFilters } from "../filter";
+import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import * as ord from "../order";
@@ -12,7 +14,7 @@ import { openSettings } from "../tabs";
 import * as missing from "../missing";
 import * as s from "../state";
 import * as tagging from "../tagging";
-import { Button, Chip, Field, SegmentedControl, type SegmentOption } from "../ui";
+import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
 import { segments } from "./segments";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
@@ -223,8 +225,15 @@ function Sort(): JSX.Element {
         onChange={(key) => key !== "none" && s.setSort(key)}
       />
       <SortMore />
+      <Groups />
     </div>
   );
+}
+
+/** The switch for the date groups (board 30): there only while the first key is a date. */
+function Groups(): JSX.Element | null {
+  if (!canGroup()) return null;
+  return <Switch label={t("toolbar.groups")} checked={groupsOn()} onChange={(on) => void setGroupsOn(on)} />;
 }
 
 /** Grid, list or details. The open folder keeps the one it is given. */

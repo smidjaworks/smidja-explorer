@@ -119,3 +119,19 @@ func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
 		t.Errorf("got %+v, %v", p, err)
 	}
 }
+
+func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
+	core, _, _ := newCore(t)
+	set := NewSettingsService(core)
+	got, err := set.Get()
+	if err != nil || !got.DateGroups {
+		t.Fatalf("before any change: %+v, %v", got, err)
+	}
+	got.DateGroups = false
+	if err := set.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if back, err := NewSettingsService(core).Get(); err != nil || back.DateGroups {
+		t.Errorf("read back: %+v, %v", back, err)
+	}
+}

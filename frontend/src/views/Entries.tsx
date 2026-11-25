@@ -8,6 +8,7 @@ import * as act from "../actions";
 import type { DirNode } from "../api";
 import { isCutDir, isCutFile } from "../clipboard";
 import * as drag from "../dragging";
+import { groups } from "../grouping";
 import { t } from "../i18n";
 import * as rn from "../renaming";
 import { has } from "../selection";
@@ -16,7 +17,7 @@ import { VirtualGrid, type DrawnRange, type GridSection } from "../ui";
 import { DetailsHead, DetailsRow, detailsSections } from "./Details";
 import { GridCell, gridSections } from "./GridView";
 import { ListCell, listSections } from "./ListView";
-import { FILES, type CellProps, type Item } from "./sections";
+import { FOLDERS, type CellProps, type Files, type Item } from "./sections";
 
 export interface EntryProps {
   index: number;
@@ -29,7 +30,7 @@ export interface EntryProps {
   children: ComponentChildren;
 }
 
-function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: readonly number[]): GridSection<Item>[] {
+function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   if (mode === "details") return detailsSections(dirs, files);
   return mode === "list" ? listSections(dirs, files) : gridSections(dirs, files);
 }
@@ -41,10 +42,13 @@ function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
 
 const keyOf = (item: Item): number => (typeof item === "number" ? item : item.id);
 
-/** Asks for the rows of the files that are drawn. */
-function wanted(drawn: readonly DrawnRange[]): void {
-  const files = drawn.find((d) => d.section === FILES);
-  if (files) s.need(s.ids.value.slice(files.start, files.end));
+/** Asks for the rows of the files that are drawn, in whichever sections of files they are. */
+function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRange[]): void {
+  const ids = drawn.flatMap(({ section, start, end }) => {
+    const items = section === FOLDERS ? undefined : sections.find((x) => x.key === section)?.items;
+    return (items ?? []).slice(start, end).filter((item) => typeof item === "number");
+  });
+  if (ids.length > 0) s.need(ids);
 }
 
 /** The index of the entry an event happened in, or -1 outside every entry. */
@@ -123,6 +127,7 @@ export function Entries(): JSX.Element {
   const selection = s.selection.value;
   s.rowsVersion.value; // draw again when rows arrive
   const table = mode === "details";
+  const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
   const renaming = rn.target.value;
   const editing = (item: Item): boolean =>
     renaming?.where === "entries" &&
@@ -154,13 +159,13 @@ export function Entries(): JSX.Element {
       {table ? <DetailsHead /> : null}
       <VirtualGrid
         key={mode}
-        sections={sectionsFor(mode, s.dirs(), s.ids.value)}
+        sections={sections}
         itemKey={keyOf}
         renderItem={renderItem}
         listKey={s.generation.value}
         initialTop={s.startTop.value}
         onScroll={s.scrolled}
-        onRange={wanted}
+        onRange={(drawn) => wanted(sections, drawn)}
         cursor={selection.cursor}
         onMove={(index, event) => act.move(index, event.shiftKey)}
         role={table ? "rowgroup" : "list"}

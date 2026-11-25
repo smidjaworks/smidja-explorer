@@ -351,10 +351,17 @@ export interface Listing {
   recursive: boolean;
 }
 
-/** The IDs of a folder's files, in order. Rows are fetched for what is on screen. */
-export async function filesIn(dir: number, listing: Listing): Promise<number[]> {
+/** A folder's files in order, by ID; rows are fetched for what is on screen. */
+export interface FileList {
+  ids: number[];
+  /** When the first sort key is a date: that date of each file, in Unix ms, in the order of `ids`; empty otherwise. */
+  times: number[];
+}
+
+/** The files of a folder, in order, with their dates when the first key is a date (board 30). */
+export async function filesIn(dir: number, listing: Listing): Promise<FileList> {
   const res = await LibraryService.Query({ ...noFilter, dirs: [dir], ...listing });
-  return res.ids ?? [];
+  return { ids: res.ids ?? [], times: res.times ?? [] };
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);

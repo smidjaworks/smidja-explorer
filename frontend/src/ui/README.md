@@ -52,7 +52,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `Switch` | An on/off setting that takes effect at once | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
 | `Tabs<V>` | The strip of open folders and tools. Arrow keys, Home and End move between tabs | `items` (`TabItem<V>`), `value`, `onChange(value)`, `onClose(value)`, `closeLabel`, `onNew`, `newLabel`, `aria-label` |
 | `Toast` | What just happened, in one line, with at most one button | `action`, `onAction` |
-| `VirtualGrid<T>` | A grid that draws only the rows on screen. Layout only; not in the design system | `items`, `itemKey`, `cellWidth`, `rowHeight`, `renderItem`, `onRange(start, end)` |
+| `VirtualGrid<T>` | A grid that draws only the rows on screen, in sections under optional headings, a heading sticky when its section asks. Layout only; not in the design system | `sections` (`items`, `cellWidth`, `rowHeight`, `heading`, `headingHeight`, `sticky`), `itemKey`, `renderItem`, `onRange(drawn)`, `cursor`, `onMove` |
 
 Where the port differs from the design system (whose typings list every prop named here):
 

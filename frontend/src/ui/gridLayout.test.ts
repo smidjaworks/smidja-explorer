@@ -81,7 +81,17 @@ describe("layoutGrid", () => {
 
   it("puts each section under the one before, heading first", () => {
     const [folders, files] = mixed().sections;
-    expect(folders).toEqual({ start: 0, count: 7, cols: 4, rows: 2, rowHeight: 50, top: 0, bodyTop: 30, height: 130 });
+    expect(folders).toEqual({
+      start: 0,
+      count: 7,
+      cols: 4,
+      rows: 2,
+      rowHeight: 50,
+      top: 0,
+      bodyTop: 30,
+      height: 130,
+      sticky: false,
+    });
     expect(files).toEqual({
       start: 7,
       count: 23,
@@ -91,6 +101,7 @@ describe("layoutGrid", () => {
       top: 130,
       bodyTop: 170,
       height: 540,
+      sticky: false,
     });
     expect(mixed().height).toBe(670);
     expect(mixed().count).toBe(30);
@@ -300,5 +311,76 @@ describe("scrollToShow", () => {
   it("stays put for an index the grid does not have", () => {
     expect(scrollToShow(one(10), -1, 40, HEIGHT)).toBe(40);
     expect(scrollToShow(one(10), 10, 40, HEIGHT)).toBe(40);
+  });
+});
+
+/**
+ * Folders above files in three date groups, each under a 36px sticky header:
+ * 3 folders (one row of 50px under a 30px heading), then groups of 7, 5
+ * and 12 files, five to a row of 100px.
+ *
+ *   0..29     heading "folders"
+ *   30..79    folders 0-2
+ *   80..115   header "Today"; 116..315 files 3-7, 8-9
+ *   316..351  header "Yesterday"; 352..451 files 10-14
+ *   452..487  header "Last week"; 488..787 files 15-19, 20-24, 25-26
+ */
+function grouped(): GridLayout {
+  const group = (count: number): SectionMeasure => ({
+    count,
+    cellWidth: 200,
+    rowHeight: 100,
+    headingHeight: 36,
+    sticky: true,
+  });
+  return layoutGrid(
+    [{ count: 3, cellWidth: 250, rowHeight: 50, headingHeight: 30 }, group(7), group(5), group(12)],
+    WIDTH,
+  );
+}
+
+describe("date groups as sections", () => {
+  it("makes each group's header one more row above its files", () => {
+    const [, today, yesterday, lastWeek] = grouped().sections;
+    expect(today).toMatchObject({ start: 3, top: 80, bodyTop: 116, rows: 2, height: 236, sticky: true });
+    expect(yesterday).toMatchObject({ start: 10, top: 316, bodyTop: 352, rows: 1 });
+    expect(lastWeek).toMatchObject({ start: 15, top: 452, bodyTop: 488, rows: 3 });
+    expect(grouped().height).toBe(788);
+  });
+
+  it("has a sticky heading only where there is a heading", () => {
+    const layout = layoutGrid([{ count: 0, cellWidth: 200, rowHeight: 100, headingHeight: 36, sticky: true }], WIDTH);
+    expect(layout.sections[0]?.sticky).toBe(false);
+  });
+
+  it("moves the arrow keys over the headers, keeping the column", () => {
+    const layout = grouped();
+    expect(moveIndex(layout, 9, "ArrowDown", HEIGHT)).toBe(11); // the second column of the next group
+    expect(moveIndex(layout, 11, "ArrowUp", HEIGHT)).toBe(9);
+    expect(moveIndex(layout, 14, "ArrowDown", HEIGHT)).toBe(19); // past the end of the next group's first row: its last column
+    expect(moveIndex(layout, 9, "ArrowRight", HEIGHT)).toBe(10);
+    expect(moveIndex(layout, 10, "ArrowLeft", HEIGHT)).toBe(9);
+  });
+
+  it("keeps a row clear of its sticky header when it scrolls into view from below", () => {
+    const layout = grouped();
+    // File 20, the second row of "Last week", lies at 588..687; its header sticks above it.
+    expect(scrollToShow(layout, 20, 700, HEIGHT)).toBe(552);
+    // A first row brings its header along, as before.
+    expect(scrollToShow(layout, 15, 600, HEIGHT)).toBe(452);
+  });
+
+  it("lays out 150,000 files in many groups without visiting the files", () => {
+    const measures: SectionMeasure[] = Array.from({ length: 60 }, () => ({
+      count: BIG / 60,
+      cellWidth: 200,
+      rowHeight: 100,
+      headingHeight: 36,
+      sticky: true,
+    }));
+    const layout = layoutGrid(measures, WIDTH);
+    expect(layout.count).toBe(BIG);
+    expect(layout.height).toBe(60 * 36 + (BIG / 5) * 100);
+    expect(locate(layout, BIG - 1)).toEqual({ section: 59, row: 499, col: 4 });
   });
 });

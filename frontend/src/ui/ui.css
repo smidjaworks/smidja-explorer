@@ -35,6 +35,14 @@
   align-items: flex-end;
 }
 
+/* Over the rows that scroll under it, on the ground of the grid. */
+.ap-vgrid__heading--sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
 .ap-vgrid__rows {
   display: grid;
   align-items: start;

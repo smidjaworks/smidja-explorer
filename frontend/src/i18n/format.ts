@@ -14,6 +14,8 @@ export function cached<T>(make: (locale: string) => T): (locale: string) => T {
 
 const numbers = cached((locale) => new Intl.NumberFormat(locale));
 const dates = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }));
+const months = cached((locale) => new Intl.DateTimeFormat(locale, { month: "long" }));
+const years = cached((locale) => new Intl.DateTimeFormat(locale, { year: "numeric" }));
 const dateTimes = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }));
 
 /** Units of `Intl`, each 1024 of the one before, as Windows counts them. */
@@ -45,6 +47,12 @@ export const numberIn = (locale: string, value: number): string => numbers(local
 
 /** A day, from a time in Unix milliseconds. */
 export const dateIn = (locale: string, ms: number): string => dates(locale).format(ms);
+
+/** The name of the month a time falls in, from a time in Unix milliseconds. */
+export const monthIn = (locale: string, ms: number): string => months(locale).format(ms);
+
+/** The year a time falls in, as the language writes it, from a time in Unix milliseconds. */
+export const yearIn = (locale: string, ms: number): string => years(locale).format(ms);
 
 /** A day and the time of day, from a time in Unix milliseconds. */
 export const dateTimeIn = (locale: string, ms: number): string => dateTimes(locale).format(ms);

@@ -1,8 +1,11 @@
 // What the three views of a folder share: what an item is, what a view is
-// given to draw one, and the two sections every view has.
+// given to draw one, and the sections every view has: the folders, then the
+// files, in one section or in one per date group (board 30).
 
 import type { DirNode } from "../api";
+import type { FileGroup } from "../grouping";
 import type { GridSection } from "../ui";
+import { groupSections } from "./DateHeader";
 
 /** A subfolder, or a file by its ID. */
 export type Item = DirNode | number;
@@ -23,10 +26,23 @@ export type Measure = Pick<GridSection<Item>, "cellWidth" | "rowHeight">;
 export const FOLDERS = "folders";
 export const FILES = "files";
 
-/** The subfolders, then the files: two sections with the same measures and no headings. */
-export function twoSections(dirs: readonly DirNode[], files: readonly number[], measure: Measure): GridSection<Item>[] {
-  return [
-    { key: FOLDERS, items: dirs, ...measure },
-    { key: FILES, items: files, ...measure },
-  ];
+/** The files a view is given: the whole list, and its date groups when they are shown. */
+export interface Files {
+  ids: readonly number[];
+  groups: readonly FileGroup[] | null;
+}
+
+/**
+ * The subfolders, then the files, with the same measures: the files in one
+ * section without a heading, or one per date group under its header.
+ */
+export function twoSections(
+  dirs: readonly DirNode[],
+  files: Files,
+  measure: Measure,
+  table = false,
+): GridSection<Item>[] {
+  const folders: GridSection<Item> = { key: FOLDERS, items: dirs, ...measure };
+  if (files.groups) return [folders, ...groupSections(files.groups, measure, table)];
+  return [folders, { key: FILES, items: files.ids, ...measure }];
 }
