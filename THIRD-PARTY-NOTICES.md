@@ -19,6 +19,12 @@ It is a summary, not legal advice. The full list, with the version and the licen
 
 These bring further modules with them (listed as indirect in `go.mod` and in `frontend/package-lock.json`): go-humanize, go-ole, inflection, go-isatty, go-strftime, msgpack and tagparser (MIT, BSD-2-Clause), xsync (Apache-2.0), bigfft, go-hex and the other modernc.org modules (BSD-3-Clause), and `@preact/signals-core` (MIT). Each is in the generated list with its text.
 
+## Shipped beside the worker today
+
+| Component | Used for | Licence | What it asks of us |
+|---|---|---|---|
+| [libvips](https://github.com/libvips/libvips) and its decoders (8.18.7, the `web` build as one DLL, `libvips-42.dll`) | Decoding, resizing and encoding images in the worker | LGPL-2.1 or later. The 27 libraries inside the DLL: libheif under LGPL-3.0 or later; FriBidi, GLib, libexif and librsvg under LGPL-2.1 or later; Pango and proxy-libintl under LGPL-2.0 or later; cairo under MPL-1.1; FreeType under the FTL; the others under MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, Zlib, libpng, libtiff and IJG terms | The worker links it as a separate DLL a user can replace, as the LGPL asks; every text is in the portable folder's `licenses` and in the generated list |
+
 ## Used to build, not shipped
 
 Vite, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT).
@@ -27,10 +33,9 @@ Vite, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit
 
 | Component | Phase | Licence | What it asks of us |
 |---|---|---|---|
-| libvips and its decoders (8.18.7, the `web` build as one DLL, `libvips-42.dll`) | 1a, in use | LGPL-2.1 or later; the 27 libraries inside it LGPL, MIT, BSD, MPL-1.1, FTL, Zlib, libpng, libtiff, IJG, Apache-2.0 | Kept as a separate DLL a user can replace; every text in the portable folder's `licenses` |
 | ONNX Runtime | 4 | MIT | Notice |
 | CUDA and cuDNN | 4 | NVIDIA's licences | Downloaded onto the user's machine, not shipped; to be read before any release |
 | gallery-dl | 5 | GPL-2.0 | A separate program the user downloads; not linked, not shipped |
 | Models | 4 and 5 | Per model | Shown in the catalogue before download |
 
-The MIT licence covers this repository's own code only. It does not change the terms of anything above, and a release that includes libvips has to meet the LGPL for that part.
+The MIT licence covers this repository's own code only. It does not change the terms of anything above, and a release that includes libvips has to meet the LGPL (2.1, and 3.0 for libheif) for that part.
