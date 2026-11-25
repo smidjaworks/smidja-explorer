@@ -88,6 +88,7 @@ const (
 	JobErrTimeout = "timeout"        // the worker took too long over the file and was stopped
 	JobErrCrashed = "worker_crashed" // the worker went down on the file
 	JobErrOther   = "failed"         // anything else; the log has the detail
+	JobErrAway    = "away"           // its library folder cannot be reached; tried again later
 )
 
 // MaxJobAttempts is how many times a job may be retried, or be the one in

@@ -102,4 +102,35 @@ describe("a long first listing", () => {
     await slow;
     expect(s.location.value?.dir.id).toBe(4);
   });
+
+  it("shows the files found so far while the listing goes on, and the folder once it ends", async () => {
+    const { fake, s } = await drawn();
+    const release = fake.hold(5);
+    const slow = s.openDir(5);
+    await vi.waitFor(() => expect(s.loading.value).toBe(true));
+    fake.listing(4000, 5);
+    await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(5));
+    expect(s.filling.value).toBe(true);
+    expect(s.loading.value).toBe(false);
+    expect(screen.getByText("Found 4,000 files so far")).toBeTruthy();
+    expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
+    release();
+    await slow;
+    expect(s.location.value?.dir.id).toBe(5);
+    expect(s.filling.value).toBe(false);
+    expect(screen.queryByText("Found 4,000 files so far")).toBeNull();
+    expect(s.history.value.entries.map((v) => v.dir)).toEqual([4, 5]);
+  });
+
+  it("does not show another folder's listing in place of the one asked for", async () => {
+    const { fake, s } = await drawn();
+    const release = fake.hold(5);
+    const slow = s.openDir(5);
+    fake.listing(4000, 8);
+    await vi.waitFor(() => expect(s.listed.value).toBe(4000));
+    expect(s.location.value?.dir.id).toBe(4);
+    expect(s.filling.value).toBe(false);
+    release();
+    await slow;
+  });
 });

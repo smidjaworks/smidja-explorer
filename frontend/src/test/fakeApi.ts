@@ -109,8 +109,8 @@ export interface Controls {
   tagsChanged: (files: number[], all?: boolean) => void;
   /** Tells whoever listens that an event was missed, as a gap in its revisions does. */
   missedEvent: () => void;
-  /** Sends a listing.progress event: the folder being read has this many files so far. */
-  listing: (files: number) => void;
+  /** Sends a listing.progress event: the folder being read (0: not named) has this many files so far. */
+  listing: (files: number, dir?: number) => void;
   /** Sends a walk.progress event of the walk of a folder; one that is done ends it. */
   walked: (dir: number, folders: number, files: number, done?: boolean) => void;
   /** Makes a folder a library folder, with everything below it: it offers the expanded view. */
@@ -345,6 +345,18 @@ function fakeFolders({ act }: Refusals) {
   };
   const spies = {
     openDir: vi.fn(open),
+    // As the Go side: the folder as stored, without waiting for its listing.
+    stored: vi.fn(async (id: number): Promise<Location> => {
+      check(id);
+      return {
+        dir: node(id),
+        crumbs: crumbs(id),
+        dirs: tiles(id),
+        order: orders.get(id) ?? [],
+        shows: shows.get(id) ?? "",
+        mayAdd: offered.has(id),
+      };
+    }),
     openPath: vi.fn(async (path: string): Promise<Location> => {
       const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
       if (!found) throw rejection("not_found", "folder_missing", { path });
@@ -377,7 +389,8 @@ function fakeFolders({ act }: Refusals) {
     }),
     onWalk: vi.fn(walks.on),
   };
-  const listing = (files: number): void => listings.send({ rev: ++listingRev, path: "", files });
+  const listing = (files: number, dir = 0): void =>
+    listings.send({ rev: ++listingRev, path: dir === 0 ? "" : pathOf(dir), dir, files });
   const hold = (dir: number): (() => void) => {
     let release: () => void = () => undefined;
     waiting.set(dir, new Promise<void>((done) => (release = done)));

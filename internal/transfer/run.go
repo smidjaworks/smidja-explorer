@@ -44,11 +44,23 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 	case stepWhole:
 		e.whole(ctx, j, st)
 	case stepTidy:
-		for _, d := range st.emptied {
-			if err := e.disk.RemoveEmptyDir(d); err != nil && !errors.Is(err, c.ErrNotEmpty) {
-				log.Printf("move: %s stays: %v", d, err)
-			}
+		e.tidy(ctx, st.emptied)
+	}
+}
+
+// tidy removes the folders a move emptied, and tells the library which went.
+func (e *Engine) tidy(ctx context.Context, emptied []string) {
+	removed := make([]string, 0, len(emptied))
+	for _, d := range emptied {
+		err := e.disk.RemoveEmptyDir(d)
+		if err == nil {
+			removed = append(removed, d)
+		} else if !errors.Is(err, c.ErrNotEmpty) {
+			log.Printf("move: %s stays: %v", d, err)
 		}
+	}
+	if len(removed) > 0 {
+		e.lib.Tidied(ctx, removed)
 	}
 }
 
@@ -138,6 +150,11 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (string, bool) {
 	case KeepBoth:
 		return freeName(st.to), true
 	case Replace:
+		if sameFile(st.from, here) {
+			log.Printf("%s: %s is %s itself; not replaced", j.Op, st.to, st.from)
+			e.failCode(j, st.from, CodeSameFile, st.size)
+			return "", false
+		}
 		if err := e.lib.Replace(ctx, st.to); err != nil {
 			log.Printf("%s: %s was not replaced: %v", j.Op, st.to, err)
 			e.failCode(j, st.from, CodeNotRecycled, st.size)
@@ -148,6 +165,14 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (string, bool) {
 		e.update(j, func(s *State) { s.Skipped++; s.FilesDone++; s.BytesDone += st.size })
 	}
 	return "", false
+}
+
+// sameFile says whether the file at from is the one already there: the
+// destination names the source by another spelling, or through a junction.
+// Replacing it would send the source itself to the recycle bin.
+func sameFile(from string, here os.FileInfo) bool {
+	src, err := os.Stat(from)
+	return err == nil && os.SameFile(src, here)
 }
 
 // choose asks the owner what to do with a clash, and waits for the answer.

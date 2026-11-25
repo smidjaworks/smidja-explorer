@@ -76,6 +76,16 @@ export function WalkProgress(): JSX.Element | null {
   );
 }
 
+/** Under the files a long first listing found so far: how many, with the way to stop it (board 8); nothing otherwise. */
+export function ListingProgress(): JSX.Element | null {
+  if (!s.filling.value) return null;
+  return (
+    <div class="walk-status" aria-live="polite">
+      <ReadSoFar />
+    </div>
+  );
+}
+
 /** How far the read is: a count once a long listing says one, with the way to stop it. */
 function ReadSoFar(): JSX.Element {
   const count = s.listed.value;

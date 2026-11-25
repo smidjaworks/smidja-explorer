@@ -20,6 +20,8 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 	switch {
 	case err == nil:
 		err = b.lib.Complete(ctx, j.ID)
+	case errors.Is(err, errAway):
+		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
 	case errors.Is(err, errNoThumb):
 		b.problem(ctx, j.File, failReason(err))
 		err = b.lib.Fail(ctx, j.ID, failReason(err))
@@ -62,8 +64,19 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if err != nil {
 		return err
 	}
-	return b.thumbs.Fill(ctx, f, path)
+	if awayIn(ctx, b.lib, path) != "" {
+		return errAway
+	}
+	err = b.thumbs.Fill(ctx, f, path)
+	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, path) != "" {
+		return errAway // its drive went while the worker read it
+	}
+	return err
 }
+
+// errAway is a job whose library folder cannot be reached: an unplugged
+// drive. It waits for the drive instead of failing for good.
+var errAway = errors.New("its library folder cannot be reached")
 
 // problem records a thumbnail that failed, by the file's path, for the
 // diagnostics page.

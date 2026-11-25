@@ -37,6 +37,8 @@ type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
 interface Request {
   open: Opener;
   arrival: Arrival;
+  /** Whether a long listing is of the folder asked for, so its files may be shown as they are found. */
+  wants?: (status: api.ListingStatus) => boolean;
 }
 
 export const info = signal<api.BootInfo | null>(null);
@@ -67,6 +69,8 @@ export const busy = signal(false);
 export const loading = signal(false);
 /** How many files the folder being read has so far, while a long listing of it is written; null otherwise. */
 export const listed = signal<number | null>(null);
+/** The files a long first listing found so far are on screen while it goes on (board 8). */
+export const filling = signal(false);
 /** The last error. The view turns it into text, so the text follows the language. */
 export const problem = signal<api.ApiError | null>(null);
 /** The folder asked for could not be shown: it is gone or cannot be read. Drawn in place of its files. */
@@ -106,6 +110,8 @@ let failed: Request | null = null; // the open behind `failure`, to try again
 let stopRead: (() => void) | null = null; // stops the read of the open under way, when it can be stopped
 let walked: number | null = null; // the folder whose walk this visit asked for
 let relisted = 0; // when the list last followed a walk, in ms
+let peeked = 0; // when the list last followed a long first listing, in ms
+let partly = 0; // the open (its number) whose folder is on screen from what its listing found so far
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
@@ -118,6 +124,8 @@ export const canExpand = (loc: api.Location | null): boolean => loc !== null;
 
 /** The list follows a walk at most this often while it runs. */
 export const WALK_RELIST_MS = 1000;
+/** The list follows a long first listing at most this often while it runs. */
+export const LISTING_RELIST_MS = 500;
 
 /** The folder is listed with everything below it. */
 const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
@@ -189,9 +197,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
   api.onWorkerState((next) => {
     if (!worker.value || next.rev > worker.value.rev) worker.value = next;
   });
-  api.onListing((status) => {
-    if (pending) listed.value = status.files;
-  });
+  api.onListing(listingFound);
   walking.listen(walkFound);
   const booted = api.boot().then(
     (b) => {
@@ -297,6 +303,41 @@ function walkFound(dir: number, done: boolean): void {
   void readAgain(false);
 }
 
+/** A long listing wrote more: the count follows it, and the list now and then when it is of the folder asked for. */
+function listingFound(status: api.ListingStatus): void {
+  if (!pending) return;
+  listed.value = status.files;
+  if (status.dir === 0 || !pending.wants?.(status)) return;
+  const now = Date.now();
+  if (now - peeked < LISTING_RELIST_MS) return;
+  peeked = now;
+  void showSoFar(status.dir);
+}
+
+/** Shows the files a long first listing has written so far, while it goes on. The first time, as a visit; then keeping what can be kept. */
+async function showSoFar(dir: number): Promise<void> {
+  const mine = opening;
+  try {
+    const loc = await api.stored(dir);
+    const first = partly !== mine;
+    const kept = first ? flt.forAnotherFolder(loc.shows) : filter.value;
+    const sorted = first ? orderOf(loc) : { order: order.value, own: ownOrder.value };
+    const list = await api.filesIn(dir, listing(kept, sorted.order, false));
+    if (mine !== opening || !pending) return;
+    if (first) replace(loc, list, "visit", sorted);
+    else carryOver(loc, list);
+    partly = mine;
+    current = () => api.openDir(dir);
+    clearTimeout(slow);
+    batch(() => {
+      loading.value = false;
+      filling.value = true;
+    });
+  } catch {
+    // Nothing to say: the end of the listing shows the folder.
+  }
+}
+
 function begin(request: Request): void {
   pending = request;
   clearTimeout(typing);
@@ -314,6 +355,7 @@ function end(): void {
     busy.value = false;
     loading.value = false;
     listed.value = null;
+    filling.value = false;
   });
 }
 
@@ -333,12 +375,15 @@ async function show(request: Request): Promise<void> {
     const asked = request.open();
     stopRead = "cancel" in asked ? () => asked.cancel() : null;
     const loc = await asked;
-    const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(loc.shows);
-    const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
+    const early = partly === mine; // on screen already, from what its listing found so far
+    const keep = stays(request.arrival) || early;
+    const kept: flt.Filter = keep ? filter.value : flt.forAnotherFolder(loc.shows);
+    const sorted = keep ? { order: order.value, own: ownOrder.value } : orderOf(loc);
     const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
-    replace(loc, list, request.arrival, sorted);
+    if (early) carryOver(loc, list);
+    else replace(loc, list, request.arrival, sorted);
   } catch (err) {
     if (mine !== opening) return;
     failed = request;
@@ -348,8 +393,14 @@ async function show(request: Request): Promise<void> {
   }
 }
 
+/** A listing is of the folder at this path. */
+const listingAt =
+  (path: string) =>
+  (status: api.ListingStatus): boolean =>
+    status.path.replace(/\\+$/, "").toLowerCase() === path.trim().replace(/\\+$/, "").toLowerCase();
+
 export const openPath = (path: string): Promise<void> =>
-  show({ open: () => api.openPath(path.trim()), arrival: "visit" });
+  show({ open: () => api.openPath(path.trim()), arrival: "visit", wants: listingAt(path) });
 
 /** The folder above a path; the same path at the top of a drive. */
 export function parentPath(path: string): string {
@@ -374,8 +425,10 @@ async function nearest(path: string): Promise<api.Location> {
 }
 
 /** Opens a folder kept from an earlier run; if it is gone, the nearest one above it (ADR 0022). */
-export const openNearest = (path: string): Promise<void> => show({ open: () => nearest(path), arrival: "visit" });
-export const openDir = (dir: number): Promise<void> => show({ open: () => api.openDir(dir), arrival: "visit" });
+export const openNearest = (path: string): Promise<void> =>
+  show({ open: () => nearest(path), arrival: "visit", wants: listingAt(path) });
+export const openDir = (dir: number): Promise<void> =>
+  show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir });
 
 function travel(arrival: "back" | "forward"): void {
   const to = hist.peek(history.value, arrival === "back" ? -1 : 1);

@@ -290,6 +290,8 @@ export interface Stoppable<T> extends Promise<T> {
 }
 export const openPath = (path: string): Stoppable<Location> => NavService.Open(path);
 export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(dir);
+/** A folder as the library holds it, without reading the disk: during a long first listing, what is written so far. */
+export const stored = (dir: number): Promise<Location> => NavService.Stored(dir);
 /** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */
 export const onListing = (fn: (status: ListingStatus) => void): (() => void) => on(ListingEvent, fn);
 /** Walks everything below a folder outside the library, for its expanded view; walk.progress says how far. */

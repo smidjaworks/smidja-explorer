@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"path/filepath"
 	"sync"
 
 	"reflib/internal/index"
@@ -94,11 +95,14 @@ func (o *OpenWatch) take(key string) watching {
 }
 
 // refresh lists the open folder again and tells the UI. A watch that ended
-// is let go: the folder went away, and opening it again says so.
+// is let go: the folder went away, and opening it again says so. The folder
+// above it is listed again, so the tree shows the folder's new name when it
+// was renamed outside the app.
 func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 	if r.Ended {
 		// A folder opened since has a watch of its own. Not stopped from
 		// here: this is the watch's own goroutine, which stop waits for.
+		o.listAbove(ctx, path)
 		go o.take(c.PathKey(path)).stop()
 		return
 	}
@@ -107,6 +111,19 @@ func (o *OpenWatch) refresh(ctx context.Context, path string, r index.Refresh) {
 		if !errors.Is(err, context.Canceled) && !index.IsPathError(err) {
 			log.Printf("refresh of the open folder %s: %v", path, err)
 		}
+		return
+	}
+	o.scans.changed([]c.DirID{d.ID}, false)
+}
+
+// listAbove lists the folder above path again and tells the UI.
+func (o *OpenWatch) listAbove(ctx context.Context, path string) {
+	up := filepath.Dir(path)
+	if c.PathKey(up) == c.PathKey(path) {
+		return // a drive
+	}
+	d, err := o.scan.ScanDir(ctx, up)
+	if err != nil {
 		return
 	}
 	o.scans.changed([]c.DirID{d.ID}, false)
