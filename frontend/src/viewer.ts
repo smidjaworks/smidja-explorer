@@ -92,6 +92,12 @@ function readDetail(id: number): void {
     });
 }
 
+/** Tags of these files changed elsewhere (tags.changed): the panel reads the shown file's tags again when it is one. */
+export function tagsChanged(files: readonly number[], all: boolean): void {
+  const id = file();
+  if (id !== undefined && (all || files.includes(id))) readDetail(id);
+}
+
 function show(index: number): void {
   const id = s.ids.value[index];
   if (id === undefined) return;

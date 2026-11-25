@@ -33,6 +33,9 @@ type Rev struct {
 type IDsChanged struct {
 	Rev
 	IDs []int64 `json:"ids"`
+	// Reset says too many changed to name them: the UI reads again
+	// everything it shows of that kind.
+	Reset bool `json:"reset"`
 }
 
 // FilesChanged says the result of the current query may be different. Reset

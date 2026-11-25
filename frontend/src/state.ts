@@ -17,7 +17,7 @@ import * as api from "./api";
 import * as flt from "./filter";
 import * as hist from "./history";
 import * as ord from "./order";
-import { forgetFailedPictures } from "./picture";
+import { forgetFailedPictures, picturesReady } from "./picture";
 import * as sel from "./selection";
 import * as tree from "./treeState";
 
@@ -701,6 +701,26 @@ export function reread(changed: readonly number[]): void {
       rowsVersion.value++;
     })
     .catch(report);
+}
+
+/** Reads every row held or asked for again: too much changed on them to name. */
+export function rereadAll(): void {
+  reread([...rowCache.keys(), ...asked]);
+}
+
+/**
+ * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
+ * fell back to the file's type loads its picture again, and a file marked as failed for good reads its
+ * row again, as after Retry all. Nothing else is drawn again.
+ */
+export function thumbsReady(files: readonly number[], all: boolean): void {
+  if (all) {
+    forgetFailedPictures();
+    reread([...rowCache.values()].filter((r) => r.thumbFailed).map((r) => r.id));
+    return;
+  }
+  picturesReady(files);
+  reread(files.filter((id) => row(id)?.thumbFailed));
 }
 
 /** Fetches the rows of these IDs that are not held yet. */
