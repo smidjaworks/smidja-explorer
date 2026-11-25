@@ -77,6 +77,14 @@ type Core struct {
 	// Gate holds the events back until the UI calls Boot, which opens it.
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
+	// Tray keeps what the tray icon shows (ADR 0040). nil means there is
+	// no tray.
+	Tray *Tray
+	// Lifetime hides, shows and ends the app for the decisions of closing
+	// and quitting. main.go sets its functions.
+	Lifetime Lifetime
+	// Autostart starts the app with Windows, in the tray. main.go sets it.
+	Autostart Autostart
 
 	pins     pinEvents  // pins.changed; UseEvents gives it the emitter
 	life     group      // the core's own background work: refills being queued after the thumbnail settings changed

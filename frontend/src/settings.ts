@@ -173,3 +173,32 @@ export async function setPauses(change: Partial<Pauses>): Promise<void> {
   const next = { ...pauses(), ...change };
   await updateSettings({ pauseFullScreen: next.fullScreen, pauseOnBattery: next.battery });
 }
+
+/** What closing the window does (board 33): keep running in the tray, the default, or quit. */
+export const closeActions = [api.CLOSE_TO_TRAY, api.CLOSE_QUITS] as const;
+export type CloseAction = (typeof closeActions)[number];
+
+export function closeAction(): CloseAction {
+  return s.info.value?.settings?.closeAction === api.CLOSE_QUITS ? api.CLOSE_QUITS : api.CLOSE_TO_TRAY;
+}
+
+export async function setCloseAction(next: CloseAction): Promise<void> {
+  await updateSettings({ closeAction: next });
+}
+
+/** Whether the app starts with Windows, in the tray, from where it is now. Off until the settings have been read. */
+export function startWithWindows(): boolean {
+  return s.info.value?.settings?.startWithWindows ?? false;
+}
+
+/** Has the app start with Windows or not. Windows keeps it, not the settings: it has a call of its own. */
+export async function setStartWithWindows(on: boolean): Promise<void> {
+  try {
+    await api.setStartWithWindows(on);
+  } catch (err) {
+    s.complain(err);
+    return;
+  }
+  const now = s.info.value;
+  if (now) s.info.value = { ...now, settings: { ...now.settings, startWithWindows: on } };
+}

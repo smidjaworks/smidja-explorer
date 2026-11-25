@@ -1082,6 +1082,12 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* ---- the first close of the window (design board 33) ---- */
+
+.closing > p {
+  margin: 0 0 var(--space-3);
+}
+
 /* ---- the queue (design board 29; placed with the viewer, above) ---- */
 
 .queue {

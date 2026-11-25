@@ -1,6 +1,6 @@
 # 0040: The app keeps running in the system tray
 
-Status: Accepted in principle. The details below are drawn on board 33 of the design canvas ("System tray and closing") and in Settings › Background work on board 7; they are a proposal until the owner agrees the board, and no code is written before. Adds to [0021](0021-activity-aware-background-work.md) and [0028](0028-command-line-and-mcp-server.md).
+Status: Accepted. Built in phase 1d as drawn on board 33 of the design canvas ("System tray and closing") and in Settings › Background work on board 7. Adds to [0021](0021-activity-aware-background-work.md), [0028](0028-command-line-and-mcp-server.md) and [0030](0030-interface-languages.md).
 
 ## Context
 
@@ -15,38 +15,39 @@ Background work (backlog, clean-up, pruning, watches, later the models of phase 
   - idle: no badge;
   - working: a dot in `ok`, for background work only (not the thumbnails made for the screen), never animated;
   - paused by the owner or held by the governor: a pause sign in `warn`;
-  - needs attention (files failed, the worker stopped after repeated crashes, the disk full): an exclamation mark in `danger`, until the queue is opened.
-  On a dark taskbar the ink plate is left out and the badge takes the Graphite colours. The sources are `design/icons/tray/` (`tray-<state>-<light|dark>-<16|32>.svg`, made by `design/scripts/tray_icons.py`, with `preview.html`); the build turns each into an `.ico` holding 16, 20, 24 and 32 px, as `app_icon.py` does for the app icon.
-- **The tooltip** is the app's name and the status pill in words: "Reference library", then "Making thumbnails · 1,204 left", "Paused by you", "3 files failed".
+  - needs attention (files failed, the worker stopped after repeated crashes, the disk full, a write failed): an exclamation mark in `danger`. Failed files ask for it until the queue is opened (`AppAPI.QueueSeen`), and again when more fail; a stop asks for it while it lasts.
+  On a dark taskbar the ink plate is left out and the badge takes the Graphite colours. The sources are `design/icons/tray/` (`tray-<state>-<light|dark>-<16|32>.svg`, made by `design/scripts/tray_icons.py`, with `preview.html`). `design/scripts/tray_ico.py` draws the same artwork with Pillow into `build/tray/tray-<state>-<light|dark>.ico`, each holding 16, 20, 24 and 32 px (16 from the 16 px grid, the rest from the 32 px one); the files are checked in and embedded in the app, so a build needs no Python.
+- **The tooltip** is the app's name and the status pill in words: "Reference library", then "Making thumbnails · 1,204 left", "Paused by you", "3 files failed". The state line follows the same order as the pill (a stop, the owner's pause, a hold while there is work, the backlog, the failed files) and changes at most twice a second.
 - **A click** (or a double-click) opens the window, or brings it to the front when it is open. **A right click** opens the menu, drawn by Windows in its own light or dark look:
-  1. Open Reference library (the default item);
-  2. the state line, not a button ("Making thumbnails · 1,204 left", "Paused by you", "Paused while a full-screen program is in front"), and "Show what failed" under it when something failed, which opens the window on the queue;
-  3. Pause background work, or Resume background work: what the pill's button does;
-  4. Quit: the one way to end the app; it runs the shutdown order of [wails.md](../wails.md). While a copy or move is under way it asks first ("Quit while 62 of 140 files are being copied?", Keep running or Quit); background work needs no question.
-- **The first close asks once**, in the window before it goes: "Reference library keeps running in the tray", with Keep running (the default) and Quit instead, and a box "Don't ask again". Quit instead sets the setting below to Quit and ends the app. A Windows notification was the other way drawn; it needs the app registered for notifications, which the portable build is not, and cannot offer Quit.
-- **Two settings** in Settings › Background work: "When the window is closed: Keep running in the tray / Quit" (keep running at first), and "Start with Windows, in the tray", off until the owner turns it on. On, the app starts hidden, as if just closed. It is a value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` naming the app with `--tray`; a moved portable folder shows the box unticked until it is set again.
-- **A second launch opens the window** of the running app, through the single-instance lock.
-- **Idle in the tray it stays light**: the webview is closed after 5 minutes hidden and built again from the saved tabs when the window opens; the worker exits after a while with nothing to do and starts again when work comes.
-- **`rl.exe` never writes on its own**: when the app is not running, `rl.exe` starts it in the tray and writes through it.
+  1. Open Reference library;
+  2. the state line, a disabled item, and "Show what failed" under it when files failed or the work stopped, which opens the window on the queue;
+  3. Pause background work, or Resume background work when the owner paused it: what the pill's button does;
+  4. Quit: the one way to end the app with Ctrl+Q in the window; it runs the shutdown order of [wails.md](../wails.md). While a copy or move is under way it opens the window and asks first ("Quit while 62 of 140 files are being copied?", Keep running or Quit; the copy stops after the file it is on); background work needs no question.
+  Wails v3.1.0 has no default (bold) menu item, so Open is first but drawn like the others.
+- **The menu's text is the UI's** ([0030](0030-interface-languages.md)): the menu is native, so Go draws it, but the words are in the catalogue (`tray.*`). The UI sends them with `AppAPI.SetTray` once Boot has answered and again when the language changes: the menu's labels, the app's name, and each state line by its code (`api.TrayIdle`, `TrayThumbnails`, ...) as its plural forms with `{count}`. Go chooses the plural form and writes the count in the digits of the language with `golang.org/x/text` (the CLDR rules `Intl` uses), since the line changes while no webview is open. The last text is kept in the settings, so a start in the tray has its menu before any window is built. Go sends no sentence of its own.
+- **The first close asks once**, in the window before it goes: "Reference library keeps running in the tray", with Keep running (the default: Enter and Escape), Quit instead, and a box "Don't ask again". Quit instead sets the setting below to Quit and ends the app; Keep running without the box asks again at the next close. Go decides (`Core.WindowClosing`) and asks the UI with the `app.request` event; a window built again to ask gets the question from Boot (`BootInfo.Requests`).
+- **Two settings** in Settings › Background work: "When the window is closed: Keep running in the tray / Quit" (`closeAction`, keep running at first), and "Start with Windows, in the tray", off until the owner turns it on. On, the app starts with no window, as if just closed. It is a value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` naming the running program (`os.Executable`, so the portable folder where it is now) with `--tray`; it is read from Windows, not stored, and a moved portable folder shows the box unticked until it is set again. It has a call of its own, `SettingsAPI.SetStartWithWindows`.
+- **A second launch opens the window** of the running app, through the single-instance lock; one with `--tray` shows nothing.
+- **Idle in the tray it stays light**: after 5 minutes hidden the window is closed with its webview, whose processes go with it, and the gate of the events is shut. Opening the window builds a new one at the kept place, whose page boots and restores the saved tabs. Wails v3 closes a window for good and makes another from the same options, so no hide-and-suspend is needed. The worker exiting after a while with nothing to do is not built yet.
+- **`rl.exe` never writes on its own**: when the app is not running, `rl.exe` starts it in the tray and writes through it (phase 7).
 - **No Windows service and no scheduled task.**
 
 ### With Wails v3.1.0
 
-Read from `github.com/wailsapp/wails/v3@v3.1.0/pkg/application`:
+Read from `github.com/wailsapp/wails/v3@v3.1.0/pkg/application` and used in `tray.go`, `window.go` and `main.go`:
 
-- The tray: `app.SystemTray.New()` gives a `*SystemTray` with `SetIcon` and `SetDarkModeIcon` (PNG or ICO bytes; on Windows the icon is chosen by `w32.IsSystemCurrentlyDarkMode`, the taskbar's theme, and drawn at the system's small-icon size), `SetTooltip`, `SetMenu(*Menu)`, `OnClick`, `OnDoubleClick`, `OnRightClick`, `Show`, `Hide` and `Destroy` (`systemtray.go`, `system_tray_manager.go`, `systemtray_windows.go`). A change of state calls `SetIcon`, `SetDarkModeIcon` and `SetTooltip` again; the menu's state line is a disabled `MenuItem` whose label is set.
-- Closing: a hook on `events.Common.WindowClosing` (`WebviewWindow.RegisterHook`) cancels the close with `WindowEvent.Cancel()` and hides the window (`Hide`, then `Show`, `Restore` and `Focus` to open it). `Options.Windows.DisableQuitOnLastWindowClosed` keeps the app alive with no window.
-- Start with Windows: `app.Autostart.EnableWithOptions(AutostartOptions{Arguments: []string{"--tray"}})`, `Disable` and `IsEnabled` (`autostart_manager.go`, `autostart_windows.go`: the `Run` key of the current user).
-- A second launch: `Options.SingleInstance.OnSecondInstanceLaunch`, already set in `main.go`.
-
-To agree with the owner on board 33: the first-close question in the window rather than a notification; a click opens rather than toggles; Ctrl+Q quits from the window; the working dot for all background work; the webview closed after 5 minutes hidden.
+- The tray: `app.SystemTray.New()` gives a `*SystemTray` with `SetIcon` and `SetDarkModeIcon` (PNG or ICO bytes; on Windows the icon is chosen by `w32.IsSystemCurrentlyDarkMode`, the taskbar's theme, and the size by `SM_CXSMICON` from the ICO), `SetTooltip`, `SetMenu(*Menu)`, `OnClick`, `OnDoubleClick` and `OnRightClick(OpenMenu)`. The tray is made once the UI's text is known. A change of state calls `SetIcon`, `SetDarkModeIcon` and `SetTooltip` again; the menu's items get `SetLabel` and `SetHidden`, then `Menu.Update`, which rebuilds the tray's popup.
+- Closing: a hook on `events.Common.WindowClosing` (`WebviewWindow.RegisterHook`) cancels the close with `WindowEvent.Cancel()` and asks the core; hiding is `Hide`, opening `Show`, `Restore` and `Focus`. The hook lets through the close of the webview after 5 minutes and every close once the app ends (Wails closes the windows in its quit). `Options.Windows.DisableQuitOnLastWindowClosed` keeps the app alive with no window.
+- Start with Windows: `app.Autostart.EnableWithOptions(AutostartOptions{Arguments: []string{"--tray"}})`, `Disable` and `IsEnabled` (`autostart_manager.go`, `autostart_windows.go`: the `Run` key of the current user, a value naming the program as it resolves now).
+- A second launch: `Options.SingleInstance.OnSecondInstanceLaunch`.
 
 ## Alternatives considered
 
-Rejected: `rl.exe` as a Windows service (another session: it cannot see the desktop, so no game detection, nor mapped drives; two programs doing background work), `rl.exe` from the Task Scheduler (a second writer; work starts and stops instead of hold and resume), nothing while the window is closed. An animated tray icon while working (the tray is in sight all day). A Windows notification for the first close (see above).
+Rejected: `rl.exe` as a Windows service (another session: it cannot see the desktop, so no game detection, nor mapped drives; two programs doing background work), `rl.exe` from the Task Scheduler (a second writer; work starts and stops instead of hold and resume), nothing while the window is closed. An animated tray icon while working (the tray is in sight all day). A Windows notification for the first close: it needs the app registered for notifications (a Start menu shortcut with the app's ID), which the portable build is not, can be turned off in Windows, and cannot offer Quit. A click that shows and hides the window like a switch. English menu text in Go, and menu text sent ready-made by the UI (it would stop following the count once the webview is closed). Keeping the webview while hidden.
 
 ## Consequences
 
 - Background work finishes without the window, and library changes are caught as they happen.
-- Memory while idle in the tray is a measured target (the webview's processes gone with the window closed).
-- The tray can come before phase 7; it is planned in phase 1d of the [plan](../plan.md). `rl.exe` writing through it comes with phase 7.
+- Memory while idle in the tray is a target to measure (the webview's processes gone with the window closed); it is measured only when the owner asks ([0039](0039-measuring-performance-on-request.md)).
+- `golang.org/x/text` is compiled into the app, for the tray's counts.
+- `rl.exe` writing through the tray comes with phase 7.

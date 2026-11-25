@@ -46,6 +46,7 @@ import type {
   TagCount,
   TagOnFile,
   ThumbCleanup,
+  TrayText,
   Transfer,
   WalkStatus,
   WorkerState,
@@ -126,6 +127,10 @@ export interface Controls {
   unlisted: Set<number>;
   /** Sends a thumbs.cleanup event, as the Go side does when a run starts or ends. */
   cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
+  /** Sends app.request, as the Go side does to ask a question or show the queue. */
+  ask: (kind: string) => void;
+  /** What Boot hands over as asked before the UI listened. */
+  askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
   pinAway: (pin: number, why: string) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -654,13 +659,24 @@ function fakeSettings({ act }: Refusals) {
   let dateGroups: boolean | undefined; // on, the app's default, until a test stores it
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
   let thumbCleanup = ""; // every week, the default, until a test stores another
+  let closeAction = ""; // keep running in the tray, the default, until a test stores another
+  let autostart = false; // off until the owner turns it on, as in the app
+  let atBoot: string[] = [];
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
     Partial<
       Pick<
         Settings,
-        "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups"
+        | "tabs"
+        | "defaultOrder"
+        | "showHidden"
+        | "thumbSize"
+        | "thumbQuality"
+        | "thumbCleanup"
+        | "dateGroups"
+        | "closeAction"
+        | "startWithWindows"
       >
     > => ({
     allowDelete,
@@ -669,15 +685,32 @@ function fakeSettings({ act }: Refusals) {
     ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(thumbs ?? {}),
+    ...(closeAction ? { closeAction } : {}),
+    ...(autostart ? { startWithWindows: true } : {}),
     defaultOrder,
   });
   const spies = {
-    boot: vi.fn(async () => ({ appVersion: "0.0.0", dataDrive: "C:", worker, settings: settings() })),
+    boot: vi.fn(async () => ({
+      appVersion: "0.0.0",
+      dataDrive: "C:",
+      worker,
+      settings: settings(),
+      ...(atBoot.length > 0 ? { requests: atBoot } : {}),
+    })),
     saveSettings: vi.fn(
       async (
         next: Pick<Settings, "allowDelete"> &
           Partial<
-            Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup" | "dateGroups">
+            Pick<
+              Settings,
+              | "defaultOrder"
+              | "showHidden"
+              | "thumbSize"
+              | "thumbQuality"
+              | "thumbCleanup"
+              | "dateGroups"
+              | "closeAction"
+            >
           >,
       ): Promise<void> => {
         await act();
@@ -688,8 +721,13 @@ function fakeSettings({ act }: Refusals) {
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
+        if (next.closeAction) closeAction = next.closeAction;
       },
     ),
+    setStartWithWindows: vi.fn(async (on: boolean): Promise<void> => {
+      await act();
+      autostart = on;
+    }),
     saveTabs: vi.fn(async (next: string): Promise<void> => {
       tabs = next;
     }),
@@ -709,9 +747,15 @@ function fakeSettings({ act }: Refusals) {
     dateGroups = undefined;
     thumbs = null;
     thumbCleanup = "";
+    closeAction = "";
+    autostart = false;
+    atBoot = [];
     changed.clear();
   };
-  return { spies, changed, keptTabs: (record: string) => (tabs = record), reset };
+  const askAtBoot = (kinds: string[]): void => {
+    atBoot = kinds;
+  };
+  return { spies, changed, keptTabs: (record: string) => (tabs = record), askAtBoot, reset };
 }
 
 /** The clean-up of the thumbnails: a run asked for starts and ends at once, removing nothing. */
@@ -735,6 +779,20 @@ function fakeCleanup() {
     sent.reset();
   };
   return { spies, send, reset };
+}
+
+/** The tray, closing the window and quitting (board 33): what Go asks, and the answers. */
+function fakeTray() {
+  const requests = listeners<[string]>();
+  const spies = {
+    setTray: vi.fn(async (_text: TrayText): Promise<void> => undefined),
+    answerClose: vi.fn(async (_keep: boolean, _dontAsk: boolean): Promise<void> => undefined),
+    quit: vi.fn(async (): Promise<void> => undefined),
+    quitNow: vi.fn(async (): Promise<void> => undefined),
+    queueSeen: vi.fn(async (): Promise<void> => undefined),
+    onAppRequest: vi.fn(requests.on),
+  };
+  return { spies, ask: requests.send, reset: requests.reset };
 }
 
 /** The library folders. A path that starts with two backslashes is refused as a network drive. */
@@ -1195,8 +1253,9 @@ export function fakeApi() {
   const renames = fakeRenames(refused, tags);
   const moves = fakeTransfers(refused);
   const cleanup = fakeCleanup();
+  const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, pins];
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -1207,6 +1266,7 @@ export function fakeApi() {
     ...renames.spies,
     ...moves.spies,
     ...cleanup.spies,
+    ...tray.spies,
     ...pins.spies,
   };
   const controls: Controls = {
@@ -1238,6 +1298,8 @@ export function fakeApi() {
     missedEvent: events.missedEvent,
     transfer: moves.send,
     cleanup: cleanup.send,
+    ask: tray.ask,
+    askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
     pinAway: pins.pinAway,
     unlisted,
@@ -1254,6 +1316,11 @@ export function fakeApi() {
     REASON_DISK_FULL: "disk_full",
     REASON_WRITE_FAILED: "write_failed",
     WORKER_FAILED: "failed",
+    ASK_CLOSE: "ask_close",
+    ASK_QUIT: "ask_quit",
+    SHOW_QUEUE: "show_queue",
+    CLOSE_TO_TRAY: "tray",
+    CLOSE_QUITS: "quit",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
     toApiError,
     failInto,

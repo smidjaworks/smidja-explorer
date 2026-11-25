@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a, 1b and 1c are built; phase 1d's pins are built, its tray and viewer tools drawn, to be agreed; phase 0 has checks still open; phases 2 to 7 are designs.
+Status: phases 1a, 1b, 1c and 1d are built (1d's memory in the tray is measured only when the owner asks); phase 0 has checks still open; phases 2 to 7 are designs.
 
 Companion documents:
 
@@ -193,7 +193,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Keyboard help | The [key map](wails.md#key-map) as an overlay, opened with `?` | 1a |
 | Queue | Jobs by kind, pause and resume, failures and their reasons | 1a |
 | Settings | Sections Folders, Files, Data and thumbnails, Background work, Appearance, Keyboard, About and diagnostics (1a); what closing the window does and starting with Windows (1d); Background work's modes, program list and GPU switch (4); privacy rules with the list of what was sent (5) | 1a onwards |
-| Tray icon and menu | The icon by the clock with the state of the background work, its menu (open, pause or resume, quit), the first close asked once ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) | 1d |
+| Tray icon and menu | The icon by the clock with the state of the background work, its menu (open, show what failed, pause or resume, quit), the first close asked once, the quit while a copy runs ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) | 1d |
 | First run | No wizard. The app opens in the pictures folder with a hint to mark a folder as library | 1a |
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
@@ -237,7 +237,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 
 | Drawn | Not drawn yet |
 |---|---|
-| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30); the tray, pins in the sidebar and the viewer's turns, zoom and full screen (boards 33 to 35, 1d), to be agreed | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
+| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30); the tray (board 33, 1d, built); pins in the sidebar and the viewer's turns, zoom and full screen (boards 34 and 35, 1d), to be agreed | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
 | Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
@@ -394,12 +394,13 @@ Done when 500 files can be tagged by hand in a selection, found again by that ta
 
 Asked for by the owner after 1c, and before phase 2 because they are about the window and the screens, not the models. Needs only 1a. Each item is drawn as its board, to be agreed before any code.
 
-- [ ] The app keeps running in the tray when its window is closed (board 33, [0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Drawn as board 33, to be agreed.
-  - [ ] The tray icon in four states (idle, working, paused or held, needs attention), light and dark, made into `.ico` files from `design/icons/tray/`; the tooltip with the state in words.
-  - [ ] Its menu: Open Reference library, the state line, Show what failed, Pause or Resume background work, Quit; a click opens the window.
-  - [ ] Closing hides the window; the first close asks once (Keep running, Quit instead, Don't ask again); Quit asks while a copy or move runs.
-  - [ ] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
-  - [ ] The webview closed after 5 minutes hidden and built again from the saved tabs; memory while idle in the tray measured.
+- [x] The app keeps running in the tray when its window is closed (board 33, [0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
+  - [x] The tray icon in four states (idle, working, paused or held, needs attention), light and dark, made into `.ico` files from `design/icons/tray/` (`design/scripts/tray_ico.py`, `build/tray/`); the tooltip with the state in words, from the UI's catalogue.
+  - [x] Its menu: Open Reference library, the state line, Show what failed, Pause or Resume background work, Quit; a click opens the window; a second launch opens it too.
+  - [x] Closing hides the window; the first close asks once (Keep running, Quit instead, Don't ask again); Quit, and Ctrl+Q in the window, ask while a copy or move runs.
+  - [x] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
+  - [x] The webview closed after 5 minutes hidden and built again from the saved tabs.
+  - [ ] Memory while idle in the tray measured; only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)).
 - [x] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)).
   - [x] The `pins` table (migration `20261125000009_pins`), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
   - [x] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"reflib/internal/app"
 
@@ -11,11 +13,22 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// newWindow opens the window where it was last. Wails learns the screens
-// only when it runs, so whether that place is still on one is checked when
-// the page first runs: a window left on a screen that is gone comes to the
-// middle of one.
-func (sh *shell) newWindow() {
+// webviewIdle is how long the window stays hidden before its webview is
+// closed, to keep the app light in the tray (ADR 0040). Opening the window
+// builds it again from the saved tabs.
+const webviewIdle = 5 * time.Minute
+
+// appWindow is the window with what the shell keeps of it.
+type appWindow struct {
+	*application.WebviewWindow
+	letGo atomic.Bool // its webview is being closed: the close goes through
+}
+
+// openWindow builds the window where it was last, shown, and makes it the
+// window. Wails learns the screens only when it runs, so whether that place
+// is still on one is checked when the page first runs: a window left on a
+// screen that is gone comes to the middle of one. The caller holds winMu.
+func (sh *shell) openWindow() {
 	opts := application.WebviewWindowOptions{
 		Title:            "Reference library",
 		Width:            1280,
@@ -33,41 +46,56 @@ func (sh *shell) newWindow() {
 		// dropped on (board 23); the page marks the folders that take them.
 		EnableFileDrop: true,
 	}
-	place, ok := app.LoadWindowPlace(sh.dataDir)
+	place, ok := sh.place.get()
 	if ok {
 		b := place.Bounds
 		opts.InitialPosition, opts.X, opts.Y, opts.Width, opts.Height = application.WindowXY, b.X, b.Y, b.Width, b.Height
-		sh.place.set(place)
 	}
-	sh.window = sh.wails.Window.NewWithOptions(opts)
-	sh.followWindow()
+	win := &appWindow{WebviewWindow: sh.wails.Window.NewWithOptions(opts)}
+	sh.window = win
+	sh.followWindow(win)
+	sh.guardClose(win)
 	// The clean-up of the thumbnails looks a while after the first screen.
-	var ready sync.Once
-	sh.window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-		ready.Do(sh.core.Cleanup.Start)
-	})
-	sh.window.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
+	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { sh.startCleanup() })
+	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	if ok {
 		// When the page first runs, the window and the screens are known.
 		var once sync.Once
-		sh.window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-			once.Do(func() { sh.settle(place) })
+		win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+			once.Do(func() { sh.settle(win, place) })
 		})
 	}
+}
+
+// startCleanup starts the clean-up of the thumbnails, once.
+func (sh *shell) startCleanup() { sh.cleanup.Do(sh.core.Cleanup.Start) }
+
+// guardClose keeps the window from closing: its close button, Alt+F4 and
+// the taskbar's Close window ask the core what closing does (ADR 0040).
+// The close of its webview, and of every window while the app ends, goes
+// through.
+func (sh *shell) guardClose(win *appWindow) {
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if win.letGo.Load() || sh.quitting.Load() {
+			return
+		}
+		e.Cancel()
+		go sh.core.WindowClosing(context.Background())
+	})
 }
 
 // settle checks the saved place against the screens, once they are known,
 // and maximises a window that was: after the start, so its normal bounds
 // are in place under it.
-func (sh *shell) settle(place app.WindowPlace) {
+func (sh *shell) settle(win *appWindow, place app.WindowPlace) {
 	if !place.OnScreen(sh.workAreas()) {
 		log.Print("window: its last place is on no screen; centred")
 		sh.place.drop() // a move from here is kept; otherwise Windows places it next time
-		sh.window.Center()
+		win.Center()
 		return
 	}
 	if place.Maximised {
-		sh.window.Maximise()
+		win.Maximise()
 	}
 }
 
@@ -82,37 +110,88 @@ func (sh *shell) workAreas() []app.Area {
 }
 
 // followWindow keeps the window's normal bounds, and whether it is
-// maximised, as it moves and changes. A minimised window changes nothing.
-func (sh *shell) followWindow() {
+// maximised, as it moves and changes. A minimised or hidden window changes
+// nothing.
+func (sh *shell) followWindow(win *appWindow) {
 	note := func(*application.WindowEvent) {
-		if sh.window.IsMinimised() {
+		if win.IsMinimised() || !win.IsVisible() {
 			return
 		}
-		if sh.window.IsMaximised() {
+		if win.IsMaximised() {
 			sh.place.note(nil, true)
 			return
 		}
-		b := sh.window.Bounds()
+		b := win.Bounds()
 		sh.place.note(&app.Area{X: b.X, Y: b.Y, Width: b.Width, Height: b.Height}, false)
 	}
 	for _, e := range []events.WindowEventType{
 		events.Common.WindowDidMove, events.Common.WindowDidResize,
 		events.Common.WindowMaximise, events.Common.WindowUnMaximise, events.Common.WindowRestore,
 	} {
-		sh.window.OnWindowEvent(e, note)
+		win.OnWindowEvent(e, note)
 	}
 }
 
-// showWindow brings the window forward, for a second copy of the app.
+// showWindow opens the window and brings it to the front: a click on the
+// tray icon, Open in its menu, a second launch of the app, or a question
+// to ask. A window whose webview was closed is built again.
 func (sh *shell) showWindow() {
+	sh.winMu.Lock()
+	defer sh.winMu.Unlock()
+	if sh.quitting.Load() {
+		return
+	}
+	sh.stopIdle()
+	if sh.window == nil {
+		sh.openWindow()
+		return
+	}
+	win := sh.window
+	if win.IsMinimised() {
+		win.Restore()
+	}
+	win.Show()
+	win.Focus()
+}
+
+// hideWindow hides the window; the app goes on in the tray. After
+// webviewIdle hidden, its webview is closed.
+func (sh *shell) hideWindow() {
+	sh.winMu.Lock()
+	defer sh.winMu.Unlock()
 	if sh.window == nil {
 		return
 	}
-	if sh.window.IsMinimised() {
-		sh.window.Restore()
+	sh.window.Hide()
+	sh.stopIdle()
+	sh.idle = time.AfterFunc(webviewIdle, sh.closeWebview)
+}
+
+// stopIdle stops the timer that closes the webview. The caller holds winMu.
+func (sh *shell) stopIdle() {
+	if sh.idle != nil {
+		sh.idle.Stop()
+		sh.idle = nil
 	}
-	sh.window.Show()
-	sh.window.Focus()
+}
+
+// closeWebview closes the hidden window with its webview, whose processes
+// go with it. The gate is shut first: the next window's page boots anew.
+// Wails v3 closes a window for good and builds a new one with the same
+// options, so nothing of the old one is kept but its place.
+func (sh *shell) closeWebview() {
+	sh.winMu.Lock()
+	defer sh.winMu.Unlock()
+	win := sh.window
+	if win == nil || win.IsVisible() || sh.quitting.Load() {
+		return
+	}
+	sh.idle = nil
+	sh.gate.Shut()
+	sh.window = nil
+	win.letGo.Store(true)
+	win.Close()
+	log.Print("window: hidden for ", webviewIdle, "; its webview is closed")
 }
 
 // placeKeeper is where the window is, kept as it changes and saved at the
@@ -127,6 +206,13 @@ func (k *placeKeeper) set(p app.WindowPlace) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.place, k.known = p, true
+}
+
+// get is the place to open the window at; false when there is none.
+func (k *placeKeeper) get() (app.WindowPlace, bool) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return k.place, k.place.Bounds.Width > 0 && k.place.Bounds.Height > 0
 }
 
 // drop forgets the place. An empty one is saved, which reads as none.
@@ -176,4 +262,24 @@ func (sh *shell) dropped(e *application.WindowEvent) {
 	if _, err := sh.core.Dropped(context.Background(), files, at); err != nil {
 		log.Printf("drop: %v", err)
 	}
+}
+
+// firstWindow opens the window at the start, where it was last. With the
+// tray argument (Windows starts the app so) it opens none, as if just
+// closed, when the tray has the text of its menu from an earlier start.
+func (sh *shell) firstWindow(inTray bool) {
+	if place, ok := app.LoadWindowPlace(sh.dataDir); ok {
+		sh.place.set(place)
+	}
+	if err := sh.core.LoadTrayText(context.Background()); err != nil {
+		log.Print("the tray's text: ", err)
+	}
+	if inTray && sh.tray.state.View().Ready {
+		log.Print("started in the tray")
+		sh.startCleanup()
+		return
+	}
+	sh.winMu.Lock()
+	defer sh.winMu.Unlock()
+	sh.openWindow()
 }

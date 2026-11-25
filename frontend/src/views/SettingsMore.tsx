@@ -1,6 +1,7 @@
 // The sections "Background work" and "Keyboard" of the settings (board 7).
 // Background work holds the two switches of the governor built in phase 1a
-// (ADR 0021); the modes, the program list and the GPU of other programs come
+// (ADR 0021) and what closing the window does, with starting with Windows
+// (ADR 0040, board 33); the modes, the program list and the GPU of other programs come
 // in phase 4. Keyboard lists the key map, which is fixed in the first
 // version. The only markup written here is layout.
 
@@ -8,10 +9,10 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { t } from "../i18n";
 import * as set from "../settings";
-import { Checkbox } from "../ui";
+import { Checkbox, SegmentedControl } from "../ui";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
-/** The switches that pause the background work, and when it goes on again. */
+/** The switches that pause the background work, when it goes on again, and the app in the tray. */
 export function BackgroundSection(): JSX.Element {
   const pauses = set.pauses();
   return (
@@ -29,6 +30,21 @@ export function BackgroundSection(): JSX.Element {
         onChange={(on) => void set.setPauses({ battery: on })}
       />
       <p class="hint">{t("settings.background.resume")}</p>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">{t("settings.background.close")}</span>
+        <SegmentedControl
+          aria-label={t("settings.background.close")}
+          options={set.closeActions.map((value) => ({ value, label: t(`settings.background.close.${value}`) }))}
+          value={set.closeAction()}
+          onChange={(next) => void set.setCloseAction(next)}
+        />
+      </div>
+      <Checkbox
+        label={t("settings.background.startWithWindows")}
+        checked={set.startWithWindows()}
+        onChange={(on) => void set.setStartWithWindows(on)}
+      />
+      <p class="hint">{t("settings.background.tray")}</p>
     </section>
   );
 }

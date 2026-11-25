@@ -21,6 +21,7 @@ The Go core (library, scheduler, governor, worker client) knows nothing about Wa
 | DTO and error mapping | Store types to UI types and back; core errors to `APIError` codes through `MarshalError` |
 | Event hub, routes | Below |
 | Window state | No system title bar ([ADR 0022](adr/0022-tabs-and-window-chrome.md)); bounds and maximised state saved and restored, a position off every screen ignored |
+| Tray and lifetime | The icon by the clock and its menu (`tray.go`); closing hides the window, its webview closed after 5 minutes hidden and built again on opening (`window.go`); below and [ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md) |
 | Native actions | Folder picker, reveal, open, context menus from Wails; the recycle bin is ours |
 | Logging | One rotating log for the shell, the core and the worker's stderr |
 
@@ -30,15 +31,25 @@ The app opens in the last folder shown, or the pictures folder the first time; n
 
 1. Check the WebView2 runtime; without it a message box offers the download and the app ends. Read `data-folder.json` in the default data folder (the system's, or `REFLIB_DATA`), which names the data folder the owner chose ([ADR 0017](adr/0017-storage-layout-and-query-strategy.md)). `REFLIB_PLACES` replaces the places of the tree.
 2. Check the data folder and each database's schema without changing it (`sqlitedb.Schema.State`). A start-up window takes the place of the main window when the folder cannot be reached, has no library, holds a database newer than the app (nothing is opened), or one that is older: then `library.db` is copied, the migrations run with progress, and the app starts again; on failure the copy is put back ([plan](plan.md#states-every-1a-screen-must-draw)).
-3. Take the single-instance lock, one per data folder. A second launch brings the first window forward and exits before it opens a database.
+3. Take the single-instance lock, one per data folder. A second launch brings the first window forward (building it again if its webview was closed) and exits before it opens a database; one started with `--tray` shows nothing.
 4. Open the log `logs/reflib.log`, with the worker's stderr a line at a time under its process ID. At 5 MB it becomes `reflib.old.log`. A Go runtime crash goes to `logs/crash.log`.
 5. Open `library.db` and `thumbs.db`; run migrations; reset jobs left "running".
 6. Start the worker and send `hello`. A worker that fails to start does not stop the app: browsing works from stored thumbnails and the UI shows the worker state.
 7. Start the governor, the pruner and the thumbnail backlog.
 8. Queue the walks of the library folders; each is watched once walked.
-9. Show the window. The UI calls `Boot()` once, restores the saved tabs and lists the active one's folder.
+9. Hand the tray the state of the background work and the text the UI sent last time; the icon appears once it has text.
+10. Show the window. The UI calls `Boot()` once, restores the saved tabs and lists the active one's folder, then sends the tray's text (`SetTray`). Started with `--tray` (Windows does so when "Start with Windows" is on), no window is built while the tray has text from an earlier start; the clean-up of the thumbnails is started then instead of at the first screen.
 
 Only steps 1 to 5 delay the first frame.
+
+### Closing, the tray and quitting
+
+[ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md), board 33. The app ends only by Quit; closing the window is not quitting.
+
+- **Closing** the window (its button, Alt+F4, the taskbar) is cancelled in a hook on `WindowClosing`, and `Core.WindowClosing` decides: hide it, ask the first time (`app.request` `ask_close`, answered by `AnswerClose`), or quit when the setting says Quit. `Options.Windows.DisableQuitOnLastWindowClosed` keeps the app running with no window.
+- **Hidden for 5 minutes**, the window is closed with its webview and the event gate shut. Opening it (a tray click, Open, a second launch, a question) builds a new window at the kept place; its page boots, restores the tabs and gets what was asked meanwhile in `BootInfo.Requests`.
+- **The tray** reads the background work from the same events the UI gets (`jobs.progress`, `background.state`, `worker.state`), before the gate, and shows them at most twice a second with the UI's text (`app.Tray` in `internal/app/tray.go`).
+- **Quit** (the tray's menu, Ctrl+Q through `AppAPI.Quit`) ends the app at once, or, while a copy or move has not ended, shows the window and asks (`ask_quit`, answered by `QuitNow`). Quitting runs the shutdown below; from then on the window is never shown again and every close goes through.
 
 ### Shutdown order
 
@@ -50,7 +61,7 @@ Drawn in [background work](diagrams/background.svg).
 4. Flush and close `thumbs.db`, then `library.db`.
 5. Close the log.
 
-The same steps run when the app quits and when its last window closes (Wails' `Run` then returns without its shutdown hook). After 15 seconds the app exits all the same; SQLite keeps the databases whole. A long write waits only for its current transaction.
+The same steps run whichever way the app quits: Quit in the tray's menu, Ctrl+Q, Quit instead at the first close, closing the window with the setting on Quit, or a restart after moving the data folder; and once more, doing nothing, after Wails' `Run` returns. After 15 seconds the app exits all the same; SQLite keeps the databases whole. A long write waits only for its current transaction.
 
 ### Services
 
@@ -61,13 +72,13 @@ The same steps run when the app quits and when its last window closes (Wails' `R
 
 | Service | Methods | Notes |
 |---|---|---|
-| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy`, `Licences` | `Diagnostics` returns `api.Diagnostics` for the about page and Copy details; `Licences` the shipped components |
+| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy`, `Licences`; the tray's `SetTray`, `AnswerClose`, `Quit`, `QuitNow`, `QueueSeen` | `Diagnostics` returns `api.Diagnostics` for the about page and Copy details; `Licences` the shipped components. `SetTray` takes the tray's text from the catalogue (`api.TrayText`: labels, and each state line's plural forms with `{count}`, which Go fills in; `tray_text` without the menu's labels); `Boot` returns `requests`, what was asked before the page listened |
 | `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `BeginUpdate`, `UpdateProgress`, `Quit` | Only in the start-up window: data folder out of reach or being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)), databases to update |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `Stored`, `SetOrder`, `SetShows`, `SetLibrary`, `Reveal`, `Walk`, `StopWalk` | `Stored` reads a folder as stored while its long first listing goes on |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `FileMetadata`, `Sidebar`, `SetVisible`, `SetNote`, `SetTurn`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete`, `Missing`, `MissingCount`, `RemoveMissing`, `Rescan` | `Query`: while the first key is a date, `times` holds each file's date in Unix ms beside `ids`, for the date groups (board 30). `Delete`: files only, to the recycle bin, refused while the switch is off ([0033](adr/0033-deleting-is-an-option-with-guards.md)). `RemoveMissing`: rows only; a file found at its path again is kept ([0024](adr/0024-deleted-and-missing-files.md)). `FileMetadata`: the embedded metadata the probe stored, read-only, in the parts of board 31; a state says not an image, not read yet, none or found; well-known fields come as codes, dates as Unix ms, the exposure and the location as numbers. `SetTurn`: the quarter turns clockwise the viewer draws a file with, taken modulo 4, kept in `files.turn` and sent back as `FileRow.turn`; only a view, the file is never written ([0042](adr/0042-viewer-transforms.md)) |
 | `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir`, `Copy`, `Move`, `Transfers`, `AnswerClash`, `CancelTransfer`, `RetryTransfer` | A rename never replaces. `CheckName` reasons: `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; disk refusals: `in_use`, `rename_denied`, `rename_failed`. `Copy` and `Move` return a transfer ID, reported by `transfer.progress`. `AnswerClash` takes `skip`, `keep_both` or `replace`; Replace needs deleting on (`delete_off`) |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | `TryAgain` after a failed write, `RestartWorker` after the worker gave up (board 28); `RunNow` and `PauseFor` are used from phase 4 |
-| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `SavePanel`, `SaveFolded`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile`, `ThumbCleanup`, `CleanUpThumbs` | `Set` refuses a thumbnail size or quality not offered (`thumb_setting`); a change starts the refill, reported as `JobStatus.Refill` ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). `thumbCleanup` is `day`, `week` or `month` (`cleanup_setting`; [0031](adr/0031-stores-for-thumbnails-and-vectors.md)). `pauseFullScreen` and `pauseOnBattery` are on until turned off ([0021](adr/0021-activity-aware-background-work.md)). `dateGroups`, the switch "Groups" of board 30, is on until turned off. Exclusions: [0025](adr/0025-library-folder-rules-and-exclusions.md). `SavePanel` keeps which parts of the viewer's panel are open (`panel`; board 31), the file's part folded and the metadata open until changed, and whether N hid the viewer's navigator (`navigatorOff`; board 35). `SaveFolded` keeps the folded sidebar headings (`folded`: `pins`, `library`, `pc`, `tags`; board 34) |
+| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `SavePanel`, `SaveFolded`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile`, `ThumbCleanup`, `CleanUpThumbs`, `SetStartWithWindows` | `Set` refuses a thumbnail size or quality not offered (`thumb_setting`); a change starts the refill, reported as `JobStatus.Refill` ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)). `thumbCleanup` is `day`, `week` or `month` (`cleanup_setting`; [0031](adr/0031-stores-for-thumbnails-and-vectors.md)). `pauseFullScreen` and `pauseOnBattery` are on until turned off ([0021](adr/0021-activity-aware-background-work.md)). `dateGroups`, the switch "Groups" of board 30, is on until turned off. Exclusions: [0025](adr/0025-library-folder-rules-and-exclusions.md). `SavePanel` keeps which parts of the viewer's panel are open (`panel`; board 31), the file's part folded and the metadata open until changed, and whether N hid the viewer's navigator (`navigatorOff`; board 35). `SaveFolded` keeps the folded sidebar headings (`folded`: `pins`, `library`, `pc`, `tags`; board 34) |
 | `TagAPI` | `Tags`, `Counts`, `Add`, `AddNew`, `TakeOff`, `InView`, `SetDescription`; `Managed`, `Rename`, `SetKind`, `SetSeries`, `AddAlias`, `RemoveAlias`, `Merge`, `Delete`, `DeleteEmpty` | Tags by hand and the first tag manager, board 32 ([0034](adr/0034-tags-added-by-hand.md)). `Managed` counts over every file, hidden ones too. A name taken in the kind is refused with `tag_name_taken` (values `tag`, `name`, `kind`: the UI offers the merge); an alias of another tag with `alias_taken` (`alias`, `tag`, `name`); also `tag_kind_unknown`, `tag_not_character`, `tag_not_series`, `tag_merge_self`, `alias_empty`. Every change sends `tags.changed` with `reset` |
 | `PinAPI` | `Pins`, `PinDir`, `PinFile`, `Unpin`, `Rename`, `SetIcon`, `Move`, `LookAgain`, `PointAt` | The pinned folders and files of board 34 ([0041](adr/0041-pinned-items-in-the-sidebar.md)). `Pins` returns them in order, each with `away` (`drive`, `folder` or empty) from its path, and `used`: whether a pin was ever made, which shows the hint or hides the empty section. Pinning a target already pinned returns its pin. `Rename` keeps the label only; the target's own name is `""`. `SetIcon` refuses an icon or tint not offered (`pin_icon`); an unknown pin is `pin_unknown`. Every change sends `pins.changed` |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
@@ -91,6 +102,7 @@ The same steps run when the app quits and when its last window closes (Wails' `R
 | `library.scan` | Path, state (waiting, scanning, ready, watching, missing, failed), counts | A library walk starts, moves on (at most 4 a second), ends | The folder's settings row |
 | `walk.progress` | Folder, counts, done flag | Walking a folder outside the library, at most 4 a second; once when done | Count and Stop; the list re-read at most once a second and at the end |
 | `listing.progress` | Folder path and ID, files written so far | After each part of a long listing | Count and Stop; the files so far at most twice a second (`NavAPI.Stored`) |
+| `app.request` | `ask_close`, `ask_quit` or `show_queue` | The first close; Quit while a copy or move runs; Show what failed in the tray's menu. Asked before the page listened, it comes in `BootInfo.Requests` | The question, or the queue |
 | `review.count`, `models.progress`, `capture.progress` | | Phases 3, 4, 5 | Badge, progress bars, capture screen |
 
 - `thumbs.ready` and `tags.changed` go through `IDHub` (`internal/app/hub.go`): IDs gathered, each name sent at most every 100 ms, lists capped at 2,000 (beyond that `reset: true`). Other events are sent by the part that changes the state, at the rates above.
@@ -177,7 +189,7 @@ Keys are mapped in `keymap.ts`: the browser's, the tabs' and the viewer's (`view
 | Tags | `T` add a tag: the panel field in the viewer, the tag editor for the selection in the browser |
 | Files | `Del` recycle bin, only while deleting is on; no `Shift+Del`. `F2` rename; `Ctrl+C`, `Ctrl+X`, `Ctrl+V`; `Ctrl+Shift+N` new folder; `Ctrl+Shift+C` copy the path; `Ctrl+E` show in Explorer |
 | Viewer | `Left`, `Right` previous and next; `F` or `0` fit, `Shift+F` fill, `1` actual size; `+` (or `=`, `Ctrl+=`), `-` (or `Ctrl+-`) zoom in steps; `Ctrl+wheel` zoom around the pointer, the wheel pans; `R`, `Shift+R` turn right and left; `H`, `V` flip left to right and top to bottom; `G` grey; `N` navigator; `F11`, `Enter` full screen; `T` add a tag; `Esc` leaves full screen, then goes back to the folder (board 35) |
-| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details; `Ctrl++` (or `Ctrl+=`), `Ctrl+-` thumbnail size in four steps; `Ctrl+,` settings. `Ctrl+I` comes with an info panel |
+| View | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` grid, list, details; `Ctrl++` (or `Ctrl+=`), `Ctrl+-` thumbnail size in four steps; `Ctrl+,` settings; `Ctrl+Q` quit (board 33). `Ctrl+I` comes with an info panel |
 
 ### Viewer
 
@@ -199,7 +211,7 @@ Read from the Wails v3.1.0 source and documentation.
 | Structured errors | `MarshalError` delivers a Go error as JSON in the error's `cause` | `APIError` and one reader in the UI |
 | Events | `app.Event.Emit`, `Events.On` | The hub: coalescing, revisions |
 | Serve bytes | A service implementing `ServeHTTP`, mounted with `ServiceOptions.Route` | The routes |
-| Single instance, folder picker, reveal, open, context menus, key bindings, tray | Built in | The tray: [ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md) |
+| Single instance, folder picker, reveal, open, context menus, key bindings, tray, autostart | Built in | The tray's states and text, closing and the webview's lifetime: [ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md) |
 | Window state, recycle bin | None | Ours: window state; a Windows call in the platform layer |
 | Files from Explorer | Dropped on the window | Copy or move into the folder under the pointer |
 | Drag out, files on the clipboard | None; the clipboard is text only | Not supported |
@@ -221,7 +233,7 @@ Read from the Wails v3.1.0 source and documentation.
 
 ## Development and tests
 
-The build and the development loop are in [build.md](build.md#build-steps). The UI runs only in the app (`wails3 dev`); its unit tests (Vitest) use the fake API. Go tests cover services against an in-memory library, routes and the hub. Scroll feel, window restore and a second launch are checked by hand on the built app.
+The build and the development loop are in [build.md](build.md#build-steps). The UI runs only in the app (`wails3 dev`); its unit tests (Vitest) use the fake API. Go tests cover services against an in-memory library, routes and the hub. Scroll feel, window restore, a second launch, the tray and closing to it are checked by hand on the built app.
 
 ## Open questions
 

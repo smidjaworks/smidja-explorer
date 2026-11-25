@@ -57,3 +57,13 @@ export function textIn(catalogue: Catalogue, locale: string, key: string, values
   if (namesOf(message).some((name) => values[name] === undefined)) return undefined;
   return render(message, values, locale);
 }
+
+/**
+ * A message as its plural forms, for a text another program fills in (the
+ * tray's menu, which Go shows): a sentence alone is the form `other`.
+ */
+export function formsIn(catalogue: Catalogue, key: MessageKey): Readonly<Record<string, string>> {
+  const message = catalogue[key];
+  if (typeof message === "string") return { other: message };
+  return Object.fromEntries(Object.entries(message).filter((e): e is [string, string] => typeof e[1] === "string"));
+}

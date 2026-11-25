@@ -28,3 +28,15 @@ func (g *Gate) Open() {
 		g.open.Store(true)
 	}
 }
+
+// Shut holds the events back again: the window's webview was closed, and a
+// new one calls Boot. A nil gate does nothing.
+func (g *Gate) Shut() {
+	if g != nil {
+		g.open.Store(false)
+	}
+}
+
+// IsOpen says whether a UI has booted and gets the events. A nil gate has
+// no UI behind it.
+func (g *Gate) IsOpen() bool { return g != nil && g.open.Load() }

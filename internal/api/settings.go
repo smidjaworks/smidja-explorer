@@ -36,6 +36,13 @@ type SettingsDTO struct {
 	RemoteOn   bool `json:"remoteOn"`
 	// Panel is which parts of the viewer's panel are open (board 31).
 	Panel PanelDTO `json:"panel"`
+	// CloseAction is what closing the window does: CloseToTray (the
+	// default) or CloseQuits (ADR 0040).
+	CloseAction string `json:"closeAction"`
+	// StartWithWindows says the app starts with Windows, in the tray, from
+	// where it is now. Read from Windows, not stored: Set leaves it, and
+	// SetStartWithWindows changes it. Off until the owner turns it on.
+	StartWithWindows bool `json:"startWithWindows"`
 	// Folded are the sidebar's headings the owner folded (board 34): the
 	// UI's own names for them, such as "pins" or "library". None until the
 	// owner folds one.
@@ -138,6 +145,9 @@ type SettingsAPI interface {
 	ThumbCleanup() (ThumbCleanup, error)
 	// CleanUpThumbs runs the clean-up now, in the background.
 	CleanUpThumbs() error
+	// SetStartWithWindows has the app start with Windows, in the tray, or
+	// not (ADR 0040).
+	SetStartWithWindows(on bool) error
 }
 
 // Exclusions is what is left out of the library.

@@ -26,7 +26,7 @@ export const groups = [
       "back",
     ],
   },
-  { id: "view", rows: ["views", "size", "settings"] },
+  { id: "view", rows: ["views", "size", "settings", "quit"] },
 ] as const;
 
 export type Group = (typeof groups)[number];

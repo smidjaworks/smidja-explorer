@@ -85,15 +85,16 @@ function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
   return shiftKey ? undefined : "";
 }
 
-export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings";
+export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings" | "app.quit";
 
-/** The keys of the tabs, and the one that opens the settings' tab. They work on every tab, the settings' too. */
+/** The keys of the tabs, the one that opens the settings' tab, and Quit (board 33). They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
   "ctrl+Tab": "tab.next",
   "ctrl+shift+Tab": "tab.previous",
   "ctrl+,": "tab.settings",
+  "ctrl+q": "app.quit",
 };
 
 /** The command a key press asks for, or undefined when it is not in the map. */

@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../api";
+import * as closing from "../closing";
 import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
@@ -74,7 +75,7 @@ function labelOf(tab: tabs.Tab): string {
   return name || t("tabs.starting");
 }
 
-/** Ctrl+T, Ctrl+W, Ctrl+Tab and Ctrl+Shift+Tab, on every tab, unless a question is asked. */
+/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, and Ctrl+Q, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
   const command = tabCommandFor(event);
@@ -83,6 +84,7 @@ function onTabKey(event: KeyboardEvent): void {
   if (command === "tab.new") tabs.newTab();
   else if (command === "tab.close") tabs.closeActive();
   else if (command === "tab.settings") tabs.openSettings();
+  else if (command === "app.quit") void closing.quit();
   else tabs.step(command === "tab.next" ? 1 : -1);
 }
 
