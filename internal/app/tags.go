@@ -97,6 +97,9 @@ func countList(counts map[c.TagID]int) []api.TagCount {
 // Add puts a tag on files by hand: confirmed at once.
 func (s *TagService) Add(files []int64, tag int64) error {
 	err := s.core.Lib.SetState(context.Background(), ids[c.FileID](files), c.TagID(tag), c.TagConfirmed)
+	if err == nil {
+		s.core.TagsChanged.Add(files...)
+	}
 	return tagError(err)
 }
 
@@ -134,7 +137,11 @@ func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {
 
 // TakeOff takes a tag off files by hand.
 func (s *TagService) TakeOff(files []int64, tag int64) error {
-	return tagError(s.core.Lib.TakeOff(context.Background(), ids[c.FileID](files), c.TagID(tag)))
+	err := s.core.Lib.TakeOff(context.Background(), ids[c.FileID](files), c.TagID(tag))
+	if err == nil {
+		s.core.TagsChanged.Add(files...)
+	}
+	return tagError(err)
 }
 
 // tagError is a store error of a call about a tag: a missing row is the tag.

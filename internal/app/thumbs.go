@@ -75,6 +75,9 @@ type Thumbs struct {
 	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
 	// unless a test sets less.
 	PreviewCap int64
+	// Stored is told of each thumbnail put in the store, for thumbs.ready.
+	// nil tells no one. Set it before the first thumbnail is made.
+	Stored func(id c.FileID)
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
@@ -268,6 +271,9 @@ func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
 	}
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
+	}
+	if t.Stored != nil {
+		t.Stored(key.id)
 	}
 	if probe {
 		if err := t.keepProbe(ctx, key.id, res); err != nil {

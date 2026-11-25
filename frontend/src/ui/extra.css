@@ -38,3 +38,10 @@
 dialog.ap-dialog {
   border: 0;
 }
+
+/* GridTile: a picture that is still being made or loaded stands on the ground of the loading tile
+   ("Being made", board 8), not on the placeholder tone of the design system's mock-ups; the picture
+   covers it once drawn. A tone given as a prop still wins. */
+.ap-tile__img:has(> img) {
+  background: var(--raised, #f2f2f2);
+}
