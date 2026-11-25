@@ -55,6 +55,6 @@ export async function confirm(): Promise<void> {
     tell(done.recycled.length, done.skipped);
   } catch (err) {
     s.refresh(); // some may have gone before the error
-    s.problem.value = api.toApiError(err); // after: reading a folder clears the last problem
+    s.complain(err); // after: reading a folder clears the last problem
   }
 }

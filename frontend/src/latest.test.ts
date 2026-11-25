@@ -1,0 +1,50 @@
+import { describe, expect, it, vi } from "vitest";
+import { latest } from "./latest";
+
+/** A promise the test settles by hand. */
+function deferred<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  let reject: (err: unknown) => void = () => undefined;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("latest", () => {
+  it("takes the newest answer, even when an older one arrives after it", async () => {
+    const reads = latest();
+    const older = deferred<string>();
+    const newer = deferred<string>();
+    const taken: string[] = [];
+    const first = reads.read(() => older.promise, (a) => taken.push(a));
+    const second = reads.read(() => newer.promise, (a) => taken.push(a));
+    newer.resolve("new");
+    await second;
+    older.resolve("old");
+    await first;
+    expect(taken).toEqual(["new"]);
+  });
+
+  it("reports the failure of the newest read only", async () => {
+    const reads = latest();
+    const older = deferred<string>();
+    const fail = vi.fn();
+    const first = reads.read(() => older.promise, () => undefined, fail);
+    await reads.read(() => Promise.reject(new Error("newer")), () => undefined, fail);
+    older.reject(new Error("older"));
+    await first;
+    expect(fail).toHaveBeenCalledTimes(1);
+    expect(fail).toHaveBeenCalledWith(new Error("newer"));
+  });
+
+  it("takes nothing of the reads dropped", async () => {
+    const reads = latest();
+    const take = vi.fn();
+    const under = reads.read(() => Promise.resolve(1), take);
+    reads.drop();
+    await under;
+    expect(take).not.toHaveBeenCalled();
+  });
+});

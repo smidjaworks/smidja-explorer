@@ -239,6 +239,12 @@ export function openStart(): void {
   if (first && !location.value && !pending) void openDir(first.id);
 }
 
+/** Shows a failure as the window's problem, whatever its reason. */
+export function complain(err: unknown): void {
+  problem.value = api.toApiError(err);
+}
+
+/** Shows a failure: in place of the folder when it is why the folder cannot be shown, else as the window's problem. */
 export function report(err: unknown): void {
   const e = api.toApiError(err);
   if (e.reason !== undefined && FOLDER_REASONS.includes(e.reason)) failure.value = e;
@@ -794,7 +800,7 @@ function done(call: Promise<void>): Promise<boolean> {
   return call.then(
     () => true,
     (err: unknown) => {
-      problem.value = api.toApiError(err);
+      complain(err);
       return false;
     },
   );

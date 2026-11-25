@@ -52,7 +52,7 @@ export async function addOpenFolder(): Promise<void> {
     await changed();
     s.refresh();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 
@@ -63,7 +63,7 @@ export async function lookAgain(): Promise<void> {
     await s.reloadRoots();
     s.refresh();
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    s.complain(err);
   }
 }
 
