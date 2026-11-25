@@ -51,6 +51,11 @@ type StartupAPI interface {
 	BeginMove()
 	// MoveProgress says how far moving the data folder is.
 	MoveProgress() MoveProgress
+	// BeginUpdate starts bringing the databases up to date (kind
+	// "updating"), once; the app starts again when it is done.
+	BeginUpdate()
+	// UpdateProgress says how far the update is, and why it failed.
+	UpdateProgress() UpdateProgress
 	Quit()
 }
 
@@ -58,7 +63,19 @@ type StartupAPI interface {
 const (
 	StartupUnreachable = "unreachable" // the chosen data folder, or its library, is not there
 	StartupMoving      = "moving"      // not a problem: the data folder is being moved to To
+	StartupNewer       = "newer"       // the database at Path was written by a newer version of the app
+	StartupUpdating    = "updating"    // not a problem: the databases are brought up to date after an update
 )
+
+// UpdateProgress is how far bringing the databases up to date is.
+type UpdateProgress struct {
+	File      string `json:"file"`      // the file being updated
+	Done      int    `json:"done"`      // files done
+	Total     int    `json:"total"`     // files to update
+	Failed    bool   `json:"failed"`    // the update stopped; the app does not start
+	Detail    string `json:"detail"`    // what failed, as SQLite says it
+	LogFolder string `json:"logFolder"` // where the log is
+}
 
 // Why a move of the data folder did not happen (DataFolderInfo.MoveFailed).
 const (
@@ -71,6 +88,8 @@ type StartupProblem struct {
 	Kind string `json:"kind"`
 	Path string `json:"path"`
 	To   string `json:"to"` // where the data folder moves to; kind "moving" only
+	// Version is this app's version; kind "newer" only.
+	Version string `json:"version"`
 }
 
 // StartupChoice is the folder chosen in the start-up window.

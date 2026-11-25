@@ -22,6 +22,7 @@ var ctx = context.Background()
 func Run(t *testing.T, schema sqlitedb.Schema, tables ...string) {
 	t.Run("MigrationsGoUpAndDown", func(t *testing.T) { testUpAndDown(t, schema, tables) })
 	t.Run("AFileFromANewerAppIsRefused", func(t *testing.T) { testNewerIsRefused(t, schema) })
+	t.Run("TheStateOfAFileIsReadWithoutChangingIt", func(t *testing.T) { testState(t, schema) })
 }
 
 func connect(t *testing.T) (*bun.DB, string) {
@@ -101,5 +102,25 @@ func testNewerIsRefused(t *testing.T, schema sqlitedb.Schema) {
 	}
 	if hasCopy(path) {
 		t.Errorf("a refused file was copied")
+	}
+}
+
+func testState(t *testing.T, schema sqlitedb.Schema) {
+	path := filepath.Join(t.TempDir(), "data", "test.db")
+	fresh, err := schema.State(ctx, path)
+	if err != nil || fresh.Applied != 0 || fresh.Pending == 0 || fresh.Update() {
+		t.Fatalf("a file that is not there: %+v, %v", fresh, err)
+	}
+	db, err := sqlitedb.Open(ctx, path, schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.ExecContext(ctx,
+		`INSERT INTO bun_migrations (name, group_id, migrated_at) VALUES ('29990101000000', 99, CURRENT_TIMESTAMP)`)
+	Must(t, err)
+	Must(t, db.Close())
+	st, err := schema.State(ctx, path)
+	if err != nil || st.Pending != 0 || st.Newer != "29990101000000" || st.Update() {
+		t.Errorf("a file from a newer app: %+v, %v", st, err)
 	}
 }
