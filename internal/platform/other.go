@@ -69,7 +69,11 @@ func (native) FileIcon(string, int) ([]byte, error) { return nil, contracts.ErrN
 func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
 func (native) BindLifetime(int) error               { return ErrNotImplemented }
-func (native) DriveKind(string) (string, error)     { return "fixed", nil }
+
+func (native) ProcessMemory(int) (contracts.MemoryUse, error) {
+	return contracts.MemoryUse{}, ErrNotImplemented
+}
+func (native) DriveKind(string) (string, error) { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
 // (ADR 0037). The app finds changes by its scans meanwhile.

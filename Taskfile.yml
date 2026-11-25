@@ -114,6 +114,22 @@ tasks:
       - task: worker:test
       - npm --prefix frontend run -s test
 
+  synthlib:
+    summary: "Writes the synthetic library, the same files for the same seed and count: wails3 task synthlib CLI_ARGS=\"-out <folder> -n 150000\""
+    env:
+      GOARCH: amd64
+    cmds:
+      - go run ./cmd/synthlib {{.CLI_ARGS}}
+
+  measure:
+    summary: "Measures the phase 0 targets headless, through the real worker: wails3 task measure CLI_ARGS=\"-lib <folder> -data <folder>\" (docs/measured-targets.md); not part of test"
+    deps:
+      - task: worker
+    env:
+      GOARCH: amd64 # the app's core needs a 64-bit address space, whichever Go is first on PATH
+    cmds:
+      - go run ./cmd/measure -worker {{.BIN_DIR}}/rlworker.exe {{.CLI_ARGS}}
+
   db:status:
     summary: "Lists the migrations of library.db, applied and pending; for another file: task db:status -- -store thumbs (or vectors)"
     cmds:

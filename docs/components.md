@@ -115,7 +115,7 @@ Details, including the virtual grid, are in [wails.md](wails.md).
 | Lock file and fetch script | Pinned versions and hashes for every dependency | 0 |
 | Build script | UI, app and worker in one command | 1 |
 | Test corpus (new) | A few hundred real files: every format, corrupt files, odd names, huge images | 0 |
-| Synthetic library (new) | A generated `library.db` with 150k rows, to time queries without the real folder | 0 |
+| Synthetic library (new) | A generated folder tree of 150k small JPEG and PNG images (`cmd/synthlib`), the same for the same seed, to time the scan, the thumbnails and the queries without the real folder; `cmd/measure` runs the targets on it ([measured-targets.md](measured-targets.md)) | 0 |
 | Protocol tests | Golden request and reply pairs run against the real worker | 1 |
 | Known-answer tests | Reference outputs per model family | 4 |
 | Performance budget (new) | Written targets: time to first screen, scroll frame time, query time, thumbnails per second | 0 |

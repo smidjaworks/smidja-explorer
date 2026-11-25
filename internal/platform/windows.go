@@ -30,6 +30,7 @@ var (
 	procGetTickCount      = kernel32.NewProc("GetTickCount")
 	procGetPowerStatus    = kernel32.NewProc("GetSystemPowerStatus")
 	procNotificationState = shell32.NewProc("SHQueryUserNotificationState")
+	procProcessMemoryInfo = kernel32.NewProc("K32GetProcessMemoryInfo")
 )
 
 // Created returns when a file landed on this disk, from what a directory
@@ -233,6 +234,35 @@ func (native) FreeSpace(path string) (int64, error) {
 func (native) SystemVersion() (contracts.SystemVersion, error) {
 	v := windows.RtlGetVersion()
 	return contracts.SystemVersion{Major: int(v.MajorVersion), Minor: int(v.MinorVersion), Build: int(v.BuildNumber)}, nil
+}
+
+// processMemoryCounters is PROCESS_MEMORY_COUNTERS.
+type processMemoryCounters struct {
+	cb                         uint32
+	pageFaultCount             uint32
+	peakWorkingSetSize         uintptr
+	workingSetSize             uintptr
+	quotaPeakPagedPoolUsage    uintptr
+	quotaPagedPoolUsage        uintptr
+	quotaPeakNonPagedPoolUsage uintptr
+	quotaNonPagedPoolUsage     uintptr
+	pagefileUsage              uintptr
+	peakPagefileUsage          uintptr
+}
+
+// ProcessMemory reads the working set of a process and its peak.
+func (native) ProcessMemory(pid int) (contracts.MemoryUse, error) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return contracts.MemoryUse{}, err
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	var pmc processMemoryCounters
+	pmc.cb = uint32(unsafe.Sizeof(pmc))
+	if r, _, err := procProcessMemoryInfo.Call(uintptr(h), uintptr(unsafe.Pointer(&pmc)), uintptr(pmc.cb)); r == 0 {
+		return contracts.MemoryUse{}, err
+	}
+	return contracts.MemoryUse{Now: int64(pmc.workingSetSize), Peak: int64(pmc.peakWorkingSetSize)}, nil
 }
 
 func (native) DriveKind(path string) (string, error) {

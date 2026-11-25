@@ -19,6 +19,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/thumbs/` | `ThumbStore`: in memory here, `sqlitethumbs/` is `thumbs.db` with its `migrations/`, `thumbtest/` the tests both must pass |
 | `internal/vectors/` | `VectorStore`: the half-precision form and the in-memory store here, `sqlitevec/` is `vectors.db` with its `migrations/`, `vectest/` the tests both must pass |
 | `cmd/dbtool/` | Migration tool for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
+| `cmd/synthlib/`, `cmd/measure/` | The synthetic library (a folder tree of images, the same for the same seed) and the measured targets, run headless through the real worker; [docs/measured-targets.md](docs/measured-targets.md) has the results |
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches the prebuilt libraries the worker links (libvips) into `worker/deps/`, checked by size and SHA-256 |
 | `internal/notices/` | The list of the components the app ships with their licences: `licences.json`, embedded in the app and shown under Licences; a test fails when a dependency is missing from it |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build, from the Go modules, the UI's npm packages, libvips' libraries and `build/licenses` |
@@ -47,6 +48,8 @@ wails3 task test:full the same with the long scale tests of the thumbnail and ve
 wails3 task lint      golangci-lint (config in .golangci.yml) and the UI type check
 wails3 task fmt       formats Go (gofumpt, goimports) and the UI (prettier)
 wails3 task worker:deps          fetch libvips into worker/deps (run by the build when it is missing)
+wails3 task synthlib CLI_ARGS="-out <folder> -n 150000"     the synthetic library
+wails3 task measure CLI_ARGS="-lib <folder> -data <folder>" the phase 0 targets, headless (not part of test)
 wails3 task db:status            migrations of library.db, applied and pending
 wails3 task db:new -- <name>     an empty up and down script
 wails3 task db:rollback          undo the last migration group (copies library.db first)
