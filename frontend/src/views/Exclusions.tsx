@@ -6,8 +6,9 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { ExcludedDir } from "../api";
 import * as ex from "../exclusions";
-import { errorText, t } from "../i18n";
-import { Banner, Button, Chip, Field } from "../ui";
+import { t } from "../i18n";
+import { Button, Chip, Field } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
 
 /** The excluded folders and names, with what was refused last. */
 export function Exclusions(): JSX.Element {
@@ -19,16 +20,7 @@ export function Exclusions(): JSX.Element {
         <Button onClick={() => void ex.excludeDir(t("settings.excluded.pick"))}>{t("settings.excluded.add")}</Button>
       </div>
       <p class="hint">{t("settings.excluded.hint")}</p>
-      {refused ? (
-        <Banner
-          tone="warn"
-          title={t("settings.excluded.refused")}
-          action={t("settings.library.dismiss")}
-          onAction={ex.dismiss}
-        >
-          {errorText(refused)}
-        </Banner>
-      ) : null}
+      <RefusedBanner title={t("settings.excluded.refused")} error={refused} onDismiss={ex.dismiss} />
       {ex.current.value.dirs.map((dir) => (
         <ExcludedRow key={dir.path} dir={dir} />
       ))}

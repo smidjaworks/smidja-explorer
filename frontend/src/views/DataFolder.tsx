@@ -7,8 +7,9 @@ import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { DataFolderInfo, MoveTarget } from "../api";
 import * as data from "../datafolder";
-import { errorText, formatSize, t } from "../i18n";
+import { formatSize, t } from "../i18n";
 import { Banner, Button, Dialog } from "../ui";
+import { RefusedBanner } from "./RefusedBanner";
 import { ThumbSettings } from "./ThumbSettings";
 
 /** The data folder: its path and size, the ways to open and move it, what a move left, and the thumbnails. */
@@ -35,16 +36,7 @@ export function DataSection(): JSX.Element {
         </Button>
       </div>
       <p class="hint">{t("settings.data.hint")}</p>
-      {refused ? (
-        <Banner
-          tone="warn"
-          title={t("settings.data.refused")}
-          action={t("settings.library.dismiss")}
-          onAction={data.dismiss}
-        >
-          {errorText(refused)}
-        </Banner>
-      ) : null}
+      <RefusedBanner title={t("settings.data.refused")} error={refused} onDismiss={data.dismiss} />
       {info ? <MoveNotes info={info} /> : null}
       {target ? <ConfirmMove target={target} /> : null}
       <ThumbSettings />

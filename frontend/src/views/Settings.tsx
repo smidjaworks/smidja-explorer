@@ -5,16 +5,17 @@
 
 import type { JSX } from "preact";
 import type { LibraryDir } from "../api";
-import { errorText, t } from "../i18n";
+import { t } from "../i18n";
 import * as ex from "../exclusions";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Banner, Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
+import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { AboutPage } from "./About";
 import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
+import { RefusedBanner } from "./RefusedBanner";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -115,16 +116,7 @@ function Folders(): JSX.Element {
         </Button>
       </div>
       <p class="hint">{t("settings.library.hint")}</p>
-      {refused ? (
-        <Banner
-          tone="warn"
-          title={t("settings.library.refused")}
-          action={t("settings.library.dismiss")}
-          onAction={lib.dismiss}
-        >
-          {errorText(refused)}
-        </Banner>
-      ) : null}
+      <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
       {lib.folders.value.map((folder) => (
         <LibraryFolder key={folder.id} folder={folder} />
       ))}
