@@ -732,39 +732,42 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Tags by hand</h2>
 <figure>
-<svg viewBox="0 0 1360 440" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag service then names the changed files to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models come later and only ever write the suggested state.">
+<svg viewBox="0 0 1360 550" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag manager renames, retypes, merges and deletes tags; the tag service then names the changed files, or a reset, to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models come later and only ever write the suggested state.">
 <defs><marker id="arr-tags" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
-<rect class="bg" width="1360" height="440"/>
+<rect class="bg" width="1360" height="550"/>
 
 <!-- groups -->
-<rect x="20" y="20" width="360" height="400" rx="10" class="group"/>
+<rect x="20" y="20" width="360" height="510" rx="10" class="group"/>
 <text x="36" y="42" class="g">Preact UI</text>
 <text x="36" y="59" class="s">the views of a tab</text>
-<rect x="460" y="20" width="560" height="400" rx="10" class="group"/>
+<rect x="460" y="20" width="560" height="510" rx="10" class="group"/>
 <text x="476" y="42" class="g">Go app</text>
 <text x="476" y="59" class="s">TagsAPI and the library store</text>
 
 <!-- UI -->
 <rect x="50" y="100" width="300" height="70" rx="6" class="node inner"/>
-<text x="200" y="131" class="t" text-anchor="middle">Viewer panel</text>
-<text x="200" y="149" class="s" text-anchor="middle">Tags: the field (T), × to take off</text>
+<text x="200" y="131" class="t" text-anchor="middle">Tag manager</text>
+<text x="200" y="149" class="s" text-anchor="middle">a tab: rename, kind, aliases, merge, delete</text>
 <rect x="50" y="210" width="300" height="70" rx="6" class="node inner"/>
-<text x="200" y="241" class="t" text-anchor="middle">Selection editor</text>
-<text x="200" y="259" class="s" text-anchor="middle">on all, on some, add to all</text>
+<text x="200" y="241" class="t" text-anchor="middle">Viewer panel</text>
+<text x="200" y="259" class="s" text-anchor="middle">Tags: the field (T), × to take off</text>
 <rect x="50" y="320" width="300" height="70" rx="6" class="node inner"/>
-<text x="200" y="351" class="t" text-anchor="middle">Sidebar and details</text>
-<text x="200" y="369" class="s" text-anchor="middle">tags in view with counts, filter</text>
+<text x="200" y="351" class="t" text-anchor="middle">Selection editor</text>
+<text x="200" y="369" class="s" text-anchor="middle">on all, on some, add to all</text>
+<rect x="50" y="430" width="300" height="70" rx="6" class="node inner"/>
+<text x="200" y="461" class="t" text-anchor="middle">Sidebar and details</text>
+<text x="200" y="479" class="s" text-anchor="middle">tags in view with counts, filter</text>
 
 <!-- Go -->
 <rect x="490" y="100" width="220" height="70" rx="6" class="node inner"/>
 <text x="600" y="131" class="t" text-anchor="middle">TagService</text>
-<text x="600" y="149" class="s" text-anchor="middle">Add, AddNew, TakeOff, InView</text>
+<text x="600" y="149" class="s" text-anchor="middle">Add, TakeOff, Merge, Delete</text>
 <rect x="490" y="210" width="220" height="70" rx="6" class="node inner"/>
 <text x="600" y="241" class="t" text-anchor="middle">ID hub</text>
-<text x="600" y="259" class="s" text-anchor="middle">gathers the changed files</text>
+<text x="600" y="259" class="s" text-anchor="middle">the changed files, or reset</text>
 <rect x="780" y="100" width="220" height="70" rx="6" class="node inner"/>
 <text x="890" y="131" class="t" text-anchor="middle">Library store</text>
-<text x="890" y="149" class="s" text-anchor="middle">PutTag, SetState, counts</text>
+<text x="890" y="149" class="s" text-anchor="middle">SetState, MergeTags, DeleteTag</text>
 
 <!-- store and later producers -->
 <path class="store" d="M1100 106 A110 6 0 0 1 1320 106 V164 A110 6 0 0 1 1100 164 Z"/>
@@ -776,22 +779,24 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 4</text>
 
 <!-- edges -->
-<path d="M350 135 H490" class="edge" marker-end="url(#arr-tags)"/>
-<text x="420" y="127" class="l" text-anchor="middle">add, take off</text>
-<path d="M350 245 H420 V160 H490" class="edge" marker-end="url(#arr-tags)"/>
-<text x="385" y="237" class="l" text-anchor="middle">selection</text>
+<path d="M350 120 H490" class="edge" marker-end="url(#arr-tags)"/>
+<text x="420" y="112" class="l" text-anchor="middle">manage</text>
+<path d="M350 245 H435 V145 H490" class="edge" marker-end="url(#arr-tags)"/>
+<text x="392" y="237" class="l" text-anchor="middle">add, take off</text>
+<path d="M350 355 H455 V165 H490" class="edge" marker-end="url(#arr-tags)"/>
+<text x="400" y="347" class="l" text-anchor="middle">selection</text>
 <path d="M710 135 H780" class="edge" marker-end="url(#arr-tags)"/>
-<text x="745" y="127" class="l" text-anchor="middle">SetState</text>
+<text x="745" y="127" class="l" text-anchor="middle">writes</text>
 <path d="M1000 135 H1100" class="edge" marker-end="url(#arr-tags)"/>
 <text x="1060" y="127" class="l" text-anchor="middle">file_tags</text>
 <path d="M600 170 V210" class="edge" marker-end="url(#arr-tags)"/>
 <text x="608" y="195" class="l">files</text>
-<path d="M540 280 V355 H350" class="edge" marker-end="url(#arr-tags)"/>
-<text x="420" y="347" class="l" text-anchor="middle">tags.changed</text>
+<path d="M540 280 V465 H350" class="edge" marker-end="url(#arr-tags)"/>
+<text x="420" y="457" class="l" text-anchor="middle">tags.changed</text>
 <path d="M1210 300 V170" class="edge dash" marker-end="url(#arr-tags)"/>
 <text x="1218" y="240" class="l">suggested only</text>
 </svg>
-<figcaption>Tags by hand, phase 1c. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. Tags belong to the file's row: a rename or move in the app keeps them; one outside the app loses them until file identity (phase 2). Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
+<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another and deletes tags; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them; one outside the app loses them until file identity (phase 2). Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>

@@ -79,9 +79,10 @@ Details in [wails.md](wails.md).
 | Settings and queue screens | Folders, data folder, appearance, background work, keyboard, about; jobs by kind, failures | 1 |
 | Drop target | Files dragged in from Explorer go into the folder under the pointer | 1b |
 | Tag editor | Add and remove on a selection | 1c |
+| Tag manager, first version | A tab of its own (board 32): tags by kind and on no file, found by name or another name; rename, kind, a character's series, other names, description, merge, delete; `tagmanager.ts`, `views/TagManager*.tsx` | 1c |
 | Sidebar | Folder tree and tags; later sites, batches, saved views | 1 onwards |
 | Batch labelling, duplicates screen | | 2 |
-| Tag manager, review screen, search box | | 3 |
+| Tag manager's suggestions, review screen, search box | | 3 |
 | Model screens, clusters screen | | 4 |
 | Capture and privacy screens | | 5 |
 

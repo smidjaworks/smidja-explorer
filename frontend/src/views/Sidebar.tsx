@@ -1,11 +1,12 @@
 // The panel at the left: the folder tree, under a heading per group of roots,
-// and the tags of the open folder.
+// and the tags of the open folder with the way to the tag manager.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as s from "../state";
+import { openTags } from "../tabs";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
@@ -85,16 +86,17 @@ function TagRow({ tag, count }: TagRowProps): JSX.Element | null {
   );
 }
 
-/** The tags of the files the open folder shows, most common first; nothing when they have none. */
+/** The tags of the files the open folder shows, most common first, and "Manage tags" at the foot (board 32); nothing while the library has no tag. */
 function TagsInView(): JSX.Element | null {
   const counts = tagging.inView.value;
-  if (counts.length === 0) return null;
+  if (counts.length === 0 && tagging.vocabulary.value.length === 0) return null;
   return (
     <section class="sidebar__group" aria-label={t("sidebar.tagsInView")}>
       <h2 class="section-label">{t("sidebar.tagsInView")}</h2>
       {counts.map((c) => (
         <TagRow key={c.tag} tag={c.tag} count={c.count} />
       ))}
+      <SidebarRow label={t("tags.manage")} onClick={() => openTags()} />
     </section>
   );
 }

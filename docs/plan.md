@@ -373,7 +373,7 @@ Built before phase 2 ([0034](adr/0034-tags-added-by-hand.md)); needs only 1a. Bo
 Agreed afterwards and built before phase 3: the first tag manager (board 32, [0034](adr/0034-tags-added-by-hand.md)).
 
 - [x] Its calls in Go: the list of every tag with its kind, series, aliases, description and files, those on no file too; rename and change of kind, refused with the tag that has the name so the UI can offer the merge; a character's series; aliases added and removed; merge; delete one tag, and every tag on no file.
-- [ ] Its screen: a tab of its own, opened from the sidebar's tag list and a tag's menu.
+- [x] Its screen: a tab of its own, opened by "Manage tags" at the foot of the sidebar's tag list and "Manage this tag" in a tag's menu; "Show its files" opens a tab on the last folder with everything below it, filtered by the tag.
 
 Not in it: suggestions and their merge, the review screen, search, undo (phase 3).
 
