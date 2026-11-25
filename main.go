@@ -51,6 +51,7 @@ func init() {
 }
 
 func main() {
+	defer waitForNewCopy()
 	plat, placed, err := placesFromEnv(platform.New())
 	if err != nil {
 		log.Fatal(err)
