@@ -219,9 +219,9 @@ The UI designs must show these, not only the full, happy screen.
 | Worker starting, restarting, or stopped after repeated crashes | Status bar | The state, and a restart button in the last case; stored thumbnails still show |
 | Background work paused | Status bar | The reason (game, battery, by hand) and a resume button. Set hours and "Run now" are phase 4 |
 | Disk full or database write failed | Banner | The queue is paused; retry button |
-| Database newer than the app | Start-up dialog | The app refuses to open it and says which version is needed |
+| Database newer than the app | Start-up dialog | The app does not open or change it, names the file and its own version, and offers another data folder or Quit. Built |
 | Data folder unreachable at start | Start-up dialog | Try again, choose another folder, or quit. A chosen folder with no library asks before it starts an empty one |
-| Database older than the app | Start-up dialog with progress | A copy is saved, then the migration runs; on failure the copy is put back and the reason shown |
+| Database older than the app | Start-up dialog with progress | A copy is saved, then the migration runs, one step per file; on failure the copy is put back, the failed file kept beside it, and the reason shown with the log folder. Built |
 | No results for a filter | Grid | A line with a "clear filter" button |
 
 ## UI design
@@ -349,7 +349,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location.
 - [x] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4. Built: the pill "Thumbnails 380 of 412" with Pause, and "Paused by you" with Resume, at the end of the status line until the tab strip exists.
 - [ ] Preview cache for formats the webview cannot show, with its own priority lane.
-- [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw).
+- [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw). Built: the two database dialogs at start. Not built: the rows of the table without "Built".
 - [x] A WebView2 check at start, since the app runs without an installer. Before anything else the app looks for the runtime; without one, a message box of the system offers the download page ([0011](adr/0011-windows-first-portable.md), amended 2026-11-25).
 - [ ] Tests: Go unit tests on the core, golden transcripts on both sides of the protocol, UI tests against the mock API, and the measured targets as a repeatable script.
 
