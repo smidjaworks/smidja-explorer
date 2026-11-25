@@ -17,9 +17,14 @@ import {
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
+  TagsChanged as TagsChangedEvent,
+  ThumbsCleanup as ThumbsCleanupEvent,
+  ThumbsReady as ThumbsReadyEvent,
   TransferProgress as TransferEvent,
+  WalkProgress as WalkEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
+import { gapCheck } from "./revs";
 import type {
   AboutApp,
   AboutData,
@@ -55,9 +60,11 @@ import type {
   TagCount,
   TagDTO,
   TagOnFile,
+  ThumbCleanup,
   Transfer,
   TransferClash,
   TransferFailure,
+  WalkStatus,
   WorkerState,
 } from "../bindings/reflib/internal/api/models";
 
@@ -93,6 +100,8 @@ export type {
   StartupProblem,
   TagCount,
   TagOnFile,
+  ThumbCleanup,
+  WalkStatus,
   WorkerState,
 };
 
@@ -221,6 +230,14 @@ export const includeDir = (path: string): Promise<void> => SettingsService.Inclu
 /** Replaces the excluded names. */
 export const setExcludePatterns = (names: string[]): Promise<void> => SettingsService.SetExcludePatterns(names);
 /** Shows the .ignore file of a folder in Explorer. */
+/** Whether the clean-up of the thumbnails runs, and what its last run did. */
+export const thumbCleanup = (): Promise<ThumbCleanup> => SettingsService.ThumbCleanup();
+/** Runs the clean-up of the thumbnails now, in the background. */
+export const cleanUpThumbs = (): Promise<void> => SettingsService.CleanUpThumbs();
+/** Calls back when a clean-up of the thumbnails starts and ends. Returns the function that stops it. */
+export function onThumbCleanup(fn: (status: ThumbCleanup) => void): () => void {
+  return Events.On(ThumbsCleanupEvent, (event) => fn(event.data));
+}
 export const showIgnoreFile = (path: string): Promise<void> => SettingsService.ShowIgnoreFile(path);
 
 /** Calls back on every library.scan event. Returns the function that stops it. */
@@ -240,6 +257,34 @@ export function onFilesReset(fn: () => void): () => void {
   });
 }
 
+/** Calls back with the files whose thumbnails were stored; all says too many to name. Returns the function that stops it. */
+export function onThumbsReady(fn: (files: number[], all: boolean) => void): () => void {
+  return Events.On(ThumbsReadyEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
+}
+
+/** Calls back with the files whose tags changed; all says too many to name. Returns the function that stops it. */
+export function onTagsChanged(fn: (files: number[], all: boolean) => void): () => void {
+  return Events.On(TagsChangedEvent, (event) => fn(event.data.ids ?? [], event.data.reset));
+}
+
+/**
+ * Calls back when an event that says what changed was missed, found by a gap in its revisions (ADR 0019):
+ * what is shown should be read again. Returns the function that stops it.
+ */
+export function onMissedEvent(fn: () => void): () => void {
+  const gap = gapCheck();
+  const check = (name: string, rev: number): void => {
+    if (gap(name, rev)) fn();
+  };
+  const stops = [
+    Events.On(FilesChangedEvent, (event) => check(FilesChangedEvent, event.data.rev)),
+    Events.On(DirsChangedEvent, (event) => check(DirsChangedEvent, event.data.rev)),
+    Events.On(ThumbsReadyEvent, (event) => check(ThumbsReadyEvent, event.data.rev)),
+    Events.On(TagsChangedEvent, (event) => check(TagsChangedEvent, event.data.rev)),
+  ];
+  return () => stops.forEach((stop) => stop());
+}
+
 // ---- navigation ----
 
 export const roots = (): Promise<Roots> => NavService.Roots();
@@ -252,6 +297,14 @@ export const openDir = (dir: number): Stoppable<Location> => NavService.OpenDir(
 /** Calls back while a long listing of a folder is written, with how many files it has so far. Returns the function that stops it. */
 export function onListing(fn: (status: ListingStatus) => void): () => void {
   return Events.On(ListingEvent, (event) => fn(event.data));
+}
+/** Walks everything below a folder outside the library, for its expanded view; walk.progress says how far. */
+export const walk = (dir: number): Promise<void> => NavService.Walk(dir);
+/** Stops the walk of a folder; what it found stays stored. */
+export const stopWalk = (dir: number): Promise<void> => NavService.StopWalk(dir);
+/** Calls back while a folder is walked for its expanded view, and once when the walk is done. Returns the function that stops it. */
+export function onWalk(fn: (status: WalkStatus) => void): () => void {
+  return Events.On(WalkEvent, (event) => fn(event.data));
 }
 /** The subfolders of a folder, read from the disk: what the tree shows below it. */
 export const children = (dir: number): Promise<DirNode[]> => NavService.Children(dir).then((d) => d ?? []);

@@ -33,9 +33,15 @@ type Core struct {
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
+	// Walks walks folders outside the library for their expanded view.
+	Walks *Walks
 	// RestartWorker starts the worker again after it gave up. main.go sets
 	// it; nil means there is no worker to start.
 	RestartWorker func()
+
+	// Cleanup sweeps thumbs.db of the thumbnails of files the library no
+	// longer has. nil means there is none.
+	Cleanup *Cleanup
 
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
@@ -59,6 +65,10 @@ type Core struct {
 	Problems *Problems
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
+	// ThumbsReady sends thumbs.ready and TagsChanged tags.changed. Set them
+	// with UseEvents; nil sends nothing.
+	ThumbsReady *IDHub
+	TagsChanged *IDHub
 
 	refills sync.WaitGroup // refills being queued after the thumbnail settings changed
 	icons   iconCache      // the system's icons the /icon/ route gave
@@ -69,9 +79,21 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	scans := NewScans(scan, plat)
 	problems := NewProblems()
 	scans.Problems = problems
-	return &Core{
+	k := &Core{
 		Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans),
 		Problems: problems, About: About{Started: time.Now()},
+	}
+	k.Walks = newWalks(scan, k.walkSkips)
+	return k
+}
+
+// UseEvents makes the hubs of the events that name files, and has the
+// thumbnails say when one is stored. Call it after Thumbs is set.
+func (k *Core) UseEvents(emit Emit) {
+	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
+	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
+	if k.Thumbs != nil && k.ThumbsReady != nil {
+		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
 }
 

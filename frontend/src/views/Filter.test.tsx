@@ -79,5 +79,6 @@ describe("a folder with everything filtered out", () => {
     render(<Folder />);
     await s.openDir(6);
     await screen.findByText("This folder is empty");
+    screen.getByText("Files you add here appear by themselves.");
   });
 });

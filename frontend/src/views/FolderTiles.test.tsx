@@ -39,14 +39,6 @@ describe("a folder tile", () => {
 });
 
 describe("the expanded view", () => {
-  it("is not offered outside the library", async () => {
-    await startedApp();
-    const { Toolbar } = await import("./Toolbar");
-    render(<Toolbar />);
-    await screen.findByRole("button", { name: "Grid" });
-    expect(screen.queryByRole("button", { name: "With subfolders" })).toBeNull();
-  });
-
   it("lists the files of everything below a library folder, without folder tiles", async () => {
     const { api, s } = await startedApp(async (a) => {
       const { controlsOf } = await import("../test/fakeApi");
@@ -87,8 +79,8 @@ describe("the expanded view", () => {
     expect(s.expanded.value).toBe(false);
     s.load(kept);
     expect(s.expanded.value).toBe(true);
-    await s.openDir(7); // Downloads, outside the library: listed alone
+    await s.openDir(7); // Downloads, outside the library: walked, and listed with what is below
     expect(s.ids.value).toEqual([301]);
-    expect(s.isExpanded()).toBe(false);
+    expect(s.isExpanded()).toBe(true);
   });
 });

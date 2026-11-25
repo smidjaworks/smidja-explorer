@@ -75,3 +75,37 @@ describe("Settings, thumbnails", () => {
     await vi.waitFor(() => expect(screen.queryByText(/Remaking thumbnails/)).toBeNull());
   });
 });
+
+describe("Settings, clean-up of the thumbnails", () => {
+  it("offers every day, week or month, every week until another is stored", async () => {
+    const { api } = await opened();
+    expect(pressed("Every week")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbCleanup: "month" })),
+    );
+    await vi.waitFor(() => expect(pressed("Every month")).toBe("true"));
+  });
+
+  it("says when nothing was cleaned up yet, and what the last run did", async () => {
+    const { fake } = await opened();
+    expect(await screen.findByText("Not cleaned up yet.")).toBeTruthy();
+    fake.cleanup({ running: false, lastMs: Date.UTC(2026, 10, 25, 12), files: 1204, bytes: 84 * 1024 * 1024 });
+    expect(await screen.findByText("Last cleaned Nov 25, 2026: 1,204 thumbnails, 84 MB")).toBeTruthy();
+    fake.cleanup({ running: false, lastMs: Date.UTC(2026, 10, 26, 12), files: 1, bytes: 2048 });
+    expect(await screen.findByText("Last cleaned Nov 26, 2026: 1 thumbnail, 2 kB")).toBeTruthy();
+  });
+
+  it("runs a clean-up now, and the button waits while one runs", async () => {
+    const { api, fake } = await opened();
+    const button = (): HTMLButtonElement => screen.getByRole("button", { name: "Clean up now" });
+    fake.cleanup({ running: true, lastMs: 0, files: 0, bytes: 0 });
+    expect(await screen.findByText("Cleaning up thumbnails…")).toBeTruthy();
+    expect(button().disabled).toBe(true);
+    fake.cleanup({ running: false, lastMs: 0, files: 0, bytes: 0 });
+    await vi.waitFor(() => expect(button().disabled).toBe(false));
+    fireEvent.click(button());
+    await vi.waitFor(() => expect(api.cleanUpThumbs).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Last cleaned Nov 25, 2026: 0 thumbnails, 0 bytes")).toBeTruthy();
+  });
+});

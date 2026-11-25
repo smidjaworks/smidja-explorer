@@ -8,7 +8,10 @@ type SettingsDTO struct {
 	DataDir      string   `json:"dataDir"`
 	ThumbSize    int      `json:"thumbSize"` // the normal size; the large size is twice this (ADR 0026)
 	ThumbQuality int      `json:"thumbQuality"`
-	Theme        string   `json:"theme"` // "system" (default), "paper", "graphite"
+	// ThumbCleanup is how often thumbs.db is swept of the thumbnails of
+	// files the library no longer has: a Cleanup constant.
+	ThumbCleanup string `json:"thumbCleanup"`
+	Theme        string `json:"theme"` // "system" (default), "paper", "graphite"
 	// Exclusions (ADR 0025).
 	ExcludedDirs    []string `json:"excludedDirs"`    // subfolders of library folders left out
 	ExcludePatterns []string `json:"excludePatterns"` // name wildcards, * and ?
@@ -22,6 +25,24 @@ type SettingsDTO struct {
 	// never empty: added, newest first until the owner changes it (ADR 0035).
 	DefaultOrder []SortBy `json:"defaultOrder"`
 	RemoteOn     bool     `json:"remoteOn"`
+}
+
+// How often the clean-up of thumbs.db runs (the setting "Clean up
+// thumbnails"); every week until the owner changes it.
+const (
+	CleanupDay   = "day"
+	CleanupWeek  = "week"
+	CleanupMonth = "month"
+)
+
+// ThumbCleanup is the clean-up of thumbs.db as the settings show it, and the
+// payload of thumbs.cleanup, sent when a run starts and when it ends.
+type ThumbCleanup struct {
+	Rev
+	Running bool  `json:"running"`
+	LastMs  int64 `json:"lastMs"` // when the last run ended; 0 when none has
+	Files   int   `json:"files"`  // files whose thumbnails the last run deleted
+	Bytes   int64 `json:"bytes"`  // the room they took in thumbs.db
 }
 
 // How far the walk of a library folder is.
@@ -81,6 +102,11 @@ type SettingsAPI interface {
 	SetExcludePatterns(patterns []string) error
 	// ShowIgnoreFile shows the .ignore file of a folder in the file manager.
 	ShowIgnoreFile(path string) error
+	// ThumbCleanup says whether the clean-up of thumbs.db runs and what its
+	// last run did.
+	ThumbCleanup() (ThumbCleanup, error)
+	// CleanUpThumbs runs the clean-up now, in the background.
+	CleanUpThumbs() error
 }
 
 // Exclusions is what is left out of the library.

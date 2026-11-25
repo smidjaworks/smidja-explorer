@@ -133,6 +133,27 @@ export const thumbSizeChoice = (): ThumbSizeChoice => choiceOf(thumbSizes, thumb
 /** The thumbnail quality as the settings offer it. */
 export const thumbQualityChoice = (): ThumbQualityChoice => choiceOf(thumbQualities, thumbQuality(), "80");
 
+/** How often the thumbnails are cleaned up (board 7); every week until the owner changes it. */
+export const cleanupIntervals = ["day", "week", "month"] as const;
+export type CleanupChoice = (typeof cleanupIntervals)[number];
+
+/** The interval of the clean-up as the settings offer it. */
+export const cleanupChoice = (): CleanupChoice =>
+  cleanupIntervals.find((c) => c === s.info.value?.settings?.thumbCleanup) ?? "week";
+
+/** Stores the interval of the clean-up. It shows the new one only once the Go side has it. */
+export async function setThumbCleanup(every: CleanupChoice): Promise<void> {
+  const boot = s.info.value;
+  if (!boot || every === cleanupChoice()) return;
+  const next: api.Settings = { ...boot.settings, thumbCleanup: every };
+  try {
+    await api.saveSettings(next);
+    s.info.value = { ...boot, settings: next };
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+  }
+}
+
 /**
  * Stores the thumbnail size and quality. The Go side checks them and, when
  * one changed, makes every thumbnail again in the background; the rows read

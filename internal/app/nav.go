@@ -141,9 +141,6 @@ func (s *NavService) Reveal(dir int64) error {
 	return nil
 }
 
-// StopWalk has nothing to stop yet: the walk behind an expanded view is not built.
-func (s *NavService) StopWalk(int64) error { return nil }
-
 // orderIn is an order from the UI, with what an order may not hold left out.
 func orderIn(in []api.SortBy) []c.SortBy {
 	return c.CleanOrder(mapSlice(in, func(b api.SortBy) c.SortBy {

@@ -113,3 +113,40 @@ func (s *Memory) TrimPreviews(_ context.Context, maxBytes int64) error {
 	}
 	return nil
 }
+
+func (s *Memory) FileIDs(_ context.Context, after contracts.FileID, limit int) ([]contracts.FileID, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	seen := map[contracts.FileID]bool{}
+	for k := range s.m {
+		seen[k.id] = true
+	}
+	for id := range s.previews {
+		seen[id] = true
+	}
+	ids := []contracts.FileID{}
+	for id := range seen {
+		if id > after {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids[:min(limit, len(ids))], nil
+}
+
+// Space is the bytes held; a map has no free room.
+func (s *Memory) Space(context.Context) (contracts.StoreSpace, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	var n int64
+	for _, e := range s.m {
+		n += int64(len(e.webp))
+	}
+	for _, p := range s.previews {
+		n += int64(len(p.jpeg))
+	}
+	return contracts.StoreSpace{Bytes: n}, nil
+}
+
+// Compact has nothing to give back.
+func (s *Memory) Compact(context.Context, int64) (int64, error) { return 0, nil }

@@ -36,6 +36,26 @@ export function pictureFailed(url: string): void {
   failed.value = new Set(failed.value).add(url);
 }
 
+/** The file a thumbnail or preview address is of; undefined for any other address. */
+function madeOf(url: string): number | undefined {
+  const m = /^\/(?:thumb|preview)\/(\d+)/.exec(url);
+  return m?.[1] === undefined ? undefined : Number(m[1]);
+}
+
+/**
+ * Thumbnails of these files were stored (thumbs.ready): the failures of their pictures are forgotten, so
+ * only the tiles that fell back to the file's type load them again. Nothing is drawn again when none of
+ * them had failed.
+ */
+export function picturesReady(files: readonly number[]): void {
+  const ready = new Set(files);
+  const kept = [...failed.value].filter((url) => {
+    const id = madeOf(url);
+    return id === undefined || !ready.has(id);
+  });
+  if (kept.length < failed.value.size) failed.value = new Set(kept);
+}
+
 /** Forgets the failures: a folder opened again is tried again. */
 export function forgetFailedPictures(): void {
   if (failed.value.size > 0) failed.value = new Set();

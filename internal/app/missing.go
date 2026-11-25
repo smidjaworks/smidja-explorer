@@ -70,11 +70,7 @@ func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error
 	if err != nil {
 		return api.RemoveResult{}, storeError(err, errFileUnknown())
 	}
-	if s.core.Thumbs != nil {
-		if err := s.core.Thumbs.Store.Delete(ctx, removed); err != nil {
-			log.Printf("missing: thumbnails of removed files: %v", err)
-		}
-	}
+	s.core.dropThumbs(ctx, removed)
 	log.Printf("missing: %d removed from the library, %d on disk again and kept", len(removed), back)
 	return api.RemoveResult{Removed: plain(removed), Back: back}, nil
 }

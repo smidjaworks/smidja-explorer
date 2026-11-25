@@ -249,6 +249,10 @@ func (b *Backlog) sleep(d time.Duration) bool {
 	return true
 }
 
+// Held says whether background work is held: by the owner's pause, by the
+// governor or after a failed write.
+func (b *Backlog) Held() bool { return b.isPaused() }
+
 func (b *Backlog) isPaused() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()

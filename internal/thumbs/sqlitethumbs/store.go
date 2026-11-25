@@ -199,3 +199,32 @@ func (s *Store) TrimPreviews(ctx context.Context, maxBytes int64) error {
 		Exec(ctx)
 	return err
 }
+
+// FileIDs lists the files with a thumbnail or a preview after the given
+// one, in order of ID. Both tables are read through their keys.
+func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error) {
+	var ids []int64
+	err := s.db.NewRaw(`SELECT file_id FROM thumbs WHERE file_id > ?
+		UNION SELECT file_id FROM previews WHERE file_id > ?
+		ORDER BY file_id LIMIT ?`, int64(after), int64(after), limit).Scan(ctx, &ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]c.FileID, len(ids))
+	for i, id := range ids {
+		out[i] = c.FileID(id)
+	}
+	return out, nil
+}
+
+// Space is the size of thumbs.db and the room deleted rows left in it.
+func (s *Store) Space(ctx context.Context) (c.StoreSpace, error) {
+	size, free, err := sqlitedb.Space(ctx, s.db)
+	return c.StoreSpace{Bytes: size, Free: free}, err
+}
+
+// Compact gives free pages back to the disk, step bytes at most; the file's
+// auto_vacuum is INCREMENTAL, so each step is short.
+func (s *Store) Compact(ctx context.Context, step int64) (int64, error) {
+	return sqlitedb.Shrink(ctx, s.db, step)
+}

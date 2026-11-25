@@ -17,9 +17,10 @@ import * as api from "./api";
 import * as flt from "./filter";
 import * as hist from "./history";
 import * as ord from "./order";
-import { forgetFailedPictures } from "./picture";
+import { forgetFailedPictures, picturesReady } from "./picture";
 import * as sel from "./selection";
 import * as tree from "./treeState";
+import * as walking from "./walking";
 
 export type ViewMode = "grid" | "list" | "details";
 
@@ -100,14 +101,20 @@ let current: Opener | null = null; // opens the folder on screen again
 let pending: Request | null = null; // the open still under way, if any
 let failed: Request | null = null; // the open behind `failure`, to try again
 let stopRead: (() => void) | null = null; // stops the read of the open under way, when it can be stopped
+let walked: number | null = null; // the folder whose walk this visit asked for
+let relisted = 0; // when the list last followed a walk, in ms
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * The expanded view is offered on a library folder, whose folders below the
- * scanner has stored. One outside the library waits for the walk (phase 1b).
+ * The expanded view is offered on every folder. A library folder's folders
+ * below are stored by its own walk; one outside the library is walked when
+ * the view is shown (walking.ts).
  */
-export const canExpand = (loc: api.Location | null): boolean => loc?.dir.library === true;
+export const canExpand = (loc: api.Location | null): boolean => loc !== null;
+
+/** The list follows a walk at most this often while it runs. */
+export const WALK_RELIST_MS = 1000;
 
 /** The folder is listed with everything below it. */
 const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
@@ -182,6 +189,7 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
   api.onListing((status) => {
     if (pending) listed.value = status.files;
   });
+  walking.listen(walkFound);
   const booted = api.boot().then(
     (b) => {
       info.value = b;
@@ -252,6 +260,29 @@ function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: So
     generation.value++;
   });
   tree.opened(loc, new Set(roots().map((d) => d.id)));
+  followWalk(arrival !== "sorted");
+}
+
+/**
+ * Walks the open folder when its expanded view is shown and it is outside
+ * the library, and stops the walk of a folder no longer shown. A visit asks
+ * once (`fresh`); sorting and filtering in it do not walk it again.
+ */
+function followWalk(fresh: boolean): void {
+  const loc = location.value;
+  const target = loc && expands(loc) && !loc.dir.library && !loc.dir.unreachable ? loc.dir.id : null;
+  if (!fresh && target === walked) return;
+  walked = target;
+  walking.follow(target);
+}
+
+/** A walk found more: the open folder's list follows it, now and then while it runs and once at its end. */
+function walkFound(dir: number, done: boolean): void {
+  if (location.value?.dir.id !== dir || !isExpanded()) return;
+  const now = Date.now();
+  if (!done && now - relisted < WALK_RELIST_MS) return;
+  relisted = now;
+  void readAgain(false);
 }
 
 function begin(request: Request): void {
@@ -383,16 +414,17 @@ export function reloadAfterDisk(): void {
 }
 
 /**
- * Reads the open folder again after a change on disk. The place in it, the
- * filter and the selection of what is still there stay, and nothing shows
- * as loading. A navigation under way, or one that starts meanwhile, wins.
+ * Reads the open folder again after a change on disk, or only its list from
+ * the library when not `fromDisk`. The place in it, the filter and the
+ * selection of what is still there stay, and nothing shows as loading. A
+ * navigation under way, or one that starts meanwhile, wins.
  */
-async function readAgain(): Promise<void> {
+async function readAgain(fromDisk = true): Promise<void> {
   const loc = location.value;
   if (!loc || pending) return;
   const mine = ++opening;
   try {
-    const next = await api.openDir(loc.dir.id);
+    const next = fromDisk ? await api.openDir(loc.dir.id) : loc;
     const list = await api.filesIn(next.dir.id, listing(filter.value, order.value, expands(next)));
     if (mine === opening && !pending) carryOver(next, list);
   } catch {
@@ -662,11 +694,15 @@ function arrived(t: TabState): void {
   failed = t.failed;
   const loc = t.location;
   current = loc ? () => api.openDir(loc.dir.id) : null;
-  if (t.resume) void show(t.resume);
-  else if (loc) {
+  if (t.resume) {
+    void show(t.resume);
+    return;
+  }
+  if (loc) {
     tree.opened(loc, new Set(roots().map((d) => d.id)));
     void readAgain();
   }
+  followWalk(true);
 }
 
 // What is done to files and folders. A failure shows as the problem; the
@@ -702,6 +738,26 @@ export function reread(changed: readonly number[]): void {
       rowsVersion.value++;
     })
     .catch(report);
+}
+
+/** Reads every row held or asked for again: too much changed on them to name. */
+export function rereadAll(): void {
+  reread([...rowCache.keys(), ...asked]);
+}
+
+/**
+ * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
+ * fell back to the file's type loads its picture again, and a file marked as failed for good reads its
+ * row again, as after Retry all. Nothing else is drawn again.
+ */
+export function thumbsReady(files: readonly number[], all: boolean): void {
+  if (all) {
+    forgetFailedPictures();
+    reread([...rowCache.values()].filter((r) => r.thumbFailed).map((r) => r.id));
+    return;
+  }
+  picturesReady(files);
+  reread(files.filter((id) => row(id)?.thumbFailed));
 }
 
 /** Fetches the rows of these IDs that are not held yet. */

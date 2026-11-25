@@ -84,6 +84,17 @@ export const en = defineMessages({
   "folder.loading": "Reading the folder…",
   "folder.listing": { one: "Found {count} file so far", other: "Found {count} files so far" },
   "folder.listing.stop": "Stop",
+  // The walk behind "With subfolders" on a folder outside the library (board 8)
+  "folder.walk.start": "Looking through the folders below…",
+  "folder.walk.oneFolder": {
+    one: "Found {count} file in one folder so far",
+    other: "Found {count} files in one folder so far",
+  },
+  "folder.walk": {
+    one: "Found {count} file in {folders} folders so far",
+    other: "Found {count} files in {folders} folders so far",
+  },
+  "folder.walk.stop": "Stop",
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
@@ -94,6 +105,7 @@ export const en = defineMessages({
   "folder.away.folder.text": "Thumbnails and tags are kept. Files open again when the folder is back.",
   "folder.away.lookAgain": "Look again",
   "folder.empty.title": "This folder is empty",
+  "folder.empty.text": "Files you add here appear by themselves.",
   "folder.nomatch.title": "Nothing matches these filters",
   "folder.nomatch.clear": "Clear filters",
 
@@ -392,6 +404,18 @@ export const en = defineMessages({
   "settings.thumbs.refill": "Remaking thumbnails · {done} of {total}",
   "settings.thumbs.refillPaused": "Remaking thumbnails, paused · {done} of {total}",
   "settings.thumbs.refillHint": "What is on screen is made first; the rest follows in the background.",
+  "settings.cleanup.label": "Clean up thumbnails",
+  "settings.cleanup.hint": "Removes the thumbnails of files that are no longer in the library.",
+  "settings.cleanup.every.day": "Every day",
+  "settings.cleanup.every.week": "Every week",
+  "settings.cleanup.every.month": "Every month",
+  "settings.cleanup.now": "Clean up now",
+  "settings.cleanup.running": "Cleaning up thumbnails…",
+  "settings.cleanup.never": "Not cleaned up yet.",
+  "settings.cleanup.last": {
+    one: "Last cleaned {date}: {count} thumbnail, {size}",
+    other: "Last cleaned {date}: {count} thumbnails, {size}",
+  },
   "startup.moving.title": "Moving the data folder",
   "startup.moving.body": "Copying to {path}. The old folder is kept as it is.",
   "startup.moving.copying": "{file} · {done} of {total}",
@@ -686,6 +710,7 @@ export const en = defineMessages({
     "\"{pattern}\" holds a \\ or a /. A name matches a folder's or a file's own name, not a path.",
   "error.search_unavailable": "This search is not available yet",
   "error.not_built": "Not built yet",
+  "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
   "error.open_failed": "Could not open the file: {detail}",

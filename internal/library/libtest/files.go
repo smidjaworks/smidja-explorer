@@ -301,7 +301,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	now = t0.Add(48 * time.Hour)
 	_, err := l.EnsureDir(ctx, p("/recent"))
 	must(t, err)
-	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour))
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), nil)
 	must(t, err)
 	same(t, "removed", removed, []c.FileID{ids[1]})
 	same(t, "left", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}), []c.FileID{ids[0], ids[2]})
@@ -501,6 +501,26 @@ func testMissingFilesAreRemovedByHand(t *testing.T, l Store) {
 	}
 }
 
+// testExistingFilesAreTheRowsThatAreLeft: a missing or deleted file still
+// has its row; a removed one and one never stored have none.
+func testExistingFilesAreTheRowsThatAreLeft(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	existing := func(ids ...c.FileID) []c.FileID {
+		t.Helper()
+		got, err := l.ExistingFiles(ctx, ids)
+		must(t, err)
+		return got
+	}
+	same(t, "nothing asked", existing(), nil)
+	same(t, "all there, in order of ID", existing(cc, 9999, a, b), []c.FileID{a, b, cc})
+	must(t, l.MarkMissing(ctx, []c.FileID{a, b}))
+	must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
+	same(t, "missing and deleted", existing(a, b, cc), []c.FileID{a, b, cc})
+	_, err := l.RemoveMissing(ctx, []c.FileID{a})
+	must(t, err)
+	same(t, "after a removal", existing(a, b, cc), []c.FileID{b, cc})
+}
+
 // testExcludedFolderLeavesTheLibrary: a mark takes a folder and everything
 // below it out of the library, for the flag, the tree and a library query;
 // clearing it brings them back. A library folder itself stays one.
@@ -577,5 +597,32 @@ func testDirShows(t *testing.T, l Store) {
 	}
 	if err := l.SetDirShows(ctx, 9999, c.ShowsImage); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown folder: %v", err)
+	}
+}
+
+func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	for _, dir := range []string{"/lib/skip", "/tab/below", "/old"} {
+		must(t, l.UpsertScan(ctx, p(dir), []c.ScanEntry{entry("a.png", 1, t0)}))
+	}
+	lib, _ := l.EnsureDir(ctx, p("/lib"))
+	must(t, l.SetLibrary(ctx, lib.ID, true))
+	skip, _ := l.EnsureDir(ctx, p("/lib/skip"))
+	must(t, l.SetExcluded(ctx, skip.ID, c.ExcludedByPattern))
+
+	now = t0.Add(48 * time.Hour)
+	removed, err := l.PruneVisited(ctx, t0.Add(24*time.Hour), []string{p("/TAB")}) // any case
+	must(t, err)
+	if len(removed) != 1 {
+		t.Errorf("removed %v, want only the file of /old", removed)
+	}
+	for _, kept := range [][]string{{"lib", "skip"}, {"tab", "below"}} {
+		if !hasDir(t, l, kept...) {
+			t.Errorf("%v was pruned", kept)
+		}
+	}
+	if hasDir(t, l, "old") {
+		t.Errorf("/old is still stored")
 	}
 }
