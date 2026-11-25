@@ -7,6 +7,7 @@ import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as del from "./deleting";
 import type { KeyPress } from "./keymap";
+import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
@@ -81,18 +82,23 @@ function idsIn({ from, to }: Stretch): number[] {
   return s.ids.value.slice(from, to + 1);
 }
 
-/** Reads the note and the tags of the file now shown. What the user has typed in the note meanwhile wins. */
+const details = latest();
+
+/**
+ * Reads the note and the tags of the file now shown. What the user has
+ * typed in the note meanwhile wins, and only the newest read is taken: a
+ * read on an event and one after a tag can answer out of order.
+ */
 function readDetail(id: number): void {
-  api
-    .detail(id)
-    .then((d) => {
-      if (file() !== id) return;
-      fileTags.value = { file: id, tags: d.tags ?? [] };
-      if (note.value?.file !== id) note.value = { file: id, text: d.note };
-    })
-    .catch((err: unknown) => {
-      if (file() === id) s.problem.value = api.toApiError(err);
-    });
+  const take = (d: api.FileDetail): void => {
+    if (file() !== id) return;
+    fileTags.value = { file: id, tags: d.tags ?? [] };
+    if (note.value?.file !== id) note.value = { file: id, text: d.note };
+  };
+  const fail = (err: unknown): void => {
+    if (file() === id) s.complain(err);
+  };
+  void details.read(() => api.detail(id), take, fail);
 }
 
 /** Tags of these files changed elsewhere (tags.changed): the panel reads the shown file's tags again when it is one. */
@@ -217,7 +223,7 @@ export function saveNote(): void {
   const now = note.value;
   if (!unsaved || !now) return;
   unsaved = false;
-  api.setNote(now.file, now.text).catch((err: unknown) => (s.problem.value = api.toApiError(err)));
+  api.setNote(now.file, now.text).catch(s.complain);
 }
 
 // ---- keys and commands ----

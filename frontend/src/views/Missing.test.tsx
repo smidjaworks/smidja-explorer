@@ -102,3 +102,17 @@ describe("missing files", () => {
     expect(missing.shown.value).toBe(false);
   });
 });
+
+describe("the missing files over a folder that changes", () => {
+  it("stay shown when the open folder is read again after a change on disk, and go when another folder opens", async () => {
+    const { s, missing } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    await screen.findByText("old.png");
+    const before = s.location.value;
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.location.value).not.toBe(before));
+    expect(missing.shown.value).toBe(true);
+    await s.openDir(7);
+    expect(missing.shown.value).toBe(false);
+  });
+});

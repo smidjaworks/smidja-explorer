@@ -39,7 +39,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `GroupHeader` | The heading over a group of items in a grid or a list; a button as a whole with `onClick` | `name`, `count`, `note`, `sticky`, `onClick(event)` |
 | `Icon` | The sixteen stroke icons | `name`, `size`, `label` |
 | `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |
-| `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus` (and back after), `aria-label` |
+| `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes. The keys pressed in it stay in it (Escape goes on only without `onClose`) | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus` (and back after), `aria-label` |
 | `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `expanded`, `onClick` |
 | `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |
 | `PropertyList` | Labels and their values, one pair to a row (a `dl`); a value can be mono and clamped to a few lines, with a button that shows the rest when it is cut short | `items` (`PropertyItem`: `label`, `value`, `mono`, `clamp`), `moreLabel` |
@@ -61,6 +61,7 @@ Where the port differs from the design system (whose typings list every prop nam
 - `Disclosure` is controlled (`open` and `onToggle`); the design system's `defaultOpen` is not ported. `GroupHeader` hands its click event on, so Ctrl and a click can add to a selection.
 - `Tabs` and `Menu` take objects with a `value`, so labels may repeat and be translated. `Tabs` shows close and plus only with `onClose` and `onNew`.
 - `Switch`, `Checkbox`, `Slider` and `Progress` take `aria-label` for use without a visible label; `Menu` adds `onClose`, `autoFocus` and `aria-label`; `Dialog` adds `onClose`.
+- `Menu` stops the keys pressed on its items, so the keys of the window (Delete, letters, Ctrl+A) do not act on what lies under an open menu.
 - `Checkbox` is a native `input` under the design system's box and `Dialog` a native modal `dialog`, where the design system has a `button` and a `div`; their rules are in `extra.css`.
 - `ListRow` belongs inside an element with `role="table"`; its header cells are column headers.
 - `muted` on `Button` and `rounded` on `Field` are in the bundle but not its typings. `SegmentedControl` takes its options as an array only.

@@ -124,3 +124,14 @@ describe("a yes", () => {
     expect(s.ids.value).toEqual([103, 102, 101]);
   });
 });
+
+describe("files that left another list", () => {
+  it("leave the selection of the open folder alone when none of them is in it", async () => {
+    const { s, act } = await started();
+    act.click(2, { ctrlKey: false, shiftKey: false });
+    const before = s.ids.value;
+    s.removed([999]); // a delete asked in a folder left before Go answered
+    expect(size(s.selection.value)).toBe(1);
+    expect(s.ids.value).toBe(before);
+  });
+});

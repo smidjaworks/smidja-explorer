@@ -20,18 +20,10 @@ import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { BackgroundSection, KeyboardSection } from "./SettingsMore";
 import { OrderRows } from "./SortOrder";
-import { questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** A field with text in it: Escape there is the field's, not the screen's. */
-const holdsText = (target: EventTarget | null): boolean =>
-  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";
-
-/** Escape goes back to the folder, unless it was pressed in a field with text in it. */
-function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "Escape" || questionOpen() || holdsText(event.target)) return;
-  event.preventDefault();
-  closeSettings();
-}
+/** Escape goes back to the folder. */
+const onKey = escapeCloses(closeSettings);
 
 /** The settings over the browser, or nothing while they are closed. */
 export function Settings(): JSX.Element | null {

@@ -35,7 +35,7 @@ const calls = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("../api", () => ({
+vi.mock("../api", async () => ({
   startupProblem: calls.problem,
   startupBeginMove: calls.beginMove,
   startupMoveProgress: calls.moveProgress,
@@ -46,6 +46,7 @@ vi.mock("../api", () => ({
   startupStartNew: calls.startNew,
   startupQuit: calls.quit,
   toApiError: (err: unknown) => ({ code: "internal", message: String(err) }),
+  failInto: (await import("../apiError")).failInto,
 }));
 
 /** The window, drawn afresh with nothing asked yet. */
@@ -76,6 +77,14 @@ describe("the start-up window", () => {
     await screen.findByText("It is still not there.");
     fireEvent.click(screen.getByRole("button", { name: "Quit" }));
     expect(calls.quit).toHaveBeenCalled();
+  });
+
+  it("says why a try again failed instead of leaving it unheard", async () => {
+    calls.tryAgain.mockRejectedValueOnce(new Error("no answer"));
+    const up = await opened();
+    up.failed.value = null;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText(/no answer/);
   });
 
   it("asks before it starts a new library in a folder without one", async () => {
