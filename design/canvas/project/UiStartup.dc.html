@@ -40,6 +40,11 @@ a{color:inherit}
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Updating the library" cancel="none" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 12px"><span>A copy of the database was saved first. This takes a moment for a large library.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="40" label="Step 2 of 5" style="display: block"></x-import></span></x-import></div>
 <span class="mute" style="align-self: flex-start; max-width: 520px">After an app update. If it fails, the copy is put back and the reason is shown with the log location.</span>
 </div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">Moving the data folder</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Moving the data folder" cancel="none" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 12px"><span>Copying to D:\RefData. The old folder is kept as it is.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="55" label="thumbs.db · 1.2 GB of 2.1 GB" style="display: block"></x-import></span></x-import></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">Shown before the main window, after Move in the settings. Each copy is checked before the app switches to it. If a copy fails its check, the app starts on the old folder and says so.</span>
+</div>
 
 </div>
 </x-dc>

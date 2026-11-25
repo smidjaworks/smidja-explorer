@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"log"
 	"path/filepath"
+	"sync"
 
 	"reflib/internal/api"
 
@@ -16,6 +18,11 @@ import (
 type StartupService struct {
 	problem api.StartupProblem
 	folders startupFolders
+
+	mu       sync.Mutex
+	progress api.MoveProgress // how far a move is
+	moving   DataFolder       // the folder to move; Path is empty when there is none
+	begun    sync.Once
 }
 
 // startupFolders is what the start-up window works with.
@@ -35,6 +42,60 @@ func NewStartupService(defaultDir, path, libraryFile string, pick func(string) (
 		problem: api.StartupProblem{Kind: api.StartupUnreachable, Path: path},
 		folders: startupFolders{defaultDir: defaultDir, libraryFile: libraryFile, pick: pick, restart: restart, quit: quit},
 	}
+}
+
+// NewMovingService moves the data folder to folder.MoveTo: it copies and
+// checks the databases, records how it went and starts the app again. The
+// window starts it with BeginMove once it shows.
+func NewMovingService(folder DataFolder, libraryFile string, restart, quit func()) *StartupService {
+	return &StartupService{
+		problem: api.StartupProblem{Kind: api.StartupMoving, Path: folder.Path, To: folder.MoveTo},
+		folders: startupFolders{defaultDir: folder.Default, libraryFile: libraryFile, restart: restart, quit: quit},
+		moving:  folder,
+	}
+}
+
+// BeginMove starts moving the data folder, once; later calls, and calls
+// when nothing moves, do nothing.
+func (s *StartupService) BeginMove() {
+	if s.moving.MoveTo == "" {
+		return
+	}
+	s.begun.Do(func() { go s.move(s.moving) })
+}
+
+// move copies the data folder and starts the app on the new one, or on the
+// old one when the copy failed. The old folder is kept either way.
+func (s *StartupService) move(folder DataFolder) {
+	from, to := folder.Path, folder.MoveTo
+	log.Printf("data folder: moving from %s to %s", from, to)
+	next := DataFolder{Default: folder.Default, Path: to, KeptCopy: from, Moved: true}
+	if err := CopyDataFolder(context.Background(), from, to, s.setProgress); err != nil {
+		log.Printf("data folder: not moved: %v", err)
+		next = DataFolder{Default: folder.Default, Path: from, KeptCopy: folder.KeptCopy, MoveFailed: MoveReason(err)}
+	} else {
+		log.Printf("data folder: moved to %s; the old one at %s is kept", to, from)
+	}
+	if err := next.save(); err != nil {
+		// Starting again would try the same move once more.
+		log.Printf("data folder: record the move: %v", err)
+		s.folders.quit()
+		return
+	}
+	s.folders.restart()
+}
+
+func (s *StartupService) setProgress(p api.MoveProgress) {
+	s.mu.Lock()
+	s.progress = p
+	s.mu.Unlock()
+}
+
+// MoveProgress says how far moving the data folder is.
+func (s *StartupService) MoveProgress() api.MoveProgress {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.progress
 }
 
 // Problem says what stopped the start.

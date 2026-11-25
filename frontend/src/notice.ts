@@ -22,7 +22,17 @@ export interface Transferred {
   dir: number;
 }
 
-export type Notice = Counted | Renamed | Transferred;
+/** The data folder was moved, on the first start after it. */
+export interface DataMoved {
+  kind: "dataMoved";
+}
+
+/** A move of the data folder did not happen, on the first start after it. */
+export interface DataNotMoved {
+  kind: "dataNotMoved";
+}
+
+export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved;
 
 export const notice = signal<Notice | null>(null);
 

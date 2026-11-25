@@ -16,6 +16,7 @@ import { vi } from "vitest";
 import type {
   BackgroundState,
   DataFolderInfo,
+  MoveTarget,
   Deleted,
   DirNode,
   Exclusions,
@@ -84,6 +85,8 @@ export interface Controls {
   transfer: (t: Transfer) => void;
   /** Folders the scanner found a .ignore file in. */
   ignore: (paths: string[]) => void;
+  /** What the data folder says next: an old copy a move kept, or how the last move went. */
+  dataFolder: (next: Partial<DataFolderInfo>) => void;
   /** Files the library has marked missing; one in `onDisk` is back at its path and is kept by a removal. */
   lost: (files: MissingFile[], onDisk?: number[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
@@ -445,6 +448,7 @@ function fakeLibrary({ act }: Refusals) {
   let ignored: string[] = [];
   let names: string[] = [];
   let onDisk = new Set<number>();
+  let data: Partial<DataFolderInfo> = {};
   const spies = {
     missing: vi.fn(async (): Promise<MissingFile[]> => [...lost]),
     missingCount: vi.fn(async (): Promise<number> => lost.length),
@@ -460,9 +464,28 @@ function fakeLibrary({ act }: Refusals) {
     dataFolder: vi.fn(async (): Promise<DataFolderInfo> => ({
       path: "C:\\Users\\me\\AppData\\Local\\reflib",
       bytes: 2048,
+      keptCopy: "",
+      keptBytes: 0,
+      moved: false,
+      moveFailed: "",
+      ...data,
     })),
     openDataFolder: vi.fn(async (): Promise<void> => {
       await act();
+    }),
+    chooseDataFolder: vi.fn(async (_title: string): Promise<MoveTarget> => {
+      await act();
+      return { path: picked, bytes: picked ? 2048 : 0 };
+    }),
+    moveDataFolder: vi.fn(async (_path: string): Promise<void> => {
+      await act();
+    }),
+    openKeptCopy: vi.fn(async (): Promise<void> => {
+      await act();
+    }),
+    hideKeptCopy: vi.fn(async (): Promise<void> => {
+      await act();
+      data = { ...data, keptCopy: "", keptBytes: 0 };
     }),
     exclusions: vi.fn(async (): Promise<Exclusions> => ({
       dirs: [...chosen.map((path) => ({ path, why: "setting" })), ...ignored.map((path) => ({ path, why: "ignore" }))],
@@ -528,6 +551,7 @@ function fakeLibrary({ act }: Refusals) {
     chosen = [];
     ignored = [];
     names = [];
+    data = {};
   };
   const markLost = (files: MissingFile[], back: number[] = []): void => {
     lost = files;
@@ -536,7 +560,10 @@ function fakeLibrary({ act }: Refusals) {
   const ignore = (paths: string[]): void => {
     ignored = paths;
   };
-  return { spies, scan, lost: markLost, ignore, pick: (path: string) => (picked = path), reset };
+  const dataFolder = (next: Partial<DataFolderInfo>): void => {
+    data = next;
+  };
+  return { spies, scan, lost: markLost, ignore, dataFolder, pick: (path: string) => (picked = path), reset };
 }
 
 /** What the Go side tells without being asked: changes on disk, the jobs, the background work, the window. */
@@ -808,6 +835,7 @@ export function fakeApi() {
     scan: library.scan,
     lost: library.lost,
     ignore: library.ignore,
+    dataFolder: library.dataFolder,
     hold: dirs.hold,
     transfer: moves.send,
     reset: () => {

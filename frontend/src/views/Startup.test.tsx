@@ -4,17 +4,27 @@
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { StartupChoice, StartupProblem } from "../api";
+import type { MoveProgress, StartupChoice, StartupProblem } from "../api";
 
 const calls = vi.hoisted(() => ({
   tryAgain: vi.fn(async (): Promise<boolean> => false),
   choose: vi.fn(async (_title: string): Promise<StartupChoice> => ({ path: "", hasLibrary: false })),
   startNew: vi.fn(async (_path: string): Promise<void> => undefined),
   quit: vi.fn(async (): Promise<void> => undefined),
+  problem: vi.fn(async (): Promise<StartupProblem> => ({ kind: "unreachable", path: "E:\\RefLibrary", to: "" })),
+  beginMove: vi.fn(async (): Promise<void> => undefined),
+  moveProgress: vi.fn(async (): Promise<MoveProgress> => ({
+    file: "library.db",
+    checking: true,
+    done: 2048,
+    total: 2048,
+  })),
 }));
 
 vi.mock("../api", () => ({
-  startupProblem: async (): Promise<StartupProblem> => ({ kind: "unreachable", path: "E:\\RefLibrary" }),
+  startupProblem: calls.problem,
+  startupBeginMove: calls.beginMove,
+  startupMoveProgress: calls.moveProgress,
   startupTryAgain: calls.tryAgain,
   startupChoose: calls.choose,
   startupStartNew: calls.startNew,
@@ -67,5 +77,20 @@ describe("the start-up window", () => {
     await screen.findByText("Start a new library in this folder?");
     fireEvent.click(screen.getByRole("button", { name: "Start a new library" }));
     await vi.waitFor(() => expect(calls.startNew).toHaveBeenCalledWith("D:\\NewData"));
+  });
+
+  it("moves the data folder once, and shows how far it is", async () => {
+    calls.problem.mockResolvedValueOnce({ kind: "moving", path: "C:\\Old", to: "D:\\RefData" });
+    const up = await import("../startup");
+    up.problem.value = null;
+    up.asking.value = null;
+    up.moving.value = null;
+    const { Startup } = await import("./Startup");
+    render(<Startup />);
+    await screen.findByText("Moving the data folder");
+    expect(screen.getByText(/Copying to D:\\RefData\. The old folder is kept as it is\./)).toBeTruthy();
+    await screen.findByText("Checking library.db");
+    expect(calls.beginMove).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

@@ -1,0 +1,208 @@
+package app
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+	"reflib/internal/sqlitedb"
+)
+
+// dataFolderWith makes a data folder holding a real database with some
+// rows, and returns it.
+func dataFolderWith(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	db, err := sqlitedb.Connect(filepath.Join(dir, "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT)", "INSERT INTO tags (name) VALUES ('sky'), ('sea')"} {
+		if _, err := db.ExecContext(context.Background(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = db.Close()
+	return dir
+}
+
+// sums hashes every file in a folder, by name.
+func sums(t *testing.T, dir string) map[string]string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, e := range entries {
+		data, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(data)
+		out[e.Name()] = hex.EncodeToString(sum[:])
+	}
+	return out
+}
+
+func TestTheDataFolderIsCopiedAndCheckedAndTheOldOneKept(t *testing.T) {
+	from, to := dataFolderWith(t), t.TempDir()
+	before := sums(t, from)
+	var last api.MoveProgress
+	if err := CopyDataFolder(context.Background(), from, to, func(p api.MoveProgress) { last = p }); err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitedb.QuickCheck(context.Background(), filepath.Join(to, "library.db")); err != nil {
+		t.Errorf("the copy: %v", err)
+	}
+	if last.File != "library.db" || !last.Checking || last.Done != last.Total {
+		t.Errorf("last progress: %+v", last)
+	}
+	after := sums(t, from)
+	if len(after) != len(before) {
+		t.Errorf("the old folder changed: %v, then %v", before, after)
+	}
+	for name, sum := range before {
+		if after[name] != sum {
+			t.Errorf("%s changed in the old folder", name)
+		}
+	}
+}
+
+func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(from, "thumbs.db"), []byte("not a database, only some text of some length"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := CopyDataFolder(context.Background(), from, to, func(api.MoveProgress) {})
+	if MoveReason(err) != api.MoveCheckFailed {
+		t.Fatalf("reason: %q (%v)", MoveReason(err), err)
+	}
+	if len(databaseFiles(to)) != 0 {
+		t.Errorf("the new folder still holds databases: %v", databaseFiles(to))
+	}
+	if _, err := os.Stat(filepath.Join(to, "thumbs.db"+failedSuffix)); err != nil {
+		t.Errorf("the failed copy was not set aside: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(from, "thumbs.db")); err != nil {
+		t.Errorf("the old file: %v", err)
+	}
+}
+
+// movingCore is a core over a data folder with a library; restarted counts
+// the restarts.
+func movingCore(t *testing.T) (svc *AppService, core *Core, plat *platform.Fake, restarted *int) {
+	t.Helper()
+	plat = platform.NewFake()
+	core = NewCore(memlib.New(), plat)
+	core.DataDir = dataFolderWith(t)
+	core.Folder = DataFolder{Path: core.DataDir, Default: core.DataDir}
+	n := 0
+	core.Restart = func() { n++ }
+	return NewAppService("test", nil, core), core, plat, &n
+}
+
+func TestAMoveIsRefusedWhereItCannotGo(t *testing.T) {
+	_, core, plat, _ := movingCore(t)
+	inside := filepath.Join(core.DataDir, "sub")
+	if err := os.MkdirAll(inside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	holding := dataFolderWith(t)
+	cases := map[string]string{
+		core.DataDir: api.ReasonMoveSameFolder,
+		inside:       api.ReasonMoveInside,
+		holding:      api.ReasonMoveHasLibrary,
+	}
+	for path, want := range cases {
+		if got := reason(core.checkMoveTarget(path, 100)); got != want {
+			t.Errorf("%s: %q, want %q", path, got, want)
+		}
+	}
+	if err := core.checkMoveTarget(filepath.Join(t.TempDir(), "none"), 100); err == nil {
+		t.Error("a folder that is not there was taken")
+	}
+	plat.FreeBytes = 105
+	if got := reason(core.checkMoveTarget(t.TempDir(), 100)); got != api.ReasonMoveNoSpace {
+		t.Errorf("no room: %q", got)
+	}
+	plat.FreeBytes = 110
+	if err := core.checkMoveTarget(t.TempDir(), 100); err != nil {
+		t.Errorf("room enough: %v", err)
+	}
+}
+
+func TestAMoveIsRecordedThenMadeAndTheOldFolderNamedUntilHidden(t *testing.T) {
+	svc, core, _, restarted := movingCore(t)
+	old, to := core.DataDir, t.TempDir()
+	if err := svc.MoveDataFolder(to); err != nil || *restarted != 1 {
+		t.Fatalf("move: %v, %d restarts", err, *restarted)
+	}
+	folder, err := FindDataFolder(old)
+	if err != nil || folder.Path != old || folder.MoveTo != to {
+		t.Fatalf("recorded: %+v, %v", folder, err)
+	}
+
+	// The next start: the start-up window copies and starts the app again.
+	done := make(chan struct{})
+	moving := NewMovingService(folder, libFile, func() { close(done) }, func() { t.Error("quit") })
+	if p := moving.Problem(); p.Kind != api.StartupMoving || p.Path != old || p.To != to {
+		t.Errorf("problem: %+v", p)
+	}
+	moving.BeginMove()
+	moving.BeginMove()
+	<-done
+	folder, err = FindDataFolder(old)
+	if err != nil || folder.Path != to || folder.KeptCopy != old || !folder.Moved || folder.MoveTo != "" {
+		t.Fatalf("after the move: %+v, %v", folder, err)
+	}
+	if !HasLibrary(to, libFile) || !HasLibrary(old, libFile) {
+		t.Error("the library is not in both folders")
+	}
+
+	// The first start after it tells, once; the old folder is named until hidden.
+	if err := folder.Settle(); err != nil {
+		t.Fatal(err)
+	}
+	core.DataDir, core.Folder = folder.Path, folder
+	info, _ := svc.DataFolder()
+	if !info.Moved || info.KeptCopy != old || info.KeptBytes == 0 {
+		t.Errorf("first start: %+v", info)
+	}
+	if again, _ := FindDataFolder(old); again.Moved || again.KeptCopy != old {
+		t.Errorf("settled: %+v", again)
+	}
+	if err := svc.HideKeptCopy(); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := svc.DataFolder(); info.KeptCopy != "" {
+		t.Errorf("hidden: %+v", info)
+	}
+	if again, _ := FindDataFolder(old); again.KeptCopy != "" || again.Path != to || again.Moved {
+		t.Errorf("hidden, recorded: %+v", again)
+	}
+	if !HasLibrary(old, libFile) {
+		t.Error("hiding the note touched the old folder")
+	}
+}
+
+func TestAFailedMoveStartsOnTheOldFolderAndSaysWhy(t *testing.T) {
+	def, from, to := t.TempDir(), t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(from, libFile), []byte("not a database, only some text of some length"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	moving := NewMovingService(DataFolder{Path: from, Default: def, MoveTo: to}, libFile, func() { close(done) }, func() {})
+	moving.BeginMove()
+	<-done
+	folder, err := FindDataFolder(def)
+	if err != nil || folder.Path != from || folder.MoveTo != "" || folder.MoveFailed != api.MoveCheckFailed {
+		t.Errorf("after a failed move: %+v, %v", folder, err)
+	}
+}

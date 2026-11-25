@@ -1,19 +1,21 @@
 // The section "Data and thumbnails" of the settings (design board 7), as
-// far as it is built: where the data folder is, how much it holds, and the
-// button that opens it. The only markup written here is layout.
+// far as it is built: where the data folder is and how much it holds,
+// opening and moving it, and the old folder a move kept. The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
-import * as api from "../api";
-import { formatSize, t } from "../i18n";
-import { Button } from "../ui";
+import { useEffect } from "preact/hooks";
+import type { DataFolderInfo, MoveTarget } from "../api";
+import * as data from "../datafolder";
+import { errorText, formatSize, t } from "../i18n";
+import { Banner, Button, Dialog } from "../ui";
 
-/** The data folder: its path and size, and the way to open it. */
+/** The data folder: its path and size, the ways to open and move it, and what a move left. */
 export function DataSection(): JSX.Element {
-  const [info, setInfo] = useState<api.DataFolderInfo | null>(null);
-  useEffect(() => {
-    api.dataFolder().then(setInfo, () => setInfo(null));
-  }, []);
+  useEffect(() => void data.load(), []);
+  const info = data.info.value;
+  const refused = data.refused.value;
+  const target = data.target.value;
   return (
     <section class="settings__section settings__section--wide">
       <h2 class="settings__heading">{t("settings.data.title")}</h2>
@@ -24,11 +26,79 @@ export function DataSection(): JSX.Element {
             {info ? t("settings.data.where", { path: info.path, size: formatSize(info.bytes) }) : null}
           </span>
         </span>
-        <Button variant="quiet" size="sm" onClick={() => void api.openDataFolder()}>
+        <Button variant="quiet" size="sm" onClick={() => void data.choose(t("settings.data.movePick"))}>
+          {t("settings.data.move")}
+        </Button>
+        <Button variant="quiet" size="sm" onClick={() => void data.open()}>
           {t("settings.data.open")}
         </Button>
       </div>
       <p class="hint">{t("settings.data.hint")}</p>
+      {refused ? (
+        <Banner
+          tone="warn"
+          title={t("settings.data.refused")}
+          action={t("settings.library.dismiss")}
+          onAction={data.dismiss}
+        >
+          {errorText(refused)}
+        </Banner>
+      ) : null}
+      {info ? <MoveNotes info={info} /> : null}
+      {target ? <ConfirmMove target={target} /> : null}
     </section>
+  );
+}
+
+export interface MoveNotesProps {
+  info: DataFolderInfo;
+}
+
+/** How the last move went, and the old folder it kept, named until the owner hides the note. */
+function MoveNotes({ info }: MoveNotesProps): JSX.Element {
+  return (
+    <>
+      {info.moveFailed ? (
+        <Banner tone="warn" title={t("settings.data.notMoved.title")}>
+          {t(info.moveFailed === "check_failed" ? "settings.data.notMoved.check" : "settings.data.notMoved.copy", {
+            path: info.path,
+          })}
+        </Banner>
+      ) : null}
+      {info.keptCopy ? (
+        <Banner
+          title={t("settings.data.kept.title")}
+          action={t("settings.data.open")}
+          onAction={() => void data.openKept()}
+        >
+          {t("settings.data.kept.body", { path: info.path, old: info.keptCopy, size: formatSize(info.keptBytes) })}{" "}
+          <Button variant="plain" size="sm" onClick={() => void data.hideKept()}>
+            {t("settings.data.kept.hide")}
+          </Button>
+        </Banner>
+      ) : null}
+    </>
+  );
+}
+
+export interface ConfirmMoveProps {
+  target: MoveTarget;
+}
+
+/** Asks before the data folder moves; Cancel is the default. */
+function ConfirmMove({ target }: ConfirmMoveProps): JSX.Element {
+  return (
+    <Dialog
+      title={t("settings.data.moveTitle")}
+      confirm={t("settings.data.moveConfirm")}
+      cancel={t("settings.data.moveCancel")}
+      onConfirm={() => void data.move()}
+      onCancel={data.cancel}
+    >
+      <span class="startup__body">
+        <span>{t("settings.data.moveBody", { size: formatSize(target.bytes) })}</span>
+        <span class="startup__path">{target.path}</span>
+      </span>
+    </Dialog>
   );
 }

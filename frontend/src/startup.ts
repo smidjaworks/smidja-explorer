@@ -1,6 +1,6 @@
 // The start-up window (design board "Start-up"): what the app shows in
-// place of itself when its data folder cannot be reached. Settling it starts
-// the app again; the Go side does that.
+// place of itself when its data folder cannot be reached, or while it moves.
+// Settling it starts the app again; the Go side does that.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -16,6 +16,11 @@ export const asking = signal<string | null>(null);
 export const stillAway = signal(false);
 /** Why the last step failed; null when nothing went wrong. */
 export const failed = signal<api.ApiError | null>(null);
+/** How far moving the data folder is; null before it starts. */
+export const moving = signal<api.MoveProgress | null>(null);
+
+/** How often the window asks how far a move is. */
+export const MOVE_POLL_MS = 250;
 
 /** Reads the problem. */
 export async function load(): Promise<void> {
@@ -24,6 +29,23 @@ export async function load(): Promise<void> {
   } catch (err) {
     failed.value = api.toApiError(err);
   }
+}
+
+/**
+ * Starts moving the data folder and follows it until the app starts again
+ * and this window closes. Returns the function that stops following.
+ */
+export function follow(): () => void {
+  void api.startupBeginMove();
+  const read = (): void => {
+    api.startupMoveProgress().then(
+      (p) => (moving.value = p),
+      () => undefined,
+    );
+  };
+  read();
+  const timer = setInterval(read, MOVE_POLL_MS);
+  return () => clearInterval(timer);
 }
 
 /** Looks for the data folder again; the app starts when it is there. */

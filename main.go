@@ -8,7 +8,6 @@ package main
 import (
 	"context"
 	"embed"
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -53,14 +52,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := folder.Check(sqlitelib.FileName); errors.Is(err, app.ErrDataUnreachable) {
-		runStartup(defaultDir, folder.Path)
+	if startupFirst(folder) {
 		return
-	} else if err != nil {
-		log.Fatal(err)
 	}
 	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir}
+	sh := &shell{dataDir: dataDir, folder: folder}
 	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",
@@ -79,6 +75,9 @@ func main() {
 		OnShutdown: sh.shutdown,
 	})
 	sh.startLog()
+	if err := folder.Settle(); err != nil {
+		log.Printf("data folder: forget the last move: %v", err)
+	}
 	if err := sh.build(plat); err != nil {
 		log.Fatal(err)
 	}

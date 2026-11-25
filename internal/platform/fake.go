@@ -27,6 +27,7 @@ type Fake struct {
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
+	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
 	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
@@ -178,6 +179,15 @@ func (f *Fake) Open(path string) error {
 }
 
 func (f *Fake) DataDir() (string, error) { return f.DataFolder, f.Err }
+
+func (f *Fake) FreeSpace(string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.FreeBytes == 0 {
+		return 1 << 40, f.Err
+	}
+	return f.FreeBytes, f.Err
+}
 
 // DriveKind answers from the longest matching prefix in DriveKinds.
 func (f *Fake) DriveKind(path string) (string, error) {
