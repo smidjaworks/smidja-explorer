@@ -69,7 +69,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Service | Methods | First needed |
 |---|---|---|
-| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) |
+| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) and the diagnostics page; `Diagnostics` returns `api.Diagnostics`, data the UI writes out for the page and for Copy details (board UiAbout) |
 | `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `Quit` | Phase 1. Registered only in the start-up window, which the app opens in place of itself when its data folder cannot be reached or is being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)) |
 | `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `Missing`, `MissingCount`, `RemoveMissing` (rows only, never a file on disk; a file found at its path again is kept: [0024](adr/0024-deleted-and-missing-files.md)), `Rescan` | Phase 1 |

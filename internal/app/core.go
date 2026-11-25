@@ -53,17 +53,28 @@ type Core struct {
 	Pick func(title string) (string, error)
 	// Transfers copies and moves for the owner. Set it with UseTransfers.
 	Transfers *transfer.Engine
+	// Problems keeps the recent problems of the scans, the backlog and the
+	// worker for the diagnostics page.
+	Problems *Problems
+	// About is what main.go found at the start, for the diagnostics page.
+	About About
 }
 
 func NewCore(lib c.Library, plat c.Platform) *Core {
 	scan := &index.Scanner{Store: lib}
 	scans := NewScans(scan, plat)
-	return &Core{Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans)}
+	problems := NewProblems()
+	scans.Problems = problems
+	return &Core{
+		Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans),
+		Problems: problems, About: About{Started: time.Now()},
+	}
 }
 
 // UseBacklog hands the backlog what the scans find.
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
+	b.Problems = k.Problems
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.showsHidden
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {

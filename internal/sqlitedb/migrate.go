@@ -71,6 +71,13 @@ func (s Schema) Migrator(db *bun.DB) (*migrate.Migrator, error) {
 	return migrate.NewMigrator(db, set, migrate.WithMarkAppliedOnSuccess(true)), nil
 }
 
+// Version is how many migrations the schema has: the format of the file
+// this build writes, which the diagnostics page shows.
+func (s Schema) Version() (int, error) {
+	ups, err := fs.Glob(s.Files, "migrations/*.up.sql")
+	return len(ups), err
+}
+
 // Migrate applies every migration that has not been applied yet and returns
 // the names of the ones it ran. path is the database file, for the copy.
 func (s Schema) Migrate(ctx context.Context, db *bun.DB, path string) ([]string, error) {

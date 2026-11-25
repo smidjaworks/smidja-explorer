@@ -27,6 +27,14 @@ func schema(withSecond, copyFirst bool) sqlitedb.Schema {
 	return sqlitedb.Schema{Files: files, Dir: "migrations", CopyBeforeChange: copyFirst}
 }
 
+func TestTheVersionCountsTheMigrations(t *testing.T) {
+	for want, s := range map[int]sqlitedb.Schema{1: schema(false, false), 2: schema(true, false)} {
+		if got, err := s.Version(); err != nil || got != want {
+			t.Errorf("version %d, %v; want %d", got, err, want)
+		}
+	}
+}
+
 func TestEverySchemaRule(t *testing.T) {
 	t.Run("WithACopy", func(t *testing.T) { dbtest.Run(t, schema(true, true), "one", "two") })
 	t.Run("WithoutACopy", func(t *testing.T) { dbtest.Run(t, schema(true, false), "one", "two") })

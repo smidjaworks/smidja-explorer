@@ -52,6 +52,10 @@ func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
 // the owner installs, so there is nothing to look for.
 func (native) WebViewVersion() (string, error) { return "system", nil }
 
+func (native) SystemVersion() (contracts.SystemVersion, error) {
+	return contracts.SystemVersion{}, ErrNotImplemented
+}
+
 // Tell writes to stderr: there is no message box without a window system.
 func (native) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, title)

@@ -252,6 +252,13 @@ func (native) FreeSpace(path string) (int64, error) {
 	return int64(min(free, 1<<62)), nil
 }
 
+// SystemVersion asks the kernel, which does not pretend to an older
+// version as GetVersionEx does for a program without a manifest.
+func (native) SystemVersion() (contracts.SystemVersion, error) {
+	v := windows.RtlGetVersion()
+	return contracts.SystemVersion{Major: int(v.MajorVersion), Minor: int(v.MinorVersion), Build: int(v.BuildNumber)}, nil
+}
+
 func (native) DriveKind(path string) (string, error) {
 	// The long-path forms: \\?\UNC\host\share is a share, \\?\C:\ is a drive.
 	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {

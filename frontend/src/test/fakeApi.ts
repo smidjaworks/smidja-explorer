@@ -16,6 +16,7 @@ import { vi } from "vitest";
 import type {
   BackgroundState,
   DataFolderInfo,
+  Diagnostics,
   MoveTarget,
   Deleted,
   DirNode,
@@ -615,6 +616,7 @@ function fakeEvents() {
       failed = [];
     }),
     showLog: vi.fn(async () => undefined),
+    diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
       rev: 0,
@@ -759,6 +761,37 @@ function fakeRenames({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     nextFolder = 100;
   };
   return { spies, reset };
+}
+
+/** The diagnostics as Go reports them: a running app with one worker failure, and what a test names. */
+export function diagnosticsOf(d: Partial<Diagnostics> = {}): Diagnostics {
+  return {
+    app: {
+      version: "0.1.0",
+      builtMs: Date.UTC(2026, 10, 20),
+      databaseFormat: 7,
+      windows: "11",
+      windowsBuild: 26200,
+      webView: "131.0.2903.70",
+      startedMs: Date.now() - (3 * 60 + 14) * 60_000,
+    },
+    worker: { state: "ready", version: "0.1.0", protocol: 1, restarts: 0, formats: ["jpeg", "png"], stop: "" },
+    data: {
+      path: "C:\\Users\\me\\AppData\\Local\\reflib",
+      files: [
+        { name: "library.db", bytes: 412 * 1024 * 1024 },
+        { name: "thumbs.db", bytes: 1.8 * 1024 * 1024 * 1024 },
+      ],
+      freeBytes: 212 * 1024 * 1024 * 1024,
+      copyMs: 0,
+    },
+    library: { folders: 2, connected: 2, files: 154246, missing: 340, jobsWaiting: 116252, jobsFailed: 3 },
+    problems: [
+      { atMs: Date.now() - 60_000, kind: "thumbnail", code: "unsupported", subject: "C:\\Art\\scan_0412.psd" },
+      { atMs: Date.now() - 120_000, kind: "scan", code: "missing", subject: "E:\\backup" },
+    ],
+    ...d,
+  };
 }
 
 /** A transfer as Go reports it, with what a test does not name filled in. */

@@ -190,6 +190,11 @@ func (f *Fake) WebViewVersion() (string, error) {
 	return "1.0", f.Err
 }
 
+// SystemVersion is that of a Windows 11.
+func (f *Fake) SystemVersion() (contracts.SystemVersion, error) {
+	return contracts.SystemVersion{Major: 10, Build: 26200}, f.Err
+}
+
 func (f *Fake) Tell(title, text, link string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

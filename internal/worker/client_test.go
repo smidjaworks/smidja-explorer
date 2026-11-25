@@ -57,7 +57,7 @@ func fakeWorker() {
 			os.Exit(3)
 		case req.Method == c.MethodThumbnail && thumb.Path == fakeHang:
 		case req.Method == c.MethodHello:
-			fmt.Printf(`{"id":%d,"result":{"protocol":1,"version":"fake","formats":[],"ort_version":""}}`+"\n", req.ID)
+			fmt.Printf(`{"id":%d,"result":{"protocol":1,"version":"fake","formats":["jpeg"],"ort_version":""}}`+"\n", req.ID)
 		case req.Method == c.MethodTag: // never answered, to test waiting
 		default:
 			fmt.Printf(`{"id":%d,"error":{"code":"unsupported","message":"not in the fake"}}`+"\n", req.ID)

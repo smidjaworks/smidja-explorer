@@ -59,6 +59,9 @@ func TestAWorkerThatCrashesIsStartedAgain(t *testing.T) {
 	if st := w.State(); st.Restarts != 1 || st.Stop != StopExited {
 		t.Errorf("after the crash: %+v, want 1 restart and the stop %q", st, StopExited)
 	}
+	if st := w.State(); st.Version != "fake" || len(st.Formats) != 1 || st.Formats[0] != "jpeg" {
+		t.Errorf("the hello is not kept: %q, %v", st.Version, st.Formats)
+	}
 	want := []string{StateStarting, StateReady, StateRestarting, StateReady}
 	if got := w.seen(); !equal(got, want) {
 		t.Errorf("states %v, want %v", got, want)

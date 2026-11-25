@@ -33,6 +33,7 @@ const shutdownLimit = 15 * time.Second
 type shell struct {
 	dataDir string
 	folder  app.DataFolder // how the data folder was found
+	webView string         // the version of the web view, found before the window opened
 	logs    *app.LogFile   // nil when the log could not be opened
 	// restart asks for a new copy of the app once this one has stopped;
 	// stopped says every part stopped in time, so the databases are closed.
@@ -116,6 +117,11 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
+	core.About.WebView = sh.webView
+	if core.About.DatabaseFormat, err = sqlitelib.Schema.Version(); err != nil {
+		log.Print("the format of the library: ", err)
+	}
+	sh.host.Problems = core.Problems
 	core.Restart = func() {
 		sh.restart = true
 		// Not inside the call that asked: the shutdown waits for calls to end.
