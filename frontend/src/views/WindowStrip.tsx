@@ -5,7 +5,6 @@
 // the snap layouts on the maximise button. The marks are CSS in style.css.
 
 import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
 import * as api from "../api";
 import * as drag from "../dragging";
 import { t } from "../i18n";
@@ -13,13 +12,13 @@ import * as jobs from "../jobs";
 import { tabCommandFor } from "../keymap";
 import * as s from "../state";
 import * as tabs from "../tabs";
-import { Icon, StatusPill, Tabs, type TabItem } from "../ui";
+import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 export function WindowStrip(): JSX.Element {
-  useTabKeys();
+  useWindowKey(onTabKey);
   return (
     <header class="window-strip">
       <Tabs
@@ -84,13 +83,6 @@ function onTabKey(event: KeyboardEvent): void {
   else if (command === "tab.close") tabs.closeActive();
   else if (command === "tab.settings") tabs.openSettings();
   else tabs.step(command === "tab.next" ? 1 : -1);
-}
-
-function useTabKeys(): void {
-  useEffect(() => {
-    window.addEventListener("keydown", onTabKey);
-    return () => window.removeEventListener("keydown", onTabKey);
-  }, []);
 }
 
 /** How far the thumbnails are, with the pause button, or why they wait; nothing when there is no backlog. */

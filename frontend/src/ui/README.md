@@ -12,6 +12,7 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 | `ui.css` | The one stylesheet to import. It pulls in the two above and adds only what the design system has no stylesheet for |
 | `extra.css` | The rules `Checkbox` and `Dialog` need because they use native elements where the design system does not, and the ground of a `GridTile` whose picture is still loading |
 | `keys.ts` | Arrow-key movement of focus, shared by `Tabs` and `Menu` |
+| `windowKey.ts` | `useWindowKey`: a handler for the keys of the whole window while a component is mounted |
 | `focus.ts` | `useTakeFocus`: focus moved into an element when it appears and given back when it goes, unless taken since |
 | `<Name>.tsx` | One component each |
 | `index.ts` | Exports every component and its props type. Import from here |
