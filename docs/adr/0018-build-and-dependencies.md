@@ -1,6 +1,6 @@
 # 0018: Three toolchains, prebuilt native libraries
 
-Status: Proposed (2026-11-22); phase 0 tests it
+Status: Proposed (2026-11-22); phase 0 tests it. Amended 2026-11-25: how the dependencies are fetched, as built (below)
 
 ## Context
 
@@ -53,3 +53,13 @@ The Wails CLI drives the Go and UI builds; NSIS packages the installer.
 - The exact list of CUDA and cuDNN DLLs has to be established once per pinned version.
 - Other licences: libvips is LGPL and stays a replaceable DLL; its `web` variant has no GPL components. gallery-dl is GPL and stays a separate downloaded program. Model licences vary and are shown in the catalogue.
 - A Linux build changes where libraries come from, not how the build works.
+
+## Amended 2026-11-25: fetched by a Go command, not by Zig
+
+The owner asked for this record to follow the build as it is.
+
+- **`cmd/fetchdeps` fetches, Zig does not.** It reads `deps.lock.json`, downloads what is missing, refuses an archive whose size or SHA-256 differs, and unpacks it into `worker/deps/`; `wails3 build` runs it when the folder is missing (`wails3 task worker:deps`). The worker's `build.zig` links what is there. There is no `build.zig.zon`: Zig fetches nothing, so the build needs no network once `worker/deps/` is filled.
+- **libvips is the static archive** of libvips' Windows build, its `web` variant, still shipped as one replaceable DLL (`libvips-42.dll`) beside the worker.
+- **The lock file also pins the Zig version** (`"zig": "0.17.1"`), checked before the worker is built (`fetchdeps -check-zig`).
+- **ONNX Runtime and the GPU pack come the same way in phase 4:** their headers into the lock file and `cmd/fetchdeps` for the build; their DLLs downloaded by the app at run time against a catalogue made from the same lock file. Nothing in this changes the decision above that the worker opens ONNX Runtime at run time.
+- **No CI yet.** The checks run on the owner's machine (`wails3 task test`, `lint`, `build`); a CI job is not planned until the app is shared.
