@@ -8,6 +8,7 @@ import { open as helpOpen } from "../keyhelp";
 import { asking } from "../deleting";
 import { ending } from "../renaming";
 import * as tagging from "../tagging";
+import * as tagman from "../tagmanager";
 import * as transfers from "../transfers";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
@@ -17,12 +18,13 @@ const transferOpen = (): boolean =>
   transfers.asking.value !== undefined ||
   (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
 
-/** A question is asked: before deleting or about a new ending, the tag editor, a tag's description, or a transfer's dialog. */
+/** A question is asked: before deleting or about a new ending, the tag editor, a tag's description, the tag manager's, or a transfer's dialog. */
 export const questionAsked = (): boolean =>
   asking.value !== null ||
   ending.value !== null ||
   tagging.editing.value !== null ||
   tagging.describing.value !== null ||
+  tagman.asking() ||
   transferOpen();
 
 /** A dialog is open and has the keys: a question, or the keyboard help. */

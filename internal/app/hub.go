@@ -55,6 +55,26 @@ func (h *IDHub) Add(ids ...int64) {
 	if !h.reset {
 		h.gather(ids)
 	}
+	h.schedule()
+}
+
+// Reset makes the next event a reset: the UI reads again everything it
+// shows of that kind. It is sent within hubEvery.
+func (h *IDHub) Reset() {
+	if h == nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return
+	}
+	h.reset, h.ids, h.seen = true, nil, map[int64]bool{}
+	h.schedule()
+}
+
+// schedule starts the timer of the next event if none runs. The lock is held.
+func (h *IDHub) schedule() {
 	if h.timer == nil {
 		h.pending.Add(1)
 		h.timer = time.AfterFunc(h.every, h.flush)

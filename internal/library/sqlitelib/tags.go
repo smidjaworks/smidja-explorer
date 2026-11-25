@@ -30,8 +30,7 @@ func (l *Library) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
 func (l *Library) PutTag(ctx context.Context, t c.Tag) (c.TagID, error) {
 	row := newTagRow(t)
 	if row.ID != 0 {
-		err := changed(l.db.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx))
-		return t.ID, err
+		return t.ID, l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error { return changeTag(ctx, tx, row) })
 	}
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model((*tagRow)(nil)).Column("id").
@@ -43,6 +42,20 @@ func (l *Library) PutTag(ctx context.Context, t c.Tag) (c.TagID, error) {
 		return err
 	})
 	return c.TagID(row.ID), err
+}
+
+// changeTag writes the type, name and parent of a tag, unless another tag of
+// that type has the name.
+func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
+	taken, err := tx.NewSelect().Model((*tagRow)(nil)).Where("type = ?", row.Type).
+		Where("name_key = ?", row.NameKey).Where("id <> ?", row.ID).Exists(ctx)
+	if err != nil {
+		return err
+	}
+	if taken {
+		return c.ErrTagTaken
+	}
+	return changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx))
 }
 
 func (l *Library) PutAlias(ctx context.Context, a c.Alias) error {

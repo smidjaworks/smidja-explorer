@@ -1,4 +1,4 @@
-// What is done with one tag (design board 27): its menu, opened on a tag in
+// What is done with one tag (design boards 27 and 32): its menu, opened on a tag in
 // the sidebar and on a file, and the dialog that edits its description. The
 // only markup written here is layout.
 
@@ -7,25 +7,28 @@ import { useState } from "preact/hooks";
 import type { Tag } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
+import { openTags } from "../tabs";
 import * as tagging from "../tagging";
 import { Dialog, Field, Menu, type MenuEntry } from "../ui";
 import { Popover } from "./Popover";
 
-type TagCommand = "filter" | "describe";
+type TagCommand = "filter" | "describe" | "manage";
 
-/** The items: the filter by the tag, on or off, and the description. */
+/** The items: the filter by the tag, on or off, the description, and the tag manager on the tag. */
 function items(tag: number): MenuEntry<TagCommand>[] {
   const filtered = s.filter.value.tags.includes(tag);
   return [
     { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
     "-",
     { value: "describe", label: t("tags.menu.describe") },
+    { value: "manage", label: t("tags.menu.manage") },
   ];
 }
 
 function choose(tag: number, command: TagCommand): void {
   tagging.closeMenu();
   if (command === "filter") s.toggleTagFilter(tag);
+  else if (command === "manage") openTags(tag);
   else {
     const known = tagging.tagById(tag);
     if (known) tagging.describe(known);

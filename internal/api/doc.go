@@ -86,6 +86,13 @@ const (
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
+	ReasonTagNameTaken       = "tag_name_taken"        // values: tag (the other tag's ID), name, kind; the UI offers to merge into it
+	ReasonTagKindUnknown     = "tag_kind_unknown"      // values: kind
+	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
+	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series
+	ReasonTagMergeSelf       = "tag_merge_self"        // a tag cannot be merged into itself
+	ReasonAliasEmpty         = "alias_empty"           // an alias needs more than spaces, '#' and '_'
+	ReasonAliasTaken         = "alias_taken"           // values: alias, tag (the other tag's ID), name; another tag has this alias
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

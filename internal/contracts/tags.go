@@ -1,6 +1,9 @@
 package contracts
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Tags (ADR 0010, 0013)
 
@@ -33,6 +36,13 @@ type Tag struct {
 type Alias struct {
 	Text string // normalised: lower case, no leading '#', spaces for underscores
 	Tag  TagID
+}
+
+// NormalAlias is the form an alias is stored and looked up in: lower case,
+// without a leading '#', spaces for underscores, one space between words.
+func NormalAlias(text string) string {
+	text = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(text), "#"), "_", " ")
+	return strings.ToLower(strings.Join(strings.Fields(text), " "))
 }
 
 // TagState is where a tag on a file stands. Only the owner can confirm or
