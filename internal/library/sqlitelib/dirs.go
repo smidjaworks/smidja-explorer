@@ -120,20 +120,63 @@ func view(ctx context.Context, db bun.IDB, row dirRow) (c.Dir, error) {
 func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 	var out c.Dir
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		row, err := ensureDir(ctx, tx, path, nanos(l.clock()))
+		row, err := ensureFound(ctx, tx, path, nanos(l.clock()))
 		if err != nil {
 			return err
-		}
-		if row.Missing {
-			row.Missing = false
-			if _, err := tx.NewUpdate().Model(&row).Column("missing").WherePK().Exec(ctx); err != nil {
-				return err
-			}
 		}
 		out, err = view(ctx, tx, row)
 		return err
 	})
 	return out, err
+}
+
+// EnsureDirs is EnsureDir for many folders in one transaction. Whether a
+// folder above is a library folder is worked out once for each parent.
+func (l *Library) EnsureDirs(ctx context.Context, paths []string) ([]c.Dir, error) {
+	var out []c.Dir
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		out = make([]c.Dir, 0, len(paths))
+		now := nanos(l.clock())
+		above := map[int64]bool{} // parent -> it is in a library
+		for _, path := range paths {
+			row, err := ensureFound(ctx, tx, path, now)
+			if err != nil {
+				return err
+			}
+			inherited, err := parentInLibrary(ctx, tx, row.ParentID, above)
+			if err != nil {
+				return err
+			}
+			out = append(out, row.dir(inherited))
+		}
+		return nil
+	})
+	return out, err
+}
+
+// ensureFound is ensureDir that also clears the missing mark of the folder.
+func ensureFound(ctx context.Context, db bun.IDB, path string, now int64) (dirRow, error) {
+	row, err := ensureDir(ctx, db, path, now)
+	if err != nil || !row.Missing {
+		return row, err
+	}
+	row.Missing = false
+	_, err = db.NewUpdate().Model(&row).Column("missing").WherePK().Exec(ctx)
+	return row, err
+}
+
+// parentInLibrary is isLibrary of a parent, remembered in known; a drive
+// root has none.
+func parentInLibrary(ctx context.Context, db bun.IDB, parent int64, known map[int64]bool) (bool, error) {
+	if parent == 0 {
+		return false, nil
+	}
+	if on, ok := known[parent]; ok {
+		return on, nil
+	}
+	on, err := isLibrary(ctx, db, parent)
+	known[parent] = on
+	return on, err
 }
 
 func (l *Library) VisitDir(ctx context.Context, id c.DirID, below bool) error {

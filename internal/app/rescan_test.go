@@ -50,6 +50,19 @@ func (s *changeSpy) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 	return s.FileStore.EnsureDir(ctx, path)
 }
 
+// EnsureDirs writes down each folder as EnsureDir does.
+func (s *changeSpy) EnsureDirs(ctx context.Context, paths []string) ([]c.Dir, error) {
+	out := make([]c.Dir, 0, len(paths))
+	for _, path := range paths {
+		d, err := s.EnsureDir(ctx, path)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
 func (s *changeSpy) UpsertScan(ctx context.Context, dir string, entries []c.ScanEntry) error {
 	stored, err := s.storedIn(ctx, dir)
 	if err != nil {

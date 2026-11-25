@@ -169,6 +169,9 @@ type FileStore interface {
 	// creates counts as visited now; a row that was there keeps its visit,
 	// since listings and walks call it for every folder they pass.
 	EnsureDir(ctx context.Context, path string) (Dir, error)
+	// EnsureDirs is EnsureDir for many folders, in one transaction, in the
+	// order of paths: a listing gives every subfolder its row at once.
+	EnsureDirs(ctx context.Context, paths []string) ([]Dir, error)
 	// VisitDir records a visit of the folder now, which keeps it from
 	// PruneVisited (ADR 0020): the owner opened it, or, with below, took
 	// the library mark off it, which visits every folder below it too.

@@ -2,6 +2,7 @@ package libtest
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -122,5 +123,53 @@ func testSourceWithAGivenID(t *testing.T, l Store) {
 	must(t, err)
 	if len(got) != 1 || got[0].Site != "given" {
 		t.Errorf("source 5 is %+v; want the one stored under it", got)
+	}
+}
+
+// EnsureDirs gives each folder what EnsureDir would: its row, created with
+// its parents when new, back from missing, and its library mark worked out
+// through the folders above.
+func testEnsureDirsIsEnsureDirForEach(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	lib, err := l.EnsureDir(ctx, p("/lib"))
+	must(t, err)
+	must(t, l.SetLibrary(ctx, lib.ID, true))
+	out, err := l.EnsureDir(ctx, p("/lib/out"))
+	must(t, err)
+	must(t, l.SetExcluded(ctx, out.ID, c.ExcludedBySetting))
+	gone, err := l.EnsureDir(ctx, p("/lib/gone"))
+	must(t, err)
+	must(t, l.MarkDirsMissing(ctx, []c.DirID{gone.ID}))
+
+	now = t0.Add(time.Hour)
+	paths := []string{p("/lib/gone"), p("/lib/new/deep"), p("/lib/out/below"), p("/other/x"), p("/LIB/Gone")}
+	got, err := l.EnsureDirs(ctx, paths)
+	must(t, err)
+	if len(got) != len(paths) {
+		t.Fatalf("got %d folders for %d paths", len(got), len(paths))
+	}
+	wantLibrary := []bool{true, true, false, false, true}
+	for i, d := range got {
+		one, err := l.Dir(ctx, d.ID)
+		must(t, err)
+		if !reflect.DeepEqual(d, one) {
+			t.Errorf("%s: EnsureDirs gave %+v, Dir gives %+v", paths[i], d, one)
+		}
+		if d.Library != wantLibrary[i] || d.Missing {
+			t.Errorf("%s: library %v, missing %v; want library %v, not missing", paths[i], d.Library, d.Missing, wantLibrary[i])
+		}
+	}
+	if got[0].ID != gone.ID || got[4].ID != gone.ID {
+		t.Errorf("the folder that was missing got a new row: %d, %d, want %d", got[0].ID, got[4].ID, gone.ID)
+	}
+	if !got[0].VisitedAt.Equal(t0) || !got[1].VisitedAt.Equal(now) {
+		t.Errorf("visits %v and %v; a known row keeps its visit, a new one is visited now", got[0].VisitedAt, got[1].VisitedAt)
+	}
+	if !hasDir(t, l, "lib", "new") {
+		t.Errorf("the parent of a new folder was not made")
+	}
+	if none, err := l.EnsureDirs(ctx, nil); err != nil || len(none) != 0 {
+		t.Errorf("no paths: %v, %v", none, err)
 	}
 }

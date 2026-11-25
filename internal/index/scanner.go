@@ -118,20 +118,24 @@ type subfolder struct {
 	hidden bool // hidden or a system folder on disk
 }
 
-// subfolders gives every subfolder a row with its hidden mark. In a library
-// folder it also marks why each one is left out, by the rules. It returns
-// the subfolders a walk goes into: not a hidden one unless the scanner shows
-// hidden folders, in a library folder not an excluded one, and not one that
-// skip, when not nil, names.
+// subfolders gives every subfolder a row with its hidden mark, all rows in
+// one write. In a library folder it also marks why each one is left out, by
+// the rules. It returns the subfolders a walk goes into: not a hidden one
+// unless the scanner shows hidden folders, in a library folder not an
+// excluded one, and not one that skip, when not nil, names.
 func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder, skip func(c.Dir) bool) ([]string, error) {
 	rules, shown := s.Rules(), s.ShowsHidden()
+	paths := make([]string, len(subs))
+	for i, sub := range subs {
+		paths[i] = filepath.Join(path, sub.name)
+	}
+	rows, err := s.Store.EnsureDirs(ctx, paths)
+	if err != nil {
+		return nil, err
+	}
 	walk := make([]string, 0, len(subs))
-	for _, sub := range subs {
-		full := filepath.Join(path, sub.name)
-		d, err := s.Store.EnsureDir(ctx, full)
-		if err != nil {
-			return nil, err
-		}
+	for i, sub := range subs {
+		full, d := paths[i], rows[i]
 		if d.Hidden != sub.hidden {
 			if err := s.Store.SetDirHidden(ctx, d.ID, sub.hidden); err != nil {
 				return nil, err
