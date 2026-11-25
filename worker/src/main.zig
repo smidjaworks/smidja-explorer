@@ -26,44 +26,71 @@ fn drop(job: Job) void {
     job.destroy();
 }
 
-/// Splits stdin into lines. A line longer than the limit is fatal.
-const LineReader = struct {
-    alloc: std.mem.Allocator,
-    mem: []u8,
-    start: usize = 0,
-    end: usize = 0,
+/// Splits what `Source.read` gives into lines. A line longer than the limit
+/// is `error.LineTooLong`, which the caller treats as fatal.
+fn LineReader(comptime Source: type) type {
+    return struct {
+        const Self = @This();
 
-    fn init(alloc: std.mem.Allocator) !LineReader {
-        return .{ .alloc = alloc, .mem = try alloc.alloc(u8, 64 * 1024) };
-    }
+        alloc: std.mem.Allocator,
+        source: Source,
+        mem: []u8,
+        start: usize = 0,
+        end: usize = 0,
 
-    /// The next line without its line feed or a carriage return before it, or
-    /// null at end of input. The slice is valid until the next call.
-    fn next(self: *LineReader) !?[]const u8 {
-        var scanned = self.start;
-        while (true) {
-            if (std.mem.indexOfScalarPos(u8, self.mem[0..self.end], scanned, '\n')) |nl| {
-                var line = self.mem[self.start..nl];
-                self.start = nl + 1;
-                if (line.len > 0 and line[line.len - 1] == '\r') line = line[0 .. line.len - 1];
-                return line;
-            }
-            scanned = self.end;
-            if (self.end - self.start >= protocol.max_line) protocol.fatal("a request line is longer than 8 MiB");
-            if (self.start > 0) {
-                std.mem.copyForwards(u8, self.mem[0 .. self.end - self.start], self.mem[self.start..self.end]);
-                scanned -= self.start;
-                self.end -= self.start;
-                self.start = 0;
-            }
-            if (self.end == self.mem.len) {
-                self.mem = try self.alloc.realloc(self.mem, @min(self.mem.len * 2, protocol.max_line + 1));
-            }
-            const got = try os.readStdin(self.mem[self.end..]);
-            // A last line with no line feed is not a message; it is dropped.
-            if (got == 0) return null;
-            self.end += got;
+        fn init(alloc: std.mem.Allocator, source: Source) !Self {
+            return .{ .alloc = alloc, .source = source, .mem = try alloc.alloc(u8, 64 * 1024) };
         }
+
+        fn deinit(self: *Self) void {
+            self.alloc.free(self.mem);
+        }
+
+        /// The next line without its line feed or a carriage return before
+        /// it, or null at end of input. The slice is valid until the next call.
+        fn next(self: *Self) !?[]const u8 {
+            var scanned = self.start;
+            while (true) {
+                if (std.mem.indexOfScalarPos(u8, self.mem[0..self.end], scanned, '\n')) |nl| return try self.take(nl);
+                scanned = self.end;
+                // With no line feed among them, this many bytes are too many.
+                if (self.end - self.start >= protocol.max_line) return error.LineTooLong;
+                scanned -= self.compact();
+                if (self.end == self.mem.len) {
+                    self.mem = try self.alloc.realloc(self.mem, @min(self.mem.len * 2, protocol.max_line + 1));
+                }
+                const got = try self.source.read(self.mem[self.end..]);
+                // A last line with no line feed is not a message; it is dropped.
+                if (got == 0) return null;
+                self.end += got;
+            }
+        }
+
+        /// The line that ends at the line feed at `nl`, which counts towards
+        /// the limit.
+        fn take(self: *Self, nl: usize) error{LineTooLong}![]const u8 {
+            if (nl - self.start >= protocol.max_line) return error.LineTooLong;
+            var line = self.mem[self.start..nl];
+            self.start = nl + 1;
+            if (line.len > 0 and line[line.len - 1] == '\r') line = line[0 .. line.len - 1];
+            return line;
+        }
+
+        /// Moves the unread bytes to the front; returns how far they moved.
+        fn compact(self: *Self) usize {
+            const moved = self.start;
+            if (moved == 0) return 0;
+            std.mem.copyForwards(u8, self.mem[0 .. self.end - moved], self.mem[moved..self.end]);
+            self.end -= moved;
+            self.start = 0;
+            return moved;
+        }
+    };
+}
+
+const Stdin = struct {
+    fn read(_: Stdin, buf: []u8) os.ReadError!usize {
+        return os.readStdin(buf);
     }
 };
 
@@ -91,9 +118,12 @@ pub fn main(init: std.process.Init.Minimal) !void {
     try control.start(alloc, 1, run);
     protocol.log(.info, "worker {s} started, {d} decode threads", .{ protocol.worker_version, cores });
 
-    var lines = try LineReader.init(alloc);
+    var lines = try LineReader(Stdin).init(alloc, .{});
     var greeted = false;
-    while (try lines.next()) |line| {
+    while (lines.next() catch |err| switch (err) {
+        error.LineTooLong => protocol.fatal("a request line is longer than 8 MiB"),
+        else => return err,
+    }) |line| {
         switch (try protocol.parseLine(alloc, line)) {
             .reject => |r| reply.fail(r.id, .bad_request, r.message),
             .request => |req| {
@@ -113,6 +143,58 @@ pub fn main(init: std.process.Init.Minimal) !void {
     control.stop(drop);
     decode.stop(drop);
     protocol.log(.info, "stdin closed, stopping", .{});
+}
+
+/// Hands out `data` a few bytes at a time, as a pipe might.
+const TestSource = struct {
+    data: []const u8,
+    at: usize = 0,
+    step: usize = 7,
+
+    fn read(self: *TestSource, buf: []u8) !usize {
+        const n = @min(buf.len, self.step, self.data.len - self.at);
+        @memcpy(buf[0..n], self.data[self.at..][0..n]);
+        self.at += n;
+        return n;
+    }
+};
+
+fn testLines(data: []const u8, step: usize) !LineReader(*TestSource) {
+    const source = try std.testing.allocator.create(TestSource);
+    source.* = .{ .data = data, .step = step };
+    return LineReader(*TestSource).init(std.testing.allocator, source);
+}
+
+fn freeLines(lines: *LineReader(*TestSource)) void {
+    std.testing.allocator.destroy(lines.source);
+    lines.deinit();
+}
+
+test "lines are split at line feeds, a carriage return before one is dropped" {
+    var lines = try testLines("a\r\n\nbc\nlast without a line feed", 2);
+    defer freeLines(&lines);
+    for ([_][]const u8{ "a", "", "bc" }) |want| try std.testing.expectEqualStrings(want, (try lines.next()).?);
+    try std.testing.expect(try lines.next() == null);
+}
+
+test "a line may be 8 MiB with its line feed, and no longer" {
+    const alloc = std.testing.allocator;
+    const data = try alloc.alloc(u8, 2 * protocol.max_line + 1);
+    defer alloc.free(data);
+    @memset(data, 'x');
+    // The first line is the longest allowed, the second one byte longer.
+    data[protocol.max_line - 1] = '\n';
+    data[data.len - 1] = '\n';
+    var lines = try testLines(data, 1 << 20);
+    defer freeLines(&lines);
+    try std.testing.expectEqual(protocol.max_line - 1, (try lines.next()).?.len);
+    try std.testing.expectError(error.LineTooLong, lines.next());
+
+    // The same line read in one piece, its line feed already there.
+    var whole = try testLines(data[protocol.max_line..], data.len);
+    defer freeLines(&whole);
+    whole.mem = try alloc.realloc(whole.mem, protocol.max_line + 1);
+    try std.testing.expectError(error.LineTooLong, whole.next());
 }
 
 test {

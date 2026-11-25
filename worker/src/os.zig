@@ -54,6 +54,12 @@ const win = struct {
         return h == null or @intFromPtr(h.?) == std.math.maxInt(usize);
     }
 
+    /// How much of `len` bytes one ReadFile or WriteFile takes: a call
+    /// counts in 32 bits, and a megabyte at a time is plenty.
+    fn piece(len: usize) u32 {
+        return @intCast(@min(len, 1 << 20));
+    }
+
     /// The path in the form that has no length limit: `\\?\C:\...`, and
     /// `\\?\UNC\server\share\...` for a network path.
     fn widePath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidWtf8 }![:0]u16 {
@@ -88,7 +94,7 @@ const win = struct {
         var at: usize = 0;
         while (at < buf.len) {
             var got: u32 = 0;
-            const want: u32 = @intCast(@min(buf.len - at, 1 << 20));
+            const want = piece(buf.len - at);
             if (ReadFile(h, buf.ptr + at, want, &got, null) == 0) return error.ReadFailed;
             if (got == 0) break;
             at += got;
@@ -205,7 +211,7 @@ pub fn readStdin(buf: []u8) ReadError!usize {
     if (is_windows) {
         const h = win.handle(.stdin) orelse return 0;
         var got: u32 = 0;
-        const want: u32 = @intCast(@min(buf.len, 1 << 20));
+        const want = win.piece(buf.len);
         if (win.ReadFile(h, buf.ptr, want, &got, null) == 0) {
             // The app closing its end of the pipe is the normal way to stop.
             if (win.GetLastError() == win.ERROR_BROKEN_PIPE) return 0;
@@ -225,7 +231,7 @@ pub fn writeAll(s: Stream, bytes: []const u8) WriteError!void {
         if (is_windows) {
             const h = win.handle(s) orelse return error.WriteFailed;
             var n: u32 = 0;
-            const want: u32 = @intCast(@min(rest.len, 1 << 20));
+            const want = win.piece(rest.len);
             if (win.WriteFile(h, rest.ptr, want, &n, null) == 0) return error.WriteFailed;
             put = n;
         } else {
