@@ -116,6 +116,9 @@ func (s *StartupService) TryAgain() bool {
 // at once and the app starts with it; for one that does not, the answer
 // says so and the window asks before StartNew makes a new library there.
 func (s *StartupService) Choose(title string) (api.StartupChoice, error) {
+	if s.folders.pick == nil { // a window that moves or updates the folder offers no choice
+		return api.StartupChoice{}, errNotBuilt()
+	}
 	path, err := s.folders.pick(title)
 	if err != nil || path == "" {
 		if err != nil {
@@ -145,8 +148,12 @@ func (s *StartupService) StartNew(path string) error {
 // Quit ends the app without starting it.
 func (s *StartupService) Quit() { s.folders.quit() }
 
-// use records the data folder and starts the app with it.
+// use records the data folder and starts the app with it. A window that
+// does not know the default folder, where the record goes, records none.
 func (s *StartupService) use(path string) error {
+	if s.folders.defaultDir == "" {
+		return errNotBuilt()
+	}
 	if err := SaveDataFolder(s.folders.defaultDir, path); err != nil {
 		log.Printf("start-up: record the data folder: %v", err)
 		return withDetail(api.APIFileSystem, api.ReasonDataFolderNotSaved, "Could not record the data folder", err)

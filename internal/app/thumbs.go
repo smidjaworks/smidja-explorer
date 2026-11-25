@@ -188,14 +188,15 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 	if call == nil {
 		return nil, errNoThumb
 	}
-	switch {
-	case mine && detach:
-		started := t.runs.Go(func(life context.Context) { t.run(life, key, call, path, probe) })
-		if !started {
+	if mine {
+		run := func(life context.Context) { t.run(life, key, call, path, probe) }
+		start := t.runs.Do // on the caller's goroutine, which waits for it anyway
+		if detach {
+			start = t.runs.Go
+		}
+		if !start(run) {
 			t.finish(key, call, path, nil, errThumbsClosed)
 		}
-	case mine:
-		t.run(t.runs.Context(), key, call, path, probe)
 	}
 	select {
 	case <-call.done:

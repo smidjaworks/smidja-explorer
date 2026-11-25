@@ -180,6 +180,19 @@ func (l *Library) EnsureDir(_ context.Context, path string) (c.Dir, error) {
 	return l.view(d), nil
 }
 
+// EnsureDirs is EnsureDir for many folders, under one lock.
+func (l *Library) EnsureDirs(_ context.Context, paths []string) ([]c.Dir, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.Dir, 0, len(paths))
+	for _, path := range paths {
+		d := l.ensureDir(path)
+		d.Missing = false
+		out = append(out, l.view(d))
+	}
+	return out, nil
+}
+
 func (l *Library) VisitDir(_ context.Context, id c.DirID, below bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

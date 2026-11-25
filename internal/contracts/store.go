@@ -169,6 +169,9 @@ type FileStore interface {
 	// creates counts as visited now; a row that was there keeps its visit,
 	// since listings and walks call it for every folder they pass.
 	EnsureDir(ctx context.Context, path string) (Dir, error)
+	// EnsureDirs is EnsureDir for many folders, in one transaction, in the
+	// order of paths: a listing gives every subfolder its row at once.
+	EnsureDirs(ctx context.Context, paths []string) ([]Dir, error)
 	// VisitDir records a visit of the folder now, which keeps it from
 	// PruneVisited (ADR 0020): the owner opened it, or, with below, took
 	// the library mark off it, which visits every folder below it too.
@@ -382,7 +385,7 @@ type ThumbStore interface {
 
 	// The sweep (ADR 0031, amended 2026-11-25). FileIDs lists the files
 	// that have a thumbnail or a preview, in order of ID, after the given
-	// one, at most limit of them. Space says how large the store is and how
+	// one, at most limit of them; a negative limit lists them all. Space says how large the store is and how
 	// much of it is free: room deleted rows left, which later writes reuse.
 	// Compact gives up to step bytes of that room back to the disk and
 	// returns how much is still free; a store that has none returns 0.

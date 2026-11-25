@@ -43,6 +43,7 @@ func (l *Library) PutSource(_ context.Context, s c.Source) (c.SourceID, error) {
 		l.nextSrc++
 		s.ID = l.nextSrc
 	}
+	l.nextSrc = max(l.nextSrc, s.ID) // an ID given from outside is not handed out again
 	l.sources[s.ID] = s
 	return s.ID, nil
 }
