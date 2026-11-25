@@ -382,7 +382,7 @@ type ThumbStore interface {
 
 	// The sweep (ADR 0031, amended 2026-11-25). FileIDs lists the files
 	// that have a thumbnail or a preview, in order of ID, after the given
-	// one, at most limit of them. Space says how large the store is and how
+	// one, at most limit of them; a negative limit lists them all. Space says how large the store is and how
 	// much of it is free: room deleted rows left, which later writes reuse.
 	// Compact gives up to step bytes of that room back to the disk and
 	// returns how much is still free; a store that has none returns 0.

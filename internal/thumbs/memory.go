@@ -131,6 +131,9 @@ func (s *Memory) FileIDs(_ context.Context, after contracts.FileID, limit int) (
 		}
 	}
 	slices.Sort(ids)
+	if limit < 0 {
+		return ids, nil
+	}
 	return ids[:min(limit, len(ids))], nil
 }
 

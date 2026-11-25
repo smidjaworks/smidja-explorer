@@ -80,6 +80,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"EvidenceIsAllOrNothing":                       testEvidenceIsAllOrNothing,
 		"BatchCountsEachFileOnce":                      testBatchCountsEachFileOnce,
 		"FailedJobsWithLimitZero":                      testFailedJobsWithLimitZero,
+		"PruneKeepsSourcesAndTheOwnersTags":            testPruneKeepsSourcesAndTheOwnersTags,
+		"SourceWithAGivenID":                           testSourceWithAGivenID,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
