@@ -75,7 +75,7 @@ export function followUpdate(): () => void {
 
 /** Looks for the data folder again; the app starts when it is there. */
 export async function tryAgain(): Promise<void> {
-  stillAway.value = !(await api.startupTryAgain());
+  await api.failInto(failed, async () => (stillAway.value = !(await api.startupTryAgain())));
 }
 
 /** Asks for another data folder. One without a library is asked about first. */

@@ -79,6 +79,14 @@ describe("the start-up window", () => {
     expect(calls.quit).toHaveBeenCalled();
   });
 
+  it("says why a try again failed instead of leaving it unheard", async () => {
+    calls.tryAgain.mockRejectedValueOnce(new Error("no answer"));
+    const up = await opened();
+    up.failed.value = null;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText(/no answer/);
+  });
+
   it("asks before it starts a new library in a folder without one", async () => {
     calls.choose.mockResolvedValueOnce({ path: "D:\\NewData", hasLibrary: false });
     await opened();
