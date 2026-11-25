@@ -54,6 +54,7 @@ import type {
   MetadataPart as MetadataPartDTO,
   MissingFile,
   NameCheck,
+  PanelDTO,
   Problem,
   Roots,
   ScanStatus,
@@ -131,6 +132,10 @@ export type Settings = SettingsDTO;
 export const saveSettings = (next: Settings): Promise<void> => SettingsService.Set(next);
 /** Stores the UI's record of its open tabs; it comes back in the settings' `tabs`. */
 export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTabs(tabs);
+/** Which parts of the viewer's panel are open: the file's and the metadata (board 31). */
+export type Panel = PanelDTO;
+/** Stores which parts of the viewer's panel are open; they come back in the settings' `panel`. */
+export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export const onWorkerState = (fn: (state: WorkerState) => void): (() => void) => on(WorkerStateEvent, fn);

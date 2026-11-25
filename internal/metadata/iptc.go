@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
@@ -83,10 +84,11 @@ type iptcSet struct {
 // iptcSets reads the datasets of record 2, up to the first that does not
 // read: the worker cuts a long block.
 func iptcSets(data string) []iptcSet {
-	b, err := base64.StdEncoding.DecodeString(data)
+	raw, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
 		return nil
 	}
+	b := iptcBody(raw)
 	var out []iptcSet
 	for len(b) >= 5 && b[0] == 0x1C {
 		n := int(binary.BigEndian.Uint16(b[3:5]))
@@ -99,6 +101,40 @@ func iptcSets(data string) []iptcSet {
 		b = b[5+n:]
 	}
 	return out
+}
+
+// A JPEG keeps its IPTC block in a Photoshop resource (APP13), which
+// libvips hands on whole: "Photoshop 3.0", then resources of "8BIM", a
+// two-byte ID, a name and a four-byte length; the block is ID 0x0404.
+const (
+	photoshopHead = "Photoshop 3.0\x00"
+	resourceMark  = "8BIM"
+	iptcResource  = 0x0404
+)
+
+// iptcBody is the IPTC datasets of a block: the block itself, or the one
+// inside its Photoshop resources.
+func iptcBody(b []byte) []byte {
+	b = bytes.TrimPrefix(b, []byte(photoshopHead))
+	for bytes.HasPrefix(b, []byte(resourceMark)) && len(b) >= 7 {
+		id := binary.BigEndian.Uint16(b[4:6])
+		name := 1 + int(b[6]) // the length byte and the name, to an even length
+		name += name % 2
+		at := 6 + name
+		if len(b) < at+4 {
+			return nil
+		}
+		n := int(binary.BigEndian.Uint32(b[at : at+4]))
+		body := b[at+4:]
+		if n > len(body) {
+			n = len(body) // cut by the worker: what is there
+		}
+		if id == iptcResource {
+			return body[:n]
+		}
+		b = body[min(len(body), n+n%2):]
+	}
+	return b
 }
 
 // iptcText is a value as text: UTF-8 when it is, Latin-1 otherwise, as the

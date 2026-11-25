@@ -334,3 +334,25 @@ func fieldCodes(fields []Field) []string {
 	}
 	return out
 }
+
+func TestIPTCInsidePhotoshopResources(t *testing.T) {
+	// As libvips hands on a JPEG's APP13: written by the test images of the
+	// viewer check, a resource 0x03ED before the IPTC one.
+	sets := []byte{0x1C, 2, 25, 0, 8}
+	sets = append(sets, "portrait"...)
+	sets = append(sets, 0x1C, 2, 90, 0, 3)
+	sets = append(sets, "Ba."...)
+	block := []byte("Photoshop 3.0\x00")
+	block = append(block, "8BIM\x03\xED\x03abc\x00\x00\x00\x03xyz\x00"...)
+	block = append(block, "8BIM\x04\x04\x00\x00"...)
+	block = append(block, 0, 0, 0, byte(len(sets)))
+	block = append(block, sets...)
+	r := readIPTC(base64.StdEncoding.EncodeToString(block))
+	if !reflect.DeepEqual(r.keywords, []string{"portrait"}) || len(r.other) != 1 || r.other[0].Text != "Ba." {
+		t.Errorf("keywords %v, other %+v", r.keywords, r.other)
+	}
+	real := "UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAC0cAhkACHBvcnRyYWl0HAIZAAxzdHVkaW8gbGlnaHQcAloACkJyYXRpc2xhdmEA"
+	if r := readIPTC(real); !reflect.DeepEqual(r.keywords, []string{"portrait", "studio light"}) {
+		t.Errorf("the probe's block: %v %+v", r.keywords, r.other)
+	}
+}

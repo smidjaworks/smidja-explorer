@@ -33,6 +33,7 @@ import type {
   Location,
   MissingFile,
   NameCheck,
+  Panel,
   Removed,
   Roots,
   ScanStatus,
@@ -550,6 +551,7 @@ function fakeSettings({ act }: Refusals) {
     saveTabs: vi.fn(async (next: string): Promise<void> => {
       tabs = next;
     }),
+    savePanel: vi.fn(async (_panel: Panel): Promise<void> => act()),
     deleteFiles: vi.fn(async (ids: number[]): Promise<Deleted> => {
       if (!allowDelete) throw rejection("denied", "delete_off");
       await act();

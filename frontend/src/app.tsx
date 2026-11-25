@@ -4,6 +4,7 @@ import * as api from "./api";
 import * as datafolder from "./datafolder";
 import * as jobs from "./jobs";
 import * as library from "./library";
+import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as state from "./state";
 import * as tabs from "./tabs";
@@ -20,6 +21,7 @@ export function start(): void {
   // Go sends events only once Boot has been called, so what is read with
   // them is read after it: no change falls between the read and the events.
   void booted.then(listenToWork);
+  void booted.then(metadata.startPanel);
   void datafolder.announce();
   void tagging.readVocabulary();
   tagging.start();
@@ -35,7 +37,10 @@ function listenToWork(): void {
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, and a missed event of either kind. */
 export function listenToChanges(): void {
-  api.onThumbsReady(state.thumbsReady);
+  api.onThumbsReady((files, all) => {
+    state.thumbsReady(files, all);
+    metadata.thumbsReady(files, all);
+  });
   api.onTagsChanged((files, all) => {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
@@ -47,6 +52,7 @@ export function listenToChanges(): void {
 export function readShownAgain(): void {
   state.reloadShown();
   state.thumbsReady([], true);
+  metadata.thumbsReady([], true);
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);
   void missing.refresh();

@@ -69,3 +69,22 @@ func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
 		t.Errorf("an unknown file: %v", err)
 	}
 }
+
+func TestThePanelIsRemembered(t *testing.T) {
+	core, _, _ := newCore(t)
+	s := NewSettingsService(core)
+	got, err := s.Get()
+	if err != nil || got.Panel != (api.PanelDTO{File: false, Metadata: true}) {
+		t.Fatalf("the default: %+v, %v", got.Panel, err)
+	}
+	if err := s.SavePanel(api.PanelDTO{File: true, Metadata: false}); err != nil {
+		t.Fatal(err)
+	}
+	got.Panel = api.PanelDTO{}
+	if err := s.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = s.Get(); got.Panel != (api.PanelDTO{File: true, Metadata: false}) {
+		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
+	}
+}

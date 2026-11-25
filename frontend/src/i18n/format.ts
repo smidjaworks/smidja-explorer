@@ -49,6 +49,13 @@ export const dateIn = (locale: string, ms: number): string => dates(locale).form
 /** A day and the time of day, from a time in Unix milliseconds. */
 export const dateTimeIn = (locale: string, ms: number): string => dateTimes(locale).format(ms);
 
+const coordinates = cached(
+  (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false }),
+);
+
+/** A latitude or a longitude in degrees, to four places: about ten metres. */
+export const coordinateIn = (locale: string, degrees: number): string => coordinates(locale).format(degrees);
+
 /** A file size: whole bytes, one decimal from kilobytes up. */
 export function sizeIn(locale: string, bytes: number): string {
   let value = bytes;

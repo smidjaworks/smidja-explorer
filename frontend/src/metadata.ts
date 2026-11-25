@@ -1,0 +1,164 @@
+// The metadata of the file the viewer shows (design board 31): read when
+// the file is shown, read again when its thumbnail is made, and the panel's
+// folds, which are kept between starts. Read-only: nothing is written to
+// the file.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import { formatCoordinate, formatDateTime, formatList, formatNumber, t, textFor } from "./i18n";
+import * as s from "./state";
+
+/** The metadata of one file, as it was read. */
+export interface Shown {
+  file: number;
+  data: api.FileMetadata;
+}
+
+/** A part of the panel that folds and is remembered. */
+export type PanelPart = keyof api.Panel;
+
+/** The metadata of the file shown; null until it has been read. */
+export const shown = signal<Shown | null>(null);
+/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open. */
+export const panel = signal<api.Panel>({ file: false, metadata: true });
+/** Whether "Other fields" is open. It is not kept. */
+export const otherOpen = signal(false);
+
+/** A value with a line break, or longer than this, gets its own Copy button. */
+export const LONG_CHARS = 80;
+
+/** The file whose metadata is wanted; an answer for another is dropped. */
+let wanted: number | undefined;
+
+function fetchFor(id: number): void {
+  api
+    .fileMetadata(id)
+    .then((data) => {
+      if (wanted === id) shown.value = { file: id, data };
+    })
+    .catch((err: unknown) => {
+      if (wanted === id) s.report(err);
+    });
+}
+
+/** Reads the metadata of the file now shown. */
+export function read(id: number): void {
+  wanted = id;
+  shown.value = null;
+  fetchFor(id);
+}
+
+/** The viewer closed: nothing is wanted. */
+export function forget(): void {
+  wanted = undefined;
+  shown.value = null;
+}
+
+/** Thumbnails were made (thumbs.ready): a file shown before its probe is read again. */
+export function thumbsReady(files: readonly number[], all: boolean): void {
+  const now = shown.value;
+  if (wanted === undefined || now?.file !== wanted || now.data.state !== "not_read") return;
+  if (all || files.includes(wanted)) fetchFor(wanted);
+}
+
+// ---- the folds ----
+
+/** Takes the folds kept by the last run from the boot information. */
+export function startPanel(boot: api.BootInfo | null): void {
+  takePanel(boot?.settings.panel);
+}
+
+/** Takes the folds kept by the last run; none kept leaves the defaults. */
+export function takePanel(kept: api.Panel | undefined): void {
+  if (kept) panel.value = { file: kept.file, metadata: kept.metadata };
+}
+
+/** Opens or folds a part, and keeps it. */
+export function setOpen(part: PanelPart, open: boolean): void {
+  panel.value = { ...panel.value, [part]: open };
+  api.savePanel(panel.value).catch(s.report);
+}
+
+// ---- text ----
+
+/** Two pieces in a row, set apart as the language does it: "1/250 s · f/4". */
+export const joined = (pieces: readonly string[]): string =>
+  pieces
+    .filter((p) => p !== "")
+    .reduce((first, then) => (first === "" ? then : t("viewer.joined", { first, then })), "");
+
+/** The title of a part, by its code. */
+export const partTitle = (code: api.MetadataPartCode): string => textFor(`metadata.part.${code}`) ?? code;
+
+/** The name of a field: its plain name when it is a well-known one, else its name in the file. */
+export function fieldLabel(f: api.MetadataField): string {
+  return f.code === "" ? f.name : (textFor(`metadata.field.${f.code}`) ?? f.name);
+}
+
+/** The name of one of the other fields, with where it was read: "Orientation (EXIF)". */
+export function otherLabel(f: api.MetadataField): string {
+  const origin = textFor(`metadata.origin.${f.origin}`) ?? f.origin.toUpperCase();
+  return t("metadata.other.name", { name: f.name, origin });
+}
+
+/** An exposure time: "1/250 s" below a second, "2 s" from one up. */
+function exposureTime(seconds: number): string {
+  if (seconds <= 0) return "";
+  if (seconds >= 1) return t("metadata.exposure.seconds", { seconds: formatNumber(round(seconds, 1)) });
+  return t("metadata.exposure.fraction", { denominator: String(Math.round(1 / seconds)) });
+}
+
+const round = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places;
+
+/** "1/250 s · f/4 · ISO 400 · 50 mm", each part only when the file gives it. */
+export function exposureText(e: api.MetadataExposure): string {
+  return joined([
+    exposureTime(e.seconds),
+    e.fNumber > 0 ? t("metadata.exposure.fNumber", { value: formatNumber(round(e.fNumber, 1)) }) : "",
+    e.iso > 0 ? t("metadata.exposure.iso", { value: String(e.iso) }) : "",
+    e.focalMm > 0 ? t("metadata.exposure.focal", { value: formatNumber(round(e.focalMm, 1)) }) : "",
+  ]);
+}
+
+/** A place as two numbers: "48.1486, 17.1077". No map; nothing is sent anywhere. */
+export const locationText = (f: api.MetadataField): string =>
+  t("metadata.location", { lat: formatCoordinate(f.lat), lon: formatCoordinate(f.lon) });
+
+/** The value of a field as the panel shows it: dates and numbers formatted, text as written. */
+export function fieldValue(f: api.MetadataField): string {
+  switch (f.code) {
+    case "exposure":
+      return exposureText(f.exposure);
+    case "location":
+      return locationText(f);
+    case "taken":
+    case "edited":
+      return f.ms > 0 ? formatDateTime(f.ms) : f.text;
+    default:
+      return f.text;
+  }
+}
+
+/** Whether a value gets "Show all" and its own Copy button. */
+export const isLong = (text: string): boolean => text.includes("\n") || text.length > LONG_CHARS;
+
+const line = (name: string, value: string): string => t("metadata.copyLine", { name, value });
+
+/** Everything the panel shows, one "Name: value" line to a field, for the clipboard. */
+export function copyAllText(m: api.FileMetadata): string {
+  const lines = m.parts.flatMap((p) => p.fields.map((f) => line(fieldLabel(f), fieldValue(f))));
+  if (m.keywords.length > 0) lines.push(line(t("metadata.keywords"), formatList(m.keywords)));
+  lines.push(...m.other.map((f) => line(otherLabel(f), f.text)));
+  return lines.join("\n");
+}
+
+/** Puts a text on the clipboard. */
+export function copy(text: string): void {
+  api.copyText(text).catch(s.report);
+}
+
+/** Copy all: every field of the file shown. */
+export function copyAll(): void {
+  const now = shown.value;
+  if (now && now.file === wanted) copy(copyAllText(now.data));
+}

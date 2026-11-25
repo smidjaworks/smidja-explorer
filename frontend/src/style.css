@@ -1422,3 +1422,37 @@ textarea {
   flex: none;
   white-space: nowrap;
 }
+
+/* ---- the metadata in the viewer's panel (board 31) ---- */
+
+.viewer__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.viewer__meta-part,
+.viewer__meta-long {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.viewer__meta-part > .section-label {
+  padding: 0;
+}
+
+.viewer__meta-long > .ap-btn {
+  align-self: flex-start;
+}
+
+.viewer__meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.viewer__meta-state {
+  margin: 0;
+  color: var(--mute);
+}

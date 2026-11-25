@@ -4,7 +4,7 @@
 
 import { textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
 import { en } from "./en";
-import { choicesIn, dateIn, dateTimeIn, listIn, numberIn, sizeIn } from "./format";
+import { choicesIn, coordinateIn, dateIn, dateTimeIn, listIn, numberIn, sizeIn } from "./format";
 import { language, type Language } from "./language";
 import type { Values } from "./message";
 
@@ -50,3 +50,4 @@ export const formatDateTime = (ms: number): string => dateTimeIn(language.value,
 export const formatList = (items: readonly string[]): string => listIn(language.value, items);
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);
 export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);
+export const formatCoordinate = (degrees: number): string => coordinateIn(language.value, degrees);

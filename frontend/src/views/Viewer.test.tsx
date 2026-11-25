@@ -35,11 +35,15 @@ describe("Viewer", () => {
     await vi.waitFor(() => expect(view.container.firstChild).toBeNull());
   });
 
-  it("shows the file, where it is in the folder, and its facts", async () => {
-    const { view } = await opened();
+  it("shows the file, where it is in the folder, and its facts once its part is opened", async () => {
+    const { api, view } = await opened();
     expect(screen.getByText("1 of 60")).toBeTruthy();
+    expect(screen.getByText(/^PNG image · /)).toBeTruthy();
+    expect(screen.queryByText("C:\\Users\\me\\Pictures\\Art")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    expect(await screen.findByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
     expect(screen.getByText("PNG image")).toBeTruthy();
-    expect(screen.getByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
+    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true });
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");
   });
@@ -99,7 +103,7 @@ describe("Viewer", () => {
   it("shows the size of the picture once it has loaded", async () => {
     const { v } = await opened();
     v.measured({ width: 2480, height: 3508 });
-    await screen.findByText("2,480 × 3,508");
+    await screen.findByText(/^PNG image · .* · 2,480 × 3,508$/);
   });
 
   it("shows the type of a file whose picture fails", async () => {

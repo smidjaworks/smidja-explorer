@@ -30,6 +30,15 @@ type SettingsDTO struct {
 	PauseFullScreen bool `json:"pauseFullScreen"`
 	PauseOnBattery  bool `json:"pauseOnBattery"`
 	RemoteOn        bool `json:"remoteOn"`
+	// Panel is which parts of the viewer's panel are open (board 31).
+	Panel PanelDTO `json:"panel"`
+}
+
+// PanelDTO is which parts of the viewer's panel are open. Until the owner
+// changes them, the file's part is folded and the metadata open (board 31).
+type PanelDTO struct {
+	File     bool `json:"file"`
+	Metadata bool `json:"metadata"`
 }
 
 // How often the clean-up of thumbs.db runs (the setting "Clean up
@@ -83,11 +92,14 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs is left as it is.
+	// Set stores the settings; Tabs and Panel are left as they are.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
 	SaveTabs(tabs string) error
+	// SavePanel stores which parts of the viewer's panel are open, which
+	// comes back in SettingsDTO.Panel.
+	SavePanel(p PanelDTO) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the
