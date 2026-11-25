@@ -71,9 +71,11 @@ type Backlog struct {
 	// calls nothing. Set it before Start.
 	RefillDone func()
 
-	wake chan struct{}
-	life group // the loop
-	sent throttle
+	wake         chan struct{}
+	life         group // the loop
+	sent         throttle
+	progressRevs sequence // of jobs.progress
+	stateRevs    sequence // of background.state
 
 	mu       sync.Mutex
 	paused   bool   // by the owner
@@ -81,8 +83,6 @@ type Backlog struct {
 	stopped  string // by a failed write: its reason, or empty
 	finished int    // jobs done since the queue was last empty
 	refill   bool   // the queue holds a refill after the thumbnail settings changed
-	rev      int64  // of jobs.progress
-	bgRev    int64  // of background.state
 }
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {

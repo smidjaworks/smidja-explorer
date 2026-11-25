@@ -30,8 +30,8 @@ type WorkerHost struct {
 	// it before Start.
 	Problems *Problems
 
+	revs    sequence // of worker.state
 	mu      sync.Mutex
-	rev     int64
 	super   *worker.Supervisor
 	before  int  // restarts counted by the supervisors before this one
 	lowered bool // a worker runs below normal priority
@@ -86,11 +86,12 @@ func (h *WorkerHost) PID() int {
 
 // State returns the last reported state.
 func (h *WorkerHost) State() api.WorkerState {
+	rev := h.revs.last()
 	h.mu.Lock()
-	super, rev := h.super, h.rev
+	super := h.super
 	h.mu.Unlock()
 	if super == nil {
-		return api.WorkerState{Rev: api.Rev{Rev: rev}, State: worker.StateStarting}
+		return api.WorkerState{Rev: rev, State: worker.StateStarting}
 	}
 	return h.toState(super.State(), rev)
 }
@@ -160,27 +161,20 @@ func (h *WorkerHost) Stop() {
 }
 
 func (h *WorkerHost) report(st worker.State) {
-	h.mu.Lock()
-	h.rev++
-	rev := h.rev
-	h.mu.Unlock()
 	if st.State == worker.StateRestarting || st.State == worker.StateFailed {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
 	}
-	event := h.toState(st, rev)
-	if h.emit != nil {
-		h.emit(api.EvWorkerState, event)
-	}
+	h.revs.send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
 }
 
 // toState is what the UI is told of a state: the restarts since the app
 // started, and the priority the worker runs at.
-func (h *WorkerHost) toState(st worker.State, rev int64) api.WorkerState {
+func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 	h.mu.Lock()
 	before, lowered := h.before, h.lowered
 	h.mu.Unlock()
 	return api.WorkerState{
-		Rev: api.Rev{Rev: rev}, State: st.State, Restarts: before + st.Restarts,
+		Rev: rev, State: st.State, Restarts: before + st.Restarts,
 		Stop: st.Stop, Message: st.Message, Lowered: lowered,
 	}
 }

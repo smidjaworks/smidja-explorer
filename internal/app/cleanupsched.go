@@ -74,9 +74,9 @@ type Cleanup struct {
 	wake  chan struct{}
 	looks periodic
 
+	revs    sequence // of thumbs.cleanup
 	mu      sync.Mutex
 	running bool
-	rev     int64
 }
 
 // NewCleanup sweeps store against lib. held says whether background work is
@@ -154,25 +154,27 @@ func (u *Cleanup) run(ctx context.Context) {
 func (u *Cleanup) setRunning(on bool) {
 	u.mu.Lock()
 	u.running = on
-	u.rev++
 	u.mu.Unlock()
-	if u.Emit == nil {
-		return
-	}
-	st, err := u.Status(context.Background())
-	if err != nil {
-		log.Printf("clean-up: %v", err)
-		return
-	}
-	u.Emit(api.EvThumbsCleanup, st)
+	u.revs.send(u.Emit, api.EvThumbsCleanup, func(rev api.Rev) (any, bool) {
+		st, err := u.status(context.Background(), rev)
+		if err != nil {
+			log.Printf("clean-up: %v", err)
+		}
+		return st, err == nil
+	})
 }
 
 // Status is whether a run is going on and what the last one did.
 func (u *Cleanup) Status(ctx context.Context) (api.ThumbCleanup, error) {
+	return u.status(ctx, u.revs.last())
+}
+
+// status is Status with its revision.
+func (u *Cleanup) status(ctx context.Context, rev api.Rev) (api.ThumbCleanup, error) {
 	last, err := readSetting[CleanupRun](ctx, u.lib, keyCleanupLast)
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	st := api.ThumbCleanup{Rev: api.Rev{Rev: u.rev}, Running: u.running, LastMs: ms(last.At), Files: last.Files, Bytes: last.Bytes}
+	st := api.ThumbCleanup{Rev: rev, Running: u.running, LastMs: ms(last.At), Files: last.Files, Bytes: last.Bytes}
 	return st, err
 }
 

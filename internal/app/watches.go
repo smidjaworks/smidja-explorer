@@ -136,25 +136,14 @@ func stopEnded(wg *sync.WaitGroup, w watching, then func()) {
 // changed tells the UI which folders were listed again; all says that too
 // much changed to name them.
 func (s *Scans) changed(listed []c.DirID, all bool) {
-	if s.Emit == nil || (len(listed) == 0 && !all) {
-		return
-	}
-	s.mu.Lock()
-	var dirs *api.IDsChanged
-	var files *api.FilesChanged
 	if len(listed) > 0 {
-		s.dirsRev++
-		dirs = &api.IDsChanged{Rev: api.Rev{Rev: s.dirsRev}, IDs: plain(listed)}
+		s.dirRevs.send(s.Emit, api.EvDirsChanged, func(rev api.Rev) (any, bool) {
+			return api.IDsChanged{Rev: rev, IDs: plain(listed)}, true
+		})
 	}
 	if all {
-		s.filesRev++
-		files = &api.FilesChanged{Rev: api.Rev{Rev: s.filesRev}, Added: []int64{}, Removed: []int64{}, Changed: []int64{}, Reset: true}
-	}
-	s.mu.Unlock()
-	if dirs != nil {
-		s.Emit(api.EvDirsChanged, *dirs)
-	}
-	if files != nil {
-		s.Emit(api.EvFilesChanged, *files)
+		s.fileRevs.send(s.Emit, api.EvFilesChanged, func(rev api.Rev) (any, bool) {
+			return api.FilesChanged{Rev: rev, Added: []int64{}, Removed: []int64{}, Changed: []int64{}, Reset: true}, true
+		})
 	}
 }

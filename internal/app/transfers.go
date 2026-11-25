@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"reflib/internal/api"
@@ -27,14 +26,13 @@ import (
 // UseTransfers starts the engine that copies and moves. emit sends
 // transfer.progress; nil sends nothing.
 func (k *Core) UseTransfers(emit Emit) {
-	var rev atomic.Int64
+	var revs sequence
 	k.Transfers = transfer.New(k.Plat, &follower{k: k}, func(s transfer.State) {
-		if emit == nil {
-			return
-		}
-		t := k.transferOut(context.Background(), s)
-		t.Rev = api.Rev{Rev: rev.Add(1)}
-		emit(api.EvTransfer, t)
+		revs.send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
+			t := k.transferOut(context.Background(), s)
+			t.Rev = rev
+			return t, true
+		})
 	})
 }
 

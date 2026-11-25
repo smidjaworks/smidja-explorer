@@ -48,9 +48,9 @@ type Scans struct {
 	cancel   context.CancelFunc        // stops that walk
 	busy     bool                      // the goroutine is alive
 	stopped  bool
-	rev      int64 // of library.scan
-	dirsRev  int64 // of dirs.changed
-	filesRev int64 // of files.changed
+	rev      int64    // of library.scan
+	dirRevs  sequence // of dirs.changed
+	fileRevs sequence // of files.changed
 	done     sync.WaitGroup
 }
 
