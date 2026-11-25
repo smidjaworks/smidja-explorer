@@ -135,3 +135,26 @@ func TestAWorkerThatGoesAwayIsAProblem(t *testing.T) {
 		t.Errorf("about: %+v", about)
 	}
 }
+
+func TestLicencesListTheBuildWithTheirTexts(t *testing.T) {
+	core, _, _ := newCore(t)
+	got, err := NewAppService("1.2.3", nil, core).Licences()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Parts) == 0 || got.Parts[0].Part != "app" || got.Parts[0].Licence != "MIT" {
+		t.Fatalf("the app's own licence comes first: %+v", got.Parts)
+	}
+	parts := map[string]bool{}
+	for _, p := range got.Parts {
+		parts[p.Part] = true
+		if got.Texts[p.Text] == "" {
+			t.Errorf("%s has no text", p.Name)
+		}
+	}
+	for _, want := range []string{"app", "go", "npm", "font", "worker"} {
+		if !parts[want] {
+			t.Errorf("nothing listed for %s", want)
+		}
+	}
+}

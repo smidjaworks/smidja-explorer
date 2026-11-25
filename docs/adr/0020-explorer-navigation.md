@@ -123,3 +123,9 @@ Being an explorer makes these first-class: new folder, rename, move, copy, delet
 - a folder that holds a file with tags, a note or a source.
 
 The folders above a kept folder are kept too, so its path stays whole.
+
+## Amended 2026-11-25 (system icons and the media-only filter, phase 1b)
+
+- **System icons.** A file without a picture shows the system's icon of its type, centred above the type, in the grid; the list view shows the icon alone. The icon belongs to the type, so it is asked for and kept by the type and size (`/icon/<type>?s=<px>`); only programs, shortcuts and icon files, whose every file has an icon of its own, are asked for by the file. On Windows the shell is told the attributes of a plain file, so asking opens no file. A system without icons answers that it has none (`ErrNoIcons`), and the tile keeps the type alone, as in 1a.
+- **Media only** is a choice of the kind filter, "Media": images and video together. It hides the other files, not the subfolders.
+- **Remembered per folder.** The kind picked in a folder is stored with the folder (`dirs.shows`, a new column) and comes back when the folder is opened again; a folder never filtered shows every kind, which is what "off" means above. This replaces the 1a rule that the kind stays as the owner goes to another folder. A visited folder that is pruned forgets it with the rest of its row.

@@ -199,15 +199,17 @@
 
   function GridTile(p) {
     var state = p.state || 'default';
-    var flat = state === 'loading' || state === 'error' || has(p.kind);
+    var kind = has(p.kind) || has(p.icon);
+    var flat = state === 'loading' || state === 'error' || kind;
     var style = {};
     if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
     if (p.tone && !flat) style.background = p.tone;
-    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, has(p.kind) && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
+    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, kind && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
       h('div', { className: 'ap-tile__img', style: style },
         p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
         flat ? null : p.children,
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
+        state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null),
       p.name ? h('span', { className: 'ap-tile__name' }, p.name) : null,

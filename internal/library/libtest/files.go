@@ -563,6 +563,43 @@ func testExcludedFolderLeavesTheLibrary(t *testing.T, l Store) {
 	}
 }
 
+func testDirShows(t *testing.T, l Store) {
+	d, err := l.EnsureDir(ctx, p("/lib/a"))
+	must(t, err)
+	if d.Shows != "" {
+		t.Fatalf("a new folder shows %q, want every kind", d.Shows)
+	}
+	must(t, l.SetDirShows(ctx, d.ID, c.ShowsMedia))
+	got, err := l.Dir(ctx, d.ID)
+	must(t, err)
+	if got.Shows != c.ShowsMedia {
+		t.Errorf("stored media, read back %q", got.Shows)
+	}
+	parent, err := l.EnsureDir(ctx, p("/lib"))
+	must(t, err)
+	if kids, _ := l.ChildDirs(ctx, parent.ID); len(kids) != 1 || kids[0].Shows != c.ShowsMedia {
+		t.Errorf("the folder in its parent's list: %+v", kids)
+	}
+	if parent.Shows != "" {
+		t.Errorf("the parent took the filter: %q", parent.Shows)
+	}
+	if again, _ := l.EnsureDir(ctx, p("/lib/a")); again.Shows != c.ShowsMedia {
+		t.Errorf("opened again: %q", again.Shows)
+	}
+	must(t, l.SetDirShows(ctx, d.ID, "nonsense"))
+	if got, _ := l.Dir(ctx, d.ID); got.Shows != "" {
+		t.Errorf("an unknown filter is every kind: %q", got.Shows)
+	}
+	must(t, l.SetDirShows(ctx, d.ID, c.ShowsOther))
+	must(t, l.SetDirShows(ctx, d.ID, ""))
+	if got, _ := l.Dir(ctx, d.ID); got.Shows != "" {
+		t.Errorf("after going back to every kind: %q", got.Shows)
+	}
+	if err := l.SetDirShows(ctx, 9999, c.ShowsImage); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown folder: %v", err)
+	}
+}
+
 func testPruneSparesLibraryAndOpenFolders(t *testing.T, l Store) {
 	now := t0
 	l.SetClock(func() time.Time { return now })

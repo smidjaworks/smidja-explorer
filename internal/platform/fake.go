@@ -30,6 +30,7 @@ type Fake struct {
 	DataFolder string                      // returned by DataDir
 	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
 	NoWebView  bool                        // WebViewVersion reports none
+	NoIcons    bool                        // FileIcon answers ErrNoIcons, as on a system without icons
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
 	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
@@ -42,6 +43,7 @@ type Fake struct {
 	Opened   []string
 	Told     []string // the titles of the message boxes shown
 	Lowered  []int
+	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
 	Bound    []int
 	Renamed  [][2]string // from, to
 	Copied   [][2]string
@@ -134,8 +136,14 @@ func (f *Fake) LowerPriority(pid int) error {
 	return f.Err
 }
 
-// FileIcon returns a fixed one-pixel PNG.
-func (f *Fake) FileIcon(string, int) ([]byte, error) {
+// FileIcon returns a fixed one-pixel PNG, and records what it was asked for.
+func (f *Fake) FileIcon(name string, size int) ([]byte, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Icons = append(f.Icons, fmt.Sprintf("%s %d", name, size))
+	if f.NoIcons {
+		return nil, contracts.ErrNoIcons
+	}
 	return append([]byte(nil), onePixelPNG...), f.Err
 }
 

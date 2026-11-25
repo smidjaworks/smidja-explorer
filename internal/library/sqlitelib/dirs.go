@@ -223,6 +223,11 @@ func (l *Library) SetDirOrder(ctx context.Context, id c.DirID, order []c.SortBy)
 		Set("sort_order = ?", text).Where("id = ?", int64(id)).Exec(ctx))
 }
 
+func (l *Library) SetDirShows(ctx context.Context, id c.DirID, shows string) error {
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("shows = ?", c.CleanShows(shows)).Where("id = ?", int64(id)).Exec(ctx))
+}
+
 func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
 	var rows []dirRow
 	if err := l.db.NewSelect().Model(&rows).Where("own_library").Order("path_key").Scan(ctx); err != nil {

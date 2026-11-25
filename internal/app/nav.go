@@ -94,6 +94,7 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		Dirs:   kids,
 		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
 		Order:  orderOut(d.Order),
+		Shows:  d.Shows,
 		MayAdd: s.core.mayAdd(ctx, d, node),
 	}, nil
 }
@@ -101,6 +102,14 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 // SetOrder stores the order the owner picked in a folder (ADR 0035).
 func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
 	if err := s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)); err != nil {
+		return storeError(err, errFolderUnknown())
+	}
+	return nil
+}
+
+// SetShows stores the kind filter picked in a folder (ADR 0020).
+func (s *NavService) SetShows(dir int64, shows string) error {
+	if err := s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows); err != nil {
 		return storeError(err, errFolderUnknown())
 	}
 	return nil

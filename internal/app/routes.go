@@ -15,7 +15,8 @@ import (
 // never travel through a call (ADR 0019).
 //
 // /file/ gives the original, /thumb/ its thumbnail and /preview/ a large
-// picture of an image the webview cannot draw. A request names a
+// picture of an image the webview cannot draw; /icon/ is the system's icon
+// for a file without a picture. A request names a
 // file by its ID, never by a path, so the webview can reach nothing the
 // library has not listed. /file/ serves images and video only, and every
 // answer is sandboxed: a downloaded HTML or SVG file must never run as a page
@@ -31,6 +32,9 @@ func (k *Core) Routes(next http.Handler) http.Handler {
 			return
 		case strings.HasPrefix(r.URL.Path, api.RoutePreview):
 			k.servePreview(w, r)
+			return
+		case strings.HasPrefix(r.URL.Path, api.RouteIcon):
+			k.serveIcon(w, r)
 			return
 		}
 		next.ServeHTTP(w, r)

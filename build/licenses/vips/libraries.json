@@ -1,0 +1,255 @@
+[
+  {
+    "name": "libvips",
+    "versionKey": "vips",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://github.com/libvips/libvips",
+    "files": [
+      "build/licenses/vips/libvips.txt"
+    ]
+  },
+  {
+    "name": "aom",
+    "versionKey": "aom",
+    "licence": "BSD-2-Clause",
+    "url": "https://aomedia.googlesource.com/aom/",
+    "files": [
+      "build/licenses/vips/aom.txt"
+    ]
+  },
+  {
+    "name": "cairo",
+    "versionKey": "cairo",
+    "licence": "MPL-1.1",
+    "url": "https://gitlab.freedesktop.org/cairo/cairo",
+    "files": [
+      "build/licenses/vips/cairo.txt"
+    ]
+  },
+  {
+    "name": "cgif",
+    "versionKey": "cgif",
+    "licence": "MIT",
+    "url": "https://github.com/dloebl/cgif",
+    "files": [
+      "build/licenses/vips/cgif.txt"
+    ]
+  },
+  {
+    "name": "expat",
+    "versionKey": "expat",
+    "licence": "MIT",
+    "url": "https://github.com/libexpat/libexpat",
+    "files": [
+      "build/licenses/vips/expat.txt"
+    ]
+  },
+  {
+    "name": "fontconfig",
+    "versionKey": "fontconfig",
+    "licence": "MIT-like (fontconfig)",
+    "url": "https://gitlab.freedesktop.org/fontconfig/fontconfig",
+    "files": [
+      "build/licenses/vips/fontconfig.txt"
+    ]
+  },
+  {
+    "name": "FreeType",
+    "versionKey": "freetype",
+    "licence": "FTL",
+    "url": "https://gitlab.freedesktop.org/freetype/freetype",
+    "files": [
+      "build/licenses/vips/freetype.txt"
+    ]
+  },
+  {
+    "name": "FriBidi",
+    "versionKey": "fribidi",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://github.com/fribidi/fribidi",
+    "files": [
+      "build/licenses/vips/fribidi.txt"
+    ]
+  },
+  {
+    "name": "GLib",
+    "versionKey": "glib",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://gitlab.gnome.org/GNOME/glib",
+    "files": [
+      "build/licenses/vips/glib.txt"
+    ]
+  },
+  {
+    "name": "HarfBuzz",
+    "versionKey": "harfbuzz",
+    "licence": "MIT",
+    "url": "https://github.com/harfbuzz/harfbuzz",
+    "files": [
+      "build/licenses/vips/harfbuzz.txt"
+    ]
+  },
+  {
+    "name": "Highway",
+    "versionKey": "highway",
+    "licence": "Apache-2.0 OR BSD-3-Clause",
+    "url": "https://github.com/google/highway",
+    "files": [
+      "build/licenses/vips/highway.txt"
+    ]
+  },
+  {
+    "name": "Little CMS",
+    "versionKey": "lcms",
+    "licence": "MIT",
+    "url": "https://github.com/mm2/Little-CMS",
+    "files": [
+      "build/licenses/vips/lcms.txt"
+    ]
+  },
+  {
+    "name": "libarchive",
+    "versionKey": "archive",
+    "licence": "BSD-2-Clause",
+    "url": "https://github.com/libarchive/libarchive",
+    "files": [
+      "build/licenses/vips/libarchive.txt"
+    ]
+  },
+  {
+    "name": "libexif",
+    "versionKey": "exif",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://github.com/libexif/libexif",
+    "files": [
+      "build/licenses/vips/libexif.txt"
+    ]
+  },
+  {
+    "name": "libffi",
+    "versionKey": "ffi",
+    "licence": "MIT",
+    "url": "https://github.com/libffi/libffi",
+    "files": [
+      "build/licenses/vips/libffi.txt"
+    ]
+  },
+  {
+    "name": "libheif",
+    "versionKey": "heif",
+    "licence": "LGPL-3.0-or-later",
+    "url": "https://github.com/strukturag/libheif",
+    "files": [
+      "build/licenses/vips/libheif.txt"
+    ]
+  },
+  {
+    "name": "libimagequant",
+    "versionKey": "imagequant",
+    "licence": "BSD-2-Clause",
+    "url": "https://github.com/lovell/libimagequant",
+    "files": [
+      "build/licenses/vips/libimagequant.txt"
+    ]
+  },
+  {
+    "name": "libpng",
+    "versionKey": "png",
+    "licence": "libpng-2.0",
+    "url": "https://github.com/pnggroup/libpng",
+    "files": [
+      "build/licenses/vips/libpng.txt"
+    ]
+  },
+  {
+    "name": "librsvg",
+    "versionKey": "rsvg",
+    "licence": "LGPL-2.1-or-later",
+    "url": "https://gitlab.gnome.org/GNOME/librsvg",
+    "files": [
+      "build/licenses/vips/librsvg.txt"
+    ]
+  },
+  {
+    "name": "libtiff",
+    "versionKey": "tiff",
+    "licence": "libtiff",
+    "url": "https://gitlab.com/libtiff/libtiff",
+    "files": [
+      "build/licenses/vips/libtiff.txt"
+    ]
+  },
+  {
+    "name": "libultrahdr",
+    "versionKey": "uhdr",
+    "licence": "Apache-2.0",
+    "url": "https://github.com/google/libultrahdr",
+    "files": [
+      "build/licenses/vips/libultrahdr.txt"
+    ]
+  },
+  {
+    "name": "libwebp",
+    "versionKey": "webp",
+    "licence": "BSD-3-Clause",
+    "url": "https://github.com/webmproject/libwebp",
+    "files": [
+      "build/licenses/vips/libwebp.txt"
+    ]
+  },
+  {
+    "name": "libxml2",
+    "versionKey": "xml2",
+    "licence": "MIT",
+    "url": "https://gitlab.gnome.org/GNOME/libxml2",
+    "files": [
+      "build/licenses/vips/libxml2.txt"
+    ]
+  },
+  {
+    "name": "mozjpeg",
+    "versionKey": "mozjpeg",
+    "licence": "IJG AND BSD-3-Clause AND Zlib",
+    "url": "https://github.com/mozilla/mozjpeg",
+    "files": [
+      "build/licenses/vips/mozjpeg.txt",
+      "build/licenses/vips/mozjpeg-ijg.txt"
+    ]
+  },
+  {
+    "name": "Pango",
+    "versionKey": "pango",
+    "licence": "LGPL-2.0-or-later",
+    "url": "https://gitlab.gnome.org/GNOME/pango",
+    "files": [
+      "build/licenses/vips/pango.txt"
+    ]
+  },
+  {
+    "name": "pixman",
+    "versionKey": "pixman",
+    "licence": "MIT",
+    "url": "https://gitlab.freedesktop.org/pixman/pixman",
+    "files": [
+      "build/licenses/vips/pixman.txt"
+    ]
+  },
+  {
+    "name": "proxy-libintl",
+    "versionKey": "proxy-libintl",
+    "licence": "LGPL-2.0-or-later",
+    "url": "https://github.com/frida/proxy-libintl",
+    "files": [
+      "build/licenses/vips/proxy-libintl.txt"
+    ]
+  },
+  {
+    "name": "zlib-ng",
+    "versionKey": "zlib-ng",
+    "licence": "Zlib",
+    "url": "https://github.com/zlib-ng/zlib-ng",
+    "files": [
+      "build/licenses/vips/zlib-ng.txt"
+    ]
+  }
+]

@@ -17,6 +17,7 @@ import type {
   BackgroundState,
   DataFolderInfo,
   Diagnostics,
+  Licences,
   MoveTarget,
   Deleted,
   DirNode,
@@ -318,6 +319,7 @@ function fakeFolders({ act }: Refusals) {
   const broken = new Map<number, string>();
   const waiting = new Map<number, Promise<void>>();
   const orders = new Map<number, SortBy[]>(); // the order the owner picked in a folder
+  const shows = new Map<number, string>(); // the kind filter picked in a folder
   const listings = listeners<[ListingStatus]>();
   let listingRev = 0;
   const walks = listeners<[WalkStatus]>();
@@ -331,7 +333,15 @@ function fakeFolders({ act }: Refusals) {
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: tiles(id), order: orders.get(id) ?? [], mayAdd: offered.has(id) };
+    const kind = shows.get(id) ?? "";
+    return {
+      dir: node(id),
+      crumbs: crumbs(id),
+      dirs: tiles(id),
+      order: orders.get(id) ?? [],
+      shows: kind,
+      mayAdd: offered.has(id),
+    };
   };
   const spies = {
     openDir: vi.fn(open),
@@ -344,6 +354,11 @@ function fakeFolders({ act }: Refusals) {
       await act();
       if (order.length === 0) orders.delete(dir);
       else orders.set(dir, [...order]);
+    }),
+    setShows: vi.fn(async (dir: number, kind: string): Promise<void> => {
+      await act();
+      if (kind === "") shows.delete(dir);
+      else shows.set(dir, kind);
     }),
     children: vi.fn(async (dir: number): Promise<DirNode[]> => {
       check(dir);
@@ -739,6 +754,14 @@ function fakeEvents() {
     }),
     showLog: vi.fn(async () => undefined),
     diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
+    licences: vi.fn(async (): Promise<Licences> => ({
+      parts: [
+        { name: "Reference library", version: "0.1.0", licence: "MIT", part: "app", url: "", text: "mit" },
+        { name: "preact", version: "11.2.0", licence: "MIT", part: "npm", url: "", text: "mit" },
+        { name: "libvips", version: "8.18.7", licence: "LGPL-2.1-or-later", part: "worker", url: "", text: "lgpl" },
+      ],
+      texts: { mit: "MIT License. Permission is hereby granted", lgpl: "GNU LESSER GENERAL PUBLIC LICENSE" },
+    })),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
       rev: 0,

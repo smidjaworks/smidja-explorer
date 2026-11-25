@@ -20,7 +20,7 @@ Status meanings:
 | [0008](0008-two-tier-image-description.md) | Two tiers of image description | Proposed |
 | [0009](0009-source-capture.md) | Source capture at download time, enrichment for the backlog | Proposed |
 | [0010](0010-typed-tags-and-character-identification.md) | Typed tags and character identification | Proposed |
-| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed; amended: the WebView2 check at start |
+| [0011](0011-windows-first-portable.md) | Windows first, Linux kept possible | Proposed; amended: the WebView2 check at start, the portable folder and the licences |
 | [0012](0012-evidence-and-merge-pipeline.md) | Raw evidence, then a re-runnable merge into tags | Accepted in principle; amended 2026-11-24 (evidence read from a file's bytes is dropped when they change) |
 | [0013](0013-categorisation.md) | Categorisation as two facets, from embeddings | Accepted in principle |
 | [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
@@ -29,7 +29,7 @@ Status meanings:
 | [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed (two parts accepted); amended: the bootstrap file and the start-up window; moving the data folder, the old one kept |
 | [0018](0018-build-and-dependencies.md) | Three toolchains, prebuilt native libraries | Proposed |
 | [0019](0019-ui-to-app-communication.md) | Three channels between the UI and the app | Proposed; amended 2026-11-25: the events that name files, as built, and the UI's check of revisions |
-| [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle |
+| [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle; amended 2026-11-25: the walk on demand and pruning; system icons and the media-only filter per folder |
 | [0021](0021-activity-aware-background-work.md) | Background work yields to the user and to other programs | Accepted in principle |
 | [0022](0022-tabs-and-window-chrome.md) | Tabs, drawn in place of the title bar | Accepted in principle; amended 2026-11-24 (the window without a title bar, checked; the tabs, as built) |
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
@@ -76,5 +76,6 @@ Changed after the first draft:
 - **0019** and **0026** carry an amendment of 2026-11-25: `thumbs.ready` and `tags.changed` are sent through a hub that gathers file IDs, the UI reads what it shows again after a gap in the revisions, and the thumbnail route has no placeholder answer, since the request is the wait; 0004 carries a note of the same day for it.
 - **0020** carries an amendment of 2026-11-25 for phase 1b: the walk on demand behind the expanded view of a folder outside the library, and pruning of folders not visited for 30 days.
 - **0011** carries an amendment of 2026-11-25 on long paths: what works past 260 characters, and the two operations the shell refuses (the recycle bin, opening with the default program), which answer with a reason.
+- **0011** carries an amendment of 2026-11-25 on the portable folder, the generated list of licences and the licences page; **0020** one on the system icons and the media-only filter remembered per folder (phase 1b).
 
 Related documents: [plan](../plan.md), [component inventory](../components.md), [the worker](../worker.md), [the Wails part](../wails.md), [design review](../review.md), [worker protocol](../design/protocol.md), [build and dependencies](../build.md), [Go contracts](../../internal/contracts), [UI call surface](../../internal/api), diagrams in [docs/diagrams](../diagrams).

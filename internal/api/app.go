@@ -134,9 +134,32 @@ type AppAPI interface {
 	// ShowLog shows the log in the file manager, in its folder; the
 	// diagnostics page calls it "Open the log folder".
 	ShowLog() error
+	// Licences lists what the app is built from that others made, each
+	// part with its version and licence, and the licences' texts.
+	Licences() (Licences, error)
 }
 
 // About and diagnostics (board UiAbout)
+
+// Licences is the list on the page "About and diagnostics": every part of
+// the build that others made. Parts that share a licence text name the same
+// entry of Texts.
+type Licences struct {
+	Parts []LicensedPart    `json:"parts"`
+	Texts map[string]string `json:"texts"`
+}
+
+// LicensedPart is one part of the build.
+type LicensedPart struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Licence string `json:"licence"` // an SPDX expression where there is one
+	// Part is where it is in the app: "app", "go" (compiled into the app),
+	// "npm" (the UI), "font" or "worker" (the worker and libvips).
+	Part string `json:"part"`
+	URL  string `json:"url"`
+	Text string `json:"text"` // the key of its text in Licences.Texts
+}
 
 // Diagnostics is everything a bug report needs. Nothing in it is sent anywhere.
 type Diagnostics struct {

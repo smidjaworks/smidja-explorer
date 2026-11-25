@@ -6,6 +6,7 @@ const (
 	RouteThumb   = "/thumb/"   // /thumb/<file id>?v=<thumb version>&s=<n or l>
 	RouteFile    = "/file/"    // /file/<file id>            the original
 	RoutePreview = "/preview/" // /preview/<file id>?v=<thumb version>  a large JPEG, for formats the webview cannot show
+	RouteIcon    = "/icon/"    // /icon/<type>?s=<px>[&id=<file id>]  the system's icon of a type, or of a file that carries its own
 )
 
 // Events (Go to UI). Payloads say what changed; the UI refetches.

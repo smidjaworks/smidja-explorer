@@ -94,6 +94,7 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 		Dirs:   kids,
 		Crumbs: k.dirNodes(ctx, k.ancestors(ctx, d)),
 		Order:  orderOut(d.Order),
+		Shows:  d.Shows,
 	}, true, nil
 }
 

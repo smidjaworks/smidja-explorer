@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode } from "../api";
 import { formatNumber, t, textFor } from "../i18n";
-import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { thumbSize } from "../settings";
 import { size, wantsLarge } from "../tilesize";
@@ -20,6 +20,9 @@ const FOLDER_CELL = 200 + 8; // the narrowest a folder tile may be, with the gap
 const FOLDER_ROW = 56 + 8; // a folder tile and the space under it
 const HEADING = 22 + 8; // one line of title type and the space under it
 const BETWEEN = 16; // the space above the second section
+
+/** The width the icon of a file without a picture is drawn at: 40% of the tile, 16 to 96 pixels (GridTile). */
+const iconWidth = (tile: number): number => Math.min(96, Math.max(16, tile * 0.4));
 
 export interface SectionHeadProps {
   title: string;
@@ -116,5 +119,7 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
     const failed = (): void => pictureFailed(src);
     return <GridTile src={src} state={state} height={height} title={r.name} onPictureError={failed} {...named} />;
   }
-  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...named} />;
+  const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
+  const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
+  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} />;
 }

@@ -51,6 +51,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"QueryUnprobed":                           testQueryUnprobed,
 		"QueryByKeys":                             testQueryByKeys,
 		"DirOrder":                                testDirOrder,
+		"DirShows":                                testDirShows,
 		"RetryWaitsAndGivesUp":                    testRetryWaitsAndGivesUp,
 		"FailedJobsAreListedAndRetried":           testFailedJobs,
 		"RenameFileKeepsTheRow":                   testRenameFileKeepsTheRow,
