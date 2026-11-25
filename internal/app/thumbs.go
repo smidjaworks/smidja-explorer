@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -246,7 +247,7 @@ func (t *Thumbs) run(key thumbKey, call *thumbCall, path string, probe bool) {
 
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(call.err, errNoThumb) {
+	if errors.Is(call.err, errNoThumb) && !folderGone(path) {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()
@@ -362,6 +363,13 @@ func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
 	if err := t.Store.TrimPreviews(ctx, t.PreviewCap); err != nil {
 		log.Printf("trimming the previews: %v", err)
 	}
+}
+
+// folderGone says whether the folder of the file at path cannot be reached:
+// the drive is unplugged, so the file is not refused for good.
+func folderGone(path string) bool {
+	_, err := os.Stat(filepath.Dir(path))
+	return err != nil
 }
 
 // thumbError turns the worker's answer about the file itself into

@@ -151,6 +151,7 @@ const CODES = [
   "into_itself",
   "not_found",
   "not_recycled",
+  "same_file",
   "failed",
 ] as const;
 export type FailureCode = (typeof CODES)[number];

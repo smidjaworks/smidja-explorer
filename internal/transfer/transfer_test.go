@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ type fakeLib struct {
 	resumed  []string
 	replaced []string
 	landed   []string
+	tidied   []string
 	bin      string
 }
 
@@ -71,6 +73,12 @@ func (l *fakeLib) Landed(_ context.Context, dest string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.landed = append(l.landed, dest)
+}
+
+func (l *fakeLib) Tidied(_ context.Context, removed []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.tidied = append(l.tidied, removed...)
 }
 
 type rig struct {
@@ -230,6 +238,30 @@ func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
 	}
 }
 
+// The file there is the arriving file itself, by another path (a hard link
+// here; a junction or another spelling in use): Replace would send the
+// source to the recycle bin, so it is refused.
+func TestReplaceRefusesTheFileItself(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "mine")
+	if err := os.Link(a, filepath.Join(r.dest, "a.png")); err != nil {
+		t.Skipf("no hard links here: %v", err)
+	}
+	r.lib.mu.Lock()
+	r.lib.replace = true
+	r.lib.mu.Unlock()
+	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
+	r.wait(id, asking)
+	must(t, r.e.Answer(context.Background(), id, Replace, false))
+	s := r.wait(id, ended)
+	if s.Done != 0 || len(s.Failed) != 1 || s.Failed[0].Code != CodeSameFile || r.read(a) != "mine" {
+		t.Fatalf("after replace onto itself: %+v", s)
+	}
+	if len(r.lib.replaced) != 0 {
+		t.Errorf("the file went to Replace: %v", r.lib.replaced)
+	}
+}
+
 func TestSkipLeavesTheFileThere(t *testing.T) {
 	r := newRig(t)
 	a := r.put(filepath.Join(r.src, "a.png"), "new")
@@ -278,6 +310,9 @@ func TestMoveIntoAFolderOfTheSameNameMerges(t *testing.T) {
 	}
 	if len(r.lib.moved) != 2 || r.lib.moved[0][0] != b {
 		t.Errorf("the library was told %v", r.lib.moved)
+	}
+	if want := []string{filepath.Join(set, "deep"), set}; !slices.Equal(r.lib.tidied, want) {
+		t.Errorf("the library was told of the removed folders %v, want %v", r.lib.tidied, want)
 	}
 }
 

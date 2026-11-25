@@ -84,6 +84,19 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		return api.Location{}, diskError(path, err)
 	}
 	s.core.Open.Follow(d)
+	return s.locate(ctx, d)
+}
+
+func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
+	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	if err != nil {
+		return api.Location{}, storeError(err, errFolderUnknown())
+	}
+	return s.locate(ctx, d)
+}
+
+// locate is a folder as the UI shows it, from its stored rows.
+func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) {
 	kids, err := s.core.folderTiles(ctx, d.ID)
 	if err != nil {
 		return api.Location{}, err
