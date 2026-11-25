@@ -30,7 +30,7 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>Reference library</h1>
-<p class="lede">Six views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what is inside the worker, how a file becomes tags, and where every dependency comes from. The file explorer and thumbnails are built; the rest is planned.</p>
+<p class="lede">Nine views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, and where every dependency comes from. Built: the file explorer, thumbnails and tags by hand (phase 1); the parts marked "planned" come in later phases.</p>
 
 <h2>Processes and data</h2>
 <figure>
@@ -56,30 +56,30 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- Go core nodes -->
 <rect x="200" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="280" y="261" class="t" text-anchor="middle">Capture</text>
-<text x="280" y="279" class="s" text-anchor="middle">paste URL, enrich</text>
+<text x="280" y="279" class="s" text-anchor="middle">planned: paste URL</text>
 <rect x="390" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="470" y="261" class="t" text-anchor="middle">Library</text>
-<text x="470" y="279" class="s" text-anchor="middle">evidence, merge, tags</text>
+<text x="470" y="279" class="s" text-anchor="middle">files, evidence, tags</text>
 <rect x="580" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="660" y="261" class="t" text-anchor="middle">Indexer</text>
-<text x="660" y="279" class="s" text-anchor="middle">scan, watch, origin</text>
+<text x="660" y="279" class="s" text-anchor="middle">list, walk, watch, prune</text>
 <rect x="770" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="850" y="261" class="t" text-anchor="middle">Image routes</text>
-<text x="850" y="279" class="s" text-anchor="middle">serves thumbnails</text>
+<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon</text>
 <rect x="960" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1040" y="261" class="t" text-anchor="middle">Job scheduler</text>
-<text x="1040" y="279" class="s" text-anchor="middle">priority, retries</text>
+<text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>
 <rect x="1150" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1230" y="261" class="t" text-anchor="middle">Model manager</text>
-<text x="1230" y="279" class="s" text-anchor="middle">catalogue, selection</text>
+<text x="1230" y="279" class="s" text-anchor="middle">planned: catalogue</text>
 
 <!-- worker nodes -->
 <rect x="1015" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1090" y="486" class="t" text-anchor="middle">libvips</text>
-<text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails</text>
+<text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails, probe</text>
 <rect x="1185" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1260" y="486" class="t" text-anchor="middle">ONNX Runtime</text>
-<text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
+<text x="1260" y="504" class="s" text-anchor="middle">planned: CUDA embed, tag</text>
 
 <!-- externals -->
 <rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
@@ -100,11 +100,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M570 626 A90 6 0 0 1 750 626 V694 A90 6 0 0 1 570 694 Z"/>
 <path class="lip" d="M570 626 A90 6 0 0 0 750 626"/>
 <text x="660" y="660" class="s strong" text-anchor="middle">Image folder</text>
-<text x="660" y="678" class="s" text-anchor="middle">150k originals</text>
+<text x="660" y="678" class="s" text-anchor="middle">library and visited folders</text>
 <path class="store" d="M760 626 A90 6 0 0 1 940 626 V694 A90 6 0 0 1 760 694 Z"/>
 <path class="lip" d="M760 626 A90 6 0 0 0 940 626"/>
 <text x="850" y="660" class="s strong" text-anchor="middle">thumbs.db (SQLite)</text>
-<text x="850" y="678" class="s" text-anchor="middle">one file, two sizes</text>
+<text x="850" y="678" class="s" text-anchor="middle">two sizes, preview cache</text>
 <path class="store" d="M1500 626 A90 6 0 0 1 1680 626 V694 A90 6 0 0 1 1500 694 Z"/>
 <path class="lip" d="M1500 626 A90 6 0 0 0 1680 626"/>
 <text x="1590" y="660" class="s strong" text-anchor="middle">Models folder</text>
@@ -128,7 +128,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
+<text x="1015" y="678" class="s" text-anchor="middle">planned: embeddings</text>
 <path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 
@@ -158,7 +158,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="890" y="732" class="l" text-anchor="middle">read originals</text>
 </svg>
-<figcaption>The Go app owns the UI, the three databases, the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the asset handler asks the scheduler for that thumbnail. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
+<figcaption>The Go app owns the UI, the three databases, the job queue and model downloads. Everything that touches native libraries (decoding, thumbnails, hashing, model inference) runs in a separate Zig worker reached over stdin and stdout, so a bad file can crash the worker without taking the app down. The worker returns thumbnail bytes and embeddings and the app stores them, each in its own file that can be made again. The dashed path is the one flow that skips the Wails call bridge: thumbnails are served to the grid straight from the thumbnail file, and on a miss the route has the worker make that thumbnail at once, ahead of the backlog. A probe in the same read keeps the file's MD5, perceptual hash and embedded metadata as evidence. The background work is drawn on its own below. Capture, the model manager, ONNX Runtime and <code>vectors.db</code> are planned. The pipeline, the privacy check and the vector index live inside the Go core and are not drawn.</figcaption>
 </figure>
 
 <h2>UI to app communication</h2>
@@ -192,7 +192,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="760" y="129" class="s" text-anchor="middle">thin; DTOs in and out</text>
 <rect x="650" y="200" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="231" class="t" text-anchor="middle">Event hub</text>
-<text x="760" y="249" class="s" text-anchor="middle">coalesces, about 10 per second</text>
+<text x="760" y="249" class="s" text-anchor="middle">gathers IDs, numbers each event</text>
 <rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="351" class="t" text-anchor="middle">Routes</text>
 <text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon</text>
@@ -220,7 +220,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M870 355 H960" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="915" y="347" class="l" text-anchor="middle">reads</text>
 </svg>
-<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves, so nothing is base64-encoded and the webview's cache works.</figcaption>
+<figcaption>Three channels, one job each. Calls carry commands and queries as JSON and return a promise that can be cancelled. Events flow the other way and only name what changed, as IDs and counters, so the UI refetches what it is showing and a missed event costs a stale row, not wrong data. Each kind is numbered; a gap in the numbers makes the UI read what it shows again. Sent now: <code>files.changed</code>, <code>dirs.changed</code>, <code>thumbs.ready</code>, <code>tags.changed</code>, <code>jobs.progress</code>, <code>background.state</code>, <code>library.scan</code>, <code>listing.progress</code>, <code>walk.progress</code>, <code>transfer.progress</code>, <code>thumbs.cleanup</code> and <code>worker.state</code>. The dashed path is the one that skips the call bridge: image elements fetch bytes over plain HTTP from routes the app serves, so nothing is base64-encoded and the webview's cache works.</figcaption>
 </figure>
 
 <h2>The Wails part</h2>
@@ -326,6 +326,131 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1210" y="467" class="l" text-anchor="middle">thumbs.db, originals</text>
 </svg>
 <figcaption>What has to be written around Wails. The frontend and a thin Go shell are ours; the middle column is what Wails provides. The shell only translates: bound services turn calls into core queries and commands, the event hub turns core changes into a few numbered events, and the image routes serve bytes by file ID. The dashed path is image loading: small services mounted on HTTP routes, which Wails v3 checks before the UI files, so they also work in dev mode. The core does not import Wails.</figcaption>
+</figure>
+
+<h2>Background work</h2>
+<figure>
+<svg viewBox="0 0 1440 660" role="img" aria-label="Nine parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, and clear out what is no longer needed. Each has a number in the order the shell stops it.">
+<defs><marker id="arr-background" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1440" height="660"/>
+
+<!-- what wakes the work -->
+<rect x="50" y="20" width="230" height="50" rx="25" class="ext"/>
+<text x="165" y="41" class="t" text-anchor="middle">Machine state</text>
+<text x="165" y="59" class="s" text-anchor="middle">full screen, battery</text>
+<rect x="330" y="20" width="510" height="50" rx="25" class="ext"/>
+<text x="585" y="41" class="t" text-anchor="middle">Windows change notices</text>
+<text x="585" y="59" class="s" text-anchor="middle">Platform.Watch: a folder and everything below it</text>
+<rect x="890" y="20" width="510" height="50" rx="25" class="ext"/>
+<text x="1145" y="41" class="t" text-anchor="middle">The owner, in the UI</text>
+<text x="1145" y="59" class="s" text-anchor="middle">expands a folder, changes a setting</text>
+
+<!-- group -->
+<rect x="20" y="110" width="1400" height="350" rx="10" class="group"/>
+<text x="36" y="448" class="g">Go core: background work</text>
+
+<!-- row A -->
+<rect x="50" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="165" y="198" class="t" text-anchor="middle">Governor</text>
+<text x="165" y="218" class="s" text-anchor="middle">looks every 2 s</text>
+<text x="165" y="236" class="s" text-anchor="middle">background.state</text>
+<text x="272" y="186" class="s" text-anchor="end">stop 1</text>
+<rect x="330" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="445" y="198" class="t" text-anchor="middle">Library watch</text>
+<text x="445" y="218" class="s" text-anchor="middle">one per library folder</text>
+<text x="445" y="236" class="s" text-anchor="middle">dirs.changed, files.changed</text>
+<text x="552" y="186" class="s" text-anchor="end">stop 4</text>
+<rect x="610" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="725" y="198" class="t" text-anchor="middle">Open-folder watch</text>
+<text x="725" y="218" class="s" text-anchor="middle">the open folder, if outside</text>
+<text x="725" y="236" class="s" text-anchor="middle">dirs.changed</text>
+<text x="832" y="186" class="s" text-anchor="end">stop 3</text>
+<rect x="890" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="1005" y="198" class="t" text-anchor="middle">Walks</text>
+<text x="1005" y="218" class="s" text-anchor="middle">the expanded view, with Stop</text>
+<text x="1005" y="236" class="s" text-anchor="middle">walk.progress</text>
+<text x="1112" y="186" class="s" text-anchor="end">stop 5</text>
+<rect x="1170" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="1285" y="198" class="t" text-anchor="middle">Refills</text>
+<text x="1285" y="218" class="s" text-anchor="middle">after a thumbnail setting</text>
+<text x="1285" y="236" class="s" text-anchor="middle">every image queued again</text>
+<text x="1392" y="186" class="s" text-anchor="end">stop 7</text>
+
+<!-- row B -->
+<rect x="50" y="340" width="230" height="80" rx="6" class="node inner"/>
+<text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
+<text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
+<text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 8</text>
+<rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
+<text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
+<text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
+<text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 10</text>
+<rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
+<text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
+<text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
+<text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 9</text>
+<rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
+<text x="1005" y="368" class="t" text-anchor="middle">Pruner</text>
+<text x="1005" y="388" class="s" text-anchor="middle">daily: unopened 30 days</text>
+<text x="1005" y="406" class="s" text-anchor="middle">outside the library only</text>
+<text x="1112" y="356" class="s" text-anchor="end">stop 6</text>
+
+<!-- worker and stores -->
+<rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
+<text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
+<text x="165" y="604" class="s" text-anchor="middle">decodes on 20 threads; stop 12</text>
+<path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
+<path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
+<text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
+<text x="585" y="618" class="s" text-anchor="middle">thumbnails, previews</text>
+<path class="store" d="M890 566 A115 6 0 0 1 1120 566 V634 A115 6 0 0 1 890 634 Z"/>
+<path class="lip" d="M890 566 A115 6 0 0 0 1120 566"/>
+<text x="1005" y="600" class="s strong" text-anchor="middle">library.db</text>
+<text x="1005" y="618" class="s" text-anchor="middle">folders, files, jobs</text>
+
+<!-- what wakes it -->
+<path d="M165 70 V170" class="edge" marker-end="url(#arr-background)"/>
+<text x="173" y="100" class="l">look</text>
+<path d="M445 70 V170" class="edge" marker-end="url(#arr-background)"/>
+<text x="453" y="100" class="l">changes</text>
+<path d="M725 70 V170" class="edge" marker-end="url(#arr-background)"/>
+<text x="733" y="100" class="l">changes</text>
+<path d="M1005 70 V170" class="edge" marker-end="url(#arr-background)"/>
+<text x="1013" y="100" class="l">expand</text>
+<path d="M1285 70 V170" class="edge" marker-end="url(#arr-background)"/>
+<text x="1293" y="100" class="l">size, quality</text>
+
+<!-- into the backlog -->
+<path d="M165 250 V340" class="edge" marker-end="url(#arr-background)"/>
+<text x="157" y="300" class="l" text-anchor="end">hold, go on</text>
+<path d="M380 250 V305 H230 V340" class="edge" marker-end="url(#arr-background)"/>
+<text x="305" y="297" class="l" text-anchor="middle">new images</text>
+<path d="M280 380 H330" class="edge" marker-end="url(#arr-background)"/>
+<text x="305" y="372" class="l" text-anchor="middle">jobs</text>
+
+<!-- listings into library.db -->
+<path d="M445 250 V290 H1145 V600 H1122" class="edge" marker-end="url(#arr-background)"/>
+<path d="M725 250 V290" class="edge"/>
+<path d="M1005 250 V290" class="edge"/>
+<path d="M1285 250 V290 H1145" class="edge"/>
+<text x="1153" y="500" class="l">listings, jobs</text>
+
+<!-- thumbnails -->
+<path d="M380 420 V510 H200 V560" class="edge" marker-end="url(#arr-background)"/>
+<text x="290" y="502" class="l" text-anchor="middle">thumbnail, probe</text>
+<path d="M500 420 V560" class="edge" marker-end="url(#arr-background)"/>
+<text x="508" y="470" class="l">store</text>
+<path d="M650 420 V560" class="edge" marker-end="url(#arr-background)"/>
+<text x="658" y="470" class="l">delete orphans</text>
+<path d="M920 420 V510 H680 V560" class="edge" marker-end="url(#arr-background)"/>
+<text x="800" y="502" class="l" text-anchor="middle">their thumbnails</text>
+<path d="M1005 420 V560" class="edge" marker-end="url(#arr-background)"/>
+<text x="1013" y="470" class="l">drop folders</text>
+</svg>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The clean-up and the pruner only remove rows the app made, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers, 11 the two hubs, then the worker, and the databases close last.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>
@@ -548,6 +673,125 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1100" y="472" class="l" text-anchor="middle">scores as evidence</text>
 </svg>
 <figcaption>Every producer writes what it found as raw evidence and nothing else. A separate merge step, which can be re-run at any time, normalises spellings through the alias table, combines producers by trust, and writes suggestions only. The owner confirms or rejects. The dashed path is the feedback loop: confirmed tags become examples for the classifier, which scores categories and known characters from the stored embeddings and writes those scores back as evidence.</figcaption>
+</figure>
+
+<h2>The life of a file's row</h2>
+<figure>
+<svg viewBox="0 0 1300 540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, or pruning a folder outside the library, drops the row and everything attached to it.">
+<defs><marker id="arr-lifecycle" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1300" height="540"/>
+
+<!-- start -->
+<rect x="80" y="40" width="260" height="50" rx="25" class="ext"/>
+<text x="210" y="61" class="t" text-anchor="middle">A listing finds a new file</text>
+<text x="210" y="79" class="s" text-anchor="middle">opening, watch, walk</text>
+
+<!-- states -->
+<rect x="80" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="210" y="229" class="t" text-anchor="middle">On disk</text>
+<text x="210" y="248" class="s" text-anchor="middle">shown; tags, note, evidence, thumbnails</text>
+<rect x="520" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="650" y="229" class="t" text-anchor="middle">Missing</text>
+<text x="650" y="248" class="s" text-anchor="middle">hidden; in the missing-files list</text>
+<rect x="960" y="200" width="260" height="70" rx="6" class="node"/>
+<text x="1090" y="229" class="t" text-anchor="middle">Set aside</text>
+<text x="1090" y="248" class="s" text-anchor="middle">off its name; keeps everything</text>
+<rect x="80" y="400" width="260" height="70" rx="6" class="node"/>
+<text x="210" y="429" class="t" text-anchor="middle">Deleted in the app</text>
+<text x="210" y="448" class="s" text-anchor="middle">in the recycle bin; hidden; keeps all</text>
+<rect x="520" y="400" width="260" height="70" rx="6" class="node"/>
+<text x="650" y="429" class="t" text-anchor="middle">Row removed</text>
+<text x="650" y="448" class="s" text-anchor="middle">tags, note, evidence, thumbnails go</text>
+
+<!-- edges -->
+<path d="M210 90 V200" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="218" y="150" class="l">new row</text>
+<path d="M340 222 H520" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="214" class="l" text-anchor="middle">a listing misses it</text>
+<path d="M520 252 H340" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="244" class="l" text-anchor="middle">found at its path</text>
+<path d="M650 200 V150 H300 V200" class="edge dash" marker-end="url(#arr-lifecycle)"/>
+<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: file identity, phase 2</text>
+<path d="M180 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="172" y="340" class="l" text-anchor="end">Delete</text>
+<path d="M260 400 V270" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="268" y="340" class="l">restored, found again</text>
+<path d="M320 270 V320 H600 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="470" y="312" class="l" text-anchor="middle">folder pruned (outside the library)</text>
+<path d="M700 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="708" y="340" class="l">Remove from the library</text>
+<path d="M780 235 H960" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="870" y="227" class="l" text-anchor="middle">name taken in the app</text>
+<path d="M1090 270 V435 H780" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="935" y="427" class="l" text-anchor="middle">Remove from the library</text>
+<path d="M340 435 H520" class="edge dash" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="427" class="l" text-anchor="middle">after 30 days, phase 2</text>
+</svg>
+<figcaption>A row holds what cannot be made again: confirmed tags, the note, sources. It outlives the file on disk. A file that vanishes outside the app is only marked missing, and one deleted in the app only goes to the recycle bin and is marked; both come back as they were when a listing finds them at their path. A row whose name a rename or move in the app takes is set aside, never merged. A row goes, with everything attached to it, only when the owner removes it from the library, or when the pruner drops a folder outside the library, whose files hold no tags. A library folder that cannot be reached marks nothing missing. Dashed: phase 2, finding a moved file by its identity and the purge of deleted rows after 30 days.</figcaption>
+</figure>
+
+<h2>Tags by hand</h2>
+<figure>
+<svg viewBox="0 0 1360 440" role="img" aria-label="A tag added in the viewer or the selection editor becomes a confirmed row in file_tags and one taken off becomes rejected; the tag service then names the changed files to a hub, whose tags.changed event makes every view read its tags and counts again. Suggestions from metadata and models come later and only ever write the suggested state.">
+<defs><marker id="arr-tags" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<rect class="bg" width="1360" height="440"/>
+
+<!-- groups -->
+<rect x="20" y="20" width="360" height="400" rx="10" class="group"/>
+<text x="36" y="42" class="g">Preact UI</text>
+<text x="36" y="59" class="s">the views of a tab</text>
+<rect x="460" y="20" width="560" height="400" rx="10" class="group"/>
+<text x="476" y="42" class="g">Go app</text>
+<text x="476" y="59" class="s">TagsAPI and the library store</text>
+
+<!-- UI -->
+<rect x="50" y="100" width="300" height="70" rx="6" class="node inner"/>
+<text x="200" y="131" class="t" text-anchor="middle">Viewer panel</text>
+<text x="200" y="149" class="s" text-anchor="middle">Tags: the field (T), × to take off</text>
+<rect x="50" y="210" width="300" height="70" rx="6" class="node inner"/>
+<text x="200" y="241" class="t" text-anchor="middle">Selection editor</text>
+<text x="200" y="259" class="s" text-anchor="middle">on all, on some, add to all</text>
+<rect x="50" y="320" width="300" height="70" rx="6" class="node inner"/>
+<text x="200" y="351" class="t" text-anchor="middle">Sidebar and details</text>
+<text x="200" y="369" class="s" text-anchor="middle">tags in view with counts, filter</text>
+
+<!-- Go -->
+<rect x="490" y="100" width="220" height="70" rx="6" class="node inner"/>
+<text x="600" y="131" class="t" text-anchor="middle">TagService</text>
+<text x="600" y="149" class="s" text-anchor="middle">Add, AddNew, TakeOff, InView</text>
+<rect x="490" y="210" width="220" height="70" rx="6" class="node inner"/>
+<text x="600" y="241" class="t" text-anchor="middle">ID hub</text>
+<text x="600" y="259" class="s" text-anchor="middle">gathers the changed files</text>
+<rect x="780" y="100" width="220" height="70" rx="6" class="node inner"/>
+<text x="890" y="131" class="t" text-anchor="middle">Library store</text>
+<text x="890" y="149" class="s" text-anchor="middle">PutTag, SetState, counts</text>
+
+<!-- store and later producers -->
+<path class="store" d="M1100 106 A110 6 0 0 1 1320 106 V164 A110 6 0 0 1 1100 164 Z"/>
+<path class="lip" d="M1100 106 A110 6 0 0 0 1320 106"/>
+<text x="1210" y="134" class="s strong" text-anchor="middle">library.db</text>
+<text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, file_tags</text>
+<rect x="1100" y="300" width="220" height="50" rx="25" class="ext"/>
+<text x="1210" y="321" class="t" text-anchor="middle">Metadata and models</text>
+<text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 4</text>
+
+<!-- edges -->
+<path d="M350 135 H490" class="edge" marker-end="url(#arr-tags)"/>
+<text x="420" y="127" class="l" text-anchor="middle">add, take off</text>
+<path d="M350 245 H420 V160 H490" class="edge" marker-end="url(#arr-tags)"/>
+<text x="385" y="237" class="l" text-anchor="middle">selection</text>
+<path d="M710 135 H780" class="edge" marker-end="url(#arr-tags)"/>
+<text x="745" y="127" class="l" text-anchor="middle">SetState</text>
+<path d="M1000 135 H1100" class="edge" marker-end="url(#arr-tags)"/>
+<text x="1060" y="127" class="l" text-anchor="middle">file_tags</text>
+<path d="M600 170 V210" class="edge" marker-end="url(#arr-tags)"/>
+<text x="608" y="195" class="l">files</text>
+<path d="M540 280 V355 H350" class="edge" marker-end="url(#arr-tags)"/>
+<text x="420" y="347" class="l" text-anchor="middle">tags.changed</text>
+<path d="M1210 300 V170" class="edge dash" marker-end="url(#arr-tags)"/>
+<text x="1218" y="240" class="l">suggested only</text>
+</svg>
+<figcaption>Tags by hand, phase 1c. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. Tags belong to the file's row: a rename or move in the app keeps them; one outside the app loses them until file identity (phase 2). Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>

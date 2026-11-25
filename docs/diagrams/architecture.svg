@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 790" width="1700" height="790" role="img" aria-label="The Go app owns the UI, the three databases, the job queue and model downloads; all native image and model work runs in a separate Zig worker reached over stdin and stdout, and thumbnails reach the UI straight from the thumbnail file; embeddings have a file of their own.">
-<title>Reference library: processes and data</title>
+<title>Reference library: Processes and data</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
@@ -33,7 +33,7 @@ text{fill:#e7ebf3}
 .l{fill:#9db6ea}
 }
 </style>
-<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<defs><marker id="arr-architecture" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1700" height="790"/>
 
 <!-- groups -->
@@ -54,30 +54,30 @@ text{fill:#e7ebf3}
 <!-- Go core nodes -->
 <rect x="200" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="280" y="261" class="t" text-anchor="middle">Capture</text>
-<text x="280" y="279" class="s" text-anchor="middle">paste URL, enrich</text>
+<text x="280" y="279" class="s" text-anchor="middle">planned: paste URL</text>
 <rect x="390" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="470" y="261" class="t" text-anchor="middle">Library</text>
-<text x="470" y="279" class="s" text-anchor="middle">evidence, merge, tags</text>
+<text x="470" y="279" class="s" text-anchor="middle">files, evidence, tags</text>
 <rect x="580" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="660" y="261" class="t" text-anchor="middle">Indexer</text>
-<text x="660" y="279" class="s" text-anchor="middle">scan, watch, origin</text>
+<text x="660" y="279" class="s" text-anchor="middle">list, walk, watch, prune</text>
 <rect x="770" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="850" y="261" class="t" text-anchor="middle">Image routes</text>
-<text x="850" y="279" class="s" text-anchor="middle">serves thumbnails</text>
+<text x="850" y="279" class="s" text-anchor="middle">thumb, preview, file, icon</text>
 <rect x="960" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1040" y="261" class="t" text-anchor="middle">Job scheduler</text>
-<text x="1040" y="279" class="s" text-anchor="middle">priority, retries</text>
+<text x="1040" y="279" class="s" text-anchor="middle">backlog, clean-up</text>
 <rect x="1150" y="230" width="160" height="70" rx="6" class="node inner"/>
 <text x="1230" y="261" class="t" text-anchor="middle">Model manager</text>
-<text x="1230" y="279" class="s" text-anchor="middle">catalogue, selection</text>
+<text x="1230" y="279" class="s" text-anchor="middle">planned: catalogue</text>
 
 <!-- worker nodes -->
 <rect x="1015" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1090" y="486" class="t" text-anchor="middle">libvips</text>
-<text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails</text>
+<text x="1090" y="504" class="s" text-anchor="middle">decode, thumbnails, probe</text>
 <rect x="1185" y="455" width="150" height="70" rx="6" class="node inner"/>
 <text x="1260" y="486" class="t" text-anchor="middle">ONNX Runtime</text>
-<text x="1260" y="504" class="s" text-anchor="middle">CUDA: embed, tag</text>
+<text x="1260" y="504" class="s" text-anchor="middle">planned: CUDA embed, tag</text>
 
 <!-- externals -->
 <rect x="220" y="450" width="160" height="50" rx="25" class="ext"/>
@@ -98,61 +98,61 @@ text{fill:#e7ebf3}
 <path class="store" d="M570 626 A90 6 0 0 1 750 626 V694 A90 6 0 0 1 570 694 Z"/>
 <path class="lip" d="M570 626 A90 6 0 0 0 750 626"/>
 <text x="660" y="660" class="s strong" text-anchor="middle">Image folder</text>
-<text x="660" y="678" class="s" text-anchor="middle">150k originals</text>
+<text x="660" y="678" class="s" text-anchor="middle">library and visited folders</text>
 <path class="store" d="M760 626 A90 6 0 0 1 940 626 V694 A90 6 0 0 1 760 694 Z"/>
 <path class="lip" d="M760 626 A90 6 0 0 0 940 626"/>
 <text x="850" y="660" class="s strong" text-anchor="middle">thumbs.db (SQLite)</text>
-<text x="850" y="678" class="s" text-anchor="middle">one file, two sizes</text>
+<text x="850" y="678" class="s" text-anchor="middle">two sizes, preview cache</text>
 <path class="store" d="M1500 626 A90 6 0 0 1 1680 626 V694 A90 6 0 0 1 1500 694 Z"/>
 <path class="lip" d="M1500 626 A90 6 0 0 0 1680 626"/>
 <text x="1590" y="660" class="s strong" text-anchor="middle">Models folder</text>
 <text x="1590" y="678" class="s" text-anchor="middle">models, GPU pack</text>
 
 <!-- edges: UI -->
-<path d="M470 140 V230" class="edge" marker-end="url(#arr)"/>
+<path d="M470 140 V230" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="478" y="168" class="l">Wails calls</text>
-<path d="M850 140 V230" class="edge dash" marker-end="url(#arr)"/>
+<path d="M850 140 V230" class="edge dash" marker-end="url(#arr-architecture)"/>
 <text x="842" y="168" class="l" text-anchor="end">GET thumbnail</text>
-<path d="M850 300 V620" class="edge dash" marker-end="url(#arr)"/>
+<path d="M850 300 V620" class="edge dash" marker-end="url(#arr-architecture)"/>
 <text x="842" y="440" class="l" text-anchor="end">read blob</text>
 
 <!-- edges: stores -->
-<path d="M470 300 V620" class="edge" marker-end="url(#arr)"/>
+<path d="M470 300 V620" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="478" y="580" class="l">read, write</text>
-<path d="M660 300 V620" class="edge" marker-end="url(#arr)"/>
+<path d="M660 300 V620" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="668" y="580" class="l">scan, watch</text>
-<path d="M975 300 V580 H890 V621" class="edge" marker-end="url(#arr)"/>
+<path d="M975 300 V580 H890 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="967" y="480" class="l" text-anchor="end">store thumbnails</text>
 <path class="store" d="M955 626 A60 6 0 0 1 1075 626 V694 A60 6 0 0 1 955 694 Z"/>
 <path class="lip" d="M955 626 A60 6 0 0 0 1075 626"/>
 <text x="1015" y="660" class="s strong" text-anchor="middle">vectors.db (SQLite)</text>
-<text x="1015" y="678" class="s" text-anchor="middle">embeddings</text>
-<path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr)"/>
+<text x="1015" y="678" class="s" text-anchor="middle">planned: embeddings</text>
+<path d="M990 300 V600 H1015 V621" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="998" y="592" class="l">embeddings</text>
 
 <!-- edges: capture -->
-<path d="M300 300 V450" class="edge" marker-end="url(#arr)"/>
+<path d="M300 300 V450" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="308" y="420" class="l">run, read metadata</text>
-<path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr)"/>
+<path d="M300 500 V740 H630 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="465" y="732" class="l" text-anchor="middle">save images</text>
 
 <!-- edges: job queue -->
-<path d="M1050 300 V400" class="edge" marker-end="url(#arr)"/>
+<path d="M1050 300 V400" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1058" y="390" class="l">JSON lines, stdio</text>
-<path d="M1110 300 V360 H1410 V450" class="edge" marker-end="url(#arr)"/>
+<path d="M1110 300 V360 H1410 V450" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1260" y="352" class="l" text-anchor="middle">HTTP: caption</text>
 
 <!-- edges: model manager -->
-<path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr)"/>
+<path d="M1290 230 V115 H1400" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1282" y="160" class="l" text-anchor="end">download, verify</text>
-<path d="M1310 250 H1660 V622" class="edge" marker-end="url(#arr)"/>
+<path d="M1310 250 H1660 V622" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1500" y="242" class="l" text-anchor="middle">save files</text>
-<path d="M1310 280 H1540 V450" class="edge" marker-end="url(#arr)"/>
+<path d="M1310 280 H1540 V450" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1532" y="410" class="l" text-anchor="end">test connection</text>
 
 <!-- edges: worker -->
-<path d="M1300 540 V580 H1530 V622" class="edge" marker-end="url(#arr)"/>
+<path d="M1300 540 V580 H1530 V622" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="1415" y="572" class="l" text-anchor="middle">load models</text>
-<path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr)"/>
+<path d="M1090 540 V740 H690 V700" class="edge" marker-end="url(#arr-architecture)"/>
 <text x="890" y="732" class="l" text-anchor="middle">read originals</text>
 </svg>
