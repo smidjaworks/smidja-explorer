@@ -1,0 +1,76 @@
+import { render } from "@testing-library/preact";
+import { describe, expect, it } from "vitest";
+import { Icon, type IconName } from "./Icon";
+
+// The design system's IconName, in its order (design/system/project/components/index.d.ts).
+const NAMES: readonly IconName[] = [
+  "search",
+  "close",
+  "folder",
+  "check",
+  "chevron-down",
+  "chevron-right",
+  "chevron-left",
+  "arrow-left",
+  "arrow-right",
+  "arrow-up",
+  "plus",
+  "pause",
+  "lock",
+  "tag",
+  "image",
+  "trash",
+  "pin",
+  "star",
+  "heart",
+  "bookmark",
+  "images",
+  "palette",
+  "brush",
+  "pencil",
+  "user",
+  "users",
+  "camera",
+  "film",
+  "book",
+  "flag",
+  "box",
+  "home",
+  "download",
+  "cloud",
+  "sparkle",
+  "eye",
+  "layers",
+  "rotate-left",
+  "rotate-right",
+  "flip-horizontal",
+  "flip-vertical",
+  "zoom-in",
+  "zoom-out",
+  "full-screen",
+  "exit-full-screen",
+];
+
+describe("Icon", () => {
+  it.each(NAMES)("draws %s on the 16px grid with at least one shape", (name) => {
+    const { container } = render(<Icon name={name} />);
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 16 16");
+    expect(svg?.children.length).toBeGreaterThan(0);
+  });
+
+  it("is hidden from screen readers without a label, and an image with one", () => {
+    const plain = render(<Icon name="pin" />);
+    expect(plain.container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    plain.unmount();
+    const named = render(<Icon name="rotate-right" label="Rotate right" />);
+    const svg = named.container.querySelector("svg");
+    expect(svg?.getAttribute("role")).toBe("img");
+    expect(svg?.getAttribute("aria-label")).toBe("Rotate right");
+  });
+
+  it("takes a size", () => {
+    const { container } = render(<Icon name="star" size={24} />);
+    expect(container.querySelector("svg")?.getAttribute("width")).toBe("24");
+  });
+});

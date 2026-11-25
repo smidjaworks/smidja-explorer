@@ -8,6 +8,7 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 1a | An app to browse and view the image folders every day | Largest | Built; its "Done when" waits on phase 0 |
 | 1b | A full file explorer | Medium | Built |
 | 1c | Tags added by hand, and a filter by tag | Small to medium | Built |
+| 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | Drawn, to be agreed |
 | 2 | Where each image came from; duplicates; safe renames | Medium | Design |
 | 3 | Suggested tags, review, search, the tag manager | Large | Design |
 | 4 | Automatic tags, "find similar", groups | Large | Design |
@@ -54,6 +55,16 @@ The file operations and the expanded view of 50,000 files are checked by automat
 **Done when:** 500 files can be tagged in one selection and found again by that tag.
 
 Checked by an automated test, with a rename of their folder in the app between (`internal/app/tagselection_test.go`).
+
+## Phase 1d: tray, pins and the viewer's tools
+
+**Delivers:** the app going on in the tray when its window is closed, with an icon that shows the state of the background work, a menu to open, pause and quit, a question at the first close, and the choice to start with Windows ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md), board 33); folders and files pinned at the top of the sidebar with an icon and a tint of the owner's ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md), board 34); quarter turns kept per file, a vertical flip, zoom in steps and around the pointer, a navigator and full screen in the viewer ([ADR 0042](adr/0042-viewer-transforms.md), board 35).
+
+**Needs:** phase 1a only, and the owner's agreement to the three boards.
+
+**Not in it:** `rl.exe` starting the app (phase 7); finding a pin's folder moved outside the app (phase 2's file identity).
+
+**Done when:** the window can be closed and opened again from the tray while thumbnails are made, a pinned folder still opens after it is renamed and moved in the app, and a file turned once opens turned after a restart, its bytes unchanged.
 
 ## Phase 2: sources
 

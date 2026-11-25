@@ -18,6 +18,8 @@ export interface SidebarRowProps {
   note?: string;
   /** For a place that cannot be opened now. */
   muted?: boolean;
+  /** Colour of the icon, for a pin the owner coloured. The text colour without it; a muted row stays muted. */
+  tint?: "cool" | "warm";
   /** Tooltip, such as the full path. */
   title?: string;
   onClick?: () => void;
@@ -38,6 +40,7 @@ export function SidebarRow({
   alert = false,
   note,
   muted = false,
+  tint,
   title,
   onClick,
   onContextMenu,
@@ -45,7 +48,7 @@ export function SidebarRow({
   return (
     <button
       type="button"
-      class={cx("ap-row", current && "is-current", muted && "is-muted")}
+      class={cx("ap-row", current && "is-current", muted && "is-muted", tint && `ap-row--${tint}`)}
       style={level ? { paddingLeft: `${SIDE + INDENT * level}px` } : undefined}
       aria-current={current ? "page" : undefined}
       title={title}

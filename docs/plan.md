@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a, 1b and 1c are built; phase 0 has checks still open; phases 2 to 7 are designs.
+Status: phases 1a, 1b and 1c are built; phase 1d is drawn, to be agreed; phase 0 has checks still open; phases 2 to 7 are designs.
 
 Companion documents:
 
@@ -184,14 +184,15 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Grid | Virtual thumbnail grid; folder tiles, media and other files; folder view or expanded view; sort and filter bar; selection; cell size | 1a |
 | Tabs | A strip of open folders and tools in place of the title bar; each folder tab keeps its own history. Queue, Settings and every later tool screen open as tabs ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | Navigation | Address bar with breadcrumbs, back, forward, up | 1a |
-| Sidebar | Folder tree with drives and pinned library folders (1a); tags (1c); sites and batches (2); media kind, medium and subject, characters by series, artists (3 and 4) | 1a onwards |
-| Viewer | Full-size image, keyboard navigation, flip and greyscale as view-only tools, info panel with file facts and note (1a); tags (1c); source and metadata (2); suggestions (3); caption (5) | 1a onwards |
+| Sidebar | Folder tree with drives and pinned library folders (1a); tags (1c); pinned folders and files with the owner's icons (1d); sites and batches (2); media kind, medium and subject, characters by series, artists (3 and 4) | 1a onwards |
+| Viewer | Full-size image, keyboard navigation, flip and greyscale as view-only tools, info panel with file facts and note (1a); tags (1c); turns kept per file, flip top to bottom, zoom in steps and around the pointer, a navigator, full screen (1d); source and metadata (2); suggestions (3); caption (5) | 1a onwards |
 | Status pill and status line | The pill at the right of the tab strip: background work and why it is paused, one pause and resume button, worker state ("run now" and timed pauses come in phase 4). The line under the panels: item and selection counts | 1a |
 | Banners, toasts and dialogs | Disk full, database problem, not a library folder, confirm delete (1a); rename and its errors (1b) | 1a onwards |
 | Context menus | For a file, a folder, the tree and the empty grid | 1a |
 | Keyboard help | The [key map](wails.md#key-map) as an overlay, opened with `?` | 1a |
 | Queue | Jobs by kind, pause and resume, failures and their reasons | 1a |
-| Settings | Sections Folders, Files, Data and thumbnails, Background work, Appearance, Keyboard, About and diagnostics (1a); Background work's modes, program list and GPU switch (4); privacy rules with the list of what was sent (5) | 1a onwards |
+| Settings | Sections Folders, Files, Data and thumbnails, Background work, Appearance, Keyboard, About and diagnostics (1a); what closing the window does and starting with Windows (1d); Background work's modes, program list and GPU switch (4); privacy rules with the list of what was sent (5) | 1a onwards |
+| Tray icon and menu | The icon by the clock with the state of the background work, its menu (open, pause or resume, quit), the first close asked once ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)) | 1d |
 | First run | No wizard. The app opens in the pictures folder with a hint to mark a folder as library | 1a |
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
@@ -229,13 +230,13 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 28 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 29 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
 | Drawn | Not drawn yet |
 |---|---|
-| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30) | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
+| Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30); the tray, pins in the sidebar and the viewer's turns, zoom and full screen (boards 33 to 35, 1d), to be agreed | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (2) | Sites and batches in the sidebar, labelling a batch, the file's metadata in the viewer (2) |
 | Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
@@ -295,7 +296,7 @@ Done when every check has a written result, each target above is confirmed or re
 
 ### Phase 1: browser
 
-Fixes the Explorer problem. No models. 1a is the app used every day on the image folders; 1b makes it a full explorer; 1c adds tags by hand.
+Fixes the Explorer problem. No models. 1a is the app used every day on the image folders; 1b makes it a full explorer; 1c adds tags by hand; 1d keeps the app in the tray and adds pins and the viewer's tools.
 
 #### Phase 1a: browse and view
 
@@ -388,6 +389,30 @@ Done when 500 files can be tagged by hand in a selection, found again by that ta
 
 - [x] Automated over the SQLite library, in `wails3 task test`: `TestFiveHundredFilesTaggedInOneSelection` in `internal/app/tagselection_test.go`. It tags 500 files with one `AddNew`, finds exactly them by the tag, renames their folder with `RenameDir`, finds exactly them again, in the folder's new place, and a rescan then changes nothing.
 
+#### Phase 1d: tray, pins and the viewer's tools
+
+Asked for by the owner after 1c, and before phase 2 because they are about the window and the screens, not the models. Needs only 1a. Each item is drawn as its board, to be agreed before any code.
+
+- [ ] The app keeps running in the tray when its window is closed (board 33, [0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Drawn as board 33, to be agreed.
+  - [ ] The tray icon in four states (idle, working, paused or held, needs attention), light and dark, made into `.ico` files from `design/icons/tray/`; the tooltip with the state in words.
+  - [ ] Its menu: Open Reference library, the state line, Show what failed, Pause or Resume background work, Quit; a click opens the window.
+  - [ ] Closing hides the window; the first close asks once (Keep running, Quit instead, Don't ask again); Quit asks while a copy or move runs.
+  - [ ] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
+  - [ ] The webview closed after 5 minutes hidden and built again from the saved tabs; memory while idle in the tray measured.
+- [ ] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)). Drawn as board 34, to be agreed.
+  - [ ] The `pins` table (a new migration), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
+  - [ ] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
+  - [ ] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
+  - [ ] Sidebar headings fold, the folds kept.
+- [ ] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Drawn as board 35, to be agreed.
+  - [ ] Turn right and left (R, Shift+R), kept per file in `files.turn` (a new migration, `SetTurn` with its tests); the grid draws a turned file's tile turned; Reset; the file never written.
+  - [ ] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel.
+  - [ ] Zoom: Fit, Fill, 100%, the steps from 10 to 1600% with + and −, a typed percentage, Ctrl and the wheel or a pinch around the pointer, double-click, pan by drag and wheel, the navigator (N).
+  - [ ] Full screen with F11, Enter or the button through the window's own full screen; the overlay on mouse move; Esc leaves.
+  - [ ] The new keys in the key map and the key help.
+
+Done when the window can be closed and opened again from the tray while thumbnails are made, a pinned folder still opens after it is renamed and moved in the app, and a file turned once opens turned in the viewer and the grid after a restart, its bytes unchanged.
+
 ### Phase 2: sources
 
 Phases 2 to 5 are lists of parts. Each needs a short design note before it starts; what that note must settle is listed under the phase.
@@ -477,7 +502,7 @@ The last phase ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 - [ ] `rl mcp`: an MCP server over stdin and stdout with `list_folder`, `search`, `get_file`, `list_tags`, `find_similar`, and tag changes only when allowed.
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
-- [ ] The app keeps running in the system tray when its window is closed, and `rl` starts it to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Drawn first; it may come before this phase.
+- [ ] `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)); the tray itself comes in phase 1d.
 - [ ] Last step: a scheduled backup copy of `library.db` and a restore command.
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.

@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen';
 
 export interface ButtonProps {
   /** Default quiet. */
@@ -149,6 +149,8 @@ export interface SidebarRowProps {
   muted?: boolean;
   /** Tooltip, such as the full path. */
   title?: string;
+  /** Colour of the icon, for a pin the owner coloured: thumb-cool or thumb-warm. Default the text colour; a muted row stays mute. */
+  tint?: 'cool' | 'warm';
   onClick?: () => void;
 }
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
@@ -247,7 +249,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -342,6 +344,28 @@ export interface PickerProps {
   onClick?: () => void;
 }
 export declare function Picker(props: PickerProps): JSX.Element;
+
+export interface IconPickerProps {
+  /** The icons to choose from, six to a row. */
+  icons?: IconName[];
+  /** The chosen icon. */
+  value?: IconName;
+  /** Called with the icon pressed. */
+  onChange?: (name: IconName) => void;
+  /** The colours to choose from, in a row under the icons; none, no row. */
+  tints?: {value: 'ink' | 'cool' | 'warm', label: string}[];
+  /** The chosen colour; the icons are drawn in it. Default ink. */
+  tint?: 'ink' | 'cool' | 'warm';
+  /** Called with the colour pressed. */
+  onTint?: (tint: 'ink' | 'cool' | 'warm') => void;
+  /** Called on Escape. */
+  onClose?: () => void;
+  /** Move keyboard focus to the chosen icon when it appears. */
+  autoFocus?: boolean;
+  /** What the icon is for, such as Icon of the pin. */
+  'aria-label'?: string;
+}
+export declare function IconPicker(props: IconPickerProps): JSX.Element;
 
 export interface BreadcrumbsProps {
   /** The path, from the drive to the current folder. */
