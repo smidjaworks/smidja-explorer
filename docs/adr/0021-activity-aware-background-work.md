@@ -86,3 +86,7 @@ The governor, its signals, the schedule and the policy are Go. The worker needs 
 - Phase 1a builds a small part of this: automatic pause of the backlog for a full-screen game and on battery, the worker at below-normal priority, and one pause and resume button. The modes, the program list, GPU use by others and the scheduled hours are phase 4.
 - "Interactive" is confirmed to cover every thumbnail and preview on screen, in a library folder or not, and no pause applies to it ([0026](0026-thumbnail-sizes-and-on-screen-priority.md)).
 - The controls sit in the status pill at the right of the tab strip, not in a status bar ([0022](0022-tabs-and-window-chrome.md)).
+
+## Amended 2026-11-25
+
+- Each of the two holds of phase 1a has a switch in the settings' section "Background work" (board 7): "Pause while a full-screen program is in front" and "Pause on battery". Both are on until the owner turns one off; the governor still looks, and a signal whose switch is off holds nothing. Turning a switch off during its hold ends the hold at the next look, without the quiet period.

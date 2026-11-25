@@ -1421,6 +1421,11 @@ textarea {
   gap: var(--space-6) calc(var(--space-4) * 2);
 }
 
+/* In a settings section: as many columns as its width holds. */
+.keys-help__groups--narrow {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
 .keys-help__group {
   display: flex;
   flex-direction: column;

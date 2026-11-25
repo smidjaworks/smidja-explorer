@@ -41,6 +41,10 @@ type Core struct {
 	// longer has. nil means there is none.
 	Cleanup *Cleanup
 
+	// Governor holds the background work for a full-screen program or the
+	// battery, as the settings say. nil means there is none.
+	Governor *Governor
+
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog

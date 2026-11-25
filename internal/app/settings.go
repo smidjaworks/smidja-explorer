@@ -47,10 +47,15 @@ func readSetting[T any](ctx context.Context, store c.SettingsStore, key string) 
 
 // parsed reads a stored value; text that is not one gives the zero value.
 func parsed[T any](text string) T {
+	var zero T
+	return parsedOr(text, zero)
+}
+
+// parsedOr reads a stored value; text that is not one gives fallback.
+func parsedOr[T any](text string, fallback T) T {
 	var v T
 	if json.Unmarshal([]byte(text), &v) != nil {
-		var zero T
-		return zero
+		return fallback
 	}
 	return v
 }
@@ -112,6 +117,11 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.ThumbCleanup, err = storedCleanupEvery(ctx, k.Lib); err != nil {
 		return s, err
 	}
+	pauses, err := storedPauses(ctx, k.Lib)
+	if err != nil {
+		return s, err
+	}
+	pausesOut(&s, pauses)
 	return k.libraryDirsIn(ctx, s)
 }
 
@@ -143,7 +153,8 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for
-// deleting, the default order, the theme and the switch for hidden files.
+// deleting, the default order, the theme, the switch for hidden files and
+// the switches that pause the background work.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
@@ -160,6 +171,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.putShowHidden(ctx, next.ShowHidden); err != nil {
+		return err
+	}
+	if err := s.core.putPauses(ctx, next); err != nil {
 		return err
 	}
 	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {

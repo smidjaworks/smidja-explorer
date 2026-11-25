@@ -24,7 +24,12 @@ type SettingsDTO struct {
 	// DefaultOrder is the order of every folder without one of its own;
 	// never empty: added, newest first until the owner changes it (ADR 0035).
 	DefaultOrder []SortBy `json:"defaultOrder"`
-	RemoteOn     bool     `json:"remoteOn"`
+	// PauseFullScreen and PauseOnBattery hold the background work while a
+	// full-screen program is in front and while the machine runs on battery
+	// (ADR 0021). Both on until the owner turns one off.
+	PauseFullScreen bool `json:"pauseFullScreen"`
+	PauseOnBattery  bool `json:"pauseOnBattery"`
+	RemoteOn        bool `json:"remoteOn"`
 }
 
 // How often the clean-up of thumbs.db runs (the setting "Clean up

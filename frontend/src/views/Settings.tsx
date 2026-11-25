@@ -1,7 +1,9 @@
 // The settings (design boards 7, 19 and UiAbout), as far as they are built:
 // the library folders and what is excluded from them, the section "Files"
-// with the switch that allows deleting, and "About and diagnostics". They are a tab of their own (ADR 0022); Back and Escape close
-// it. The only markup written here is layout.
+// with the switch that allows deleting, the data folder and thumbnails,
+// background work, appearance, keyboard, and "About and diagnostics". They
+// are a tab of their own (ADR 0022); Back and Escape close it. The only
+// markup written here is layout.
 
 import type { JSX } from "preact";
 import type { LibraryDir } from "../api";
@@ -16,6 +18,7 @@ import { AboutPage } from "./About";
 import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
+import { BackgroundSection, KeyboardSection } from "./SettingsMore";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
@@ -77,8 +80,12 @@ function SectionContent(): JSX.Element {
       );
     case "data":
       return <DataSection />;
+    case "background":
+      return <BackgroundSection />;
     case "appearance":
       return <Appearance />;
+    case "keyboard":
+      return <KeyboardSection />;
     case "about":
       return <AboutPage />;
     default:

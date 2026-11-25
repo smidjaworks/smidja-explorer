@@ -356,7 +356,9 @@ export const en = defineMessages({
   "settings.section.folders": "Folders",
   "settings.section.files": "Files",
   "settings.section.data": "Data and thumbnails",
+  "settings.section.background": "Background work",
   "settings.section.appearance": "Appearance",
+  "settings.section.keyboard": "Keyboard",
   "settings.section.about": "About and diagnostics",
   "settings.theme": "Theme",
   "settings.theme.paper": "Paper",
@@ -465,6 +467,13 @@ export const en = defineMessages({
     "A star stands for any text. A name matches folders and files anywhere under a library folder.",
   "settings.excluded.ignore":
     "A folder is also excluded when it holds a file named {file}. Removing that file includes the folder again.",
+  "settings.background.hint":
+    "Thumbnails of the library folders are made in the background. The work waits while you are busy with something else; what is on screen is always made at once.",
+  "settings.background.fullScreen": "Pause while a full-screen program is in front",
+  "settings.background.battery": "Pause on battery",
+  "settings.background.resume":
+    "The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.",
+  "settings.keyboard.hint": "Every key the app answers to. Press ? anywhere to see them over any screen.",
   "settings.files": "Files",
   "settings.allowDelete": "Allow deleting files",
   "settings.allowDelete.off": "While this is off, the app cannot remove any file.",
