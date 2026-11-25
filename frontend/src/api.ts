@@ -3,6 +3,7 @@
 
 import { Events, Window } from "@wailsio/runtime";
 import * as AppService from "../bindings/reflib/internal/app/appservice";
+import * as StartupService from "../bindings/reflib/internal/app/startupservice";
 import * as NavService from "../bindings/reflib/internal/app/navservice";
 import * as LibraryService from "../bindings/reflib/internal/app/libraryservice";
 import * as SettingsService from "../bindings/reflib/internal/app/settingsservice";
@@ -28,12 +29,15 @@ import type {
   JobFailure,
   JobStatus,
   ExcludedDir,
+  DataFolderInfo,
   LibraryDir,
   Location,
   MissingFile,
   NameCheck,
   Roots,
   ScanStatus,
+  StartupChoice,
+  StartupProblem,
   SettingsDTO,
   TagCount,
   TagDTO,
@@ -53,12 +57,15 @@ export type {
   JobFailure,
   JobStatus,
   ExcludedDir,
+  DataFolderInfo,
   LibraryDir,
   Location,
   MissingFile,
   NameCheck,
   Roots,
   ScanStatus,
+  StartupChoice,
+  StartupProblem,
   TagCount,
   TagOnFile,
   WorkerState,
@@ -115,6 +122,22 @@ export const failures = (limit: number): Promise<JobFailure[]> => JobService.Fai
 export const retryFailed = (): Promise<void> => JobService.RetryFailed("");
 /** Shows the log in the file manager, in its folder. */
 export const showLog = (): Promise<void> => AppService.ShowLog();
+/** Where the data folder is and how much its databases hold. */
+export const dataFolder = (): Promise<DataFolderInfo> => AppService.DataFolder();
+/** Opens the data folder in Explorer. */
+export const openDataFolder = (): Promise<void> => AppService.OpenDataFolder();
+
+// ---- the start-up window ----
+
+/** What stopped the start. */
+export const startupProblem = (): Promise<StartupProblem> => StartupService.Problem();
+/** Starts the app when the data folder is there now; false when it is still away. */
+export const startupTryAgain = (): Promise<boolean> => StartupService.TryAgain();
+/** Asks for another data folder; one with a library is used at once. */
+export const startupChoose = (title: string): Promise<StartupChoice> => StartupService.Choose(title);
+/** Starts a new, empty library in a folder the owner agreed to. */
+export const startupStartNew = (path: string): Promise<void> => StartupService.StartNew(path);
+export const startupQuit = (): Promise<void> => StartupService.Quit();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

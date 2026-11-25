@@ -1,10 +1,17 @@
 import { render } from "preact";
 import { App, start } from "./app";
+import { isStartup } from "./startup";
+import { Startup } from "./views/Startup";
 import "./ui/ui.css";
 import "./style.css";
 
 const root = document.getElementById("app");
 if (!root) throw new Error("index.html has no #app element");
 
-start();
-render(<App />, root);
+// The start-up window, shown in place of the app when its data folder cannot be reached.
+if (isStartup(location.search)) {
+  render(<Startup />, root);
+} else {
+  start();
+  render(<App />, root);
+}

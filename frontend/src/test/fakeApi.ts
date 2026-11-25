@@ -15,6 +15,7 @@
 import { vi } from "vitest";
 import type {
   BackgroundState,
+  DataFolderInfo,
   Deleted,
   DirNode,
   Exclusions,
@@ -454,6 +455,13 @@ function fakeLibrary({ act }: Refusals) {
       return { removed, back: ids.filter((id) => onDisk.has(id)).length };
     }),
     rescan: vi.fn(async (): Promise<void> => {
+      await act();
+    }),
+    dataFolder: vi.fn(async (): Promise<DataFolderInfo> => ({
+      path: "C:\\Users\\me\\AppData\\Local\\reflib",
+      bytes: 2048,
+    })),
+    openDataFolder: vi.fn(async (): Promise<void> => {
       await act();
     }),
     exclusions: vi.fn(async (): Promise<Exclusions> => ({

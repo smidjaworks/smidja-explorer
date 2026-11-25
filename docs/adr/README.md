@@ -26,7 +26,7 @@ Status meanings:
 | [0014](0014-model-management.md) | Models are downloaded and selected, not bundled | Accepted |
 | [0015](0015-extractors-and-describers.md) | Extractors per file type, describers per kind of content | Accepted |
 | [0016](0016-privacy-local-and-remote-producers.md) | Producers are local or remote, and remote is off by default | Proposed |
-| [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed (two parts accepted) |
+| [0017](0017-storage-layout-and-query-strategy.md) | Storage layout and query strategy | Proposed (two parts accepted); amended: the bootstrap file and the start-up window |
 | [0018](0018-build-and-dependencies.md) | Three toolchains, prebuilt native libraries | Proposed |
 | [0019](0019-ui-to-app-communication.md) | Three channels between the UI and the app | Proposed |
 | [0020](0020-explorer-navigation.md) | The app is a file explorer; library folders get the full pipeline | Accepted in principle |

@@ -8,12 +8,14 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 
 	"reflib/internal/api"
+	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
@@ -43,10 +45,21 @@ func init() {
 
 func main() {
 	plat := platform.New()
-	dataDir, err := dataFolder(plat)
+	defaultDir, err := defaultFolder(plat)
 	if err != nil {
-		log.Fatal(err) // the start-up dialog for this comes with the settings screen
+		log.Fatal(err)
 	}
+	folder, err := app.FindDataFolder(defaultDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := folder.Check(sqlitelib.FileName); errors.Is(err, app.ErrDataUnreachable) {
+		runStartup(defaultDir, folder.Path)
+		return
+	} else if err != nil {
+		log.Fatal(err)
+	}
+	dataDir := folder.Path
 	sh := &shell{dataDir: dataDir}
 	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
@@ -79,8 +92,9 @@ func main() {
 	}
 }
 
-// dataFolder is the one REFLIB_DATA names, or the default of the system.
-func dataFolder(plat contracts.Platform) (string, error) {
+// defaultFolder is the one REFLIB_DATA names, or the default of the
+// system. It holds the bootstrap file that may name another one.
+func defaultFolder(plat contracts.Platform) (string, error) {
 	if dir := os.Getenv("REFLIB_DATA"); dir != "" {
 		return filepath.Abs(dir)
 	}
