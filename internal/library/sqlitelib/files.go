@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
+
 	c "reflib/internal/contracts"
 )
 
@@ -121,7 +123,7 @@ func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
 		return nil
 	}
 	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
-		Set("missing = ?", true).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
+		Set("missing = ?", true).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
 	return err
 }
 
@@ -132,7 +134,7 @@ func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID
 	}
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-			Where("f.id IN (?)", bun.List(raw(ids))).Where("f.missing").Order("f.id").Scan(ctx, &gone)
+			Where("f.id IN (?)", bun.List(sqlitedb.IDs(ids))).Where("f.missing").Order("f.id").Scan(ctx, &gone)
 		if err != nil || len(gone) == 0 {
 			return err
 		}
@@ -147,7 +149,7 @@ func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID
 	if err != nil {
 		return nil, err
 	}
-	return typed[c.FileID](gone), nil
+	return sqlitedb.Typed[c.FileID](gone), nil
 }
 
 func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) error {
@@ -155,7 +157,7 @@ func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Tim
 		return nil
 	}
 	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
-		Set("deleted_at = ?", nanos(when)).Where("id IN (?)", bun.List(raw(ids))).Exec(ctx)
+		Set("deleted_at = ?", nanos(when)).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
 	return err
 }
 
@@ -180,7 +182,7 @@ func (l *Library) Files(ctx context.Context, ids []c.FileID) ([]c.File, error) {
 		return out, nil
 	}
 	var rows []fileRow
-	if err := l.db.NewSelect().Model(&rows).Where("id IN (?)", bun.List(raw(ids))).Scan(ctx); err != nil {
+	if err := l.db.NewSelect().Model(&rows).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Scan(ctx); err != nil {
 		return nil, err
 	}
 	byID := make(map[c.FileID]fileRow, len(rows))
@@ -202,11 +204,11 @@ func (l *Library) ExistingFiles(ctx context.Context, ids []c.FileID) ([]c.FileID
 		return []c.FileID{}, nil
 	}
 	err := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-		Where("f.id IN (?)", bun.List(raw(ids))).Order("f.id").Scan(ctx, &found)
+		Where("f.id IN (?)", bun.List(sqlitedb.IDs(ids))).Order("f.id").Scan(ctx, &found)
 	if err != nil {
 		return nil, err
 	}
-	return typed[c.FileID](found), nil
+	return sqlitedb.Typed[c.FileID](found), nil
 }
 
 func (l *Library) Path(ctx context.Context, id c.FileID) (string, error) {

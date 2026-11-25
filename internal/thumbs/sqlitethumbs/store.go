@@ -210,11 +210,7 @@ func (s *Store) FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.Fil
 	if err != nil {
 		return nil, err
 	}
-	out := make([]c.FileID, len(ids))
-	for i, id := range ids {
-		out[i] = c.FileID(id)
-	}
-	return out, nil
+	return sqlitedb.Typed[c.FileID](ids), nil
 }
 
 // Space is the size of thumbs.db and the room deleted rows left in it.

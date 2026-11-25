@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/sqlitedb"
+
 	c "reflib/internal/contracts"
 )
 
@@ -168,7 +170,7 @@ func (l *Library) TakeOff(ctx context.Context, files []c.FileID, tag c.TagID) er
 		}
 		var rows []assignmentRow
 		if err := tx.NewSelect().Model(&rows).Where("tag_id = ?", int64(tag)).
-			Where("file_id IN (?)", bun.List(raw(files))).Scan(ctx); err != nil {
+			Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).Scan(ctx); err != nil {
 			return err
 		}
 		var drop, reject []int64
@@ -230,7 +232,7 @@ func (l *Library) CountTags(ctx context.Context, files []c.FileID) (map[c.TagID]
 	if len(files) == 0 {
 		return map[c.TagID]int{}, nil
 	}
-	return l.countConfirmed(ctx, "a.file_id IN (?)", bun.List(raw(files)))
+	return l.countConfirmed(ctx, "a.file_id IN (?)", bun.List(sqlitedb.IDs(files)))
 }
 
 // CountTagsIn counts the confirmed tags over the files a query matches.
@@ -265,7 +267,7 @@ func (l *Library) TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]
 	}
 	var rows []assignmentRow
 	if err := l.db.NewSelect().Model(&rows).Column("file_id", "tag_id").
-		Where("state = ?", c.TagConfirmed).Where("file_id IN (?)", bun.List(raw(files))).
+		Where("state = ?", c.TagConfirmed).Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
 		Order("file_id", "tag_id").Scan(ctx); err != nil {
 		return nil, err
 	}

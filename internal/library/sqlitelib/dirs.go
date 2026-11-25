@@ -177,7 +177,7 @@ func (l *Library) FileCounts(ctx context.Context, dirs []c.DirID, showHidden boo
 		N     int   `bun:"n"`
 	}
 	q := l.db.NewSelect().Model((*fileRow)(nil)).ColumnExpr("f.dir_id, count(*) AS n").
-		Where("f.dir_id IN (?)", bun.List(raw(dirs))).Where("NOT f.missing").Where("f.deleted_at = 0").
+		Where("f.dir_id IN (?)", bun.List(sqlitedb.IDs(dirs))).Where("NOT f.missing").Where("f.deleted_at = 0").
 		Group("f.dir_id")
 	if !showHidden {
 		q = q.Where("NOT f.hidden")
@@ -274,7 +274,7 @@ func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 		return nil
 	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		gone := bun.List(raw(ids))
+		gone := bun.List(sqlitedb.IDs(ids))
 		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
 			Set("missing = ?", true).Where("id IN "+inSubtree, gone, true).Exec(ctx); err != nil {
 			return err
