@@ -33,6 +33,8 @@ type Core struct {
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.
 	Open *OpenWatch
+	// Walks walks folders outside the library for their expanded view.
+	Walks *Walks
 	// RestartWorker starts the worker again after it gave up. main.go sets
 	// it; nil means there is no worker to start.
 	RestartWorker func()
@@ -68,10 +70,12 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	scans := NewScans(scan, plat)
 	problems := NewProblems()
 	scans.Problems = problems
-	return &Core{
+	k := &Core{
 		Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans),
 		Problems: problems, About: About{Started: time.Now()},
 	}
+	k.Walks = newWalks(scan, k.walkSkips)
+	return k
 }
 
 // UseBacklog hands the backlog what the scans find.

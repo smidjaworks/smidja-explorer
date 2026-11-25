@@ -173,9 +173,13 @@ type FileStore interface {
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
 	// is asked for, and UpsertScan on the folder it lists.
 	MarkDirsMissing(ctx context.Context, ids []DirID) error
-	// PruneVisited removes folders not visited since the cutoff that are not
-	// library folders and hold no file with tags, notes or a source.
-	PruneVisited(ctx context.Context, before time.Time) (removed []FileID, err error)
+	// PruneVisited removes folders not visited since the cutoff, with their
+	// files and everything stored for them, and returns the files removed.
+	// It keeps a library folder and every folder below it, excluded or not;
+	// the folders open in the app (open, by path) with every folder below
+	// them; a folder that holds a file with tags, notes or a source; and
+	// every folder above a kept one. Nothing on disk is touched.
+	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryIDs returns every matching ID in order. The UI holds this list
 	// (8 bytes per file) and asks for rows only for what is on screen.

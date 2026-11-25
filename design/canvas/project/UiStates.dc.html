@@ -30,6 +30,14 @@ button{font:inherit;cursor:pointer}
 </div>
 
 <div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">With subfolders, outside the library: the walk</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,With subfolders" default-value="With subfolders"></x-import>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#9a8d7b" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8c7767" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" state="loading" style="display: block"></x-import></div>
+<span style="font-size: 12px; color: var(--mute)">Files found so far are listed and grow as the walk goes on. Stop keeps them listed.</span>
+<div style="margin-top: auto; display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">Found 18,400 files in 312 folders so far</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Stop</x-import></div>
+</div>
+
+<div style="min-height: 286px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">No results</span>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" title="Nothing matches these filters" action="Clear filters" style="display: block; margin: auto 0">character: aemeath · rating: general · "umbrella"</x-import>
 </div>

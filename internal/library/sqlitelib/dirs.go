@@ -49,18 +49,20 @@ const libraryAt = `
 	SELECT COALESCE((SELECT MIN(depth) FROM up WHERE own) <= COALESCE((SELECT MIN(depth) FROM up WHERE excl AND NOT own), 1 << 30), 0)`
 
 // keptDirs is the head of a query: the folders PruneVisited leaves alone.
-// A folder stays if it is in a library, was visited since the cutoff (its one
-// argument), holds a file with something that cannot be made again, or has
-// such a folder below it.
+// A folder stays if it is a library folder or below one (excluded or not),
+// is open in the app or below one that is (its first argument, a JSON list
+// of path keys), was visited since the cutoff (its second argument), holds
+// a file with something that cannot be made again, or has such a folder
+// below it.
 const keptDirs = `
 	WITH RECURSIVE
-	lib (id) AS (
-		SELECT id FROM dirs WHERE own_library
-		UNION ALL
-		SELECT d.id FROM dirs AS d JOIN lib ON d.parent_id = lib.id WHERE d.excluded = ''
+	held (id) AS (
+		SELECT id FROM dirs WHERE own_library OR path_key IN (SELECT value FROM json_each(?))
+		UNION
+		SELECT d.id FROM dirs AS d JOIN held ON d.parent_id = held.id
 	),
 	keep (id) AS (
-		SELECT id FROM lib
+		SELECT id FROM held
 		UNION
 		SELECT id FROM dirs WHERE visited_at >= ?
 		UNION
@@ -245,15 +247,20 @@ func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 	})
 }
 
-func (l *Library) PruneVisited(ctx context.Context, before time.Time) ([]c.FileID, error) {
+func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []string) ([]c.FileID, error) {
+	keys := make([]string, 0, len(open))
+	for _, p := range open {
+		keys = append(keys, c.PathKey(p))
+	}
+	held := toJSON(keys)
 	var files, dirs []int64
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		cutoff := nanos(before)
-		if err := tx.NewRaw(keptDirs+` SELECT id FROM files WHERE dir_id NOT IN (SELECT id FROM keep) ORDER BY id`, cutoff).
+		if err := tx.NewRaw(keptDirs+` SELECT id FROM files WHERE dir_id NOT IN (SELECT id FROM keep) ORDER BY id`, held, cutoff).
 			Scan(ctx, &files); err != nil {
 			return err
 		}
-		if err := tx.NewRaw(keptDirs+` SELECT id FROM dirs WHERE id NOT IN (SELECT id FROM keep)`, cutoff).
+		if err := tx.NewRaw(keptDirs+` SELECT id FROM dirs WHERE id NOT IN (SELECT id FROM keep)`, held, cutoff).
 			Scan(ctx, &dirs); err != nil {
 			return err
 		}

@@ -42,6 +42,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"TagDescriptionAndTagsOf":                 testTagDescriptionAndTagsOf,
 		"EvidenceIsReplacedByIdentity":            testEvidenceIsReplacedByIdentity,
 		"PruneKeepsWhatCannotBeMadeAgain":         testPruneKeepsWhatCannotBeMadeAgain,
+		"PruneSparesLibraryAndOpenFolders":        testPruneSparesLibraryAndOpenFolders,
 		"Sources":                                 testSources,
 		"TakeOrder":                               testTakeOrder,
 		"ReleaseAndCount":                         testReleaseAndCount,

@@ -124,7 +124,7 @@ func TestDeletingAFolderTakesItsRowsAlong(t *testing.T) {
 	must(t, lib.PutEvidence(ctx, []c.Evidence{{File: ids[0], Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)}}))
 	must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
 
-	removed, err := lib.PruneVisited(ctx, now.Add(time.Hour))
+	removed, err := lib.PruneVisited(ctx, now.Add(time.Hour), nil)
 	must(t, err)
 	if len(removed) != 1 {
 		t.Fatalf("removed: %v", removed)

@@ -96,7 +96,7 @@ Being an explorer makes these first-class: new folder, rename, move, copy, delet
 
 | Question | Needed by |
 |---|---|
-| How long an unused visited folder is kept before pruning | Phase 1 |
+| How long an unused visited folder is kept before pruning | Answered 2026-11-25: 30 days without a visit (amendment below) |
 | Whether marking a parent as library can exclude a subfolder | Answered 2026-11-23: yes, by a list or name patterns in settings, or a `.ignore` file in the folder |
 | Whether network and removable drives are listed only, or can be library folders | Answered 2026-11-23: listed and browsable only; never library folders |
 | How folder sizes and item counts are shown, since computing them means walking | Phase 1 |
@@ -111,3 +111,15 @@ Being an explorer makes these first-class: new folder, rename, move, copy, delet
 ## Amended 2026-11-24 (sorting)
 
 [0035](0035-sorting-by-several-keys.md) makes the order of a folder a list of up to three keys, each with its own direction, with Kind and File type as new keys. One key stays the default. Only the first key can use an index.
+
+## Amended 2026-11-25 (the walk on demand and pruning, phase 1b)
+
+**The expanded view outside the library.** "With subfolders" is offered on every folder. On a folder outside the library, showing it starts a walk of everything below (`NavAPI.Walk`), in the background, while the view lists what the library already holds. The walk is the library walk with three differences: it does not go into a library folder (its own walk and watch keep it stored), the data folder, or a folder the exclusions name (setting, pattern, `.ignore`); it marks nothing as excluded; and it writes a long folder in parts of 2,000 files. `walk.progress` says how many files in how many folders it has found, at most four times a second, and once more when it is done; the list follows it at most once a second and at its end. Stop (`NavAPI.StopWalk`) ends the walk between two parts; what it wrote stays listed. One walk runs for the view on screen: going to another folder, back to "This folder" or to another tab stops it, and coming back walks again. Sorting and filtering do not. On a generated tree of 50,000 empty files in 201 folders, over SQLite, the whole walk took 2.3 seconds, and a walk stopped after its third report kept its 10,000 files listed.
+
+**Pruning.** The question in "Not decided" is answered: a folder outside the library that has not been visited for **30 days** is pruned. Opening a folder, or listing its parent, counts as a visit (`dirs.visited_at`, which the schema has had since its first migration). A pass runs a minute after the start and then once a day while the app runs, in the background. It removes the rows of those folders: their files, the files' jobs, evidence and everything else stored for them, and their thumbnails and previews in `thumbs.db`. Nothing on disk is touched. A pass never removes:
+
+- a library folder, or any folder below one, excluded or not;
+- a folder open in a tab (from the record of the tabs) or being walked, or any folder below it;
+- a folder that holds a file with tags, a note or a source.
+
+The folders above a kept folder are kept too, so its path stays whole.

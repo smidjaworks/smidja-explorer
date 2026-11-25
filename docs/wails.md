@@ -71,7 +71,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 |---|---|---|
 | `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) and the diagnostics page; `Diagnostics` returns `api.Diagnostics`, data the UI writes out for the page and for Copy details (board UiAbout) |
 | `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `Quit` | Phase 1. Registered only in the start-up window, which the app opens in place of itself when its data folder cannot be reached or is being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)) |
-| `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
+| `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `Walk`, `StopWalk` | Phase 1a; `Walk` and `StopWalk` in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `Missing`, `MissingCount`, `RemoveMissing` (rows only, never a file on disk; a file found at its path again is kept: [0024](adr/0024-deleted-and-missing-files.md)), `Rescan` | Phase 1 |
 | `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir`; `Copy`, `Move`, `Transfers`, `AnswerClash`, `CancelTransfer`, `RetryTransfer` (1b, built) | A rename never replaces: a taken name is `name_taken`. `CheckName` gives the reasons `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; the disk's refusals are `in_use`, `rename_denied`, `rename_failed`. `Copy` and `Move` return a transfer's ID; its changes arrive as `transfer.progress`. `AnswerClash` takes `skip`, `keep_both` or `replace`; Replace needs deleting on (`delete_off`). Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28); `Failures` and `RetryFailed` for the queue screen (board 29) |
@@ -97,7 +97,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | `capture.progress` | One capture's status | During a capture | Capture screen |
 | `dirs.changed` | Folder IDs | The watcher listed these folders again: in a library folder, or the open folder ([ADR 0037](adr/0037-watching-library-folders.md)) | Read the open folder again if it is one, keeping the place and the selection; read those tree nodes again |
 | `library.scan` | A library folder's path, its state (waiting, scanning, ready, watching, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
-| `walk.progress` | Folders and files found, done flag | While an expanded view is being walked | Status bar count and stop button |
+| `walk.progress` | The folder, folders and files found, done flag | While the expanded view of a folder outside the library is walked, at most four times a second, and once with the done flag when the walk ended, was stopped or failed | The count and Stop under the entries; the list is read again at most once a second and at the end |
 
 - The hub buffers changes and emits each event name at most about ten times a second.
 - ID lists are capped (a few thousand); beyond that the hub sends `reset`.
@@ -127,9 +127,9 @@ The app browses any folder ([ADR 0020](adr/0020-explorer-navigation.md)). This a
 | Folder tree | Library folders pinned on top, then known folders and drives. A node asks for its children when opened. "Expand all below" opens a subtree |
 | Address bar | Breadcrumbs that turn into a text field; a typed path goes to `NavAPI.Open` |
 | History | Back, forward and up, kept in the UI, one history per tab |
-| View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; in 1a offered on library folders only, until the walk of 1b |
+| View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; offered on every folder. On a folder outside the library, showing it calls `Walk`; going to another folder, to "This folder" or to another tab calls `StopWalk` |
 | Cell forms | Folder tile, media thumbnail, or, from 1b, the system icon from `/icon/<extension>` (a plain tile in 1a) |
-| Walk status | Count of folders and files found so far in an expanded view that is still being walked, with a stop button |
+| Walk status | "Found N files in M folders so far" under the entries while the expanded view is walked, with Stop; what was found stays listed (board 8) |
 
 How a folder opens:
 
@@ -365,7 +365,7 @@ Phase 1a:
 
 Phase 1b:
 
-15. The expanded view of a folder not stored yet: `walk.progress` and `StopWalk`.
+15. The expanded view of a folder not stored yet: `Walk`, `walk.progress` and `StopWalk`. Pruning of visited folders.
 16. System icons through `/icon`.
 17. File operations: new folder, rename, move, copy; files dropped in from Explorer.
 18. List and details views.

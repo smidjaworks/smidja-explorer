@@ -50,7 +50,7 @@ func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	if err != nil {
 		return c.Dir{}, err
 	}
-	l, err := s.store(ctx, path, listing, s.Listed)
+	l, err := s.store(ctx, path, listing, s.Listed, nil)
 	if err != nil {
 		return c.Dir{}, err
 	}
@@ -66,13 +66,14 @@ type listed struct {
 
 // store brings the store in step with one folder's listing. tell, when not
 // nil, is told how far the writing of the files is (see Scanner.Listed).
-func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry, tell func(string, int)) (listed, error) {
+// skip, when not nil, names subfolders a walk does not go into.
+func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry, tell func(string, int), skip func(c.Dir) bool) (listed, error) {
 	dir, err := s.Store.EnsureDir(ctx, path)
 	if err != nil {
 		return listed{}, err
 	}
 	files, subdirs, onDisk := sortListing(listing)
-	walk, err := s.subfolders(ctx, dir, path, subdirs)
+	walk, err := s.subfolders(ctx, dir, path, subdirs, skip)
 	if err != nil {
 		return listed{}, err
 	}
@@ -120,8 +121,9 @@ type subfolder struct {
 // subfolders gives every subfolder a row with its hidden mark. In a library
 // folder it also marks why each one is left out, by the rules. It returns
 // the subfolders a walk goes into: not a hidden one unless the scanner shows
-// hidden folders, and in a library folder not an excluded one.
-func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder) ([]string, error) {
+// hidden folders, in a library folder not an excluded one, and not one that
+// skip, when not nil, names.
+func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder, skip func(c.Dir) bool) ([]string, error) {
 	rules, shown := s.Rules(), s.ShowsHidden()
 	walk := make([]string, 0, len(subs))
 	for _, sub := range subs {
@@ -141,7 +143,7 @@ func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs [
 				return nil, err
 			}
 		}
-		if why == "" && (shown || !sub.hidden) {
+		if why == "" && (shown || !sub.hidden) && (skip == nil || !skip(d)) {
 			walk = append(walk, sub.name)
 		}
 	}
@@ -174,6 +176,32 @@ var ErrRootUnreadable = errors.New("the folder could not be read")
 // that cannot be read ends the walk before anything is written, so a drive
 // that is away does not mark its files as missing.
 func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progress)) (Progress, error) {
+	return s.walk(ctx, root, Walk{Report: report, whole: true})
+}
+
+// Walk is how WalkOut walks.
+type Walk struct {
+	// Skip names folders below the root the walk does not go into; they
+	// keep their rows. nil skips none.
+	Skip func(c.Dir) bool
+	// Report is called after each folder, and while a long folder is
+	// written, after each part of it. nil tells no one.
+	Report func(Progress)
+
+	whole bool // write each folder at once and report whole folders only (ScanTree)
+}
+
+// WalkOut walks a folder on demand, as ScanTree does, for the expanded view
+// of a folder outside the library (ADR 0020). It leaves out the folders
+// w.Skip names, and it reports while a long folder is written, so a folder
+// of many files counts up and can be stopped between two parts. When ctx is
+// done the walk ends; what it wrote so far stays.
+func (s *Scanner) WalkOut(ctx context.Context, root string, w Walk) (Progress, error) {
+	return s.walk(ctx, root, w)
+}
+
+// walk lists root and every folder below it that w does not skip.
+func (s *Scanner) walk(ctx context.Context, root string, w Walk) (Progress, error) {
 	var p Progress
 	root = c.CleanDirPath(root)
 	todo := []string{root}
@@ -191,7 +219,7 @@ func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progres
 			p.Skipped++
 			continue
 		}
-		l, err := s.store(ctx, path, listing, nil)
+		l, err := s.store(ctx, path, listing, w.partly(p), w.Skip)
 		if err != nil {
 			return p, err
 		}
@@ -200,11 +228,23 @@ func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progres
 		for _, name := range l.subdirs {
 			todo = append(todo, filepath.Join(path, name))
 		}
-		if report != nil {
-			report(p)
+		if w.Report != nil {
+			w.Report(p)
 		}
 	}
 	return p, nil
+}
+
+// partly is what store tells while a long folder is written: the progress
+// so far with the files of that folder written until now. nil when no one
+// is told, or when the walk follows whole folders only.
+func (w Walk) partly(p Progress) func(string, int) {
+	if w.Report == nil || w.whole {
+		return nil
+	}
+	return func(_ string, files int) {
+		w.Report(Progress{Folders: p.Folders, Files: p.Files + files, Skipped: p.Skipped})
+	}
 }
 
 // sortListing splits a listing into the files to store and the subfolders,

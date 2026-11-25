@@ -372,6 +372,12 @@ textarea {
   margin-left: auto;
 }
 
+/* The walk behind the expanded view of a folder outside the library: the same line, under the entries (board 8). */
+.walk-status {
+  flex: none;
+  margin-top: 0;
+}
+
 /* ---- sorting by several keys (board 26) ---- */
 
 .toolbar__sort {

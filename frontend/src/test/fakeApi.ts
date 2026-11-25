@@ -41,6 +41,7 @@ import type {
   TagCount,
   TagOnFile,
   Transfer,
+  WalkStatus,
   WorkerState,
 } from "../api";
 import { valid } from "../order";
@@ -102,6 +103,8 @@ export interface Controls {
   thumbFailed: Map<number, string>;
   /** Sends a listing.progress event: the folder being read has this many files so far. */
   listing: (files: number) => void;
+  /** Sends a walk.progress event of the walk of a folder; one that is done ends it. */
+  walked: (dir: number, folders: number, files: number, done?: boolean) => void;
   /** Makes a folder a library folder, with everything below it: it offers the expanded view. */
   libraryFolder: (dir: number) => void;
   /** Folders never listed: their tiles have no count. */
@@ -308,6 +311,10 @@ function fakeFolders({ act }: Refusals) {
   const orders = new Map<number, SortBy[]>(); // the order the owner picked in a folder
   const listings = listeners<[ListingStatus]>();
   let listingRev = 0;
+  const walks = listeners<[WalkStatus]>();
+  let walkRev = 0;
+  const walked = (dir: number, folders: number, files: number, done = false): void =>
+    walks.send({ rev: ++walkRev, dir, folders, files, done });
   const check = (id: number): void => {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
@@ -338,6 +345,13 @@ function fakeFolders({ act }: Refusals) {
     openExternal: vi.fn((_id: number): Promise<void> => act()),
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
     onListing: vi.fn(listings.on),
+    walk: vi.fn((_dir: number): Promise<void> => act()),
+    // As the Go side: the walk ends, with what it found so far, a moment after the stop.
+    stopWalk: vi.fn(async (dir: number): Promise<void> => {
+      await act();
+      setTimeout(() => walked(dir, 0, 0, true), 0);
+    }),
+    onWalk: vi.fn(walks.on),
   };
   const listing = (files: number): void => listings.send({ rev: ++listingRev, path: "", files });
   const hold = (dir: number): (() => void) => {
@@ -358,10 +372,11 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     listings.reset();
+    walks.reset();
     libraryRoots.clear();
     unlisted.clear();
   };
-  return { spies, broken, hold, listing, reset };
+  return { spies, broken, hold, listing, walked, reset };
 }
 
 /** The tags in memory: the vocabulary, which files carry each tag, and what is read from them. */
@@ -944,6 +959,7 @@ export function fakeApi() {
     offered,
     thumbFailed,
     listing: dirs.listing,
+    walked: dirs.walked,
     transfer: moves.send,
     libraryFolder: (dir) => libraryRoots.add(dir),
     unlisted,
