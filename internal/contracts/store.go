@@ -107,6 +107,7 @@ var (
 	ErrNoRow        = errors.New("no such row")
 	ErrNotSupported = errors.New("not supported by this store")
 	ErrIntoItself   = errors.New("a folder cannot go into itself or a folder below it")
+	ErrTagTaken     = errors.New("another tag of this kind has this name")
 )
 
 // FileStore is the file index.
@@ -244,8 +245,28 @@ type EvidenceStore interface {
 // TagStore holds the tag vocabulary, assignments and review items.
 type TagStore interface {
 	Tags(ctx context.Context, t TagType) ([]Tag, error)
+	// PutTag creates a tag, or changes the type, name and parent of the one
+	// with the given ID. Creating one whose type and name exist returns that
+	// tag's ID; changing one onto them returns ErrTagTaken.
 	PutTag(ctx context.Context, t Tag) (TagID, error)
+	// PutAlias stores an alias, normalised by the caller (NormalAlias); an
+	// alias of another tag moves to this one.
 	PutAlias(ctx context.Context, a Alias) error
+	// DeleteAlias removes the alias with this text.
+	DeleteAlias(ctx context.Context, text string) error
+	// MergeTags folds one tag into another in one transaction (ADR 0034).
+	// The files of from get into; a file that has both keeps the stronger
+	// state (confirmed, then rejected, then suggested), and into's row when
+	// they are equal. from's aliases and its name become aliases of into,
+	// its description goes to into if into has none, and the characters of
+	// a series follow it when into is a series. from is deleted.
+	MergeTags(ctx context.Context, from, into TagID) error
+	// DeleteTag removes a tag with its aliases and its assignments; the
+	// files are not touched, and characters of a series lose their parent.
+	DeleteTag(ctx context.Context, tag TagID) error
+	// DeleteEmptyTags deletes every tag that no file carries confirmed and
+	// returns their IDs, in order.
+	DeleteEmptyTags(ctx context.Context) ([]TagID, error)
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// ReplaceSuggestions swaps a file's suggested rows and review items for

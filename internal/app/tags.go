@@ -22,12 +22,18 @@ func NewTagService(core *Core) *TagService { return &TagService{core: core} }
 
 // Tags lists every tag with its use and aliases, most used first, then by name.
 func (s *TagService) Tags() ([]api.TagDTO, error) {
+	return s.list(s.core.showsHidden())
+}
+
+// list is every tag with its aliases and its use over the files shown, or
+// over every file with hidden.
+func (s *TagService) list(hidden bool) ([]api.TagDTO, error) {
 	ctx := context.Background()
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{ShowHidden: s.core.showsHidden()})
+	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
@@ -106,7 +112,7 @@ func (s *TagService) Add(files []int64, tag int64) error {
 // AddNew puts the tag of that name on the files, making it of the kind
 // General when the library has none of that name and kind.
 func (s *TagService) AddNew(files []int64, name string) (api.TagDTO, error) {
-	name = strings.Join(strings.Fields(name), " ")
+	name = tagName(name)
 	if name == "" {
 		return api.TagDTO{}, errTagNameEmpty()
 	}
@@ -120,6 +126,9 @@ func (s *TagService) AddNew(files []int64, name string) (api.TagDTO, error) {
 	}
 	return s.tag(id)
 }
+
+// tagName is a tag's name as typed, with one space between words.
+func tagName(name string) string { return strings.Join(strings.Fields(name), " ") }
 
 // tag is one tag with its use, as the list of tags has it.
 func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {

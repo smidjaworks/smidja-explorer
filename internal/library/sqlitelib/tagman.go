@@ -1,0 +1,134 @@
+package sqlitelib
+
+import (
+	"context"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// The tag manager's changes to the vocabulary (ADR 0034).
+
+// DeleteAlias removes the alias with this text.
+func (l *Library) DeleteAlias(ctx context.Context, text string) error {
+	return changed(l.db.NewDelete().Model((*aliasRow)(nil)).Where("text = ?", text).Exec(ctx))
+}
+
+// DeleteTag removes a tag; its aliases and assignments go with it, and the
+// characters of a series lose their parent (the foreign keys).
+func (l *Library) DeleteTag(ctx context.Context, tag c.TagID) error {
+	return changed(l.db.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
+}
+
+// DeleteEmptyTags deletes every tag that no file carries confirmed.
+func (l *Library) DeleteEmptyTags(ctx context.Context) ([]c.TagID, error) {
+	var ids []int64
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").Where("a.state = ?", c.TagConfirmed)
+		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
+			Where("t.id NOT IN (?)", used).Order("t.id").Scan(ctx, &ids); err != nil {
+			return err
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		_, err := tx.NewDelete().Model((*tagRow)(nil)).Where("id IN (?)", bun.List(ids)).Exec(ctx)
+		return err
+	})
+	return mapSlice(ids, func(id int64) c.TagID { return c.TagID(id) }), err
+}
+
+// stateRank orders the states of a tag on a file for a merge: a choice to
+// keep, then a choice to take off, then a suggestion.
+func stateRank(alias string) string {
+	return "CASE " + alias + ".state WHEN 'confirmed' THEN 2 WHEN 'rejected' THEN 1 ELSE 0 END"
+}
+
+// MergeTags folds from into into, in one transaction.
+func (l *Library) MergeTags(ctx context.Context, from, into c.TagID) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		src, dst, err := mergePair(ctx, tx, from, into)
+		if err != nil {
+			return err
+		}
+		if err := mergeAssignments(ctx, tx, src.ID, dst.ID); err != nil {
+			return err
+		}
+		if err := mergeAliases(ctx, tx, src, dst); err != nil {
+			return err
+		}
+		if err := mergeTagFields(ctx, tx, src, dst); err != nil {
+			return err
+		}
+		_, err = tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", src.ID).Exec(ctx)
+		return err
+	})
+}
+
+// mergePair reads the two tags of a merge; both must exist and differ.
+func mergePair(ctx context.Context, tx bun.Tx, from, into c.TagID) (src, dst tagRow, err error) {
+	if from == into {
+		return src, dst, c.ErrNoRow
+	}
+	var rows []tagRow
+	if err := tx.NewSelect().Model(&rows).Where("id IN (?)", bun.List([]int64{int64(from), int64(into)})).Scan(ctx); err != nil {
+		return src, dst, err
+	}
+	if len(rows) != 2 {
+		return src, dst, c.ErrNoRow
+	}
+	if rows[0].ID == int64(into) {
+		rows[0], rows[1] = rows[1], rows[0]
+	}
+	return rows[0], rows[1], nil
+}
+
+// mergeAssignments moves the rows of from to into. Where a file has both,
+// into's row goes first if from's state is stronger; the rows of from left
+// over go with the tag.
+func mergeAssignments(ctx context.Context, tx bun.Tx, from, into int64) error {
+	stronger := tx.NewSelect().TableExpr("file_tags AS x").ColumnExpr("1").
+		Where("x.tag_id = ?", from).Where("x.file_id = a.file_id").
+		Where(stateRank("x") + " > " + stateRank("a"))
+	if _, err := tx.NewDelete().Model((*assignmentRow)(nil)).Where("a.tag_id = ?", into).
+		Where("EXISTS (?)", stronger).Exec(ctx); err != nil {
+		return err
+	}
+	held := tx.NewSelect().TableExpr("file_tags AS y").Column("y.file_id").Where("y.tag_id = ?", into)
+	_, err := tx.NewUpdate().Model((*assignmentRow)(nil)).Set("tag_id = ?", into).
+		Where("a.tag_id = ?", from).Where("a.file_id NOT IN (?)", held).Exec(ctx)
+	return err
+}
+
+// mergeAliases gives into the aliases of from and from's name as one more.
+func mergeAliases(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
+	if _, err := tx.NewUpdate().Model((*aliasRow)(nil)).Set("tag_id = ?", dst.ID).
+		Where("tag_id = ?", src.ID).Exec(ctx); err != nil {
+		return err
+	}
+	text := c.NormalAlias(src.Name)
+	if text == "" || text == c.NormalAlias(dst.Name) {
+		return nil
+	}
+	row := aliasRow{Text: text, TagID: dst.ID}
+	_, err := tx.NewInsert().Model(&row).On("CONFLICT (text) DO NOTHING").Exec(ctx)
+	return err
+}
+
+// mergeTagFields keeps from's description on into if into has none, and
+// moves the characters of from to into when into is a series.
+func mergeTagFields(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
+	if dst.Description == "" && src.Description != "" {
+		if _, err := tx.NewUpdate().Model((*tagRow)(nil)).Set("description = ?", src.Description).
+			Where("id = ?", dst.ID).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	if dst.Type != string(c.TagSeries) {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*tagRow)(nil)).Set("parent_id = ?", dst.ID).
+		Where("parent_id = ?", src.ID).Exec(ctx)
+	return err
+}
