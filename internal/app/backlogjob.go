@@ -145,7 +145,7 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	}
 	st := api.JobStatus{
 		Kind: string(c.JobThumbnail), Pending: counts.Pending, Running: counts.Running,
-		Failed: counts.Failed, Done: b.finished, Paused: b.paused || b.held != "" || b.stopped != "",
+		Failed: counts.Failed, Done: b.finished, Paused: b.pausedLocked(),
 		Refill: b.refill,
 	}
 	b.mu.Unlock()
