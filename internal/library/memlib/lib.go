@@ -344,9 +344,9 @@ func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 }
 
 // hasUserData reports whether a file carries something that cannot be made
-// again: a tag the owner decided on, a note, or a source.
+// again: a tag the owner decided on, a note, a turn, or a source.
 func (l *Library) hasUserData(f *c.File) bool {
-	if f.Note != "" || len(l.links[f.ID]) > 0 {
+	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 {
 		return true
 	}
 	for _, a := range l.assigned[f.ID] {
@@ -529,6 +529,10 @@ func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error 
 
 func (l *Library) SetNote(_ context.Context, id c.FileID, note string) error {
 	return edit(l, l.files, id, func(f *c.File) { f.Note = note })
+}
+
+func (l *Library) SetTurn(_ context.Context, id c.FileID, turn int) error {
+	return edit(l, l.files, id, func(f *c.File) { f.Turn = c.TurnOf(turn) })
 }
 
 // Files returns the rows in the order of ids. An unknown ID is skipped.

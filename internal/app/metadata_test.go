@@ -77,14 +77,14 @@ func TestThePanelIsRemembered(t *testing.T) {
 	if err != nil || got.Panel != (api.PanelDTO{File: false, Metadata: true}) {
 		t.Fatalf("the default: %+v, %v", got.Panel, err)
 	}
-	if err := s.SavePanel(api.PanelDTO{File: true, Metadata: false}); err != nil {
+	if err := s.SavePanel(api.PanelDTO{File: true, Metadata: false, NavigatorOff: true}); err != nil {
 		t.Fatal(err)
 	}
 	got.Panel = api.PanelDTO{}
 	if err := s.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = s.Get(); got.Panel != (api.PanelDTO{File: true, Metadata: false}) {
+	if got, _ = s.Get(); got.Panel != (api.PanelDTO{File: true, Metadata: false, NavigatorOff: true}) {
 		t.Errorf("saved, and left alone by Set: %+v", got.Panel)
 	}
 }

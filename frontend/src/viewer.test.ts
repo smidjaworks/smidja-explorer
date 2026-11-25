@@ -55,17 +55,82 @@ describe("opening and walking", () => {
     expect(v.file()).toBe(201);
   });
 
-  it("goes back to fitting the picture on another file but keeps flip and grey", async () => {
+  it("keeps Fit, Fill and 100% and the flips and grey on another file, and goes back to Fit from a stepped zoom", async () => {
     const { v } = await started();
+    const vz = await import("./viewzoom");
     v.open(260);
-    v.zoom.value = "full";
-    v.run("flip");
+    v.run("full");
+    v.run("flipX");
+    v.run("flipY");
     v.run("grey");
     v.measured({ width: 10, height: 20 });
     v.run("next");
-    expect(v.zoom.value).toBe("fit");
+    expect(vz.mode.value).toBe("full");
     expect(v.natural.value).toBeNull();
-    expect([v.flip.value, v.grey.value]).toEqual([true, true]);
+    expect([v.flipX.value, v.flipY.value, v.grey.value]).toEqual([true, true, true]);
+    v.measured({ width: 1000, height: 2000 });
+    v.run("zoomIn");
+    expect(vz.mode.value).toBe("custom");
+    expect(vz.custom.value).toBe(1.5);
+    v.run("next");
+    expect(vz.mode.value).toBe("fit");
+  });
+
+  it("turns the file shown and keeps the turn in the library, and Reset puts it back", async () => {
+    const { api, s, v } = await started();
+    v.open(260);
+    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    v.run("turnRight");
+    expect(v.turn()).toBe(1);
+    expect(s.row(260)?.turn).toBe(1);
+    expect(api.setTurn).toHaveBeenLastCalledWith(260, 1);
+    v.run("turnLeft");
+    v.run("turnLeft");
+    expect(v.turn()).toBe(3);
+    expect(api.setTurn).toHaveBeenLastCalledWith(260, 3);
+    v.measured({ width: 300, height: 200 });
+    expect(v.picture()).toEqual({ width: 200, height: 300 });
+    v.run("flipX");
+    v.resetLook();
+    expect([v.turn(), v.flipX.value]).toEqual([0, false]);
+    expect(api.setTurn).toHaveBeenLastCalledWith(260, 0);
+  });
+
+  it("puts the turn back when the library refuses it", async () => {
+    const { api, s, v } = await started();
+    v.open(260);
+    await vi.waitFor(() => expect(s.row(260)).toBeDefined());
+    vi.mocked(api.setTurn).mockRejectedValueOnce(new Error("disk full"));
+    v.run("turnRight");
+    await vi.waitFor(() => expect(s.row(260)?.turn).toBe(0));
+    expect(s.problem.value).not.toBeNull();
+  });
+
+  it("goes full screen and out, Escape leaves full screen before the viewer, and closing leaves it too", async () => {
+    const { api, v } = await started();
+    v.open(260);
+    v.run("fullScreen");
+    expect(v.fullScreen.value).toBe(true);
+    expect(api.fullScreen).toHaveBeenCalledTimes(1);
+    v.run("back");
+    expect(v.fullScreen.value).toBe(false);
+    expect(api.leaveFullScreen).toHaveBeenCalledTimes(1);
+    expect(v.isOpen()).toBe(true);
+    v.run("fullScreen");
+    v.close();
+    expect(v.fullScreen.value).toBe(false);
+    expect(api.leaveFullScreen).toHaveBeenCalledTimes(2);
+  });
+
+  it("hides and shows the navigator with N, and keeps the choice", async () => {
+    const { api, v } = await started();
+    const meta = await import("./metadata");
+    v.open(260);
+    v.run("navigator");
+    expect(meta.panel.value.navigatorOff).toBe(true);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ file: false, metadata: true, navigatorOff: true });
+    v.run("navigator");
+    expect(meta.panel.value.navigatorOff).toBe(false);
   });
 
   it("selects the file it showed when it closes", async () => {
@@ -191,9 +256,9 @@ describe("keys", () => {
     expect(v.commandFor(key("ArrowRight"))).toBe("next");
     expect(v.commandFor(key("f"))).toBe("fit");
     expect(v.commandFor(key("1"))).toBe("full");
-    expect(v.commandFor(key("h"))).toBe("flip");
+    expect(v.commandFor(key("h"))).toBe("flipX");
     expect(v.commandFor(key("G", { shiftKey: true }))).toBe("grey");
-    expect(v.commandFor(key("Escape"))).toBe("close");
+    expect(v.commandFor(key("Escape"))).toBe("back");
   });
 
   it("leaves a key held with Ctrl or Alt alone", async () => {

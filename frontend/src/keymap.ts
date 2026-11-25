@@ -123,3 +123,73 @@ export function pinNumberFor(press: KeyPress): number | undefined {
   const digit = name?.match(/^alt\+([1-9])$/)?.[1];
   return digit === undefined ? undefined : Number(digit);
 }
+
+// ---- the viewer (boards 5 and 35) ----
+
+/** What a key asks of the viewer while it is open. The keys above are not the viewer's, but the tabs' are. */
+export type ViewerCommand =
+  | "previous"
+  | "next"
+  | "fit"
+  | "fill"
+  | "full"
+  | "zoomIn"
+  | "zoomOut"
+  | "turnRight"
+  | "turnLeft"
+  | "flipX"
+  | "flipY"
+  | "grey"
+  | "navigator"
+  | "fullScreen"
+  | "back"
+  | "delete"
+  | "tag";
+
+const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
+  ArrowLeft: "previous",
+  ArrowRight: "next",
+  f: "fit",
+  "0": "fit",
+  "shift+f": "fill",
+  "1": "full",
+  "+": "zoomIn",
+  "=": "zoomIn",
+  "-": "zoomOut",
+  "ctrl+=": "zoomIn",
+  "ctrl++": "zoomIn",
+  "ctrl+-": "zoomOut",
+  r: "turnRight",
+  "shift+r": "turnLeft",
+  h: "flipX",
+  v: "flipY",
+  g: "grey",
+  n: "navigator",
+  F11: "fullScreen",
+  Enter: "fullScreen",
+  Escape: "back",
+  Delete: "delete",
+  t: "tag",
+};
+
+/**
+ * The names the viewer's map may know a press by, the closest first. Shift
+ * counts only with a letter, and a letter the map has no Shift for is the
+ * letter: + is Shift and = on many keyboards. Ctrl counts only with a key
+ * that is not a letter, so Ctrl and a letter stay the tabs'. Alt is never
+ * the viewer's.
+ */
+function viewerNames({ key, ctrlKey, altKey, shiftKey }: KeyPress): string[] {
+  if (altKey) return [];
+  const letter = key.length === 1 && key.toLowerCase() !== key.toUpperCase();
+  const name = letter ? key.toLowerCase() : key;
+  if (ctrlKey) return letter ? [] : [`ctrl+${name}`];
+  if (shiftKey && key.length > 1) return []; // Shift+Delete deletes for good in Explorer; the app has no such thing (ADR 0033)
+  return shiftKey && letter ? [`shift+${name}`, name] : [name];
+}
+
+/** The command a key asks of the viewer, or undefined when it is not the viewer's. */
+export function viewerCommandFor(press: KeyPress): ViewerCommand | undefined {
+  const name = viewerNames(press).find((n) => Object.hasOwn(viewerKeys, n));
+  return name === undefined ? undefined : viewerKeys[name];
+}

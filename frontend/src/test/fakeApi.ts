@@ -265,6 +265,7 @@ function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     tags: [],
+    turn: 0,
   };
 }
 
@@ -938,6 +939,8 @@ function fakeEvents() {
     minimiseWindow: vi.fn(async () => undefined),
     toggleMaximiseWindow: vi.fn(async () => undefined),
     closeWindow: vi.fn(async () => undefined),
+    fullScreen: vi.fn(async () => undefined),
+    leaveFullScreen: vi.fn(async () => undefined),
   };
   const changedOnDisk = (changed: number[]): void => {
     if (changed.length === 0) resets.send();
@@ -974,8 +977,9 @@ function fakeEvents() {
 /** The rows and the details of files, with their tags and notes. */
 function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const notes = new Map<number, string>();
+  const turns = new Map<number, number>();
   const metadata = new Map<number, FileMetadata>();
-  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
+  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id), turn: turns.get(id) ?? 0 });
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
       const ids = (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing));
@@ -997,6 +1001,10 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
       await act();
       notes.set(id, note);
     }),
+    setTurn: vi.fn(async (id: number, turn: number): Promise<void> => {
+      await act();
+      turns.set(id, turn);
+    }),
     fileMetadata: vi.fn(
       async (id: number): Promise<FileMetadata> =>
         metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [] },
@@ -1007,6 +1015,7 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     metadata,
     reset: () => {
       notes.clear();
+      turns.clear();
       metadata.clear();
     },
   };

@@ -10,7 +10,22 @@ export const groups = [
   { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
   { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
   { id: "files", rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal"] },
-  { id: "viewer", rows: ["stepImage", "fitFull", "flipGrey", "zoom", "tag", "back"] },
+  {
+    id: "viewer",
+    rows: [
+      "stepImage",
+      "fitFull",
+      "fill",
+      "zoomStep",
+      "zoom",
+      "turn",
+      "flipGrey",
+      "fullScreen",
+      "navigator",
+      "tag",
+      "back",
+    ],
+  },
   { id: "view", rows: ["views", "size", "settings"] },
 ] as const;
 

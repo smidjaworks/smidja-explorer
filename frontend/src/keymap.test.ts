@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, pinNumberFor, tabCommandFor, type KeyPress } from "./keymap";
+import { commandFor, pinNumberFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
 
 function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
   return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
@@ -132,5 +132,42 @@ describe("the pins' keys (board 34)", () => {
     expect(pinNumberFor(press("1", ctrl))).toBeUndefined();
     expect(pinNumberFor(press("1"))).toBeUndefined();
     expect(commandFor(press("1", alt))).toBeUndefined();
+  });
+});
+
+describe("viewerCommandFor", () => {
+  it("zooms, turns, flips and goes full screen with the keys of board 35", () => {
+    expect(viewerCommandFor(press("0"))).toBe("fit");
+    expect(viewerCommandFor(press("F", { shiftKey: true }))).toBe("fill");
+    expect(viewerCommandFor(press("+", { shiftKey: true }))).toBe("zoomIn");
+    expect(viewerCommandFor(press("="))).toBe("zoomIn");
+    expect(viewerCommandFor(press("-"))).toBe("zoomOut");
+    expect(viewerCommandFor(press("=", ctrl))).toBe("zoomIn");
+    expect(viewerCommandFor(press("-", ctrl))).toBe("zoomOut");
+    expect(viewerCommandFor(press("r"))).toBe("turnRight");
+    expect(viewerCommandFor(press("R", { shiftKey: true }))).toBe("turnLeft");
+    expect(viewerCommandFor(press("v"))).toBe("flipY");
+    expect(viewerCommandFor(press("n"))).toBe("navigator");
+    expect(viewerCommandFor(press("F11"))).toBe("fullScreen");
+    expect(viewerCommandFor(press("Enter"))).toBe("fullScreen");
+  });
+
+  it("reads Caps Lock as the plain letter, and Shift with a letter it has no Shift for as the letter", () => {
+    expect(viewerCommandFor(press("R"))).toBe("turnRight");
+    expect(viewerCommandFor(press("H", { shiftKey: true }))).toBe("flipX");
+  });
+
+  it("leaves Alt, Ctrl with a letter, and Shift with a named key alone", () => {
+    expect(viewerCommandFor(press("ArrowLeft", alt))).toBeUndefined();
+    expect(viewerCommandFor(press("r", ctrl))).toBeUndefined();
+    expect(viewerCommandFor(press("Enter", { shiftKey: true }))).toBeUndefined();
+    expect(viewerCommandFor(press("Delete", { shiftKey: true }))).toBeUndefined();
+  });
+
+  it("takes none of the keys of the tabs, which work over the viewer", () => {
+    for (const key of ["t", "w", "Tab", ","]) {
+      expect(viewerCommandFor(press(key, ctrl))).toBeUndefined();
+      expect(tabCommandFor(press(key, ctrl))).toBeDefined();
+    }
   });
 });

@@ -94,7 +94,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | Table | Holds | Notes |
 |---|---|---|
 | `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Non-library folders not visited for 30 days are pruned, with their thumbnails |
-| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
+| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, the viewer's turn ([0042](adr/0042-viewer-transforms.md)), when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
@@ -405,12 +405,12 @@ Asked for by the owner after 1c, and before phase 2 because they are about the w
   - [x] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
   - [x] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
   - [x] Sidebar headings fold, the folds kept.
-- [ ] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Drawn as board 35, to be agreed.
-  - [ ] Turn right and left (R, Shift+R), kept per file in `files.turn` (a new migration, `SetTurn` with its tests); the grid draws a turned file's tile turned; Reset; the file never written.
-  - [ ] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel.
-  - [ ] Zoom: Fit, Fill, 100%, the steps from 10 to 1600% with + and −, a typed percentage, Ctrl and the wheel or a pinch around the pointer, double-click, pan by drag and wheel, the navigator (N).
-  - [ ] Full screen with F11, Enter or the button through the window's own full screen; the overlay on mouse move; Esc leaves.
-  - [ ] The new keys in the key map and the key help.
+- [x] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Board 35 agreed with all its recommendations.
+  - [x] Turn right and left (R, Shift+R), kept per file in `files.turn` (migration `20261125000010_file_turn`, `SetTurn` in `sqlitelib` and `memlib` with `libtest`); the grid and the strip draw a turned file's tile turned, with a mark; Reset; the file never written.
+  - [x] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel's View part.
+  - [x] Zoom: Fit, Fill, 100%, the steps from 10 to 1600% with + and −, a typed percentage with its list, Ctrl and the wheel or a pinch around the pointer, double-click, pan by drag and wheel, the navigator (N, kept).
+  - [x] Full screen with F11, Enter or the button through the window's own full screen; the overlay on mouse move; Esc leaves.
+  - [x] The new keys in the key map and the key help.
 
 Done when the window can be closed and opened again from the tray while thumbnails are made, a pinned folder still opens after it is renamed and moved in the app, and a file turned once opens turned in the viewer and the grid after a restart, its bytes unchanged.
 

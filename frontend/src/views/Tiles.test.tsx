@@ -33,4 +33,21 @@ describe("Grid tiles", () => {
     await vi.waitFor(() => expect(view.container.querySelector(".ap-tile__icon")).toBeNull());
     expect(view.container.querySelector(".ap-tile--kind")?.textContent).toContain("TXT");
   });
+
+  it("draw a file turned in the viewer turned, on its side for a quarter turn, with a mark", async () => {
+    const { api, s } = await startedApp();
+    const { Folder } = await import("./Folder");
+    const view = render(<Folder />);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".ap-tile--loading")).toHaveLength(0));
+    const [first, second] = s.ids.value;
+    if (first === undefined || second === undefined) throw new Error("no files");
+    await api.setTurn(first, 1);
+    await api.setTurn(second, 2);
+    s.reread([first, second]);
+    await vi.waitFor(() => expect(view.container.querySelectorAll(".tile-turn")).toHaveLength(2));
+    const side = view.container.querySelector<HTMLElement>(".tile-turn--side");
+    expect(side?.style.getPropertyValue("--tile-turn")).toBe("90deg");
+    expect(side?.querySelector(".ap-tile__badge")?.textContent).toBe("90°");
+    expect(view.container.querySelectorAll(".tile-turn--side")).toHaveLength(1);
+  });
 });

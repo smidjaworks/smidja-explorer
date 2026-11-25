@@ -174,6 +174,10 @@ func (l *Library) SetNote(ctx context.Context, id c.FileID, note string) error {
 	return setColumn[fileRow](ctx, l.db, "note", note, int64(id))
 }
 
+func (l *Library) SetTurn(ctx context.Context, id c.FileID, turn int) error {
+	return setColumn[fileRow](ctx, l.db, "turn", c.TurnOf(turn), int64(id))
+}
+
 // Files returns the rows in the order of ids. An unknown ID is skipped.
 func (l *Library) Files(ctx context.Context, ids []c.FileID) ([]c.File, error) {
 	out := make([]c.File, 0, len(ids))

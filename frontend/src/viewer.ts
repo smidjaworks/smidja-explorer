@@ -6,17 +6,18 @@
 import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as del from "./deleting";
-import type { KeyPress } from "./keymap";
+import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
 import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tagging from "./tagging";
+import * as tf from "./transform";
+import * as vz from "./viewzoom";
+import type { Size } from "./zoom";
 
-/** Fit: the whole picture in the stage. Full: one pixel of it per pixel of the screen. */
-export type Zoom = "fit" | "full";
-
-export type ViewerCommand = "previous" | "next" | "fit" | "full" | "flip" | "grey" | "close" | "delete" | "tag";
+export type { ViewerCommand } from "./keymap";
+export type { Size } from "./zoom";
 
 /** The note of a file as the field shows it. */
 export interface FileTags {
@@ -29,12 +30,6 @@ export interface Note {
   text: string;
 }
 
-/** The size of a picture in its own pixels. */
-export interface Size {
-  width: number;
-  height: number;
-}
-
 /** A stretch of positions, both ends included. */
 export interface Stretch {
   from: number;
@@ -43,9 +38,10 @@ export interface Stretch {
 
 /** The position of the file shown, among the files of the open folder; null while the viewer is closed. */
 export const at = signal<number | null>(null);
-export const zoom = signal<Zoom>("fit");
 /** Mirrored left to right, to check a drawing. Stays on from one file to the next. */
-export const flip = signal(false);
+export const flipX = signal(false);
+/** Mirrored top to bottom. Stays on from one file to the next. */
+export const flipY = signal(false);
 /** Without colour, to read the values. Stays on from one file to the next. */
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
@@ -54,6 +50,8 @@ export const note = signal<Note | null>(null);
 export const fileTags = signal<FileTags | null>(null);
 /** The size of the picture shown, known once it has loaded. */
 export const natural = signal<Size | null>(null);
+/** The window is in full screen with only the picture (F11, Enter). */
+export const fullScreen = signal(false);
 
 /** A note is saved this long after the last key. */
 export const NOTE_MS = 600;
@@ -114,7 +112,7 @@ function show(index: number): void {
   shown = id;
   batch(() => {
     at.value = index;
-    zoom.value = "fit";
+    vz.nextFile();
     note.value = null;
     fileTags.value = null;
     natural.value = null;
@@ -146,6 +144,7 @@ export function close(): void {
   saveNote();
   shown = undefined;
   meta.forget();
+  setFullScreen(false);
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
     at.value = null;
@@ -173,6 +172,7 @@ export function refill(): void {
   saveNote();
   shown = undefined;
   meta.forget();
+  setFullScreen(false);
   batch(() => {
     at.value = null;
     note.value = null;
@@ -228,38 +228,88 @@ export function saveNote(): void {
 
 // ---- keys and commands ----
 
-const keys: Readonly<Record<string, ViewerCommand>> = {
-  ArrowLeft: "previous",
-  ArrowRight: "next",
-  f: "fit",
-  "1": "full",
-  h: "flip",
-  g: "grey",
-  Escape: "close",
-  Delete: "delete",
-  t: "tag",
-};
+/** The command a key asks of the viewer (keymap.ts). */
+export const commandFor = (press: KeyPress): ViewerCommand | undefined => viewerCommandFor(press);
 
-/** The command a key asks of the viewer. A key held with Ctrl or Alt is not the viewer's. */
-export function commandFor(press: KeyPress): ViewerCommand | undefined {
-  if (press.ctrlKey || press.altKey) return undefined;
-  // Shift+Delete deletes for good in Explorer. The app has no such thing (ADR 0033).
-  if (press.key === "Delete" && press.shiftKey) return undefined;
-  const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
-  return Object.hasOwn(keys, key) ? keys[key] : undefined;
+/** The picture's size as drawn, turned; null until it has loaded. */
+export const picture = (): Size | null => (natural.value ? tf.turnedSize(natural.value, turn()) : null);
+
+/** Runs a zoom action on the picture shown, once its size is known. */
+function onPicture(action: (picture: Size) => void): () => void {
+  return () => {
+    const size = picture();
+    if (size) action(size);
+  };
 }
 
 const commands: Readonly<Record<ViewerCommand, () => void>> = {
   previous: () => step(-1),
   next: () => step(1),
-  fit: () => (zoom.value = "fit"),
-  full: () => (zoom.value = "full"),
-  flip: () => (flip.value = !flip.value),
+  fit: () => vz.setMode("fit"),
+  fill: () => vz.setMode("fill"),
+  full: () => vz.setMode("full"),
+  zoomIn: onPicture(vz.zoomIn),
+  zoomOut: onPicture(vz.zoomOut),
+  turnRight: () => turnBy(1),
+  turnLeft: () => turnBy(-1),
+  flipX: () => (flipX.value = !flipX.value),
+  flipY: () => (flipY.value = !flipY.value),
   grey: () => (grey.value = !grey.value),
-  close,
+  navigator: () => meta.setNavigatorOff(!meta.panel.value.navigatorOff),
+  fullScreen: () => setFullScreen(!fullScreen.value),
+  back,
   delete: askDelete,
   tag: () => fieldWanted(),
 };
+
+/** Escape: out of full screen first, then back to the folder. */
+function back(): void {
+  if (fullScreen.value) setFullScreen(false);
+  else close();
+}
+
+/** Puts the window in full screen with only the picture, or takes it out. */
+export function setFullScreen(on: boolean): void {
+  if (fullScreen.value === on) return;
+  fullScreen.value = on;
+  (on ? api.fullScreen() : api.leaveFullScreen()).catch(s.report);
+}
+
+// ---- the look: turn and flips ----
+
+/** The quarter turns the file shown is drawn with, kept in the library. */
+export function turn(): tf.Turn {
+  const id = file();
+  return tf.asTurn(id === undefined ? 0 : (s.row(id)?.turn ?? 0));
+}
+
+/** How the picture shown is drawn: its turn and the flips of the moment. */
+export const look = (): tf.Look => ({ turn: turn(), flipX: flipX.value, flipY: flipY.value });
+
+/** Keeps a turn for the file shown. The row changes at once; it goes back when the library refuses. */
+function setTurn(next: tf.Turn): void {
+  const id = file();
+  const r = id === undefined ? undefined : s.row(id);
+  if (!r || r.turn === next) return;
+  s.rowChanged({ ...r, turn: next });
+  vz.nextFile(); // the picture has a new shape: centred again
+  api.setTurn(r.id, next).catch((err: unknown) => {
+    s.rowChanged(r);
+    s.complain(err);
+  });
+}
+
+/** R and Shift+R: a quarter turn to the right or to the left. */
+export const turnBy = (by: 1 | -1): void => setTurn(tf.turnBy(turn(), by));
+
+/** Reset: the file shown as it is, not turned or flipped. */
+export function resetLook(): void {
+  batch(() => {
+    flipX.value = false;
+    flipY.value = false;
+  });
+  setTurn(0);
+}
 
 /** T: the cursor goes to the field that adds a tag. */
 function fieldWanted(): void {
