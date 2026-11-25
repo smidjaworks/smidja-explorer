@@ -142,6 +142,8 @@ func (sh *shell) build(plat contracts.Platform) error {
 		log.Print("the thumbnail settings: ", err)
 	}
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
+	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
+	core.Cleanup.Emit = sh.emit
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
 	sh.core = core
@@ -227,6 +229,7 @@ func (sh *shell) stop() {
 	sh.core.Open.Stop()       // the watches before the library closes under them
 	sh.core.Scans.Stop()
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
+	sh.core.Cleanup.Stop()
 	sh.host.Stop()
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)

@@ -32,6 +32,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"FileCountsAreDirect":                     testFileCountsAreDirect,
 		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
 		"MissingFilesAreRemovedByHand":            testMissingFilesAreRemovedByHand,
+		"ExistingFilesAreTheRowsThatAreLeft":      testExistingFilesAreTheRowsThatAreLeft,
 		"ExcludedFolderLeavesTheLibrary":          testExcludedFolderLeavesTheLibrary,
 		"HiddenFilesAreLeftOutUnlessShown":        testHiddenFilesAreLeftOutUnlessShown,
 		"HiddenFolderIsLeftOutUnlessShown":        testHiddenFolderIsLeftOutUnlessShown,

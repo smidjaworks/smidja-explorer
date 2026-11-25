@@ -492,6 +492,19 @@ func (l *Library) Files(_ context.Context, ids []c.FileID) ([]c.File, error) {
 	return out, nil
 }
 
+func (l *Library) ExistingFiles(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for _, id := range ids {
+		if l.files[id] != nil && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
 func (l *Library) Path(_ context.Context, id c.FileID) (string, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

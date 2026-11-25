@@ -17,6 +17,7 @@ import {
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
+  ThumbsCleanup as ThumbsCleanupEvent,
   TransferProgress as TransferEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
@@ -53,6 +54,7 @@ import type {
   TagCount,
   TagDTO,
   TagOnFile,
+  ThumbCleanup,
   Transfer,
   TransferClash,
   TransferFailure,
@@ -89,6 +91,7 @@ export type {
   StartupProblem,
   TagCount,
   TagOnFile,
+  ThumbCleanup,
   WorkerState,
 };
 
@@ -215,6 +218,14 @@ export const includeDir = (path: string): Promise<void> => SettingsService.Inclu
 /** Replaces the excluded names. */
 export const setExcludePatterns = (names: string[]): Promise<void> => SettingsService.SetExcludePatterns(names);
 /** Shows the .ignore file of a folder in Explorer. */
+/** Whether the clean-up of the thumbnails runs, and what its last run did. */
+export const thumbCleanup = (): Promise<ThumbCleanup> => SettingsService.ThumbCleanup();
+/** Runs the clean-up of the thumbnails now, in the background. */
+export const cleanUpThumbs = (): Promise<void> => SettingsService.CleanUpThumbs();
+/** Calls back when a clean-up of the thumbnails starts and ends. Returns the function that stops it. */
+export function onThumbCleanup(fn: (status: ThumbCleanup) => void): () => void {
+  return Events.On(ThumbsCleanupEvent, (event) => fn(event.data));
+}
 export const showIgnoreFile = (path: string): Promise<void> => SettingsService.ShowIgnoreFile(path);
 
 /** Calls back on every library.scan event. Returns the function that stops it. */

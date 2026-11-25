@@ -74,6 +74,13 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.Progress" value="1204" max="150000" label="Remaking thumbnails · 1,204 of 150,000" style="display: block"></x-import>
 <span style="color: var(--mute)">What is on screen is made first; the rest follows in the background.</span>
 <span style="font-size: 12px; color: var(--mute)">The bar is there until every thumbnail of the library folders is made again, also after a restart. Paused, it turns amber and says "Remaking thumbnails, paused". A large thumbnail is made again only for a file that had one. Quality: Smaller is WebP 70, Balanced 80, Sharper 90.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Clean up thumbnails <span style="color: var(--mute)">Removes the thumbnails of files that are no longer in the library.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Every day,Every week,Every month" default-value="Every week"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Last cleaned Nov 25, 2026: 1,204 thumbnails, 84 MB</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Clean up now</x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs, and before the first run</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Cleaning up thumbnails…</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" disabled="true">Clean up now</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Not cleaned up yet.</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Clean up now</x-import></div>
+<span style="font-size: 12px; color: var(--mute)">The clean-up runs in the background at the chosen interval, a few minutes after the app starts if the last run is older than that, and waits while background work is paused. It removes only thumbnails whose file is no longer in the library: missing files keep theirs until they are removed from the library. When the removed thumbnails leave a lot of room, the data folder shrinks by it. The size is the room the removed thumbnails took.</span>
 </div>
 
 <div id="background" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">

@@ -85,6 +85,7 @@ const (
 	ReasonNotAsking          = "not_asking"            // the clash was answered already
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
+	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

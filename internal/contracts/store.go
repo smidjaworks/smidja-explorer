@@ -182,6 +182,10 @@ type FileStore interface {
 	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
 	Files(ctx context.Context, ids []FileID) ([]File, error)
 	Path(ctx context.Context, id FileID) (string, error)
+	// ExistingFiles returns those of the files that have a row, whatever
+	// its state (missing and deleted rows included), in order of ID. The
+	// sweep of thumbs.db asks it which rows there still belong to a file.
+	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
 }
 
 // SourceStore holds origins, sources and batches.
@@ -303,7 +307,26 @@ type ThumbStore interface {
 	// TrimPreviews removes the least recently used previews until the bytes
 	// of those left are at most maxBytes. The one used last is always kept.
 	TrimPreviews(ctx context.Context, maxBytes int64) error
+
+	// The sweep (ADR 0031, amended 2026-11-25). FileIDs lists the files
+	// that have a thumbnail or a preview, in order of ID, after the given
+	// one, at most limit of them. Space says how large the store is and how
+	// much of it is free: room deleted rows left, which later writes reuse.
+	// Compact gives up to step bytes of that room back to the disk and
+	// returns how much is still free; a store that has none returns 0.
+	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
+	Space(ctx context.Context) (StoreSpace, error)
+	Compact(ctx context.Context, step int64) (free int64, err error)
 }
+
+// StoreSpace is the size of a store, in bytes, and how much of it is free.
+type StoreSpace struct {
+	Bytes int64
+	Free  int64
+}
+
+// Used is what the rows take: the size less the free room.
+func (s StoreSpace) Used() int64 { return s.Bytes - s.Free }
 
 // ThumbSize names a stored thumbnail size.
 type ThumbSize string
