@@ -286,7 +286,12 @@ func (l *Library) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCounts, e
 	return out, err
 }
 
+// FailedJobs takes a negative limit for no limit. A limit of 0 lists none:
+// Bun leaves a LIMIT of 0 out, which would list them all.
 func (l *Library) FailedJobs(ctx context.Context, kind c.JobKind, limit int) ([]c.Job, error) {
+	if limit == 0 {
+		return []c.Job{}, nil
+	}
 	var rows []jobRow
 	q := l.db.NewSelect().Model(&rows).Where("j.kind = ?", kind).Where("j.state = ?", c.JobFailed).
 		OrderExpr("j.id DESC")

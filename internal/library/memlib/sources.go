@@ -99,7 +99,7 @@ func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (c
 	l.nextBat++
 	b.ID, b.FileCount = l.nextBat, 0
 	for _, f := range files {
-		if l.files[f] != nil {
+		if l.files[f] != nil && l.inBatch[f] != b.ID {
 			l.inBatch[f] = b.ID
 			b.FileCount++
 		}
@@ -144,14 +144,17 @@ func sameIdentity(a, b c.Evidence) bool {
 		a.Model == b.Model && a.Kind == b.Kind && a.Source == b.Source
 }
 
+// PutEvidence writes all the rows or, when one names an unknown file, none.
 func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-next:
 	for _, e := range rows {
 		if l.files[e.File] == nil {
 			return ErrNotFound
 		}
+	}
+next:
+	for _, e := range rows {
 		if e.CreatedAt.IsZero() {
 			e.CreatedAt = l.Clock()
 		}

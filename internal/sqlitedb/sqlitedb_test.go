@@ -104,3 +104,21 @@ func TestIDs(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestFoldIsGoLowerCase(t *testing.T) {
+	db, err := sqlitedb.Open(ctx, filepath.Join(t.TempDir(), "x.db"), schema(false, false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for in, want := range map[string]string{"Ärger": "ärger", "ÉTUDE": "étude", "ABC": "abc", "": ""} {
+		var got string
+		if err := db.NewRaw("SELECT fold(?)", in).Scan(ctx, &got); err != nil || got != want {
+			t.Errorf("fold(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	var null *string
+	if err := db.NewRaw("SELECT fold(NULL)").Scan(ctx, &null); err != nil || null != nil {
+		t.Errorf("fold(NULL) = %v, %v; want NULL", null, err)
+	}
+}
