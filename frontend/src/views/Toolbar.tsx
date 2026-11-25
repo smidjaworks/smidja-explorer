@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { newFolder } from "../actions";
-import { kindFilters, type KindFilter } from "../filter";
+import { kindFilters } from "../filter";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
 import * as ord from "../order";
@@ -13,6 +13,7 @@ import * as missing from "../missing";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, type SegmentOption } from "../ui";
+import { segments } from "./segments";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
@@ -79,9 +80,10 @@ function History(): JSX.Element {
 
 /** A typed path; Enter opens it. It shows the open folder's path until edited. */
 function Address(): JSX.Element {
-  const loc = s.location.value;
+  const path = s.location.value?.dir.path ?? "";
   const [text, setText] = useState<string>("");
-  useEffect(() => setText(loc ? loc.dir.path : ""), [loc]);
+  // The path, not the location: the folder read again after a change on disk must not take what is typed.
+  useEffect(() => setText(path), [path]);
   const box = useRef<HTMLFormElement>(null);
   const asked = s.addressFocus.value;
   useEffect(() => {
@@ -179,17 +181,13 @@ type ScopeChoice = "folder" | "below";
 
 const scopes: readonly ScopeChoice[] = ["folder", "below"];
 
-/** This folder alone, or with everything below it (the expanded view). Offered on library folders only, until phase 1b walks the others. */
+/** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so. */
 function Scope(): JSX.Element | null {
   if (!s.canExpand(s.location.value)) return null;
-  const options = scopes.map((scope): SegmentOption<ScopeChoice> => ({
-    value: scope,
-    label: t(`toolbar.scope.${scope}`),
-  }));
   return (
     <SegmentedControl
       aria-label={t("toolbar.scope.label")}
-      options={options}
+      options={segments(scopes, "toolbar.scope")}
       value={s.expanded.value ? "below" : "folder"}
       onChange={(scope) => s.setExpanded(scope === "below")}
     />
@@ -198,14 +196,10 @@ function Scope(): JSX.Element | null {
 
 /** Every kind of file, or one of them. */
 function KindFilterControl(): JSX.Element {
-  const options = kindFilters.map((kind): SegmentOption<KindFilter> => ({
-    value: kind,
-    label: t(`filter.kind.${kind}`),
-  }));
   return (
     <SegmentedControl
       aria-label={t("toolbar.kind.label")}
-      options={options}
+      options={segments(kindFilters, "filter.kind")}
       value={s.filter.value.kind}
       onChange={s.setFilterKind}
     />
@@ -235,11 +229,10 @@ function Sort(): JSX.Element {
 
 /** Grid, list or details. The open folder keeps the one it is given. */
 function View(): JSX.Element {
-  const options = viewModes.map((mode): SegmentOption<s.ViewMode> => ({ value: mode, label: t(`view.${mode}`) }));
   return (
     <SegmentedControl
       aria-label={t("toolbar.view.label")}
-      options={options}
+      options={segments(viewModes, "view")}
       value={s.view.value}
       onChange={s.setView}
     />

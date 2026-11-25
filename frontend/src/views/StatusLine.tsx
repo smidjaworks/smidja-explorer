@@ -20,7 +20,7 @@ export function StatusLine(): JSX.Element {
     <footer class="status-line">
       <Counts />
       <span class="status-line__end">
-        {missing.shown.value ? <span>{t("missing.keepsNothing")}</span> : <span>{t("key.views")}</span>}
+        {missing.shown.value ? <span>{t("missing.keepsNothing")}</span> : <span>{t("status.viewKeys")}</span>}
         <Worker />
         {s.info.value ? <span>{s.info.value.appVersion}</span> : null}
       </span>

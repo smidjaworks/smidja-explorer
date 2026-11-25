@@ -193,8 +193,6 @@ func (native) LowerPriority(pid int) error {
 	return windows.SetPriorityClass(h, windows.BELOW_NORMAL_PRIORITY_CLASS)
 }
 
-func (native) FileIcon(string, int) ([]byte, error) { return nil, ErrNotImplemented }
-
 func (native) CreatedTime(path string) (time.Time, error) {
 	info, err := os.Stat(path)
 	if err != nil {

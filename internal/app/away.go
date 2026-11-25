@@ -24,7 +24,11 @@ import (
 func (k *Core) UseListing(emit Emit) {
 	var rev atomic.Int64
 	k.Scan.Listed = func(path string, files int) {
-		emit(api.EvListingProgress, api.ListingStatus{Rev: api.Rev{Rev: rev.Add(1)}, Path: path, Files: files})
+		st := api.ListingStatus{Rev: api.Rev{Rev: rev.Add(1)}, Path: path, Files: files}
+		if d, err := k.Lib.EnsureDir(context.Background(), path); err == nil {
+			st.Dir = int64(d.ID) // its row is there: the listing writes into it
+		}
+		emit(api.EvListingProgress, st)
 	}
 }
 
@@ -43,7 +47,12 @@ func reach(path string) string {
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func (k *Core) awayRoot(ctx context.Context, path string) string {
-	marked, err := k.Lib.LibraryDirs(ctx)
+	return awayIn(ctx, k.Lib, path)
+}
+
+// awayIn is awayRoot over a store.
+func awayIn(ctx context.Context, lib c.FileStore, path string) string {
+	marked, err := lib.LibraryDirs(ctx)
 	if err != nil {
 		return ""
 	}
@@ -94,6 +103,7 @@ func (k *Core) awayLocation(ctx context.Context, path string) (loc api.Location,
 		Dirs:   kids,
 		Crumbs: k.dirNodes(ctx, k.ancestors(ctx, d)),
 		Order:  orderOut(d.Order),
+		Shows:  d.Shows,
 	}, true, nil
 }
 

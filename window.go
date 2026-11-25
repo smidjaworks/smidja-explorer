@@ -41,6 +41,11 @@ func (sh *shell) newWindow() {
 	}
 	sh.window = sh.wails.Window.NewWithOptions(opts)
 	sh.followWindow()
+	// The clean-up of the thumbnails looks a while after the first screen.
+	var ready sync.Once
+	sh.window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		ready.Do(sh.core.Cleanup.Start)
+	})
 	sh.window.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	if ok {
 		// When the page first runs, the window and the screens are known.

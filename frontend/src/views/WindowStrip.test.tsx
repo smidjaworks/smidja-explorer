@@ -39,6 +39,17 @@ describe("the strip at the top of the window", () => {
     await vi.waitFor(() => expect(s.busy.value).toBe(false));
   });
 
+  it("leaves the tab keys alone while the keyboard help is open", async () => {
+    await drawn();
+    const help = await import("../keyhelp");
+    help.show();
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    help.hide();
+    fireEvent.keyDown(window, { key: "t", ctrlKey: true });
+    expect(await screen.findAllByRole("tab", { name: "Pictures" })).toHaveLength(2);
+  });
+
   it("closes the active tab with its close button, and shows another with a click", async () => {
     const { s, tabs } = await drawn();
     tabs.openSettings();

@@ -1,6 +1,7 @@
 // The section "About and diagnostics" of the settings (board UiAbout):
 // versions, the worker, the data folder, the library's counts and the
-// recent problems, with "Copy details" and "Open the log folder". The rows
+// recent problems, with "Copy details" and "Open the log folder", then the
+// licences of what the app is built from (Licences.tsx). The rows
 // come from about.ts; the only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -10,6 +11,7 @@ import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { errorText, t } from "../i18n";
 import { Banner, Button, ListRow, Status } from "../ui";
+import { LicencesCard } from "./Licences";
 
 /** The columns of the recent problems: when, what kind, what happened. */
 const PROBLEM_COLUMNS = "160px 140px minmax(0, 1fr)";
@@ -23,11 +25,11 @@ export function AboutPage(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide about">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("about.title")}</h2>
+        <h2 class="settings__heading">{t("settings.section.about")}</h2>
         <Button variant="primary" disabled={!info} onClick={() => void about.copyDetails()}>
           {t("about.copy")}
         </Button>
-        <Button onClick={() => void about.openLogFolder()}>{t("about.openLog")}</Button>
+        <Button onClick={() => void about.openLogFolder()}>{t("action.openLogFolder")}</Button>
       </div>
       <p class="hint">{t("about.hint")}</p>
       {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
@@ -39,6 +41,7 @@ export function AboutPage(): JSX.Element {
             ))}
           </div>
           <Problems problems={info.problems ?? []} />
+          <LicencesCard />
         </>
       ) : (
         <p class="hint">{t("about.loading")}</p>

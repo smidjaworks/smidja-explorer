@@ -2,9 +2,9 @@
 // and the quality are stored as the settings offer them, and the refill
 // shows how far it is while it runs.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -13,11 +13,7 @@ async function opened() {
   const { api, fake } = await startedApp();
   const jobs = await import("../jobs");
   jobs.start();
-  const set = await import("../settings");
-  const { Settings } = await import("./Settings");
-  set.show();
-  render(<Settings />);
-  fireEvent.click(await screen.findByRole("button", { name: "Data and thumbnails" }));
+  const set = await openSettingsAt("Data and thumbnails");
   await screen.findByRole("group", { name: "Thumbnail size" });
   return { api, fake, set };
 }
@@ -73,5 +69,39 @@ describe("Settings, thumbnails", () => {
     const { fake } = await opened();
     fake.jobs(1, { pending: 40, running: 2, failed: 0, done: 8, paused: false });
     await vi.waitFor(() => expect(screen.queryByText(/Remaking thumbnails/)).toBeNull());
+  });
+});
+
+describe("Settings, clean-up of the thumbnails", () => {
+  it("offers every day, week or month, every week until another is stored", async () => {
+    const { api } = await opened();
+    expect(pressed("Every week")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    await vi.waitFor(() =>
+      expect(api.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ thumbCleanup: "month" })),
+    );
+    await vi.waitFor(() => expect(pressed("Every month")).toBe("true"));
+  });
+
+  it("says when nothing was cleaned up yet, and what the last run did", async () => {
+    const { fake } = await opened();
+    expect(await screen.findByText("Not cleaned up yet.")).toBeTruthy();
+    fake.cleanup({ running: false, lastMs: Date.UTC(2026, 10, 25, 12), files: 1204, bytes: 84 * 1024 * 1024 });
+    expect(await screen.findByText("Last cleaned Nov 25, 2026: 1,204 thumbnails, 84 MB")).toBeTruthy();
+    fake.cleanup({ running: false, lastMs: Date.UTC(2026, 10, 26, 12), files: 1, bytes: 2048 });
+    expect(await screen.findByText("Last cleaned Nov 26, 2026: 1 thumbnail, 2 kB")).toBeTruthy();
+  });
+
+  it("runs a clean-up now, and the button waits while one runs", async () => {
+    const { api, fake } = await opened();
+    const button = (): HTMLButtonElement => screen.getByRole("button", { name: "Clean up now" });
+    fake.cleanup({ running: true, lastMs: 0, files: 0, bytes: 0 });
+    expect(await screen.findByText("Cleaning up thumbnails…")).toBeTruthy();
+    expect(button().disabled).toBe(true);
+    fake.cleanup({ running: false, lastMs: 0, files: 0, bytes: 0 });
+    await vi.waitFor(() => expect(button().disabled).toBe(false));
+    fireEvent.click(button());
+    await vi.waitFor(() => expect(api.cleanUpThumbs).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Last cleaned Nov 25, 2026: 0 thumbnails, 0 bytes")).toBeTruthy();
   });
 });

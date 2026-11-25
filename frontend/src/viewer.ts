@@ -3,7 +3,7 @@
 // the folder shows them, so it holds only a position among `state.ids`.
 // Views and the viewer's keys call the actions here.
 
-import { batch, signal } from "@preact/signals";
+import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as del from "./deleting";
 import type { KeyPress } from "./keymap";
@@ -60,6 +60,8 @@ export const STRIP_SIDE = 8;
 
 let saving: ReturnType<typeof setTimeout> | undefined;
 let unsaved = false;
+/** The file in the stage. When the list changes, the position follows it. */
+let shown: number | undefined;
 
 export const isOpen = (): boolean => at.value !== null;
 
@@ -85,17 +87,24 @@ function readDetail(id: number): void {
     .then((d) => {
       if (file() !== id) return;
       fileTags.value = { file: id, tags: d.tags ?? [] };
-      if (note.value === null) note.value = { file: id, text: d.note };
+      if (note.value?.file !== id) note.value = { file: id, text: d.note };
     })
     .catch((err: unknown) => {
       if (file() === id) s.problem.value = api.toApiError(err);
     });
 }
 
+/** Tags of these files changed elsewhere (tags.changed): the panel reads the shown file's tags again when it is one. */
+export function tagsChanged(files: readonly number[], all: boolean): void {
+  const id = file();
+  if (id !== undefined && (all || files.includes(id))) readDetail(id);
+}
+
 function show(index: number): void {
   const id = s.ids.value[index];
   if (id === undefined) return;
   saveNote();
+  shown = id;
   batch(() => {
     at.value = index;
     zoom.value = "fit";
@@ -127,6 +136,7 @@ export function close(): void {
   const index = at.value;
   if (index === null) return;
   saveNote();
+  shown = undefined;
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
     at.value = null;
@@ -148,16 +158,36 @@ export function askDelete(): void {
  */
 export function refill(): void {
   const index = at.value;
-  if (index === null) return;
+  if (index === null || s.ids.value[index] === shown) return;
   const last = s.ids.value.length - 1;
   if (last >= 0) return show(Math.min(index, last));
   saveNote();
+  shown = undefined;
   batch(() => {
     at.value = null;
     note.value = null;
     natural.value = null;
   });
 }
+
+/**
+ * The list of the folder changed under the viewer, as when a file arrives:
+ * the position follows the file shown. When that file left the list, the
+ * file now at its place is shown, as after a delete.
+ */
+function follow(list: readonly number[]): void {
+  const index = at.value;
+  if (index === null || shown === undefined || list[index] === shown) return;
+  const moved = list.indexOf(shown);
+  if (moved < 0) return refill();
+  at.value = moved;
+  s.need(idsIn(stripAround(moved, list.length)));
+}
+
+effect(() => {
+  const list = s.ids.value;
+  untracked(() => follow(list));
+});
 
 /** The picture has loaded: this is its size. */
 export function measured(size: Size): void {
@@ -170,6 +200,7 @@ export function measured(size: Size): void {
 export function setNote(text: string): void {
   const id = file();
   if (id === undefined) return;
+  if (note.value && note.value.file !== id) saveNote(); // what was typed for another file goes to that file
   note.value = { file: id, text };
   unsaved = true;
   clearTimeout(saving);

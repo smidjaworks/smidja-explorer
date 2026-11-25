@@ -319,14 +319,20 @@ describe("the filter of a folder", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
 
-  it("drops the name when another folder is opened, and keeps the kind", async () => {
-    const { s } = await started();
-    s.setFilterKind("image");
+  it("drops the name when another folder is opened, and gives each folder the kind picked in it", async () => {
+    const { s, api } = await started();
+    s.setFilterKind("media");
     s.setFilterText("102");
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
+    expect(api.setShows).toHaveBeenLastCalledWith(4, "media");
     await s.openDir(5);
-    expect(s.filter.value).toEqual({ text: "", kind: "image", tags: [] });
+    expect(s.filter.value).toEqual({ text: "", kind: "all", tags: [] });
     expect(s.ids.value.length).toBe(60);
+    await s.openDir(4);
+    expect(s.filter.value).toEqual({ text: "", kind: "media", tags: [] });
+    expect(s.ids.value.length).toBe(3);
+    s.setFilterKind("all");
+    expect(api.setShows).toHaveBeenLastCalledWith(4, "");
   });
 
   it("shows only the files with the tags chosen, and drops them when another folder is opened", async () => {

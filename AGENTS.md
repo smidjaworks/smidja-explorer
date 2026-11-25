@@ -21,6 +21,9 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/dbtool/` | Migration tool for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (a folder tree of images, the same for the same seed) and the measured targets, run headless through the real worker; [docs/measured-targets.md](docs/measured-targets.md) has the results |
 | `cmd/fetchdeps/`, `deps.lock.json` | Fetches the prebuilt libraries the worker links (libvips) into `worker/deps/`, checked by size and SHA-256 |
+| `internal/notices/` | The list of the components the app ships with their licences: `licences.json`, embedded in the app and shown under Licences; a test fails when a dependency is missing from it |
+| `cmd/notices/` | Writes `internal/notices/licences.json` on every build, from the Go modules, the UI's npm packages, libvips' libraries and `build/licenses` |
+| `cmd/portable/` | Makes the portable build (`wails3 task portable`): `bin/portable/reflib` with the app, the worker, libvips, the licence and the notices, and a zip of it |
 | `main.go`, `shell.go`, `window.go`, `internal/app/` | The Wails v3 shell: window, services, the worker's lifetime, the log, the shutdown |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
 | `internal/platform/` | The OS-specific operations behind `contracts.Platform`: `windows.go`, `watch_windows.go`, `trash_windows.go`, `other.go`, `fake.go` |
@@ -30,7 +33,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `frontend/src/i18n/` | The message catalogue: `en.ts` holds every string the app writes, `t()` reads it, `format.ts` formats dates, numbers and sizes; `README.md` has the rules |
 | `frontend/src/ui/` | The design system's tokens, stylesheet and components, ported to Preact; `README.md` lists them |
 | `frontend/src/views/` | The screens: they connect `state.ts` to the components and write only layout |
-| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `tabs.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts`, `order.ts`, `tagging.ts`, `renaming.ts`, `transfers.ts`, `clipboard.ts`, `dragging.ts` |
+| `frontend/src/*.ts` | The state of the screens, in small tested modules: `state.ts`, `tabs.ts`, `history.ts`, `selection.ts`, `entries.ts`, `filter.ts`, `tree.ts`, `keymap.ts`, `actions.ts`, `viewer.ts`, `settings.ts`, `library.ts`, `jobs.ts`, `deleting.ts`, `notice.ts`, `order.ts`, `tagging.ts`, `renaming.ts`, `transfers.ts`, `clipboard.ts`, `dragging.ts`, `about.ts`, `apiError.ts`, `cleanup.ts`, `datafolder.ts`, `exclusions.ts`, `keyhelp.ts`, `licences.ts`, `missing.ts`, `picture.ts`, `popup.ts`, `queue.ts`, `revs.ts`, `startup.ts`, `theme.ts`, `tilesize.ts`, `treeState.ts`, `treemenu.ts`, `walking.ts` |
 | `Taskfile.yml`, `build/` | Build tasks run by `wails3` |
 | `worker/` | The Zig worker (JSON lines over stdin and stdout); `src/vips_shim.c` is the only code that sees libvips' headers |
 | `design/` | Sources of the design canvas, design system and diagram page |
@@ -52,6 +55,8 @@ wails3 task db:new -- <name>     an empty up and down script
 wails3 task db:rollback          undo the last migration group (copies library.db first)
 wails3 task db:status -- -store thumbs     the same tasks for thumbs.db or vectors.db
 ```
+
+To run the app on test folders only, set `REFLIB_DATA` to a scratch data folder and `REFLIB_PLACES` to the test folders (`Name=Path;Name=Path`; the first is the start folder); see [docs/build.md](docs/build.md#running-the-app-on-test-folders-only).
 
 `go build ./...`, `go vet ./...` and `go test ./...` also work on their own. The worker alone: `zig build` and `zig build test` in `worker/`.
 

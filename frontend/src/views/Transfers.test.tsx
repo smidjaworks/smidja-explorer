@@ -2,19 +2,16 @@
 // Pictures is open: Art (5) and Empty (6), then the files 103, 102, 101.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import type { DragData, DragPress } from "../dragging";
+import type { Transfer } from "../api";
 import { transferOf } from "../test/fakeApi";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 /** The app over a new fake disk, with the folder, the dialogs, the pill and the toast drawn. */
 async function started() {
@@ -104,6 +101,50 @@ describe("a transfer under way", () => {
     await screen.findByRole("dialog", { name: "Copying 2 of 10 files to Art" });
     fireEvent.click(button("Cancel"));
     await vi.waitFor(() => expect(api.cancelTransfer).toHaveBeenCalledWith(1));
+  });
+});
+
+describe("what is kept of transfers", () => {
+  it("lets an ended one go after its toast, and a late event of it stays away", async () => {
+    const { fake, transfers } = await started();
+    fake.transfer(transferOf({ id: 1, rev: 1, phase: "running", files: 3 }));
+    fake.transfer(transferOf({ id: 1, rev: 3, phase: "done", files: 3, filesDone: 3, done: 3 }));
+    await screen.findByText("3 files copied to Art");
+    expect(transfers.all.value).toEqual([]);
+    fake.transfer(transferOf({ id: 1, rev: 2, phase: "running", files: 3 }));
+    expect(transfers.current.value).toBeUndefined();
+  });
+
+  it("keeps one with failures while its banner is open", async () => {
+    const { fake, transfers } = await started();
+    const failed = [{ name: "scan.psd", dir: "C:", code: "in_use" }];
+    fake.transfer(transferOf({ id: 3, phase: "done", files: 3, filesDone: 3, done: 2, failed }));
+    await vi.waitFor(() => expect(transfers.failed.value?.id).toBe(3));
+    transfers.closeBanner();
+    expect(transfers.all.value).toEqual([]);
+  });
+
+  it("reads the open folder once when a transfer into it ends", async () => {
+    const { fake, api } = await started();
+    const before = api.openDir.mock.calls.length;
+    fake.transfer(transferOf({ id: 1, phase: "done", dest: 4, destName: "Pictures", files: 1, done: 1 }));
+    await screen.findByText("1 file copied to Pictures");
+    await vi.waitFor(() => expect(api.filesIn.mock.calls.length).toBeGreaterThan(0));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(api.openDir.mock.calls.length - before).toBe(1);
+  });
+
+  it("keeps a newer event over the first list of transfers when the list answers late", async () => {
+    const { api, fake } = await startedApp();
+    let answer: (list: Transfer[]) => void = () => undefined;
+    api.transfers.mockImplementationOnce(() => new Promise((done) => (answer = done)));
+    const transfers = await import("../transfers");
+    transfers.listen();
+    fake.transfer(transferOf({ id: 1, rev: 3, phase: "running", filesDone: 5 }));
+    answer([transferOf({ id: 1, rev: 1, phase: "running", filesDone: 1 })]);
+    await vi.waitFor(() => expect(api.transfers).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(transfers.current.value?.filesDone).toBe(5);
   });
 });
 

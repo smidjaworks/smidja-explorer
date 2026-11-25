@@ -3,7 +3,8 @@
 // An image the worker can draw gets its thumbnail, made by the app on the
 // first request. An image only the webview can draw gets the file itself.
 // Anything else, and a picture that failed to load, gets none: the tile then
-// shows the file's type.
+// shows the system's icon of the file's type with the type under it, or the
+// type alone when the icon cannot be had.
 
 import { signal, type ReadonlySignal } from "@preact/signals";
 import type { FileRow } from "./api";
@@ -35,6 +36,26 @@ export function pictureFailed(url: string): void {
   failed.value = new Set(failed.value).add(url);
 }
 
+/** The file a thumbnail or preview address is of; undefined for any other address. */
+function madeOf(url: string): number | undefined {
+  const m = /^\/(?:thumb|preview)\/(\d+)/.exec(url);
+  return m?.[1] === undefined ? undefined : Number(m[1]);
+}
+
+/**
+ * Thumbnails of these files were stored (thumbs.ready): the failures of their pictures are forgotten, so
+ * only the tiles that fell back to the file's type load them again. Nothing is drawn again when none of
+ * them had failed.
+ */
+export function picturesReady(files: readonly number[]): void {
+  const ready = new Set(files);
+  const kept = [...failed.value].filter((url) => {
+    const id = madeOf(url);
+    return id === undefined || !ready.has(id);
+  });
+  if (kept.length < failed.value.size) failed.value = new Set(kept);
+}
+
 /** Forgets the failures: a folder opened again is tried again. */
 export function forgetFailedPictures(): void {
   if (failed.value.size > 0) failed.value = new Set();
@@ -59,4 +80,32 @@ export function fullUrl(r: Pictured, failures: ReadonlySet<string> = failed.valu
   if (r.kind !== "image") return undefined;
   const url = !r.previewed ? fileUrl(r.id) : r.thumbV ? previewUrl(r.id, r.thumbV) : undefined;
   return url !== undefined && failures.has(url) ? undefined : url;
+}
+
+/** The types whose every file carries its own icon: their icon is asked for by the file, not by the type. */
+const OWN_ICON = new Set(["exe", "lnk", "ico"]);
+/** The sizes the system's icons come in. A request is rounded up to one, so the webview keeps one answer per size. */
+const ICON_SIZES = [16, 32, 48, 256] as const;
+/** What a type may be in the address: a short extension. */
+const ICON_TYPE = /^[a-z0-9_+-]{1,16}$/;
+
+/** The size of icon to ask for to fill this many device pixels. */
+export function iconSize(px: number): number {
+  return ICON_SIZES.find((s) => s >= px) ?? 256;
+}
+
+/**
+ * The address of the system's icon for a file, px device pixels wide, or undefined for a name without a type
+ * or an icon that failed (ADR 0020).
+ */
+export function iconUrl(
+  r: Pick<FileRow, "id" | "name">,
+  px: number,
+  failures: ReadonlySet<string> = failed.value,
+): string | undefined {
+  const dot = r.name.lastIndexOf(".");
+  const type = dot < 0 ? "" : r.name.slice(dot + 1).toLowerCase();
+  if (!ICON_TYPE.test(type)) return undefined;
+  const url = `/icon/${type}?s=${iconSize(px)}${OWN_ICON.has(type) ? `&id=${r.id}` : ""}`;
+  return failures.has(url) ? undefined : url;
 }

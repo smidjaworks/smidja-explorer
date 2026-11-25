@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -75,6 +76,9 @@ type Thumbs struct {
 	// PreviewCap is how many bytes of previews are kept: PreviewCacheBytes
 	// unless a test sets less.
 	PreviewCap int64
+	// Stored is told of each thumbnail put in the store, for thumbs.ready.
+	// nil tells no one. Set it before the first thumbnail is made.
+	Stored func(id c.FileID)
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
@@ -243,7 +247,7 @@ func (t *Thumbs) run(key thumbKey, call *thumbCall, path string, probe bool) {
 
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(call.err, errNoThumb) {
+	if errors.Is(call.err, errNoThumb) && !folderGone(path) {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()
@@ -268,6 +272,9 @@ func (t *Thumbs) make(key thumbKey, path string, probe bool) ([]byte, error) {
 	}
 	if err := t.Store.Put(ctx, key.id, key.size, key.version, res.Data); err != nil {
 		return nil, err
+	}
+	if t.Stored != nil {
+		t.Stored(key.id)
 	}
 	if probe {
 		if err := t.keepProbe(ctx, key.id, res); err != nil {
@@ -356,6 +363,13 @@ func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
 	if err := t.Store.TrimPreviews(ctx, t.PreviewCap); err != nil {
 		log.Printf("trimming the previews: %v", err)
 	}
+}
+
+// folderGone says whether the folder of the file at path cannot be reached:
+// the drive is unplugged, so the file is not refused for good.
+func folderGone(path string) bool {
+	_, err := os.Stat(filepath.Dir(path))
+	return err != nil
 }
 
 // thumbError turns the worker's answer about the file itself into

@@ -1,12 +1,13 @@
 // The filter of the open folder: a part of a name, a kind of file, and tags.
 // Pure. The files are filtered by the library (all of it goes into the
 // query); the subfolders, which are not in a query, are filtered here by
-// name only.
+// name only. The kind is the folder's own: it is stored with the folder and
+// comes back when the folder is opened again (ADR 0020).
 
-/** The kinds the toolbar offers. "other" is everything that is neither an image nor a video. */
-export type KindFilter = "all" | "image" | "video" | "other";
+/** The kinds the toolbar offers. "media" is images and video; "other" is everything that is neither. */
+export type KindFilter = "all" | "media" | "image" | "video" | "other";
 
-export const kindFilters: readonly KindFilter[] = ["all", "image", "video", "other"];
+export const kindFilters: readonly KindFilter[] = ["all", "media", "image", "video", "other"];
 
 export interface Filter {
   readonly text: string;
@@ -17,8 +18,17 @@ export interface Filter {
 
 export const none: Filter = { text: "", kind: "all", tags: [] };
 
-/** What of the filter another folder keeps: the kind. The text and the tags were for this one. */
-export const forAnotherFolder = (filter: Filter): Filter => ({ ...filter, text: "", tags: [] });
+/** The kind a folder stored, as the toolbar names it; every kind for none, or for one this UI does not know. */
+export function kindOf(shows: string | undefined): KindFilter {
+  const kind = kindFilters.find((k) => k !== "all" && k === shows);
+  return kind ?? "all";
+}
+
+/** The kind as a folder stores it: "" for every kind. */
+export const showsOf = (kind: KindFilter): string => (kind === "all" ? "" : kind);
+
+/** The filter of another folder: the kind it stored, with no text and no tags, which were for this one. */
+export const forAnotherFolder = (shows: string | undefined): Filter => ({ ...none, kind: kindOf(shows) });
 
 /** The tag added to the filter, or taken out of it when it is there. */
 export function toggleTag(filter: Filter, tag: number): Filter {
@@ -28,6 +38,7 @@ export function toggleTag(filter: Filter, tag: number): Filter {
 
 const kinds: Readonly<Record<KindFilter, readonly string[]>> = {
   all: [],
+  media: ["image", "video"],
   image: ["image"],
   video: ["video"],
   other: ["document", "text", "other"],

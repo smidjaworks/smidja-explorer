@@ -69,13 +69,13 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 
 | Service | Methods | First needed |
 |---|---|---|
-| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy` | Phase 1; `ShowLog` for the queue screen (board 29) and the diagnostics page; `Diagnostics` returns `api.Diagnostics`, data the UI writes out for the page and for Copy details (board UiAbout) |
-| `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `Quit` | Phase 1. Registered only in the start-up window, which the app opens in place of itself when its data folder cannot be reached or is being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)) |
-| `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `SetOrder`, `SetLibrary`, `StopWalk` | Phase 1a; `StopWalk` in 1b |
+| `AppAPI` | `Boot`, `Diagnostics`, `ShowLog`, `DataFolder`, `OpenDataFolder`, `ChooseDataFolder`, `MoveDataFolder`, `OpenKeptCopy`, `HideKeptCopy`, `Licences` | Phase 1; `Licences` lists the components the app ships with their licences, for About and the diagnostics page; `ShowLog` for the queue screen (board 29) and the diagnostics page; `Diagnostics` returns `api.Diagnostics`, data the UI writes out for the page and for Copy details (board UiAbout) |
+| `StartupAPI` | `Problem`, `TryAgain`, `Choose`, `StartNew`, `BeginMove`, `MoveProgress`, `BeginUpdate`, `UpdateProgress`, `Quit` | Phase 1. Registered only in the start-up window, which the app opens in place of itself when its data folder cannot be reached or is being moved ([0017](adr/0017-storage-layout-and-query-strategy.md)), or when its databases need an update first (`BeginUpdate`, `UpdateProgress`) |
+| `NavAPI` | `Roots`, `Children`, `Open`, `OpenDir`, `Stored`, `SetOrder`, `SetShows`, `SetLibrary`, `Reveal`, `Walk`, `StopWalk` | Phase 1a; `SetShows`, `Reveal`, `Walk`, `StopWalk` and `Stored` (a folder as stored, read while its long first listing goes on) in 1b |
 | `LibraryAPI` | `Query`, `Rows`, `Detail`, `Sidebar`, `SetVisible`, `SetNote`, `Reveal`, `OpenExternal`, `CopyPaths`, `Delete` (files only, to the recycle bin, refused while the switch is off: [0033](adr/0033-deleting-is-an-option-with-guards.md)), `Missing`, `MissingCount`, `RemoveMissing` (rows only, never a file on disk; a file found at its path again is kept: [0024](adr/0024-deleted-and-missing-files.md)), `Rescan` | Phase 1 |
 | `FileOpsAPI` | `CheckName`, `NewFolder`, `Rename`, `RenameDir`; `Copy`, `Move`, `Transfers`, `AnswerClash`, `CancelTransfer`, `RetryTransfer` (1b, built) | A rename never replaces: a taken name is `name_taken`. `CheckName` gives the reasons `name_empty`, `name_chars`, `name_end`, `name_reserved`, `name_long`, `name_taken`; the disk's refusals are `in_use`, `rename_denied`, `rename_failed`. `Copy` and `Move` return a transfer's ID; its changes arrive as `transfer.progress`. `AnswerClash` takes `skip`, `keep_both` or `replace`; Replace needs deleting on (`delete_off`). Deleting is `LibraryAPI.Delete` |
 | `JobAPI` | `Status`, `Pause`, `Resume`, `Failures`, `RetryFailed`, `Background`, `RunNow`, `PauseFor`, `RestartWorker`, `TryAgain` | Phase 1; `RunNow` and `PauseFor` are used from phase 4. Built: `Status`, `Pause`, `Resume` and `Background` for the thumbnail backlog; `TryAgain` after a failed write and `RestartWorker` after the worker gave up (board 28); `Failures` and `RetryFailed` for the queue screen (board 29) |
-| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile` ([0025](adr/0025-library-folder-rules-and-exclusions.md)) | Phase 1. `Set` takes the thumbnail size and quality and refuses a value the settings do not offer (`thumb_setting`); a change starts the refill, whose progress is `JobStatus.Refill` in `jobs.progress` ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) |
+| `SettingsAPI` | `Get`, `Set`, `SaveTabs`, `PickFolder`, `LibraryDirs`, `AddLibraryDir`, `RemoveLibraryDir`, `Exclusions`, `ExcludeDir`, `IncludeDir`, `SetExcludePatterns`, `ShowIgnoreFile` ([0025](adr/0025-library-folder-rules-and-exclusions.md)), `ThumbCleanup`, `CleanUpThumbs` | Phase 1. `Set` takes the thumbnail size and quality and refuses a value the settings do not offer (`thumb_setting`); a change starts the refill, whose progress is `JobStatus.Refill` in `jobs.progress` ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25). `Set` also takes `thumbCleanup`, how often `thumbs.db` is cleaned up (`day`, `week`, `month`; empty keeps it), and refuses another value (`cleanup_setting`). `ThumbCleanup` says whether a clean-up runs and what the last one did; `CleanUpThumbs` starts one in the background ([0031](adr/0031-stores-for-thumbnails-and-vectors.md), amended 2026-11-25) |
 | `TagAPI` | `Tags`, `Counts`, `Add`, `AddNew`, `TakeOff`, `InView`, `SetDescription` (tags by hand: [0034](adr/0034-tags-added-by-hand.md)) | Phase 1c. The tag manager adds `Rename`, `Merge`, `Retype` and `AddAlias`, and the review screen confirming and rejecting, in phase 3 |
 | `ReviewAPI` | `Groups`, `Items`, `Resolve` | Phase 3 |
 | `ModelAPI` | `Catalogue`, `Download`, `CancelDownload`, `Remove`, `Select`, `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 4 |
@@ -86,22 +86,24 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 | Event | Payload | Sent when | UI reaction |
 |---|---|---|---|
 | `files.changed` | Added, removed, changed IDs, or `reset` | Scan or watcher finds changes. Sent so far only with `reset`, after a whole library folder was walked | Re-run the query if it could be affected |
-| `thumbs.ready` | IDs | Thumbnails stored | Refetch those rows if on screen |
-| `tags.changed` | File IDs | Merge or manual tagging | Refetch open detail and visible rows |
-| `review.count` | Count | Suggestions change | Update the badge |
+| `thumbs.ready` | File IDs, or `reset` | A thumbnail was put in `thumbs.db`: by the route, the backlog or the refill ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended 2026-11-25) | A tile of one of them that fell back to the file's type loads its picture again; a row marked as failed for good is read again. Nothing else is drawn again |
+| `tags.changed` | File IDs, or `reset` | A tag was put on or taken off by hand (later also the merge) | The rows held of those files (the details column), the vocabulary, the tags in the sidebar, the tag editor's counts and the viewer's panel when it shows one of them are read again; a folder filtered by a tag is listed again |
+| `review.count` | Count | Suggestions change. Phase 3, not sent yet | Update the badge |
 | `transfer.progress` | A copy or move: its phase, files and bytes done, the clash it asks about, what failed | At every change of phase, and at most ten times a second while it runs | The progress dialog or pill, the clash question, the toast and the failure banner |
 | `jobs.progress` | Status per job kind, with the jobs done since the queue was last empty | At most four times a second while jobs run, and when the queue empties or is paused | Update the queue screen and the status pill |
 | `background.state` | Whether background work runs, and why not | The owner pauses or resumes (later: the governor) | The status pill |
-| `models.progress` | Status per download | During downloads | Progress bars |
+| `thumbs.cleanup` | Whether the clean-up of `thumbs.db` runs, when the last run ended, the files and bytes it freed | A run starts or ends | The clean-up rows of Settings › Data and thumbnails |
+| `models.progress` | Status per download | During downloads. Phase 4, not sent yet | Progress bars |
 | `worker.state` | State, restart count | Worker starts, crashes, recovers | Status indicator |
-| `capture.progress` | One capture's status | During a capture | Capture screen |
+| `capture.progress` | One capture's status | During a capture. Phase 5, not sent yet | Capture screen |
 | `dirs.changed` | Folder IDs | The watcher listed these folders again: in a library folder, or the open folder ([ADR 0037](adr/0037-watching-library-folders.md)) | Read the open folder again if it is one, keeping the place and the selection; read those tree nodes again |
 | `library.scan` | A library folder's path, its state (waiting, scanning, ready, watching, missing, failed), folders and files found | A walk of a library folder starts, moves on (at most four times a second) or ends | The folder's row in the settings |
-| `walk.progress` | Folders and files found, done flag | While an expanded view is being walked | Status bar count and stop button |
+| `walk.progress` | The folder, folders and files found, done flag | While the expanded view of a folder outside the library is walked, at most four times a second, and once with the done flag when the walk ended, was stopped or failed | The count and Stop under the entries; the list is read again at most once a second and at the end |
+| `listing.progress` | The folder's path and ID, and its files written so far | While a long listing of one folder is written (a first listing, or the tree's), after each part of it | The count and Stop while the folder is read; when it is the folder asked for, the files written so far are shown at most twice a second (`NavAPI.Stored`), with the count and Stop under them |
 
-- The hub buffers changes and emits each event name at most about ten times a second.
-- ID lists are capped (a few thousand); beyond that the hub sends `reset`.
-- Each event carries a revision number per event name. A gap makes the UI refetch its current view.
+- `thumbs.ready` and `tags.changed` go through `IDHub` (`internal/app/hub.go`), which gathers the IDs and sends each event name at most once every 100 ms. The other events are sent by the part that changes the state, at the rate given above.
+- ID lists are capped at 2,000; beyond that the hub sends `reset: true` and no IDs.
+- Each event carries a revision number per event name. `api.onMissedEvent` checks those of `files.changed`, `dirs.changed`, `thumbs.ready` and `tags.changed`; a gap reads the open folder (keeping the place), its rows, the tree, the tags and the missing files again. The events that carry a whole state are not checked: the next one replaces what was missed.
 - Nothing is emitted before the UI has called `Boot()`.
 
 ### Asset routes
@@ -110,7 +112,7 @@ The full method list with DTOs is in [internal/api](../internal/api). Rules:
 |---|---|---|
 | `/thumb/<id>?v=<version>&s=<n or l>` | WebP from `thumbs.db`, normal or large ([ADR 0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md)) | Made on the request, in the thumbnails' turns with the worker, newest first, and stored; the large size too (ADR 0026, amended 2026-11-25) |
 | `/file/<id>` | The original, for formats the webview can show | 404 |
-| `/icon/<extension>?size=<px>` | The system icon for a file type | A generic icon |
+| `/icon/<type>?s=<px>[&id=<file id>]` | The system's icon of a file type as PNG, in the smallest of the system's sizes (16, 32, 48, 256) at least `s` wide; for `exe`, `lnk` and `ico` with an `id`, the file's own icon. Kept in memory by type and size (by path for the three), and by the webview for a day | 501 on a system without icons, 404 when the shell has none: the tile then shows the type alone |
 | `/preview/<id>?v=<version>` | A worker-made JPEG of 2,560 px for an image the webview cannot show, from the preview cache in `thumbs.db` (512 MB, least recently used out) | Made in the previews' own turn with the worker, so it never waits behind thumbnails, then kept |
 
 - A thumbnail URL with a version and a size never changes its content, so it is served with a long cache lifetime.
@@ -127,9 +129,9 @@ The app browses any folder ([ADR 0020](adr/0020-explorer-navigation.md)). This a
 | Folder tree | Library folders pinned on top, then known folders and drives. A node asks for its children when opened. "Expand all below" opens a subtree |
 | Address bar | Breadcrumbs that turn into a text field; a typed path goes to `NavAPI.Open` |
 | History | Back, forward and up, kept in the UI, one history per tab |
-| View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; in 1a offered on library folders only, until the walk of 1b |
-| Cell forms | Folder tile, media thumbnail, or, from 1b, the system icon from `/icon/<extension>` (a plain tile in 1a) |
-| Walk status | Count of folders and files found so far in an expanded view that is still being walked, with a stop button |
+| View toggle | "This folder" (subfolder tiles, then files) or "With subfolders", the expanded view (every file below, one flat list, no tiles). Kept per tab; offered on every folder. On a folder outside the library, showing it calls `Walk`; going to another folder, to "This folder" or to another tab calls `StopWalk` |
+| Cell forms | Folder tile, media thumbnail, or the system's icon of the type from `/icon/<type>` with the type under it; the type alone when the icon fails |
+| Walk status | "Found N files in M folders so far" under the entries while the expanded view is walked, with Stop; what was found stays listed (board 8) |
 
 How a folder opens:
 
@@ -232,7 +234,7 @@ The grid is the part that decides whether the app feels fast, so it gets its own
 3. A cell with a row sets its image URL from the ID and the row's thumbnail version.
 4. While the user is flinging the scrollbar, cells show a placeholder and set no URL; the image is requested only after the position has been still for a moment. Otherwise a fast drag requests thousands of thumbnails nobody sees.
 5. The visible IDs are sent to `SetVisible`, debounced, so the scheduler generates what is on screen first.
-6. On `thumbs.ready`, cells on screen that still show a placeholder refetch their row.
+6. On `thumbs.ready`, a cell whose picture failed to load (it fell back to the file's type) loads it again, and a cell marked as failed for good refetches its row. A cell still waiting for the route needs nothing: the route answers with the thumbnail once it is made.
 
 **Selection and keyboard**
 
@@ -365,8 +367,8 @@ Phase 1a:
 
 Phase 1b:
 
-15. The expanded view of a folder not stored yet: `walk.progress` and `StopWalk`.
-16. System icons through `/icon`.
+15. The expanded view of a folder not stored yet: `Walk`, `walk.progress` and `StopWalk`. Pruning of visited folders.
+16. System icons through `/icon` (built 2026-11-25).
 17. File operations: new folder, rename, move, copy; files dropped in from Explorer.
 18. List and details views.
 

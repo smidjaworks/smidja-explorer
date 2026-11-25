@@ -103,6 +103,11 @@ func storeError(err, missing error) error {
 	return fail(api.APIInternal, "", "internal error; see the log", nil)
 }
 
+func errCleanupSetting(every string) error {
+	return fail(api.APIInvalid, api.ReasonCleanupSetting, "The settings do not offer this interval for the thumbnail clean-up",
+		map[string]string{"every": every})
+}
+
 func errThumbSetting(s ThumbSettings) error {
 	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
 		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})

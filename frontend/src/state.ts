@@ -17,9 +17,10 @@ import * as api from "./api";
 import * as flt from "./filter";
 import * as hist from "./history";
 import * as ord from "./order";
-import { forgetFailedPictures } from "./picture";
+import { forgetFailedPictures, picturesReady } from "./picture";
 import * as sel from "./selection";
 import * as tree from "./treeState";
+import * as walking from "./walking";
 
 export type ViewMode = "grid" | "list" | "details";
 
@@ -36,6 +37,8 @@ type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
 interface Request {
   open: Opener;
   arrival: Arrival;
+  /** Whether a long listing is of the folder asked for, so its files may be shown as they are found. */
+  wants?: (status: api.ListingStatus) => boolean;
 }
 
 export const info = signal<api.BootInfo | null>(null);
@@ -66,6 +69,8 @@ export const busy = signal(false);
 export const loading = signal(false);
 /** How many files the folder being read has so far, while a long listing of it is written; null otherwise. */
 export const listed = signal<number | null>(null);
+/** The files a long first listing found so far are on screen while it goes on (board 8). */
+export const filling = signal(false);
 /** The last error. The view turns it into text, so the text follows the language. */
 export const problem = signal<api.ApiError | null>(null);
 /** The folder asked for could not be shown: it is gone or cannot be read. Drawn in place of its files. */
@@ -88,10 +93,13 @@ export const FILTER_MS = 200;
 /** The reasons that mean "this folder cannot be shown", as opposed to something else going wrong. */
 const FOLDER_REASONS: readonly string[] = ["folder_missing", "folder_unreadable", "read_failed", "folder_unknown"];
 
+/** The rows fetched, least recently wanted first; past ROWS_KEPT the oldest go, and come again when wanted. */
 const rowCache = new Map<number, api.FileRow>();
 // The rows held before a change on disk: shown until each is fetched again, so nothing blinks.
 let staleRows = new Map<number, api.FileRow>();
 const asked = new Set<number>();
+/** How many rows are held at most: many screens of a big folder, far fewer than its files. */
+export const ROWS_KEPT = 5000;
 const views = new Map<number, ViewMode>(); // the view each folder was last given
 let lastView: ViewMode = "grid"; // a folder never seen takes the view chosen last
 let scrollTop = 0; // of the list on screen, as the grid reports it
@@ -100,14 +108,24 @@ let current: Opener | null = null; // opens the folder on screen again
 let pending: Request | null = null; // the open still under way, if any
 let failed: Request | null = null; // the open behind `failure`, to try again
 let stopRead: (() => void) | null = null; // stops the read of the open under way, when it can be stopped
+let walked: number | null = null; // the folder whose walk this visit asked for
+let relisted = 0; // when the list last followed a walk, in ms
+let peeked = 0; // when the list last followed a long first listing, in ms
+let partly = 0; // the open (its number) whose folder is on screen from what its listing found so far
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * The expanded view is offered on a library folder, whose folders below the
- * scanner has stored. One outside the library waits for the walk (phase 1b).
+ * The expanded view is offered on every folder. A library folder's folders
+ * below are stored by its own walk; one outside the library is walked when
+ * the view is shown (walking.ts).
  */
-export const canExpand = (loc: api.Location | null): boolean => loc?.dir.library === true;
+export const canExpand = (loc: api.Location | null): boolean => loc !== null;
+
+/** The list follows a walk at most this often while it runs. */
+export const WALK_RELIST_MS = 1000;
+/** The list follows a long first listing at most this often while it runs. */
+export const LISTING_RELIST_MS = 500;
 
 /** The folder is listed with everything below it. */
 const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
@@ -179,9 +197,8 @@ export function start(first: (boot: api.BootInfo | null) => void = () => openSta
   api.onWorkerState((next) => {
     if (!worker.value || next.rev > worker.value.rev) worker.value = next;
   });
-  api.onListing((status) => {
-    if (pending) listed.value = status.files;
-  });
+  api.onListing(listingFound);
+  walking.listen(walkFound);
   const booted = api.boot().then(
     (b) => {
       info.value = b;
@@ -233,15 +250,22 @@ function arrive(dir: number, arrival: Arrival): void {
   scrollTop = startTop.value;
 }
 
+/**
+ * Lets go of the rows held for the list shown, and of what was asked for it.
+ * `keep` are rows shown until they are fetched again; the pictures that
+ * failed are forgotten with a list of their own.
+ */
+function dropRows(keep: Map<number, api.FileRow> = new Map(), pictures = true): void {
+  staleRows = keep;
+  rowCache.clear();
+  asked.clear();
+  if (pictures) forgetFailedPictures();
+}
+
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
 function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: Sorted): void {
-  if (!stays(arrival) && (filter.value.text !== "" || filter.value.tags.length > 0)) {
-    filter.value = flt.forAnotherFolder(filter.value);
-  }
-  rowCache.clear();
-  staleRows = new Map();
-  forgetFailedPictures();
-  asked.clear();
+  if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
+  dropRows();
   batch(() => {
     arrive(loc.dir.id, arrival);
     location.value = loc;
@@ -254,6 +278,64 @@ function replace(loc: api.Location, list: number[], arrival: Arrival, sorted: So
     generation.value++;
   });
   tree.opened(loc, new Set(roots().map((d) => d.id)));
+  followWalk(arrival !== "sorted");
+}
+
+/**
+ * Walks the open folder when its expanded view is shown and it is outside
+ * the library, and stops the walk of a folder no longer shown. A visit asks
+ * once (`fresh`); sorting and filtering in it do not walk it again.
+ */
+function followWalk(fresh: boolean): void {
+  const loc = location.value;
+  const target = loc && expands(loc) && !loc.dir.library && !loc.dir.unreachable ? loc.dir.id : null;
+  if (!fresh && target === walked) return;
+  walked = target;
+  walking.follow(target);
+}
+
+/** A walk found more: the open folder's list follows it, now and then while it runs and once at its end. */
+function walkFound(dir: number, done: boolean): void {
+  if (location.value?.dir.id !== dir || !isExpanded()) return;
+  const now = Date.now();
+  if (!done && now - relisted < WALK_RELIST_MS) return;
+  relisted = now;
+  void readAgain(false);
+}
+
+/** A long listing wrote more: the count follows it, and the list now and then when it is of the folder asked for. */
+function listingFound(status: api.ListingStatus): void {
+  if (!pending) return;
+  listed.value = status.files;
+  if (status.dir === 0 || !pending.wants?.(status)) return;
+  const now = Date.now();
+  if (now - peeked < LISTING_RELIST_MS) return;
+  peeked = now;
+  void showSoFar(status.dir);
+}
+
+/** Shows the files a long first listing has written so far, while it goes on. The first time, as a visit; then keeping what can be kept. */
+async function showSoFar(dir: number): Promise<void> {
+  const mine = opening;
+  try {
+    const loc = await api.stored(dir);
+    const first = partly !== mine;
+    const kept = first ? flt.forAnotherFolder(loc.shows) : filter.value;
+    const sorted = first ? orderOf(loc) : { order: order.value, own: ownOrder.value };
+    const list = await api.filesIn(dir, listing(kept, sorted.order, false));
+    if (mine !== opening || !pending) return;
+    if (first) replace(loc, list, "visit", sorted);
+    else carryOver(loc, list);
+    partly = mine;
+    current = () => api.openDir(dir);
+    clearTimeout(slow);
+    batch(() => {
+      loading.value = false;
+      filling.value = true;
+    });
+  } catch {
+    // Nothing to say: the end of the listing shows the folder.
+  }
 }
 
 function begin(request: Request): void {
@@ -273,6 +355,7 @@ function end(): void {
     busy.value = false;
     loading.value = false;
     listed.value = null;
+    filling.value = false;
   });
 }
 
@@ -292,12 +375,15 @@ async function show(request: Request): Promise<void> {
     const asked = request.open();
     stopRead = "cancel" in asked ? () => asked.cancel() : null;
     const loc = await asked;
-    const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(filter.value);
-    const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
+    const early = partly === mine; // on screen already, from what its listing found so far
+    const keep = stays(request.arrival) || early;
+    const kept: flt.Filter = keep ? filter.value : flt.forAnotherFolder(loc.shows);
+    const sorted = keep ? { order: order.value, own: ownOrder.value } : orderOf(loc);
     const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
-    replace(loc, list, request.arrival, sorted);
+    if (early) carryOver(loc, list);
+    else replace(loc, list, request.arrival, sorted);
   } catch (err) {
     if (mine !== opening) return;
     failed = request;
@@ -307,8 +393,14 @@ async function show(request: Request): Promise<void> {
   }
 }
 
+/** A listing is of the folder at this path. */
+const listingAt =
+  (path: string) =>
+  (status: api.ListingStatus): boolean =>
+    status.path.replace(/\\+$/, "").toLowerCase() === path.trim().replace(/\\+$/, "").toLowerCase();
+
 export const openPath = (path: string): Promise<void> =>
-  show({ open: () => api.openPath(path.trim()), arrival: "visit" });
+  show({ open: () => api.openPath(path.trim()), arrival: "visit", wants: listingAt(path) });
 
 /** The folder above a path; the same path at the top of a drive. */
 export function parentPath(path: string): string {
@@ -333,8 +425,10 @@ async function nearest(path: string): Promise<api.Location> {
 }
 
 /** Opens a folder kept from an earlier run; if it is gone, the nearest one above it (ADR 0022). */
-export const openNearest = (path: string): Promise<void> => show({ open: () => nearest(path), arrival: "visit" });
-export const openDir = (dir: number): Promise<void> => show({ open: () => api.openDir(dir), arrival: "visit" });
+export const openNearest = (path: string): Promise<void> =>
+  show({ open: () => nearest(path), arrival: "visit", wants: listingAt(path) });
+export const openDir = (dir: number): Promise<void> =>
+  show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir });
 
 function travel(arrival: "back" | "forward"): void {
   const to = hist.peek(history.value, arrival === "back" ? -1 : 1);
@@ -385,16 +479,17 @@ export function reloadAfterDisk(): void {
 }
 
 /**
- * Reads the open folder again after a change on disk. The place in it, the
- * filter and the selection of what is still there stay, and nothing shows
- * as loading. A navigation under way, or one that starts meanwhile, wins.
+ * Reads the open folder again after a change on disk, or only its list from
+ * the library when not `fromDisk`. The place in it, the filter and the
+ * selection of what is still there stay, and nothing shows as loading. A
+ * navigation under way, or one that starts meanwhile, wins.
  */
-async function readAgain(): Promise<void> {
+async function readAgain(fromDisk = true): Promise<void> {
   const loc = location.value;
   if (!loc || pending) return;
   const mine = ++opening;
   try {
-    const next = await api.openDir(loc.dir.id);
+    const next = fromDisk ? await api.openDir(loc.dir.id) : loc;
     const list = await api.filesIn(next.dir.id, listing(filter.value, order.value, expands(next)));
     if (mine === opening && !pending) carryOver(next, list);
   } catch {
@@ -417,9 +512,7 @@ function carryOver(next: api.Location, list: number[]): void {
   const before = selection.value;
   const still = new Set(list);
   const held = [...staleRows, ...rowCache].filter(([id]) => still.has(id)); // rows of files that left go
-  staleRows = new Map(held);
-  rowCache.clear();
-  asked.clear();
+  dropRows(new Map(held), false);
   batch(() => {
     location.value = next;
     ids.value = list;
@@ -489,9 +582,12 @@ export function setFilterText(text: string): void {
   typing = setTimeout(relist, text === "" ? 0 : FILTER_MS);
 }
 
+/** Shows one kind of file, or every kind, and stores the choice with the folder (ADR 0020). */
 export function setFilterKind(kind: flt.KindFilter): void {
   filter.value = { ...filter.value, kind };
   relist();
+  const dir = location.value?.dir.id;
+  if (dir !== undefined) api.setShows(dir, flt.showsOf(kind)).catch(report);
 }
 
 /** Shows only the files with this tag, as well as those of the filter already; or takes the tag out of it. */
@@ -633,10 +729,7 @@ export function load(t: TabState): void {
   opening++; // an answer for the tab that was left is not wanted any more
   end();
   clearTimeout(typing);
-  rowCache.clear();
-  staleRows = new Map();
-  asked.clear();
-  forgetFailedPictures();
+  dropRows();
   batch(() => {
     location.value = t.location;
     ids.value = t.ids;
@@ -661,11 +754,15 @@ function arrived(t: TabState): void {
   failed = t.failed;
   const loc = t.location;
   current = loc ? () => api.openDir(loc.dir.id) : null;
-  if (t.resume) void show(t.resume);
-  else if (loc) {
+  if (t.resume) {
+    void show(t.resume);
+    return;
+  }
+  if (loc) {
     tree.opened(loc, new Set(roots().map((d) => d.id)));
     void readAgain();
   }
+  followWalk(true);
 }
 
 // What is done to files and folders. A failure shows as the problem; the
@@ -703,8 +800,44 @@ export function reread(changed: readonly number[]): void {
     .catch(report);
 }
 
+/** Reads every row held or asked for again: too much changed on them to name. */
+export function rereadAll(): void {
+  reread([...rowCache.keys(), ...asked]);
+}
+
+/**
+ * Thumbnails of these files were stored (thumbs.ready), all of them when too many to name. A tile that
+ * fell back to the file's type loads its picture again, and a file marked as failed for good reads its
+ * row again, as after Retry all. Nothing else is drawn again.
+ */
+export function thumbsReady(files: readonly number[], all: boolean): void {
+  if (all) {
+    forgetFailedPictures();
+    reread([...rowCache.values()].filter((r) => r.thumbFailed).map((r) => r.id));
+    return;
+  }
+  picturesReady(files);
+  reread(files.filter((id) => row(id)?.thumbFailed));
+}
+
+/** The rows wanted now become the newest held; past ROWS_KEPT, the least recently wanted go. */
+function keepRecent(wanted: readonly number[]): void {
+  for (const id of wanted) {
+    const r = rowCache.get(id);
+    if (r === undefined) continue;
+    rowCache.delete(id);
+    rowCache.set(id, r);
+  }
+  for (const id of rowCache.keys()) {
+    if (rowCache.size <= ROWS_KEPT) break;
+    rowCache.delete(id);
+    asked.delete(id);
+  }
+}
+
 /** Fetches the rows of these IDs that are not held yet. */
 export function need(wanted: readonly number[]): void {
+  keepRecent(wanted);
   const missing = wanted.filter((id) => !rowCache.has(id) && !asked.has(id));
   if (missing.length === 0) return;
   for (const id of missing) asked.add(id);
@@ -716,6 +849,7 @@ export function need(wanted: readonly number[]): void {
     .then((got) => {
       if (mine !== generation.value) return;
       for (const r of got) rowCache.set(r.id, r);
+      keepRecent([]);
       rowsVersion.value++;
     })
     .catch((err: unknown) => {

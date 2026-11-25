@@ -36,7 +36,6 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.Picker" value="Name, A to Z"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New folder</x-import>
 </div>
-<span style="padding: 0 8px; color: var(--mute)">With subfolders works here from phase 1b. In phase 1a it is offered in library folders only, whose folders the scanner has stored.</span>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
 
@@ -78,7 +77,7 @@ button{font:inherit;cursor:pointer}
 <div style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">Files</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">412</span></div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px 8px">
 <sc-for list="{{files}}" as="t" hint-placeholder-count="14">
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" kind="{{t.kind}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" kind="{{t.kind}}" icon="{{t.icon}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import>
 </sc-for>
 </div>
 </div>
@@ -103,12 +102,13 @@ button{font:inherit;cursor:pointer}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
+const docIcon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M11 4h18l9 9v31H11z" fill="#fbfbfb" stroke="#8d8d8d"/><path d="M29 4v9h9" fill="#e4e4e4" stroke="#8d8d8d"/><path d="M16 21h16M16 26h16M16 31h16M16 36h10" stroke="#b5b5b5"/></svg>');
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
 const folders = [{ name: 'Poses', count: '128 files' }, { name: 'Lighting', count: '64 files' }, { name: 'Unsorted', count: '1,930 files' }];
 const sel = { 2: 1, 3: 1, 9: 1 };
 const files = Array.from({ length: 14 }, (_, i) => {
 const other = i === 6 ? 'PDF' : i === 12 ? 'ZIP' : '';
-return { bg: other ? '' : pal[(i * 3 + (i >> 1)) % pal.length], kind: other, name: other ? (other === 'PDF' ? 'brush_notes.pdf' : 'texture_pack.zip') : 'concept_sheet_' + (i + 12) + '.png', state: sel[i] ? 'selected' : 'default' };
+return { bg: other ? '' : pal[(i * 3 + (i >> 1)) % pal.length], kind: other, icon: other ? docIcon : '', name: other ? (other === 'PDF' ? 'brush_notes.pdf' : 'texture_pack.zip') : 'concept_sheet_' + (i + 12) + '.png', state: sel[i] ? 'selected' : 'default' };
 });
 const menu = [{ label: 'Open', hint: 'Enter', active: true }, 'Show in Explorer', { label: 'Copy path', hint: 'Ctrl Shift C' }, '-', { label: 'Rename', hint: 'F2' }, 'Move to', 'Copy to', '-', { label: 'Move to the recycle bin', hint: 'Del', danger: true }];
 return { yes: true, folders, files, menu };

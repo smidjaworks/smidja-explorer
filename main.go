@@ -36,15 +36,22 @@ func init() {
 	application.RegisterEvent[api.WorkerState](api.EvWorkerState)
 	application.RegisterEvent[api.ScanStatus](api.EvLibraryScan)
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)
+	application.RegisterEvent[api.IDsChanged](api.EvTagsChanged)
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
+	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
+	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 }
 
 func main() {
-	plat := platform.New()
+	plat, placed, err := placesFromEnv(platform.New())
+	if err != nil {
+		log.Fatal(err)
+	}
 	webView, ok := app.WebView(plat)
 	if !ok {
 		return
@@ -81,6 +88,9 @@ func main() {
 	})
 	sh.startLog()
 	log.Printf("web view %s", webView)
+	if placed != "" {
+		log.Printf("places from REFLIB_PLACES only: %s", placed)
+	}
 	if err := folder.Settle(); err != nil {
 		log.Printf("data folder: forget the last move: %v", err)
 	}

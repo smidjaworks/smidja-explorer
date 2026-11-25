@@ -43,6 +43,9 @@ type Location struct {
 	Dirs   []DirNode `json:"dirs"`   // subfolders, for the tiles in folder view
 	// Order is the folder's own order; empty when it follows the default (ADR 0035).
 	Order []SortBy `json:"order"`
+	// Shows is the kind filter picked in the folder: "media", "image",
+	// "video" or "other"; empty for every kind (ADR 0020).
+	Shows string `json:"shows"`
 	// MayAdd says the folder is outside every library folder and may become
 	// one: the grid offers to add it (board 2).
 	MayAdd bool `json:"mayAdd"`
@@ -55,8 +58,9 @@ type Roots struct {
 	Drives  []DirNode `json:"drives"`
 }
 
-// WalkStatus is the payload of walk.progress: an expanded view of a folder
-// that was not stored yet is being walked.
+// WalkStatus is the payload of walk.progress: the expanded view of a folder
+// outside the library is being walked. Done comes once, when the walk ended,
+// was stopped or failed; what it found is then stored.
 type WalkStatus struct {
 	Rev
 	Dir     int64 `json:"dir"`
@@ -67,9 +71,11 @@ type WalkStatus struct {
 
 // ListingStatus is the payload of listing.progress: a long listing of one
 // folder, opened or expanded, has written this many of its files so far.
+// The UI reads them with NavAPI.Stored and Query while the listing goes on.
 type ListingStatus struct {
 	Rev
 	Path  string `json:"path"`
+	Dir   int64  `json:"dir"` // the folder's ID; 0 when it has no row yet
 	Files int    `json:"files"`
 }
 
@@ -78,9 +84,6 @@ const (
 	EvWalkProgress    = "walk.progress"    // WalkStatus
 	EvListingProgress = "listing.progress" // ListingStatus
 )
-
-// RouteIcon serves the system icon for a file type: /icon/<extension>?size=<px>
-const RouteIcon = "/icon/"
 
 // NavAPI is the folder tree and the address bar. Open is the one call in the
 // whole surface that accepts a path typed by the user.
@@ -92,6 +95,9 @@ type NavAPI interface {
 	// from LibraryAPI.Query with Filter.Dirs set to the returned folder.
 	Open(ctx context.Context, path string) (Location, error)
 	OpenDir(ctx context.Context, dir int64) (Location, error)
+	// Stored returns a folder as the library holds it, without reading the
+	// disk: during a long first listing, what is written so far.
+	Stored(ctx context.Context, dir int64) (Location, error)
 	// SetLibrary turns the background pipeline on or off for a folder and
 	// everything below it.
 	// SetLibrary refuses a folder that is not on a fixed local drive.
@@ -99,9 +105,17 @@ type NavAPI interface {
 	// SetOrder stores the order picked while the folder is open; an empty one
 	// gives it back to the default order (ADR 0035).
 	SetOrder(dir int64, order []SortBy) error
+	// SetShows stores the kind filter picked in a folder, which it shows
+	// again when it is opened again; empty is every kind.
+	SetShows(dir int64, shows string) error
 	// Reveal shows a folder in the file manager.
 	Reveal(dir int64) error
-	// StopWalk ends the walk behind an expanded view.
+	// Walk lists everything below a folder outside the library, in the
+	// background, for its expanded view: walk.progress says how far it is
+	// and when it is done. A folder already being walked, and a library
+	// folder, which its own walk keeps stored, are left alone.
+	Walk(dir int64) error
+	// StopWalk ends the walk behind an expanded view; what it found stays.
 	StopWalk(dir int64) error
 }
 

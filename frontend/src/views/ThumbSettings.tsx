@@ -1,13 +1,17 @@
 // The thumbnail settings in "Data and thumbnails" (design board 7): the size
-// and the quality, and how far the refill is after one changed (ADR 0026).
-// The only markup written here is layout.
+// and the quality, how far the refill is after one changed (ADR 0026), and
+// the clean-up of the thumbnails of files the library no longer has (ADR
+// 0031). The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import type { JobStatus } from "../api";
-import { t } from "../i18n";
+import * as tidy from "../cleanup";
+import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
-import { Progress, SegmentedControl } from "../ui";
+import { Button, Progress, SegmentedControl } from "../ui";
+import { segments } from "./segments";
 
 /** The size and quality of the thumbnails, and the refill while one runs. */
 export function ThumbSettings(): JSX.Element {
@@ -31,15 +35,50 @@ export function ThumbSettings(): JSX.Element {
         </span>
         <SegmentedControl<set.ThumbQualityChoice>
           aria-label={t("settings.thumbs.quality")}
-          options={set.thumbQualities.map((value) => ({ value, label: t(`settings.thumbs.quality.${value}`) }))}
+          options={segments(set.thumbQualities, "settings.thumbs.quality")}
           value={set.thumbQualityChoice()}
           onChange={(next) => void set.setThumbs(set.thumbSize(), Number(next))}
         />
       </div>
       <p class="hint">{t("settings.thumbs.large")}</p>
       {jobs?.refill ? <Refill jobs={jobs} /> : null}
+      <Cleanup />
     </>
   );
+}
+
+/** How often the thumbnails are cleaned up, what the last run did, and the button that runs one now. */
+function Cleanup(): JSX.Element {
+  useEffect(() => tidy.watch(), []);
+  const status = tidy.cleanup.value;
+  return (
+    <>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label">
+          {t("settings.cleanup.label")} <span class="hint">{t("settings.cleanup.hint")}</span>
+        </span>
+        <SegmentedControl<set.CleanupChoice>
+          aria-label={t("settings.cleanup.label")}
+          options={segments(set.cleanupIntervals, "settings.cleanup.every")}
+          value={set.cleanupChoice()}
+          onChange={(next) => void set.setThumbCleanup(next)}
+        />
+      </div>
+      <div class="settings__row settings__row--plain">
+        <span class="settings__label hint">{cleanupText(tidy.line(status))}</span>
+        <Button variant="quiet" size="sm" disabled={status?.running ?? false} onClick={() => void tidy.cleanUpNow()}>
+          {t("settings.cleanup.now")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** The sentence for the line beside the button. */
+function cleanupText(line: tidy.CleanupLine): string {
+  if (line.kind === "running") return t("settings.cleanup.running");
+  if (line.kind === "never") return t("settings.cleanup.never");
+  return t("settings.cleanup.last", { date: formatDate(line.at), count: line.files, size: formatSize(line.bytes) });
 }
 
 export interface RefillProps {

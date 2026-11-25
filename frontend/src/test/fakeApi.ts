@@ -17,6 +17,7 @@ import type {
   BackgroundState,
   DataFolderInfo,
   Diagnostics,
+  Licences,
   MoveTarget,
   Deleted,
   DirNode,
@@ -40,7 +41,9 @@ import type {
   Tag,
   TagCount,
   TagOnFile,
+  ThumbCleanup,
   Transfer,
+  WalkStatus,
   WorkerState,
 } from "../api";
 import { valid } from "../order";
@@ -100,12 +103,22 @@ export interface Controls {
   offered: Set<number>;
   /** Files whose thumbnail failed for good, each with the job's code. */
   thumbFailed: Map<number, string>;
-  /** Sends a listing.progress event: the folder being read has this many files so far. */
-  listing: (files: number) => void;
+  /** Sends a thumbs.ready event: these files' thumbnails were stored, or all when too many to name. */
+  thumbsReady: (files: number[], all?: boolean) => void;
+  /** Sends a tags.changed event: these files' tags changed, or all when too many to name. */
+  tagsChanged: (files: number[], all?: boolean) => void;
+  /** Tells whoever listens that an event was missed, as a gap in its revisions does. */
+  missedEvent: () => void;
+  /** Sends a listing.progress event: the folder being read (0: not named) has this many files so far. */
+  listing: (files: number, dir?: number) => void;
+  /** Sends a walk.progress event of the walk of a folder; one that is done ends it. */
+  walked: (dir: number, folders: number, files: number, done?: boolean) => void;
   /** Makes a folder a library folder, with everything below it: it offers the expanded view. */
   libraryFolder: (dir: number) => void;
   /** Folders never listed: their tiles have no count. */
   unlisted: Set<number>;
+  /** Sends a thumbs.cleanup event, as the Go side does when a run starts or ends. */
+  cleanup: (status: Omit<ThumbCleanup, "rev">) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -306,8 +319,13 @@ function fakeFolders({ act }: Refusals) {
   const broken = new Map<number, string>();
   const waiting = new Map<number, Promise<void>>();
   const orders = new Map<number, SortBy[]>(); // the order the owner picked in a folder
+  const shows = new Map<number, string>(); // the kind filter picked in a folder
   const listings = listeners<[ListingStatus]>();
   let listingRev = 0;
+  const walks = listeners<[WalkStatus]>();
+  let walkRev = 0;
+  const walked = (dir: number, folders: number, files: number, done = false): void =>
+    walks.send({ rev: ++walkRev, dir, folders, files, done });
   const check = (id: number): void => {
     const reason = broken.get(id);
     if (reason !== undefined) throw rejection("file_system", reason, { path: pathOf(id) });
@@ -315,10 +333,30 @@ function fakeFolders({ act }: Refusals) {
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: tiles(id), order: orders.get(id) ?? [], mayAdd: offered.has(id) };
+    const kind = shows.get(id) ?? "";
+    return {
+      dir: node(id),
+      crumbs: crumbs(id),
+      dirs: tiles(id),
+      order: orders.get(id) ?? [],
+      shows: kind,
+      mayAdd: offered.has(id),
+    };
   };
   const spies = {
     openDir: vi.fn(open),
+    // As the Go side: the folder as stored, without waiting for its listing.
+    stored: vi.fn(async (id: number): Promise<Location> => {
+      check(id);
+      return {
+        dir: node(id),
+        crumbs: crumbs(id),
+        dirs: tiles(id),
+        order: orders.get(id) ?? [],
+        shows: shows.get(id) ?? "",
+        mayAdd: offered.has(id),
+      };
+    }),
     openPath: vi.fn(async (path: string): Promise<Location> => {
       const found = folders.find((f) => pathOf(f.id).toLowerCase() === path.toLowerCase());
       if (!found) throw rejection("not_found", "folder_missing", { path });
@@ -329,6 +367,11 @@ function fakeFolders({ act }: Refusals) {
       if (order.length === 0) orders.delete(dir);
       else orders.set(dir, [...order]);
     }),
+    setShows: vi.fn(async (dir: number, kind: string): Promise<void> => {
+      await act();
+      if (kind === "") shows.delete(dir);
+      else shows.set(dir, kind);
+    }),
     children: vi.fn(async (dir: number): Promise<DirNode[]> => {
       check(dir);
       return kids(dir);
@@ -338,8 +381,16 @@ function fakeFolders({ act }: Refusals) {
     openExternal: vi.fn((_id: number): Promise<void> => act()),
     copyPaths: vi.fn((_files: number[], _dirs: number[]): Promise<void> => act()),
     onListing: vi.fn(listings.on),
+    walk: vi.fn((_dir: number): Promise<void> => act()),
+    // As the Go side: the walk ends, with what it found so far, a moment after the stop.
+    stopWalk: vi.fn(async (dir: number): Promise<void> => {
+      await act();
+      setTimeout(() => walked(dir, 0, 0, true), 0);
+    }),
+    onWalk: vi.fn(walks.on),
   };
-  const listing = (files: number): void => listings.send({ rev: ++listingRev, path: "", files });
+  const listing = (files: number, dir = 0): void =>
+    listings.send({ rev: ++listingRev, path: dir === 0 ? "" : pathOf(dir), dir, files });
   const hold = (dir: number): (() => void) => {
     let release: () => void = () => undefined;
     waiting.set(dir, new Promise<void>((done) => (release = done)));
@@ -358,10 +409,11 @@ function fakeFolders({ act }: Refusals) {
     offered.clear();
     thumbFailed.clear();
     listings.reset();
+    walks.reset();
     libraryRoots.clear();
     unlisted.clear();
   };
-  return { spies, broken, hold, listing, reset };
+  return { spies, broken, hold, listing, walked, reset };
 }
 
 /** The tags in memory: the vocabulary, which files carry each tag, and what is read from them. */
@@ -462,12 +514,16 @@ function fakeSettings({ act }: Refusals) {
   let defaultOrder: SortBy[] = [...NEWEST];
   let showHidden = false;
   let thumbs: Pick<Settings, "thumbSize" | "thumbQuality"> | null = null; // the app's defaults until a test stores others
+  let thumbCleanup = ""; // every week, the default, until a test stores another
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
-    Partial<Pick<Settings, "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality">> => ({
+    Partial<
+      Pick<Settings, "tabs" | "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">
+    > => ({
     allowDelete,
     ...(tabs ? { tabs } : {}),
+    ...(thumbCleanup ? { thumbCleanup } : {}),
     ...(showHidden ? { showHidden } : {}),
     ...(thumbs ?? {}),
     defaultOrder,
@@ -477,10 +533,11 @@ function fakeSettings({ act }: Refusals) {
     saveSettings: vi.fn(
       async (
         next: Pick<Settings, "allowDelete"> &
-          Partial<Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality">>,
+          Partial<Pick<Settings, "defaultOrder" | "showHidden" | "thumbSize" | "thumbQuality" | "thumbCleanup">>,
       ): Promise<void> => {
         await act();
         allowDelete = next.allowDelete;
+        if (next.thumbCleanup) thumbCleanup = next.thumbCleanup;
         if (next.thumbSize && next.thumbQuality)
           thumbs = { thumbSize: next.thumbSize, thumbQuality: next.thumbQuality };
         if (next.defaultOrder) defaultOrder = valid(next.defaultOrder);
@@ -503,9 +560,33 @@ function fakeSettings({ act }: Refusals) {
     defaultOrder = [...NEWEST];
     showHidden = false;
     thumbs = null;
+    thumbCleanup = "";
     changed.clear();
   };
   return { spies, changed, keptTabs: (record: string) => (tabs = record), reset };
+}
+
+/** The clean-up of the thumbnails: a run asked for starts and ends at once, removing nothing. */
+function fakeCleanup() {
+  const sent = listeners<[ThumbCleanup]>();
+  let status: ThumbCleanup = { rev: 0, running: false, lastMs: 0, files: 0, bytes: 0 };
+  const send = (next: Omit<ThumbCleanup, "rev">): void => {
+    status = { ...next, rev: status.rev + 1 };
+    sent.send(status);
+  };
+  const spies = {
+    thumbCleanup: vi.fn(async (): Promise<ThumbCleanup> => status),
+    cleanUpThumbs: vi.fn(async (): Promise<void> => {
+      send({ ...status, running: true });
+      send({ running: false, lastMs: Date.UTC(2026, 10, 25, 12), files: 0, bytes: 0 });
+    }),
+    onThumbCleanup: vi.fn(sent.on),
+  };
+  const reset = (): void => {
+    status = { rev: 0, running: false, lastMs: 0, files: 0, bytes: 0 };
+    sent.reset();
+  };
+  return { spies, send, reset };
 }
 
 /** The library folders. A path that starts with two backslashes is refused as a network drive. */
@@ -530,6 +611,7 @@ function fakeLibrary({ act }: Refusals) {
     }),
     rescan: vi.fn(async (): Promise<void> => {
       await act();
+      library = library.map((d) => ({ ...d, state: "waiting" })); // every library folder is queued
     }),
     dataFolder: vi.fn(async (): Promise<DataFolderInfo> => ({
       path: "C:\\Users\\me\\AppData\\Local\\reflib",
@@ -644,6 +726,9 @@ function fakeEvents() {
   const jobs = listeners<[number, JobStatus[]]>();
   const background = listeners<[BackgroundState]>();
   const workers = listeners<[WorkerState]>();
+  const thumbs = listeners<[number[], boolean]>();
+  const tagChanges = listeners<[number[], boolean]>();
+  const missed = listeners<[]>();
   let failed: JobFailure[] = [];
   let rev = 0;
   let workerRev = 1;
@@ -669,6 +754,9 @@ function fakeEvents() {
     onDirsChanged: vi.fn(dirs.on),
     onFilesReset: vi.fn(resets.on),
     onWorkerState: vi.fn(workers.on),
+    onThumbsReady: vi.fn(thumbs.on),
+    onTagsChanged: vi.fn(tagChanges.on),
+    onMissedEvent: vi.fn(missed.on),
     /** Writes again, and they work: the stop is let go as the Go side does. */
     tryWritesAgain: vi.fn(async () => governor("")),
     /** Starts the worker again, which says so. */
@@ -680,6 +768,14 @@ function fakeEvents() {
     }),
     showLog: vi.fn(async () => undefined),
     diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
+    licences: vi.fn(async (): Promise<Licences> => ({
+      parts: [
+        { name: "Reference library", version: "0.1.0", licence: "MIT", part: "app", url: "", text: "mit" },
+        { name: "preact", version: "11.2.0", licence: "MIT", part: "npm", url: "", text: "mit" },
+        { name: "libvips", version: "8.18.7", licence: "LGPL-2.1-or-later", part: "worker", url: "", text: "lgpl" },
+      ],
+      texts: { mit: "MIT License. Permission is hereby granted", lgpl: "GNU LESSER GENERAL PUBLIC LICENSE" },
+    })),
     jobStatus: vi.fn(async (): Promise<JobStatus[]> => []),
     background: vi.fn(async (): Promise<BackgroundState> => ({
       rev: 0,
@@ -703,7 +799,7 @@ function fakeEvents() {
   const sendJobs = (at: number, thumbnails: SentJobs): void =>
     jobs.send(at, [{ kind: "thumbnail", perMin: 0, refill: false, ...thumbnails }]);
   const reset = (): void => {
-    [dirs, resets, jobs, background, workers].forEach((l) => l.reset());
+    [dirs, resets, jobs, background, workers, thumbs, tagChanges, missed].forEach((l) => l.reset());
     rev = 0;
     workerRev = 1;
     failed = [];
@@ -711,7 +807,21 @@ function fakeEvents() {
   const fail = (rows: JobFailure[]): void => {
     failed = rows;
   };
-  return { spies, changedOnDisk, sendJobs, governor, workerState, fail, reset };
+  const thumbsReady = (files: number[], all = false): void => thumbs.send(files, all);
+  const tagsChanged = (files: number[], all = false): void => tagChanges.send(files, all);
+  const missedEvent = (): void => missed.send();
+  return {
+    spies,
+    changedOnDisk,
+    sendJobs,
+    governor,
+    workerState,
+    fail,
+    reset,
+    thumbsReady,
+    tagsChanged,
+    missedEvent,
+  };
 }
 
 /** The rows and the details of files, with their tags and notes. */
@@ -897,7 +1007,11 @@ function fakeTransfers({ act }: Refusals) {
     copyText: vi.fn(async (_text: string): Promise<void> => act()),
     onTransfer: vi.fn(changes.on),
   };
-  return { spies, send: changes.send, reset: (): void => void (next = 0) };
+  const reset = (): void => {
+    next = 0;
+    changes.reset(); // the modules of an earlier test stop listening
+  };
+  return { spies, send: changes.send, reset };
 }
 
 /** The functions that stand in for those of api.ts, each a spy, over a disk of their own. */
@@ -911,7 +1025,8 @@ export function fakeApi() {
   const events = fakeEvents();
   const renames = fakeRenames(refused, tags);
   const moves = fakeTransfers(refused);
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves];
+  const cleanup = fakeCleanup();
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -921,6 +1036,7 @@ export function fakeApi() {
     ...events.spies,
     ...renames.spies,
     ...moves.spies,
+    ...cleanup.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -944,7 +1060,12 @@ export function fakeApi() {
     offered,
     thumbFailed,
     listing: dirs.listing,
+    walked: dirs.walked,
+    thumbsReady: events.thumbsReady,
+    tagsChanged: events.tagsChanged,
+    missedEvent: events.missedEvent,
     transfer: moves.send,
+    cleanup: cleanup.send,
     libraryFolder: (dir) => libraryRoots.add(dir),
     unlisted,
     reset: () => {

@@ -17,4 +17,28 @@ describe("GridTile", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.textContent).toBe("PDF");
   });
+
+  it("draws the system's icon above the type, and says when the icon did not load", () => {
+    const failed = vi.fn<() => void>();
+    const { container } = render(<GridTile kind="PSD" icon="/icon/psd?s=48" src="/thumb/1" onIconError={failed} />);
+    const imgs = container.querySelectorAll("img");
+    expect(imgs.length).toBe(1);
+    expect(imgs[0]?.getAttribute("src")).toBe("/icon/psd?s=48");
+    expect(imgs[0]?.classList.contains("ap-tile__icon")).toBe(true);
+    expect(container.textContent).toBe("PSD");
+    expect(container.querySelector(".ap-tile--kind")).not.toBeNull();
+    if (imgs[0]) fireEvent.error(imgs[0]);
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
+  it("is a flat tile of its kind with an icon alone", () => {
+    const { container } = render(<GridTile icon="/icon/zip?s=16" height={28} tone="#123456" />);
+    expect(container.querySelector(".ap-tile--kind")).not.toBeNull();
+    expect(container.querySelector<HTMLElement>(".ap-tile__img")?.style.background).toBe("");
+  });
+
+  it("leaves the icon out of a tile that failed", () => {
+    const { container } = render(<GridTile state="error" reason="Damaged" icon="/icon/psd?s=48" />);
+    expect(container.querySelector("img")).toBeNull();
+  });
 });

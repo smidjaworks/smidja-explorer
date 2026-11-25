@@ -147,6 +147,23 @@ func (l *Library) isLibrary(id c.DirID) bool {
 	return false
 }
 
+// heldBelow reports whether the folder, or a folder above it, is marked as
+// a library folder or is one of the open folders (by path key). An
+// excluded folder on the way does not matter.
+func (l *Library) heldBelow(id c.DirID, open map[string]bool) bool {
+	for id != 0 {
+		d := l.dirs[id]
+		if d == nil {
+			return false
+		}
+		if d.own || open[c.PathKey(d.Path)] {
+			return true
+		}
+		id = d.Parent
+	}
+	return false
+}
+
 func (l *Library) view(d *dir) c.Dir {
 	out := d.Dir
 	out.Library = l.isLibrary(d.ID)
@@ -281,6 +298,17 @@ func (l *Library) SetDirOrder(_ context.Context, id c.DirID, order []c.SortBy) e
 	return nil
 }
 
+func (l *Library) SetDirShows(_ context.Context, id c.DirID, shows string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	d, ok := l.dirs[id]
+	if !ok {
+		return ErrNotFound
+	}
+	d.Shows = c.CleanShows(shows)
+	return nil
+}
+
 func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -308,7 +336,7 @@ func (l *Library) hasUserData(f *c.File) bool {
 	return false
 }
 
-func (l *Library) PruneVisited(_ context.Context, before time.Time) ([]c.FileID, error) {
+func (l *Library) PruneVisited(_ context.Context, before time.Time, open []string) ([]c.FileID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -320,8 +348,12 @@ func (l *Library) PruneVisited(_ context.Context, before time.Time) ([]c.FileID,
 			id = l.dirs[id].Parent
 		}
 	}
+	held := map[string]bool{}
+	for _, p := range open {
+		held[c.PathKey(p)] = true
+	}
 	for _, d := range l.dirs {
-		if l.isLibrary(d.ID) || !d.VisitedAt.Before(before) {
+		if l.heldBelow(d.ID, held) || !d.VisitedAt.Before(before) {
 			mark(d.ID)
 		}
 	}
@@ -489,6 +521,19 @@ func (l *Library) Files(_ context.Context, ids []c.FileID) ([]c.File, error) {
 			out = append(out, *f)
 		}
 	}
+	return out, nil
+}
+
+func (l *Library) ExistingFiles(_ context.Context, ids []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for _, id := range ids {
+		if l.files[id] != nil && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
 	return out, nil
 }
 

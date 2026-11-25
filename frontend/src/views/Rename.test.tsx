@@ -2,17 +2,13 @@
 // a fake API. Pictures is open: Art and Empty, then the files 103, 102, 101.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 /** The app over a new fake disk, with the open folder, its dialog and its toast drawn. */
 async function started() {

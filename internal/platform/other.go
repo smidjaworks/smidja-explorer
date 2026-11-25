@@ -62,7 +62,7 @@ func (native) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, text)
 	fmt.Fprintln(os.Stderr, link)
 }
-func (native) FileIcon(string, int) ([]byte, error) { return nil, ErrNotImplemented }
+func (native) FileIcon(string, int) ([]byte, error) { return nil, contracts.ErrNoIcons }
 func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
 func (native) BindLifetime(int) error               { return ErrNotImplemented }

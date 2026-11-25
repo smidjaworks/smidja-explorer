@@ -17,7 +17,17 @@ import { RenameBanner } from "./RenameNotices";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
-import { EmptyFolder, FolderBanner, FolderProblem, Loading, NoMatch } from "./States";
+import {
+  EmptyFolder,
+  FolderBanner,
+  FolderProblem,
+  Loading,
+  NoMatch,
+  WalkingEmpty,
+  WalkProgress,
+  ListingProgress,
+  walkHere,
+} from "./States";
 
 export interface CrumbsProps {
   crumbs: readonly DirNode[];
@@ -40,6 +50,8 @@ export function Folder(): JSX.Element {
       <TransferBanner />
       <FolderBanner />
       <Content />
+      <WalkProgress />
+      <ListingProgress />
       <SelectionActions />
       <StopBanner />
       <DropOverlay />
@@ -63,7 +75,7 @@ function DropOverlay(): JSX.Element | null {
   );
 }
 
-/** The entries, or what stands in for them: being read, cannot be shown, empty, all filtered out, or the missing files. */
+/** The entries, or what stands in for them: being read, being walked, cannot be shown, empty, all filtered out, or the missing files. */
 function Content(): JSX.Element | null {
   if (missing.shown.value) return <MissingFiles />;
   if (s.loading.value) return <Loading />;
@@ -71,6 +83,7 @@ function Content(): JSX.Element | null {
   if (failed) return <FolderProblem error={failed} />;
   if (!s.location.value) return null;
   if (count() > 0) return <Entries />;
+  if (walkHere()) return <WalkingEmpty />;
   return isActive(s.filter.value) ? <NoMatch /> : <EmptyFolder />;
 }
 

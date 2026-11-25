@@ -84,6 +84,19 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		return api.Location{}, diskError(path, err)
 	}
 	s.core.Open.Follow(d)
+	return s.locate(ctx, d)
+}
+
+func (s *NavService) Stored(ctx context.Context, dir int64) (api.Location, error) {
+	d, err := s.core.Lib.Dir(ctx, c.DirID(dir))
+	if err != nil {
+		return api.Location{}, storeError(err, errFolderUnknown())
+	}
+	return s.locate(ctx, d)
+}
+
+// locate is a folder as the UI shows it, from its stored rows.
+func (s *NavService) locate(ctx context.Context, d c.Dir) (api.Location, error) {
 	kids, err := s.core.folderTiles(ctx, d.ID)
 	if err != nil {
 		return api.Location{}, err
@@ -94,6 +107,7 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 		Dirs:   kids,
 		Crumbs: s.core.dirNodes(ctx, s.core.ancestors(ctx, d)),
 		Order:  orderOut(d.Order),
+		Shows:  d.Shows,
 		MayAdd: s.core.mayAdd(ctx, d, node),
 	}, nil
 }
@@ -101,6 +115,14 @@ func (s *NavService) open(ctx context.Context, path string) (api.Location, error
 // SetOrder stores the order the owner picked in a folder (ADR 0035).
 func (s *NavService) SetOrder(dir int64, order []api.SortBy) error {
 	if err := s.core.Lib.SetDirOrder(context.Background(), c.DirID(dir), orderIn(order)); err != nil {
+		return storeError(err, errFolderUnknown())
+	}
+	return nil
+}
+
+// SetShows stores the kind filter picked in a folder (ADR 0020).
+func (s *NavService) SetShows(dir int64, shows string) error {
+	if err := s.core.Lib.SetDirShows(context.Background(), c.DirID(dir), shows); err != nil {
 		return storeError(err, errFolderUnknown())
 	}
 	return nil
@@ -131,9 +153,6 @@ func (s *NavService) Reveal(dir int64) error {
 	}
 	return nil
 }
-
-// StopWalk has nothing to stop yet: the walk behind an expanded view is not built.
-func (s *NavService) StopWalk(int64) error { return nil }
 
 // orderIn is an order from the UI, with what an order may not hold left out.
 func orderIn(in []api.SortBy) []c.SortBy {

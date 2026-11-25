@@ -1,0 +1,1 @@
+ALTER TABLE dirs DROP COLUMN shows;

@@ -6,6 +6,7 @@ package thumbtest
 import (
 	"bytes"
 	"context"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -30,6 +31,9 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"DeleteTakesThePreviewToo":        testDeleteTakesThePreviewToo,
 		"TrimKeepsTheRecentlyUsed":        testTrimKeepsTheRecentlyUsed,
 		"TrimAlwaysKeepsTheLastUsed":      testTrimAlwaysKeepsTheLastUsed,
+		"FileIDsPageThroughBothTables":    testFileIDsPageThroughBothTables,
+		"SpaceCountsWhatIsStored":         testSpaceCountsWhatIsStored,
+		"CompactLeavesNothingFree":        testCompactLeavesNothingFree,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
@@ -232,4 +236,95 @@ func testTrimAlwaysKeepsTheLastUsed(t *testing.T, s c.ThumbStore) {
 	wantPreview(t, s, 2, "v1", "larger than the cap")
 	trim(t, s, 0)
 	wantPreview(t, s, 2, "v1", "larger than the cap")
+}
+
+func fileIDs(t *testing.T, s c.ThumbStore, after c.FileID, limit int) []c.FileID {
+	t.Helper()
+	ids, err := s.FileIDs(ctx, after, limit)
+	if err != nil {
+		t.Fatalf("file IDs after %d: %v", after, err)
+	}
+	return ids
+}
+
+func testFileIDsPageThroughBothTables(t *testing.T, s c.ThumbStore) {
+	if got := fileIDs(t, s, 0, 10); len(got) != 0 {
+		t.Errorf("an empty store: %v", got)
+	}
+	put(t, s, 5, c.ThumbNormal, "v1", "n")
+	put(t, s, 5, c.ThumbLarge, "v1", "l") // one file, listed once
+	put(t, s, 2, c.ThumbNormal, "v1", "n")
+	putPreview(t, s, 9, "v1", "only a preview")
+	putPreview(t, s, 2, "v1", "and a thumbnail")
+	put(t, s, 7, c.ThumbLarge, "v1", "l")
+	if got := fileIDs(t, s, 0, 3); !slices.Equal(got, []c.FileID{2, 5, 7}) {
+		t.Errorf("first page: %v; want [2 5 7]", got)
+	}
+	if got := fileIDs(t, s, 7, 3); !slices.Equal(got, []c.FileID{9}) {
+		t.Errorf("second page: %v; want [9]", got)
+	}
+	if got := fileIDs(t, s, 9, 3); len(got) != 0 {
+		t.Errorf("after the last: %v", got)
+	}
+}
+
+func space(t *testing.T, s c.ThumbStore) c.StoreSpace {
+	t.Helper()
+	got, err := s.Space(ctx)
+	if err != nil {
+		t.Fatalf("space: %v", err)
+	}
+	return got
+}
+
+// fill puts n thumbnails of 20 KB each, files 1 to n.
+func fill(t *testing.T, s c.ThumbStore, n int) {
+	t.Helper()
+	webp := bytes.Repeat([]byte{7}, 20_000)
+	for id := c.FileID(1); id <= c.FileID(n); id++ {
+		if err := s.Put(ctx, id, c.ThumbNormal, "v1", webp); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func testSpaceCountsWhatIsStored(t *testing.T, s c.ThumbStore) {
+	before := space(t, s)
+	fill(t, s, 50)
+	after := space(t, s)
+	if grew := after.Used() - before.Used(); grew < 50*20_000 {
+		t.Errorf("50 thumbnails of 20 KB used %d bytes more; want at least 1,000,000", grew)
+	}
+	if after.Free < 0 || after.Free > after.Bytes {
+		t.Errorf("free %d of %d", after.Free, after.Bytes)
+	}
+}
+
+func testCompactLeavesNothingFree(t *testing.T, s c.ThumbStore) {
+	fill(t, s, 50)
+	full := space(t, s)
+	ids := make([]c.FileID, 40)
+	for i := range ids {
+		ids[i] = c.FileID(i + 1)
+	}
+	if err := s.Delete(ctx, ids); err != nil {
+		t.Fatal(err)
+	}
+	if freed := full.Used() - space(t, s).Used(); freed < 40*20_000 {
+		t.Errorf("deleting 40 thumbnails of 20 KB freed %d bytes; want at least 800,000", freed)
+	}
+	free := int64(1)
+	for steps := 0; free > 0; steps++ {
+		if steps == 100 {
+			t.Fatalf("still %d bytes free after 100 steps", free)
+		}
+		var err error
+		if free, err = s.Compact(ctx, 100_000); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := space(t, s); got.Free != 0 || got.Bytes > full.Bytes-40*20_000 {
+		t.Errorf("compacted: %d bytes, %d free; want at most %d, none free", got.Bytes, got.Free, full.Bytes-40*20_000)
+	}
+	want(t, s, 50, c.ThumbNormal, "v1", string(bytes.Repeat([]byte{7}, 20_000)))
 }

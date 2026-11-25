@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/notices"
 	"reflib/internal/sqlitedb"
 )
 
@@ -158,6 +159,21 @@ func (k *Core) aboutLibrary(ctx context.Context) (api.AboutLibrary, error) {
 	for _, j := range jobs {
 		out.JobsWaiting += j.Pending + j.Running
 		out.JobsFailed += j.Failed
+	}
+	return out, nil
+}
+
+// Licences is the list the build embedded (internal/notices).
+func (s *AppService) Licences() (api.Licences, error) {
+	set, err := notices.Load()
+	if err != nil {
+		return api.Licences{}, err
+	}
+	out := api.Licences{Parts: make([]api.LicensedPart, 0, len(set.Components)), Texts: set.Texts}
+	for _, c := range set.Components {
+		out.Parts = append(out.Parts, api.LicensedPart{
+			Name: c.Name, Version: c.Version, Licence: c.Licence, Part: c.Part, URL: c.URL, Text: c.Text,
+		})
 	}
 	return out, nil
 }

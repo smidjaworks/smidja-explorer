@@ -35,6 +35,24 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 	return nil
 }
 
+func (l *Library) SetFileAside(_ context.Context, id c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil {
+		return ErrNotFound
+	}
+	k := fileKey{f.Dir, strings.ToLower(f.Name)}
+	if l.fileByKey[k] != id {
+		return nil // set aside already
+	}
+	if !f.Missing && f.DeletedAt.IsZero() {
+		return c.ErrNameTaken
+	}
+	delete(l.fileByKey, k)
+	return nil
+}
+
 func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

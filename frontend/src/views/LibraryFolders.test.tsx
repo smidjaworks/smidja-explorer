@@ -1,8 +1,8 @@
 // The library folders in the settings as they are drawn, over a fake API.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -11,12 +11,9 @@ const ART = "C:\\Users\\me\\Pictures\\Art";
 /** The settings open on their first section, over a new fake disk. */
 async function opened() {
   const { api, fake } = await startedApp();
-  const set = await import("../settings");
   const lib = await import("../library");
-  const { Settings } = await import("./Settings");
   lib.start();
-  set.show();
-  render(<Settings />);
+  await openSettingsAt();
   const add = await screen.findByRole("button", { name: "Add a folder" });
   return { api, fake, lib, add };
 }

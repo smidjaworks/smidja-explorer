@@ -63,6 +63,20 @@ async function changed(files: readonly number[]): Promise<void> {
   changes.value++;
 }
 
+/**
+ * Tags of these files changed (tags.changed), all of them when too many to name: their rows (the details
+ * column), the vocabulary (the counts of the tags), the tags in the sidebar and the tag editor read again.
+ * A tag filter is listed again, since files may have come into it or left it.
+ */
+export async function changedElsewhere(files: readonly number[], all: boolean): Promise<void> {
+  if (all) s.rereadAll();
+  else s.reread(files);
+  if (s.filter.value.tags.length > 0) s.reloadAfterDisk();
+  if (editing.value) void readCounts();
+  await readVocabulary();
+  changes.value++;
+}
+
 /** Puts a tag on files by hand: an existing one, or a new one of the kind General by its name. */
 export async function add(files: readonly number[], tag: api.Tag | string): Promise<boolean> {
   if (files.length === 0) return false;
@@ -95,15 +109,18 @@ export async function takeOff(files: readonly number[], tag: number): Promise<bo
 /** The tags of the files the open folder shows, its tag filter left out, most common first. */
 export const inView = signal<readonly api.TagCount[]>([]);
 
-/** Counts the tags of the open folder again. A count for a folder left meanwhile is dropped. */
+let counting = 0; // a newer count makes the answer of an older one unwanted
+
+/** Counts the tags of the open folder again. Only the newest count is shown: an older one, or one for a folder left, is dropped. */
 export async function readInView(): Promise<void> {
   const dir = s.location.value?.dir.id;
   if (dir === undefined) return;
+  const mine = ++counting;
   try {
     const got = await api.tagsInView(dir, s.currentListing());
-    if (s.location.value?.dir.id === dir) inView.value = got;
+    if (mine === counting && s.location.value?.dir.id === dir) inView.value = got;
   } catch (err) {
-    s.problem.value = api.toApiError(err);
+    if (mine === counting) s.problem.value = api.toApiError(err);
   }
 }
 

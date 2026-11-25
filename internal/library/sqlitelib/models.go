@@ -96,6 +96,7 @@ type dirRow struct {
 	ListedAt   int64  `bun:"listed_at"`
 	VisitedAt  int64  `bun:"visited_at"`
 	SortOrder  string `bun:"sort_order"` // JSON of []contracts.SortBy; empty = the default
+	Shows      string `bun:"shows"`      // the kind filter picked in the folder; empty = every kind
 }
 
 // dir converts the row; inherited says whether a folder above is a library.
@@ -113,6 +114,7 @@ func (r dirRow) dir(inherited bool) c.Dir {
 		ListedAt:  fromNanos(r.ListedAt),
 		VisitedAt: fromNanos(r.VisitedAt),
 		Order:     orderFrom(r.SortOrder),
+		Shows:     c.CleanShows(r.Shows),
 	}
 }
 

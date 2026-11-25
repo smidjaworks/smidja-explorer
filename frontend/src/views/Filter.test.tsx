@@ -47,6 +47,19 @@ describe("the filter in the toolbar", () => {
     await vi.waitFor(() => expect(s.filter.value.kind).toBe("video"));
     await vi.waitFor(() => expect(s.ids.value).toEqual([]));
   });
+
+  it("offers media only, remembered by the folder and shown again when it is opened again", async () => {
+    const { s, api } = await started();
+    const { Toolbar } = await import("./Toolbar");
+    render(<Toolbar />);
+    fireEvent.click(await screen.findByRole("button", { name: "Media" }));
+    await vi.waitFor(() => expect(api.setShows).toHaveBeenCalledWith(4, "media"));
+    await s.openDir(5);
+    expect(s.filter.value.kind).toBe("all");
+    await s.openDir(4);
+    expect(s.filter.value.kind).toBe("media");
+    expect((await screen.findByRole("button", { name: "Media" })).getAttribute("aria-pressed")).toBe("true");
+  });
 });
 
 describe("a folder with everything filtered out", () => {
@@ -66,5 +79,22 @@ describe("a folder with everything filtered out", () => {
     render(<Folder />);
     await s.openDir(6);
     await screen.findByText("This folder is empty");
+    screen.getByText("Files you add here appear by themselves.");
+  });
+});
+
+describe("the address field", () => {
+  it("keeps a typed path when the folder is read again, and follows another folder", async () => {
+    const { fake, s } = await startedApp();
+    const { Toolbar } = await import("./Toolbar");
+    render(<Toolbar />);
+    const input = await screen.findByRole<HTMLInputElement>("textbox", { name: "Folder path" });
+    fireEvent.input(input, { target: { value: "D:\\" } });
+    fake.addFile(4, 150);
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toContain(150));
+    expect(input.value).toBe("D:\\");
+    await s.openDir(7);
+    await vi.waitFor(() => expect(input.value).toBe("C:\\Users\\me\\Downloads"));
   });
 });

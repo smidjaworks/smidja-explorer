@@ -25,6 +25,27 @@ export const updating = signal<api.UpdateProgress | null>(null);
 /** How often the window asks how far a move or an update is. */
 export const MOVE_POLL_MS = 250;
 
+/**
+ * Asks `read` now and every MOVE_POLL_MS, and hands each answer to `take`;
+ * a failed ask is skipped. It stops asking after an answer `last` says is
+ * the last. Returns the function that stops it.
+ */
+function poll<T>(read: () => Promise<T>, take: (answer: T) => void, last?: (answer: T) => boolean): () => void {
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const ask = (): void => {
+    read().then(
+      (answer) => {
+        take(answer);
+        if (last?.(answer)) clearInterval(timer);
+      },
+      () => undefined,
+    );
+  };
+  ask();
+  timer = setInterval(ask, MOVE_POLL_MS);
+  return () => clearInterval(timer);
+}
+
 /** Reads the problem. */
 export async function load(): Promise<void> {
   try {
@@ -40,15 +61,7 @@ export async function load(): Promise<void> {
  */
 export function follow(): () => void {
   void api.startupBeginMove();
-  const read = (): void => {
-    api.startupMoveProgress().then(
-      (p) => (moving.value = p),
-      () => undefined,
-    );
-  };
-  read();
-  const timer = setInterval(read, MOVE_POLL_MS);
-  return () => clearInterval(timer);
+  return poll(api.startupMoveProgress, (p) => (moving.value = p));
 }
 
 /**
@@ -57,19 +70,11 @@ export function follow(): () => void {
  */
 export function followUpdate(): () => void {
   void api.startupBeginUpdate();
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const read = (): void => {
-    api.startupUpdateProgress().then(
-      (p) => {
-        updating.value = p;
-        if (p.failed) clearInterval(timer);
-      },
-      () => undefined,
-    );
-  };
-  read();
-  timer = setInterval(read, MOVE_POLL_MS);
-  return () => clearInterval(timer);
+  return poll(
+    api.startupUpdateProgress,
+    (p) => (updating.value = p),
+    (p) => p.failed,
+  );
 }
 
 /** Looks for the data folder again; the app starts when it is there. */

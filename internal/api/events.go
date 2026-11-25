@@ -6,6 +6,7 @@ const (
 	RouteThumb   = "/thumb/"   // /thumb/<file id>?v=<thumb version>&s=<n or l>
 	RouteFile    = "/file/"    // /file/<file id>            the original
 	RoutePreview = "/preview/" // /preview/<file id>?v=<thumb version>  a large JPEG, for formats the webview cannot show
+	RouteIcon    = "/icon/"    // /icon/<type>?s=<px>[&id=<file id>]  the system's icon of a type, or of a file that carries its own
 )
 
 // Events (Go to UI). Payloads say what changed; the UI refetches.
@@ -22,6 +23,7 @@ const (
 	EvBackgroundState = "background.state"  // BackgroundState
 	EvLibraryScan     = "library.scan"      // ScanStatus
 	EvTransfer        = "transfer.progress" // Transfer
+	EvThumbsCleanup   = "thumbs.cleanup"    // ThumbCleanup
 )
 
 // Every event payload embeds Rev. It goes up by one per emitted event of that
@@ -33,6 +35,9 @@ type Rev struct {
 type IDsChanged struct {
 	Rev
 	IDs []int64 `json:"ids"`
+	// Reset says too many changed to name them: the UI reads again
+	// everything it shows of that kind.
+	Reset bool `json:"reset"`
 }
 
 // FilesChanged says the result of the current query may be different. Reset

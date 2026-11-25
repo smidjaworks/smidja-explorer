@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byName, isActive, kindsOf, none, toggleTag, forAnotherFolder } from "./filter";
+import { byName, isActive, kindOf, kindsOf, none, showsOf, toggleTag, forAnotherFolder } from "./filter";
 
 const dirs = [{ name: "Art" }, { name: "Poses" }, { name: "art old" }];
 
@@ -12,16 +12,30 @@ describe("the filter of a folder", () => {
     expect(isActive({ text: "", kind: "all", tags: [3] })).toBe(true);
   });
 
-  it("adds a tag and takes it out again, and leaves only the kind for another folder", () => {
+  it("adds a tag and takes it out again", () => {
     const one = toggleTag(none, 3);
     expect(toggleTag(one, 5).tags).toEqual([3, 5]);
     expect(toggleTag(toggleTag(one, 5), 3).tags).toEqual([5]);
-    expect(forAnotherFolder({ text: "pose", kind: "image", tags: [3] })).toEqual({ text: "", kind: "image", tags: [] });
+  });
+
+  it("gives another folder the kind it stored, and no text or tags", () => {
+    expect(forAnotherFolder("media")).toEqual({ text: "", kind: "media", tags: [] });
+    expect(forAnotherFolder("")).toEqual(none);
+    expect(forAnotherFolder(undefined)).toEqual(none);
+  });
+
+  it("reads and writes the kind a folder stores, every kind for one it does not know", () => {
+    expect(kindOf("video")).toBe("video");
+    expect(kindOf("all")).toBe("all");
+    expect(kindOf("nonsense")).toBe("all");
+    expect(showsOf("all")).toBe("");
+    expect(showsOf("media")).toBe("media");
   });
 
   it("asks for no kinds when every kind is wanted", () => {
     expect(kindsOf("all")).toEqual([]);
     expect(kindsOf("image")).toEqual(["image"]);
+    expect(kindsOf("media")).toEqual(["image", "video"]);
     expect(kindsOf("other")).toEqual(["document", "text", "other"]);
   });
 

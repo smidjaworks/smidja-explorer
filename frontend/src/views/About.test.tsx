@@ -4,7 +4,7 @@
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 import { diagnosticsOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
@@ -12,11 +12,7 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 /** The settings open on "About and diagnostics". */
 async function opened() {
   const { api } = await startedApp();
-  const set = await import("../settings");
-  const { Settings } = await import("./Settings");
-  set.show();
-  render(<Settings />);
-  fireEvent.click(await screen.findByRole("button", { name: "About and diagnostics" }));
+  await openSettingsAt("About and diagnostics");
   await screen.findByText("Database format");
   return { api };
 }

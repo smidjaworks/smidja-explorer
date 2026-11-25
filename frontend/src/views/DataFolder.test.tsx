@@ -2,10 +2,10 @@
 // data folder with its size, opening and moving it, and the old folder a
 // move kept, named until the note is hidden.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { DataFolderInfo } from "../api";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -19,11 +19,7 @@ async function opened(data: Partial<DataFolderInfo> = {}) {
   const folder = await import("../datafolder");
   folder.target.value = null;
   folder.refused.value = null;
-  const set = await import("../settings");
-  const { Settings } = await import("./Settings");
-  set.show();
-  render(<Settings />);
-  fireEvent.click(await screen.findByRole("button", { name: "Data and thumbnails" }));
+  await openSettingsAt("Data and thumbnails");
   await screen.findByText(/ · 2/);
   return { api, fake, folder };
 }

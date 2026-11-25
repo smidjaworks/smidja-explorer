@@ -135,6 +135,12 @@ type FileStore interface {
 	// notes, and no listing finds it at that path again. A row on screen
 	// that holds it is ErrNameTaken.
 	MoveFile(ctx context.Context, id FileID, dir DirID, name string, kind MediaKind) error
+	// SetFileAside takes a hidden row (missing or deleted) off its name, as
+	// MoveFile does with a row that held the name it takes: the row keeps
+	// its tags and notes, and a listing that finds a file at that path makes
+	// a new row for it. A file replaced by another goes this way. A row on
+	// screen is ErrNameTaken; a row set aside already is left as it is.
+	SetFileAside(ctx context.Context, id FileID) error
 	// MoveDir gives a folder's row its new parent and name, and the folders
 	// below it their new paths; their files follow. Missing folder rows at
 	// those paths are set aside as MoveFile does. A drive is not moved or
@@ -165,6 +171,9 @@ type FileStore interface {
 	// SetDirOrder stores the order the owner picked for a folder (ADR 0035);
 	// an empty one gives the folder back to the default order.
 	SetDirOrder(ctx context.Context, id DirID, order []SortBy) error
+	// SetDirShows stores the kind filter picked in a folder (ADR 0020), a
+	// Shows constant; empty, or one the app does not know, is every kind.
+	SetDirShows(ctx context.Context, id DirID, shows string) error
 	// LibraryDirs lists the folders marked with SetLibrary themselves, not
 	// the folders below them, sorted by path.
 	LibraryDirs(ctx context.Context) ([]Dir, error)
@@ -173,15 +182,23 @@ type FileStore interface {
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
 	// is asked for, and UpsertScan on the folder it lists.
 	MarkDirsMissing(ctx context.Context, ids []DirID) error
-	// PruneVisited removes folders not visited since the cutoff that are not
-	// library folders and hold no file with tags, notes or a source.
-	PruneVisited(ctx context.Context, before time.Time) (removed []FileID, err error)
+	// PruneVisited removes folders not visited since the cutoff, with their
+	// files and everything stored for them, and returns the files removed.
+	// It keeps a library folder and every folder below it, excluded or not;
+	// the folders open in the app (open, by path) with every folder below
+	// them; a folder that holds a file with tags, notes or a source; and
+	// every folder above a kept one. Nothing on disk is touched.
+	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryIDs returns every matching ID in order. The UI holds this list
 	// (8 bytes per file) and asks for rows only for what is on screen.
 	QueryIDs(ctx context.Context, q Query) ([]FileID, error)
 	Files(ctx context.Context, ids []FileID) ([]File, error)
 	Path(ctx context.Context, id FileID) (string, error)
+	// ExistingFiles returns those of the files that have a row, whatever
+	// its state (missing and deleted rows included), in order of ID. The
+	// sweep of thumbs.db asks it which rows there still belong to a file.
+	ExistingFiles(ctx context.Context, ids []FileID) ([]FileID, error)
 }
 
 // SourceStore holds origins, sources and batches.
@@ -303,7 +320,26 @@ type ThumbStore interface {
 	// TrimPreviews removes the least recently used previews until the bytes
 	// of those left are at most maxBytes. The one used last is always kept.
 	TrimPreviews(ctx context.Context, maxBytes int64) error
+
+	// The sweep (ADR 0031, amended 2026-11-25). FileIDs lists the files
+	// that have a thumbnail or a preview, in order of ID, after the given
+	// one, at most limit of them. Space says how large the store is and how
+	// much of it is free: room deleted rows left, which later writes reuse.
+	// Compact gives up to step bytes of that room back to the disk and
+	// returns how much is still free; a store that has none returns 0.
+	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
+	Space(ctx context.Context) (StoreSpace, error)
+	Compact(ctx context.Context, step int64) (free int64, err error)
 }
+
+// StoreSpace is the size of a store, in bytes, and how much of it is free.
+type StoreSpace struct {
+	Bytes int64
+	Free  int64
+}
+
+// Used is what the rows take: the size less the free room.
+func (s StoreSpace) Used() int64 { return s.Bytes - s.Free }
 
 // ThumbSize names a stored thumbnail size.
 type ThumbSize string

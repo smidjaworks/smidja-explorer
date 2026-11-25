@@ -80,6 +80,10 @@ type FolderChange struct {
 // implementation. The app then finds changes by its scans alone.
 var ErrWatchNotSupported = errors.New("watching folders is not supported on this system")
 
+// ErrNoIcons is returned by Platform.FileIcon on a system without an
+// implementation. The UI then shows the file's type in place of an icon.
+var ErrNoIcons = errors.New("file icons are not supported on this system")
+
 // Why Platform.Trash moved nothing.
 var (
 	ErrNoRecycleBin   = errors.New("this drive has no recycle bin")
@@ -144,8 +148,13 @@ type Platform interface {
 	Activity(ownPIDs []int) (Activity, error)
 	// LowerPriority puts a child process below normal priority.
 	LowerPriority(pid int) error
-	// FileIcon returns the system icon for a file type as PNG.
-	FileIcon(ext string, size int) ([]byte, error)
+	// FileIcon returns the system's icon for a file as PNG, in the
+	// smallest of the system's icon sizes that is at least size pixels, or
+	// the largest. A name that is only an extension (".psd") gives the icon
+	// of that type and touches no file; a full path gives the file's own
+	// icon, for the types whose files carry one (programs, shortcuts,
+	// icons). ErrNoIcons on a system that has none to give.
+	FileIcon(name string, size int) ([]byte, error)
 	// Trash moves files to the recycle bin, and only there: it never deletes
 	// for good (ADR 0033). Every path is checked first, and if the bin could
 	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin,

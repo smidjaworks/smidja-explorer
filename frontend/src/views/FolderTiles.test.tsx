@@ -3,17 +3,13 @@
 // and Poses below it with one) and Empty.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 /** The text of the folder tiles on screen. */
 const tileTexts = (root: Element): string[] =>
@@ -39,14 +35,6 @@ describe("a folder tile", () => {
 });
 
 describe("the expanded view", () => {
-  it("is not offered outside the library", async () => {
-    await startedApp();
-    const { Toolbar } = await import("./Toolbar");
-    render(<Toolbar />);
-    await screen.findByRole("button", { name: "Grid" });
-    expect(screen.queryByRole("button", { name: "With subfolders" })).toBeNull();
-  });
-
   it("lists the files of everything below a library folder, without folder tiles", async () => {
     const { api, s } = await startedApp(async (a) => {
       const { controlsOf } = await import("../test/fakeApi");
@@ -87,8 +75,8 @@ describe("the expanded view", () => {
     expect(s.expanded.value).toBe(false);
     s.load(kept);
     expect(s.expanded.value).toBe(true);
-    await s.openDir(7); // Downloads, outside the library: listed alone
+    await s.openDir(7); // Downloads, outside the library: walked, and listed with what is below
     expect(s.ids.value).toEqual([301]);
-    expect(s.isExpanded()).toBe(false);
+    expect(s.isExpanded()).toBe(true);
   });
 });

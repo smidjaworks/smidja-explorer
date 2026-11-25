@@ -195,6 +195,20 @@ func (l *Library) Files(ctx context.Context, ids []c.FileID) ([]c.File, error) {
 	return out, nil
 }
 
+// ExistingFiles keeps the IDs that have a row, whatever its state.
+func (l *Library) ExistingFiles(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {
+	found := []int64{}
+	if len(ids) == 0 {
+		return []c.FileID{}, nil
+	}
+	err := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").
+		Where("f.id IN (?)", bun.List(raw(ids))).Order("f.id").Scan(ctx, &found)
+	if err != nil {
+		return nil, err
+	}
+	return typed[c.FileID](found), nil
+}
+
 func (l *Library) Path(ctx context.Context, id c.FileID) (string, error) {
 	var at struct {
 		Dir  string `bun:"dir"`
