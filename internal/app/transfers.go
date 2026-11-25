@@ -306,7 +306,15 @@ func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
 }
 
 func (s *FileOpsService) AnswerClash(id int64, choice string, all bool) error {
-	return transferError(s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all))
+	err := s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all)
+	if errors.Is(err, transfer.ErrBadChoice) {
+		return errBadChoice(choice)
+	}
+	return transferError(err)
+}
+
+func errBadChoice(choice string) error {
+	return fail(api.APIInvalid, api.ReasonBadChoice, "Not an answer to a name that is taken: "+choice, map[string]string{"choice": choice})
 }
 
 func (s *FileOpsService) CancelTransfer(id int64) error {

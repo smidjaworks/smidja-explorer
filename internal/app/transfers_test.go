@@ -166,6 +166,9 @@ func TestADriveIsNotMoved(t *testing.T) {
 	if err := r.ops.AnswerClash(99, "skip", false); reason(err) != api.ReasonTransferUnknown {
 		t.Errorf("an unknown transfer: %v", err)
 	}
+	if err := r.ops.AnswerClash(99, "overwrite", false); reason(err) != api.ReasonBadChoice {
+		t.Errorf("an answer that is none: %v", err)
+	}
 }
 
 func TestDropFromExplorerCopiesAndShiftMoves(t *testing.T) {

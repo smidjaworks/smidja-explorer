@@ -83,6 +83,7 @@ const (
 	ReasonDriveName          = "drive_name"            // a drive is not renamed here
 	ReasonTransferUnknown    = "transfer_unknown"      // a transfer that ended long ago, or never was
 	ReasonNotAsking          = "not_asking"            // the clash was answered already
+	ReasonBadChoice          = "bad_choice"            // values: choice; an answer to a clash that is none of skip, keep both, replace
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
