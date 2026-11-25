@@ -103,3 +103,42 @@ func TestUnzipRefusesAPathOutsideTheFolder(t *testing.T) {
 		t.Fatal("a path outside the folder was accepted")
 	}
 }
+
+func TestCheckZigVersionComparesWithTheLockFile(t *testing.T) {
+	lock := filepath.Join(t.TempDir(), "deps.lock.json")
+	if err := os.WriteFile(lock, []byte(`{"zig": "0.17.1", "deps": []}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	same := func() (string, error) { return "0.17.1", nil }
+	if err := checkZigVersion(lock, same); err != nil {
+		t.Fatalf("the pinned release was refused: %v", err)
+	}
+	older := func() (string, error) { return "0.16.0", nil }
+	if err := checkZigVersion(lock, older); err == nil {
+		t.Fatal("another release was accepted")
+	}
+	missing := func() (string, error) { return "", os.ErrNotExist }
+	if err := checkZigVersion(lock, missing); err == nil {
+		t.Fatal("a missing zig was accepted")
+	}
+}
+
+func TestCheckZigVersionNeedsAPinnedRelease(t *testing.T) {
+	lock := filepath.Join(t.TempDir(), "deps.lock.json")
+	if err := os.WriteFile(lock, []byte(`{"deps": []}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkZigVersion(lock, func() (string, error) { return "0.17.1", nil }); err == nil {
+		t.Fatal("a lock file without a zig release was accepted")
+	}
+}
+
+func TestTheRepositoryLockFilePinsZig(t *testing.T) {
+	file, err := readLock(filepath.Join("..", "..", "deps.lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if file.Zig == "" || len(file.Deps) == 0 {
+		t.Fatalf("lock file: zig %q, %d deps", file.Zig, len(file.Deps))
+	}
+}

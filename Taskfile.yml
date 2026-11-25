@@ -34,8 +34,8 @@ tasks:
       - ../{{.BIN_DIR}}/rlworker.exe
       - ../{{.BIN_DIR}}/libvips-42.dll
     preconditions:
-      - sh: zig version
-        msg: "zig not found; see docs/build.md"
+      - sh: go run ../cmd/fetchdeps -lock ../deps.lock.json -check-zig
+        msg: "zig is missing or not the release deps.lock.json pins; see docs/build.md"
     cmds:
       - zig build --release=safe --prefix .. --prefix-exe-dir {{.BIN_DIR}}
 
