@@ -154,7 +154,7 @@ type JobQueue interface {
 	// CountJobs says how many jobs of a kind are in each state.
 	CountJobs(ctx context.Context, kind JobKind) (JobCounts, error)
 	// FailedJobs returns up to limit failed jobs of a kind, the latest
-	// first (by ID, highest first).
+	// first (by ID, highest first). A negative limit returns them all.
 	FailedJobs(ctx context.Context, kind JobKind, limit int) ([]Job, error)
 	// FailedOf says which of these files have a job of a kind that failed
 	// for good, each with the job's reason. The others are not in the map.

@@ -11,13 +11,7 @@ import (
 
 // DeleteAlias removes the alias with this text.
 func (l *Library) DeleteAlias(_ context.Context, text string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if _, ok := l.aliases[text]; !ok {
-		return ErrNotFound
-	}
-	delete(l.aliases, text)
-	return nil
+	return remove(l, l.aliases, text)
 }
 
 // DeleteTag removes a tag with its aliases and assignments.

@@ -171,8 +171,7 @@ func (l *Library) SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) erro
 }
 
 func (l *Library) SetNote(ctx context.Context, id c.FileID, note string) error {
-	return changed(l.db.NewUpdate().Model((*fileRow)(nil)).
-		Set("note = ?", note).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[fileRow](ctx, l.db, "note", note, int64(id))
 }
 
 // Files returns the rows in the order of ids. An unknown ID is skipped.
