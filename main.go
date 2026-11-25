@@ -47,6 +47,7 @@ func init() {
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
+	application.RegisterEvent[api.Rev](api.EvPinsChanged)
 }
 
 func main() {

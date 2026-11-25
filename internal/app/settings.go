@@ -16,6 +16,7 @@ const (
 	keyAllowDelete  = "allowDelete"
 	keyTabs         = "tabs"
 	keyPanel        = "panel"
+	keyFolded       = "folded"
 	keyDefaultOrder = "defaultOrder"
 	keyTheme        = "theme"
 	keyShowHidden   = "showHidden"
@@ -124,13 +125,26 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 		return s, err
 	}
 	pausesOut(&s, pauses)
-	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
+	if err := k.foldsOut(ctx, &s); err != nil {
 		return s, err
 	}
 	if err := k.closingOut(ctx, &s); err != nil {
 		return s, err
 	}
 	return k.libraryDirsIn(ctx, s)
+}
+
+// foldsOut adds what the owner folded: the parts of the viewer's panel and
+// the headings of the sidebar.
+func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
+	var err error
+	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
+		return err
+	}
+	if s.Folded, err = readSettingOr(ctx, k.Lib, keyFolded, []string{}); s.Folded == nil {
+		s.Folded = []string{}
+	}
+	return err
 }
 
 // isOrder says whether an order names a key the app sorts by. Without one,
@@ -241,6 +255,15 @@ func storedPanel(ctx context.Context, store c.SettingsStore) (api.PanelDTO, erro
 // other settings.
 func (s *SettingsService) SavePanel(p api.PanelDTO) error {
 	return s.core.put(context.Background(), keyPanel, p)
+}
+
+// SaveFolded stores which headings of the sidebar are folded, with a call
+// of its own like the panel.
+func (s *SettingsService) SaveFolded(folded []string) error {
+	if folded == nil {
+		folded = []string{}
+	}
+	return s.core.put(context.Background(), keyFolded, folded)
 }
 
 // PickFolder opens the folder dialog of the system. Empty means cancelled.

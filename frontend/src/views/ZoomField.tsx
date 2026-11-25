@@ -1,0 +1,106 @@
+// The zoom field of the viewer's bar (board 35): it says the zoom, takes a
+// typed percentage, and while it has the focus offers Fit, Fill, 100% and
+// some steps in a list under it.
+
+import type { JSX } from "preact";
+import { useState } from "preact/hooks";
+import { t } from "../i18n";
+import { Field, Menu, type MenuEntry } from "../ui";
+import * as v from "../viewer";
+import * as vz from "../viewzoom";
+import { percentOf } from "../zoom";
+
+/** The steps the list offers, in percent. */
+const LISTED = [10, 25, 50, 200, 400, 800, 1600] as const;
+
+type Choice = "fit" | "fill" | "full" | `${(typeof LISTED)[number]}`;
+
+const percentText = (value: number): string => t("viewer.zoom.percent", { value: String(value) });
+
+function choices(): MenuEntry<Choice>[] {
+  const mode = vz.mode.value;
+  return [
+    { value: "fit", label: t("viewer.zoom.fit"), hint: t("viewer.zoom.fit.key"), active: mode === "fit" },
+    { value: "fill", label: t("viewer.zoom.fill"), hint: t("viewer.zoom.fill.key"), active: mode === "fill" },
+    { value: "full", label: t("viewer.zoom.full"), hint: t("viewer.zoom.full.key"), active: mode === "full" },
+    "-",
+    ...LISTED.map((p): MenuEntry<Choice> => ({ value: `${p}`, label: percentText(p) })),
+  ];
+}
+
+/** What the field shows when nothing is typed: the zoom now. */
+function current(): string {
+  const picture = v.picture();
+  return picture ? percentText(percentOf(vz.scale(picture))) : "";
+}
+
+/** A choice of the list: a mode, or a step. */
+function pick(choice: Choice): void {
+  if (choice === "fit" || choice === "fill" || choice === "full") vz.setMode(choice);
+  else applyText(choice);
+}
+
+/** Applies a typed zoom; false when it is none between 10% and 1600%. */
+function applyText(text: string): boolean {
+  const picture = v.picture();
+  return picture !== null && vz.typed(picture, text);
+}
+
+const blur = (target: EventTarget | null): void => {
+  if (target instanceof HTMLElement) target.blur();
+};
+
+/** A choice of the list is taken: the field gives the keys back to the viewer. */
+function chosen(choice: Choice): void {
+  pick(choice);
+  blur(document.activeElement);
+}
+
+/** The focus went somewhere outside the field and its list. */
+const leftAll = (event: FocusEvent): boolean =>
+  !(
+    event.relatedTarget instanceof Node &&
+    event.currentTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget)
+  );
+
+/** The field and, while it has the focus, the list under it. Enter applies what was typed; Escape leaves it as it was. */
+export function ZoomField(): JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [wrong, setWrong] = useState(false);
+  const [open, setOpen] = useState(false);
+  const leave = (): void => {
+    setDraft(null);
+    setWrong(false);
+    setOpen(false);
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    event.preventDefault(); // not the viewer's Enter or Escape
+    if (event.key === "Enter" && draft !== null && !applyText(draft)) return setWrong(true);
+    blur(event.target);
+  };
+  const onFocusIn = (event: FocusEvent): void => {
+    if (event.target instanceof HTMLInputElement) event.target.select();
+    setOpen(true);
+  };
+  const onChange = (text: string): void => {
+    setDraft(text);
+    setWrong(false);
+  };
+  return (
+    <div class="viewer__zoom" onKeyDown={onKeyDown} onFocusIn={onFocusIn} onFocusOut={(e) => leftAll(e) && leave()}>
+      <Field
+        aria-label={t("viewer.zoom.field")}
+        value={draft ?? current()}
+        onChange={onChange}
+        {...(wrong ? { error: t("viewer.zoom.range") } : {})}
+      />
+      {open ? (
+        <div class="viewer__zoom-list" onMouseDown={(e) => e.preventDefault()}>
+          <Menu aria-label={t("viewer.zoom.field")} items={choices()} onSelect={chosen} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

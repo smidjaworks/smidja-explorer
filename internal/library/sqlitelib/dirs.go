@@ -55,10 +55,11 @@ const libraryAt = `
 // A folder stays if it is a library folder or below one (excluded or not),
 // is open in the app or below one that is (its first argument, a JSON list
 // of path keys), was visited since the cutoff (its second argument), holds
-// a file with something that cannot be made again, or has such a folder
-// below it. Each part chunk runs it again, so the files with something to
-// keep are found from the rows that make them so (the partial index of
-// notes, the sources, the owner's tags), never by reading every file; CROSS
+// a file with something that cannot be made again, has a pin or holds a
+// pinned file (ADR 0041), or has such a folder below it. Each part chunk
+// runs it again, so the files with something to keep are found from the
+// rows that make them so (the partial indexes of notes and turns, the
+// sources, the owner's tags, the pins), never by reading every file; CROSS
 // JOIN keeps SQLite from turning those joins round.
 const keptDirs = `
 	WITH RECURSIVE
@@ -74,9 +75,15 @@ const keptDirs = `
 		UNION
 		SELECT f.dir_id FROM files AS f WHERE f.note <> ''
 		UNION
+		SELECT f.dir_id FROM files AS f WHERE f.turn <> 0
+		UNION
 		SELECT f.dir_id FROM file_sources AS s CROSS JOIN files AS f ON f.id = s.file_id
 		UNION
 		SELECT f.dir_id FROM file_tags AS a CROSS JOIN files AS f ON f.id = a.file_id WHERE a.state <> 'suggested'
+		UNION
+		SELECT dir_id FROM pins WHERE dir_id IS NOT NULL
+		UNION
+		SELECT f.dir_id FROM pins AS p CROSS JOIN files AS f ON f.id = p.file_id
 		UNION
 		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
 	)`

@@ -16,12 +16,12 @@ export interface Shown {
 }
 
 /** A part of the panel that folds and is remembered. */
-export type PanelPart = keyof api.Panel;
+export type PanelPart = "file" | "metadata";
 
 /** The metadata of the file shown; null until it has been read. */
 export const shown = signal<Shown | null>(null);
 /** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open. */
-export const panel = signal<api.Panel>({ file: false, metadata: true });
+export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false });
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
 
@@ -73,13 +73,22 @@ export function startPanel(boot: api.BootInfo | null): void {
 
 /** Takes the folds kept by the last run; none kept leaves the defaults. */
 export function takePanel(kept: api.Panel | undefined): void {
-  if (kept) panel.value = { file: kept.file, metadata: kept.metadata };
+  if (kept) panel.value = { file: kept.file, metadata: kept.metadata, navigatorOff: kept.navigatorOff };
 }
 
 /** Opens or folds a part, and keeps it. */
 export function setOpen(part: PanelPart, open: boolean): void {
-  panel.value = { ...panel.value, [part]: open };
-  api.savePanel(panel.value).catch(s.report);
+  keep({ ...panel.value, [part]: open });
+}
+
+/** N: hides the viewer's navigator, or lets it show again while the picture is larger than the stage; kept with the folds. */
+export function setNavigatorOff(off: boolean): void {
+  keep({ ...panel.value, navigatorOff: off });
+}
+
+function keep(next: api.Panel): void {
+  panel.value = next;
+  api.savePanel(next).catch(s.report);
 }
 
 // ---- text ----

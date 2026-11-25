@@ -7,6 +7,7 @@ import * as jobs from "./jobs";
 import * as library from "./library";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
+import * as pins from "./pins";
 import * as state from "./state";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
@@ -32,11 +33,12 @@ export function start(): void {
   listenToChanges();
 }
 
-/** Reads the background work, the transfers and the missing files, and listens to their events. */
+/** Reads the background work, the transfers, the missing files and the pins, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
   transfers.listen();
   missing.listen();
+  pins.start();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, and a missed event of either kind. */
@@ -62,4 +64,5 @@ export function readShownAgain(): void {
   viewer.tagsChanged([], true);
   if (tabs.tagsShown()) void tagman.load();
   void missing.refresh();
+  void pins.load();
 }

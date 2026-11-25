@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a, 1b and 1c are built; in phase 1d the tray is built, pins and the viewer's tools are drawn, to be agreed; phase 0 has checks still open; phases 2 to 7 are designs.
+Status: phases 1a, 1b, 1c and 1d are built (1d's memory in the tray is measured only when the owner asks); phase 0 has checks still open; phases 2 to 7 are designs.
 
 Companion documents:
 
@@ -94,7 +94,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | Table | Holds | Notes |
 |---|---|---|
 | `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Non-library folders not visited for 30 days are pruned, with their thumbnails |
-| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
+| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, the viewer's turn ([0042](adr/0042-viewer-transforms.md)), when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
@@ -102,6 +102,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `tags` | Canonical tags: type, name, parent, description | Names stored once |
 | `aliases` | Raw spelling to tag | Normalised text |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
+| `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
 | `review_items` | Conflicts, unsure picks, unresolved raw tags, proposed new tags | Replaced per file by each merge |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
 | `search` (FTS5, contentless) | Index over captions, source captions, notes and tag names | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags` |
@@ -400,17 +401,17 @@ Asked for by the owner after 1c, and before phase 2 because they are about the w
   - [x] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
   - [x] The webview closed after 5 minutes hidden and built again from the saved tabs.
   - [ ] Memory while idle in the tray measured; only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)).
-- [ ] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)). Drawn as board 34, to be agreed.
-  - [ ] The `pins` table (a new migration), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
-  - [ ] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
-  - [ ] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
-  - [ ] Sidebar headings fold, the folds kept.
-- [ ] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Drawn as board 35, to be agreed.
-  - [ ] Turn right and left (R, Shift+R), kept per file in `files.turn` (a new migration, `SetTurn` with its tests); the grid draws a turned file's tile turned; Reset; the file never written.
-  - [ ] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel.
-  - [ ] Zoom: Fit, Fill, 100%, the steps from 10 to 1600% with + and −, a typed percentage, Ctrl and the wheel or a pinch around the pointer, double-click, pan by drag and wheel, the navigator (N).
-  - [ ] Full screen with F11, Enter or the button through the window's own full screen; the overlay on mouse move; Esc leaves.
-  - [ ] The new keys in the key map and the key help.
+- [x] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)).
+  - [x] The `pins` table (migration `20261125000009_pins`), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
+  - [x] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
+  - [x] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
+  - [x] Sidebar headings fold, the folds kept.
+- [x] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Board 35 agreed with all its recommendations.
+  - [x] Turn right and left (R, Shift+R), kept per file in `files.turn` (migration `20261125000010_file_turn`, `SetTurn` in `sqlitelib` and `memlib` with `libtest`); the grid and the strip draw a turned file's tile turned, with a mark; Reset; the file never written.
+  - [x] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel's View part.
+  - [x] Zoom: Fit, Fill, 100%, the steps from 10 to 1600% with + and −, a typed percentage with its list, Ctrl and the wheel or a pinch around the pointer, double-click, pan by drag and wheel, the navigator (N, kept).
+  - [x] Full screen with F11, Enter or the button through the window's own full screen; the overlay on mouse move; Esc leaves.
+  - [x] The new keys in the key map and the key help.
 
 Done when the window can be closed and opened again from the tray while thumbnails are made, a pinned folder still opens after it is renamed and moved in the app, and a file turned once opens turned in the viewer and the grid after a restart, its bytes unchanged.
 

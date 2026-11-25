@@ -90,7 +90,11 @@ func (f *follower) FileMoved(ctx context.Context, from, to string) error {
 		return err
 	}
 	name := filepath.Base(to)
-	return f.k.Lib.MoveFile(ctx, id, dir.ID, name, index.KindOf(name))
+	if err := f.k.Lib.MoveFile(ctx, id, dir.ID, name, index.KindOf(name)); err != nil {
+		return err
+	}
+	f.k.pinsFollow(ctx)
+	return nil
 }
 
 func (f *follower) DirMoved(ctx context.Context, from, to string) error {
@@ -103,7 +107,11 @@ func (f *follower) DirMoved(ctx context.Context, from, to string) error {
 		return err
 	}
 	f.forget()
-	return f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to))
+	if err := f.k.Lib.MoveDir(ctx, d.ID, up.ID, filepath.Base(to)); err != nil {
+		return err
+	}
+	f.k.pinsFollow(ctx)
+	return nil
 }
 
 func (f *follower) Hold(path string) func(now string) {
@@ -347,16 +355,22 @@ func errNothingToMove() error {
 
 // DropTarget is where files dragged in from Explorer were dropped, as the
 // window reports it: the folder's ID, or for a tab its path; Move when the
-// owner held Shift (board 23).
+// owner held Shift (board 23); or a place among the pins.
 type DropTarget struct {
 	Dir  string
 	Path string
 	Move bool
+	// Pin is the position in the sidebar's pins where they were dropped:
+	// they are pinned there, not copied (ADR 0041). Empty for a folder.
+	Pin string
 }
 
 // Dropped copies, or moves, files and folders dragged in from Explorer.
 // The paths come from the window's drop event, not from a call of the UI.
 func (k *Core) Dropped(ctx context.Context, paths []string, at DropTarget) (int64, error) {
+	if pos, err := strconv.Atoi(at.Pin); err == nil {
+		return 0, k.pinDropped(ctx, paths, pos)
+	}
 	dest, err := k.dropDest(ctx, at)
 	if err != nil {
 		return 0, err

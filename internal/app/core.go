@@ -86,6 +86,7 @@ type Core struct {
 	// Autostart starts the app with Windows, in the tray. main.go sets it.
 	Autostart Autostart
 
+	pins     pinEvents  // pins.changed; UseEvents gives it the emitter
 	life     group      // the core's own background work: refills being queued after the thumbnail settings changed
 	icons    iconCache  // the system's icons the /icon/ route gave
 	folderMu sync.Mutex // guards Folder once the services run
@@ -128,11 +129,12 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	return k
 }
 
-// UseEvents makes the hubs of the events that name files, and has the
-// thumbnails say when one is stored. Call it after Thumbs is set.
+// UseEvents makes the hubs of the events that name files, gives the pins
+// their event, and has the thumbnails say when one is stored. Call it after Thumbs is set.
 func (k *Core) UseEvents(emit Emit) {
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
+	k.pins.emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
@@ -178,6 +180,7 @@ func (k *Core) fileRow(f c.File) api.FileRow {
 		CreatedMs:  ms(f.CreatedAt),
 		ModifiedMs: ms(f.ModifiedAt),
 		Missing:    f.Missing,
+		Turn:       f.Turn,
 		ThumbV:     k.Thumbs.Version(f),
 		Previewed:  f.Kind == c.KindImage && !shownByWebview[strings.ToLower(filepath.Ext(f.Name))],
 	}

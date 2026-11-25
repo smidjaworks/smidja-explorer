@@ -46,7 +46,7 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0038](0038-cleaning-up-thumbnails.md) | Thumbnails of files that are gone are deleted with their rows, and a sweep on a set interval catches the rest | Accepted |
 | [0039](0039-measuring-performance-on-request.md) | The performance measurement runs only when the owner asks, outside the repository, never as a check | Accepted |
 | [0040](0040-the-app-keeps-running-in-the-tray.md) | The app keeps running in the tray when its window is closed; `rl.exe` writes through it. The icon's states, its menu with the UI's text, the first close, two settings, the webview closed after 5 minutes hidden (board 33) | Accepted |
-| [0041](0041-pinned-items-in-the-sidebar.md) | Pinned folders and files at the top of the sidebar, each with an icon and a tint of the owner's, kept in a `pins` table of `library.db` by row ID (board 34) | Proposed |
+| [0041](0041-pinned-items-in-the-sidebar.md) | Pinned folders and files at the top of the sidebar, each with an icon and a tint of the owner's, kept in a `pins` table of `library.db` by row ID (board 34) | Accepted |
 | [0042](0042-viewer-transforms.md) | The viewer turns, flips, zooms in steps and around the pointer, and goes full screen; a turn is kept per file in `library.db`, never written into the file (board 35) | Proposed |
 
 Related: [component inventory](../components.md), [worker](../worker.md), [Wails part](../wails.md), [review](../review.md), [protocol](../design/protocol.md), [build](../build.md), [contracts](../../internal/contracts), [API](../../internal/api), [diagrams](../diagrams).

@@ -53,6 +53,7 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { fakePins } from "./fakePins";
 
 interface Folder {
   id: number;
@@ -130,6 +131,8 @@ export interface Controls {
   ask: (kind: string) => void;
   /** What Boot hands over as asked before the UI listened. */
   askAtBoot: (kinds: string[]) => void;
+  /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
+  pinAway: (pin: number, why: string) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -202,6 +205,15 @@ function inLibrary(id: number): boolean {
 const filesOf = (dir: number): number[] =>
   [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
 
+/** The folder a file of the fake disk is in, with the file's path and name. */
+function fileAt(id: number): { dir: number; path: string; name: string } {
+  const dir = allFolders().find((f) => filesOf(f.id).includes(id))?.id;
+  if (dir === undefined) throw rejection("not_found", "file_unknown");
+  const name = fileRow(id).name;
+  const folderPath = pathOf(dir);
+  return { dir, path: folderPath.endsWith("\\") ? folderPath + name : `${folderPath}\\${name}`, name };
+}
+
 /** A folder and every folder below it. */
 const subtree = (dir: number): number[] => [dir, ...kids(dir).flatMap((k) => subtree(k.id))];
 
@@ -258,6 +270,7 @@ function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     tags: [],
+    turn: 0,
   };
 }
 
@@ -984,6 +997,8 @@ function fakeEvents() {
     minimiseWindow: vi.fn(async () => undefined),
     toggleMaximiseWindow: vi.fn(async () => undefined),
     closeWindow: vi.fn(async () => undefined),
+    fullScreen: vi.fn(async () => undefined),
+    leaveFullScreen: vi.fn(async () => undefined),
   };
   const changedOnDisk = (changed: number[]): void => {
     if (changed.length === 0) resets.send();
@@ -1020,8 +1035,9 @@ function fakeEvents() {
 /** The rows and the details of files, with their tags and notes. */
 function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const notes = new Map<number, string>();
+  const turns = new Map<number, number>();
   const metadata = new Map<number, FileMetadata>();
-  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id) });
+  const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id), turn: turns.get(id) ?? 0 });
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
       const ids = (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing));
@@ -1043,6 +1059,10 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
       await act();
       notes.set(id, note);
     }),
+    setTurn: vi.fn(async (id: number, turn: number): Promise<void> => {
+      await act();
+      turns.set(id, turn);
+    }),
     fileMetadata: vi.fn(
       async (id: number): Promise<FileMetadata> =>
         metadata.get(id) ?? { state: "none", parts: [], keywords: [], other: [] },
@@ -1053,6 +1073,7 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     metadata,
     reset: () => {
       notes.clear();
+      turns.clear();
       metadata.clear();
     },
   };
@@ -1233,7 +1254,8 @@ export function fakeApi() {
   const moves = fakeTransfers(refused);
   const cleanup = fakeCleanup();
   const tray = fakeTray();
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray];
+  const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -1245,6 +1267,7 @@ export function fakeApi() {
     ...moves.spies,
     ...cleanup.spies,
     ...tray.spies,
+    ...pins.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1278,6 +1301,7 @@ export function fakeApi() {
     ask: tray.ask,
     askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
+    pinAway: pins.pinAway,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());

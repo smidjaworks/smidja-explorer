@@ -12,8 +12,9 @@
 //   - A method that can be slow takes a context first. Wails cancels it when
 //     the UI cancels the call.
 //   - Slices are never nil: a nil slice would reach the UI as null.
-//   - The UI names files and folders by ID. Three methods take paths:
-//     NavAPI.Open, LibraryAPI.AddLibraryDir and FileOpsAPI.Import.
+//   - The UI names files and folders by ID. Four methods take paths:
+//     NavAPI.Open, LibraryAPI.AddLibraryDir, FileOpsAPI.Import and
+//     PinAPI.PointAt.
 //   - Nothing here carries image bytes. Those go through the asset routes.
 package api
 
@@ -96,6 +97,8 @@ const (
 	ReasonAliasTaken         = "alias_taken"           // values: alias, tag (the other tag's ID), name; another tag has this alias
 	ReasonTrayText           = "tray_text"             // the text of the tray menu came without its items
 	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
+	ReasonPinUnknown         = "pin_unknown"           // a pin that was removed
+	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

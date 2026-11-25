@@ -74,6 +74,9 @@ type Library struct {
 	sent []c.SentRecord
 
 	settings map[string]string
+
+	pins    []c.Pin // in the owner's order; Position is worked out on read
+	nextPin c.PinID
 }
 
 var _ c.Library = (*Library)(nil)
@@ -341,9 +344,9 @@ func (l *Library) LibraryDirs(context.Context) ([]c.Dir, error) {
 }
 
 // hasUserData reports whether a file carries something that cannot be made
-// again: a tag the owner decided on, a note, or a source.
+// again: a tag the owner decided on, a note, a turn, or a source.
 func (l *Library) hasUserData(f *c.File) bool {
-	if f.Note != "" || len(l.links[f.ID]) > 0 {
+	if f.Note != "" || f.Turn != 0 || len(l.links[f.ID]) > 0 {
 		return true
 	}
 	for _, a := range l.assigned[f.ID] {
@@ -362,8 +365,30 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	keep := l.kept(before, open)
 
-	// A folder is kept if it, or anything below it, has a reason to stay.
+	removed := []c.FileID{}
+	for id, f := range l.files {
+		if !keep[f.Dir] {
+			removed = append(removed, id)
+			l.dropFile(id)
+		}
+	}
+	for id, d := range l.dirs {
+		if !keep[id] {
+			if l.dirByPath[c.PathKey(d.Path)] == id {
+				delete(l.dirByPath, c.PathKey(d.Path)) // a row set aside no longer holds its path
+			}
+			delete(l.dirs, id)
+		}
+	}
+	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })
+	return removed, nil
+}
+
+// kept are the folders PruneVisited leaves: a folder is kept if it, or
+// anything below it, has a reason to stay. Call it with the lock held.
+func (l *Library) kept(before time.Time, open []string) map[c.DirID]bool {
 	keep := map[c.DirID]bool{}
 	mark := func(id c.DirID) {
 		for id != 0 && !keep[id] {
@@ -385,24 +410,10 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 			mark(f.Dir)
 		}
 	}
-
-	removed := []c.FileID{}
-	for id, f := range l.files {
-		if !keep[f.Dir] {
-			removed = append(removed, id)
-			l.dropFile(id)
-		}
+	for _, d := range l.pinned() {
+		mark(d)
 	}
-	for id, d := range l.dirs {
-		if !keep[id] {
-			if l.dirByPath[c.PathKey(d.Path)] == id {
-				delete(l.dirByPath, c.PathKey(d.Path)) // a row set aside no longer holds its path
-			}
-			delete(l.dirs, id)
-		}
-	}
-	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })
-	return removed, nil
+	return keep
 }
 
 // dropFile removes a file and everything stored for it.
@@ -518,6 +529,10 @@ func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error 
 
 func (l *Library) SetNote(_ context.Context, id c.FileID, note string) error {
 	return edit(l, l.files, id, func(f *c.File) { f.Note = note })
+}
+
+func (l *Library) SetTurn(_ context.Context, id c.FileID, turn int) error {
+	return edit(l, l.files, id, func(f *c.File) { f.Turn = c.TurnOf(turn) })
 }
 
 // Files returns the rows in the order of ids. An unknown ID is skipped.

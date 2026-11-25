@@ -184,6 +184,10 @@ func (s *LibraryService) SetNote(id int64, note string) error {
 	return storeError(s.core.Lib.SetNote(context.Background(), c.FileID(id), note), errFileUnknown())
 }
 
+func (s *LibraryService) SetTurn(id int64, turn int) error {
+	return storeError(s.core.Lib.SetTurn(context.Background(), c.FileID(id), turn), errFileUnknown())
+}
+
 func (s *LibraryService) Reveal(id int64) error {
 	path, err := s.core.filePath(context.Background(), id)
 	if err != nil {

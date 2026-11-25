@@ -9,7 +9,9 @@ import * as meta from "../metadata";
 import * as s from "../state";
 import { Button, Disclosure, Field, PropertyList, type PropertyItem } from "../ui";
 import * as v from "../viewer";
+import { changes } from "../transform";
 import { kindText } from "./kind";
+import { changesText } from "./look";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerTags } from "./TagEditor";
 
@@ -79,6 +81,23 @@ function FilePart({ row }: FilePartProps): JSX.Element {
   );
 }
 
+/** What the view does that the file does not: the turn kept for it and the flips of the moment, with Reset (board 35). */
+function ViewPart(): JSX.Element {
+  const made = changes(v.look());
+  return (
+    <section class="viewer__view" aria-label={t("viewer.view")}>
+      <span class="section-label">{t("viewer.view")}</span>
+      <span>{made.length > 0 ? t("viewer.view.changed", { changes: changesText(made) }) : t("viewer.view.plain")}</span>
+      <div class="viewer__actions">
+        <Button size="sm" disabled={made.length === 0} onClick={v.resetLook}>
+          {t("viewer.view.reset")}
+        </Button>
+      </div>
+      <span class="viewer__view-hint">{t("viewer.view.hint")}</span>
+    </section>
+  );
+}
+
 /** The note of the file. Until it has been read the field is empty; typing then starts a new note. */
 function NoteField({ id }: NoteFieldProps): JSX.Element {
   const note = v.note.value;
@@ -108,6 +127,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
           {t("viewer.openExternal")}
         </Button>
       </div>
+      {row?.kind === "image" ? <ViewPart /> : null}
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerTags />
       <NoteField id={id} />

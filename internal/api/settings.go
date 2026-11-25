@@ -43,13 +43,20 @@ type SettingsDTO struct {
 	// where it is now. Read from Windows, not stored: Set leaves it, and
 	// SetStartWithWindows changes it. Off until the owner turns it on.
 	StartWithWindows bool `json:"startWithWindows"`
+	// Folded are the sidebar's headings the owner folded (board 34): the
+	// UI's own names for them, such as "pins" or "library". None until the
+	// owner folds one.
+	Folded []string `json:"folded"`
 }
 
 // PanelDTO is which parts of the viewer's panel are open. Until the owner
 // changes them, the file's part is folded and the metadata open (board 31).
+// NavigatorOff is kept with them: the owner hid the navigator with N, which
+// is otherwise shown while the picture is larger than the stage (ADR 0042).
 type PanelDTO struct {
-	File     bool `json:"file"`
-	Metadata bool `json:"metadata"`
+	File         bool `json:"file"`
+	Metadata     bool `json:"metadata"`
+	NavigatorOff bool `json:"navigatorOff"`
 }
 
 // How often the clean-up of thumbs.db runs (the setting "Clean up
@@ -103,7 +110,7 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs and Panel are left as they are.
+	// Set stores the settings; Tabs, Panel and Folded are left as they are.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -111,6 +118,9 @@ type SettingsAPI interface {
 	// SavePanel stores which parts of the viewer's panel are open, which
 	// comes back in SettingsDTO.Panel.
 	SavePanel(p PanelDTO) error
+	// SaveFolded stores which headings of the sidebar are folded, which
+	// comes back in SettingsDTO.Folded.
+	SaveFolded(folded []string) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

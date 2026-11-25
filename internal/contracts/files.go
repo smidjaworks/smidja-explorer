@@ -58,6 +58,16 @@ type File struct {
 	// file, when it was last seen (ADR 0024).
 	SeenAt time.Time
 	Note   string // the owner's free-text note; searchable
+	// Turn is how many quarter turns clockwise the owner gave the file in
+	// the viewer, 0 to 3, on top of its own orientation (ADR 0042). Only a
+	// view: the file on disk is never written.
+	Turn int
+}
+
+// TurnOf is a count of quarter turns as a Turn, 0 to 3: four turns are none,
+// and a turn to the left is three to the right.
+func TurnOf(quarters int) int {
+	return (quarters%4 + 4) % 4
 }
 
 // Dir is a folder the app has listed (ADR 0020). Any folder the owner opens

@@ -32,6 +32,7 @@ func (l *Library) MoveFile(_ context.Context, id c.FileID, dir c.DirID, name str
 		f.Probed = false
 	}
 	f.Dir, f.Name, f.Kind = dir, name, kind
+	l.syncPins()
 	return nil
 }
 
@@ -85,6 +86,7 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) er
 	for _, sub := range moved {
 		l.dirByPath[c.PathKey(sub.Path)] = sub.ID
 	}
+	l.syncPins()
 	return nil
 }
 
