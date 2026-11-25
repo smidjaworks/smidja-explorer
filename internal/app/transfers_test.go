@@ -290,3 +290,47 @@ func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbSto
 	}
 	return id
 }
+
+// A folder moved file by file, into a folder of the same name, is removed
+// from the library too: a listing of the folder it was in changes nothing.
+func TestAMergedMoveLeavesNothingForARescan(t *testing.T) {
+	r, wait := newTransferRig(t)
+	ctx := context.Background()
+	sub := r.dir(t, filepath.Join(r.root, "sub"))
+	if _, err := r.core.Scan.ScanDir(ctx, sub.Path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(r.root, "other", "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	other := r.dir(t, filepath.Join(r.root, "other"))
+	id, err := r.ops.Move(nil, []int64{sub.ID}, other.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait(id, "done")
+	if exists(sub.Path) {
+		t.Fatal("the moved folder stayed")
+	}
+	before := r.childState(t, r.o.loc.Dir.ID)
+	if _, err := r.core.Scan.ScanDir(ctx, r.root); err != nil {
+		t.Fatal(err)
+	}
+	if after := r.childState(t, r.o.loc.Dir.ID); after != before {
+		t.Errorf("the rescan changed the folders: %s, then %s", before, after)
+	}
+}
+
+// childState writes the folders below one, with their missing marks.
+func (r *transferRig) childState(t *testing.T, id int64) string {
+	t.Helper()
+	subs, err := r.core.Lib.ChildDirs(context.Background(), c.DirID(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := ""
+	for _, d := range subs {
+		out += d.Name + "=" + strconv.FormatBool(d.Missing) + " "
+	}
+	return out
+}

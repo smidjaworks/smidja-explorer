@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ type fakeLib struct {
 	resumed  []string
 	replaced []string
 	landed   []string
+	tidied   []string
 	bin      string
 }
 
@@ -71,6 +73,12 @@ func (l *fakeLib) Landed(_ context.Context, dest string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.landed = append(l.landed, dest)
+}
+
+func (l *fakeLib) Tidied(_ context.Context, removed []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.tidied = append(l.tidied, removed...)
 }
 
 type rig struct {
@@ -278,6 +286,9 @@ func TestMoveIntoAFolderOfTheSameNameMerges(t *testing.T) {
 	}
 	if len(r.lib.moved) != 2 || r.lib.moved[0][0] != b {
 		t.Errorf("the library was told %v", r.lib.moved)
+	}
+	if want := []string{filepath.Join(set, "deep"), set}; !slices.Equal(r.lib.tidied, want) {
+		t.Errorf("the library was told of the removed folders %v, want %v", r.lib.tidied, want)
 	}
 }
 

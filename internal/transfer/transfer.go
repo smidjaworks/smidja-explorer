@@ -120,4 +120,8 @@ type Library interface {
 	// Landed is told a transfer into dest has ended, so the folder is
 	// listed again.
 	Landed(ctx context.Context, dest string)
+	// Tidied is told which folders a move done file by file emptied and
+	// removed, deepest first, so their rows are marked as a listing of the
+	// folder above them would mark them.
+	Tidied(ctx context.Context, removed []string)
 }

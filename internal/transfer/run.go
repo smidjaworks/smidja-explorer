@@ -44,11 +44,23 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 	case stepWhole:
 		e.whole(ctx, j, st)
 	case stepTidy:
-		for _, d := range st.emptied {
-			if err := e.disk.RemoveEmptyDir(d); err != nil && !errors.Is(err, c.ErrNotEmpty) {
-				log.Printf("move: %s stays: %v", d, err)
-			}
+		e.tidy(ctx, st.emptied)
+	}
+}
+
+// tidy removes the folders a move emptied, and tells the library which went.
+func (e *Engine) tidy(ctx context.Context, emptied []string) {
+	removed := make([]string, 0, len(emptied))
+	for _, d := range emptied {
+		err := e.disk.RemoveEmptyDir(d)
+		if err == nil {
+			removed = append(removed, d)
+		} else if !errors.Is(err, c.ErrNotEmpty) {
+			log.Printf("move: %s stays: %v", d, err)
 		}
+	}
+	if len(removed) > 0 {
+		e.lib.Tidied(ctx, removed)
 	}
 }
 

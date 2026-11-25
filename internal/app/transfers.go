@@ -154,6 +154,51 @@ func (f *follower) Landed(ctx context.Context, dest string) {
 	}
 }
 
+// Tidied marks missing the rows of the folders a move emptied and removed,
+// as a listing of the folder above each would: the topmost ones, with
+// everything below them. A folder without a row is left without one.
+func (f *follower) Tidied(ctx context.Context, removed []string) {
+	f.forget()
+	gone := map[string]bool{}
+	for _, d := range removed {
+		gone[c.PathKey(d)] = true
+	}
+	var ids []c.DirID
+	for _, d := range removed {
+		if gone[c.PathKey(filepath.Dir(d))] {
+			continue // marked with the folder above it
+		}
+		if id := f.k.childRow(ctx, d); id != 0 {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	if err := f.k.Lib.MarkDirsMissing(ctx, ids); err != nil {
+		log.Printf("move: the library did not follow the removed folders: %v", err)
+	}
+}
+
+// childRow is the row of the folder at path, found below its parent's row
+// so no row is made for it; 0 when it has none or is marked missing.
+func (k *Core) childRow(ctx context.Context, path string) c.DirID {
+	up, err := k.Lib.EnsureDir(ctx, filepath.Dir(path))
+	if err != nil {
+		return 0
+	}
+	subs, err := k.Lib.ChildDirs(ctx, up.ID)
+	if err != nil {
+		return 0
+	}
+	for _, d := range subs {
+		if !d.Missing && strings.EqualFold(d.Name, filepath.Base(path)) {
+			return d.ID
+		}
+	}
+	return 0
+}
+
 // rowAt is the row of the file at path; 0 when it has none.
 func (f *follower) rowAt(ctx context.Context, path string) (c.FileID, error) {
 	f.mu.Lock()
