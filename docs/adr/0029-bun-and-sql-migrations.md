@@ -51,3 +51,8 @@ At the owner's request the second migration adds every remaining table of the pl
 ## Amended 2026-11-23
 
 `thumbs.db` and `vectors.db` have their stores ([0031](0031-stores-for-thumbnails-and-vectors.md)). The code that opens a file and runs its migrations moved from `sqlitelib` to `internal/sqlitedb`, which all three stores use; `sqlitelib` keeps its names. The copy before a migration is made for `library.db` only.
+
+## Amended 2026-11-25: the start-up dialogs
+
+Before the main window opens, the app reads the schema of each database file without changing it (`Schema.State`). A file from a newer app is not opened: the start-up window names it and the app's version, and offers another data folder or Quit. A file that needs migrations after an update of the app is migrated in the start-up window, one step per file, and the app starts again. When a migration of `library.db` fails, the file is set aside as `library.db.failed-update` (with its `-wal` and `-shm`), the copy made before the migration is copied back in its place, and the window shows the reason and the log folder; the app stays closed. Nothing is deleted. `thumbs.db` has no copy, since it can be made again; a failure there is shown the same way.
+

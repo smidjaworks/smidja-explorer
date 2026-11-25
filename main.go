@@ -56,7 +56,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if startupFirst(folder) {
+	if startupFirst(folder) || databasesFirst(folder) {
 		return
 	}
 	dataDir := folder.Path

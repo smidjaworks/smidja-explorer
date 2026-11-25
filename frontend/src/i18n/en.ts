@@ -356,6 +356,15 @@ export const en = defineMessages({
   "startup.moving.body": "Copying to {path}. The old folder is kept as it is.",
   "startup.moving.copying": "{file} · {done} of {total}",
   "startup.moving.checking": "Checking {file}",
+  "startup.newer.title": "This library was made by a newer version",
+  "startup.newer.body": "It was written by a newer version of the app. This is version {version}. Nothing was changed.",
+  "startup.updating.title": "Updating the library",
+  "startup.updating.body": "A copy of the database was saved first. This takes a moment for a large library.",
+  "startup.updating.step": "Step {step} of {total}",
+  "startup.updateFailed.title": "The database could not be updated",
+  "startup.updateFailed.body":
+    "{file} could not be updated, so the copy saved before the update was put back. The app does not start. What went wrong:",
+  "startup.updateFailed.log": "The log is in this folder:",
   "startup.unreachable.title": "The data folder cannot be reached",
   "startup.unreachable.body":
     "The drive may be unplugged. Your tags and notes are in this folder, so the app waits for it and does not start an empty library.",

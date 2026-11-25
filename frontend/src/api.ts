@@ -31,6 +31,7 @@ import type {
   ExcludedDir,
   DataFolderInfo,
   MoveProgress,
+  UpdateProgress,
   MoveTarget,
   LibraryDir,
   Location,
@@ -61,6 +62,7 @@ export type {
   ExcludedDir,
   DataFolderInfo,
   MoveProgress,
+  UpdateProgress,
   MoveTarget,
   LibraryDir,
   Location,
@@ -154,6 +156,10 @@ export const startupQuit = (): Promise<void> => StartupService.Quit();
 export const startupBeginMove = (): Promise<void> => StartupService.BeginMove();
 /** How far moving the data folder is. */
 export const startupMoveProgress = (): Promise<MoveProgress> => StartupService.MoveProgress();
+/** Starts bringing the databases up to date, once; the app starts again when it is done. */
+export const startupBeginUpdate = (): Promise<void> => StartupService.BeginUpdate();
+/** How far bringing the databases up to date is, and why it failed. */
+export const startupUpdateProgress = (): Promise<UpdateProgress> => StartupService.UpdateProgress();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

@@ -19,7 +19,10 @@ export const failed = signal<api.ApiError | null>(null);
 /** How far moving the data folder is; null before it starts. */
 export const moving = signal<api.MoveProgress | null>(null);
 
-/** How often the window asks how far a move is. */
+/** How far bringing the databases up to date is; null before it starts. */
+export const updating = signal<api.UpdateProgress | null>(null);
+
+/** How often the window asks how far a move or an update is. */
 export const MOVE_POLL_MS = 250;
 
 /** Reads the problem. */
@@ -45,6 +48,27 @@ export function follow(): () => void {
   };
   read();
   const timer = setInterval(read, MOVE_POLL_MS);
+  return () => clearInterval(timer);
+}
+
+/**
+ * Starts bringing the databases up to date and follows it until the app
+ * starts again, or until it failed. Returns the function that stops following.
+ */
+export function followUpdate(): () => void {
+  void api.startupBeginUpdate();
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const read = (): void => {
+    api.startupUpdateProgress().then(
+      (p) => {
+        updating.value = p;
+        if (p.failed) clearInterval(timer);
+      },
+      () => undefined,
+    );
+  };
+  read();
+  timer = setInterval(read, MOVE_POLL_MS);
   return () => clearInterval(timer);
 }
 
