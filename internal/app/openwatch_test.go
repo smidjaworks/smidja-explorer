@@ -106,3 +106,35 @@ func TestAnOpenFolderThatGoesAwayIsLetGo(t *testing.T) {
 	plat.Change(root, c.FolderChange{Dir: root, Lost: true, Ended: true})
 	eventually(t, "the watch is let go", func() bool { on, _ := plat.Watching(root); return !on })
 }
+
+// The open folder renamed outside the app: its watch ends, and the folder
+// above it is listed again, so the tree shows the new name.
+func TestARenamedOpenFolderShowsItsNewName(t *testing.T) {
+	ctx := context.Background()
+	core, plat, root := newCore(t)
+	core.Scans.Settle = 10 * time.Millisecond
+	ev := &events{}
+	core.Scans.Emit = ev.add
+	t.Cleanup(core.Open.Stop)
+	nav := NewNavService(core)
+	top, err := nav.Open(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := filepath.Join(root, "sub")
+	if _, err := nav.Open(ctx, sub); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(sub, filepath.Join(root, "renamed")); err != nil {
+		t.Fatal(err)
+	}
+	plat.Change(sub, c.FolderChange{Dir: sub, Lost: true, Ended: true})
+	eventually(t, "dirs.changed names the folder above", func() bool { return ev.count(api.EvDirsChanged) == 1 })
+	if got, ok := ev.last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != top.Dir.ID {
+		t.Errorf("dirs.changed: %+v", ev.last(api.EvDirsChanged))
+	}
+	kids, err := nav.Children(ctx, top.Dir.ID)
+	if err != nil || len(kids) != 1 || kids[0].Name != "renamed" {
+		t.Errorf("the folders above: %+v, %v", kids, err)
+	}
+}
