@@ -16,6 +16,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
 | `internal/vectors/` | `VectorStore` and the half-precision form in memory; `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
+| `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |

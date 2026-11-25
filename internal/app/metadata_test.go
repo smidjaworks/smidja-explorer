@@ -1,0 +1,71 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	png, text := c.FileID(o.rows[0].ID), o.rows[2].ID
+
+	state := func(id int64) api.MetadataDTO {
+		t.Helper()
+		m, err := o.lib.FileMetadata(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	if m := state(text); m.State != api.MetadataNotImage || m.Parts == nil || m.Keywords == nil || m.Other == nil {
+		t.Errorf("a text file: %+v", m)
+	}
+	if m := state(int64(png)); m.State != api.MetadataNotRead {
+		t.Errorf("before the probe: %+v", m)
+	}
+	if err := core.Lib.SetProbe(ctx, png, c.ProbeInfo{Width: 10, Height: 10, MD5: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if m := state(int64(png)); m.State != api.MetadataNone {
+		t.Errorf("probed, nothing in it: %+v", m)
+	}
+
+	payload, _ := json.Marshal(map[string]string{
+		"exif.DateTimeOriginal": "2024:09:03 14:22:05",
+		"exif.OffsetTime":       "+02:00",
+		"exif.ExposureTime":     "1/250",
+		"png.parameters":        "a prompt",
+	})
+	err := core.Lib.PutEvidence(ctx, []c.Evidence{{
+		File: png, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: payload,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := state(int64(png))
+	if m.State != api.MetadataFound || len(m.Parts) != 2 || m.Parts[0].Code != "camera" || m.Parts[1].Code != "text" {
+		t.Fatalf("with metadata: %+v", m)
+	}
+	taken := time.Date(2024, 9, 3, 14, 22, 5, 0, time.Local).UnixMilli()
+	if f := m.Parts[0].Fields[0]; f.Code != "taken" || f.Ms != taken {
+		t.Errorf("taken: %+v", f)
+	}
+	if f := m.Parts[0].Fields[1]; f.Code != "exposure" || f.Exposure.Seconds != 0.004 {
+		t.Errorf("exposure: %+v", f)
+	}
+	if len(m.Other) != 1 || m.Other[0].Name != "OffsetTime" || m.Keywords == nil {
+		t.Errorf("other: %+v", m.Other)
+	}
+
+	if _, err := o.lib.FileMetadata(999); code(err) != api.APINotFound {
+		t.Errorf("an unknown file: %v", err)
+	}
+}

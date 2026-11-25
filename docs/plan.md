@@ -384,7 +384,7 @@ Phases 2 to 5 are lists of parts. Each needs a short design note before it start
 - [ ] Filename parsers for the sites that encode an ID or hash.
 - [ ] Evidence producers beyond embedded metadata: sidecar files (same name, `.txt`, `.json`, `.yaml`), filename, origin.
 - [ ] Sidebar filters: site, batch.
-- [ ] The metadata of a file in the viewer's panel (EXIF, XMP, IPTC, PNG text), read-only (board 31, to be agreed).
+- [ ] The metadata of a file in the viewer's panel (EXIF, XMP, IPTC, PNG text), read-only (board 31, agreed). The Go side is built: `FileMetadata(id)` sorts what the probe stored into the board's parts with codes for the well-known fields (`internal/metadata`), and `fileMetadata` in `frontend/src/api.ts` types it. The panel is still to come.
 - [ ] Exact and near-duplicate list from MD5 and perceptual hash.
 - [ ] Removing a duplicate moves its tags, note and sources onto the copy kept. "Keep all" and "not the same picture" are remembered.
 - [ ] The purge of rows deleted more than 30 days ago, and re-attaching a missing file that reappears elsewhere ([0024](adr/0024-deleted-and-missing-files.md)).
