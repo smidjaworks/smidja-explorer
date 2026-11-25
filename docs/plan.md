@@ -307,7 +307,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 
 #### Phase 1a: browse and view
 
-- [ ] Repository scaffold, pinned toolchains, the one-command build.
+- [x] Repository scaffold, pinned toolchains, the one-command build. Go in `go.mod`, Node in `.nvmrc`, Zig in `deps.lock.json`, which the worker build checks (`fetchdeps -check-zig`) before it runs; `wails3 build` builds everything.
 - [x] `library.db` schema and migrations, generic over file kinds from the start. A schema version, a copy of the database before each migration, and a refusal to open a database newer than the app. ([ADR 0029](adr/0029-bun-and-sql-migrations.md); the `search`, `models` and `settings` tables are in the schema since the second migration; their store methods come with the features that use them.)
 - [x] The message catalogue (`frontend/src/i18n`): a typed `t()`, plural forms, one module for dates, numbers and sizes; the text already in the views moved into it; worker states and file kinds looked up by their codes ([0030](adr/0030-interface-languages.md)). English only.
 - [x] Errors shown from their codes: an `APIError` carries a code, a reason and the values of its sentence; the UI writes the sentence from the catalogue and falls back to the error's English message for a reason it does not know ([0030](adr/0030-interface-languages.md)). Worker and job failure messages are not shown yet and get reasons when they are.
