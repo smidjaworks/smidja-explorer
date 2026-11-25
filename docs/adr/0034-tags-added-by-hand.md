@@ -10,6 +10,8 @@ The plan also left a question open: is a tag typed by the owner one more piece o
 
 ## Decision
 
+Diagram, as built: [tags by hand](../diagrams/tags.svg).
+
 **A tag added by hand goes around the merge.** It is the owner's decision, not a statement to be weighed:
 
 | Action by hand | What is stored |

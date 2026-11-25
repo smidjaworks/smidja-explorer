@@ -33,7 +33,7 @@ text{fill:#e7ebf3}
 .l{fill:#9db6ea}
 }
 </style>
-<defs><marker id="arr" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
+<defs><marker id="arr-ui-bridge" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1200" height="470"/>
 
 <!-- groups -->
@@ -61,7 +61,7 @@ text{fill:#e7ebf3}
 <text x="760" y="129" class="s" text-anchor="middle">thin; DTOs in and out</text>
 <rect x="650" y="200" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="231" class="t" text-anchor="middle">Event hub</text>
-<text x="760" y="249" class="s" text-anchor="middle">coalesces, about 10 per second</text>
+<text x="760" y="249" class="s" text-anchor="middle">gathers IDs, numbers each event</text>
 <rect x="650" y="320" width="220" height="70" rx="6" class="node inner"/>
 <text x="760" y="351" class="t" text-anchor="middle">Routes</text>
 <text x="760" y="369" class="s" text-anchor="middle">thumb, file, preview, icon</text>
@@ -74,18 +74,18 @@ text{fill:#e7ebf3}
 <text x="1050" y="371" class="s" text-anchor="middle">bytes on disk</text>
 
 <!-- channels -->
-<path d="M370 115 H650" class="edge" marker-end="url(#arr)"/>
+<path d="M370 115 H650" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="510" y="107" class="l" text-anchor="middle">calls: JSON, cancellable promise</text>
-<path d="M650 235 H370" class="edge" marker-end="url(#arr)"/>
+<path d="M650 235 H370" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="510" y="227" class="l" text-anchor="middle">events: IDs and counters only</text>
-<path d="M370 355 H650" class="edge dash" marker-end="url(#arr)"/>
+<path d="M370 355 H650" class="edge dash" marker-end="url(#arr-ui-bridge)"/>
 <text x="510" y="347" class="l" text-anchor="middle">GET /thumb/id?v=version&amp;s=size</text>
 
 <!-- inside Go -->
-<path d="M870 115 H940" class="edge" marker-end="url(#arr)"/>
+<path d="M870 115 H940" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="905" y="107" class="l" text-anchor="middle">calls</text>
-<path d="M1050 150 V235 H870" class="edge" marker-end="url(#arr)"/>
+<path d="M1050 150 V235 H870" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="1058" y="200" class="l">what changed</text>
-<path d="M870 355 H960" class="edge" marker-end="url(#arr)"/>
+<path d="M870 355 H960" class="edge" marker-end="url(#arr-ui-bridge)"/>
 <text x="915" y="347" class="l" text-anchor="middle">reads</text>
 </svg>
