@@ -85,6 +85,10 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"PruneKeepsSourcesAndTheOwnersTags":            testPruneKeepsSourcesAndTheOwnersTags,
 		"SourceWithAGivenID":                           testSourceWithAGivenID,
 		"EnsureDirsIsEnsureDirForEach":                 testEnsureDirsIsEnsureDirForEach,
+		"PinsKeepTheOwnersOrder":                       testPinsKeepTheOwnersOrder,
+		"PinFollowsItsTarget":                          testPinFollowsItsTarget,
+		"PinOutlivesItsRow":                            testPinOutlivesItsRow,
+		"PruneKeepsPinnedFolders":                      testPruneKeepsPinnedFolders,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })

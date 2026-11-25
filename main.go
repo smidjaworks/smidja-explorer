@@ -45,6 +45,7 @@ func init() {
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
+	application.RegisterEvent[api.Rev](api.EvPinsChanged)
 }
 
 func main() {

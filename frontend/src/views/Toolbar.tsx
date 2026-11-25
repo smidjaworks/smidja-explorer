@@ -1,4 +1,4 @@
-// Back, forward and up, the address field, the filter by name and by kind,
+// Back, forward and up, the address field, the pin of the open folder, the filter by name and by kind,
 // the sort with the switch for the date groups, the view and the way to the
 // settings.
 
@@ -12,6 +12,7 @@ import { t } from "../i18n";
 import * as ord from "../order";
 import { openSettings } from "../tabs";
 import * as missing from "../missing";
+import * as pins from "../pins";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
@@ -26,6 +27,7 @@ export function Toolbar(): JSX.Element {
     <header class="panel toolbar">
       <History />
       <Address />
+      <PinButton />
       <NameFilter />
       <div class="toolbar__choices">
         <Scope />
@@ -117,6 +119,24 @@ function Address(): JSX.Element {
         onChange={setText}
       />
     </form>
+  );
+}
+
+/** Pins the open folder to the sidebar, or unpins it; filled while it is pinned (board 34). */
+function PinButton(): JSX.Element | null {
+  const here = s.location.value?.dir;
+  if (!here) return null;
+  const target: pins.Target = { kind: "dir", id: here.id };
+  const pinned = pins.pinFor(pins.list.value, target) !== undefined;
+  return (
+    <Button
+      variant={pinned ? "quiet" : "plain"}
+      icon="pin"
+      iconOnly
+      aria-label={t(pinned ? "pins.toolbar.unpin.label" : "pins.toolbar.pin.label")}
+      title={t(pinned ? "pins.toolbar.unpin" : "pins.toolbar.pin")}
+      onClick={() => void pins.togglePinned([target])}
+    />
   );
 }
 

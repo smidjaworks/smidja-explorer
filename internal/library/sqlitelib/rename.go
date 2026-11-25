@@ -41,8 +41,10 @@ func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name s
 		if ext != row.Ext {
 			q = q.Set("probed = ?", false)
 		}
-		_, err := q.Exec(ctx)
-		return err
+		if _, err := q.Exec(ctx); err != nil {
+			return err
+		}
+		return syncPinPaths(ctx, tx)
 	})
 }
 
@@ -103,7 +105,10 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 			Where("id = ?", row.ID).Exec(ctx); err != nil {
 			return err
 		}
-		return movePaths(ctx, tx, row.Path, newPath)
+		if err := movePaths(ctx, tx, row.Path, newPath); err != nil {
+			return err
+		}
+		return syncPinPaths(ctx, tx)
 	})
 }
 

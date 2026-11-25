@@ -12,6 +12,7 @@ import { stepGroup } from "./grouping";
 import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
+import * as pins from "./pins";
 import type { Point } from "./popup";
 import * as rn from "./renaming";
 import * as sel from "./selection";
@@ -242,13 +243,29 @@ function pasteInto(): void {
 /** Whether the menu offers Paste into the folder under it. */
 export const canPasteInto = (): boolean => clip.canPaste() && target()?.kind === "dir";
 
+// ---- pins (board 34) ----
+
+/** What Ctrl+D and the menu pin: the selected files and folders, or the open folder when nothing is selected. */
+export function pinTargets(): pins.Target[] {
+  const chosen = selectedItems();
+  const here = s.location.value?.dir.id;
+  if (chosen.files.length + chosen.dirs.length > 0) return pins.targetsOf(chosen);
+  return here === undefined ? [] : [{ kind: "dir", id: here }];
+}
+
+/** Whether Ctrl+D would unpin what it is on: every one of them has a pin. */
+export const pinnedAlready = (): boolean => pins.toggle(pins.list.value, pinTargets()).op === "unpin";
+
 // ---- commands: what the key map and the menus name ----
 
 const commands: Readonly<Record<Command, () => void>> = {
   back: s.goBack,
   forward: s.goForward,
   up: s.goUp,
-  refresh: s.refresh,
+  refresh: () => {
+    s.refresh();
+    void pins.load(); // a pin whose folder went outside the app shows "Not found"
+  },
   selectAll,
   clearSelection,
   copyPath: () => void copyPath(),
@@ -270,6 +287,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   "view.details": () => s.setView("details"),
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
+  togglePin: () => void pins.togglePinned(pinTargets()),
 };
 
 export function run(command: Command): void {

@@ -10,6 +10,7 @@ import * as SettingsService from "../bindings/reflib/internal/app/settingsservic
 import * as JobService from "../bindings/reflib/internal/app/jobservice";
 import * as TagService from "../bindings/reflib/internal/app/tagservice";
 import * as FileOpsService from "../bindings/reflib/internal/app/fileopsservice";
+import * as PinService from "../bindings/reflib/internal/app/pinservice";
 import {
   BackgroundState as BackgroundStateEvent,
   DirsChanged as DirsChangedEvent,
@@ -17,6 +18,7 @@ import {
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
+  PinsChanged as PinsChangedEvent,
   TagsChanged as TagsChangedEvent,
   ThumbsCleanup as ThumbsCleanupEvent,
   ThumbsReady as ThumbsReadyEvent,
@@ -55,6 +57,8 @@ import type {
   MissingFile,
   NameCheck,
   PanelDTO,
+  PinDTO,
+  PinList as PinListDTO,
   Problem,
   Roots,
   ScanStatus,
@@ -136,6 +140,8 @@ export const saveTabs = (tabs: string): Promise<void> => SettingsService.SaveTab
 export type Panel = PanelDTO;
 /** Stores which parts of the viewer's panel are open; they come back in the settings' `panel`. */
 export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
+/** Stores which headings of the sidebar are folded; they come back in the settings' `folded`. */
+export const saveFolded = (folded: readonly string[]): Promise<void> => SettingsService.SaveFolded([...folded]);
 
 /** Calls back on every worker.state event. Returns the function that stops it. */
 export const onWorkerState = (fn: (state: WorkerState) => void): (() => void) => on(WorkerStateEvent, fn);
@@ -288,6 +294,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(DirsChangedEvent, (d) => check(DirsChangedEvent, d.rev)),
     on(ThumbsReadyEvent, (d) => check(ThumbsReadyEvent, d.rev)),
     on(TagsChangedEvent, (d) => check(TagsChangedEvent, d.rev)),
+    on(PinsChangedEvent, (d) => check(PinsChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -615,3 +622,24 @@ export const copyText = (text: string): Promise<void> => navigator.clipboard.wri
 
 /** Calls back on every change of a transfer. Returns the function that stops it. */
 export const onTransfer = (fn: (transfer: Transfer) => void): (() => void) => on(TransferEvent, fn);
+
+// ---- pins (board 34, ADR 0041) ----
+
+/** One pin of the sidebar: a folder or a file, with the owner's name, icon and tint. */
+export type Pin = PinDTO;
+/** Every pin in the owner's order, and whether one was ever made. */
+export type PinList = PinListDTO;
+
+export const pins = (): Promise<PinList> => PinService.Pins();
+export const pinDir = (dir: number, at: number): Promise<Pin> => PinService.PinDir(dir, at);
+export const pinFile = (file: number, at: number): Promise<Pin> => PinService.PinFile(file, at);
+export const unpin = (pin: number): Promise<void> => PinService.Unpin(pin);
+export const renamePin = (pin: number, label: string): Promise<void> => PinService.Rename(pin, label);
+export const setPinIcon = (pin: number, icon: string, tint: string): Promise<void> =>
+  PinService.SetIcon(pin, icon, tint);
+export const movePin = (pin: number, to: number): Promise<void> => PinService.Move(pin, to);
+export const lookAgainPin = (pin: number): Promise<Pin> => PinService.LookAgain(pin);
+export const pointPinAt = (pin: number, path: string): Promise<Pin> => PinService.PointAt(pin, path);
+
+/** Calls back when the pins changed, in this window or by a rename or move. Returns the function that stops it. */
+export const onPinsChanged = (fn: () => void): (() => void) => on(PinsChangedEvent, () => fn());

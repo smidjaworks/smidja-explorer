@@ -1,6 +1,6 @@
 # Reference library: implementation plan
 
-Status: phases 1a, 1b and 1c are built; phase 1d is drawn, to be agreed; phase 0 has checks still open; phases 2 to 7 are designs.
+Status: phases 1a, 1b and 1c are built; phase 1d's pins are built, its tray and viewer tools drawn, to be agreed; phase 0 has checks still open; phases 2 to 7 are designs.
 
 Companion documents:
 
@@ -102,6 +102,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `tags` | Canonical tags: type, name, parent, description | Names stored once |
 | `aliases` | Raw spelling to tag | Normalised text |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
+| `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
 | `review_items` | Conflicts, unsure picks, unresolved raw tags, proposed new tags | Replaced per file by each merge |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
 | `search` (FTS5, contentless) | Index over captions, source captions, notes and tag names | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags` |
@@ -399,11 +400,11 @@ Asked for by the owner after 1c, and before phase 2 because they are about the w
   - [ ] Closing hides the window; the first close asks once (Keep running, Quit instead, Don't ask again); Quit asks while a copy or move runs.
   - [ ] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
   - [ ] The webview closed after 5 minutes hidden and built again from the saved tabs; memory while idle in the tray measured.
-- [ ] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)). Drawn as board 34, to be agreed.
-  - [ ] The `pins` table (a new migration), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
-  - [ ] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
-  - [ ] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
-  - [ ] Sidebar headings fold, the folds kept.
+- [x] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)).
+  - [x] The `pins` table (migration `20261125000009_pins`), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
+  - [x] The section: pin by the menu, Ctrl+D, the toolbar's pin button or a drag; reorder by drag and Ctrl+Shift+Up and Down; rename the pin; unpin; Alt+1 to Alt+9.
+  - [x] Change the icon with `IconPicker` (24 icons, three tints); a target that is gone drawn "Not found" or "Not connected".
+  - [x] Sidebar headings fold, the folds kept.
 - [x] The viewer turns, flips, zooms and goes full screen (board 35, [0042](adr/0042-viewer-transforms.md)). Board 35 agreed with all its recommendations.
   - [x] Turn right and left (R, Shift+R), kept per file in `files.turn` (migration `20261125000010_file_turn`, `SetTurn` in `sqlitelib` and `memlib` with `libtest`); the grid and the strip draw a turned file's tile turned, with a mark; Reset; the file never written.
   - [x] Flip top to bottom (V) beside the kept flip (H); what is applied said in words on the stage and in the panel's View part.

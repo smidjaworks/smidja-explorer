@@ -12,6 +12,7 @@ function items(node: tm.OpenTreeMenu["node"]): MenuEntry<tm.TreeCommand>[] {
     { value: "newTab", label: t("tree.newTab"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath") },
+    { value: "pin", label: t(tm.isPinned(node) ? "pins.menu.unpinSelected" : "pins.menu.pin") },
     "-",
     { value: "exclude", label: t("tree.exclude"), disabled: !tm.canExclude(node) },
     { value: "remove", label: t("tree.remove"), disabled: !tm.isLibraryRoot(node) },

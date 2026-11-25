@@ -491,3 +491,35 @@ func newJobRow(j c.Job) jobRow {
 		NotBefore: nanos(j.NotBefore),
 	}
 }
+
+// ---- pins ----
+
+type pinRow struct {
+	bun.BaseModel `bun:"table:pins,alias:pn"`
+
+	ID        int64  `bun:"id,pk,autoincrement"`
+	Kind      string `bun:"kind"`
+	DirID     int64  `bun:"dir_id,nullzero"`
+	FileID    int64  `bun:"file_id,nullzero"`
+	Path      string `bun:"path"`
+	Label     string `bun:"label"`
+	Icon      string `bun:"icon"`
+	Tint      string `bun:"tint"`
+	Position  int    `bun:"position"`
+	CreatedAt int64  `bun:"created_at"`
+}
+
+func (r pinRow) pin() c.Pin {
+	return c.Pin{
+		ID:       c.PinID(r.ID),
+		Kind:     c.PinKind(r.Kind),
+		Dir:      c.DirID(r.DirID),
+		File:     c.FileID(r.FileID),
+		Path:     r.Path,
+		Label:    r.Label,
+		Icon:     r.Icon,
+		Tint:     r.Tint,
+		Position: r.Position,
+		Created:  fromNanos(r.CreatedAt),
+	}
+}

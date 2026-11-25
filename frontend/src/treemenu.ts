@@ -1,17 +1,19 @@
 // The context menu of a folder in the tree (design board 26, "Menu on a
-// folder in the tree"): a new tab, Explorer, the path, leaving it out of the
-// library or taking a library folder off the list, and looking for changes.
+// folder in the tree"): a new tab, Explorer, the path, a pin (board 34),
+// leaving it out of the library or taking a library folder off the list, and
+// looking for changes.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { DirNode } from "./api";
 import * as lib from "./library";
+import * as pins from "./pins";
 import type { Point } from "./popup";
 import * as s from "./state";
 import * as tabs from "./tabs";
 import * as tree from "./treeState";
 
-export type TreeCommand = "newTab" | "reveal" | "copyPath" | "exclude" | "remove" | "lookAgain";
+export type TreeCommand = "newTab" | "reveal" | "copyPath" | "pin" | "exclude" | "remove" | "lookAgain";
 
 /** The open menu: where, and on which folder. */
 export interface OpenTreeMenu {
@@ -28,6 +30,10 @@ export function open(node: DirNode, at: Point): void {
 export function close(): void {
   menu.value = null;
 }
+
+/** True for a folder with a pin: the menu offers Unpin. */
+export const isPinned = (node: DirNode): boolean =>
+  pins.pinFor(pins.list.value, { kind: "dir", id: node.id }) !== undefined;
 
 /** True for a folder on the list of library folders. */
 export const isLibraryRoot = (node: DirNode): boolean =>
@@ -66,6 +72,7 @@ const commands: Readonly<Record<TreeCommand, (node: DirNode) => Promise<void>>> 
   newTab: (node) => tabs.openFolder(node.path, node.name),
   reveal: (node) => api.revealDir(node.id),
   copyPath: (node) => api.copyPaths([], [node.id]),
+  pin: (node) => pins.togglePinned([{ kind: "dir", id: node.id }]),
   exclude,
   remove: (node) => lib.remove(node.path),
   lookAgain,

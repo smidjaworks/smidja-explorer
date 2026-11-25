@@ -4,12 +4,14 @@
 
 import type { JSX } from "preact";
 import { run } from "../actions";
-import { commandFor, isTyping } from "../keymap";
+import { commandFor, isTyping, pinNumberFor } from "../keymap";
+import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { queueShown, tagsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { ContextMenu } from "./ContextMenu";
+import { PinMenu } from "./PinMenu";
 import { Folder } from "./Folder";
 import { Notice } from "./Notice";
 import { Problem } from "./Problem";
@@ -25,9 +27,15 @@ const toolShown = (): boolean => settingsOpen.value || queueShown() || tagsShown
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
 
-/** A key of the key map runs its command, unless something nearer has used the key or the browser is covered. */
+/** A key of the key map runs its command, and Alt and a digit opens a pin, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || covered() || isTyping(event.target)) return;
+  const pin = pinNumberFor(event);
+  if (pin !== undefined) {
+    event.preventDefault();
+    openNumbered(pin);
+    return;
+  }
   const command = commandFor(event);
   if (command === undefined) return;
   event.preventDefault();
@@ -48,6 +56,7 @@ export function Browser(): JSX.Element {
       <StatusLine />
       <ContextMenu />
       <TreeMenu />
+      <PinMenu />
       <Notice />
     </div>
   );

@@ -1,0 +1,32 @@
+// The headings of the sidebar fold (board 34): Pinned, Library folders,
+// This PC and the tags. Each fold is kept in the settings.
+
+import * as api from "./api";
+import * as s from "./state";
+
+/** A heading of the sidebar that folds. */
+export type Heading = "pins" | "library" | "pc" | "tags";
+
+/** The folded headings with one turned: folded if it was open, open if it was folded. */
+export function toggled(folded: readonly string[], heading: Heading): string[] {
+  return folded.includes(heading) ? folded.filter((h) => h !== heading) : [...folded, heading];
+}
+
+/** The headings folded now; none until the settings have been read. */
+const foldedNow = (): readonly string[] => s.info.value?.settings?.folded ?? [];
+
+/** Whether a heading is folded. */
+export const isFolded = (heading: Heading): boolean => foldedNow().includes(heading);
+
+/** Folds or opens a heading at once, and keeps it; a failure to keep it shows as the window's problem. */
+export async function toggle(heading: Heading): Promise<void> {
+  const boot = s.info.value;
+  if (!boot) return;
+  const next = toggled(foldedNow(), heading);
+  s.info.value = { ...boot, settings: { ...boot.settings, folded: next } };
+  try {
+    await api.saveFolded(next);
+  } catch (err) {
+    s.complain(err);
+  }
+}

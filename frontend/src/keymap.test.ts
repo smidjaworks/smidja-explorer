@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
+import { commandFor, pinNumberFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
 
 function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
   return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
@@ -116,6 +116,22 @@ describe("tabCommandFor", () => {
     expect(tabCommandFor(press("t"))).toBeUndefined();
     expect(tabCommandFor(press("a", ctrl))).toBeUndefined();
     expect(commandFor(press("t", ctrl))).toBeUndefined();
+  });
+});
+
+describe("the pins' keys (board 34)", () => {
+  it("pins or unpins with Ctrl+D", () => {
+    expect(commandFor(press("d", ctrl))).toBe("togglePin");
+    expect(commandFor(press("D", ctrl))).toBe("togglePin");
+  });
+
+  it("opens the first nine pins with Alt and a digit, and nothing else", () => {
+    expect(pinNumberFor(press("1", alt))).toBe(1);
+    expect(pinNumberFor(press("9", alt))).toBe(9);
+    expect(pinNumberFor(press("0", alt))).toBeUndefined();
+    expect(pinNumberFor(press("1", ctrl))).toBeUndefined();
+    expect(pinNumberFor(press("1"))).toBeUndefined();
+    expect(commandFor(press("1", alt))).toBeUndefined();
   });
 });
 
