@@ -9,7 +9,7 @@ import * as s from "./state";
 export const open = signal(false);
 
 /** The sections of the screen, in the order of their list. */
-export const sections = ["folders", "files"] as const;
+export const sections = ["folders", "data", "files"] as const;
 export type Section = (typeof sections)[number];
 
 /** The section that is shown. */

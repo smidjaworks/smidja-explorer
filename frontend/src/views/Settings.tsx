@@ -11,6 +11,7 @@ import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { Banner, Button, SidebarRow, Status, Switch } from "../ui";
+import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
@@ -50,18 +51,28 @@ function OpenSettings(): JSX.Element {
           ))}
         </nav>
         <div class="panel settings__content">
-          {set.section.value === "folders" ? (
-            <>
-              <Folders />
-              <Exclusions />
-            </>
-          ) : (
-            <Files />
-          )}
+          <SectionContent />
         </div>
       </div>
     </div>
   );
+}
+
+/** The section chosen in the list. */
+function SectionContent(): JSX.Element {
+  switch (set.section.value) {
+    case "folders":
+      return (
+        <>
+          <Folders />
+          <Exclusions />
+        </>
+      );
+    case "data":
+      return <DataSection />;
+    default:
+      return <Files />;
+  }
 }
 
 /** The library folders: the list, the button that adds one, and why the last one was refused. */

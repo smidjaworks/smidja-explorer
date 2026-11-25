@@ -1222,3 +1222,40 @@ textarea {
   flex: 1 1 200px;
   min-width: 160px;
 }
+
+/* ---- the start-up window (board "Start-up") ---- */
+.startup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.startup__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.startup__path {
+  font: var(--type-count);
+  overflow-wrap: anywhere;
+}
+
+.startup__note {
+  color: var(--warn);
+}
+
+.settings__data {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings__data > :first-child {
+  font-weight: 600;
+}

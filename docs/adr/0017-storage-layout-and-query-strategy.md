@@ -65,3 +65,11 @@ The `vectors` table moves out of `library.db` into `vectors.db` ([0027](0027-emb
 ## Amended 2026-11-24 (sorting)
 
 [0035](0035-sorting-by-several-keys.md) makes the order of a folder a list of up to three keys, each with its own direction, with Kind and File type as new keys. One key stays the default. Only the first key can use an index.
+
+## Amended 2026-11-25 (where the data folder is, and a folder that is away)
+
+- **The bootstrap file** `data-folder.json` in the default data folder (on Windows `%LOCALAPPDATA%eflib`) names the data folder in use. Without it the default folder is the data folder, and it is made on the first start. `REFLIB_DATA`, for development, takes the place of the default folder.
+- **A chosen folder is never made.** When the folder the bootstrap file names, or its `library.db`, is not there, the app does not start an empty library. It opens a start-up window in place of itself (board "Start-up"): Try again, Choose another data folder, or Quit. A chosen folder with a library is used at once; one without asks "Start a new library in this folder?" first, the only way a second, empty library comes about.
+- **The start-up window is a copy of the app of its own**, with one service and the page `/?startup`, and opens no database. Once the owner has settled it, the bootstrap file is written through a temporary file and the app starts again with the same arguments. Later start-up dialogs (a database newer than the app, an update of the database) can take the same way.
+- The settings show the data folder, the size of its databases and a button that opens it. **Moving the data folder is not built**: what moving does (copying the databases at the next start, what becomes of the old copy) waits for the owner's decision and a drawn board.
+

@@ -28,7 +28,7 @@ a{color:inherit}
 <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
 <span class="cap" style="align-self: flex-start">Data folder cannot be reached</span>
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The data folder cannot be reached" cancel="Choose another data folder" confirm="Try again" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 8px"><span>The drive may be unplugged. Your tags and notes are in this folder, so the app waits for it and does not start an empty library.</span><span class="mono">E:\RefLibrary</span><a href="#quit">Quit</a></span></x-import></div>
-<span class="mute" style="align-self: flex-start; max-width: 520px">Choosing another folder that has no library asks once more before it starts a new, empty one.</span>
+<span class="mute" style="align-self: flex-start; max-width: 520px">Choosing another folder that has no library asks once more before it starts a new, empty one. Try again with the folder still away adds the line "It is still not there." under the path. The dialog is a small window of its own, shown before the main window opens.</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
 <span class="cap" style="align-self: flex-start">Chose a folder with no library</span>
