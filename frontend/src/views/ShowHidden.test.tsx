@@ -1,19 +1,16 @@
 // The switch for hidden and system files in the settings (board 7), over a
 // fake API: it is stored, and what is on screen is read again.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
 describe("Settings, hidden files", () => {
   it("stores the switch and reads the open folder, the tree and the library counts again", async () => {
     const { api, s } = await startedApp();
-    const set = await import("../settings");
-    const { Settings } = await import("./Settings");
-    set.show();
-    render(<Settings />);
+    const set = await openSettingsAt();
     const box = await screen.findByRole("checkbox", { name: "Show hidden and system files" });
     if (!(box instanceof HTMLInputElement)) throw new Error("the switch is not a checkbox");
     expect(box.checked).toBe(false);

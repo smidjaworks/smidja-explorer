@@ -1,9 +1,9 @@
 // What is excluded from the library, in the folder settings as board 19
 // draws it, over a fake API.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -12,12 +12,9 @@ const ART = "C:\\Users\\me\\Pictures\\Art";
 /** The settings open on the folders, with Art as a library folder. */
 async function opened() {
   const { api, fake } = await startedApp();
-  const set = await import("../settings");
-  const { Settings } = await import("./Settings");
   await api.addLibraryDir(ART);
   fake.ignore([`${ART}\\raw`]);
-  set.show();
-  render(<Settings />);
+  await openSettingsAt();
   await screen.findByText(`${ART}\\raw`);
   return { api, fake };
 }

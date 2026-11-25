@@ -2,18 +2,14 @@
 // the row in the sidebar, the list over the open folder, choosing, removing.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MissingFile } from "../api";
 import { startedApp } from "../test/app";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 const DAY = 24 * 3600 * 1000;
 const PICTURES = "C:\\Users\\me\\Pictures";

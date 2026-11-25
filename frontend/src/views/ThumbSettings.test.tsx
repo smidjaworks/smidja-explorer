@@ -2,9 +2,9 @@
 // and the quality are stored as the settings offer them, and the refill
 // shows how far it is while it runs.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { startedApp } from "../test/app";
+import { openSettingsAt, startedApp } from "../test/app";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -13,11 +13,7 @@ async function opened() {
   const { api, fake } = await startedApp();
   const jobs = await import("../jobs");
   jobs.start();
-  const set = await import("../settings");
-  const { Settings } = await import("./Settings");
-  set.show();
-  render(<Settings />);
-  fireEvent.click(await screen.findByRole("button", { name: "Data and thumbnails" }));
+  const set = await openSettingsAt("Data and thumbnails");
   await screen.findByRole("group", { name: "Thumbnail size" });
   return { api, fake, set };
 }

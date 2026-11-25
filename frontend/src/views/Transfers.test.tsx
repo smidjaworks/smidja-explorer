@@ -2,20 +2,16 @@
 // Pictures is open: Art (5) and Empty (6), then the files 103, 102, 101.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
 import type { DragData, DragPress } from "../dragging";
 import type { Transfer } from "../api";
 import { transferOf } from "../test/fakeApi";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 /** The app over a new fake disk, with the folder, the dialogs, the pill and the toast drawn. */
 async function started() {
