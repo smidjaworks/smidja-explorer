@@ -59,6 +59,8 @@ type Backlog struct {
 	// the backlog: api.ReasonDiskFull, api.ReasonWriteFailed, or "" for an
 	// error that may pass. nil stops for none.
 	Fault func(error) string
+	// Problems is told of each file whose thumbnail failed. nil tells no one.
+	Problems *Problems
 
 	wake chan struct{}
 	quit chan struct{}

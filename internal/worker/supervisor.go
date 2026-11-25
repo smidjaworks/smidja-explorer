@@ -26,6 +26,10 @@ type State struct {
 	Restarts int
 	Stop     string
 	Message  string
+	// Version and Formats are what the last worker said in its hello: its
+	// version and the image formats it decodes. Empty until one has.
+	Version string
+	Formats []string
 }
 
 // The codes of State.Stop: why the last worker went away.
@@ -127,9 +131,9 @@ func (s *Supervisor) State() State {
 func (s *Supervisor) Run() {
 	s.report(StateStarting, "")
 	for {
-		cl, version, err := s.launch()
+		cl, hello, err := s.launch()
 		if err == nil {
-			if !s.use(cl, version) {
+			if !s.use(cl, hello) {
 				return
 			}
 			<-cl.Done()
@@ -145,10 +149,10 @@ func (s *Supervisor) Run() {
 }
 
 // launch starts a worker and says hello to it.
-func (s *Supervisor) launch() (*Client, string, error) {
+func (s *Supervisor) launch() (*Client, c.HelloResult, error) {
 	cl, err := Start(s.exe, s.logs)
 	if err != nil {
-		return nil, "", err
+		return nil, c.HelloResult{}, err
 	}
 	if s.OnStart != nil {
 		s.OnStart(cl.PID())
@@ -161,13 +165,13 @@ func (s *Supervisor) launch() (*Client, string, error) {
 	}
 	if err != nil {
 		_ = cl.Close()
-		return nil, "", err
+		return nil, c.HelloResult{}, err
 	}
-	return cl, hello.Version, nil
+	return cl, hello, nil
 }
 
 // use makes cl the worker that answers requests, unless Stop came first.
-func (s *Supervisor) use(cl *Client, version string) bool {
+func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
@@ -175,9 +179,10 @@ func (s *Supervisor) use(cl *Client, version string) bool {
 		return false
 	}
 	s.client = cl
+	s.state.Version, s.state.Formats = hello.Version, hello.Formats
 	s.release()
 	s.mu.Unlock()
-	s.report(StateReady, version)
+	s.report(StateReady, hello.Version)
 	return true
 }
 

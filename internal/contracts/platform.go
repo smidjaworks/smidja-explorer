@@ -117,6 +117,12 @@ type NameCheck struct {
 	Chars   string // for NameChars: the visible characters not allowed, each once, in the order typed; empty when only control characters are
 }
 
+// SystemVersion is the version of the operating system, for the
+// diagnostics page.
+type SystemVersion struct {
+	Major, Minor, Build int
+}
+
 // Platform is the small set of OS-specific operations. The interface is the
 // same on every operating system; internal/platform has one implementation
 // per system and a fake. Nothing outside that package may ask which system
@@ -158,6 +164,8 @@ type Platform interface {
 	// WebViewVersion returns the version of the web view the window is drawn
 	// in (on Windows the WebView2 runtime); an error when there is none.
 	WebViewVersion() (string, error)
+	// SystemVersion returns the version of the operating system.
+	SystemVersion() (SystemVersion, error)
 	// Tell shows a message box of the system, for what must be said before
 	// the app has a window. With a link, it offers OK and Cancel, and OK
 	// opens the link in the browser.

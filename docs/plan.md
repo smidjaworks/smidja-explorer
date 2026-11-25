@@ -191,7 +191,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Context menus | For a file, a folder, the tree and the empty grid | 1a |
 | Keyboard help | The [key map](wails.md#key-map) as an overlay, opened with `?` | 1a |
 | Queue | Jobs by kind, pause and resume, failures and their reasons | 1a |
-| Settings | Library folders, data folder, hidden files, thumbnail options, appearance, background work, keyboard, about and diagnostics (1a); privacy rules with the list of what was sent (5) | 1a onwards |
+| Settings | Library folders, data folder, hidden files, thumbnail options, appearance, background work, keyboard, about and diagnostics (1a, built); privacy rules with the list of what was sent (5) | 1a onwards |
 | First run | No wizard. The app opens in the pictures folder with a hint to mark a folder as library | 1a |
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
@@ -346,7 +346,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] UI foundation from the design system ([0023](adr/0023-ui-foundation-and-design-system.md)), before any screen: the tokens as CSS variables, the Paper and Graphite themes following the system setting with an override in settings, and the 25 components ported to Preact. All built: the theme is chosen under Settings › Appearance (Paper, Graphite, Same as Windows), stored, and set on the root element at start.
 - [x] Geist and Geist Mono shipped inside the app, with their licence in the notices. The designs load them from the network; the app must not. (`frontend/src/ui/fonts/`, variable fonts from the npm package `geist` 1.9.2.)
 - [x] The delete toast in 1a has no "Undo"; it names the recycle bin instead. Undo arrives in phase 3.
-- [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location.
+- [ ] Notes on a file; copy paths to the clipboard; a diagnostics page with versions and the log location. Built: the diagnostics page, Settings › About and diagnostics (board UiAbout). `AppAPI.Diagnostics` returns data, never text: the app's version, build date, database format and start, the Windows build (`Platform.SystemVersion`) and the WebView2 version found at start; the worker's state, version and protocol, restarts, image decoders (from its hello) and last stop; the data folder, the size of each database file, the space free on its drive and the last copy made before a migration; the library's folders, files, missing files and jobs; and the last 20 problems of the run (a failed thumbnail, a folder scan that found its folder missing or failed, a worker that went away) as kind, code and path, kept in memory beside the log. The UI writes it out; Copy details puts the same text on the clipboard, and Open the log folder shows `logs/reflib.log`.
 - [x] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4. Built: the pill "Thumbnails 380 of 412" with Pause, and "Paused by you" with Resume, at the end of the status line until the tab strip exists.
 - [ ] Preview cache for formats the webview cannot show, with its own priority lane.
 - [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw).

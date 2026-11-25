@@ -56,8 +56,3 @@ func (s *AppService) ShowLog() error {
 	}
 	return nil
 }
-
-func (s *AppService) Diagnostics() (string, error) {
-	w := s.worker.State()
-	return "reflib " + s.version + "\nworker: " + w.State + " " + w.Message + "\n", nil
-}

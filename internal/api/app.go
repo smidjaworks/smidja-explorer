@@ -108,9 +108,89 @@ type AppAPI interface {
 	HideKeptCopy() error
 	// OpenDataFolder opens the data folder in the file manager.
 	OpenDataFolder() error
-	// Diagnostics returns text for "copy diagnostics": versions, paths,
-	// worker state and the tail of the log.
-	Diagnostics() (string, error)
-	// ShowLog shows the log in the file manager, in its folder.
+	// Diagnostics is what the page "About and diagnostics" shows (board
+	// UiAbout): versions, the worker, the data folder, the library's counts
+	// and the recent problems. The UI writes it out for "Copy details".
+	Diagnostics() (Diagnostics, error)
+	// ShowLog shows the log in the file manager, in its folder; the
+	// diagnostics page calls it "Open the log folder".
 	ShowLog() error
 }
+
+// About and diagnostics (board UiAbout)
+
+// Diagnostics is everything a bug report needs. Nothing in it is sent anywhere.
+type Diagnostics struct {
+	App      AboutApp     `json:"app"`
+	Worker   AboutWorker  `json:"worker"`
+	Data     AboutData    `json:"data"`
+	Library  AboutLibrary `json:"library"`
+	Problems []Problem    `json:"problems"` // newest first
+}
+
+// AboutApp is the app and what it runs on.
+type AboutApp struct {
+	Version string `json:"version"`
+	BuiltMs int64  `json:"builtMs"` // when the program file was written; 0 when unknown
+	// DatabaseFormat is the number of library.db's migrations this build knows.
+	DatabaseFormat int    `json:"databaseFormat"`
+	Windows        string `json:"windows"`      // "10" or "11"; empty when unknown
+	WindowsBuild   int    `json:"windowsBuild"` // 0 when unknown
+	WebView        string `json:"webView"`      // the WebView2 runtime's version
+	StartedMs      int64  `json:"startedMs"`
+}
+
+// AboutWorker is the worker as its last hello and the supervisor report it.
+type AboutWorker struct {
+	State    string   `json:"state"`    // as WorkerState.State
+	Version  string   `json:"version"`  // empty until a worker has said hello
+	Protocol int      `json:"protocol"` // the protocol version the app speaks
+	Restarts int      `json:"restarts"` // since the app started
+	Formats  []string `json:"formats"`  // the image formats it decodes
+	Stop     string   `json:"stop"`     // why the last worker went away, as WorkerState.Stop; empty when none has
+}
+
+// AboutData is the data folder and its database files.
+type AboutData struct {
+	Path      string      `json:"path"`
+	Files     []AboutFile `json:"files"`     // library.db, thumbs.db and vectors.db, those present
+	FreeBytes int64       `json:"freeBytes"` // on the drive of the data folder; -1 when unknown
+	// CopyMs is when library.db was last copied before a change of its
+	// schema; 0 when it never was.
+	CopyMs int64 `json:"copyMs"`
+}
+
+// AboutFile is one database file, its journal counted in.
+type AboutFile struct {
+	Name  string `json:"name"`
+	Bytes int64  `json:"bytes"`
+}
+
+// AboutLibrary is what the library holds.
+type AboutLibrary struct {
+	Folders     int `json:"folders"`     // library folders
+	Connected   int `json:"connected"`   // of them, those that can be read
+	Files       int `json:"files"`       // in the library folders, missing ones left out
+	Missing     int `json:"missing"`     // files marked missing
+	JobsWaiting int `json:"jobsWaiting"` // background jobs waiting or running
+	JobsFailed  int `json:"jobsFailed"`
+}
+
+// Problem is one recent problem: when, of what kind, its code and what it
+// concerns. The UI turns the code into words.
+type Problem struct {
+	AtMs int64  `json:"atMs"`
+	Kind string `json:"kind"` // a Problem constant
+	// Code is, for a thumbnail, the job's reason (a JobErr code); for a
+	// scan, the scan's state (ScanMissing, ScanFailed); for the worker,
+	// WorkerState.Stop.
+	Code    string `json:"code"`
+	Subject string `json:"subject"` // the file or folder's path; empty for the worker
+}
+
+// The kinds of Problem.
+const (
+	ProblemThumbnail = "thumbnail"
+	ProblemScan      = "scan"
+	ProblemWorker    = "worker"
+)

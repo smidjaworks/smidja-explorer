@@ -20,8 +20,13 @@ import {
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import type {
+  AboutApp,
+  AboutData,
+  AboutLibrary,
+  AboutWorker,
   BackgroundState,
   BootInfo,
+  Diagnostics,
   DirNode,
   FileDetail,
   FileRow,
@@ -36,6 +41,7 @@ import type {
   Location,
   MissingFile,
   NameCheck,
+  Problem,
   Roots,
   ScanStatus,
   StartupChoice,
@@ -51,8 +57,13 @@ import type {
 } from "../bindings/reflib/internal/api/models";
 
 export type {
+  AboutApp,
+  AboutData,
+  AboutLibrary,
+  AboutWorker,
   BackgroundState,
   BootInfo,
+  Diagnostics,
   DirNode,
   FileDetail,
   FileRow,
@@ -66,6 +77,7 @@ export type {
   Location,
   MissingFile,
   NameCheck,
+  Problem,
   Roots,
   ScanStatus,
   StartupChoice,
@@ -78,7 +90,8 @@ export type {
 export { toApiError, type ApiError, type ErrorValues } from "./apiError";
 
 export const boot = (): Promise<BootInfo> => AppService.Boot();
-export const diagnostics = (): Promise<string> => AppService.Diagnostics();
+/** What the page "About and diagnostics" shows (board UiAbout). */
+export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
 
 /** The settings, as the boot information carries them. */
 export type Settings = SettingsDTO;
