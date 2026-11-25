@@ -99,7 +99,7 @@ func (l *Library) CreateBatch(_ context.Context, b c.Batch, files []c.FileID) (c
 	l.nextBat++
 	b.ID, b.FileCount = l.nextBat, 0
 	for _, f := range files {
-		if l.files[f] != nil {
+		if l.files[f] != nil && l.inBatch[f] != b.ID {
 			l.inBatch[f] = b.ID
 			b.FileCount++
 		}
@@ -126,15 +126,7 @@ func (l *Library) Batches(context.Context) ([]c.Batch, error) {
 }
 
 func (l *Library) LabelBatch(_ context.Context, id c.BatchID, label string) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	b, ok := l.batches[id]
-	if !ok {
-		return ErrNotFound
-	}
-	b.Label = label
-	l.batches[id] = b
-	return nil
+	return editValue(l, l.batches, id, func(b *c.Batch) { b.Label = label })
 }
 
 // ---- evidence ----
@@ -144,14 +136,17 @@ func sameIdentity(a, b c.Evidence) bool {
 		a.Model == b.Model && a.Kind == b.Kind && a.Source == b.Source
 }
 
+// PutEvidence writes all the rows or, when one names an unknown file, none.
 func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-next:
 	for _, e := range rows {
 		if l.files[e.File] == nil {
 			return ErrNotFound
 		}
+	}
+next:
+	for _, e := range rows {
 		if e.CreatedAt.IsZero() {
 			e.CreatedAt = l.Clock()
 		}
@@ -172,13 +167,7 @@ next:
 func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := []c.Evidence{}
-	for _, e := range l.evidence {
-		if e.File == file {
-			out = append(out, e)
-		}
-	}
-	return out, nil
+	return filter(l.evidence, func(e c.Evidence) bool { return e.File == file }), nil
 }
 
 // ---- sent log ----
@@ -196,11 +185,5 @@ func (l *Library) RecordSent(_ context.Context, r c.SentRecord) error {
 func (l *Library) SentFor(_ context.Context, file c.FileID) ([]c.SentRecord, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	out := []c.SentRecord{}
-	for _, r := range l.sent {
-		if r.File == file {
-			out = append(out, r)
-		}
-	}
-	return out, nil
+	return filter(l.sent, func(r c.SentRecord) bool { return r.File == file }), nil
 }

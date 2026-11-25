@@ -26,7 +26,7 @@ func (l *Library) MoveFile(ctx context.Context, id c.FileID, dir c.DirID, name s
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
-			return noRow(err)
+			return found(err)
 		}
 		k := key(name)
 		if k != row.NameKey || int64(dir) != row.DirID {
@@ -50,7 +50,7 @@ func (l *Library) SetFileAside(ctx context.Context, id c.FileID) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row fileRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
-			return noRow(err)
+			return found(err)
 		}
 		if strings.Contains(row.NameKey, asideMark) {
 			return nil
@@ -82,10 +82,10 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		var row, up dirRow
 		if err := tx.NewSelect().Model(&row).Where("id = ?", int64(id)).Scan(ctx); err != nil {
-			return noRow(err)
+			return found(err)
 		}
 		if err := tx.NewSelect().Model(&up).Where("id = ?", int64(parent)).Scan(ctx); err != nil {
-			return noRow(err)
+			return found(err)
 		}
 		if row.ParentID == 0 {
 			return fmt.Errorf("move %s: a drive keeps its name and place", row.Path)
@@ -157,12 +157,4 @@ func movePaths(ctx context.Context, tx bun.Tx, from, to string) error {
 		}
 	}
 	return nil
-}
-
-// noRow turns "no rows" into ErrNoRow.
-func noRow(err error) error {
-	if errors.Is(err, sql.ErrNoRows) {
-		return c.ErrNoRow
-	}
-	return err
 }

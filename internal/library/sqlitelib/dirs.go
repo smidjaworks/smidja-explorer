@@ -225,18 +225,15 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 }
 
 func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("own_library = ?", on).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[dirRow](ctx, l.db, "own_library", on, int64(id))
 }
 
 func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) error {
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("excluded = ?", why).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[dirRow](ctx, l.db, "excluded", why, int64(id))
 }
 
 func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) error {
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("hidden = ?", hidden).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[dirRow](ctx, l.db, "hidden", hidden, int64(id))
 }
 
 func (l *Library) ExcludedDirs(ctx context.Context) ([]c.Dir, error) {
@@ -265,13 +262,11 @@ func (l *Library) SetDirOrder(ctx context.Context, id c.DirID, order []c.SortBy)
 		}
 		text = string(b)
 	}
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("sort_order = ?", text).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[dirRow](ctx, l.db, "sort_order", text, int64(id))
 }
 
 func (l *Library) SetDirShows(ctx context.Context, id c.DirID, shows string) error {
-	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
-		Set("shows = ?", c.CleanShows(shows)).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[dirRow](ctx, l.db, "shows", c.CleanShows(shows), int64(id))
 }
 
 func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {

@@ -90,6 +90,23 @@ func mustExist(ctx context.Context, db bun.IDB, table string, id int64) error {
 	return err
 }
 
+// setColumn sets one column of the row of model M with this ID; ErrNoRow
+// when there is none. The column is a name written in this package.
+func setColumn[M any](ctx context.Context, db bun.IDB, column string, value any, id int64) error {
+	return changed(db.NewUpdate().Model((*M)(nil)).
+		Set("? = ?", bun.Ident(column), value).Where("id = ?", id).Exec(ctx))
+}
+
+// rowsOfFile reads the rows of model R that belong to one file, in order,
+// as T.
+func rowsOfFile[R, T any](ctx context.Context, db bun.IDB, file c.FileID, order string, conv func(R) T) ([]T, error) {
+	var rows []R
+	if err := db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order(order).Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, conv), nil
+}
+
 // changed turns "the statement matched no row" into ErrNoRow.
 func changed(res sql.Result, err error) error {
 	if err != nil {

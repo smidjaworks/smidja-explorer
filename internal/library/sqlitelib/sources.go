@@ -148,8 +148,7 @@ func (l *Library) Batches(ctx context.Context) ([]c.Batch, error) {
 }
 
 func (l *Library) LabelBatch(ctx context.Context, id c.BatchID, label string) error {
-	return changed(l.db.NewUpdate().Model((*batchRow)(nil)).
-		Set("label = ?", label).Where("id = ?", int64(id)).Exec(ctx))
+	return setColumn[batchRow](ctx, l.db, "label", label, int64(id))
 }
 
 // ---- evidence ----
@@ -183,11 +182,7 @@ func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
 }
 
 func (l *Library) EvidenceFor(ctx context.Context, file c.FileID) ([]c.Evidence, error) {
-	var rows []evidenceRow
-	if err := l.db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order("id").Scan(ctx); err != nil {
-		return nil, err
-	}
-	return mapSlice(rows, evidenceRow.evidence), nil
+	return rowsOfFile(ctx, l.db, file, "id", evidenceRow.evidence)
 }
 
 // ---- sent log ----
@@ -202,11 +197,7 @@ func (l *Library) RecordSent(ctx context.Context, r c.SentRecord) error {
 }
 
 func (l *Library) SentFor(ctx context.Context, file c.FileID) ([]c.SentRecord, error) {
-	var rows []sentRow
-	if err := l.db.NewSelect().Model(&rows).Where("file_id = ?", int64(file)).Order("id").Scan(ctx); err != nil {
-		return nil, err
-	}
-	return mapSlice(rows, sentRow.record), nil
+	return rowsOfFile(ctx, l.db, file, "id", sentRow.record)
 }
 
 // storedFiles is those of the files that are stored, as raw IDs.

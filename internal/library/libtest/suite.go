@@ -76,6 +76,10 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"CrashWithSeveralInFlight":                     testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                     testCrashAloneCountsAndFails,
 		"ResetRunning":                                 testResetRunning,
+		"TextMatchesNotesInAnyCase":                    testTextMatchesNotesInAnyCase,
+		"EvidenceIsAllOrNothing":                       testEvidenceIsAllOrNothing,
+		"BatchCountsEachFileOnce":                      testBatchCountsEachFileOnce,
+		"FailedJobsWithLimitZero":                      testFailedJobsWithLimitZero,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
