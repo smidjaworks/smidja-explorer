@@ -97,8 +97,8 @@ pub fn main(init: std.process.Init.Minimal) !void {
         switch (try protocol.parseLine(alloc, line)) {
             .reject => |r| reply.fail(r.id, .bad_request, r.message),
             .request => |req| {
-                if (!greeted and req.method != .hello) {
-                    reply.fail(req.id, .bad_request, "the first request must be hello");
+                if (protocol.orderProblem(greeted, req.method)) |msg| {
+                    reply.fail(req.id, .bad_request, msg);
                     req.destroy();
                     continue;
                 }
@@ -117,6 +117,7 @@ pub fn main(init: std.process.Init.Minimal) !void {
 
 test {
     _ = protocol;
+    _ = handlers;
     _ = pool;
     _ = image;
 }

@@ -68,7 +68,7 @@ Exactly one of `result` and `error` is present.
 ## Lifecycle
 
 1. The app starts the worker.
-2. The app sends `hello`. It must be the first request. Any other first request gets `bad_request`.
+2. The app sends `hello`. It must be the first request, and is sent once. Any other first request, and a second `hello`, gets `bad_request`.
 3. The app compares `protocol` in the result with its own version and stops the worker on a mismatch.
 4. If a GPU pack is installed, the app sends `load_runtime`, then `load_model` for each selected model.
 5. Work requests flow.
@@ -290,7 +290,7 @@ Each side must pass them:
 | Side | Test |
 |---|---|
 | Go client | Encodes each request from its Go value and gets the same JSON; decodes each response into its Go type without loss |
-| Zig worker | Parses every request; for transcripts marked as exact, produces the same response |
+| Zig worker | Parses every request; for the replay transcripts, gives the same `id` and error code, or a result where the transcript has one. The runner is `internal/worker/golden_test.go`, part of `wails3 task test` |
 | Both | Every line validates against the schema |
 
 Responses that depend on real files and on the library versions, such as thumbnail bytes and embedding values, cannot be compared byte for byte. Those are checked against a test corpus of real files, which phase 0 of the [plan](../plan.md#phases) collects.
