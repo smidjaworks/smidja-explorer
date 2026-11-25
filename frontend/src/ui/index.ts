@@ -14,6 +14,7 @@ export { FolderTile, type FolderTileProps } from "./FolderTile";
 export { GridTile, type GridTileProps } from "./GridTile";
 export { GroupHeader, type GroupHeaderProps } from "./GroupHeader";
 export { Icon, type IconName, type IconProps } from "./Icon";
+export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
 export { ListRow, type ListCell, type ListRowProps } from "./ListRow";
 export { Menu, type MenuEntry, type MenuItem, type MenuProps } from "./Menu";
 export { Picker, type PickerProps } from "./Picker";

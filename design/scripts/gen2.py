@@ -11,13 +11,13 @@ T = {
     "rsm": "var(--radius-sm, 6px)", "rmd": "var(--radius-md, 8px)", "rlg": "var(--radius-lg, 10px)",
     "pill": "var(--radius-pill, 999px)", "ctlsm": "var(--control-sm, 28px)", "ctl": "var(--control, 32px)",
     "rowh": "var(--row, 32px)", "mono": 'var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace)',
-    "cool": "var(--thumb-cool, #6b7f93)",
+    "cool": "var(--thumb-cool, #6b7f93)", "warm": "var(--thumb-warm, #8c7767)",
 }
 
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -128,6 +128,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-row__note{color:$mute;font-weight:400;white-space:nowrap}
 .ap-row__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-row__count{font-family:$mono;font-size:12px;font-weight:400;color:$mute}
+.ap-row--cool .ap-icon{color:$cool}
+.ap-row--warm .ap-icon{color:$warm}
+.ap-row.is-muted .ap-icon{color:$mute}
 
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
@@ -231,10 +234,35 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-props__value{max-width:100%;user-select:text}
 .ap-props__value.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .ap-props dd>.ap-btn{margin-left:-8px;font-family:inherit}
+
+.ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
+.ap-iconpick__grid{display:grid;grid-template-columns:repeat(6, $ctl);gap:4px}
+.ap-iconpick__grid button{display:flex;align-items:center;justify-content:center;width:$ctl;height:$ctl;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;cursor:pointer}
+.ap-iconpick__grid button:hover{background:$raised}
+.ap-iconpick__grid button[aria-pressed=true]{background:$chip;box-shadow:inset 0 0 0 2px $accent}
+.ap-iconpick--cool .ap-iconpick__grid .ap-icon{color:$cool}
+.ap-iconpick--warm .ap-iconpick__grid .ap-icon{color:$warm}
+.ap-iconpick__tints{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid $line}
+.ap-iconpick__tints button{width:24px;height:24px;padding:0;border:0;border-radius:$rsm;cursor:pointer}
+.ap-iconpick__tints button[aria-pressed=true]{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-iconpick__tint--ink{background:$text}
+.ap-iconpick__tint--cool{background:$cool}
+.ap-iconpick__tint--warm{background:$warm}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
 open(os.path.join(comp, "bundle.css"), "w", encoding="utf-8", newline="\n").write(css)
+
+ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'arrow-up',
+              'plus', 'pause', 'lock', 'tag', 'image', 'trash',
+              'pin', 'star', 'heart', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
+              'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
+              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen']
+PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
+             'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
+assert all(n in ICON_NAMES for n in PIN_ICONS)
+JS_NAMES = "[" + ",".join("'%s'" % n for n in ICON_NAMES) + "]"
+JS_PINS = "[" + ",".join("'%s'" % n for n in PIN_ICONS) + "]"
 
 # name: (group, height, summary-or-None (keep existing README), props table rows, d.ts body, preview JS expression)
 P = {}
@@ -335,8 +363,9 @@ add("SidebarRow", "Navigation", 170, [
     ("note", "string", "Short word at the right, such as `offline`."),
     ("muted", "boolean", "For a place that cannot be opened now."),
     ("title", "string", "Tooltip, such as the full path."),
+    ("tint", "'cool' | 'warm'", "Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`."),
     ("onClick", "() => void", ""),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
 add("Menu", "Navigation", 220, [
     ("items", "(string | {label, value?, hint?, danger?, disabled?, active?} | '-')[]", "`'-'` is a divider. Put destructive items last."),
@@ -395,14 +424,16 @@ add("Progress", "Content", 120, [
     ("aria-label", "string", "Names the bar when it has no label."),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:14,maxWidth:420}},h(A.Progress,{value:62,max:140,label:'Tagging 62 of 140 images'}),h(A.Progress,{value:70,tone:'warn',label:'Paused while you work'}))""")
 
-add("Icon", "Content", 110, [
-    ("name", "IconName", "search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash."),
+add("Icon", "Content", 260, [
+    ("name", "IconName", ", ".join(ICON_NAMES) + "."),
     ("size", "number", "Default 16."),
     ("label", "string", "Only when the icon stands alone and carries meaning."),
-], """row.apply(null,['search','close','folder','check','chevron-down','chevron-right','chevron-left','arrow-left','arrow-right','arrow-up','plus','pause','lock','tag','image','trash'].map(function(n){return h('span',{key:n,title:n,style:{display:'inline-flex',alignItems:'center',gap:6,color:'var(--text)'}},h(A.Icon,{name:n}),h('span',{style:{color:'var(--mute)'}},n));}))""",
-    "The sixteen stroke icons the interface uses.",
+], """row.apply(null,""" + JS_NAMES + """.map(function(n){return h('span',{key:n,title:n,style:{display:'inline-flex',alignItems:'center',gap:6,width:150,color:'var(--text)'}},h(A.Icon,{name:n}),h('span',{style:{color:'var(--mute)'}},n));}))""",
+    "The stroke icons the interface uses, the icons a pin in the sidebar can take, and the viewer's tools.",
     ["16px, 1.5px stroke, round caps, in the colour of the text beside it.",
      "Decorative by default (hidden from screen readers). Give a `label` only when no text says the same.",
+     "The icons a pin can take, in the IconPicker's order: " + ", ".join(PIN_ICONS) + ".",
+     "The viewer's tools: rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen.",
      "Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set."])
 
 add("Banner", "Feedback", 180, [
@@ -464,6 +495,24 @@ add("Picker", "Inputs", 120, [
     "A button that shows the current choice and opens a Menu with the others.",
     ["A `raised` well, 32px tall, with a chevron at the right.",
      "It shows the choice in words. Use SegmentedControl when there are four choices or fewer and room to show them all."])
+
+add("IconPicker", "Inputs", 250, [
+    ("icons", "IconName[]", "The icons to choose from, six to a row."),
+    ("value", "IconName", "The chosen icon."),
+    ("onChange", "(name: IconName) => void", "Called with the icon pressed."),
+    ("tints", "{value: 'ink' | 'cool' | 'warm', label: string}[]", "The colours to choose from, in a row under the icons; none, no row."),
+    ("tint", "'ink' | 'cool' | 'warm'", "The chosen colour; the icons are drawn in it. Default `ink`."),
+    ("onTint", "(tint: 'ink' | 'cool' | 'warm') => void", "Called with the colour pressed."),
+    ("onClose", "() => void", "Called on Escape."),
+    ("autoFocus", "boolean", "Move keyboard focus to the chosen icon when it appears."),
+    ("aria-label", "string", "What the icon is for, such as `Icon of the pin`."),
+], """h(A.IconPicker,{icons:""" + JS_PINS + """,value:'star',tint:'warm','aria-label':'Icon of the pin',tints:[{value:'ink',label:'Ink'},{value:'cool',label:'Slate'},{value:'warm',label:'Clay'}]})""",
+    "A choice of an icon, and of its colour, for a thing the owner names: a pin in the sidebar.",
+    ["Floats like a Menu: a `panel` with the menu's shadow, opened from a button or a menu item, closed by Escape or a click outside.",
+     "Six icons to a row, 32px each. The chosen one is a `chip` fill with a 2px `accent` ring; the icons are drawn in the chosen colour.",
+     "Arrow keys move between the icons, Up and Down by a row; Home and End go to the first and the last. Enter or Space chooses.",
+     "The colours are tokens: `text` (ink), `thumb-cool` and `thumb-warm`, square swatches with the focus ring when chosen. They are something the owner chose, like a name, never a state, so never `ok`, `warn` or `danger`.",
+     "A choice takes effect at once; there is no OK button."])
 
 add("Breadcrumbs", "Navigation", 80, [
     ("items", "string[]", "The path, from the drive to the current folder."),
@@ -577,7 +626,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(%(js)s);
 """
 
 dts = ["// Atelier Paper components: window.AtelierPaper", "import type { ReactNode } from 'react';", "",
-       "export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash';", ""]
+       "export type IconName = " + " | ".join("'%s'" % n for n in ICON_NAMES) + ";", ""]
 for name, c in P.items():
     d = os.path.join(comp, name)
     os.makedirs(d, exist_ok=True)
@@ -609,12 +658,12 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Twenty-eight coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Twenty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
-| Inputs | Field, Picker, Slider, Chip |
+| Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
 | Content | GridTile, FolderTile, ListRow, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |

@@ -1,4 +1,5 @@
-// The sixteen stroke icons: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
+// The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
+// The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
 
 import type { JSX } from "preact";
 
@@ -34,6 +35,86 @@ const ICONS = {
     ["path", { d: "M2 11l3.5-3.5L8.5 10.5l2-2L14 12" }],
   ],
   trash: [["path", { d: "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" }]],
+  pin: [["path", { d: "M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5" }]],
+  star: [["path", { d: "M8 2l1.76 3.57 3.94.57-2.85 2.78.67 3.93L8 11l-3.52 1.85.67-3.93L2.3 6.14l3.94-.57z" }]],
+  heart: [["path", { d: "M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z" }]],
+  bookmark: [["path", { d: "M4.5 2.5h7v11L8 10.5l-3.5 3z" }]],
+  images: [
+    ["rect", { x: 2, y: 5.5, width: 9.5, height: 8, rx: 1.5 }],
+    ["path", { d: "M4.5 3h8a1.5 1.5 0 0 1 1.5 1.5V11M2 11.5l3-3 3.5 3.5" }],
+  ],
+  palette: [
+    [
+      "path",
+      {
+        d: "M8 2.5a5.5 5.5 0 0 0 0 11c1 0 1.5-.6 1.5-1.4 0-1 .7-1.6 1.6-1.6h1a1.9 1.9 0 0 0 1.4-1.9A5.8 5.8 0 0 0 8 2.5z",
+      },
+    ],
+    ["circle", { cx: 5.5, cy: 7.8, r: 0.5 }],
+    ["circle", { cx: 7, cy: 5.4, r: 0.5 }],
+    ["circle", { cx: 9.8, cy: 5.6, r: 0.5 }],
+  ],
+  brush: [
+    [
+      "path",
+      {
+        d: "M13.5 2.5 8.5 7.5M8.5 7.5c-1.5-.5-3 0-3.3 1.8-.3 1.7-1.2 3-2.7 4.2 2.5.3 5.3-.3 6.1-2.3.5-1.2.4-2.6-.1-3.7z",
+      },
+    ],
+  ],
+  pencil: [["path", { d: "M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3" }]],
+  user: [
+    ["circle", { cx: 8, cy: 5.5, r: 2.5 }],
+    ["path", { d: "M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4" }],
+  ],
+  users: [
+    ["circle", { cx: 6, cy: 5.5, r: 2.2 }],
+    [
+      "path",
+      { d: "M2 13c.5-2.3 2.1-3.6 4-3.6s3.5 1.3 4 3.6M10.5 3.4a2.2 2.2 0 0 1 0 4.2M11.5 9.6c1.3.4 2.2 1.6 2.5 3.4" },
+    ],
+  ],
+  camera: [
+    ["path", { d: "M2 5.5h3l1.2-2h3.6l1.2 2h3v7.5H2z" }],
+    ["circle", { cx: 8, cy: 9, r: 2.3 }],
+  ],
+  film: [
+    ["rect", { x: 2.5, y: 2.5, width: 11, height: 11, rx: 1.5 }],
+    ["path", { d: "M5.5 2.5v11M10.5 2.5v11M2.5 6h3M2.5 10h3M10.5 6h3M10.5 10h3" }],
+  ],
+  book: [
+    [
+      "path",
+      { d: "M8 4.5C6.8 3.5 5 3 2.5 3v9.5c2.5 0 4.3.5 5.5 1.5 1.2-1 3-1.5 5.5-1.5V3C11 3 9.2 3.5 8 4.5zM8 4.5V14" },
+    ],
+  ],
+  flag: [["path", { d: "M3.5 14V2.5M3.5 3H12l-2 3 2 3H3.5" }]],
+  box: [["path", { d: "M2.5 5 8 2.5 13.5 5v6.5L8 14l-5.5-2.5zM2.5 5 8 7.5 13.5 5M8 7.5V14" }]],
+  home: [["path", { d: "M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3v-3.5h2V13h3V6.5" }]],
+  download: [["path", { d: "M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" }]],
+  cloud: [["path", { d: "M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.9 3.4 3.4 0 0 1 .2 6.9z" }]],
+  sparkle: [
+    ["path", { d: "M8 2.5c.4 3 1.5 4.6 5.5 5.5-4 .9-5.1 2.5-5.5 5.5-.4-3-1.5-4.6-5.5-5.5 4-.9 5.1-2.5 5.5-5.5z" }],
+  ],
+  eye: [
+    ["path", { d: "M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" }],
+    ["circle", { cx: 8, cy: 8, r: 2 }],
+  ],
+  layers: [["path", { d: "M8 2.5l5.5 3L8 8.5l-5.5-3zM2.5 8.5 8 11.5l5.5-3M2.5 11 8 14l5.5-3" }]],
+  "rotate-left": [["path", { d: "M2.5 8A5.5 5.5 0 1 0 4.1 4.1M3.5 1.5v3h3" }]],
+  "rotate-right": [["path", { d: "M13.5 8A5.5 5.5 0 1 1 11.9 4.1M12.5 1.5v3h-3" }]],
+  "flip-horizontal": [["path", { d: "M8 2.5v11M5.5 4.5v8H2zM10.5 4.5v8H14z" }]],
+  "flip-vertical": [["path", { d: "M2.5 8h11M4.5 5.5h8V2zM4.5 10.5h8V14z" }]],
+  "zoom-in": [
+    ["circle", { cx: 7, cy: 7, r: 4.5 }],
+    ["path", { d: "M10.5 10.5 14 14M5 7h4M7 5v4" }],
+  ],
+  "zoom-out": [
+    ["circle", { cx: 7, cy: 7, r: 4.5 }],
+    ["path", { d: "M10.5 10.5 14 14M5 7h4" }],
+  ],
+  "full-screen": [["path", { d: "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" }]],
+  "exit-full-screen": [["path", { d: "M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" }]],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;
@@ -52,7 +133,7 @@ function shape(s: Shape): JSX.Element {
   return <rect {...s[1]} />;
 }
 
-/** One of the sixteen stroke icons. */
+/** One of the stroke icons. */
 export function Icon({ name, size = 16, label }: IconProps): JSX.Element {
   const parts: Shape[] = ICONS[name];
   return (

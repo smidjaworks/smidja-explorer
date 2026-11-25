@@ -1,7 +1,7 @@
 /* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control, 32px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-weight:600}
@@ -112,6 +112,9 @@
 .ap-row__note{color:var(--mute, #5a5a5a);font-weight:400;white-space:nowrap}
 .ap-row__label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-row__count{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;font-weight:400;color:var(--mute, #5a5a5a)}
+.ap-row--cool .ap-icon{color:var(--thumb-cool, #6b7f93)}
+.ap-row--warm .ap-icon{color:var(--thumb-warm, #8c7767)}
+.ap-row.is-muted .ap-icon{color:var(--mute, #5a5a5a)}
 
 .ap-menu{display:inline-flex;flex-direction:column;min-width:240px;padding:4px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4),0 8px 24px rgba(0,0,0,.14)}
 .ap-menu button{display:flex;align-items:center;justify-content:space-between;gap:24px;height:30px;padding:0 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
@@ -215,3 +218,17 @@
 .ap-props__value{max-width:100%;user-select:text}
 .ap-props__value.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .ap-props dd>.ap-btn{margin-left:-8px;font-family:inherit}
+
+.ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4),0 8px 24px rgba(0,0,0,.14)}
+.ap-iconpick__grid{display:grid;grid-template-columns:repeat(6, var(--control, 32px));gap:4px}
+.ap-iconpick__grid button{display:flex;align-items:center;justify-content:center;width:var(--control, 32px);height:var(--control, 32px);padding:0;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);cursor:pointer}
+.ap-iconpick__grid button:hover{background:var(--raised, #f2f2f2)}
+.ap-iconpick__grid button[aria-pressed=true]{background:var(--chip, #e6e6e6);box-shadow:inset 0 0 0 2px var(--accent, #151515)}
+.ap-iconpick--cool .ap-iconpick__grid .ap-icon{color:var(--thumb-cool, #6b7f93)}
+.ap-iconpick--warm .ap-iconpick__grid .ap-icon{color:var(--thumb-warm, #8c7767)}
+.ap-iconpick__tints{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line, #c4c4c4)}
+.ap-iconpick__tints button{width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-sm, 6px);cursor:pointer}
+.ap-iconpick__tints button[aria-pressed=true]{box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-iconpick__tint--ink{background:var(--text, #151515)}
+.ap-iconpick__tint--cool{background:var(--thumb-cool, #6b7f93)}
+.ap-iconpick__tint--warm{background:var(--thumb-warm, #8c7767)}

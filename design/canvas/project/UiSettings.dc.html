@@ -89,6 +89,10 @@ button{font:inherit;cursor:pointer}
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause while a full-screen program is in front</span></label>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause on battery</span></label>
 <span style="color: var(--mute)">The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When the window is closed</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep running in the tray,Quit" default-value="Keep running in the tray"></x-import></div>
+<label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Start with Windows, in the tray</span></label>
+<span style="color: var(--mute)">Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on (board 33).</span>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Phase 4: with tagging and similarity</span>
 <span style="color: var(--mute)">Tagging and similarity use the GPU. They wait when you are busy with something else.</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When to work</span>

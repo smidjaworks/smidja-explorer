@@ -22,7 +22,7 @@ The look of a desktop file explorer and reference-image library. The interface i
 | `text` / `mute` | Primary and secondary text |
 | `accent` / `on-accent` | Primary button, selection ring, active marker |
 | `warn`, `ok`, `danger` | Paused or conflict; ready or confirmed; failed or delete |
-| `thumb-cool`, `thumb-warm` | Image placeholders |
+| `thumb-cool`, `thumb-warm` | Image placeholders; the slate and clay an owner may give a pin's icon |
 
 There are two themes with the same token names: Paper (light, the default) and Graphite (dark).
 
@@ -44,12 +44,12 @@ Sentence case everywhere.
 
 ## Components
 
-Twenty-eight coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Twenty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
-| Inputs | Field, Picker, Slider, Chip |
+| Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
 | Content | GridTile, FolderTile, ListRow, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
@@ -69,3 +69,5 @@ Rules that hold across all of them:
 ## Icons
 
 Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets.
+
+Forty-five icons: the interface's own, the 24 a pin in the sidebar can take (offered by `IconPicker`), and the viewer's tools (turn, flip, zoom, full screen). The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.

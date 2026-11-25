@@ -43,6 +43,7 @@ Details in [wails.md](wails.md).
 | Platform layer | Windows-specific code behind `Platform` | 1 | [0011](adr/0011-windows-first-portable.md) |
 | Logging and diagnostics | Rotating log (`internal/app/logfile.go`), worker stderr, copy diagnostics (`AppService.Diagnostics`) | 1 | |
 | App lifecycle | Single instance, a window without the system title bar, window state, clean shutdown | 1 | [0022](adr/0022-tabs-and-window-chrome.md) |
+| Tray | The icon by the clock in four states, its menu, closing to the tray, the first-close question, start with Windows (board 33) | 1d | [0040](adr/0040-the-app-keeps-running-in-the-tray.md) |
 | Library folder rules | Fixed local drives only; excluded folders, name patterns and `.ignore` files, checked by the scanner and the watcher | 1a | [0025](adr/0025-library-folder-rules-and-exclusions.md) |
 | Start location | The last folder shown, or the pictures folder the first time; no set-up screen | 1 | [0020](adr/0020-explorer-navigation.md) |
 
@@ -64,7 +65,7 @@ Details in [wails.md](wails.md).
 
 | Component | Does | Phase |
 |---|---|---|
-| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and 28 components ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
+| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and 29 components ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
 | Tab strip, tab store, window buttons | Folder and tool tabs in place of the title bar; browser stores per tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
 | Stores | View state in signals, per tab; refetch on events; a hidden tab reads its folder again when shown | 1 |
@@ -73,6 +74,7 @@ Details in [wails.md](wails.md).
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |
 | Viewer | Fit, actual size, previous and next, flip, grey, info panel, note | 1 |
+| Viewer transforms | Turns kept per file (`files.turn`) and drawn in the grid, flip top to bottom, Fill, zoom steps, typed and around the pointer, pan, navigator, full screen (board 35, [0042](adr/0042-viewer-transforms.md)) | 1d |
 | Metadata in the viewer's panel | The file's part folded to kind, size and dimensions; the embedded metadata read-only in parts (camera, text in the file, description and rights), keywords as muted chips, other fields folded; Copy all; the folds kept between starts (`frontend/src/metadata.ts`, `views/ViewerMetadata.tsx`, `internal/metadata`, board 31) | 2 |
 | Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |
 | Keyboard map | One table of shortcuts with a help overlay ([key map](wails.md#key-map)) | 1 |
@@ -82,7 +84,8 @@ Details in [wails.md](wails.md).
 | Drop target | Files dragged in from Explorer go into the folder under the pointer | 1b |
 | Tag editor | Add and remove on a selection | 1c |
 | Tag manager, first version | A tab of its own (board 32): tags by kind and on no file, found by name or another name; rename, kind, a character's series, other names, description, merge, delete; `tagmanager.ts`, `views/TagManager*.tsx` | 1c |
-| Sidebar | Folder tree and tags; later sites, batches, saved views | 1 onwards |
+| Sidebar | Folder tree and tags; pins (1d); later sites, batches, saved views | 1 onwards |
+| Pins | Folders and files at the top of the sidebar with the owner's label, icon and tint; the `pins` table of `library.db`; `IconPicker` (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)) | 1d |
 | Batch labelling, duplicates screen | | 2 |
 | Tag manager's suggestions, review screen, search box | | 3 |
 | Model screens, clusters screen | | 4 |
