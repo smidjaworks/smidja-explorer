@@ -64,7 +64,7 @@ Details in [wails.md](wails.md).
 
 | Component | Does | Phase |
 |---|---|---|
-| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and 25 components ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
+| UI foundation | Tokens, Paper and Graphite themes, shipped fonts, the design system's stylesheet and 28 components ([0023](adr/0023-ui-foundation-and-design-system.md)) | 1a |
 | Tab strip, tab store, window buttons | Folder and tool tabs in place of the title bar; browser stores per tab; tabs restored at start ([0022](adr/0022-tabs-and-window-chrome.md)) | 1a |
 | API module | The only code that calls Go; error parsing; a fake for unit tests | 1 |
 | Stores | View state in signals, per tab; refetch on events; a hidden tab reads its folder again when shown | 1 |

@@ -17,7 +17,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -58,7 +58,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-picker__label{color:$mute}
 .ap-picker .ap-icon{color:$mute}
 
-.ap-field{display:flex;flex-direction:column;gap:4px}
+.ap-field,.ap-field__main{display:flex;flex-direction:column;gap:4px}
 .ap-field__label{color:$mute}
 .ap-field__well{display:flex;align-items:center;gap:8px;height:$ctl;padding:0 10px;border-radius:$rsm;background:$raised;color:$mute}
 .ap-field__well--search{border-radius:$rmd}
@@ -71,6 +71,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-field__input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:$text;font:inherit}
 .ap-field__input::placeholder{color:$mute}
 .ap-field__error{color:$danger}
+.ap-field__hint{color:$mute}
 
 .ap-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:$rsm;background:$chip;color:$text;box-sizing:border-box;white-space:nowrap}
 .ap-chip--suggested{background:transparent;border:1px dashed $mute}
@@ -102,6 +103,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-pill--warn .ap-icon{color:$warn}
 .ap-pill--danger .ap-icon{color:$danger}
 .ap-pill--idle{color:$mute}
+.ap-pill__open{padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.ap-pill__open:hover{text-decoration:underline;text-underline-offset:3px}
 .ap-pill__action{height:22px;padding:0 10px;border:0;border-radius:11px;background:$chip;color:$text;font:inherit;font-weight:500;cursor:pointer}
 
 .ap-crumbs{display:flex;align-items:center;gap:2px;height:$ctl;padding:0 4px;border-radius:$rmd;background:$raised;color:$mute;box-sizing:border-box;min-width:0;overflow:hidden}
@@ -110,8 +113,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-crumb.is-current{color:$text;font-weight:600}
 .ap-crumbs__badge{margin-left:auto;margin-right:4px;padding:1px 8px;border-radius:$pill;background:$chip;color:$text;font-size:11px;font-weight:500;white-space:nowrap}
 
-.ap-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px}
-.ap-tab{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
+.ap-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ap-tab{display:flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:$rmd $rmd 0 0;color:$mute}
 .ap-tab.is-active{padding-right:8px;background:$panel;color:$text;font-weight:500}
 .ap-tab__label{height:100%;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .ap-tab__x,.ap-tabs__new{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;color:$mute;cursor:pointer}
@@ -147,6 +150,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ap-tile--kind .ap-tile__img{background:$raised;color:$mute}
+.ap-tile--kind .ap-tile__img{flex-direction:column;gap:6px}
+.ap-tile__img img.ap-tile__icon{position:static;inset:auto;flex:none;width:clamp(16px, 40%, 96px);height:auto;aspect-ratio:1 / 1;object-fit:contain}
 .ap-tile__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .ap-folder{display:flex;align-items:center;gap:10px;width:100%;height:56px;padding:0 12px;border:0;border-radius:$rmd;background:$raised;color:$mute;font:inherit;text-align:left;box-sizing:border-box;cursor:pointer}
@@ -201,6 +206,31 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-empty .ap-icon{color:$mute}
 .ap-empty__title{font-size:15px;line-height:22px;font-weight:600}
 .ap-empty__body{color:$mute}
+
+.ap-disclosure{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ap-disclosure__head{display:flex;align-items:center;gap:8px;min-width:0;min-height:$ctlsm}
+.ap-disclosure__toggle{display:inline-flex;align-items:center;gap:6px;min-width:0;height:$ctlsm;margin-left:-6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-disclosure__toggle:hover{background:$raised}
+.ap-disclosure__toggle .ap-icon{color:$mute}
+.ap-disclosure__title{font-size:15px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-disclosure__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.ap-disclosure__summary{min-width:0;color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-disclosure__body{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+.ap-group{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 2px 4px;border:0;border-bottom:1px solid $line;border-radius:0;background:transparent;color:$text;font:inherit;text-align:left;box-sizing:border-box}
+.ap-group__name{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-group__note{margin-left:auto;color:$mute;white-space:nowrap}
+.ap-group--sticky{position:sticky;top:0;z-index:1;background:$panel}
+.ap-group--button{border-radius:$rsm $rsm 0 0;cursor:pointer}
+.ap-group--button:hover{background:$raised}
+
+.ap-props{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0}
+.ap-props__row{display:flex;gap:12px;min-width:0}
+.ap-props dt{flex:0 0 96px;color:$mute}
+.ap-props dd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;margin:0;overflow-wrap:anywhere}
+.ap-props__value{max-width:100%;user-select:text}
+.ap-props__value.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.ap-props dd>.ap-btn{margin-left:-8px;font-family:inherit}
 """
 css = re.sub(r"\$([a-z]+)", lambda m: T[m.group(1)], CSS)
 assert "$" not in css and "</style" not in css
@@ -262,6 +292,7 @@ add("Field", "Inputs", 250, [
     ("value", "string", "With `onChange` it is controlled; without, it is the starting text."),
     ("placeholder", "string", "An example, never the label."),
     ("error", "string", "The reason, shown under the field in `danger`."),
+    ("hint", "string", "Shown under the field in `mute`; hidden while there is an error."),
     ("search", "boolean", "Search look: magnifier icon and `radius-md`."),
     ("keyHint", "string", "Key hint at the right edge, such as `Ctrl K`."),
     ("size", "'md' | 'lg'", "32 or 40px tall. `lg` is for the one main search of a screen."),
@@ -271,7 +302,7 @@ add("Field", "Inputs", 250, [
     ("spellcheck", "boolean", "Off for paths and other text that is not prose."),
     ("children", "ReactNode", "Chips shown inside the well before the text, for active filters."),
     ("onChange", "(value: string) => void", ""),
-], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
 
 add("Chip", "Inputs", 110, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
@@ -325,6 +356,8 @@ add("GridTile", "Content", 600, [
     ("tone", "string", "Placeholder colour for mockups."),
     ("height", "number", "Fixed height in px, for justified rows; replaces `ratio`."),
     ("kind", "string", "For a file that is not an image: its type, shown in place of a picture."),
+    ("icon", "string", "For a file that is not an image: the system's icon of its type, centred above the type."),
+    ("onIconError", "() => void", "The icon did not load; the tile keeps the type alone."),
     ("name", "string", "File name under the tile, in `text` colour."),
     ("reason", "string", "For `error`: why. Default `No preview`."),
     ("title", "string", "Tooltip, such as the full name."),
@@ -447,11 +480,12 @@ add("FolderTile", "Content", 100, [
     ("count", "string", "What is inside, such as `640 images`."),
     ("selected", "boolean", ""),
     ("title", "string", "Tooltip, such as the full name."),
-    ("onClick", "() => void", ""),
+    ("onClick", "() => void", "Makes the tile a button of its own."),
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(3,200px)',gap:8}},h(A.FolderTile,{name:'environments',count:'640 images'}),h(A.FolderTile,{name:'sketches',count:'88 images',selected:true}),h(A.FolderTile,{name:'Empty folder',count:'0 items'}))""",
     "A folder in the grid view.",
     ["56px tall, `raised`, with the name and what is inside. Folders come before files.",
-     "Selected is a 2px `accent` ring, the same as an image tile."])
+     "Selected is a 2px `accent` ring, the same as an image tile.",
+     "With `onClick` it is a button. Without, it is a plain element, like an image tile: in a grid that takes the clicks and the arrow keys itself, the tab key does not stop on every folder."])
 
 add("StatusPill", "Feedback", 130, [
     ("tone", "'ok' | 'warn' | 'danger' | 'idle'", "Colour of the dot. Default `idle`."),
@@ -459,11 +493,12 @@ add("StatusPill", "Feedback", 130, [
     ("action", "string", "Label of the one button inside the pill."),
     ("ground", "'raised'", "Use on a `panel` surface. Default is a `panel` pill for the `bg` strip."),
     ("onAction", "() => void", ""),
+    ("onOpen", "() => void", "Makes the words a button, which opens the details."),
     ("children", "ReactNode", "What the background work is doing, in a few words."),
-], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause'},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
+], """h('div',{style:{padding:12,borderRadius:8,background:'var(--bg)'}},row(h(A.StatusPill,{tone:'ok'},'Up to date'),h(A.StatusPill,{tone:'ok',action:'Pause',onOpen:function(){}},'Tagging 62 of 140'),h(A.StatusPill,{tone:'warn',icon:'pause',action:'Run now'},'Paused while you work'),h(A.StatusPill,{tone:'danger',action:'Show'},'3 files failed'),h(A.StatusPill,null,'Drive D: not connected')))""",
     "The one place that says what the background work is doing, at the right of the tab strip.",
     ["30px tall, fully rounded. A dot or an icon, a few words, and at most one button.",
-     "One pill per window. It never blocks: details open in the Queue tool."])
+     "One pill per window. It never blocks: details open in the Queue tool. With `onOpen`, its words are a button that opens it; they underline on hover."])
 
 add("SelectionBar", "Feedback", 90, [
     ("summary", "string", "How many items are selected."),
@@ -474,6 +509,43 @@ add("SelectionBar", "Feedback", 90, [
     "A bar that appears at the bottom of the grid while items are selected.",
     ["`accent` fill with `on-accent` text. Buttons inside are outlined.",
      "It replaces nothing: the grid stays usable above it. Esc clears the selection and hides the bar."])
+
+add("Disclosure", "Content", 200, [
+    ("title", "string", "The name of the section, in the `title` type."),
+    ("open", "boolean", "Leave out to let it keep its own state."),
+    ("defaultOpen", "boolean", "Default closed."),
+    ("onToggle", "(open: boolean) => void", "Called with the new state when the heading is pressed."),
+    ("summary", "string", "One line shown at the right while it is closed, such as kind, size and dimensions."),
+    ("action", "string", "Label of one small button at the right, such as `Copy all`."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "The body, drawn only while it is open."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Disclosure,{title:'File',summary:'JPEG · 2.4 MB · 2480 × 3508'},'Hidden while closed.'),h(A.Disclosure,{title:'Metadata',defaultOpen:true,action:'Copy all'},h(A.PropertyList,{items:[{label:'Camera',value:'Canon EOS R6'},{label:'Lens',value:'RF 50mm F1.8 STM'}]})))""",
+    "A section of a panel that folds: a heading that opens and closes it, and its body.",
+    ["The heading is one button: a chevron (right when closed, down when open) and the title in the `title` type. It carries `aria-expanded`.",
+     "At the right, a one-line `summary` in `mute` while closed, and at most one small button.",
+     "The body is drawn only while open. The panel remembers which sections are open."])
+
+add("GroupHeader", "Content", 150, [
+    ("name", "string", "The name of the group, in the strong body weight."),
+    ("count", "string | number", "How many items it holds, as a count Badge."),
+    ("note", "string", "Short text at the right, in `mute`."),
+    ("sticky", "boolean", "Stays at the top of the scrolling panel while its group is scrolled; `panel` ground."),
+    ("title", "string", "Tooltip."),
+    ("onClick", "() => void", "Makes the whole header a button, such as one that selects the group's items."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:520}},h(A.GroupHeader,{name:'Today',count:'38',note:'Selected by a click on the header',onClick:function(){}}),h(A.GroupHeader,{name:'October',count:'2,941'}))""",
+    "The heading over a group of items in a grid or a list.",
+    ["The name in the strong body weight, a count Badge, and the `line` divider under them. A note may sit at the right in `mute`.",
+     "With `sticky` it stays at the top of the panel while its group is scrolled. With `onClick` the whole header is a button.",
+     "The same header is a row between the rows of a list."])
+
+add("PropertyList", "Content", 200, [
+    ("items", "{label, value, mono?, clamp?}[]", "The rows. `mono` sets the value in mono type, for paths and raw text; `clamp` shows at most that many lines, then a button."),
+    ("moreLabel", "string", "Label of the button under a clamped value. Default `Show all`."),
+], """h('div',{style:{maxWidth:420}},h(A.PropertyList,{items:[{label:'Name',value:'aemeath_fullbody_03.jpg'},{label:'Folder',value:'D:\\\\Refs\\\\Characters',mono:true},{label:'Size',value:'2.4 MB'},{label:'parameters',mono:true,clamp:3,value:'full body, long coat, winter street, soft rim light, looking back, detailed fabric folds, muted palette, three-quarter view, overcast, film grain, shallow depth of field, 50mm, studio backdrop, reference sheet'}]}))""",
+    "Labels and their values, one pair to a row: the facts of a file, the metadata it carries.",
+    ["A `dl`. The label column is 96px wide, in `mute`; the value wraps anywhere and can be selected.",
+     "A value in mono type is shown as written: paths, text read from a file.",
+     "A long value can stop after a few lines, with a plain button under it that shows the rest."])
 
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
@@ -537,14 +609,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Twenty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Twenty-eight coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

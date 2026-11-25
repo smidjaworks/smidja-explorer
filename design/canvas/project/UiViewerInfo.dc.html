@@ -31,20 +31,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import>
 </sc-for></div></div>
 <div style="flex: 1 1 360px; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px"><span style="font-size: 15px; font-weight: 600">File</span>
-<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Name</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">aemeath_fullbody_03.jpg</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Folder</span>
-<span style="min-width: 0; overflow-wrap: anywhere; font-family: 'Geist Mono', monospace; font-size: 12px">D:\Refs\Characters</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Kind</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">JPEG image</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Size</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">2.4 MB</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Dimensions</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">2480 × 3508</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Created</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">12 Nov 2026, 21:04</span></div>
-<div style="display: flex; gap: 12px"><span style="flex: 0 0 96px; color: var(--mute)">Changed</span>
-<span style="min-width: 0; overflow-wrap: anywhere; ">12 Nov 2026, 21:04</span></div></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open with the default program</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="Good reference for the coat folds. Compare with sheet 07." hint="Notes are saved as you type and are found by search." style="display: block"></x-import>
@@ -54,7 +41,7 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-return Object.assign({ yes: true }, {"strip": [{"w": "50px", "bg": "#6b7f93", "state": "default"}, {"w": "54px", "bg": "#7d6a85", "state": "default"}, {"w": "108px", "bg": "#85665c", "state": "default"}, {"w": "48px", "bg": "#8c7767", "state": "selected"}, {"w": "72px", "bg": "#9a8d7b", "state": "default"}, {"w": "54px", "bg": "#5f7c80", "state": "default"}, {"w": "128px", "bg": "#5d7568", "state": "default"}, {"w": "50px", "bg": "#4f5d72", "state": "default"}, {"w": "58px", "bg": "#6b7f93", "state": "default"}, {"w": "96px", "bg": "#7d6a85", "state": "default"}, {"w": "50px", "bg": "#85665c", "state": "default"}, {"w": "54px", "bg": "#8c7767", "state": "default"}, {"w": "108px", "bg": "#9a8d7b", "state": "default"}, {"w": "48px", "bg": "#5f7c80", "state": "default"}, {"w": "72px", "bg": "#5d7568", "state": "default"}, {"w": "54px", "bg": "#4f5d72", "state": "default"}]});
+return Object.assign({ yes: true }, {"facts": [{"label": "Name", "value": "aemeath_fullbody_03.jpg"}, {"label": "Folder", "value": "D:\\Refs\\Characters", "mono": true}, {"label": "Kind", "value": "JPEG image"}, {"label": "Size", "value": "2.4 MB"}, {"label": "Dimensions", "value": "2480 × 3508"}, {"label": "Created", "value": "12 Nov 2026, 21:04"}, {"label": "Changed", "value": "12 Nov 2026, 21:04"}], "strip": [{"w": "50px", "bg": "#6b7f93", "state": "default"}, {"w": "54px", "bg": "#7d6a85", "state": "default"}, {"w": "108px", "bg": "#85665c", "state": "default"}, {"w": "48px", "bg": "#8c7767", "state": "selected"}, {"w": "72px", "bg": "#9a8d7b", "state": "default"}, {"w": "54px", "bg": "#5f7c80", "state": "default"}, {"w": "128px", "bg": "#5d7568", "state": "default"}, {"w": "50px", "bg": "#4f5d72", "state": "default"}, {"w": "58px", "bg": "#6b7f93", "state": "default"}, {"w": "96px", "bg": "#7d6a85", "state": "default"}, {"w": "50px", "bg": "#85665c", "state": "default"}, {"w": "54px", "bg": "#8c7767", "state": "default"}, {"w": "108px", "bg": "#9a8d7b", "state": "default"}, {"w": "48px", "bg": "#5f7c80", "state": "default"}, {"w": "72px", "bg": "#5d7568", "state": "default"}, {"w": "54px", "bg": "#4f5d72", "state": "default"}]});
 }
 }
 </script>

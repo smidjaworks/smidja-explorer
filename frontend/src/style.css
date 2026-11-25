@@ -644,34 +644,6 @@ textarea {
   font: var(--type-title);
 }
 
-.viewer__facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.viewer__fact {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.viewer__fact > dt {
-  flex: 0 0 96px;
-  color: var(--mute);
-}
-
-.viewer__fact > dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  user-select: text;
-}
-
-.viewer__path {
-  font-family: var(--font-mono);
-}
-
 .viewer__actions {
   display: flex;
   flex-wrap: wrap;
