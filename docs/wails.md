@@ -292,7 +292,7 @@ Checked on 2026-11-22 against the Wails source at tag v3.1.0, the latest stable 
 | Open with the default program | `app.Browser.OpenFile(path)` | Nothing |
 | Native right-click menus | `app.ContextMenu`, attached with a CSS property | Menus for files, folders and the tree |
 | Keyboard shortcuts | `app.KeyBinding`, or key handling in the UI | The keyboard map; in the UI unless a key must work app-wide |
-| Several windows, system tray | Built in | Optional, later |
+| Several windows, system tray | Built in | The tray: [ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md); several windows: optional, later |
 | Remember window size and position | Not built in | Part 8 of the shell |
 | Recycle bin | None | A Windows call in the platform layer |
 | Copy files to and from Explorer | The clipboard is text only | Custom Windows code, later |

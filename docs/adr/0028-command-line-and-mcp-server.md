@@ -88,3 +88,7 @@ An MCP client is usually an assistant that sends what it reads to a remote servi
 - May `rl` write when the app is closed?
 - Is `rl ls` on a folder outside the library a plain listing, or refused?
 - Should MCP answers be recorded in the sent list?
+
+## Amended 2026-11-25: the app in the tray
+
+[0040](0040-the-app-keeps-running-in-the-tray.md) answers "may `rl` write when the app is closed": it never writes on its own. When the app is not running, `rl` starts it in the tray and writes through it. No Windows service and no scheduled task run `rl`.

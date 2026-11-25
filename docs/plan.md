@@ -480,6 +480,7 @@ Asked for by the owner on 2026-11-23, as the last phase ([ADR 0028](adr/0028-com
 - [ ] `rl mcp`: an MCP server over stdin and stdout with `list_folder`, `search`, `get_file`, `list_tags`, `find_similar`, and tag changes only when allowed.
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
+- [ ] The app keeps running in the system tray when its window is closed, and `rl` starts it to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)). Drawn first; it may come before this phase.
 - [ ] The last step of the last phase: a scheduled backup copy of `library.db` and a restore command. The owner moved it here on 2026-11-25 (it was in phase 2, and before that in phase 3).
 
 Earlier phases must keep this possible: queries and DTOs in the core, the search filter syntax parsed in Go, no dependency of the core on a window.
@@ -526,8 +527,7 @@ Found in the coverage check of 2026-11-23. None blocks phase 1a; each needs a de
 
 | Question | Why it matters |
 |---|---|
-| How are folder sizes and counts shown? (How long an unused visited folder is kept was answered on 2026-11-25: 30 days.) | Explorer behaviour in 1a and 1b ([0020](adr/0020-explorer-navigation.md)) |
-| May the command line write when the app is closed? Are MCP answers recorded in the sent list? Should `rl.exe`, or a part of the app, run all the time in the background and work at intervals? (to be discussed with the owner, 2026-11-25) | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| Are MCP answers recorded in the sent list? (Writes with the app closed and running all the time were answered on 2026-11-25: the app runs in the tray and `rl` writes through it, [0040](adr/0040-the-app-keeps-running-in-the-tray.md).) | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
 
 Raised by the review of 2026-11-23:
 
@@ -536,6 +536,8 @@ Raised by the review of 2026-11-23:
 | Do date groups in the browser ("Today", "Yesterday") get a phase? The owner wants them designed first (2026-11-25); the phase follows the design | Nothing |
 
 ### Answered on 2026-11-23
+
+Answered on 2026-11-25: folders show the count of the files they hold directly, once listed, and no size (a folder's size means reading everything below it). The app runs in the tray ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)).
 
 The first three were read from the development machine. The rest were settled when the owner asked for the open design questions to be closed; each is a proposal the owner can overturn.
 
