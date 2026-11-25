@@ -1,0 +1,49 @@
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { useState } from "preact/hooks";
+import type { JSX } from "preact";
+import { describe, expect, it, vi } from "vitest";
+import { Disclosure } from "./Disclosure";
+
+/** A disclosure that keeps its own state, as a panel would. */
+function Section(): JSX.Element {
+  const [open, setOpen] = useState<boolean>(false);
+  return (
+    <Disclosure title="Metadata" open={open} onToggle={setOpen} summary="JPEG, 2.4 MB">
+      <p>Camera</p>
+    </Disclosure>
+  );
+}
+
+describe("Disclosure", () => {
+  it("opens and closes from its heading, which says whether it is open", () => {
+    render(<Section />);
+    const heading = screen.getByRole("button", { name: "Metadata" });
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Camera")).toBeNull();
+    expect(screen.getByText("JPEG, 2.4 MB")).toBeTruthy();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Camera")).toBeTruthy();
+    expect(screen.queryByText("JPEG, 2.4 MB")).toBeNull();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("is a native button, so Enter and Space toggle it from the keyboard", () => {
+    render(<Section />);
+    const heading = screen.getByRole("button", { name: "Metadata" });
+    expect(heading.tagName).toBe("BUTTON");
+    expect(heading.getAttribute("type")).toBe("button");
+  });
+
+  it("keeps its one button apart from the heading", () => {
+    const onToggle = vi.fn<(open: boolean) => void>();
+    const onAction = vi.fn<() => void>();
+    render(<Disclosure title="Metadata" open onToggle={onToggle} action="Copy all" onAction={onAction} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy all" }));
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(onToggle).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
+    expect(onToggle).toHaveBeenCalledWith(false);
+  });
+});
