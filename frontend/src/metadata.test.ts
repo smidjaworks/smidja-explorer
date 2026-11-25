@@ -47,12 +47,14 @@ describe("reading", () => {
 
   it("keeps which parts are open, from the last run on", async () => {
     const { api, m } = await started();
-    expect(m.panel.value).toEqual({ file: false, metadata: true });
-    m.takePanel({ file: true, metadata: false });
+    expect(m.panel.value).toEqual({ file: false, metadata: true, navigatorOff: false });
+    m.takePanel({ file: true, metadata: false, navigatorOff: true });
     m.takePanel(undefined); // a store from before the setting
-    expect(m.panel.value).toEqual({ file: true, metadata: false });
+    expect(m.panel.value).toEqual({ file: true, metadata: false, navigatorOff: true });
     m.setOpen("metadata", true);
-    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true });
+    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true, navigatorOff: true });
+    m.setNavigatorOff(false);
+    expect(api.savePanel).toHaveBeenLastCalledWith({ file: true, metadata: true, navigatorOff: false });
   });
 });
 

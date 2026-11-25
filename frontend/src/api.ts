@@ -145,6 +145,9 @@ export const onWorkerState = (fn: (state: WorkerState) => void): (() => void) =>
 export const minimiseWindow = (): Promise<void> => Window.Minimise();
 export const toggleMaximiseWindow = (): Promise<void> => Window.ToggleMaximise();
 export const closeWindow = (): Promise<void> => Window.Close();
+/** The window over the whole screen, taskbar too, for the viewer's full screen (ADR 0042). */
+export const fullScreen = (): Promise<void> => Window.Fullscreen();
+export const leaveFullScreen = (): Promise<void> => Window.UnFullscreen();
 
 // ---- background work ----
 
@@ -415,6 +418,8 @@ export const rescan = (): Promise<void> => LibraryService.Rescan();
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
 /** Stores the note of a file. An empty text removes it. */
 export const setNote = (id: number, note: string): Promise<void> => LibraryService.SetNote(id, note);
+/** Keeps how the viewer turns a file: quarter turns clockwise. The file is never written (ADR 0042). */
+export const setTurn = (id: number, turn: number): Promise<void> => LibraryService.SetTurn(id, turn);
 
 // ---- metadata in the file (design board 31) ----
 

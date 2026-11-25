@@ -660,8 +660,8 @@ export function scrolled(top: number): void {
   scrollTop = top;
 }
 
-/** A file was renamed: its row is the one Go returned. It keeps its place until the folder is sorted again. */
-export function renamedFile(r: api.FileRow): void {
+/** A file's row changed: renamed (the row Go returned) or turned. It keeps its place until the folder is sorted again. */
+export function rowChanged(r: api.FileRow): void {
   rowCache.set(r.id, r);
   staleRows.delete(r.id);
   rowsVersion.value++;

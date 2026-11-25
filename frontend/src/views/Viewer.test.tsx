@@ -3,6 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "../test/app";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
@@ -21,14 +22,25 @@ async function opened() {
 
 const press = (key: string, target: Element | Window = window): boolean => fireEvent.keyDown(target, { key });
 
-/** The wheel turned with Ctrl held. jsdom's WheelEvent leaves ctrlKey out of its init, so it is set on the event. */
-function ctrlWheel(deltaY: number): WheelEvent {
+/** The wheel turned, with Ctrl held or not. The DOM's WheelEvent may leave ctrlKey out of its init, so it is set on the event. */
+function wheel(deltaY: number, ctrl = false): WheelEvent {
   const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
-  Object.defineProperty(event, "ctrlKey", { value: true });
+  Object.defineProperty(event, "ctrlKey", { value: ctrl });
   return event;
 }
 
+const view = (): HTMLElement => document.body;
+const picture = (): HTMLElement | null => document.querySelector(".viewer__picture");
+const transform = (): string => picture()?.style.transform ?? "";
+
+function frame(): Element {
+  const el = document.querySelector(".viewer__frame");
+  if (!el) throw new Error("no frame");
+  return el;
+}
+
 describe("Viewer", () => {
+  layoutEachTest(); // the stage measures 1200 by 800
   it("draws nothing while it is closed", async () => {
     const { v, view } = await opened();
     v.close();
@@ -43,7 +55,7 @@ describe("Viewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     expect(await screen.findByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
     expect(screen.getByText("PNG image")).toBeTruthy();
-    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true });
+    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true, navigatorOff: false });
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");
   });
@@ -68,36 +80,112 @@ describe("Viewer", () => {
     await screen.findByText("5 of 60");
   });
 
-  it("flips and greys the picture with H and G, and with the switches", async () => {
-    const { view } = await opened();
-    const picture = (): Element | null => view.container.querySelector(".viewer__picture");
+  it("flips and greys the picture with H, V and G, and with the buttons and the switch", async () => {
+    const { v } = await opened();
+    v.measured({ width: 2400, height: 1600 });
     press("h");
-    await vi.waitFor(() => expect(picture()?.classList.contains("is-flipped")).toBe(true));
+    await vi.waitFor(() => expect(transform()).toContain("scale(-0.5, 0.5)"));
+    fireEvent.click(screen.getByRole("button", { name: "Flip top to bottom (V)" }));
+    await vi.waitFor(() => expect(transform()).toContain("scale(-0.5, -0.5)"));
     fireEvent.click(screen.getByRole("switch", { name: "Grey" }));
     await vi.waitFor(() => expect(picture()?.classList.contains("is-grey")).toBe(true));
     press("g");
     await vi.waitFor(() => expect(picture()?.classList.contains("is-grey")).toBe(false));
   });
 
-  it("shows the picture at its own size with 1 and Ctrl and the wheel up, and fits it with F and the wheel down", async () => {
-    const { view } = await opened();
-    const full = (): boolean => view.container.querySelector(".viewer__frame.is-full") !== null;
+  it("fits, fills and shows at 100% with F, Shift+F, 1 and the segments", async () => {
+    const { v } = await opened();
+    v.measured({ width: 2400, height: 1000 }); // the stage is 1200 by 800
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
     press("1");
-    await vi.waitFor(() => expect(full()).toBe(true));
+    await vi.waitFor(() => expect(transform()).toContain("scale(1, 1)"));
+    fireEvent.keyDown(window, { key: "F", shiftKey: true });
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.8, 0.8)"));
     press("f");
-    await vi.waitFor(() => expect(full()).toBe(false));
-    const frame = view.container.querySelector(".viewer__frame");
-    if (!frame) throw new Error("no frame");
-    fireEvent(frame, ctrlWheel(-100));
-    await vi.waitFor(() => expect(full()).toBe(true));
-    fireEvent(frame, ctrlWheel(100));
-    await vi.waitFor(() => expect(full()).toBe(false));
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
+    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    await vi.waitFor(() => expect(transform()).toContain("scale(1, 1)"));
+    expect(screen.getByRole("button", { name: "100%" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("shows the picture at its own size on 100%", async () => {
-    const { view } = await opened();
-    fireEvent.click(screen.getByRole("button", { name: "100%" }));
-    await vi.waitFor(() => expect(view.container.querySelector(".viewer__frame.is-full")).not.toBeNull());
+  it("zooms in steps with + and −, around the pointer with Ctrl and the wheel, and pans with the wheel", async () => {
+    const { v } = await opened();
+    v.measured({ width: 2400, height: 1600 });
+    press("+");
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.67, 0.67)"));
+    press("-");
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
+    press("1");
+    await vi.waitFor(() => expect(transform()).toContain("translate(0px, 0px) scale(1, 1)"));
+    fireEvent(frame(), wheel(100)); // down: the picture goes up
+    await vi.waitFor(() => expect(transform()).toContain("translate(0px, -100px)"));
+    fireEvent(frame(), wheel(-100, true));
+    await vi.waitFor(() => expect(transform()).toContain("scale(1.2, 1.2)"));
+  });
+
+  it("goes between Fit and 100% on a double-click", async () => {
+    const { v } = await opened();
+    v.measured({ width: 2400, height: 1600 });
+    fireEvent.dblClick(frame());
+    await vi.waitFor(() => expect(transform()).toContain("scale(1, 1)"));
+    fireEvent.dblClick(frame());
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
+  });
+
+  it("takes a typed zoom, and says the range of one it cannot take", async () => {
+    const { v } = await opened();
+    v.measured({ width: 2400, height: 1600 });
+    const field = await screen.findByDisplayValue("50%");
+    fireEvent.focusIn(field);
+    fireEvent.input(field, { target: { value: "2000" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(await screen.findByText("Between 10% and 1600%")).toBeTruthy();
+    fireEvent.input(field, { target: { value: "250" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await vi.waitFor(() => expect(transform()).toContain("scale(2.5, 2.5)"));
+    expect(v.isOpen()).toBe(true);
+  });
+
+  it("shows the navigator while the picture is larger than the stage, until N hides it", async () => {
+    const { v, view } = await opened();
+    const navigator = (): Element | null => view.container.querySelector(".viewer__navigator");
+    v.measured({ width: 2400, height: 1600 });
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5)"));
+    expect(navigator()).toBeNull();
+    press("1");
+    await vi.waitFor(() => expect(navigator()).not.toBeNull());
+    press("n");
+    await vi.waitFor(() => expect(navigator()).toBeNull());
+  });
+
+  it("turns the picture with R, says so on the stage and in the panel, and Reset undoes it", async () => {
+    const { api, v } = await opened();
+    v.measured({ width: 2400, height: 1600 });
+    press("r");
+    await vi.waitFor(() => expect(transform()).toContain("rotate(90deg)"));
+    expect(api.setTurn).toHaveBeenCalledWith(260, 1);
+    expect(screen.getByText("Turned 90° right", { selector: ".viewer__changes > span" })).toBeTruthy();
+    expect(screen.getByText("Turned 90° right in this app. The file is not changed.")).toBeTruthy();
+    press("h");
+    await screen.findByText("Turned 90° right · Flipped left to right", { selector: ".viewer__changes > span" });
+    fireEvent.click(screen.getByRole("button", { name: "Reset the view" }));
+    await vi.waitFor(() => expect(transform()).toContain("scale(0.5, 0.5) rotate(0deg)"));
+    expect(view().querySelector(".viewer__changes")).toBeNull();
+  });
+
+  it("goes full screen with Enter and F11, on the Graphite ground, and Escape leaves it before the viewer", async () => {
+    const { api, v } = await opened();
+    press("Enter");
+    await vi.waitFor(() => expect(view().querySelector(".viewer--full-screen")).not.toBeNull());
+    expect(view().querySelector(".viewer")?.getAttribute("data-theme")).toBe("graphite");
+    expect(api.fullScreen).toHaveBeenCalled();
+    press("Escape");
+    await vi.waitFor(() => expect(view().querySelector(".viewer--full-screen")).toBeNull());
+    expect(v.isOpen()).toBe(true);
+    press("F11");
+    await vi.waitFor(() => expect(v.fullScreen.value).toBe(true));
+    press("F11");
+    await vi.waitFor(() => expect(v.fullScreen.value).toBe(false));
   });
 
   it("shows the size of the picture once it has loaded", async () => {
@@ -118,7 +206,7 @@ describe("Viewer", () => {
     const note = screen.getByLabelText("Note");
     note.focus();
     press("f", note);
-    expect(v.flip.value).toBe(false);
+    expect(v.flipX.value).toBe(false);
     fireEvent.input(note, { target: { value: "coat folds" } });
     expect(v.note.value?.text).toBe("coat folds");
     press("Escape", note);
