@@ -56,7 +56,10 @@ const libraryAt = `
 // is open in the app or below one that is (its first argument, a JSON list
 // of path keys), was visited since the cutoff (its second argument), holds
 // a file with something that cannot be made again, or has such a folder
-// below it.
+// below it. Each part chunk runs it again, so the files with something to
+// keep are found from the rows that make them so (the partial index of
+// notes, the sources, the owner's tags), never by reading every file; CROSS
+// JOIN keeps SQLite from turning those joins round.
 const keptDirs = `
 	WITH RECURSIVE
 	held (id) AS (
@@ -69,10 +72,11 @@ const keptDirs = `
 		UNION
 		SELECT id FROM dirs WHERE visited_at >= ?
 		UNION
-		SELECT f.dir_id FROM files AS f
-		WHERE f.note <> ''
-			OR EXISTS (SELECT 1 FROM file_sources AS s WHERE s.file_id = f.id)
-			OR EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = f.id AND a.state <> 'suggested')
+		SELECT f.dir_id FROM files AS f WHERE f.note <> ''
+		UNION
+		SELECT f.dir_id FROM file_sources AS s CROSS JOIN files AS f ON f.id = s.file_id
+		UNION
+		SELECT f.dir_id FROM file_tags AS a CROSS JOIN files AS f ON f.id = a.file_id WHERE a.state <> 'suggested'
 		UNION
 		SELECT d.parent_id FROM dirs AS d JOIN keep ON d.id = keep.id WHERE d.parent_id IS NOT NULL
 	)`
@@ -116,20 +120,63 @@ func view(ctx context.Context, db bun.IDB, row dirRow) (c.Dir, error) {
 func (l *Library) EnsureDir(ctx context.Context, path string) (c.Dir, error) {
 	var out c.Dir
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		row, err := ensureDir(ctx, tx, path, nanos(l.clock()))
+		row, err := ensureFound(ctx, tx, path, nanos(l.clock()))
 		if err != nil {
 			return err
-		}
-		if row.Missing {
-			row.Missing = false
-			if _, err := tx.NewUpdate().Model(&row).Column("missing").WherePK().Exec(ctx); err != nil {
-				return err
-			}
 		}
 		out, err = view(ctx, tx, row)
 		return err
 	})
 	return out, err
+}
+
+// EnsureDirs is EnsureDir for many folders in one transaction. Whether a
+// folder above is a library folder is worked out once for each parent.
+func (l *Library) EnsureDirs(ctx context.Context, paths []string) ([]c.Dir, error) {
+	var out []c.Dir
+	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		out = make([]c.Dir, 0, len(paths))
+		now := nanos(l.clock())
+		above := map[int64]bool{} // parent -> it is in a library
+		for _, path := range paths {
+			row, err := ensureFound(ctx, tx, path, now)
+			if err != nil {
+				return err
+			}
+			inherited, err := parentInLibrary(ctx, tx, row.ParentID, above)
+			if err != nil {
+				return err
+			}
+			out = append(out, row.dir(inherited))
+		}
+		return nil
+	})
+	return out, err
+}
+
+// ensureFound is ensureDir that also clears the missing mark of the folder.
+func ensureFound(ctx context.Context, db bun.IDB, path string, now int64) (dirRow, error) {
+	row, err := ensureDir(ctx, db, path, now)
+	if err != nil || !row.Missing {
+		return row, err
+	}
+	row.Missing = false
+	_, err = db.NewUpdate().Model(&row).Column("missing").WherePK().Exec(ctx)
+	return row, err
+}
+
+// parentInLibrary is isLibrary of a parent, remembered in known; a drive
+// root has none.
+func parentInLibrary(ctx context.Context, db bun.IDB, parent int64, known map[int64]bool) (bool, error) {
+	if parent == 0 {
+		return false, nil
+	}
+	if on, ok := known[parent]; ok {
+		return on, nil
+	}
+	on, err := isLibrary(ctx, db, parent)
+	known[parent] = on
+	return on, err
 }
 
 func (l *Library) VisitDir(ctx context.Context, id c.DirID, below bool) error {

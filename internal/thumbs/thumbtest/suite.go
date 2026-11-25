@@ -32,6 +32,7 @@ func Run(t *testing.T, open func(t *testing.T) c.ThumbStore) {
 		"TrimKeepsTheRecentlyUsed":        testTrimKeepsTheRecentlyUsed,
 		"TrimAlwaysKeepsTheLastUsed":      testTrimAlwaysKeepsTheLastUsed,
 		"FileIDsPageThroughBothTables":    testFileIDsPageThroughBothTables,
+		"FileIDsLimitZeroAndNegative":     testFileIDsLimitZeroAndNegative,
 		"SpaceCountsWhatIsStored":         testSpaceCountsWhatIsStored,
 		"CompactLeavesNothingFree":        testCompactLeavesNothingFree,
 	}
@@ -327,4 +328,15 @@ func testCompactLeavesNothingFree(t *testing.T, s c.ThumbStore) {
 		t.Errorf("compacted: %d bytes, %d free; want at most %d, none free", got.Bytes, got.Free, full.Bytes-40*20_000)
 	}
 	want(t, s, 50, c.ThumbNormal, "v1", string(bytes.Repeat([]byte{7}, 20_000)))
+}
+
+func testFileIDsLimitZeroAndNegative(t *testing.T, s c.ThumbStore) {
+	put(t, s, 5, c.ThumbNormal, "v1", "n")
+	putPreview(t, s, 2, "v1", "p")
+	if got := fileIDs(t, s, 0, 0); len(got) != 0 {
+		t.Errorf("limit 0: %v, want none", got)
+	}
+	if got := fileIDs(t, s, 0, -1); !slices.Equal(got, []c.FileID{2, 5}) {
+		t.Errorf("limit -1: %v, want every one", got)
+	}
 }

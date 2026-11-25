@@ -2,7 +2,10 @@ package libtest
 
 import (
 	"errors"
+	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 )
@@ -59,5 +62,114 @@ func testFailedJobsWithLimitZero(t *testing.T, l Store) {
 	must(t, err)
 	if len(got) != 1 {
 		t.Errorf("limit -1: got %d jobs, want every one", len(got))
+	}
+}
+
+// A source, a tag the owner confirmed or rejected keep a folder from the
+// prune; a tag that was only suggested does not.
+func testPruneKeepsSourcesAndTheOwnersTags(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	names := []string{"sourced", "confirmed", "rejected", "suggested"}
+	for _, n := range names {
+		must(t, l.UpsertScan(ctx, p("/p/"+n), []c.ScanEntry{entry(n+".png", 1, t0)}))
+	}
+	ids := query(t, l, c.Query{Order: oldestFirst})
+	byName := map[string]c.FileID{}
+	files, err := l.Files(ctx, ids)
+	must(t, err)
+	for _, f := range files {
+		byName[strings.TrimSuffix(f.Name, ".png")] = f.ID
+	}
+	src, err := l.PutSource(ctx, c.Source{Site: "x", PostURL: "https://x/1"})
+	must(t, err)
+	must(t, l.LinkSource(ctx, byName["sourced"], src))
+	tag, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "t"})
+	must(t, err)
+	must(t, l.SetState(ctx, []c.FileID{byName["confirmed"]}, tag, c.TagConfirmed))
+	must(t, l.SetState(ctx, []c.FileID{byName["rejected"]}, tag, c.TagRejected))
+	must(t, l.ReplaceSuggestions(ctx, byName["suggested"], c.MergeResult{Assignments: []c.TagAssignment{
+		{Tag: tag, Confidence: 0.5, Producers: []string{c.ProducerTagger}},
+	}}))
+
+	removed, err := l.PruneVisited(ctx, t0.Add(time.Hour), nil)
+	must(t, err)
+	same(t, "removed", removed, []c.FileID{byName["suggested"]})
+	for _, n := range names[:3] {
+		if !hasDir(t, l, "p", n) {
+			t.Errorf("the folder %s was pruned", n)
+		}
+	}
+}
+
+// A source stored under an ID of its own is not overwritten by the next new
+// one.
+func testSourceWithAGivenID(t *testing.T, l Store) {
+	given, err := l.PutSource(ctx, c.Source{ID: 5, Site: "given"})
+	must(t, err)
+	if given != 5 {
+		t.Fatalf("ID %d; want 5", given)
+	}
+	for range 6 {
+		next, err := l.PutSource(ctx, c.Source{Site: "next"})
+		must(t, err)
+		if next == given {
+			t.Fatalf("a new source took the ID %d", given)
+		}
+	}
+	a, _, _ := fill(t, l)
+	must(t, l.LinkSource(ctx, a, given))
+	got, err := l.SourcesOf(ctx, a)
+	must(t, err)
+	if len(got) != 1 || got[0].Site != "given" {
+		t.Errorf("source 5 is %+v; want the one stored under it", got)
+	}
+}
+
+// EnsureDirs gives each folder what EnsureDir would: its row, created with
+// its parents when new, back from missing, and its library mark worked out
+// through the folders above.
+func testEnsureDirsIsEnsureDirForEach(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { return now })
+	lib, err := l.EnsureDir(ctx, p("/lib"))
+	must(t, err)
+	must(t, l.SetLibrary(ctx, lib.ID, true))
+	out, err := l.EnsureDir(ctx, p("/lib/out"))
+	must(t, err)
+	must(t, l.SetExcluded(ctx, out.ID, c.ExcludedBySetting))
+	gone, err := l.EnsureDir(ctx, p("/lib/gone"))
+	must(t, err)
+	must(t, l.MarkDirsMissing(ctx, []c.DirID{gone.ID}))
+
+	now = t0.Add(time.Hour)
+	paths := []string{p("/lib/gone"), p("/lib/new/deep"), p("/lib/out/below"), p("/other/x"), p("/LIB/Gone")}
+	got, err := l.EnsureDirs(ctx, paths)
+	must(t, err)
+	if len(got) != len(paths) {
+		t.Fatalf("got %d folders for %d paths", len(got), len(paths))
+	}
+	wantLibrary := []bool{true, true, false, false, true}
+	for i, d := range got {
+		one, err := l.Dir(ctx, d.ID)
+		must(t, err)
+		if !reflect.DeepEqual(d, one) {
+			t.Errorf("%s: EnsureDirs gave %+v, Dir gives %+v", paths[i], d, one)
+		}
+		if d.Library != wantLibrary[i] || d.Missing {
+			t.Errorf("%s: library %v, missing %v; want library %v, not missing", paths[i], d.Library, d.Missing, wantLibrary[i])
+		}
+	}
+	if got[0].ID != gone.ID || got[4].ID != gone.ID {
+		t.Errorf("the folder that was missing got a new row: %d, %d, want %d", got[0].ID, got[4].ID, gone.ID)
+	}
+	if !got[0].VisitedAt.Equal(t0) || !got[1].VisitedAt.Equal(now) {
+		t.Errorf("visits %v and %v; a known row keeps its visit, a new one is visited now", got[0].VisitedAt, got[1].VisitedAt)
+	}
+	if !hasDir(t, l, "lib", "new") {
+		t.Errorf("the parent of a new folder was not made")
+	}
+	if none, err := l.EnsureDirs(ctx, nil); err != nil || len(none) != 0 {
+		t.Errorf("no paths: %v, %v", none, err)
 	}
 }
