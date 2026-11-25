@@ -41,6 +41,12 @@ type Core struct {
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
+	// Folder is how the data folder was found: its bootstrap file, the old
+	// copy a move kept, and how the last move went.
+	Folder DataFolder
+	// Restart ends the app and starts it again once its databases are
+	// closed. main.go sets it; nil means the app cannot restart itself.
+	Restart func()
 	// Pick asks the owner for a folder with the dialog of the system; an
 	// empty answer means cancelled. nil means there is no dialog.
 	Pick func(title string) (string, error)

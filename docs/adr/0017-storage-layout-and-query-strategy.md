@@ -68,8 +68,19 @@ The `vectors` table moves out of `library.db` into `vectors.db` ([0027](0027-emb
 
 ## Amended 2026-11-25 (where the data folder is, and a folder that is away)
 
-- **The bootstrap file** `data-folder.json` in the default data folder (on Windows `%LOCALAPPDATA%eflib`) names the data folder in use. Without it the default folder is the data folder, and it is made on the first start. `REFLIB_DATA`, for development, takes the place of the default folder.
+- **The bootstrap file** `data-folder.json` in the default data folder (on Windows `%LOCALAPPDATA%
+eflib`) names the data folder in use. Without it the default folder is the data folder, and it is made on the first start. `REFLIB_DATA`, for development, takes the place of the default folder.
 - **A chosen folder is never made.** When the folder the bootstrap file names, or its `library.db`, is not there, the app does not start an empty library. It opens a start-up window in place of itself (board "Start-up"): Try again, Choose another data folder, or Quit. A chosen folder with a library is used at once; one without asks "Start a new library in this folder?" first, the only way a second, empty library comes about.
 - **The start-up window is a copy of the app of its own**, with one service and the page `/?startup`, and opens no database. Once the owner has settled it, the bootstrap file is written through a temporary file and the app starts again with the same arguments. Later start-up dialogs (a database newer than the app, an update of the database) can take the same way.
-- The settings show the data folder, the size of its databases and a button that opens it. **Moving the data folder is not built**: what moving does (copying the databases at the next start, what becomes of the old copy) waits for the owner's decision and a drawn board.
+- The settings show the data folder, the size of its databases and a button that opens it. Moving it is the next amendment.
+
+## Amended 2026-11-25 (moving the data folder; the old one is kept)
+
+The owner's decision: **the old data folder is kept, and the app says so** until the owner hides the note.
+
+- **Move** in the settings opens the folder dialog. It refuses the folder in use, a folder inside it, a folder that already holds database files, and a drive without room for the databases and a tenth more. Then it asks, with Cancel the default. Agreeing records `moveTo` in the bootstrap file and restarts the app, but only after every part has stopped in time, so no database is open. If a part does not stop in time, the app ends without restarting, and the move waits for the next start.
+- **At that start, before any database is opened,** the start-up window copies each `*.db` with its journals into the new folder. It shows the progress, runs SQLite's quick check on every copy, and only then records the new folder. The move is written in the old folder's log.
+- **A copy that fails or does not pass its check:** the copies made are renamed with `.failed-copy`, so the new folder holds no library, and nothing is deleted. The app starts on the old folder, and the settings say why.
+- **The old folder is never deleted, emptied or sent to the recycle bin.** After a move, the bootstrap file names it as `keptCopy`. The settings show a note with its path, its size and Open until the owner chooses "Hide this note", which forgets the name and does not touch the folder. The note also goes once the folder holds no databases. The first start after a move says in a toast that it moved and that the old one was kept.
+- The logs, the window's place and other files in the old folder stay there; the new folder starts its own.
 

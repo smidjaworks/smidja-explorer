@@ -26,15 +26,28 @@ const BootstrapName = "data-folder.json"
 
 // bootstrap is what the bootstrap file holds.
 type bootstrap struct {
-	Path string `json:"path"`
+	Path       string `json:"path"`
+	MoveTo     string `json:"moveTo,omitempty"`
+	KeptCopy   string `json:"keptCopy,omitempty"`
+	Moved      bool   `json:"moved,omitempty"`
+	MoveFailed string `json:"moveFailed,omitempty"`
 }
 
 // DataFolder is where the data folder is, and how it was found.
 type DataFolder struct {
 	Path string
+	// Default is the default data folder, which holds the bootstrap file.
+	Default string
 	// Chosen is true when the bootstrap file names it. Such a folder must
 	// exist and hold a library; the default one is made on first start.
 	Chosen bool
+	// MoveTo is where the data folder moves at this start; empty when it stays.
+	MoveTo string
+	// KeptCopy is the old data folder after a move, until the owner hides it.
+	KeptCopy string
+	// Moved and MoveFailed tell the first start after a move how it went.
+	Moved      bool
+	MoveFailed string
 }
 
 // ErrDataUnreachable means the chosen data folder, or its library, is not there.
@@ -45,7 +58,7 @@ var ErrDataUnreachable = errors.New("the data folder cannot be reached")
 func FindDataFolder(defaultDir string) (DataFolder, error) {
 	text, err := os.ReadFile(filepath.Join(defaultDir, BootstrapName))
 	if errors.Is(err, fs.ErrNotExist) {
-		return DataFolder{Path: defaultDir}, nil
+		return DataFolder{Path: defaultDir, Default: defaultDir}, nil
 	}
 	if err != nil {
 		return DataFolder{}, fmt.Errorf("read %s: %w", BootstrapName, err)
@@ -55,7 +68,39 @@ func FindDataFolder(defaultDir string) (DataFolder, error) {
 		return DataFolder{}, fmt.Errorf("%s does not name a full path", BootstrapName)
 	}
 	path := c.CleanDirPath(b.Path)
-	return DataFolder{Path: path, Chosen: c.PathKey(path) != c.PathKey(c.CleanDirPath(defaultDir))}, nil
+	return DataFolder{
+		Path:       path,
+		Default:    defaultDir,
+		Chosen:     c.PathKey(path) != c.PathKey(c.CleanDirPath(defaultDir)),
+		MoveTo:     fullPath(b.MoveTo),
+		KeptCopy:   fullPath(b.KeptCopy),
+		Moved:      b.Moved,
+		MoveFailed: b.MoveFailed,
+	}, nil
+}
+
+// fullPath is a cleaned full path, or empty for anything else.
+func fullPath(path string) string {
+	if !filepath.IsAbs(path) {
+		return ""
+	}
+	return c.CleanDirPath(path)
+}
+
+// Settle forgets how the last move went, once this start has read it: the
+// toast and the notice are for the first start after a move only.
+func (d DataFolder) Settle() error {
+	if !d.Moved && d.MoveFailed == "" {
+		return nil
+	}
+	return d.settled().save()
+}
+
+// settled is the folder without how the last move went, which is told on
+// one start only and so is never written back.
+func (d DataFolder) settled() DataFolder {
+	d.Moved, d.MoveFailed = false, ""
+	return d
 }
 
 // Check reports ErrDataUnreachable for a chosen folder that is not there or
@@ -80,14 +125,21 @@ func HasLibrary(dir, libraryFile string) bool {
 // SaveDataFolder records the data folder in the bootstrap file of the
 // default folder, which it makes when it is missing.
 func SaveDataFolder(defaultDir, path string) error {
-	if err := os.MkdirAll(defaultDir, 0o755); err != nil {
+	return DataFolder{Path: c.CleanDirPath(path), Default: defaultDir}.save()
+}
+
+// save writes the bootstrap file in the default folder, which it makes when
+// it is missing.
+func (d DataFolder) save() error {
+	if err := os.MkdirAll(d.Default, 0o755); err != nil {
 		return err
 	}
-	text, err := json.MarshalIndent(bootstrap{Path: c.CleanDirPath(path)}, "", "  ")
+	b := bootstrap{Path: d.Path, MoveTo: d.MoveTo, KeptCopy: d.KeptCopy, Moved: d.Moved, MoveFailed: d.MoveFailed}
+	text, err := json.MarshalIndent(b, "", "  ")
 	if err != nil {
 		return err
 	}
-	return writeReplace(filepath.Join(defaultDir, BootstrapName), text)
+	return writeReplace(filepath.Join(d.Default, BootstrapName), text)
 }
 
 // writeReplace writes a file through a temporary one beside it, so a crash
@@ -100,9 +152,22 @@ func writeReplace(path string, data []byte) error {
 	return os.Rename(tmp, path)
 }
 
-// DataFolder says where the data folder is and how much its databases hold.
+// DataFolder says where the data folder is and how much its databases hold,
+// and names the old one a move kept while it still holds databases.
 func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
-	return api.DataFolderInfo{Path: s.core.DataDir, Bytes: databaseBytes(s.core.DataDir)}, nil
+	f := s.core.Folder
+	info := api.DataFolderInfo{
+		Path:       s.core.DataDir,
+		Bytes:      databaseBytes(s.core.DataDir),
+		Moved:      f.Moved,
+		MoveFailed: f.MoveFailed,
+	}
+	if f.KeptCopy != "" {
+		if kept := databaseBytes(f.KeptCopy); kept > 0 {
+			info.KeptCopy, info.KeptBytes = f.KeptCopy, kept
+		}
+	}
+	return info, nil
 }
 
 // OpenDataFolder opens the data folder in the file manager.
@@ -115,19 +180,34 @@ func (s *AppService) OpenDataFolder() error {
 
 // databaseBytes adds up the database files in a folder, with their journals.
 func databaseBytes(dir string) int64 {
+	var total int64
+	for _, f := range databaseFiles(dir) {
+		total += f.size
+	}
+	return total
+}
+
+// dbFile is a database file, or the journal of one, in the data folder.
+type dbFile struct {
+	name string
+	size int64
+}
+
+// databaseFiles lists the database files in a folder, with their journals.
+func databaseFiles(dir string) []dbFile {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return 0
+		return nil
 	}
-	var total int64
+	var files []dbFile
 	for _, e := range entries {
 		name := strings.ToLower(e.Name())
 		if !strings.HasSuffix(name, ".db") && !strings.HasSuffix(name, ".db-wal") && !strings.HasSuffix(name, ".db-shm") {
 			continue
 		}
 		if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
-			total += info.Size()
+			files = append(files, dbFile{name: e.Name(), size: info.Size()})
 		}
 	}
-	return total
+	return files
 }

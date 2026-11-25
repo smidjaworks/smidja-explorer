@@ -53,6 +53,10 @@ const (
 	ReasonIsLibraryRoot      = "is_library_root"       // values: path; a library folder is removed, not excluded
 	ReasonPatternHasPath     = "pattern_has_path"      // values: pattern; an excluded name holds \ or /
 	ReasonDataFolderNotSaved = "data_folder_not_saved" // values: detail; the bootstrap file could not be written
+	ReasonMoveSameFolder     = "move_same_folder"      // values: path; the data folder is there already
+	ReasonMoveInside         = "move_inside"           // values: path; a folder inside the data folder
+	ReasonMoveHasLibrary     = "move_has_library"      // values: path; a library is there; the start-up window can use it
+	ReasonMoveNoSpace        = "move_no_space"         // values: path, need, free (bytes)
 	ReasonSearchUnavailable  = "search_unavailable"    //
 	ReasonNotBuilt           = "not_built"             //
 	ReasonRevealFailed       = "reveal_failed"         // values: detail

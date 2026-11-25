@@ -32,7 +32,11 @@ const shutdownLimit = 15 * time.Second
 // beside it, and the window.
 type shell struct {
 	dataDir string
-	logs    *app.LogFile // nil when the log could not be opened
+	folder  app.DataFolder // how the data folder was found
+	logs    *app.LogFile   // nil when the log could not be opened
+	// restart asks for a new copy of the app once this one has stopped;
+	// stopped says every part stopped in time, so the databases are closed.
+	restart, stopped bool
 
 	wails   *application.App
 	window  *application.WebviewWindow
@@ -111,6 +115,12 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.host.Lower = plat.LowerPriority
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
+	core.Folder = sh.folder
+	core.Restart = func() {
+		sh.restart = true
+		// Not inside the call that asked: the shutdown waits for calls to end.
+		go sh.wails.Quit()
+	}
 	core.Scans.Emit = sh.emit
 	core.UseTransfers(sh.emit)
 	core.Pick = func(title string) (string, error) {
@@ -182,13 +192,21 @@ func (sh *shell) shutdownOnce() {
 	}()
 	select {
 	case <-done:
+		sh.stopped = true
 		log.Print("stopped")
 	case <-time.After(shutdownLimit):
 		log.Printf("still stopping after %s; exiting all the same", shutdownLimit)
 	}
+	sh.startAgainIfAsked() // once the databases are closed, while the log is open
+	sh.closeLog()
+}
+
+// closeLog sends the log back to stderr and closes the file.
+func (sh *shell) closeLog() {
 	if sh.logs != nil {
 		log.SetOutput(os.Stderr)
 		_ = sh.logs.Close()
+		sh.logs = nil
 	}
 }
 

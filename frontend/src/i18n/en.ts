@@ -249,6 +249,27 @@ export const en = defineMessages({
   "settings.data.where": "{path} · {size}",
   "settings.data.open": "Open",
   "settings.data.hint": "Your tags, notes and thumbnails are kept here. The app never deletes this folder.",
+  "settings.data.move": "Move",
+  "settings.data.movePick": "Choose where the data folder goes",
+  "settings.data.moveTitle": "Move the data folder?",
+  "settings.data.moveBody":
+    "The app restarts and copies {size} of tags, notes and thumbnails to this folder. The old folder is kept as it is; the app will not delete it.",
+  "settings.data.moveConfirm": "Move and restart",
+  "settings.data.moveCancel": "Cancel",
+  "settings.data.refused": "The data folder cannot move there.",
+  "settings.data.kept.title": "The old data folder was kept.",
+  "settings.data.kept.body":
+    "The app now uses {path} and no longer uses {old} ({size}). It will not delete it. Delete it yourself once you are sure.",
+  "settings.data.kept.hide": "Hide this note",
+  "settings.data.notMoved.title": "The data folder was not moved.",
+  "settings.data.notMoved.copy":
+    "A file could not be copied. The app still uses {path}, as before. The log in the data folder says why.",
+  "settings.data.notMoved.check":
+    "A copy did not pass its check. The app still uses {path}, as before. The log in the data folder says why.",
+  "startup.moving.title": "Moving the data folder",
+  "startup.moving.body": "Copying to {path}. The old folder is kept as it is.",
+  "startup.moving.copying": "{file} · {done} of {total}",
+  "startup.moving.checking": "Checking {file}",
   "startup.unreachable.title": "The data folder cannot be reached",
   "startup.unreachable.body":
     "The drive may be unplugged. Your tags and notes are in this folder, so the app waits for it and does not start an empty library.",
@@ -380,6 +401,8 @@ export const en = defineMessages({
 
   // Toasts
   "toast.renamed": 'Renamed to "{name}"',
+  "toast.dataMoved": "The data folder was moved. The old one was kept.",
+  "toast.dataNotMoved": "The data folder was not moved. The settings say why.",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
   "toast.show": "Show",
@@ -517,6 +540,10 @@ export const en = defineMessages({
   "error.library_in_data": "The app keeps its own data in or under {path}, so it cannot be a library folder.",
   "error.already_library": "{path} is already in the library: it is inside {library}.",
   "error.data_folder_not_saved": "Could not record the data folder: {detail}",
+  "error.move_same_folder": "The data folder is in {path} already.",
+  "error.move_inside": "{path} is inside the data folder. Choose a folder outside it.",
+  "error.move_has_library": "{path} already holds a library. Choose an empty folder.",
+  "error.move_no_space": "There is not enough free space on the drive of {path}.",
   "error.not_in_library": "{path} is not inside a library folder, so there is nothing to exclude it from.",
   "error.is_library_root": "{path} is a library folder. Remove it from the library folders instead.",
   "error.pattern_has_path":

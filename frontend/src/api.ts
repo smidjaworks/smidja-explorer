@@ -30,6 +30,8 @@ import type {
   JobStatus,
   ExcludedDir,
   DataFolderInfo,
+  MoveProgress,
+  MoveTarget,
   LibraryDir,
   Location,
   MissingFile,
@@ -58,6 +60,8 @@ export type {
   JobStatus,
   ExcludedDir,
   DataFolderInfo,
+  MoveProgress,
+  MoveTarget,
   LibraryDir,
   Location,
   MissingFile,
@@ -126,6 +130,14 @@ export const showLog = (): Promise<void> => AppService.ShowLog();
 export const dataFolder = (): Promise<DataFolderInfo> => AppService.DataFolder();
 /** Opens the data folder in Explorer. */
 export const openDataFolder = (): Promise<void> => AppService.OpenDataFolder();
+/** Asks for a folder to move the data folder to, and checks it; nothing moves yet. An empty path is cancelled. */
+export const chooseDataFolder = (title: string): Promise<MoveTarget> => AppService.ChooseDataFolder(title);
+/** Records the move and restarts the app, which copies the databases first. The old folder is kept. */
+export const moveDataFolder = (path: string): Promise<void> => AppService.MoveDataFolder(path);
+/** Opens the old data folder a move kept. */
+export const openKeptCopy = (): Promise<void> => AppService.OpenKeptCopy();
+/** Stops naming the old data folder; the folder is not touched. */
+export const hideKeptCopy = (): Promise<void> => AppService.HideKeptCopy();
 
 // ---- the start-up window ----
 
@@ -138,6 +150,10 @@ export const startupChoose = (title: string): Promise<StartupChoice> => StartupS
 /** Starts a new, empty library in a folder the owner agreed to. */
 export const startupStartNew = (path: string): Promise<void> => StartupService.StartNew(path);
 export const startupQuit = (): Promise<void> => StartupService.Quit();
+/** Starts moving the data folder, once; the app starts again when it is done. */
+export const startupBeginMove = (): Promise<void> => StartupService.BeginMove();
+/** How far moving the data folder is. */
+export const startupMoveProgress = (): Promise<MoveProgress> => StartupService.MoveProgress();
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export function onJobsProgress(fn: (rev: number, jobs: JobStatus[]) => void): () => void {

@@ -45,6 +45,7 @@ func (native) Activity([]int) (contracts.Activity, error) {
 }
 
 func (native) LowerPriority(int) error              { return ErrNotImplemented }
+func (native) FreeSpace(string) (int64, error)      { return 0, ErrNotImplemented }
 func (native) FileIcon(string, int) ([]byte, error) { return nil, ErrNotImplemented }
 func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }

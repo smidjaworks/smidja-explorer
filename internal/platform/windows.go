@@ -240,6 +240,18 @@ func (native) DataDir() (string, error) {
 	return filepath.Join(local, appFolder), nil
 }
 
+func (native) FreeSpace(path string) (int64, error) {
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return 0, err
+	}
+	var free, total, all uint64
+	if err := windows.GetDiskFreeSpaceEx(p, &free, &total, &all); err != nil {
+		return 0, err
+	}
+	return int64(min(free, 1<<62)), nil
+}
+
 func (native) DriveKind(path string) (string, error) {
 	// The long-path forms: \\?\UNC\host\share is a share, \\?\C:\ is a drive.
 	if rest, ok := strings.CutPrefix(path, `\\?\UNC\`); ok {

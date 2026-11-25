@@ -153,6 +153,8 @@ type Platform interface {
 	// and vectors.db are kept unless the owner chose another place (ADR 0017).
 	// It is per user and does not roam between machines.
 	DataDir() (string, error)
+	// FreeSpace returns the bytes free for this user on the drive a path is on.
+	FreeSpace(path string) (int64, error)
 	// Watch follows root (ADR 0037): with tree, root and every folder below
 	// it; without, root's own entries only. It returns once the watch is
 	// armed, and calls changed from a goroutine of its own, one call at a
