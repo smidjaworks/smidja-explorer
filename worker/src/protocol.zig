@@ -109,26 +109,39 @@ pub const Buf = struct {
         try self.raw(std.fmt.bufPrint(&tmp, "{d}", .{v}) catch unreachable);
     }
 
-    /// Writes `s` as a JSON string, quotes included.
+    /// Writes `s` as a JSON string, quotes included. Bytes that are not
+    /// UTF-8 become U+FFFD, so a line is valid UTF-8 whatever a library said.
     pub fn string(self: *Buf, s: []const u8) !void {
-        const hex = "0123456789abcdef";
         try self.byte('"');
-        for (s) |c| {
-            switch (c) {
-                '"' => try self.raw("\\\""),
-                '\\' => try self.raw("\\\\"),
-                '\n' => try self.raw("\\n"),
-                '\r' => try self.raw("\\r"),
-                '\t' => try self.raw("\\t"),
-                0...8, 11, 12, 14...0x1f => {
-                    try self.raw("\\u00");
-                    try self.byte(hex[c >> 4]);
-                    try self.byte(hex[c & 15]);
-                },
-                else => try self.byte(c),
+        var i: usize = 0;
+        while (i < s.len) {
+            const n = charLength(s[i..]);
+            switch (n) {
+                0 => try self.raw("\u{FFFD}"),
+                1 => try self.escaped(s[i]),
+                else => try self.raw(s[i..][0..n]),
             }
+            i += @max(n, 1);
         }
         try self.byte('"');
+    }
+
+    /// One ASCII character inside a JSON string.
+    fn escaped(self: *Buf, c: u8) !void {
+        const hex = "0123456789abcdef";
+        switch (c) {
+            '"' => try self.raw("\\\""),
+            '\\' => try self.raw("\\\\"),
+            '\n' => try self.raw("\\n"),
+            '\r' => try self.raw("\\r"),
+            '\t' => try self.raw("\\t"),
+            0...8, 11, 12, 14...0x1f => {
+                try self.raw("\\u00");
+                try self.byte(hex[c >> 4]);
+                try self.byte(hex[c & 15]);
+            },
+            else => try self.byte(c),
+        }
     }
 
     /// Writes `"name":` with a leading comma unless it is the first field.
@@ -148,7 +161,57 @@ pub const Buf = struct {
         self.mem[self.len + 1 + n] = '"';
         self.len += n + 2;
     }
+
+    /// Writes each field of `values` as `"name":value`: an integer as a
+    /// number, `Base64` and `Raw` as they say, anything else as a string.
+    pub fn fields(self: *Buf, values: anytype) !void {
+        inline for (@typeInfo(@TypeOf(values)).@"struct".field_names) |name| {
+            try self.key(name);
+            try self.value(@field(values, name));
+        }
+    }
+
+    /// `fields` in braces: a whole JSON object.
+    pub fn object(self: *Buf, values: anytype) !void {
+        try self.byte('{');
+        try self.fields(values);
+        try self.byte('}');
+    }
+
+    fn value(self: *Buf, v: anytype) !void {
+        const T = @TypeOf(v);
+        if (T == Base64) return self.base64(v.bytes);
+        if (T == Raw) return self.raw(v.json);
+        switch (@typeInfo(T)) {
+            .int, .comptime_int => return self.int(v),
+            else => return self.string(v),
+        }
+    }
 };
+
+/// A field's value written as base64 (`Buf.fields`).
+pub const Base64 = struct { bytes: []const u8 };
+/// A field's value that is JSON already (`Buf.fields`).
+pub const Raw = struct { json: []const u8 };
+
+/// How many bytes the character at the start of `s` takes, or 0 when they
+/// are not UTF-8.
+fn charLength(s: []const u8) usize {
+    const n = std.unicode.utf8ByteSequenceLength(s[0]) catch return 0;
+    if (n > s.len) return 0;
+    _ = std.unicode.utf8Decode(s[0..n]) catch return 0;
+    return n;
+}
+
+/// At most `max` bytes of `s`, cut at the start of a character. It backs up
+/// no further than one character can be long, so bytes that are not UTF-8
+/// are cut where they are.
+pub fn cutText(s: []const u8, max: usize) []const u8 {
+    if (s.len <= max) return s;
+    var n = max;
+    while (n + 3 > max and n > 0 and s[n] & 0xC0 == 0x80) n -= 1;
+    return s[0..n];
+}
 
 // ---------------------------------------------------------------------------
 // Requests
@@ -360,34 +423,23 @@ pub const ReplyWriter = struct {
     }
 
     fn failLocked(self: *ReplyWriter, id: u64, code: ErrorCode, message: []const u8) void {
-        var body_mem: [1024]u8 = undefined;
+        // Room for 400 bytes of message each escaped to six.
+        var body_mem: [4096]u8 = undefined;
         var fixed = std.heap.FixedBufferAllocator.init(&body_mem);
         var body = Buf.init(fixed.allocator());
-        const text = message[0..@min(message.len, 400)];
-        writeError(&body, code, text) catch {
+        errorBody(&body, code, message) catch {
             body.reset();
-            writeError(&body, code, "") catch unreachable;
+            errorBody(&body, code, "") catch unreachable;
         };
         self.build(id, "error", body.slice()) catch fatal("out of memory while writing an error");
         self.flush();
     }
 
-    fn writeError(body: *Buf, code: ErrorCode, message: []const u8) !void {
-        try body.byte('{');
-        try body.key("code");
-        try body.string(code.name());
-        try body.key("message");
-        try body.string(message);
-        try body.byte('}');
-    }
-
     fn build(self: *ReplyWriter, id: u64, field: []const u8, body: []const u8) !void {
         self.line.reset();
-        try self.line.raw("{\"id\":");
-        try self.line.int(id);
-        try self.line.byte(',');
-        try self.line.string(field);
-        try self.line.byte(':');
+        try self.line.byte('{');
+        try self.line.fields(.{ .id = id });
+        try self.line.key(field);
         try self.line.raw(body);
         try self.line.raw("}\n");
     }
@@ -396,6 +448,12 @@ pub const ReplyWriter = struct {
         os.writeAll(.stdout, self.line.slice()) catch fatal("writing to stdout failed");
     }
 };
+
+/// The `error` object of a reply. The message is for the log, and a
+/// library's text can be long: it is cut to 400 bytes.
+fn errorBody(body: *Buf, code: ErrorCode, message: []const u8) !void {
+    try body.object(.{ .code = code.name(), .message = cutText(message, 400) });
+}
 
 // ---------------------------------------------------------------------------
 // Log and fatal errors
@@ -502,4 +560,37 @@ test "json strings and base64" {
     try b.base64("hi!");
     try b.byte('}');
     try t.expectEqualStrings("{\"path\":\"D:\\\\refs\\\\\\\"a\\\"\\n\\u0001\",\"data\":\"aGkh\"}", b.slice());
+}
+
+test "an object from a struct of fields" {
+    var b = Buf.init(t.allocator);
+    defer b.deinit();
+    try b.object(.{ .n = @as(u64, 3), .s = "x", .b = Base64{ .bytes = "hi!" }, .r = Raw{ .json = "[]" } });
+    try t.expectEqualStrings("{\"n\":3,\"s\":\"x\",\"b\":\"aGkh\",\"r\":[]}", b.slice());
+}
+
+test "a string is written as UTF-8 whatever it holds" {
+    var b = Buf.init(t.allocator);
+    defer b.deinit();
+    // Valid, a lone continuation byte, a surrogate, a character cut short.
+    try b.string("\xc3\xa9\x80a\xed\xa0\x80\xe2\x82");
+    try t.expectEqualStrings("\"\xc3\xa9\u{FFFD}a\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}\"", b.slice());
+    try t.expect(std.unicode.utf8ValidateSlice(b.slice()));
+}
+
+test "a message is cut at a character, and never to nothing" {
+    const accented = "\xc3\xa9" ++ "\xc3\xa9" ++ "\xc3\xa9";
+    try t.expectEqualStrings("\xc3\xa9\xc3\xa9", cutText(accented, 5));
+    try t.expectEqualStrings(accented, cutText(accented, 6));
+    const junk = &@as([500]u8, @splat(0x80));
+    try t.expect(cutText(junk, 400).len >= 397);
+}
+
+test "an error body keeps a long message of control characters" {
+    var mem: [4096]u8 = undefined;
+    var fixed = std.heap.FixedBufferAllocator.init(&mem);
+    var body = Buf.init(fixed.allocator());
+    try errorBody(&body, .decode_failed, &@as([500]u8, @splat(1)));
+    try t.expect(std.mem.startsWith(u8, body.slice(), "{\"code\":\"decode_failed\",\"message\":\"\\u0001"));
+    try t.expectEqual(@as(usize, 400 * 6 + 37), body.slice().len);
 }
