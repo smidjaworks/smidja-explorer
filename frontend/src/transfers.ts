@@ -9,7 +9,7 @@ import { t } from "./i18n";
 import { say } from "./notice";
 import * as s from "./state";
 
-/** The last state of each transfer Go reported, oldest first. */
+/** The last state of each transfer Go reported that is still wanted, oldest first: an ended one goes once nothing shows it. */
 export const all = signal<readonly api.Transfer[]>([]);
 /** The transfer whose progress dialog is open; it can be closed while the work goes on. */
 export const shown = signal<number | null>(null);
@@ -32,16 +32,47 @@ export const failed = computed<api.Transfer | undefined>(() => all.value.find((t
 const dismissed = new Set<number>();
 /** The folder each transfer was started from, so its list is read again at the end. */
 const origins = new Map<number, number>();
+/** The last transfers that ended and were let go: a late event of one is not taken for a new transfer. */
+const gone = new Set<number>();
+/** How many of them are remembered; transfers run one at a time, so a late event is of one of the last few. */
+const GONE_KEPT = 32;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Reads the transfers Go has and listens for their changes. */
 export function listen(): () => void {
-  void api.transfers().then((list) => (all.value = list), s.report);
+  void api.transfers().then(merge, s.report);
   return api.onTransfer(take);
+}
+
+/** The transfers Go listed at the start, under those an event has told of since: of each, the newest state. An ended one is not wanted. */
+function merge(listed: readonly api.Transfer[]): void {
+  const byId = new Map(all.value.map((tr) => [tr.id, tr]));
+  for (const tr of listed) {
+    const had = byId.get(tr.id);
+    if (!ended(tr.phase) && !gone.has(tr.id) && (!had || had.rev < tr.rev)) byId.set(tr.id, tr);
+  }
+  all.value = [...byId.values()].sort((a, b) => a.id - b.id);
+}
+
+/** Lets go of the ended transfers nothing shows any more: the banner's stays until it is closed. */
+function prune(): void {
+  const kept = all.value.filter((tr) => !ended(tr.phase) || tr.id === failedOf.value);
+  for (const tr of all.value) if (!kept.includes(tr)) letGo(tr.id);
+  if (kept.length !== all.value.length) all.value = kept;
+}
+
+function letGo(id: number): void {
+  dismissed.delete(id);
+  gone.add(id);
+  for (const old of gone) {
+    if (gone.size <= GONE_KEPT) break;
+    gone.delete(old);
+  }
 }
 
 /** One change of a transfer. */
 export function take(next: api.Transfer): void {
+  if (gone.has(next.id)) return; // a late event of a transfer that ended
   const before = all.value.find((tr) => tr.id === next.id);
   if (before && before.rev > next.rev) return; // an older event, late
   all.value = before ? all.value.map((tr) => (tr.id === next.id ? next : tr)) : [...all.value, next];
@@ -73,8 +104,11 @@ function finished(tr: api.Transfer): void {
   }
   const from = origins.get(tr.id);
   origins.delete(tr.id);
-  s.changedOnDisk(from === undefined ? [tr.dest] : [tr.dest, from]);
-  void s.readOpenAgain();
+  const touched = from === undefined ? [tr.dest] : [tr.dest, from];
+  s.changedOnDisk(touched); // reads the open folder again when it is one of them
+  const open = s.location.value?.dir.id;
+  if (open !== undefined && !touched.includes(open)) void s.readOpenAgain();
+  prune();
 }
 
 /** What a transfer takes: files and folders, by ID, and the folder they are in. */
@@ -129,6 +163,7 @@ export function tryAgain(): void {
 export function closeBanner(): void {
   failedOf.value = null;
   listOpen.value = false;
+  prune();
 }
 
 /** The failures as lines of text: the path, then why. */
@@ -151,6 +186,7 @@ const CODES = [
   "into_itself",
   "not_found",
   "not_recycled",
+  "same_file",
   "failed",
 ] as const;
 export type FailureCode = (typeof CODES)[number];

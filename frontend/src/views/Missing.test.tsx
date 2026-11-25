@@ -2,20 +2,18 @@
 // the row in the sidebar, the list over the open folder, choosing, removing.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MissingFile } from "../api";
 import { startedApp } from "../test/app";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 const DAY = 24 * 3600 * 1000;
+const PICTURES = "C:\\Users\\me\\Pictures";
+const DOWNLOADS = "C:\\Users\\me\\Downloads";
 const lost: MissingFile[] = [
   { id: 501, name: "old.png", dir: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY },
   { id: 502, name: "gone.jpg", dir: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY },
@@ -70,17 +68,30 @@ describe("missing files", () => {
     expect(missing.list.value?.map((f) => f.id)).toEqual([502]);
   });
 
-  it("look again walks the library folders and reads the list when the walk ends", async () => {
+  it("look again walks the library folders and reads the list when the last walk ends", async () => {
     const { api, fake, missing } = await started();
+    await api.addLibraryDir(PICTURES);
+    await api.addLibraryDir(DOWNLOADS);
     fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
     await screen.findByText("old.png");
     fireEvent.click(screen.getByRole("button", { name: "Look again" }));
-    await vi.waitFor(() => expect(api.rescan).toHaveBeenCalled());
+    await vi.waitFor(() => expect(api.libraryDirs).toHaveBeenCalled());
+    await Promise.resolve();
     expect(missing.looking.value).toBe(true);
     fake.lost([]);
-    fake.scan({ rev: 1, path: "D:\\Refs", state: "watching", folders: 1, files: 0 });
+    fake.scan({ rev: 1, path: PICTURES, state: "watching", folders: 1, files: 0 });
+    await Promise.resolve();
+    expect(missing.looking.value).toBe(true);
+    fake.scan({ rev: 2, path: DOWNLOADS, state: "watching", folders: 1, files: 0 });
     expect(await screen.findByText(/No file is missing/)).toBeTruthy();
-    expect(missing.looking.value).toBe(false);
+    await vi.waitFor(() => expect(missing.looking.value).toBe(false));
+  });
+
+  it("look again ends when there is no library folder to walk", async () => {
+    const { api, missing } = await started();
+    await missing.lookAgain();
+    expect(api.rescan).toHaveBeenCalled();
+    await vi.waitFor(() => expect(missing.looking.value).toBe(false));
   });
 
   it("are left when another folder opens", async () => {

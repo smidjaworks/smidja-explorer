@@ -23,6 +23,11 @@ export interface FactProps {
   children: ComponentChildren;
 }
 
+export interface NoteFieldProps {
+  /** The file shown: a note read for another file is not drawn. */
+  id: number;
+}
+
 export interface FactsProps {
   row: FileRow;
 }
@@ -64,13 +69,14 @@ function Facts({ row }: FactsProps): JSX.Element {
 }
 
 /** The note of the file. Until it has been read the field is empty; typing then starts a new note. */
-function NoteField(): JSX.Element {
+function NoteField({ id }: NoteFieldProps): JSX.Element {
+  const note = v.note.value;
   return (
     <Field
       multiline
       label={t("viewer.note")}
       hint={t("viewer.note.hint")}
-      value={v.note.value?.text ?? ""}
+      value={note?.file === id ? note.text : ""}
       onChange={v.setNote}
     />
   );
@@ -93,7 +99,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
         </Button>
       </div>
       <ViewerTags />
-      <NoteField />
+      <NoteField id={id} />
       <div class="viewer__keys">
         <span class="section-label">{t("viewer.keys")}</span>
         <span>{t("viewer.keys.hint")}</span>

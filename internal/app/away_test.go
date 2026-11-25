@@ -152,4 +152,34 @@ func TestUseListingSendsTheCount(t *testing.T) {
 	if len(got) != 2 || got[1].Files != 4000 || got[1].Path != `C:\big` || got[1].Rev.Rev <= got[0].Rev.Rev {
 		t.Errorf("listing events: %+v", got)
 	}
+	d, err := core.Lib.EnsureDir(context.Background(), `C:\big`)
+	if err != nil || got[1].Dir != int64(d.ID) {
+		t.Errorf("the folder of the listing: %d, want %d (%v)", got[1].Dir, d.ID, err)
+	}
+}
+
+// While a long first listing goes on, the folder as stored so far can be
+// read: its files written until now, without reading the disk again.
+func TestStoredShowsWhatAListingWroteSoFar(t *testing.T) {
+	ctx := context.Background()
+	core, _, root := newCore(t)
+	nav := NewNavService(core)
+	d, err := core.Lib.EnsureDir(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := core.Lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: "a.png", Kind: c.KindImage}}); err != nil {
+		t.Fatal(err)
+	}
+	loc, err := nav.Stored(ctx, int64(d.ID))
+	if err != nil || loc.Dir.ID != int64(d.ID) || len(loc.Crumbs) == 0 {
+		t.Fatalf("the stored folder: %+v, %v", loc, err)
+	}
+	res, err := NewLibraryService(core).Query(ctx, api.Filter{Dirs: []int64{loc.Dir.ID}})
+	if err != nil || len(res.IDs) != 1 {
+		t.Errorf("its files so far: %v, %v; want the one written", res.IDs, err)
+	}
+	if _, err := nav.Stored(ctx, 99999); reason(err) != api.ReasonFolderUnknown {
+		t.Errorf("an unknown folder: %v", err)
+	}
 }

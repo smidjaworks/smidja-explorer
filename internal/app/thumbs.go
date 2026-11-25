@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -190,7 +191,7 @@ func (t *Thumbs) await(ctx context.Context, key thumbKey, path string, probe, de
 	case mine && detach:
 		started := t.runs.Go(func(life context.Context) { t.run(life, key, call, path, probe) })
 		if !started {
-			t.finish(key, call, nil, errThumbsClosed)
+			t.finish(key, call, path, nil, errThumbsClosed)
 		}
 	case mine:
 		t.run(t.runs.Context(), key, call, path, probe)
@@ -259,15 +260,17 @@ func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path s
 	t.turns.take()
 	data, err := t.make(life, key, path, probe)
 	t.turns.give()
-	t.finish(key, call, data, err)
+	t.finish(key, call, path, data, err)
 }
 
-// finish answers everyone who waits for a call.
-func (t *Thumbs) finish(key thumbKey, call *thumbCall, data []byte, err error) {
+// finish answers everyone who waits for a call. A file is remembered as
+// refused only while its folder is there: one on a drive that went away is
+// asked again when it is back.
+func (t *Thumbs) finish(key thumbKey, call *thumbCall, path string, data []byte, err error) {
 	call.data, call.err = data, err
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(err, errNoThumb) {
+	if errors.Is(err, errNoThumb) && !folderGone(path) {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()
@@ -383,6 +386,13 @@ func (t *Thumbs) keepPreview(id c.FileID, version string, data []byte) {
 	if err := t.Store.TrimPreviews(ctx, t.PreviewCap); err != nil {
 		log.Printf("trimming the previews: %v", err)
 	}
+}
+
+// folderGone says whether the folder of the file at path cannot be reached:
+// the drive is unplugged, so the file is not refused for good.
+func folderGone(path string) bool {
+	_, err := os.Stat(filepath.Dir(path))
+	return err != nil
 }
 
 // thumbError turns the worker's answer about the file itself into

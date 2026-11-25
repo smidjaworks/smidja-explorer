@@ -25,11 +25,11 @@ export function AboutPage(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide about">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("about.title")}</h2>
+        <h2 class="settings__heading">{t("settings.section.about")}</h2>
         <Button variant="primary" disabled={!info} onClick={() => void about.copyDetails()}>
           {t("about.copy")}
         </Button>
-        <Button onClick={() => void about.openLogFolder()}>{t("about.openLog")}</Button>
+        <Button onClick={() => void about.openLogFolder()}>{t("action.openLogFolder")}</Button>
       </div>
       <p class="hint">{t("about.hint")}</p>
       {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}

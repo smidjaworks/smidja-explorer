@@ -4,17 +4,13 @@
 // and outside the library.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { startedApp } from "../test/app";
-import { fakeLayout, type FakeLayout } from "../test/layout";
+import { layoutEachTest } from "../test/layout";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-let layout: FakeLayout;
-beforeEach(() => {
-  layout = fakeLayout({ width: 1200, height: 800 });
-});
-afterEach(() => layout.restore());
+layoutEachTest();
 
 /** The toolbar and the open folder, drawn. */
 async function drawn(before?: Parameters<typeof startedApp>[0]) {

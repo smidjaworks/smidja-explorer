@@ -56,3 +56,5 @@ The times include the test's own check, which walks the 150,000 files on disk ea
 ## Amended 2026-11-24 (the open folder)
 
 The open folder is watched too when it is not in the library, as [0020](0020-explorer-navigation.md) asks: its own entries only, from when it is opened until another folder is. `Platform.Watch` takes a flag for that, without the subtree on Windows; a folder in the library gets no watch of its own, since the watch of its library folder covers it. A change is listed after the same two quiet seconds and reaches the UI as `dirs.changed`.
+
+When the open folder is renamed, moved or removed outside the app, its watch ends (the same check of its path every two seconds), and the folder above it is listed again and named in `dirs.changed`, so the tree shows the new name.

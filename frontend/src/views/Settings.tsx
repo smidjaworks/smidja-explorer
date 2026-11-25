@@ -5,22 +5,27 @@
 
 import type { JSX } from "preact";
 import type { LibraryDir } from "../api";
-import { errorText, t } from "../i18n";
+import { t } from "../i18n";
 import * as ex from "../exclusions";
 import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Banner, Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
+import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { AboutPage } from "./About";
 import { DataSection } from "./DataFolder";
 import { Exclusions } from "./Exclusions";
+import { RefusedBanner } from "./RefusedBanner";
 import { OrderRows } from "./SortOrder";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** Escape goes back to the folder. */
+/** A field with text in it: Escape there is the field's, not the screen's. */
+const holdsText = (target: EventTarget | null): boolean =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";
+
+/** Escape goes back to the folder, unless it was pressed in a field with text in it. */
 function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "Escape" || questionOpen()) return;
+  if (event.defaultPrevented || event.key !== "Escape" || questionOpen() || holdsText(event.target)) return;
   event.preventDefault();
   closeSettings();
 }
@@ -85,7 +90,7 @@ function SectionContent(): JSX.Element {
 function Appearance(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.appearance")}</h2>
+      <h2 class="settings__heading">{t("settings.section.appearance")}</h2>
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.theme")}</span>
         <SegmentedControl
@@ -111,16 +116,7 @@ function Folders(): JSX.Element {
         </Button>
       </div>
       <p class="hint">{t("settings.library.hint")}</p>
-      {refused ? (
-        <Banner
-          tone="warn"
-          title={t("settings.library.refused")}
-          action={t("settings.library.dismiss")}
-          onAction={lib.dismiss}
-        >
-          {errorText(refused)}
-        </Banner>
-      ) : null}
+      <RefusedBanner title={t("settings.library.refused")} error={refused} onDismiss={lib.dismiss} />
       {lib.folders.value.map((folder) => (
         <LibraryFolder key={folder.id} folder={folder} />
       ))}

@@ -1,6 +1,7 @@
 // The keyboard help (design board 13): every key the app answers to, in the
 // six groups of the board, and the search over them. The texts are in the
-// catalogue under help.*; this module holds only their order.
+// catalogue, what each does under help.* and its key under key.*; this
+// module holds only their order.
 
 import { signal } from "@preact/signals";
 

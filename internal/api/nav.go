@@ -71,9 +71,11 @@ type WalkStatus struct {
 
 // ListingStatus is the payload of listing.progress: a long listing of one
 // folder, opened or expanded, has written this many of its files so far.
+// The UI reads them with NavAPI.Stored and Query while the listing goes on.
 type ListingStatus struct {
 	Rev
 	Path  string `json:"path"`
+	Dir   int64  `json:"dir"` // the folder's ID; 0 when it has no row yet
 	Files int    `json:"files"`
 }
 
@@ -93,6 +95,9 @@ type NavAPI interface {
 	// from LibraryAPI.Query with Filter.Dirs set to the returned folder.
 	Open(ctx context.Context, path string) (Location, error)
 	OpenDir(ctx context.Context, dir int64) (Location, error)
+	// Stored returns a folder as the library holds it, without reading the
+	// disk: during a long first listing, what is written so far.
+	Stored(ctx context.Context, dir int64) (Location, error)
 	// SetLibrary turns the background pipeline on or off for a folder and
 	// everything below it.
 	// SetLibrary refuses a folder that is not on a fixed local drive.

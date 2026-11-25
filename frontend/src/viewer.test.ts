@@ -146,6 +146,44 @@ describe("the note", () => {
   });
 });
 
+describe("when the list changes under the viewer", () => {
+  it("keeps the file shown when a file arrives before it, and its note goes to it", async () => {
+    const { api, fake, s, v } = await started();
+    v.open(250);
+    await vi.waitFor(() => expect(v.note.value).not.toBeNull());
+    v.setNote("for 250");
+    fake.addFile(5, 270); // the newest file: it sorts first
+    s.changedOnDisk([5]);
+    await vi.waitFor(() => expect(s.ids.value[0]).toBe(270));
+    expect(v.at.value).toBe(11);
+    expect(v.file()).toBe(250);
+    v.setNote("for 250, again");
+    v.saveNote();
+    expect(api.setNote).toHaveBeenCalledWith(250, "for 250, again");
+    expect(api.setNote).not.toHaveBeenCalledWith(249, expect.anything());
+  });
+
+  it("shows the file now at its place when the one shown left the disk", async () => {
+    const { fake, s, v } = await started();
+    v.open(250);
+    fake.removeFile(250);
+    s.changedOnDisk([5]);
+    await vi.waitFor(() => expect(v.file()).toBe(249));
+    expect(v.at.value).toBe(10);
+  });
+
+  it("saves what was typed under its own file when the stage shows another", async () => {
+    const { api, s, v } = await started();
+    v.open(250);
+    v.setNote("for 250");
+    s.ids.value = s.ids.value.filter((id) => id !== 250);
+    v.setNote("for 249");
+    v.saveNote();
+    expect(api.setNote).toHaveBeenCalledWith(250, "for 250");
+    expect(api.setNote).toHaveBeenCalledWith(249, "for 249");
+  });
+});
+
 describe("keys", () => {
   it("maps the keys of the board", async () => {
     const { v } = await started();

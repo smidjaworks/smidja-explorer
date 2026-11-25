@@ -48,7 +48,10 @@ func init() {
 }
 
 func main() {
-	plat := platform.New()
+	plat, placed, err := placesFromEnv(platform.New())
+	if err != nil {
+		log.Fatal(err)
+	}
 	webView, ok := app.WebView(plat)
 	if !ok {
 		return
@@ -85,6 +88,9 @@ func main() {
 	})
 	sh.startLog()
 	log.Printf("web view %s", webView)
+	if placed != "" {
+		log.Printf("places from REFLIB_PLACES only: %s", placed)
+	}
 	if err := folder.Settle(); err != nil {
 		log.Printf("data folder: forget the last move: %v", err)
 	}

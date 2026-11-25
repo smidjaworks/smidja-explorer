@@ -3,34 +3,31 @@
 // by its key.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { t } from "../i18n";
 import * as help from "../keyhelp";
 import { isTyping } from "../keymap";
-import { Badge, Field, useModal } from "../ui";
-import { questionOpen } from "./takesKeys";
+import { Badge, Field, useModal, useWindowKey } from "../ui";
+import { questionAsked } from "./takesKeys";
 
 export interface KeyGroupProps {
   group: help.Found;
 }
 
 /** What a row does and its key, as the search reads them. */
-const texts = (row: help.Row): readonly string[] => [t(`help.${row}`), t(`help.${row}.key`)];
+const texts = (row: help.Row): readonly string[] => [t(`help.${row}`), t(`key.${row}`)];
 
 /** ? opens or closes the help, unless the keys go into a text or a question is asked. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.key !== "?" || event.ctrlKey || event.altKey) return;
-  if (isTyping(event.target) || questionOpen()) return;
+  if (isTyping(event.target) || questionAsked()) return;
   event.preventDefault();
   help.toggle();
 }
 
 /** The ? key, on every screen. */
 export function useHelpKey(): void {
-  useEffect(() => {
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  useWindowKey(onKey);
 }
 
 /** One group: its title, then each thing and its key. */
@@ -41,7 +38,7 @@ function KeyGroup({ group }: KeyGroupProps): JSX.Element {
       {group.rows.map((row) => (
         <div key={row} class="keys-help__row">
           <span>{t(`help.${row}`)}</span>
-          <Badge variant="key">{t(`help.${row}.key`)}</Badge>
+          <Badge variant="key">{t(`key.${row}`)}</Badge>
         </div>
       ))}
     </div>

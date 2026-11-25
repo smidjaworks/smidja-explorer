@@ -2,7 +2,7 @@
 // This gives every element one size and stands in for ResizeObserver, so a
 // component that measures itself can be tested.
 
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 export interface FakeBox {
   width: number;
@@ -80,4 +80,13 @@ export function fakeLayout(box: FakeBox): FakeLayout {
       watchers.clear();
     },
   };
+}
+
+/** Every test of the file runs in a window of this size (by default 1200 by 800 px), as fakeLayout gives it. */
+export function layoutEachTest(box: FakeBox = { width: 1200, height: 800 }): void {
+  let layout: FakeLayout | undefined;
+  beforeEach(() => {
+    layout = fakeLayout(box);
+  });
+  afterEach(() => layout?.restore());
 }

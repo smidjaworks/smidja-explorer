@@ -135,6 +135,12 @@ type FileStore interface {
 	// notes, and no listing finds it at that path again. A row on screen
 	// that holds it is ErrNameTaken.
 	MoveFile(ctx context.Context, id FileID, dir DirID, name string, kind MediaKind) error
+	// SetFileAside takes a hidden row (missing or deleted) off its name, as
+	// MoveFile does with a row that held the name it takes: the row keeps
+	// its tags and notes, and a listing that finds a file at that path makes
+	// a new row for it. A file replaced by another goes this way. A row on
+	// screen is ErrNameTaken; a row set aside already is left as it is.
+	SetFileAside(ctx context.Context, id FileID) error
 	// MoveDir gives a folder's row its new parent and name, and the folders
 	// below it their new paths; their files follow. Missing folder rows at
 	// those paths are set aside as MoveFile does. A drive is not moved or

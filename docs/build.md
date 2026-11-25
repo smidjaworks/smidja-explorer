@@ -348,6 +348,22 @@ tasks:
 
 In dev mode the app finds the worker through a setting or environment variable pointing at `worker/zig-out/bin`.
 
+### Running the app on test folders only
+
+Two environment variables keep a run for development or a test away from the owner's own folders and data:
+
+| Variable | Does | Form |
+|---|---|---|
+| `REFLIB_DATA` | Takes the place of the default data folder: `library.db`, `thumbs.db`, `vectors.db` and the log are kept there | A folder path; made on the first start |
+| `REFLIB_PLACES` | Replaces the standard folders and the drives in the tree (`platform.WithPlaces`); the first is the folder the app starts in | `Name=Path;Name=Path`; an entry without `Name=` is named after its folder; every path is full |
+
+With both set, a fresh data folder has no library folders and no saved tabs, so the first folder the app lists is the first place. The log says `places from REFLIB_PLACES only: ...` at the start. A `REFLIB_PLACES` that names no full path stops the app before it opens a window, instead of falling back to the owner's folders. In Git Bash:
+
+```
+REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:	mp
+eflib-test' bin/reflib.exe
+```
+
 Because the protocol is text on stdin and stdout, the worker can be tested end to end with a file of requests and a file of expected replies.
 
 The image routes are services mounted on paths, which Wails v3 checks before the Vite dev server, so they work in dev mode ([wails.md](wails.md#constraints-that-shape-the-code)).
@@ -393,15 +409,18 @@ If the user already has a matching CUDA Toolkit installed, the pack still uses i
 |---|---|---|
 | This repository's own code | MIT ([LICENSE](../LICENSE)) | The notice goes with every copy |
 | libvips | LGPL-2.1 or later | Keep it a separate, replaceable DLL; ship its licence |
-| libvips' decoders, `web` variant | LGPL, MIT, BSD, MPL | Ship their licences |
+| libvips' decoders, `web` variant, inside `libvips-42.dll` | libheif LGPL-3.0 or later; FriBidi, GLib, libexif, librsvg LGPL-2.1 or later; Pango, proxy-libintl LGPL-2.0 or later; cairo MPL-1.1; FreeType FTL; the rest MIT, BSD, Apache-2.0, Zlib, libpng, libtiff, IJG | Ship their licences; the DLL stays replaceable, which LGPL-3.0 asks too |
 | ONNX Runtime | MIT | Notice |
 | CUDA, cuDNN | NVIDIA licences | Downloaded onto the user's machine, not shipped by us; unresolved for distribution, see above |
 | gallery-dl | GPL-2.0 | Separate program, downloaded from its own releases |
-| Wails, Preact, Vite | MIT | Notice |
+| Wails, `@wailsio/runtime`, Preact, `@preact/signals` and `@preact/signals-core` | MIT | Notice |
+| Vite, TypeScript, Prettier | MIT, Apache-2.0 | None: used to build, not shipped |
 | Vitest, `@testing-library/preact`, happy-dom | MIT | None: used for the tests, not shipped |
 | modernc SQLite | BSD-style | Notice |
 | mingw-w64 runtime (in the worker) | ZPL-2.1 | Notice; its text is in `build/licenses/mingw-w64.txt` |
-| Bun | BSD-2-Clause | Notice |
+| Bun and its SQLite dialect | BSD-2-Clause | Notice |
+| `golang.org/x/sys` | BSD-3-Clause | Notice |
+| Indirect Go modules: go-humanize, go-ole, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause) | As listed | Notice; each is in `internal/notices/licences.json` with its text |
 | Geist and Geist Mono fonts | SIL OFL 1.1 | Ship the licence with the font files (`frontend/src/ui/fonts/OFL.txt`); do not sell the fonts on their own |
 | Models | Per model | Shown in the catalogue before download |
 

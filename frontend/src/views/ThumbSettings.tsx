@@ -11,6 +11,7 @@ import { formatDate, formatSize, t } from "../i18n";
 import { thumbnails } from "../jobs";
 import * as set from "../settings";
 import { Button, Progress, SegmentedControl } from "../ui";
+import { segments } from "./segments";
 
 /** The size and quality of the thumbnails, and the refill while one runs. */
 export function ThumbSettings(): JSX.Element {
@@ -34,7 +35,7 @@ export function ThumbSettings(): JSX.Element {
         </span>
         <SegmentedControl<set.ThumbQualityChoice>
           aria-label={t("settings.thumbs.quality")}
-          options={set.thumbQualities.map((value) => ({ value, label: t(`settings.thumbs.quality.${value}`) }))}
+          options={segments(set.thumbQualities, "settings.thumbs.quality")}
           value={set.thumbQualityChoice()}
           onChange={(next) => void set.setThumbs(set.thumbSize(), Number(next))}
         />
@@ -58,7 +59,7 @@ function Cleanup(): JSX.Element {
         </span>
         <SegmentedControl<set.CleanupChoice>
           aria-label={t("settings.cleanup.label")}
-          options={set.cleanupIntervals.map((value) => ({ value, label: t(`settings.cleanup.every.${value}`) }))}
+          options={segments(set.cleanupIntervals, "settings.cleanup.every")}
           value={set.cleanupChoice()}
           onChange={(next) => void set.setThumbCleanup(next)}
         />
