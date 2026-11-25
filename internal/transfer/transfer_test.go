@@ -26,6 +26,7 @@ type fakeLib struct {
 	resumed  []string
 	replaced []string
 	landed   []string
+	below    []string
 	tidied   []string
 	bin      string
 }
@@ -69,10 +70,11 @@ func (l *fakeLib) Replace(_ context.Context, path string) error {
 	return os.Rename(path, filepath.Join(l.bin, filepath.Base(path)))
 }
 
-func (l *fakeLib) Landed(_ context.Context, dest string) {
+func (l *fakeLib) Landed(_ context.Context, dest string, below []string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.landed = append(l.landed, dest)
+	l.below = append(l.below, below...)
 }
 
 func (l *fakeLib) Tidied(_ context.Context, removed []string) {
@@ -177,8 +179,9 @@ func TestCopyFilesAndAFolder(t *testing.T) {
 	if got := names(t, r.src); got != "a.png set set/b.png set/deep set/deep/c.png" {
 		t.Errorf("a copy changed the source: %s", got)
 	}
-	if len(r.lib.landed) != 1 || r.lib.landed[0] != r.dest {
-		t.Errorf("landed: %v", r.lib.landed)
+	set := filepath.Join(r.dest, "set")
+	if want := []string{set, filepath.Join(set, "deep")}; len(r.lib.landed) != 1 || r.lib.landed[0] != r.dest || !slices.Equal(r.lib.below, want) {
+		t.Errorf("landed: %v, below it %v; want %v", r.lib.landed, r.lib.below, want)
 	}
 }
 

@@ -359,6 +359,12 @@ Changes neither the protocol nor the schema beyond one column (`dirs.shows`).
 
 Done when a folder of 50,000 files that is not in the library expands with progress and can be stopped, each file operation leaves the database matching the disk (checked by a rescan that finds nothing to change), and the app runs from a copied folder on a clean machine.
 
+The first two are automated tests over the SQLite library, run by `wails3 task test`:
+
+- [x] The expanded view of 50,000 files outside the library, stopped after its third report and then walked whole: `TestAWalkOf50000Files` in `internal/app/walks_test.go`, under `wails3 task test:full` (about 17 seconds, most of it making the files); `TestAWalkOf5000Files` is the same at a tenth of the size in every run.
+- [x] Each file operation followed by a rescan that changes nothing: `TestEachFileOperationLeavesNothingForARescan` in `internal/app/rescan_test.go`. New folder, rename of a file and of a folder, copy and move of files and of folder trees in one library folder, across two and out of the library, a move into a folder of the same name, a clash answered "keep both" on a copy and on a move, and a delete to the (fake) recycle bin. The rescan is the app's scanner over a library that writes down each change it would make. It found two faults, fixed with it: a copied folder tree had rows for its top folder only, and the list of transfers made a row again for a folder a finished transfer went to after that folder had moved.
+- [ ] The app run from a copied folder on a clean machine: by hand.
+
 #### Phase 1c: tags by hand
 
 Built before phase 2 ([0034](adr/0034-tags-added-by-hand.md)); needs only 1a. Boards 24, 26 and 27.
@@ -379,6 +385,8 @@ Agreed afterwards and built before phase 3: the first tag manager (board 32, [00
 Not in it: suggestions and their merge, the review screen, search, undo (phase 3).
 
 Done when 500 files can be tagged by hand in a selection, found again by that tag, and the tags are still there after the folder is renamed in the app's own library (a rename outside the app is phase 2).
+
+- [x] Automated over the SQLite library, in `wails3 task test`: `TestFiveHundredFilesTaggedInOneSelection` in `internal/app/tagselection_test.go`. It tags 500 files with one `AddNew`, finds exactly them by the tag, renames their folder with `RenameDir`, finds exactly them again, in the folder's new place, and a rescan then changes nothing.
 
 ### Phase 2: sources
 
