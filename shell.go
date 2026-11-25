@@ -13,6 +13,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"reflib/internal/app"
@@ -35,9 +36,11 @@ type shell struct {
 	folder  app.DataFolder // how the data folder was found
 	webView string         // the version of the web view, found before the window opened
 	logs    *app.LogFile   // nil when the log could not be opened
-	// restart asks for a new copy of the app once this one has stopped;
+	// restart asks for a new copy of the app once this one has stopped. It
+	// is set by a call of the UI and read by the shutdown.
+	restart atomic.Bool
 	// stopped says every part stopped in time, so the databases are closed.
-	restart, stopped bool
+	stopped bool
 
 	wails   *application.App
 	gate    *app.Gate // holds the events back until Boot; made by build
@@ -129,15 +132,12 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	sh.host.Problems = core.Problems
 	core.Restart = func() {
-		sh.restart = true
+		sh.restart.Store(true)
 		// Not inside the call that asked: the shutdown waits for calls to end.
 		go sh.wails.Quit()
 	}
 	sh.emitFrom(core)
-	core.Pick = func(title string) (string, error) {
-		return sh.wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
-			SetTitle(title).PromptForSingleSelection()
-	}
+	core.Pick = func(title string) (string, error) { return pickFolder(sh.wails, title) }
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
 	core.UseEvents(sh.emit)
 	sh.useBackground(plat, core)

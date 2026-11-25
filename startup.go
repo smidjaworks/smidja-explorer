@@ -46,10 +46,7 @@ type newStartup func(pick func(title string) (string, error), restart, quit func
 // again.
 func runStartup(newService newStartup) {
 	var wails *application.App
-	pick := func(title string) (string, error) {
-		return wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
-			SetTitle(title).PromptForSingleSelection()
-	}
+	pick := func(title string) (string, error) { return pickFolder(wails, title) }
 	quit := func() { wails.Quit() }
 	restart := func() {
 		if err := startAgain(); err != nil {
@@ -78,12 +75,19 @@ func runStartup(newService newStartup) {
 	}
 }
 
+// pickFolder asks the owner for a folder with the dialog of the system; an
+// empty answer means cancelled.
+func pickFolder(wails *application.App, title string) (string, error) {
+	return wails.Dialog.OpenFile().CanChooseDirectories(true).CanChooseFiles(false).
+		SetTitle(title).PromptForSingleSelection()
+}
+
 // startAgainIfAsked starts a new copy of the app once this one has
 // stopped, when the app asked for it (moving the data folder). When a part
 // did not stop in time a database may still be open, so the app does not
 // start again: the move waits for the next start.
 func (sh *shell) startAgainIfAsked() {
-	if !sh.restart {
+	if !sh.restart.Load() {
 		return
 	}
 	if !sh.stopped {
