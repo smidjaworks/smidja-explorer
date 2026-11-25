@@ -99,7 +99,7 @@ func (native) MoveFile(from, to string, progress func(done int64) bool) error {
 // RemoveEmptyDir uses RemoveDirectory, which the system refuses for a
 // folder that holds anything.
 func (native) RemoveEmptyDir(path string) error {
-	p, err := windows.UTF16PtrFromString(longPath(path))
+	p, err := winPath(path)
 	if err != nil {
 		return err
 	}
@@ -111,10 +111,10 @@ func (native) RemoveEmptyDir(path string) error {
 }
 
 func utf16Pair(from, to string) (src, dst *uint16, err error) {
-	if src, err = windows.UTF16PtrFromString(longPath(from)); err != nil {
+	if src, err = winPath(from); err != nil {
 		return nil, nil, err
 	}
-	dst, err = windows.UTF16PtrFromString(longPath(to))
+	dst, err = winPath(to)
 	return src, dst, err
 }
 

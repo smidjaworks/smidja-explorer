@@ -26,7 +26,7 @@ func (native) Trash(paths []string) error {
 	}
 	clean := make([]string, len(paths))
 	for i, p := range paths {
-		abs, err := filepath.Abs(p)
+		abs, err := filepath.Abs(plainPath(p))
 		if err != nil {
 			return err
 		}
@@ -71,6 +71,9 @@ func (b bin) accepts(size int64) error {
 	return nil
 }
 
+// canRecycle checks one file against the bin. A path past MAX_PATH is
+// refused here: the shell cannot recycle it and would instead ask whether to
+// delete it for good, a question the app must never put.
 func canRecycle(path string) error {
 	info, err := os.Lstat(path)
 	if err != nil {
@@ -78,6 +81,9 @@ func canRecycle(path string) error {
 	}
 	if !info.Mode().IsRegular() {
 		return contracts.ErrNotAFile
+	}
+	if pastMaxPath(path) {
+		return contracts.ErrTooLongForBin
 	}
 	root := filepath.VolumeName(path) + `\`
 	return binOf(root).accepts(info.Size())
@@ -127,7 +133,9 @@ func policyOff() bool {
 }
 
 // volumeGUID returns the {…} name of a drive, which is how the bin's settings
-// are keyed. Empty when it cannot be read; no settings are then found.
+// are keyed. Empty when it cannot be read; no settings are then found. The
+// name is \\?\Volume{…}\, 49 characters, whatever the length of the file's
+// path, so MAX_PATH is room enough.
 func volumeGUID(root *uint16) string {
 	var name [windows.MAX_PATH]uint16
 	if err := windows.GetVolumeNameForVolumeMountPoint(root, &name[0], uint32(len(name))); err != nil {

@@ -84,6 +84,7 @@ var ErrWatchNotSupported = errors.New("watching folders is not supported on this
 var (
 	ErrNoRecycleBin   = errors.New("this drive has no recycle bin")
 	ErrTooLargeForBin = errors.New("the file is too large for the recycle bin")
+	ErrTooLongForBin  = errors.New("the path is too long for the recycle bin")
 	ErrNotAFile       = errors.New("only files can be moved to the recycle bin")
 	ErrNotRecycled    = errors.New("the system did not move the file to the recycle bin")
 )
@@ -134,9 +135,9 @@ type Platform interface {
 	FileIcon(ext string, size int) ([]byte, error)
 	// Trash moves files to the recycle bin, and only there: it never deletes
 	// for good (ADR 0033). Every path is checked first, and if the bin could
-	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin, ErrNotAFile)
-	// nothing is moved at all. ErrNotRecycled means the system refused or
-	// left a file where it was.
+	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin,
+	// ErrTooLongForBin, ErrNotAFile) nothing is moved at all. ErrNotRecycled
+	// means the system refused or left a file where it was.
 	Trash(paths []string) error
 	// CreatedTime returns when the file landed on disk, falling back to the
 	// modified time where the filesystem does not record it.
@@ -144,7 +145,8 @@ type Platform interface {
 	RevealInFileManager(path string) error
 	// Open opens a file with the program the system has for its type, as a
 	// double click in the file manager does. A file that is not there is an
-	// error and starts nothing.
+	// error and starts nothing. ErrTooLong means the system cannot hand this
+	// path to a program (on Windows, a path of 260 characters or more).
 	Open(path string) error
 	// DriveKind returns "fixed", "removable" or "network" for the drive a
 	// path is on. Only fixed drives may hold library folders (ADR 0025).

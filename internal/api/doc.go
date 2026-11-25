@@ -62,10 +62,12 @@ const (
 	ReasonRevealFailed       = "reveal_failed"         // values: detail
 	ReasonDrivesFailed       = "drives_failed"         // values: detail
 	ReasonOpenFailed         = "open_failed"           // values: detail
+	ReasonOpenTooLong        = "open_too_long"         // the path is too long for Windows to hand to a program
 	ReasonCopyFailed         = "copy_failed"           // the clipboard refused the text
 	ReasonDeleteOff          = "delete_off"            // deleting is switched off in the settings
 	ReasonNoRecycleBin       = "no_recycle_bin"        // the drive has none; nothing was deleted
 	ReasonTooLargeForBin     = "too_large_for_bin"     // nothing was deleted
+	ReasonTooLongForBin      = "too_long_for_bin"      // a path too long for the recycle bin; nothing was deleted
 	ReasonDeleteFailed       = "delete_failed"         // values: detail
 	ReasonTagUnknown         = "tag_unknown"           // a tag the library no longer has
 	ReasonTagNameEmpty       = "tag_name_empty"        // a new tag needs a name

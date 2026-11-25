@@ -132,6 +132,7 @@ func TestDeleteReportsARefusalOfTheBin(t *testing.T) {
 	for want, cause := range map[string]error{
 		api.ReasonNoRecycleBin:   c.ErrNoRecycleBin,
 		api.ReasonTooLargeForBin: c.ErrTooLargeForBin,
+		api.ReasonTooLongForBin:  c.ErrTooLongForBin,
 		api.ReasonDeleteFailed:   c.ErrNotRecycled,
 	} {
 		plat.Err = cause
