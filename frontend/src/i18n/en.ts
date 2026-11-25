@@ -682,6 +682,7 @@ export const en = defineMessages({
   "queue.reason.timeout": "It took too long over this file",
   "queue.reason.worker_crashed": "The worker stopped on this file",
   "queue.reason.other": "The file could not be processed",
+  "queue.reason.away": "Its drive or folder cannot be reached; it is tried again when it is back",
 
   // Errors, by their reason (api.APIError.Reason) with the values the Go
   // side sends, then by their code (api.APIError.Code). An error the

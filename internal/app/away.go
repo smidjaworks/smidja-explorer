@@ -43,7 +43,12 @@ func reach(path string) string {
 // awayRoot says why the library folder that holds path cannot be reached;
 // empty when path is in none, or its library folder can be reached.
 func (k *Core) awayRoot(ctx context.Context, path string) string {
-	marked, err := k.Lib.LibraryDirs(ctx)
+	return awayIn(ctx, k.Lib, path)
+}
+
+// awayIn is awayRoot over a store.
+func awayIn(ctx context.Context, lib c.FileStore, path string) string {
+	marked, err := lib.LibraryDirs(ctx)
 	if err != nil {
 		return ""
 	}
