@@ -113,9 +113,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 		return err
 	}
 	sh.lib, sh.thumbs = lib, thumbs
-	sh.host = app.NewWorkerHost(sh.emit, log.Writer())
-	sh.host.Lower = plat.LowerPriority
-	sh.host.Prepare = plat.HideConsole
+	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
@@ -156,6 +154,15 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// newHost makes the worker host, which starts the worker below normal
+// priority and without a console window.
+func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
+	host := app.NewWorkerHost(sh.emit, log.Writer())
+	host.Lower = plat.LowerPriority
+	host.Prepare = plat.HideConsole
+	return host
 }
 
 // services are the types the UI calls (docs/wails.md).

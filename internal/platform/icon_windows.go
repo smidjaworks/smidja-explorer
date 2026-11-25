@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -23,19 +24,19 @@ import (
 // shell is told the attributes of a plain file, so no file is opened.
 
 var (
-	gdi32              = windows.NewLazySystemDLL("gdi32.dll")
-	procSHGetFileInfo  = shell32.NewProc("SHGetFileInfoW")
-	procSHGetImageList = shell32.NewProc("SHGetImageList")
-	procGetIconInfo    = user32.NewProc("GetIconInfo")
-	procDestroyIcon    = user32.NewProc("DestroyIcon")
-	procGetDC          = user32.NewProc("GetDC")
-	procReleaseDC      = user32.NewProc("ReleaseDC")
-	procGetDIBits      = gdi32.NewProc("GetDIBits")
-	procGetObject      = gdi32.NewProc("GetObjectW")
-	procDeleteObject   = gdi32.NewProc("DeleteObject")
-	iidImageList       = windows.GUID{Data1: 0x46eb5926, Data2: 0x582e, Data3: 0x4017, Data4: [8]byte{0x9f, 0xdf, 0xe8, 0x99, 0x8d, 0xaa, 0x09, 0x50}}
-	errNoIconForThis   = errors.New("the shell has no icon for this file")
-	iconMu             sync.Mutex // the shell's image lists are shared; one question at a time
+	gdi32                  = windows.NewLazySystemDLL("gdi32.dll")
+	procSHGetFileInfo      = shell32.NewProc("SHGetFileInfoW")
+	procSHGetImageList     = shell32.NewProc("SHGetImageList")
+	procGetIconInfo        = user32.NewProc("GetIconInfo")
+	procDestroyIcon        = user32.NewProc("DestroyIcon")
+	procCreateCompatibleDC = gdi32.NewProc("CreateCompatibleDC")
+	procDeleteDC           = gdi32.NewProc("DeleteDC")
+	procGetDIBits          = gdi32.NewProc("GetDIBits")
+	procGetObject          = gdi32.NewProc("GetObjectW")
+	procDeleteObject       = gdi32.NewProc("DeleteObject")
+	iidImageList           = windows.GUID{Data1: 0x46eb5926, Data2: 0x582e, Data3: 0x4017, Data4: [8]byte{0x9f, 0xdf, 0xe8, 0x99, 0x8d, 0xaa, 0x09, 0x50}}
+	errNoIconForThis       = errors.New("the shell has no icon for this file")
+	iconMu                 sync.Mutex // the shell's image lists are shared; one question at a time
 )
 
 // The shell's image lists (SHIL_*).
@@ -94,28 +95,77 @@ type bitmapInfoHeader struct {
 	colorsUsed, colorsImport uint32
 }
 
+// iconTries is how often FileIcon asks the shell before it gives up, and
+// iconRetry the wait after the first try, doubled after each. The shell
+// fills its image lists in the background and the GDI calls fail when the
+// machine is short of resources, so a busy machine may need a second ask.
+const (
+	iconTries = 4
+	iconRetry = 25 * time.Millisecond
+)
+
+// errBlankIcon says the shell gave an icon with no visible pixel: one whose
+// picture it had not drawn yet.
+var errBlankIcon = errors.New("the shell gave a blank icon")
+
 // FileIcon gives the icon of a type (".psd") or of a file's own (a full path).
 func (native) FileIcon(name string, size int) ([]byte, error) {
+	if !filepath.IsAbs(name) && !strings.HasPrefix(name, ".") {
+		return nil, fmt.Errorf("icon of %q: not a type", name)
+	}
 	iconMu.Lock()
 	defer iconMu.Unlock()
-	var out []byte
-	err := onShellThread(func() error {
-		index, err := iconIndex(name)
-		if err != nil {
+	var (
+		out []byte
+		err error
+	)
+	wait := iconRetry
+	for try := 1; ; try++ {
+		err = onShellThread(func() error {
+			out, err = fileIconOnce(name, size)
 			return err
+		})
+		if err == nil || try == iconTries {
+			break
 		}
-		img, err := iconImage(index, listFor(size))
-		if err != nil {
-			return err
-		}
-		var buf bytes.Buffer
-		if err := png.Encode(&buf, img); err != nil {
-			return err
-		}
-		out = buf.Bytes()
-		return nil
-	})
+		time.Sleep(wait)
+		wait *= 2
+	}
+	if errors.Is(err, errBlankIcon) {
+		return out, nil // as the shell has it
+	}
 	return out, err
+}
+
+// fileIconOnce asks the shell once, on its thread, and writes the PNG. A
+// blank icon comes back with errBlankIcon.
+func fileIconOnce(name string, size int) ([]byte, error) {
+	index, err := iconIndex(name)
+	if err != nil {
+		return nil, err
+	}
+	img, err := iconImage(index, listFor(size))
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		return nil, err
+	}
+	if !visible(img) {
+		return buf.Bytes(), errBlankIcon
+	}
+	return buf.Bytes(), nil
+}
+
+// visible says whether any pixel of an icon shows.
+func visible(img *image.NRGBA) bool {
+	for i := 3; i < len(img.Pix); i += 4 {
+		if img.Pix[i] != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // listFor picks the smallest list whose icons are at least size pixels.
@@ -132,9 +182,6 @@ func listFor(size int) int {
 func iconIndex(name string) (int32, error) {
 	flags, attrs := uintptr(shgfiSysIconIndex), uintptr(0)
 	if !filepath.IsAbs(name) {
-		if !strings.HasPrefix(name, ".") {
-			return 0, fmt.Errorf("icon of %q: not a type", name)
-		}
 		name = "file" + name
 		flags, attrs = flags|shgfiUseFileAttribute, fileAttributeNormal
 	} else {
@@ -226,8 +273,13 @@ func bitmapBits(bmp windows.Handle, w, h int) ([]byte, error) {
 	if w <= 0 || h <= 0 {
 		return nil, fmt.Errorf("an icon of %d by %d pixels: %w", w, h, errNoIconForThis)
 	}
-	dc, _, _ := procGetDC.Call(0)
-	defer call(procReleaseDC, 0, dc)
+	// A memory DC of its own, not the screen's, which other programs share
+	// and which GetDC may not give on a busy desktop.
+	dc, _, _ := procCreateCompatibleDC.Call(0)
+	if dc == 0 {
+		return nil, fmt.Errorf("a device context for the icon: %w", errNoIconForThis)
+	}
+	defer call(procDeleteDC, dc)
 	head := bitmapInfoHeader{width: int32(w), height: -int32(h), planes: 1, bitCount: 32}
 	head.size = uint32(unsafe.Sizeof(head))
 	bits := make([]byte, w*h*4)
