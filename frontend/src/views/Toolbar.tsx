@@ -25,6 +25,7 @@ export function Toolbar(): JSX.Element {
       <Address />
       <NameFilter />
       <div class="toolbar__choices">
+        <Scope />
         <KindFilterControl />
         <Sort />
         <View />
@@ -171,6 +172,27 @@ function TagFilterChips(): JSX.Element | null {
         );
       })}
     </>
+  );
+}
+
+type ScopeChoice = "folder" | "below";
+
+const scopes: readonly ScopeChoice[] = ["folder", "below"];
+
+/** This folder alone, or with everything below it (the expanded view). Offered on library folders only, until phase 1b walks the others. */
+function Scope(): JSX.Element | null {
+  if (!s.canExpand(s.location.value)) return null;
+  const options = scopes.map((scope): SegmentOption<ScopeChoice> => ({
+    value: scope,
+    label: t(`toolbar.scope.${scope}`),
+  }));
+  return (
+    <SegmentedControl
+      aria-label={t("toolbar.scope.label")}
+      options={options}
+      value={s.expanded.value ? "below" : "folder"}
+      onChange={(scope) => s.setExpanded(scope === "below")}
+    />
   );
 }
 

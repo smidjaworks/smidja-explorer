@@ -90,6 +90,10 @@ export interface Controls {
   dataFolder: (next: Partial<DataFolderInfo>) => void;
   /** Files the library has marked missing; one in `onDisk` is back at its path and is kept by a removal. */
   lost: (files: MissingFile[], onDisk?: number[]) => void;
+  /** Makes a folder a library folder, with everything below it: it offers the expanded view. */
+  libraryFolder: (dir: number) => void;
+  /** Folders never listed: their tiles have no count. */
+  unlisted: Set<number>;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -126,6 +130,10 @@ let nextFolder = 100;
 const added = new Map<number, number[]>();
 /** Files a test took off the disk. */
 const gone = new Set<number>();
+/** Folders a test made library folders. */
+const libraryRoots = new Set<number>();
+/** Folders a test left unlisted. */
+const unlisted = new Set<number>();
 
 const allFolders = (): Folder[] => [...folders, ...made];
 
@@ -143,6 +151,20 @@ export function pathOf(id: number): string {
   return above.endsWith("\\") ? above + f.name : `${above}\\${f.name}`;
 }
 
+/** A folder is in the library when it or a folder above it was made a library folder. */
+function inLibrary(id: number): boolean {
+  if (libraryRoots.has(id)) return true;
+  const parent = folder(id).parent;
+  return parent !== 0 && inLibrary(parent);
+}
+
+/** The files on the fake disk directly in a folder. */
+const filesOf = (dir: number): number[] =>
+  [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id));
+
+/** A folder and every folder below it. */
+const subtree = (dir: number): number[] => [dir, ...kids(dir).flatMap((k) => subtree(k.id))];
+
 function node(id: number): DirNode {
   const f = folder(id);
   return {
@@ -153,9 +175,11 @@ function node(id: number): DirNode {
     hasChildren: allFolders().some((x) => x.parent === id),
     canBeLibrary: true,
     excluded: false,
-    library: false,
+    library: inLibrary(id),
     denied: false,
     modifiedMs: 0,
+    files: 0,
+    counted: false,
   };
 }
 
@@ -163,6 +187,10 @@ const kids = (id: number): DirNode[] =>
   allFolders()
     .filter((x) => x.parent === id)
     .map((x) => node(x.id));
+
+/** The subfolders as tiles, as Location.dirs has them: counted once listed. */
+const tiles = (id: number): DirNode[] =>
+  kids(id).map((k) => (unlisted.has(k.id) ? k : { ...k, files: filesOf(k.id).length, counted: true }));
 
 function crumbs(id: number): DirNode[] {
   const f = folder(id);
@@ -212,10 +240,10 @@ function compareBy(order: readonly SortBy[], a: number, b: number): number {
   return (a - b) * (last?.ascending === false ? -1 : 1);
 }
 
-async function filesIn(dir: number, { order, text, kinds }: Listing): Promise<number[]> {
+async function filesIn(dir: number, { order, text, kinds, recursive }: Listing): Promise<number[]> {
   const wanted = (r: FileRow): boolean =>
     r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
-  const files = [...folder(dir).files, ...(added.get(dir) ?? [])].filter((id) => !gone.has(id) && wanted(fileRow(id)));
+  const files = (recursive ? subtree(dir) : [dir]).flatMap(filesOf).filter((id) => wanted(fileRow(id)));
   const by: readonly SortBy[] = order.length > 0 ? order : NEWEST;
   return files.sort((a, b) => compareBy(by, a, b));
 }
@@ -267,7 +295,7 @@ function fakeFolders({ act }: Refusals) {
   const open = async (id: number): Promise<Location> => {
     await waiting.get(id);
     check(id);
-    return { dir: node(id), crumbs: crumbs(id), dirs: kids(id), order: orders.get(id) ?? [] };
+    return { dir: node(id), crumbs: crumbs(id), dirs: tiles(id), order: orders.get(id) ?? [] };
   };
   const spies = {
     openDir: vi.fn(open),
@@ -304,6 +332,8 @@ function fakeFolders({ act }: Refusals) {
     orders.clear();
     added.clear();
     gone.clear();
+    libraryRoots.clear();
+    unlisted.clear();
   };
   return { spies, broken, hold, reset };
 }
@@ -878,6 +908,8 @@ export function fakeApi() {
     dataFolder: library.dataFolder,
     hold: dirs.hold,
     transfer: moves.send,
+    libraryFolder: (dir) => libraryRoots.add(dir),
+    unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

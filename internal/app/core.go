@@ -152,6 +152,15 @@ func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) []api.DirNode {
 // childDirs returns the subfolders the UI shows: those on disk, without the
 // hidden ones unless the settings show them.
 func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
+	kids, err := k.shownChildren(ctx, parent)
+	if err != nil {
+		return nil, err
+	}
+	return k.dirNodes(ctx, kids), nil
+}
+
+// shownChildren are the subfolders the UI shows, as the store has them.
+func (k *Core) shownChildren(ctx context.Context, parent c.DirID) ([]c.Dir, error) {
 	kids, err := k.Lib.ChildDirs(ctx, parent)
 	if err != nil {
 		return nil, err
@@ -162,7 +171,33 @@ func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, er
 			shown = append(shown, d)
 		}
 	}
-	return k.dirNodes(ctx, shown), nil
+	return shown, nil
+}
+
+// folderTiles are the subfolders as tiles: each with the number of files
+// directly in it, counted in one read for all of them. A folder never
+// listed has no count, since the store does not know what it holds.
+func (k *Core) folderTiles(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
+	kids, err := k.shownChildren(ctx, parent)
+	if err != nil {
+		return nil, err
+	}
+	listed := []c.DirID{}
+	for _, d := range kids {
+		if !d.ListedAt.IsZero() {
+			listed = append(listed, d.ID)
+		}
+	}
+	counts, err := k.Lib.FileCounts(ctx, listed, k.showsHidden())
+	if err != nil {
+		return nil, err
+	}
+	nodes := k.dirNodes(ctx, kids)
+	for i, d := range kids {
+		nodes[i].Counted = !d.ListedAt.IsZero()
+		nodes[i].Files = counts[d.ID]
+	}
+	return nodes, nil
 }
 
 // paths returns the full paths of folders, then of files, in the order

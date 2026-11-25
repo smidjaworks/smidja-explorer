@@ -29,6 +29,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ShareRootIsOneFolder":                    testShareRootIsOneFolder,
 		"RescanKeepsProbeUnlessTheFileChanged":    testRescanKeepsProbeUnlessTheFileChanged,
 		"Query":                                   testQuery,
+		"FileCountsAreDirect":                     testFileCountsAreDirect,
 		"DeletedFilesAreHiddenUntilFoundAgain":    testDeletedFilesAreHiddenUntilFoundAgain,
 		"MissingFilesAreRemovedByHand":            testMissingFilesAreRemovedByHand,
 		"ExcludedFolderLeavesTheLibrary":          testExcludedFolderLeavesTheLibrary,

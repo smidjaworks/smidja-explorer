@@ -71,6 +71,8 @@ export const failure = signal<api.ApiError | null>(null);
 export const history = signal<hist.History<Visit>>(hist.empty());
 /** How the open folder is drawn. Each folder keeps its own for the session. */
 export const view = signal<ViewMode>("grid");
+/** The tab shows the files of the open folder with everything below it, where that is offered. */
+export const expanded = signal(false);
 /** What is selected in the open folder, as positions among its entries (entries.ts). */
 export const selection = signal<sel.Selection>(sel.none);
 /** Where the list on screen starts, in px from its top: 0, or where it was left when coming back. */
@@ -98,8 +100,22 @@ let failed: Request | null = null; // the open behind `failure`, to try again
 let slow: ReturnType<typeof setTimeout> | undefined;
 let typing: ReturnType<typeof setTimeout> | undefined;
 
-/** The subfolders the name filter leaves; the files are filtered by the query. */
-const shownDirs = computed<readonly api.DirNode[]>(() => flt.byName(location.value?.dirs ?? [], filter.value.text));
+/**
+ * The expanded view is offered on a library folder, whose folders below the
+ * scanner has stored. One outside the library waits for the walk (phase 1b).
+ */
+export const canExpand = (loc: api.Location | null): boolean => loc?.dir.library === true;
+
+/** The folder is listed with everything below it. */
+const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
+
+/** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list. */
+const shownDirs = computed<readonly api.DirNode[]>(() =>
+  expands(location.value) ? [] : flt.byName(location.value?.dirs ?? [], filter.value.text),
+);
+
+/** The open folder is shown with everything below it. */
+export const isExpanded = (): boolean => expands(location.value);
 
 /**
  * The row of a file, once it is here. Reading it subscribes to the arrival
@@ -117,15 +133,16 @@ export const dirs = (): readonly api.DirNode[] => shownDirs.value;
 /** Sorting, filtering and refreshing stay in the folder. Anything else leaves it, and the name typed for it. */
 const stays = (arrival: Arrival): boolean => arrival === "sorted" || arrival === "refreshed";
 
-const listing = (f: flt.Filter, by: readonly api.SortBy[] = order.value): api.Listing => ({
+const listing = (f: flt.Filter, by: readonly api.SortBy[], recursive: boolean): api.Listing => ({
   order: [...by],
   text: flt.wanted(f.text),
   kinds: flt.kindsOf(f.kind),
   allTags: [...f.tags],
+  recursive,
 });
 
 /** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
-export const currentListing = (): api.Listing => listing(filter.value);
+export const currentListing = (): api.Listing => listing(filter.value, order.value, isExpanded());
 
 /** How a folder is ordered: by its own order, or by the default one. */
 interface Sorted {
@@ -259,7 +276,7 @@ async function show(request: Request): Promise<void> {
     const loc = await request.open();
     const kept: flt.Filter = stays(request.arrival) ? filter.value : flt.forAnotherFolder(filter.value);
     const sorted = stays(request.arrival) ? { order: order.value, own: ownOrder.value } : orderOf(loc);
-    const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order));
+    const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
     replace(loc, list, request.arrival, sorted);
@@ -360,7 +377,7 @@ async function readAgain(): Promise<void> {
   const mine = ++opening;
   try {
     const next = await api.openDir(loc.dir.id);
-    const list = await api.filesIn(next.dir.id, listing(filter.value));
+    const list = await api.filesIn(next.dir.id, listing(filter.value, order.value, expands(next)));
     if (mine === opening && !pending) carryOver(next, list);
   } catch {
     // Nothing to say: the next change, or the next visit, reads it again.
@@ -465,6 +482,13 @@ export function toggleTagFilter(tag: number): void {
   relist();
 }
 
+/** Lists the open folder alone, or with everything below it; the tab keeps the choice as it goes to other folders. */
+export function setExpanded(on: boolean): void {
+  if (expanded.value === on) return;
+  expanded.value = on;
+  relist();
+}
+
 /** Shows everything the folder holds again. */
 export function clearFilter(): void {
   filter.value = flt.none;
@@ -538,6 +562,8 @@ export interface TabState {
   order: readonly api.SortBy[];
   ownOrder: boolean;
   filter: flt.Filter;
+  /** The tab shows folders with everything below them. */
+  expanded: boolean;
   history: hist.History<Visit>;
   selection: sel.Selection;
   /** How far down the list was scrolled. */
@@ -556,6 +582,7 @@ export function blank(): TabState {
     order: defaultOrder(),
     ownOrder: false,
     filter: flt.none,
+    expanded: false,
     history: hist.empty(),
     selection: sel.none,
     top: 0,
@@ -573,6 +600,7 @@ export function save(): TabState {
     order: order.value,
     ownOrder: ownOrder.value,
     filter: filter.value,
+    expanded: expanded.value,
     history: hist.amend(history.value, (visit) => ({ ...visit, top: scrollTop })),
     selection: selection.value,
     top: scrollTop,
@@ -597,6 +625,7 @@ export function load(t: TabState): void {
     order.value = t.order;
     ownOrder.value = t.ownOrder;
     filter.value = t.filter;
+    expanded.value = t.expanded;
     history.value = t.history;
     selection.value = t.selection;
     startTop.value = t.top;

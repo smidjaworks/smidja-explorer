@@ -18,6 +18,11 @@ type DirNode struct {
 	Library     bool   `json:"library"`
 	Denied      bool   `json:"denied"`
 	ModifiedMs  int64  `json:"modifiedMs"`
+	// Files is how many files are directly in the folder, for its tile;
+	// it is known only when Counted. Only Location.Dirs are counted, and a
+	// folder that was never listed is not.
+	Files   int  `json:"files"`
+	Counted bool `json:"counted"`
 }
 
 // Location is what the UI needs after opening a folder.
