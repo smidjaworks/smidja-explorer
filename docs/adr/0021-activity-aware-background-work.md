@@ -71,5 +71,5 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 ## Not decided
 
 - Thresholds: how free the GPU must be, the quiet period (phase 4).
-- Whether the thumbnail backlog waits for the user to be away or only slows down (phase 1).
+- The thumbnail backlog does not wait for the user to be away: it runs below normal priority whenever the governor does not hold it, and what is on screen comes first.
 - Whether game launchers are pre-filled in the program list (phase 4).
