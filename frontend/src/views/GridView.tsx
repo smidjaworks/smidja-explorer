@@ -3,14 +3,16 @@
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
-import type { DirNode } from "../api";
+import type { DirNode, FileRow } from "../api";
 import { formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { row } from "../state";
 import { thumbSize } from "../settings";
 import { size, wantsLarge } from "../tilesize";
 import { FolderTile, GridTile, type GridSection } from "../ui";
+import { asTurn } from "../transform";
 import { tileType } from "./kind";
+import { turnBadge, Turned } from "./look";
 import { NameField } from "./NameField";
 import { groupSections } from "./DateHeader";
 import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./sections";
@@ -99,6 +101,33 @@ function folderCount(dir: DirNode): { count?: string } {
   return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
 }
 
+export interface PictureTileProps {
+  row: FileRow;
+  src: string;
+  state: "default" | "selected" | "cut";
+  height: number;
+  /** The name under the tile; not while it is renamed. */
+  named: boolean;
+}
+
+/** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35). */
+function PictureTile({ row: r, src, state, height, named }: PictureTileProps): JSX.Element {
+  const turn = asTurn(r.turn);
+  return (
+    <Turned turn={turn}>
+      <GridTile
+        src={src}
+        state={state}
+        height={height}
+        title={r.name}
+        onPictureError={() => pictureFailed(src)}
+        {...turnBadge(turn)}
+        {...(named ? { name: r.name } : {})}
+      />
+    </Turned>
+  );
+}
+
 /** Why a thumbnail failed for good, in a few words, from the job's code. */
 const failedText = (code: string): string => textFor(`tile.failed.${code}`) ?? t("tile.failed.other");
 
@@ -118,10 +147,7 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   }
   const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
   const src = pictureUrl(r, failedPictures.value, large);
-  if (src !== undefined) {
-    const failed = (): void => pictureFailed(src);
-    return <GridTile src={src} state={state} height={height} title={r.name} onPictureError={failed} {...named} />;
-  }
+  if (src !== undefined) return <PictureTile row={r} src={src} state={state} height={height} named={!editing} />;
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
   const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
   return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} />;

@@ -133,6 +133,7 @@ type fileRow struct {
 	Probed     bool   `bun:"probed"`
 	Missing    bool   `bun:"missing"`
 	Note       string `bun:"note"`
+	Turn       int    `bun:"turn"`
 	DeletedAt  int64  `bun:"deleted_at"`
 	SeenAt     int64  `bun:"seen_at"`
 	Hidden     bool   `bun:"hidden"`
@@ -161,6 +162,7 @@ func (r fileRow) file() c.File {
 		Probed:    r.Probed,
 		Missing:   r.Missing,
 		Note:      r.Note,
+		Turn:      r.Turn,
 		DeletedAt: fromNanos(r.DeletedAt),
 		SeenAt:    fromNanos(r.SeenAt),
 	}

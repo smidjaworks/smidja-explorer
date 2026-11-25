@@ -141,6 +141,9 @@ type FileStore interface {
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
 	SetNote(ctx context.Context, id FileID, note string) error
+	// SetTurn stores the quarter turns the owner gave a file in the viewer,
+	// taken through TurnOf (ADR 0042). An unknown file is ErrNoRow.
+	SetTurn(ctx context.Context, id FileID, turn int) error
 	// MarkDeleted records that the owner moved these files to the recycle
 	// bin. The rows stay, hidden from every query (ADR 0024, 0033).
 	// UpsertScan clears the mark of a file it finds at its path again.

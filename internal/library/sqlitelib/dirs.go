@@ -57,8 +57,8 @@ const libraryAt = `
 // of path keys), was visited since the cutoff (its second argument), holds
 // a file with something that cannot be made again, or has such a folder
 // below it. Each part chunk runs it again, so the files with something to
-// keep are found from the rows that make them so (the partial index of
-// notes, the sources, the owner's tags), never by reading every file; CROSS
+// keep are found from the rows that make them so (the partial indexes of
+// notes and turns, the sources, the owner's tags), never by reading every file; CROSS
 // JOIN keeps SQLite from turning those joins round.
 const keptDirs = `
 	WITH RECURSIVE
@@ -73,6 +73,8 @@ const keptDirs = `
 		SELECT id FROM dirs WHERE visited_at >= ?
 		UNION
 		SELECT f.dir_id FROM files AS f WHERE f.note <> ''
+		UNION
+		SELECT f.dir_id FROM files AS f WHERE f.turn <> 0
 		UNION
 		SELECT f.dir_id FROM file_sources AS s CROSS JOIN files AS f ON f.id = s.file_id
 		UNION

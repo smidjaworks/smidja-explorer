@@ -564,29 +564,77 @@ textarea {
   min-width: 0;
 }
 
-.viewer__stage {
+.viewer__group {
   display: flex;
-  flex: 1;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 0;
-  padding: var(--space-4);
+  gap: var(--space-1);
 }
 
-/* Fit: the picture is as large as the frame allows. Full: its own size, and the frame scrolls. */
-.viewer__frame {
-  display: flex;
+/* A thin line between the groups of tools. */
+.viewer__rule {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-1) 0;
+  background: var(--line);
+}
+
+/* The zoom field, as wide as "1600%", with its list of steps under it. */
+.viewer__zoom {
+  position: relative;
+  width: calc(var(--control) * 2 + var(--space-2));
+}
+
+/* The field's error lies over what is under the bar, above the list, so the bar keeps its height. */
+.viewer__zoom .ap-field__error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 13;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  white-space: nowrap;
+}
+
+.viewer__zoom-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 12;
+  margin-top: var(--space-1);
+}
+
+.viewer__zoom:has(.ap-field__error) .viewer__zoom-list {
+  margin-top: calc(var(--space-6) + var(--space-3));
+}
+
+/* The stage (board 35): the picture is placed by one transform from its centre;
+   previous and next, the line of changes and the navigator lie over it. */
+.viewer__stage {
+  position: relative;
   flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
-.viewer__frame.is-full {
-  display: grid;
-  overflow: auto;
+.viewer__frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.viewer__frame.is-pannable {
+  cursor: grab;
+}
+
+.viewer__frame.is-pannable:active {
+  cursor: grabbing;
 }
 
 .viewer__frame > .ap-tile {
@@ -594,24 +642,153 @@ textarea {
 }
 
 .viewer__picture {
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: var(--radius-sm);
-  object-fit: contain;
-}
-
-.viewer__frame.is-full > .viewer__picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   max-width: none;
-  max-height: none;
-  margin: auto;
+  user-select: none;
 }
 
-.viewer__picture.is-flipped {
-  transform: scaleX(-1);
+.viewer__picture.is-loading {
+  visibility: hidden;
+}
+
+.viewer__picture.is-sharp {
+  image-rendering: pixelated;
 }
 
 .viewer__picture.is-grey {
   filter: grayscale(1);
+}
+
+.viewer__step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.viewer__step--previous {
+  left: var(--space-4);
+}
+
+.viewer__step--next {
+  right: var(--space-4);
+}
+
+/* What the view does that the file does not, top left, with Reset. */
+.viewer__changes {
+  position: absolute;
+  top: var(--space-4);
+  left: calc(var(--space-4) * 2 + var(--control) + var(--space-3));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* The navigator, bottom right, lifted like a menu (ap-menu). */
+.viewer__navigator {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.viewer__map {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.viewer__map > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.viewer__map-frame {
+  position: absolute;
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3px var(--accent);
+  pointer-events: none;
+}
+
+/* Full screen: the window over the whole screen, only the stage, on the Graphite ground. */
+.viewer--full-screen {
+  position: fixed;
+  z-index: 20;
+  padding: 0;
+}
+
+.viewer--full-screen > .viewer__bar,
+.viewer--full-screen > .notice,
+.viewer--full-screen .viewer__strip,
+.viewer--full-screen .viewer__info,
+.viewer--full-screen .viewer__step,
+.viewer--full-screen .viewer__changes,
+.viewer--full-screen .viewer__navigator {
+  display: none;
+}
+
+.viewer--full-screen .viewer__stage {
+  border-radius: 0;
+  background: var(--bg);
+}
+
+.viewer__overlay-name {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  color: var(--mute);
+}
+
+.viewer__overlay-bar {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.viewer__overlay-count {
+  padding: 0 var(--space-1);
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+/* The View part of the panel (board 35). */
+.viewer__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer__view > .section-label {
+  padding: 0;
+}
+
+.viewer__view-hint {
+  color: var(--mute);
 }
 
 .viewer__strip {
@@ -633,8 +810,32 @@ textarea {
   cursor: pointer;
 }
 
-.viewer__thumb > .ap-tile {
+.viewer__thumb .ap-tile {
   width: 100%;
+}
+
+/* A tile of a file the owner turned in the viewer (board 35): the stylesheet turns the
+   thumbnail in its box; the thumbnail is not made again. A quarter turn swaps the sides
+   the picture covers, read from the box as a size container. */
+.tile-turn {
+  display: contents;
+}
+
+.tile-turn .ap-tile__img > img:not(.ap-tile__icon) {
+  transform: rotate(var(--tile-turn));
+}
+
+.tile-turn--side .ap-tile__img {
+  container-type: size;
+}
+
+.tile-turn--side .ap-tile__img > img:not(.ap-tile__icon) {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  transform: translate(-50%, -50%) rotate(var(--tile-turn));
 }
 
 .viewer__info {

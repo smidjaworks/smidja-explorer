@@ -40,9 +40,12 @@ type SettingsDTO struct {
 
 // PanelDTO is which parts of the viewer's panel are open. Until the owner
 // changes them, the file's part is folded and the metadata open (board 31).
+// NavigatorOff is kept with them: the owner hid the navigator with N, which
+// is otherwise shown while the picture is larger than the stage (ADR 0042).
 type PanelDTO struct {
-	File     bool `json:"file"`
-	Metadata bool `json:"metadata"`
+	File         bool `json:"file"`
+	Metadata     bool `json:"metadata"`
+	NavigatorOff bool `json:"navigatorOff"`
 }
 
 // How often the clean-up of thumbs.db runs (the setting "Clean up

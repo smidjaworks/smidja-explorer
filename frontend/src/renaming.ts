@@ -156,7 +156,7 @@ export async function answerEnding(change: boolean): Promise<boolean> {
 /** Renames on disk and in the library, then shows the result. */
 async function apply(now: Target, name: string): Promise<boolean> {
   try {
-    if (now.kind === "file") s.renamedFile(await api.rename(now.id, name));
+    if (now.kind === "file") s.rowChanged(await api.rename(now.id, name));
     else await s.renamedDir(await api.renameDir(now.id, name));
   } catch (err) {
     return failed(now, name, err);

@@ -67,6 +67,9 @@ type FileRow struct {
 	ThumbFailed string `json:"thumbFailed"`
 	// Tags are the IDs of the tags the owner put on the file, for the details view.
 	Tags []int64 `json:"tags"`
+	// Turn is the quarter turns clockwise the owner gave the file in the
+	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
+	Turn int `json:"turn"`
 }
 
 type SourceDTO struct {
@@ -204,6 +207,9 @@ type LibraryAPI interface {
 	// SetVisible tells the scheduler what is on screen. The UI debounces it.
 	SetVisible(ids []int64) error
 	SetNote(id int64, note string) error
+	// SetTurn keeps how the viewer turns a file: quarter turns clockwise,
+	// taken modulo 4. Only a view; the file is never written (ADR 0042).
+	SetTurn(id int64, turn int) error
 
 	// Delete moves files to the recycle bin and hides them in the library.
 	// It is refused unless the owner switched deleting on in the settings,

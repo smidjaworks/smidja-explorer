@@ -73,7 +73,7 @@ Details in [wails.md](wails.md).
 | Date groups | Files sorted by a date under sticky `GroupHeader`s (Today to each earlier year), as sections of the grid; a header selects its group; Ctrl+Up and Ctrl+Down; the switch "Groups" (board 30; `dategroups.ts`, `grouping.ts`) | 1b |
 | Folder tree, address bar, history, view toggle | Drives, known and library folders, lazy children; breadcrumbs, typed paths; back, forward, up per tab; folder or expanded view | 1 |
 | Sort and filter bar | Sort keys, kind, text, tag | 1 |
-| Viewer | Fit, actual size, previous and next, flip, grey, info panel, note | 1 |
+| Viewer | Fit, fill, actual size, zoom in steps and around the pointer, pan, navigator, previous and next, turns kept per file, flips, grey, full screen, info panel, note | 1 |
 | Viewer transforms | Turns kept per file (`files.turn`) and drawn in the grid, flip top to bottom, Fill, zoom steps, typed and around the pointer, pan, navigator, full screen (board 35, [0042](adr/0042-viewer-transforms.md)) | 1d |
 | Metadata in the viewer's panel | The file's part folded to kind, size and dimensions; the embedded metadata read-only in parts (camera, text in the file, description and rights), keywords as muted chips, other fields folded; Copy all; the folds kept between starts (`frontend/src/metadata.ts`, `views/ViewerMetadata.tsx`, `internal/metadata`, board 31) | 2 |
 | Selection model | Click, Shift-range, Ctrl-toggle, select all over the ID list; a date group's span from its header | 1 |

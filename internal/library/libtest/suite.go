@@ -76,6 +76,8 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"CrashWithSeveralInFlight":                     testCrashWithSeveralInFlight,
 		"CrashAloneCountsAndFails":                     testCrashAloneCountsAndFails,
 		"ResetRunning":                                 testResetRunning,
+		"TurnIsKeptPerFile":                            testTurnIsKeptPerFile,
+		"PruneKeepsATurnedFile":                        testPruneKeepsATurnedFile,
 		"TextMatchesNotesInAnyCase":                    testTextMatchesNotesInAnyCase,
 		"EvidenceIsAllOrNothing":                       testEvidenceIsAllOrNothing,
 		"BatchCountsEachFileOnce":                      testBatchCountsEachFileOnce,
