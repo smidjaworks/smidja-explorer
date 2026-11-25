@@ -598,6 +598,7 @@ function fakeLibrary({ act }: Refusals) {
     }),
     rescan: vi.fn(async (): Promise<void> => {
       await act();
+      library = library.map((d) => ({ ...d, state: "waiting" })); // every library folder is queued
     }),
     dataFolder: vi.fn(async (): Promise<DataFolderInfo> => ({
       path: "C:\\Users\\me\\AppData\\Local\\reflib",

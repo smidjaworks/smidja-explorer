@@ -24,6 +24,14 @@ const over = signal<api.Location | null>(null);
 export const shown = computed(() => over.value !== null && over.value === s.location.value);
 
 let listening = false;
+/** The library folders whose walk is queued or running, by path, as library.scan tells. */
+const walking = new Set<string>();
+/** Folders whose walk ended since "Look again" was pressed: an answer that still calls them queued is old. */
+const endedSince = new Set<string>();
+/** "Look again" is waiting for its call: until it answers, no end of a walk ends the look. */
+let asking = false;
+
+const underWay = (state: string): boolean => state === "scanning" || state === "waiting";
 
 /** Reads the count now, and again when a walk ends or a watched folder changes. */
 export function listen(): void {
@@ -31,10 +39,25 @@ export function listen(): void {
   if (listening) return;
   listening = true;
   api.onDirsChanged(() => void refresh());
-  api.onLibraryScan((status) => {
-    if (status.state === "scanning" || status.state === "waiting") return;
-    void refresh().then(() => (looking.value = false));
-  });
+  api.onLibraryScan(scanned);
+}
+
+/** A walk of a library folder started, or ended: the count is read again at its end, and the look ends with the last walk. */
+function scanned(status: api.ScanStatus): void {
+  if (underWay(status.state)) {
+    walking.add(status.path);
+    return;
+  }
+  walking.delete(status.path);
+  endedSince.add(status.path);
+  if (!settle()) void refresh();
+}
+
+/** "Look again" ends, the count read again, once its call has answered and no walk is under way. Says whether it ended. */
+function settle(): boolean {
+  if (!looking.value || asking || walking.size > 0) return false;
+  void refresh().then(() => (looking.value = false));
+  return true;
 }
 
 /** Reads the count again, and the list when it is shown. */
@@ -99,12 +122,20 @@ export function clear(): void {
 /** Walks the library folders again: a file found at its path is no longer missing. */
 export async function lookAgain(): Promise<void> {
   looking.value = true;
+  asking = true;
+  endedSince.clear();
   try {
     await api.rescan();
+    for (const dir of await api.libraryDirs()) {
+      if (underWay(dir.state) && !endedSince.has(dir.path)) walking.add(dir.path);
+    }
   } catch (err) {
     looking.value = false;
     s.report(err);
+  } finally {
+    asking = false;
   }
+  settle();
 }
 
 /** Removes the chosen files from the library. A file on disk again is kept, and the toast says so. */
