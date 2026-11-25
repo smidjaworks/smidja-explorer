@@ -1,6 +1,7 @@
 // The entry of the UI: the window, and what starts its state.
 
 import * as api from "./api";
+import * as closing from "./closing";
 import * as datafolder from "./datafolder";
 import * as jobs from "./jobs";
 import * as library from "./library";
@@ -15,13 +16,15 @@ import * as viewer from "./viewer";
 
 export { App } from "./views/App";
 
-/** Starts the state of the screens with the tabs of the last run, the listening to the library's walks, the missing files and the background work, the tags, and how a move of the data folder went. */
+/** Starts the state of the screens with the tabs of the last run, the listening to the library's walks, the missing files and the background work, the tags, how a move of the data folder went, and the tray's text and questions. */
 export function start(): void {
+  closing.listen(); // before Boot, which hands over what was asked before
   const booted = state.start(tabs.start);
   library.start();
   // Go sends events only once Boot has been called, so what is read with
   // them is read after it: no change falls between the read and the events.
   void booted.then(listenToWork);
+  void booted.then(closing.booted);
   void booted.then(metadata.startPanel);
   void datafolder.announce();
   void tagging.readVocabulary();

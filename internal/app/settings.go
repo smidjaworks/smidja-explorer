@@ -127,6 +127,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
 		return s, err
 	}
+	if err := k.closingOut(ctx, &s); err != nil {
+		return s, err
+	}
 	return k.libraryDirsIn(ctx, s)
 }
 
@@ -156,7 +159,9 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for
 // deleting, the default order, the theme, the switch for hidden files, the
-// switches that pause the background work and the switch for the date groups.
+// switches that pause the background work, the switch for the date groups
+// and what closing the window does. Starting with Windows has a call of its
+// own.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
@@ -185,6 +190,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.put(ctx, keyDateGroups, next.DateGroups); err != nil {
+		return err
+	}
+	if err := s.core.putCloseAction(ctx, next.CloseAction); err != nil {
 		return err
 	}
 	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
@@ -262,4 +270,9 @@ func (s *SettingsService) AddLibraryDir(path string) error {
 
 func (s *SettingsService) RemoveLibraryDir(path string) error {
 	return s.core.removeLibrary(context.Background(), path)
+}
+
+// SetStartWithWindows has the app start with Windows, in the tray, or not.
+func (s *SettingsService) SetStartWithWindows(on bool) error {
+	return s.core.setStartWithSystem(on)
 }

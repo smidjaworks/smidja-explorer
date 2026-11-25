@@ -8,7 +8,7 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 1a | An app to browse and view the image folders every day | Largest | Built; its "Done when" waits on phase 0 |
 | 1b | A full file explorer | Medium | Built |
 | 1c | Tags added by hand, and a filter by tag | Small to medium | Built |
-| 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | Drawn, to be agreed |
+| 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | The tray built; pins and the viewer drawn, to be agreed |
 | 2 | Where each image came from; duplicates; safe renames | Medium | Design |
 | 3 | Suggested tags, review, search, the tag manager | Large | Design |
 | 4 | Automatic tags, "find similar", groups | Large | Design |

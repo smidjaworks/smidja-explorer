@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
@@ -45,6 +46,7 @@ func init() {
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)
 	application.RegisterEvent[api.ThumbCleanup](api.EvThumbsCleanup)
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
+	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
 }
 
 func main() {
@@ -79,11 +81,18 @@ func main() {
 		},
 		MarshalError: api.MarshalAPIError,
 		// One copy of the app per data folder: a second one shows the first
-		// window and exits inside New, before it opens a database.
+		// window and exits inside New, before it opens a database. One that
+		// Windows starts in the tray shows nothing.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID:               instanceID(dataDir),
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { sh.showWindow() },
+			UniqueID: instanceID(dataDir),
+			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
+				if !slices.Contains(d.Args, app.TrayArg) {
+					go sh.showWindow()
+				}
+			},
 		},
+		// The app goes on in the tray with no window (ADR 0040).
+		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		OnShutdown: sh.shutdown,
 	})
 	sh.startLog()
@@ -97,11 +106,10 @@ func main() {
 	if err := sh.build(plat); err != nil {
 		log.Fatal(err)
 	}
-	sh.newWindow()
+	sh.firstWindow(slices.Contains(os.Args[1:], app.TrayArg))
 	sh.start()
 	err = sh.wails.Run()
-	// Run returns without OnShutdown when the last window closes.
-	sh.shutdown()
+	sh.shutdown() // once more, in case Run ended another way than Quit
 	if err != nil {
 		log.Fatal(err)
 	}

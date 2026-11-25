@@ -1,9 +1,11 @@
 // The whole window: the strip at the top, and under it the browser with
 // what lies over it: the viewer while a file is open, the settings, the
-// queue, the tag manager, and the question before a delete.
+// queue, the tag manager, the question before a delete, and those of
+// closing the window and quitting.
 
 import type { JSX } from "preact";
 import { Browser } from "./Browser";
+import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
 import { KeysHelp } from "./KeysHelp";
@@ -38,6 +40,8 @@ export function App(): JSX.Element {
       <TagMenu />
       <DescribeTag />
       <KeysHelp />
+      <CloseDialog />
+      <QuitDialog />
     </div>
   );
 }

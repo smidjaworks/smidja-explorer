@@ -52,9 +52,10 @@ There is no CI; the checks run on the owner's machine.
 | `modernc.org/sqlite` (pure Go, FTS5) | App | Go module proxy | BSD-style |
 | Bun and its SQLite dialect ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | Go module proxy | BSD-2-Clause |
 | `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
+| `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)) | App | Go module proxy | BSD-3-Clause |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
-| `github.com/santhosh-tekuri/jsonschema/v6` and `golang.org/x/text` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0; BSD-3-Clause |
+| `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
 | Zig standard library, mingw-w64 runtime | Worker | Come with Zig | MIT; ZPL-2.1 |
 
 ### Prebuilt native libraries

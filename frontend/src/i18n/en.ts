@@ -339,6 +339,7 @@ export const en = defineMessages({
   "key.views": "Ctrl 1, Ctrl 2, Ctrl 3",
   "key.size": "Ctrl +, Ctrl -",
   "key.settings": "Ctrl ,",
+  "key.quit": "Ctrl Q",
   "status.viewKeys": "Ctrl+1 grid · Ctrl+2 list · Ctrl+3 details",
 
   // The viewer
@@ -446,6 +447,7 @@ export const en = defineMessages({
   "help.views": "Grid, list, details",
   "help.size": "Bigger, smaller thumbnails",
   "help.settings": "Settings",
+  "help.quit": "Quit the app",
 
   // The question before a delete (ADR 0033). {names} is the first few names;
   // {count} in "delete.more" is how many files come after them.
@@ -579,6 +581,12 @@ export const en = defineMessages({
   "settings.background.battery": "Pause on battery",
   "settings.background.resume":
     "The work goes on two minutes after the full-screen program has gone, and as soon as the power is back. The status at the right of the tabs says when it is paused, and why.",
+  "settings.background.close": "When the window is closed",
+  "settings.background.close.tray": "Keep running in the tray",
+  "settings.background.close.quit": "Quit",
+  "settings.background.startWithWindows": "Start with Windows, in the tray",
+  "settings.background.tray":
+    "Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on.",
   "settings.keyboard.hint": "Every key the app answers to. Press ? anywhere to see them over any screen.",
   "settings.files": "Files",
   "settings.allowDelete": "Allow deleting files",
@@ -725,6 +733,45 @@ export const en = defineMessages({
   "jobs.stopped.write_failed": "Stopped: changes could not be saved",
   "jobs.stopped.worker": "Worker not running",
 
+  // The icon by the clock and its menu (design board 33). Go shows them, as
+  // the menu is drawn by Windows; it fills in {count}.
+  "tray.title": "Reference library",
+  "tray.open": "Open Reference library",
+  "tray.showFailed": "Show what failed",
+  "tray.pause": "Pause background work",
+  "tray.resume": "Resume background work",
+  "tray.quit": "Quit",
+  "tray.line.idle": "Up to date",
+  "tray.line.thumbnails": { one: "Making thumbnails · {count} left", other: "Making thumbnails · {count} left" },
+  "tray.line.paused": "Paused by you",
+  "tray.line.held.game": "Paused while a full-screen program is in front",
+  "tray.line.held.battery": "Paused while on battery",
+  "tray.line.failed": { one: "{count} file failed", other: "{count} files failed" },
+  "tray.line.stopped.disk_full": "Stopped: the data drive is full",
+  "tray.line.stopped.write_failed": "Stopped: changes could not be saved",
+  "tray.line.stopped.worker": "Worker not running",
+
+  // Closing the window and quitting (design board 33).
+  "closing.title": "Reference library keeps running in the tray",
+  "closing.body":
+    "Background work goes on while the window is closed. Open it again from the icon by the clock, or by starting the app again. To end the app, choose Quit in the icon's menu.",
+  "closing.dontAsk": "Don't ask again",
+  "closing.keep": "Keep running",
+  "closing.quit": "Quit instead",
+  "quitting.copy.title": {
+    one: "Quit while {done} of {count} file is being copied?",
+    other: "Quit while {done} of {count} files are being copied?",
+  },
+  "quitting.move.title": {
+    one: "Quit while {done} of {count} file is being moved?",
+    other: "Quit while {done} of {count} files are being moved?",
+  },
+  "quitting.copy.body":
+    "The copy stops after the file it is on. The files already copied stay; the rest are not copied.",
+  "quitting.move.body": "The move stops after the file it is on. The files already moved stay; the rest are not moved.",
+  "quitting.keep": "Keep running",
+  "quitting.quit": "Quit",
+
   // What stops the work until it is dealt with, as a banner at the foot of
   // the open folder (design board 28).
   "stop.disk_full.title": "The data drive is full.",
@@ -821,6 +868,8 @@ export const en = defineMessages({
   "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
+  "error.tray_text": "The tray icon's menu could not be written.",
+  "error.autostart_failed": "Windows did not change starting the app with it: {detail}",
   "error.open_failed": "Could not open the file: {detail}",
   "error.open_too_long":
     "Windows cannot open a file whose path is this long. Show it in Explorer, or move it to a shorter path",

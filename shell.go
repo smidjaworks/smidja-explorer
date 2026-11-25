@@ -42,10 +42,19 @@ type shell struct {
 	// stopped says every part stopped in time, so the databases are closed.
 	stopped bool
 
-	wails   *application.App
-	gate    *app.Gate // holds the events back until Boot; made by build
-	window  *application.WebviewWindow
-	place   placeKeeper
+	wails *application.App
+	gate  *app.Gate // holds the events back until Boot; made by build
+	place placeKeeper
+	// The window, nil while its webview is closed; idle closes it after a
+	// while hidden. winMu guards both. Never held on Wails' main thread.
+	winMu  sync.Mutex
+	window *appWindow
+	idle   *time.Timer
+	// quitting is set once the app ends: no window is shown or kept open.
+	quitting atomic.Bool
+	cleanup  sync.Once // the clean-up of the thumbnails starts once
+	tray     trayIcon  // the icon by the clock and its menu (ADR 0040)
+
 	host    *app.WorkerHost
 	core    *app.Core
 	backlog *app.Backlog
@@ -95,8 +104,12 @@ func instanceID(dataDir string) string {
 }
 
 // emit sends an event to the UI once it has booted: through the gate,
-// which Boot opens (docs/wails.md).
-func (sh *shell) emit(name string, data any) { sh.gate.Emit(name, data) }
+// which Boot opens (docs/wails.md). The tray reads the background work
+// from the same events, with or without a UI.
+func (sh *shell) emit(name string, data any) {
+	sh.tray.state.Note(name, data)
+	sh.gate.Emit(name, data)
+}
 
 // send sends an event to the UI, once there is one.
 func (sh *shell) send(name string, data any) {
@@ -117,6 +130,7 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 // and the services.
 func (sh *shell) build(plat contracts.Platform) error {
 	sh.gate = app.NewGate(sh.send)
+	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
 	lib, thumbs, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
 		return err
@@ -146,11 +160,36 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.prune = app.NewPruner(core)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
+	sh.useLifetime(core)
 	sh.core = core
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// useLifetime hands the core the window, the end of the app, the tray and
+// starting with Windows (ADR 0040).
+func (sh *shell) useLifetime(core *app.Core) {
+	core.Tray = sh.tray.state
+	core.Lifetime = app.Lifetime{
+		Hide: sh.hideWindow,
+		Show: sh.showWindow,
+		End:  sh.quit,
+	}
+	opts := application.AutostartOptions{Arguments: []string{app.TrayArg}}
+	core.Autostart = app.Autostart{
+		Enable:  func() error { return sh.wails.Autostart.EnableWithOptions(opts) },
+		Disable: sh.wails.Autostart.Disable,
+		Enabled: sh.wails.Autostart.IsEnabled,
+	}
+}
+
+// quit ends the app: the shutdown order of docs/wails.md runs in Wails'
+// quit. Never inside a call of the UI, which the shutdown waits for.
+func (sh *shell) quit() {
+	sh.quitting.Store(true)
+	go sh.wails.Quit()
 }
 
 // useBackground makes the thumbnail backlog and the governor that holds
@@ -217,9 +256,25 @@ func (sh *shell) start() {
 	sh.gov.Start()
 	sh.prune.Start()
 	sh.backlog.Start()
+	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
 	}
+}
+
+// startTray hands the tray the state of the background work before any
+// event tells it.
+func (sh *shell) startTray() {
+	jobs := app.NewJobService(sh.core)
+	status, err := jobs.Status()
+	if err != nil {
+		log.Print("the tray: the jobs: ", err)
+	}
+	bg, err := jobs.Background()
+	if err != nil {
+		log.Print("the tray: the background work: ", err)
+	}
+	sh.tray.state.Start(status, bg, sh.host.State().State)
 }
 
 // shutdown saves where the window was and stops the parts in order,
@@ -230,6 +285,7 @@ func (sh *shell) shutdown() {
 }
 
 func (sh *shell) shutdownOnce() {
+	sh.quitting.Store(true)
 	if err := sh.place.save(sh.dataDir); err != nil {
 		log.Print("saving the window's place: ", err)
 	}

@@ -1,0 +1,42 @@
+package app
+
+import (
+	"context"
+
+	"reflib/internal/api"
+)
+
+// The calls of api.TrayAPI: the tray's text, and the answers to the
+// questions of closing and quitting (ADR 0040).
+
+var _ api.TrayAPI = (*AppService)(nil)
+
+// SetTray takes the text of the tray icon and its menu from the UI.
+func (s *AppService) SetTray(text api.TrayText) error {
+	return s.core.setTray(context.Background(), text)
+}
+
+// AnswerClose takes the answer to the first close.
+func (s *AppService) AnswerClose(keep, dontAsk bool) error {
+	return s.core.answerClose(context.Background(), keep, dontAsk)
+}
+
+// Quit ends the app, asking first while a copy or move runs.
+func (s *AppService) Quit() error {
+	s.core.RequestQuit()
+	return nil
+}
+
+// QuitNow ends the app without asking.
+func (s *AppService) QuitNow() error {
+	s.core.Lifetime.end()
+	return nil
+}
+
+// QueueSeen says the queue was opened.
+func (s *AppService) QueueSeen() error {
+	if s.core.Tray != nil {
+		s.core.Tray.Seen()
+	}
+	return nil
+}

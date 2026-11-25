@@ -2,7 +2,7 @@
 // from here: `t` for a known key, `textFor` and `errorText` for a code that
 // came from the Go side.
 
-import { textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
+import { formsIn, textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
 import { en } from "./en";
 import { choicesIn, coordinateIn, dateIn, dateTimeIn, listIn, monthIn, numberIn, sizeIn, yearIn } from "./format";
 import { language, type Language } from "./language";
@@ -24,6 +24,11 @@ export function t<K extends MessageKey>(key: K, ...args: MessageArgs<K>): string
 export function textFor(key: string, values?: Values): string | undefined {
   const active = language.value;
   return textIn(catalogues[active], active, key, values);
+}
+
+/** The plural forms of a message in the active language, for Go to fill in. */
+export function formsFor(key: MessageKey): Readonly<Record<string, string>> {
+  return formsIn(catalogues[language.value], key);
 }
 
 /** What an API error carries, as far as its text is concerned. */

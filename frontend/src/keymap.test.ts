@@ -111,6 +111,14 @@ describe("tabCommandFor", () => {
     expect(tabCommandFor(press("Tab", { ctrlKey: true, shiftKey: true }))).toBe("tab.previous");
   });
 
+  it("quits with Ctrl and Q, which no other key of the map uses", () => {
+    expect(tabCommandFor(press("q", ctrl))).toBe("app.quit");
+    expect(tabCommandFor(press("Q", ctrl))).toBe("app.quit");
+    expect(commandFor(press("q", ctrl))).toBeUndefined();
+    expect(tabCommandFor(press("q"))).toBeUndefined();
+    expect(commandFor(press("q"))).toBeUndefined();
+  });
+
   it("leaves Tab alone, and the browser's keys to the browser", () => {
     expect(tabCommandFor(press("Tab"))).toBeUndefined();
     expect(tabCommandFor(press("t"))).toBeUndefined();

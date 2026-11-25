@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMessageKey, textIn, translate } from "./catalogue";
+import { formsIn, isMessageKey, textIn, translate } from "./catalogue";
 import { en } from "./en";
 import { errorText, t } from "./index";
 import { namesOf } from "./message";
@@ -28,6 +28,13 @@ describe("textIn", () => {
   it("is undefined when a value the message needs is missing", () => {
     expect(textIn(en, "en", "files.count")).toBeUndefined();
     expect(textIn(en, "en", "files.count", { count: 2 })).toBe("2 files");
+  });
+});
+
+describe("formsIn", () => {
+  it("gives a sentence as the form other, and plural forms as they are", () => {
+    expect(formsIn(en, "tray.line.idle")).toEqual({ other: "Up to date" });
+    expect(formsIn(en, "tray.line.failed")).toEqual({ one: "{count} file failed", other: "{count} files failed" });
   });
 });
 

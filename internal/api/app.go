@@ -109,9 +109,13 @@ type BootInfo struct {
 	Worker     WorkerState `json:"worker"`
 	Jobs       []JobStatus `json:"jobs"`
 	ThumbSize  int         `json:"thumbSize"` // pixels, for building grid cells
+	// Requests is what the shell asked of the UI before it listened, as
+	// AppRequest kinds: the window was built again to ask or show it.
+	Requests []string `json:"requests"`
 }
 
 type AppAPI interface {
+	TrayAPI
 	Boot() (BootInfo, error)
 	// DataFolder says where the data folder is and how much it holds.
 	DataFolder() (DataFolderInfo, error)

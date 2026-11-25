@@ -94,6 +94,8 @@ const (
 	ReasonTagMergeSelf       = "tag_merge_self"        // a tag cannot be merged into itself
 	ReasonAliasEmpty         = "alias_empty"           // an alias needs more than spaces, '#' and '_'
 	ReasonAliasTaken         = "alias_taken"           // values: alias, tag (the other tag's ID), name; another tag has this alias
+	ReasonTrayText           = "tray_text"             // the text of the tray menu came without its items
+	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

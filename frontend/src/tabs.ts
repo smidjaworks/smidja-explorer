@@ -139,8 +139,11 @@ function openTool(kind: ToolKind): void {
 /** Shows the settings, in their own tab. */
 export const openSettings = (): void => openTool("settings");
 
-/** Shows the queue, in its own tab (design board 29). */
-export const openQueue = (): void => openTool("queue");
+/** Shows the queue, in its own tab (design board 29); the tray then stops asking for attention for what failed (board 33). */
+export function openQueue(): void {
+  openTool("queue");
+  void api.queueSeen().catch(() => undefined); // the tray stops asking for attention
+}
 
 /** Shows the tag manager in its own tab, on a tag when one is given (design board 32). */
 export function openTags(tag = 0): void {
