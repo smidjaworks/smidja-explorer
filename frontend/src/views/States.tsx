@@ -1,5 +1,6 @@
 // What the folder panel shows in place of entries (design board 8): the
-// folder is being read, it is empty, it is gone, or it cannot be read. And
+// folder is being read, it is empty, it is gone, or it cannot be read; and
+// under the entries, how far the walk behind the expanded view is. And
 // the banner over the entries of a folder in a state of its own: a library
 // folder that cannot be reached (board 8), or a folder outside the library
 // (board 2).
@@ -9,6 +10,7 @@ import type { ApiError, DirNode } from "../api";
 import { errorText, t, textFor } from "../i18n";
 import * as library from "../library";
 import * as s from "../state";
+import * as walking from "../walking";
 import { Banner, Button, EmptyState, GridTile, Status, type EmptyStateProps } from "../ui";
 
 export interface FolderProblemProps {
@@ -21,12 +23,55 @@ const PLACEHOLDERS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 export function Loading(): JSX.Element {
   return (
     <div class="state state--loading" aria-busy>
-      <div class="state__tiles">
-        {PLACEHOLDERS.map((n) => (
-          <GridTile key={n} state="loading" ratio="1" />
-        ))}
-      </div>
+      <Placeholders />
       <ReadSoFar />
+    </div>
+  );
+}
+
+/** The expanded view while its walk has found nothing yet: tiles still to come; the walk's line follows. */
+export function WalkingEmpty(): JSX.Element {
+  return (
+    <div class="state state--loading" aria-busy>
+      <Placeholders />
+    </div>
+  );
+}
+
+/** Tiles still to come. */
+function Placeholders(): JSX.Element {
+  return (
+    <div class="state__tiles">
+      {PLACEHOLDERS.map((n) => (
+        <GridTile key={n} state="loading" ratio="1" />
+      ))}
+    </div>
+  );
+}
+
+/** The walk of the open folder's expanded view while it runs; null otherwise. */
+export const walkHere = (): walking.Walk | null => {
+  const now = walking.walk.value;
+  return now && now.dir === s.location.value?.dir.id ? now : null;
+};
+
+/** What a walk has found so far. */
+function walkText({ files, folders }: walking.Walk): string {
+  if (folders === 0) return t("folder.walk.start");
+  if (folders === 1) return t("folder.walk.oneFolder", { count: files });
+  return t("folder.walk", { count: files, folders });
+}
+
+/** How far the walk behind the expanded view is, with the way to stop it (board 8); nothing when none runs. */
+export function WalkProgress(): JSX.Element | null {
+  const now = walkHere();
+  if (!now) return null;
+  return (
+    <div class="state__count walk-status" aria-live="polite">
+      <Status>{walkText(now)}</Status>
+      <Button size="sm" onClick={walking.stop}>
+        {t("folder.walk.stop")}
+      </Button>
     </div>
   );
 }

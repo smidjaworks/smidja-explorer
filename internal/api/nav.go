@@ -55,8 +55,9 @@ type Roots struct {
 	Drives  []DirNode `json:"drives"`
 }
 
-// WalkStatus is the payload of walk.progress: an expanded view of a folder
-// that was not stored yet is being walked.
+// WalkStatus is the payload of walk.progress: the expanded view of a folder
+// outside the library is being walked. Done comes once, when the walk ended,
+// was stopped or failed; what it found is then stored.
 type WalkStatus struct {
 	Rev
 	Dir     int64 `json:"dir"`
@@ -101,7 +102,12 @@ type NavAPI interface {
 	SetOrder(dir int64, order []SortBy) error
 	// Reveal shows a folder in the file manager.
 	Reveal(dir int64) error
-	// StopWalk ends the walk behind an expanded view.
+	// Walk lists everything below a folder outside the library, in the
+	// background, for its expanded view: walk.progress says how far it is
+	// and when it is done. A folder already being walked, and a library
+	// folder, which its own walk keeps stored, are left alone.
+	Walk(dir int64) error
+	// StopWalk ends the walk behind an expanded view; what it found stays.
 	StopWalk(dir int64) error
 }
 

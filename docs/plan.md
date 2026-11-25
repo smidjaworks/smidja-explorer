@@ -93,7 +93,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 
 | Table | Holds | Notes |
 |---|---|---|
-| `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Unused non-library folders are pruned |
+| `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Non-library folders not visited for 30 days are pruned, with their thumbnails |
 | `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
@@ -252,7 +252,6 @@ Not built in phase 1a although the 1a boards show it, so nobody builds it early:
 | 2 Any folder | New folder, Move to, Copy to, Rename (1b). The Review tab (3) |
 | 3 Viewer | Tags, suggestions and caption in the side panel (3 and 5). In 1a the panel holds file facts and the note |
 | 6 Queue, 7 Settings | Set hours, the list of programs to pause for, GPU use, models in memory: these are the phase 4 governor. 1a has only the automatic pause and one pause and resume button (answered 2026-11-23) |
-| 8 States | The Stop button on the first listing belongs to the 1b walk |
 | 13 Keyboard help | The whole key map, built with the overlay. The info panel's key is left out until there is a panel to show or hide |
 | 17, 18 and others | A status pill that says "Tagging": tagging starts in phase 3. In 1a it reports thumbnails |
 | 18 Missing files | Built as drawn, as a details list of its own over the open folder. The sidebar has only the "Missing files" row; the other rows above it come with their features. The list's order is fixed (last seen first), so the sort control does not apply to it |
@@ -323,8 +322,8 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] `thumbs.db`: the store and its schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Nothing writes to it yet.
 - [x] The thumbnail route, miss handling and the "thumbnail ready" event. Built: `/thumb/<id>` makes a missing thumbnail on the request, stores it in `thumbs.db` and answers with it, so the folder on screen comes first; a file the worker cannot draw is refused once and the tile shows its type. The first normal thumbnail of a file that was never read carries its probe, so the screen and the backlog read a file once. No placeholder answer, decided 2026-11-25 ([0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md), amended): the request is the wait, and the tile shows the ground of the loading tile until its picture is drawn. The event, `thumbs.ready`, names each stored thumbnail, gathered by `IDHub` and sent at most ten times a second; a tile whose request had failed loads its picture again, a file failed for good reads its row again, and no other tile is touched.
 - [x] Explorer navigation ([0020](adr/0020-explorer-navigation.md)): open any folder, folder tree, address bar, back, forward and up. Built as board 2 on 2026-11-24, with a history that restores the scroll position.
-- [x] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored. Built: a tile says how many files are directly in its folder (one grouped read, `FileCounts`), and nothing for a folder never listed; "This folder" and "With subfolders" in the toolbar (boards 1 and 2), kept per tab, offered on library folders, leaving out the excluded folders below. Outside the library it comes with the walk (1b).
-- [x] Visited and library folders: one listing path and a library flag. Visited folders are simply kept; nothing is pruned yet.
+- [x] Folder view with folder tiles. The expanded view of a library folder, which the scanner has already stored. Built: a tile says how many files are directly in its folder (one grouped read, `FileCounts`), and nothing for a folder never listed; "This folder" and "With subfolders" in the toolbar (boards 1 and 2), kept per tab, offered on library folders, leaving out the excluded folders below. Outside the library it came with the walk (1b).
+- [x] Visited and library folders: one listing path and a library flag. Visited folders were simply kept; pruning came with 1b.
 - [x] Files with no preview show one generic tile; open with the default program. Built: the tile shows the file's type (its extension, `views/kind.ts`) in the grid, the list and the viewer; a double-click or Enter on a file that is not an image opens it with the program Windows has for it (`LibraryAPI.OpenExternal`), as does the viewer's panel. System icons in their place are 1b.
 - [x] Virtual grid, newest first; ID-list query; sort by created, modified, name, size. Built: `VirtualGrid` draws only the rows on screen; the folder is listed as IDs and the rows are read for what is on screen (`Rows`); the default order is created, newest first; every key of the sort, Kind and File type too, is in the order panel ([0035](adr/0035-sorting-by-several-keys.md)).
 - [x] Sort by several keys ([0035](adr/0035-sorting-by-several-keys.md)): up to three, each with its direction; Kind and File type as new keys; one default order for all folders, set in Settings, and a folder remembers another order picked in it; the panel behind "More" and Shift with a click on a column of the details view. Drawn on board 26; built, the cost measured on 150,000 files.
@@ -359,8 +358,8 @@ Done when, on the real 150k folder and on the synthetic library, the phase 0 tar
 
 Nothing here changes the database schema or the protocol; it adds to what 1a built.
 
-- [ ] The expanded view of a folder that is not stored yet: the walker runs on demand, reports progress, and can be stopped.
-- [ ] Pruning of visited folders that have not been opened for a while.
+- [x] The expanded view of a folder that is not stored yet: the walker runs on demand, reports progress, and can be stopped. Built: "With subfolders" on any folder; outside the library it walks everything below in the background, leaving out library folders, the data folder and the exclusions, and the list grows as it goes; "Found N files in M folders so far" with Stop under the entries (board 8); what was found stays listed ([0020](adr/0020-explorer-navigation.md), amended 2026-11-25). 50,000 files in 201 folders: 2.3 seconds over SQLite.
+- [x] Pruning of visited folders that have not been opened for a while. Built: 30 days without a visit; a pass a minute after the start and then daily; never a library folder or anything below one, a folder open in a tab or being walked with what is below it, or a folder holding a file with tags, a note or a source. Rows only, with their thumbnails in `thumbs.db`; nothing on disk.
 - [ ] System icons for files that have no preview.
 - [x] Rename and new folder, keeping the database in step (board 15). Rename is done in place in the grid, the list, the details and the tree, checks the name while it is typed and shows its errors under the field; it never replaces another file, asks before an ending changes, and a refusal of the disk shows a banner with Try again. F2, Ctrl+Shift+N, the menus and a toolbar button. The row keeps its tags and notes; a folder's rows below it follow.
 - [x] Move and copy, keeping the database in step. Progress for long copies, and one dialog for a name clash, a file in use and a failed item, with "apply to all". What a copy or move replaces goes to the recycle bin ([0033](adr/0033-deleting-is-an-option-with-guards.md)). Built: copy and move of files and folders, one at a time, by `internal/transfer`; a moved file or folder keeps its rows; the progress dialog, which can be closed for the pill; the clash question with "do the same" and Replace only while deleting is on; the toast, and the banner listing what failed with Try these again; cut, copy and paste in the app; dragging onto a folder entry or a folder of the tree (moves; Ctrl copies); files dropped in from Explorer onto the open folder, a folder entry, a folder of the tree or a folder's tab, copied, or moved with Shift.
@@ -523,7 +522,7 @@ Found in the coverage check of 2026-11-23. None blocks phase 1a; each needs a de
 
 | Question | Why it matters |
 |---|---|
-| How long is an unused visited folder kept? How are folder sizes and counts shown? | Explorer behaviour in 1a and 1b ([0020](adr/0020-explorer-navigation.md)) |
+| How are folder sizes and counts shown? (How long an unused visited folder is kept was answered on 2026-11-25: 30 days.) | Explorer behaviour in 1a and 1b ([0020](adr/0020-explorer-navigation.md)) |
 | May the command line write when the app is closed? Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
 
 Raised by the review of 2026-11-23:

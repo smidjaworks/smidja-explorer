@@ -83,6 +83,17 @@ export const en = defineMessages({
   "folder.loading": "Reading the folder…",
   "folder.listing": { one: "Found {count} file so far", other: "Found {count} files so far" },
   "folder.listing.stop": "Stop",
+  // The walk behind "With subfolders" on a folder outside the library (board 8)
+  "folder.walk.start": "Looking through the folders below…",
+  "folder.walk.oneFolder": {
+    one: "Found {count} file in one folder so far",
+    other: "Found {count} files in one folder so far",
+  },
+  "folder.walk": {
+    one: "Found {count} file in {folders} folders so far",
+    other: "Found {count} files in {folders} folders so far",
+  },
+  "folder.walk.stop": "Stop",
   "folder.notInLibrary.text":
     "This folder is not in the library. It shows thumbnails only: no tags and no search by content.",
   "folder.notInLibrary.add": "Add to library",
