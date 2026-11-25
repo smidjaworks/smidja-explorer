@@ -1430,3 +1430,128 @@ textarea {
   flex: none;
   white-space: nowrap;
 }
+
+/* ---- the tag manager (board 32) ---- */
+
+.tagman {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  padding: 0 var(--space-2) var(--space-2);
+  background: var(--bg);
+  outline: none;
+}
+
+.tagman__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.tagman__title {
+  font: var(--type-body-strong);
+}
+
+.tagman__search {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.tagman__body {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.tagman__kinds {
+  display: flex;
+  flex: 0 1 200px;
+  flex-direction: column;
+  gap: 1px;
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow: auto;
+}
+
+.tagman__kinds > .section-label:not(:first-child) {
+  padding-top: var(--space-3);
+}
+
+.tagman__list {
+  display: flex;
+  flex: 999 1 380px;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+}
+
+.tagman__table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  outline: none;
+}
+
+.tagman__table:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tagman__row {
+  cursor: default;
+}
+
+.tagman__actions,
+.tagman__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tagman__panel {
+  flex: 1 1 300px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.tagman__tag,
+.tagman__name,
+.tagman__tag-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tagman__choice,
+.tagman__aliases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tagman__choice > .ap-picker {
+  align-self: flex-start;
+}
+
+.tagman__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tagman__note {
+  color: var(--mute);
+}

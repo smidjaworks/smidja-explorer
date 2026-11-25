@@ -196,7 +196,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
-| Tag manager | Rename, merge and retype tags; edit aliases | 3 |
+| Tag manager | Rename, merge and retype tags; edit aliases; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3 | 1c, 3 |
 | Saved views and collections | A stored filter; a hand-picked set | 3 |
 | Models | Catalogue per role, download progress, the GPU pack (4); the caption server's address and model, and whether it answers (5) | 4 |
 | Clusters | Visually similar groups in the untagged backlog; name once to tag all | 4 |
@@ -371,7 +371,12 @@ Built before phase 2 ([0034](adr/0034-tags-added-by-hand.md)); needs only 1a. Bo
 - [x] Tags as a column of the details view.
 - [x] A description on a tag, edited from its menu ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)); read from phase 4.
 
-Not in it: the tag manager, the merge and suggestions, the review screen, search, undo (phase 3).
+Agreed afterwards and built before phase 3: the first tag manager (board 32, [0034](adr/0034-tags-added-by-hand.md)).
+
+- [x] Its calls in Go: the list of every tag with its kind, series, aliases, description and files, those on no file too; rename and change of kind, refused with the tag that has the name so the UI can offer the merge; a character's series; aliases added and removed; merge; delete one tag, and every tag on no file.
+- [x] Its screen: a tab of its own, opened by "Manage tags" at the foot of the sidebar's tag list and "Manage this tag" in a tag's menu; "Show its files" opens a tab on the last folder with everything below it, filtered by the tag.
+
+Not in it: suggestions and their merge, the review screen, search, undo (phase 3).
 
 Done when 500 files can be tagged by hand in a selection, found again by that tag, and the tags are still there after the folder is renamed in the app's own library (a rename outside the app is phase 2).
 
@@ -400,7 +405,7 @@ Done when a sample of 200 real files shows the right site for every file that ha
 - [ ] Merge step: normalise and merge by trust (no model resolver yet).
 - [ ] Review screen.
 - [ ] Full-text search.
-- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand is drawn as board 32, proposed to come before this phase.
+- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping.
 - [ ] Saved views, favourites and collections.
 - [ ] Undo for tag and file operations.
 - [ ] Sidecar JSON export.

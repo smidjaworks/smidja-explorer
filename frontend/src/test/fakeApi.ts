@@ -40,6 +40,7 @@ import type {
   SortBy,
   SortKey,
   Tag,
+  TagKind,
   TagCount,
   TagOnFile,
   ThumbCleanup,
@@ -511,7 +512,120 @@ function fakeTags({ act }: Refusals) {
       vocabulary.set(tag, { ...known(tag), description: text.trim() });
     }),
   };
-  return { spies, idsOn: store.idsOn, on: store.on, carriesAll: store.carriesAll, reset: store.reset };
+  return {
+    spies: { ...spies, ...fakeTagManager(store, act) },
+    idsOn: store.idsOn,
+    on: store.on,
+    carriesAll: store.carriesAll,
+    reset: store.reset,
+  };
+}
+
+/** An alias as the Go side stores it: lower case, no leading #, spaces for _, one space between words. */
+const normalAlias = (text: string): string =>
+  text.trim().replace(/^#/, "").replace(/_/g, " ").trim().replace(/\s+/g, " ").toLowerCase();
+
+type TagStore = ReturnType<typeof tagStore>;
+
+/** The refusal of a name another tag of the kind has, naming that tag. */
+function nameTaken(store: TagStore, id: number, type: string, name: string): void {
+  const other = [...store.vocabulary.values()].find(
+    (t) => t.id !== id && t.type === type && t.name.toLowerCase() === name.toLowerCase(),
+  );
+  if (other)
+    throw rejection("invalid", "tag_name_taken", { tag: String(other.id), name: other.name, kind: other.type });
+}
+
+/** The tag an alias belongs to. */
+const aliasOwner = (store: TagStore, text: string): Tag | undefined =>
+  [...store.vocabulary.values()].find((t) => (t.aliases ?? []).includes(text));
+
+/** Renaming, kinds, series and aliases, as the tag manager changes them. */
+function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
+  const { vocabulary, known } = store;
+  return {
+    renameTag: vi.fn(async (tag: number, name: string): Promise<void> => {
+      await act();
+      const clean = name.trim().replace(/\s+/g, " ");
+      if (clean === "") throw rejection("invalid", "tag_name_empty");
+      const was = known(tag);
+      nameTaken(store, tag, was.type, clean);
+      vocabulary.set(tag, { ...was, name: clean });
+    }),
+    setTagKind: vi.fn(async (tag: number, kind: TagKind): Promise<void> => {
+      await act();
+      const was = known(tag);
+      nameTaken(store, tag, kind, was.name);
+      vocabulary.set(tag, { ...was, type: kind, parent: kind === "character" ? was.parent : 0 });
+    }),
+    setTagSeries: vi.fn(async (tag: number, series: number): Promise<void> => {
+      await act();
+      const was = known(tag);
+      if (was.type !== "character") throw rejection("invalid", "tag_not_character");
+      if (series !== 0 && known(series).type !== "series")
+        throw rejection("invalid", "tag_not_series", { name: known(series).name });
+      vocabulary.set(tag, { ...was, parent: series });
+    }),
+    addTagAlias: vi.fn(async (tag: number, alias: string): Promise<void> => {
+      await act();
+      const text = normalAlias(alias);
+      if (text === "") throw rejection("invalid", "alias_empty");
+      const was = known(tag);
+      const owner = aliasOwner(store, text);
+      if (owner && owner.id !== tag)
+        throw rejection("invalid", "alias_taken", { alias: text, tag: String(owner.id), name: owner.name });
+      if (!owner) vocabulary.set(tag, { ...was, aliases: [...(was.aliases ?? []), text].sort() });
+    }),
+    removeTagAlias: vi.fn(async (tag: number, alias: string): Promise<void> => {
+      await act();
+      const was = known(tag);
+      const text = normalAlias(alias);
+      vocabulary.set(tag, { ...was, aliases: (was.aliases ?? []).filter((a) => a !== text) });
+    }),
+  };
+}
+
+/** Merging and deleting, as the tag manager does them. */
+function fakeTagManager(store: TagStore, act: () => Promise<void>) {
+  const { vocabulary, carried, uses, known } = store;
+  const drop = (tag: number): void => {
+    vocabulary.delete(tag);
+    carried.delete(tag);
+  };
+  return {
+    ...fakeTagEdits(store, act),
+    managedTags: vi.fn(async (): Promise<Tag[]> =>
+      [...vocabulary.values()].map((t) => ({ ...t, count: uses(t.id) })).sort((a, b) => b.count - a.count),
+    ),
+    mergeTags: vi.fn(async (from: number, into: number): Promise<void> => {
+      await act();
+      if (from === into) throw rejection("invalid", "tag_merge_self");
+      const src = known(from);
+      const dst = known(into);
+      const on = new Set([...(carried.get(into) ?? []), ...(carried.get(from) ?? [])]);
+      carried.set(into, on);
+      const names = [...(dst.aliases ?? []), ...(src.aliases ?? []), normalAlias(src.name)].filter(
+        (a) => a !== normalAlias(dst.name),
+      );
+      vocabulary.set(into, {
+        ...dst,
+        aliases: [...new Set(names)].sort(),
+        description: dst.description || src.description,
+      });
+      drop(from);
+    }),
+    deleteTag: vi.fn(async (tag: number): Promise<void> => {
+      await act();
+      known(tag);
+      drop(tag);
+    }),
+    deleteEmptyTags: vi.fn(async (): Promise<number> => {
+      await act();
+      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0);
+      empty.forEach(drop);
+      return empty.length;
+    }),
+  };
 }
 
 /** The settings, the tabs kept in them, and deleting, which they allow. */

@@ -1,6 +1,6 @@
 # 0034: Tags added by hand
 
-Status: Accepted; built in phase 1c. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
+Status: Accepted; built in phase 1c, with a first tag manager (board 32) built before phase 3. Adds to [0010](0010-typed-tags-and-character-identification.md) and [0012](0012-evidence-and-merge-pipeline.md).
 
 ## Context
 
@@ -27,7 +27,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 - Counting is one SQL statement: confirmed rows of `file_tags` in the selection, grouped by tag (`CountTags`); the editor splits it into all and some. `CountTagsIn` over a query gives each tag's use in the library, which orders the field's list.
 - The field lists tags containing what was typed, most used first, and finds a tag by its aliases. The vocabulary is read whole into the UI, matched there, and read again after every change. Its last line makes a new tag ("New tag "rim"", General).
 
-**A new tag is of kind "General".** The field offers no kinds; kind, name and aliases are changed in the tag manager (phase 3).
+**A new tag is of kind "General".** The field offers no kinds; kind, name and aliases are changed in the tag manager.
 
 **Any file can be tagged**, in a library folder or not. A folder holding a tagged file is not pruned.
 
@@ -37,15 +37,29 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 
 **A tag's menu** (right click in the sidebar or on a tag in the viewer's panel): "Show files with this tag" (or "Stop filtering by this tag") and "Edit description" (board 27, [0036](0036-tags-with-a-description-matched-on-demand.md)). The description is stored in `tags.description` (migration `20261124000004_tag_description`).
 
-| In 1c | In phase 3 |
+**The first tag manager** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 32) is built before phase 3, for the tags made by hand. It is a tab of its own, like Settings. Its rules, in `TagAPI` and the `TagStore` methods under it:
+
+| Change | Rule |
+|---|---|
+| The list | Every tag with its kind, series, aliases, description and the files that carry it confirmed, counted over every file, hidden ones too; a tag on no file is listed with 0 |
+| Rename, change of kind | A name is unique within its kind, in any case (`UNIQUE (type, name_key)`). A name another tag of the kind has is refused with `tag_name_taken`, naming that tag, and the screen offers to merge into it instead |
+| A character's series | Only a character has one, and it must be a series. A tag that stops being a character loses its series; a series that stops being one loses its characters |
+| Aliases | Stored normalised (`contracts.NormalAlias`: lower case, no leading `#`, spaces for `_`, one space between words). An alias belongs to one tag; one of another tag is refused with `alias_taken` |
+| Merge A into B | One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; A's characters follow it if B is a series. A is deleted |
+| Delete | The tag goes with its aliases and its assignments; the files are not touched; its characters lose their series. "Delete them all" deletes every tag no file carries confirmed |
+
+Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. There is no undo before phase 3, so the screen asks before a merge or a delete.
+
+| In 1c, and the first tag manager | In phase 3 |
 |---|---|
 | Add and take off tags on one file and a selection | Merge of evidence, suggestions, the review screen |
-| Tags in the viewer's panel | Tag manager: rename, merge, retype, aliases |
+| Tags in the viewer's panel | In the tag manager: suggested counts, possible duplicates, site-tag mapping |
 | Filter by tag; tags in the sidebar | Full-text search, saved views, collections |
-| | Undo for tag changes |
+| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes |
 
 ## Consequences
 
 - The first tags in the library are all confirmed, which is what the classifier of phase 4 learns from.
 - Until undo, a tag put on 500 files by mistake is taken off the same way: select, open the editor, remove.
-- Until the tag manager, a misspelt tag can only be taken off its files; empty tags stay in the table.
+- A misspelt tag is renamed, or merged into the right one, in the tag manager; empty tags are deleted there.
+- A saved view or a review item that names a merged or deleted tag by ID no longer finds it; both come in phase 3, which handles it.

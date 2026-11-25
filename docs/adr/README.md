@@ -39,7 +39,7 @@ Status: **Accepted** (the owner chose or agreed to it), **Accepted in principle*
 | [0031](0031-stores-for-thumbnails-and-vectors.md) | The stores of `thumbs.db` and `vectors.db`: one package opens every file, no copy of a file that can be made again, half-precision vectors | Accepted |
 | [0032](0032-no-reverse-lookup.md) | No image or hash is sent to a service to identify it; gallery-dl is an option, off by default | Accepted |
 | [0033](0033-deleting-is-an-option-with-guards.md) | Deleting is an option, and only ever a trip to the recycle bin | Accepted |
-| [0034](0034-tags-added-by-hand.md) | Tags added by hand are confirmed at once, around the merge, on one file or a selection | Accepted |
+| [0034](0034-tags-added-by-hand.md) | Tags added by hand are confirmed at once, around the merge, on one file or a selection; the first tag manager renames, retypes, merges and deletes them | Accepted |
 | [0035](0035-sorting-by-several-keys.md) | Sorting by up to three keys; one default order, and a folder remembers its own | Accepted |
 | [0036](0036-tags-with-a-description-matched-on-demand.md) | A tag can carry a description; images are matched to it on demand by embedding, then Qwen, as suggestions | Accepted in principle |
 | [0037](0037-watching-library-folders.md) | Library folders and the open folder are watched with the system's change notices; a change lists the folder again | Accepted |

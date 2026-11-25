@@ -427,6 +427,30 @@ export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
 
+// ---- the tag manager, first version (board 32, ADR 0034) ----
+// Every change sends tags.changed as a reset: every view reads its tags again.
+
+/** The kinds a tag can be of. */
+export type TagKind = "character" | "series" | "artist" | "general" | "medium" | "subject";
+/** Every tag, those on no file among them, counted over every file, hidden ones too. */
+export const managedTags = (): Promise<Tag[]> => TagService.Managed().then((t) => t ?? []);
+/** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, its values naming that tag. */
+export const renameTag = (tag: number, name: string): Promise<void> => TagService.Rename(tag, name);
+/** Changes a tag's kind, refused the same way when the name is taken in that kind. */
+export const setTagKind = (tag: number, kind: TagKind): Promise<void> => TagService.SetKind(tag, kind);
+/** Sets a character's series; 0 clears it. */
+export const setTagSeries = (tag: number, series: number): Promise<void> => TagService.SetSeries(tag, series);
+/** Gives a tag another name; one of another tag is refused with alias_taken. */
+export const addTagAlias = (tag: number, alias: string): Promise<void> => TagService.AddAlias(tag, alias);
+/** Takes another name off a tag. */
+export const removeTagAlias = (tag: number, alias: string): Promise<void> => TagService.RemoveAlias(tag, alias);
+/** Folds a tag into another: its files, its names and its description when the other has none. */
+export const mergeTags = (from: number, into: number): Promise<void> => TagService.Merge(from, into);
+/** Deletes a tag from every file, with its other names; the files stay. */
+export const deleteTag = (tag: number): Promise<void> => TagService.Delete(tag);
+/** Deletes every tag on no file and gives how many went. */
+export const deleteEmptyTags = (): Promise<number> => TagService.DeleteEmpty();
+
 // ---- renaming and new folders (board 15) ----
 
 /** A rename the owner can fix by typing: the reason is one of these, as the name check gives it. */

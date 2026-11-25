@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { run } from "../actions";
 import { commandFor, isTyping } from "../keymap";
 import { open as settingsOpen } from "../settings";
-import { queueShown } from "../tabs";
+import { queueShown, tagsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { ContextMenu } from "./ContextMenu";
@@ -19,8 +19,11 @@ import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
-/** Something lies over the browser and has the keys: the viewer, the settings, the queue, the keyboard help, or a question. */
-const covered = (): boolean => viewerOpen() || settingsOpen.value || queueShown() || questionOpen();
+/** A tool is shown over the browser: the settings, the queue or the tag manager. */
+const toolShown = (): boolean => settingsOpen.value || queueShown() || tagsShown();
+
+/** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
+const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
 
 /** A key of the key map runs its command, unless something nearer has used the key or the browser is covered. */
 function onKey(event: KeyboardEvent): void {
@@ -35,7 +38,7 @@ function onKey(event: KeyboardEvent): void {
 export function Browser(): JSX.Element {
   useWindowKey(onKey); // the keys that work anywhere in the window
   return (
-    <div class="window" inert={viewerOpen() || settingsOpen.value || queueShown()}>
+    <div class="window" inert={viewerOpen() || toolShown()}>
       <Toolbar />
       <Problem />
       <div class="body">

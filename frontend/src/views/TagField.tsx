@@ -21,6 +21,8 @@ export interface TagFieldProps {
   autoFocus?: boolean;
   /** The text in the empty field. Default: Add a tag. */
   placeholder?: string;
+  /** The last line of the list makes a new tag. Off where only an existing tag can be chosen. */
+  allowNew?: boolean;
 }
 
 /** What a line of the list stands for: a tag by its ID, or "new". */
@@ -55,21 +57,29 @@ function tagLine(tag: Tag, text: string): MenuEntry<Choice> {
 }
 
 /** The list under the field: the tags found, then the line that makes a new one unless the text names a tag. */
-function lines(text: string, found: readonly Tag[]): MenuEntry<Choice>[] {
+function lines(text: string, found: readonly Tag[], allowNew: boolean): MenuEntry<Choice>[] {
   const out = found.map((tag) => tagLine(tag, text));
-  if (tagging.named(text, tagging.vocabulary.value)) return out;
+  if (!allowNew || tagging.named(text, tagging.vocabulary.value)) return out;
   const name = text.trim().replace(/\s+/g, " ");
   const divider: MenuEntry<Choice>[] = out.length > 0 ? ["-"] : [];
   return [...out, ...divider, { value: "new", label: t("tags.new", { name }), hint: kindName("general") }];
 }
 
 /** The field and, while something is typed, its list. */
-export function TagField({ on, onAdd, onEmptyBackspace, autoFocus = false, placeholder }: TagFieldProps): JSX.Element {
+export function TagField({
+  on,
+  onAdd,
+  onEmptyBackspace,
+  autoFocus = false,
+  placeholder,
+  allowNew = true,
+}: TagFieldProps): JSX.Element {
   const [text, setText] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
   useCursor(input, autoFocus);
   const found = tagging.offered(text, tagging.vocabulary.value, on);
+  const items = text.trim() === "" ? [] : lines(text, found, allowNew);
   const choose = (pick: Choice): void => {
     const tag = pick === "new" ? text : found.find((x) => x.id === pick);
     setText("");
@@ -78,7 +88,8 @@ export function TagField({ on, onAdd, onEmptyBackspace, autoFocus = false, place
   };
   const onKey = (event: KeyboardEvent): void => {
     if (!(event.target instanceof HTMLInputElement)) return;
-    keyInField(event, { text, first: found[0]?.id ?? "new", choose, clear: () => setText(""), onEmptyBackspace });
+    const first: Choice | undefined = found[0]?.id ?? (allowNew ? "new" : undefined);
+    keyInField(event, { text, first, choose, clear: () => setText(""), onEmptyBackspace });
     if (event.key === "ArrowDown") box.current?.querySelector<HTMLElement>('.ap-menu [tabindex="0"]')?.focus();
   };
   return (
@@ -92,13 +103,8 @@ export function TagField({ on, onAdd, onEmptyBackspace, autoFocus = false, place
         value={text}
         onChange={setText}
       />
-      {text.trim() !== "" ? (
-        <Menu
-          aria-label={t("tags.add")}
-          items={lines(text, found)}
-          onSelect={choose}
-          onClose={() => input()?.focus()}
-        />
+      {items.length > 0 ? (
+        <Menu aria-label={t("tags.add")} items={items} onSelect={choose} onClose={() => input()?.focus()} />
       ) : null}
     </div>
   );
@@ -120,7 +126,8 @@ function useCursor(input: () => HTMLInputElement | null, autoFocus: boolean): vo
 
 interface FieldKeys {
   text: string;
-  first: Choice;
+  /** What Enter adds; nothing when the list is empty. */
+  first: Choice | undefined;
   choose: (pick: Choice) => void;
   clear: () => void;
   onEmptyBackspace: (() => void) | undefined;
@@ -131,7 +138,7 @@ function keyInField(event: KeyboardEvent, keys: FieldKeys): void {
   const empty = keys.text.trim() === "";
   if (event.key === "Enter" && !empty) {
     event.preventDefault();
-    keys.choose(keys.first);
+    if (keys.first !== undefined) keys.choose(keys.first);
   } else if (event.key === "Escape" && !empty) {
     event.preventDefault();
     keys.clear();

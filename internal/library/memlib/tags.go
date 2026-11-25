@@ -37,19 +37,30 @@ func (l *Library) PutTag(_ context.Context, t c.Tag) (c.TagID, error) {
 		if !ok {
 			return 0, ErrNotFound
 		}
+		if other, found := l.named(t.Type, t.Name); found && other != t.ID {
+			return 0, c.ErrTagTaken
+		}
 		t.Description = old.Description // changed only by SetTagDescription
 		l.tags[t.ID] = t
 		return t.ID, nil
 	}
-	for id, old := range l.tags {
-		if old.Type == t.Type && strings.EqualFold(old.Name, t.Name) {
-			return id, nil
-		}
+	if id, found := l.named(t.Type, t.Name); found {
+		return id, nil
 	}
 	l.nextTag++
 	t.ID = l.nextTag
 	l.tags[t.ID] = t
 	return t.ID, nil
+}
+
+// named finds the tag of a type with a name, in any case. The lock is held.
+func (l *Library) named(t c.TagType, name string) (c.TagID, bool) {
+	for id, old := range l.tags {
+		if old.Type == t && strings.EqualFold(old.Name, name) {
+			return id, true
+		}
+	}
+	return 0, false
 }
 
 func (l *Library) PutAlias(_ context.Context, a c.Alias) error {
@@ -67,7 +78,7 @@ func (l *Library) PutAlias(_ context.Context, a c.Alias) error {
 func (l *Library) Resolve(raw c.RawTag) (c.Tag, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	text := strings.ToLower(strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(raw.Text), "#"), "_", " "))
+	text := c.NormalAlias(raw.Text)
 	if id, ok := l.aliases[text]; ok {
 		return l.tags[id], true
 	}
