@@ -27,7 +27,7 @@ func (s *TagService) Tags() ([]api.TagDTO, error) {
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{})
+	uses, err := s.core.Lib.CountTagsIn(ctx, c.Query{ShowHidden: s.core.showsHidden()})
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
@@ -68,7 +68,7 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 
 // InView counts the tags of the files a filter matches, without its tag filters.
 func (s *TagService) InView(f api.Filter) ([]api.TagCount, error) {
-	q := toQuery(f)
+	q := s.core.toQuery(f)
 	q.AllTags, q.AnyTags, q.NoTags, q.Order = nil, nil, nil, nil
 	counts, err := s.core.Lib.CountTagsIn(context.Background(), q)
 	if err != nil {

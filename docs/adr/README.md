@@ -34,7 +34,7 @@ Status meanings:
 | [0022](0022-tabs-and-window-chrome.md) | Tabs, drawn in place of the title bar | Accepted in principle; amended 2026-11-24 (the window without a title bar, checked; the tabs, as built) |
 | [0023](0023-ui-foundation-and-design-system.md) | The UI is built from the Atelier Paper design system | Accepted |
 | [0024](0024-deleted-and-missing-files.md) | What happens to the records of deleted and missing files | Accepted in principle; amended: the missing-files list as built |
-| [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted; amended: exclusions as built |
+| [0025](0025-library-folder-rules-and-exclusions.md) | Where a library folder may be, and what it skips | Accepted; amended: exclusions as built, hidden files |
 | [0026](0026-thumbnail-sizes-and-on-screen-priority.md) | Two thumbnail sizes, and what is on screen is never held back | Accepted |
 | [0027](0027-embeddings-in-their-own-file.md) | Embeddings in their own database file | Accepted |
 | [0028](0028-command-line-and-mcp-server.md) | A command line and an MCP server over the same core | Proposed |
@@ -67,7 +67,7 @@ Changed after the first draft:
 - **0024** carries a second amendment of 2026-11-24: a rename in the app keeps the row, and sets aside a hidden row that held the name.
 - **0034** answers what a tag added by hand is and moves tagging by hand before phase 2; 0010 and 0012 carry an amendment of 2026-11-24 for it.
 - **0035** makes the order of a folder a list of keys; 0017 and 0020 carry an amendment of 2026-11-24 for it.
-- **0025** carries an amendment of 2026-11-24 on library folders inside one another and on when a library folder is walked.
+- **0025** carries an amendment of 2026-11-24 on library folders inside one another and on when a library folder is walked, and two of 2026-11-25: the exclusions as built, and the mark that hides hidden and system files unless the setting shows them.
 - **0036** gives a tag a description and matches images to it on demand; 0008, 0010, 0012 and 0013 carry an amendment of 2026-11-24 for it.
 - **0026** carries an amendment of 2026-11-24 on the thumbnail backlog as built: two lanes, one read per file, the pause, and where its pill sits until the tab strip exists.
 - **0037** chooses how library folders are watched: `Platform.Watch`, built on Windows now; it replaces the last point of 0025's amendment of 2026-11-24. An amendment of the same day watches the open folder too.

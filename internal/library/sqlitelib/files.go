@@ -100,7 +100,7 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 // a file already stored keeps its probe results, note and ID.
 func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 	_, err := tx.NewInsert().Model(&rows).
-		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at", "seen_at").
+		Column("dir_id", "name", "name_key", "ext", "kind", "size", "created_at", "modified_at", "seen_at", "hidden").
 		On("CONFLICT (dir_id, name_key) DO UPDATE").
 		Set("name = EXCLUDED.name").
 		Set("ext = EXCLUDED.ext").
@@ -109,6 +109,7 @@ func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 		Set("created_at = EXCLUDED.created_at").
 		Set("modified_at = EXCLUDED.modified_at").
 		Set("seen_at = EXCLUDED.seen_at").
+		Set("hidden = EXCLUDED.hidden").
 		Set("missing = ?", false).
 		Set("deleted_at = 0"). // back at its path: restored from the recycle bin
 		Exec(ctx)

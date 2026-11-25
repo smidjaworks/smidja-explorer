@@ -175,7 +175,7 @@ func (b *Backlog) sendBackground() {
 // has not read: of the folder with everything below it when dirs is nil,
 // otherwise of those folders alone, as files that just appeared.
 func (b *Backlog) Queue(ctx context.Context, root string, dirs []c.DirID) error {
-	q := c.Query{Kinds: []c.MediaKind{c.KindImage}, Unprobed: true, Dirs: dirs}
+	q := c.Query{Kinds: []c.MediaKind{c.KindImage}, Unprobed: true, Dirs: dirs, ShowHidden: b.ShowHidden != nil && b.ShowHidden()}
 	priority := c.PriorityNew
 	if dirs == nil {
 		d, err := b.lib.EnsureDir(ctx, root)

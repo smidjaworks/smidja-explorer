@@ -3,6 +3,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as lib from "./library";
 import * as s from "./state";
 import { applyTheme, asTheme, type Theme } from "./theme";
 
@@ -64,6 +65,30 @@ export async function setTheme(next: Theme): Promise<void> {
     applyTheme(asTheme(boot.settings.theme));
     s.problem.value = api.toApiError(err);
   }
+}
+
+/** Whether hidden and system files are shown. Off until the settings have been read (ADR 0020). */
+export function showHidden(): boolean {
+  return s.info.value?.settings?.showHidden ?? false;
+}
+
+/**
+ * Stores the switch for hidden files. Once the Go side has it, what is on
+ * screen is read again: the open folder, the tree and the library counts.
+ */
+export async function setShowHidden(on: boolean): Promise<void> {
+  const boot = s.info.value;
+  if (!boot) return;
+  const next: api.Settings = { ...boot.settings, showHidden: on };
+  try {
+    await api.saveSettings(next);
+    s.info.value = { ...boot, settings: next };
+  } catch (err) {
+    s.problem.value = api.toApiError(err);
+    return;
+  }
+  s.reloadShown();
+  await lib.load();
 }
 
 /** Stores the switch. It shows the new state only once the Go side has it. */

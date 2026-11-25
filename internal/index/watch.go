@@ -311,7 +311,7 @@ func (s *Scanner) passOver(root, dir string) bool {
 	if !c.Within(dir, root) {
 		return true
 	}
-	if s.ShowHidden {
+	if s.ShowsHidden() {
 		return false
 	}
 	root = c.CleanDirPath(root)

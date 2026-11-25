@@ -50,6 +50,9 @@ type Backlog struct {
 	places int         // jobs with the worker at once
 	// Skip leaves out a file by its name: the excluded names. nil skips none. Set it before Start.
 	Skip func(name string) bool
+	// ShowHidden says whether hidden and system files get thumbnails. nil
+	// says no. Set it before Start.
+	ShowHidden func() bool
 	// Emit sends jobs.progress and background.state. nil sends nothing.
 	Emit Emit
 	// Fault says whether an error of a store is a failed write that stops

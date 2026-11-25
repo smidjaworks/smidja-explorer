@@ -65,3 +65,11 @@ Decided while the library folders were built:
 - **Changes** to the folders or the names are stored as settings and walk every library folder again, which sets the marks. Choosing a folder is refused unless it is inside a library folder and is not one.
 - **A `.ignore` file** that comes or goes is seen by the watch: when a folder's mark differs from what the rules now say, the parent is listed again, and a folder back in the library is walked. The settings list folders with a `.ignore` file; their button shows the file in Explorer. The app never deletes it ([0033](0033-deleting-is-an-option-with-guards.md)).
 - The file counts of the library folders and the backlog's walk leave out the excluded folders; the expanded view of a folder still shows them.
+
+## Amended 2026-11-25: hidden and system files
+
+The switch "Show hidden and system files" sits at the end of the library folders in the settings (board 7). It is off on a new library ([0020](0020-explorer-navigation.md)).
+
+- **The mark.** Every listing stores hidden and system files and folders, with the columns `files.hidden` and `dirs.hidden`, whatever the switch says. A query leaves out a marked file unless it asks for hidden files (`Query.ShowHidden`); a recursive query, in the library or not, also leaves out everything below a marked folder. The tree and the folder tiles leave out marked folders. The app puts the switch into every query it makes for the screen, the file counts of the library folders and the backlog.
+- **Why a mark and not a skip.** With a skip, turning the switch off would make the next listing find the hidden files gone and mark them missing, filling the list of missing files (board 18) with files that are on disk. With the mark, turning it off only hides the rows; their tags and notes stay, and turning it on shows them again.
+- **The walk** goes into a hidden folder only while the switch is on, as before. Turning the switch on walks every library folder again, so what is in hidden folders gets its rows; turning it off walks nothing and marks nothing missing. The watch leaves out changes below a hidden folder while the switch is off.

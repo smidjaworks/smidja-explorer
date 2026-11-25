@@ -28,6 +28,7 @@ type ScanEntry struct {
 	Size       int64
 	CreatedAt  time.Time // when the file landed on this disk; the default sort
 	ModifiedAt time.Time
+	Hidden     bool // hidden or a system file on disk (ADR 0020); shown only when the setting says so
 }
 
 // ProbeInfo is what the worker learns by reading the file.
@@ -69,6 +70,7 @@ type Dir struct {
 	Path      string // absolute
 	Library   bool   // set on this folder or inherited from a parent, unless a folder on the way is excluded
 	Excluded  string // why the folder is left out of the library: an Excluded constant; empty when it is not
+	Hidden    bool   // hidden or a system folder on disk; it and what is below it are shown only when the setting says so
 	Denied    bool   // could not be read
 	Missing   bool   // listed before, not found by the last listing of its parent
 	ListedAt  time.Time

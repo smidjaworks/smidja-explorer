@@ -22,16 +22,18 @@ var _ api.LibraryAPI = (*LibraryService)(nil)
 func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core: core} }
 
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
-	found, err := s.core.Lib.QueryIDs(ctx, toQuery(f))
+	found, err := s.core.Lib.QueryIDs(ctx, s.core.toQuery(f))
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
 	return api.QueryResult{Token: s.token.Add(1), IDs: plain(found)}, nil
 }
 
-// toQuery is Filter with the core's types.
-func toQuery(f api.Filter) c.Query {
+// toQuery is Filter with the core's types, showing hidden files when the
+// settings say so.
+func (k *Core) toQuery(f api.Filter) c.Query {
 	return c.Query{
+		ShowHidden:  k.showsHidden(),
 		Missing:     f.Missing,
 		Text:        f.Text,
 		Semantic:    f.Semantic,

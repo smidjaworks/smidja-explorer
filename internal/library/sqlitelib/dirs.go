@@ -14,23 +14,25 @@ import (
 )
 
 // inSubtree is a list of folder IDs for an IN test: the given folders and
-// every folder below them. Its one argument is bun.List(ids).
+// every folder below them. Its first argument is bun.List(ids); the second
+// says whether hidden folders and what is below them are taken too.
 const inSubtree = `(
 	WITH RECURSIVE sub (id) AS (
 		SELECT id FROM dirs WHERE id IN (?)
 		UNION ALL
-		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id
+		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id WHERE ? OR NOT d.hidden
 	)
 	SELECT id FROM sub
 )`
 
 // inLibrarySubtree is inSubtree without the excluded folders and what is
-// below them. Its one argument is bun.List(ids).
+// below them. Its arguments are those of inSubtree.
 const inLibrarySubtree = `(
 	WITH RECURSIVE sub (id) AS (
 		SELECT id FROM dirs WHERE id IN (?)
 		UNION ALL
-		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id WHERE d.excluded = '' OR d.own_library
+		SELECT d.id FROM dirs AS d JOIN sub ON d.parent_id = sub.id
+		WHERE (d.excluded = '' OR d.own_library) AND (? OR NOT d.hidden)
 	)
 	SELECT id FROM sub
 )`
@@ -159,6 +161,11 @@ func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) error
 		Set("excluded = ?", why).Where("id = ?", int64(id)).Exec(ctx))
 }
 
+func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) error {
+	return changed(l.db.NewUpdate().Model((*dirRow)(nil)).
+		Set("hidden = ?", hidden).Where("id = ?", int64(id)).Exec(ctx))
+}
+
 func (l *Library) ExcludedDirs(ctx context.Context) ([]c.Dir, error) {
 	var rows []dirRow
 	err := l.db.NewSelect().Model(&rows).Where("excluded <> ''").Where("NOT missing").Order("path_key").Scan(ctx)
@@ -204,11 +211,11 @@ func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		gone := bun.List(raw(ids))
 		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
-			Set("missing = ?", true).Where("id IN "+inSubtree, gone).Exec(ctx); err != nil {
+			Set("missing = ?", true).Where("id IN "+inSubtree, gone, true).Exec(ctx); err != nil {
 			return err
 		}
 		_, err := tx.NewUpdate().Model((*fileRow)(nil)).
-			Set("missing = ?", true).Where("dir_id IN "+inSubtree, gone).Exec(ctx)
+			Set("missing = ?", true).Where("dir_id IN "+inSubtree, gone, true).Exec(ctx)
 		return err
 	})
 }

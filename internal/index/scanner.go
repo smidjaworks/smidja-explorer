@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"reflib/internal/platform"
 
@@ -18,11 +19,18 @@ import (
 // Scanner lists folders into a FileStore.
 type Scanner struct {
 	Store c.FileStore
-	// ShowHidden lists hidden and system files too.
-	ShowHidden bool
 
-	box ruleBox // what is left out of the library; see SetRules
+	box        ruleBox     // what is left out of the library; see SetRules
+	showHidden atomic.Bool // walks go into hidden folders; see SetShowHidden
 }
+
+// SetShowHidden says whether walks go into hidden and system folders. The
+// next listing follows it. Hidden files and folders get their rows, with
+// the mark, either way: a query leaves them out unless it shows them.
+func (s *Scanner) SetShowHidden(on bool) { s.showHidden.Store(on) }
+
+// ShowsHidden reports whether walks go into hidden and system folders.
+func (s *Scanner) ShowsHidden() bool { return s.showHidden.Load() }
 
 // ScanDir reads one folder from disk and brings the store in step with it:
 // new and changed files are written, files that are gone are marked missing,
@@ -54,7 +62,7 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry)
 	if err != nil {
 		return listed{}, err
 	}
-	files, subdirs, onDisk := s.sort(listing)
+	files, subdirs, onDisk := sortListing(listing)
 	walk, err := s.subfolders(ctx, dir, path, subdirs)
 	if err != nil {
 		return listed{}, err
@@ -74,33 +82,50 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry)
 	return listed{dir: dir.ID, files: len(files), subdirs: walk}, nil
 }
 
-// subfolders gives every subfolder a row. In a library folder it also marks
-// why each one is left out, by the rules, and returns only those a walk goes
-// into; elsewhere the marks are left as they are and every one is returned.
-func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, names []string) ([]string, error) {
-	rules := s.Rules()
-	walk := make([]string, 0, len(names))
-	for _, name := range names {
-		sub := filepath.Join(path, name)
-		d, err := s.Store.EnsureDir(ctx, sub)
+// subfolder is one subfolder of a listing.
+type subfolder struct {
+	name   string
+	hidden bool // hidden or a system folder on disk
+}
+
+// subfolders gives every subfolder a row with its hidden mark. In a library
+// folder it also marks why each one is left out, by the rules. It returns
+// the subfolders a walk goes into: not a hidden one unless the scanner shows
+// hidden folders, and in a library folder not an excluded one.
+func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs []subfolder) ([]string, error) {
+	rules, shown := s.Rules(), s.ShowsHidden()
+	walk := make([]string, 0, len(subs))
+	for _, sub := range subs {
+		full := filepath.Join(path, sub.name)
+		d, err := s.Store.EnsureDir(ctx, full)
 		if err != nil {
 			return nil, err
 		}
-		if !dir.Library {
-			walk = append(walk, name)
-			continue
-		}
-		why := rules.Folder(sub)
-		if why != d.Excluded {
-			if err := s.Store.SetExcluded(ctx, d.ID, why); err != nil {
+		if d.Hidden != sub.hidden {
+			if err := s.Store.SetDirHidden(ctx, d.ID, sub.hidden); err != nil {
 				return nil, err
 			}
 		}
-		if why == "" {
-			walk = append(walk, name)
+		why := ""
+		if dir.Library {
+			if why, err = s.exclude(ctx, d, rules.Folder(full)); err != nil {
+				return nil, err
+			}
+		}
+		if why == "" && (shown || !sub.hidden) {
+			walk = append(walk, sub.name)
 		}
 	}
 	return walk, nil
+}
+
+// exclude gives a folder in a library folder the exclusion mark why, when it
+// has another, and returns why.
+func (s *Scanner) exclude(ctx context.Context, d c.Dir, why string) (string, error) {
+	if why == d.Excluded {
+		return why, nil
+	}
+	return why, s.Store.SetExcluded(ctx, d.ID, why)
 }
 
 // Progress is how far a walk has come.
@@ -153,10 +178,10 @@ func (s *Scanner) ScanTree(ctx context.Context, root string, report func(Progres
 	return p, nil
 }
 
-// sort splits a listing into the files to store and the names of the
-// subfolders, leaving out hidden entries and anything that is neither.
-// onDisk holds every subfolder that exists, hidden ones too, in lower case.
-func (s *Scanner) sort(listing []os.DirEntry) (files []c.ScanEntry, subdirs []string, onDisk map[string]bool) {
+// sortListing splits a listing into the files to store and the subfolders,
+// leaving out anything that is neither. Hidden and system entries are kept,
+// with their mark. onDisk holds every subfolder in lower case.
+func sortListing(listing []os.DirEntry) (files []c.ScanEntry, subdirs []subfolder, onDisk map[string]bool) {
 	files = make([]c.ScanEntry, 0, len(listing))
 	onDisk = map[string]bool{}
 	for _, e := range listing {
@@ -164,13 +189,10 @@ func (s *Scanner) sort(listing []os.DirEntry) (files []c.ScanEntry, subdirs []st
 		if err != nil {
 			continue // gone between the listing and the look
 		}
-		if info.IsDir() {
-			onDisk[strings.ToLower(e.Name())] = true
-		}
 		switch {
-		case !s.ShowHidden && platform.Hidden(info):
 		case info.IsDir():
-			subdirs = append(subdirs, e.Name())
+			onDisk[strings.ToLower(e.Name())] = true
+			subdirs = append(subdirs, subfolder{name: e.Name(), hidden: platform.Hidden(info)})
 		case info.Mode().IsRegular():
 			files = append(files, c.ScanEntry{
 				Name:       e.Name(),
@@ -178,6 +200,7 @@ func (s *Scanner) sort(listing []os.DirEntry) (files []c.ScanEntry, subdirs []st
 				Size:       info.Size(),
 				CreatedAt:  platform.Created(info),
 				ModifiedAt: info.ModTime(),
+				Hidden:     platform.Hidden(info),
 			})
 		}
 	}
@@ -210,7 +233,7 @@ func (s *Scanner) markGone(ctx context.Context, dir c.DirID, onDisk []c.ScanEntr
 	for _, e := range onDisk {
 		seen[strings.ToLower(e.Name)] = true
 	}
-	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}})
+	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, ShowHidden: true})
 	if err != nil {
 		return err
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -64,6 +65,7 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
+	b.ShowHidden = k.showsHidden
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
 		if err := b.Queue(ctx, root, dirs); err != nil && ctx.Err() == nil {
 			log.Printf("backlog of %s: %v", root, err)
@@ -118,31 +120,38 @@ func (k *Core) dirNode(ctx context.Context, d c.Dir) api.DirNode {
 	}
 	if !d.ListedAt.IsZero() {
 		kids, _ := k.Lib.ChildDirs(ctx, d.ID)
-		n.HasChildren = false
-		for _, kid := range kids {
-			n.HasChildren = n.HasChildren || !kid.Missing
-		}
+		n.HasChildren = slices.ContainsFunc(kids, k.shown)
 	}
 	return n
 }
+
+// shown reports whether the UI shows a folder: it is on disk, and it is not
+// hidden unless the settings show hidden files.
+func (k *Core) shown(d c.Dir) bool {
+	return !d.Missing && (!d.Hidden || k.showsHidden())
+}
+
+// showsHidden reports whether the settings show hidden and system files.
+func (k *Core) showsHidden() bool { return k.Scan.ShowsHidden() }
 
 func (k *Core) dirNodes(ctx context.Context, dirs []c.Dir) []api.DirNode {
 	return mapSlice(dirs, func(d c.Dir) api.DirNode { return k.dirNode(ctx, d) })
 }
 
-// childDirs returns the subfolders that are on disk, as the UI shows them.
+// childDirs returns the subfolders the UI shows: those on disk, without the
+// hidden ones unless the settings show them.
 func (k *Core) childDirs(ctx context.Context, parent c.DirID) ([]api.DirNode, error) {
 	kids, err := k.Lib.ChildDirs(ctx, parent)
 	if err != nil {
 		return nil, err
 	}
-	present := kids[:0:0]
+	shown := kids[:0:0]
 	for _, d := range kids {
-		if !d.Missing {
-			present = append(present, d)
+		if k.shown(d) {
+			shown = append(shown, d)
 		}
 	}
-	return k.dirNodes(ctx, present), nil
+	return k.dirNodes(ctx, shown), nil
 }
 
 // paths returns the full paths of folders, then of files, in the order

@@ -90,6 +90,7 @@ type dirRow struct {
 	PathKey    string `bun:"path_key"`
 	OwnLibrary bool   `bun:"own_library"`
 	Excluded   string `bun:"excluded"`
+	Hidden     bool   `bun:"hidden"`
 	Denied     bool   `bun:"denied"`
 	Missing    bool   `bun:"missing"`
 	ListedAt   int64  `bun:"listed_at"`
@@ -106,6 +107,7 @@ func (r dirRow) dir(inherited bool) c.Dir {
 		Path:      r.Path,
 		Library:   r.OwnLibrary || (inherited && r.Excluded == ""),
 		Excluded:  r.Excluded,
+		Hidden:    r.Hidden,
 		Denied:    r.Denied,
 		Missing:   r.Missing,
 		ListedAt:  fromNanos(r.ListedAt),
@@ -149,6 +151,7 @@ type fileRow struct {
 	Note       string `bun:"note"`
 	DeletedAt  int64  `bun:"deleted_at"`
 	SeenAt     int64  `bun:"seen_at"`
+	Hidden     bool   `bun:"hidden"`
 }
 
 func (r fileRow) file() c.File {
@@ -161,6 +164,7 @@ func (r fileRow) file() c.File {
 			Size:       r.Size,
 			CreatedAt:  fromNanos(r.CreatedAt),
 			ModifiedAt: fromNanos(r.ModifiedAt),
+			Hidden:     r.Hidden,
 		},
 		ProbeInfo: c.ProbeInfo{
 			Width:      r.Width,
@@ -188,6 +192,7 @@ func scanRow(dir int64, e c.ScanEntry) fileRow {
 		Size:       e.Size,
 		CreatedAt:  nanos(e.CreatedAt),
 		ModifiedAt: nanos(e.ModifiedAt),
+		Hidden:     e.Hidden,
 	}
 }
 
