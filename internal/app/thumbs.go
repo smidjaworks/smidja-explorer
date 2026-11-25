@@ -268,9 +268,12 @@ func (t *Thumbs) run(life context.Context, key thumbKey, call *thumbCall, path s
 // asked again when it is back.
 func (t *Thumbs) finish(key thumbKey, call *thumbCall, path string, data []byte, err error) {
 	call.data, call.err = data, err
+	// Not under the lock: a folder on a drive that does not answer would
+	// hold up every thumbnail.
+	refuse := errors.Is(err, errNoThumb) && !folderGone(path)
 	t.mu.Lock()
 	delete(t.making, key)
-	if errors.Is(err, errNoThumb) && !folderGone(path) {
+	if refuse {
 		t.refused[key] = true
 	}
 	t.mu.Unlock()

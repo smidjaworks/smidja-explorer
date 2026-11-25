@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -327,5 +328,26 @@ func TestNoPreviewOfAFileTheWorkerCannotDrawOrThatIsNoImage(t *testing.T) {
 	}
 	if got := fetch(h, api.RoutePreview+strconv.FormatInt(rows[2].ID, 10)); got.Code != 404 {
 		t.Errorf("a text file: got %d, want 404", got.Code)
+	}
+}
+
+// refusingProbes cannot keep a probe.
+type refusingProbes struct{}
+
+func (refusingProbes) SetProbe(context.Context, c.FileID, c.ProbeInfo) error {
+	return errors.New("the probe cannot be kept")
+}
+
+func (refusingProbes) PutEvidence(context.Context, []c.Evidence) error { return nil }
+
+// A thumbnail that was made and stored is shown even when the probe made
+// with it could not be kept: the probe is the backlog's to try again.
+func TestAThumbnailIsShownWhenOnlyItsProbeWasNotKept(t *testing.T) {
+	core, _, rows := thumbCoreOf(t)
+	core.Thumbs.Probes = refusingProbes{}
+	png := rows[0]
+	got := fetch(core.Routes(http.NotFoundHandler()), thumbURL(png, png.ThumbV))
+	if got.Code != http.StatusOK || !strings.HasPrefix(got.Body.String(), "webp of ") {
+		t.Errorf("got %d %q, want the thumbnail", got.Code, got.Body.String())
 	}
 }

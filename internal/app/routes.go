@@ -86,6 +86,7 @@ func (k *Core) serveThumb(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := k.Thumbs.Get(r.Context(), f, path, size)
 	switch {
+	case len(data) > 0: // made and stored; only the probe made with it may have failed
 	case errors.Is(err, errNoThumb):
 		http.Error(w, "no thumbnail can be made of this file", http.StatusUnsupportedMediaType)
 		return
