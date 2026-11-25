@@ -81,12 +81,20 @@ function Address(): JSX.Element {
   const loc = s.location.value;
   const [text, setText] = useState<string>("");
   useEffect(() => setText(loc ? loc.dir.path : ""), [loc]);
+  const box = useRef<HTMLFormElement>(null);
+  const asked = s.addressFocus.value;
+  useEffect(() => {
+    if (asked === 0) return;
+    const input = box.current!.querySelector("input");
+    input?.focus();
+    input?.select();
+  }, [asked]);
   const submit = (e: SubmitEvent): void => {
     e.preventDefault();
     if (text.trim()) void s.openPath(text);
   };
   return (
-    <form class="toolbar__address" onSubmit={submit}>
+    <form ref={box} class="toolbar__address" onSubmit={submit}>
       <Field
         rounded
         aria-label={t("toolbar.address.label")}

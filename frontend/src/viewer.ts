@@ -14,7 +14,7 @@ import * as tagging from "./tagging";
 /** Fit: the whole picture in the stage. Full: one pixel of it per pixel of the screen. */
 export type Zoom = "fit" | "full";
 
-export type ViewerCommand = "previous" | "next" | "flip" | "grey" | "close" | "delete" | "tag";
+export type ViewerCommand = "previous" | "next" | "fit" | "full" | "flip" | "grey" | "close" | "delete" | "tag";
 
 /** The note of a file as the field shows it. */
 export interface FileTags {
@@ -190,7 +190,9 @@ export function saveNote(): void {
 const keys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
   ArrowRight: "next",
-  f: "flip",
+  f: "fit",
+  "1": "full",
+  h: "flip",
   g: "grey",
   Escape: "close",
   Delete: "delete",
@@ -209,6 +211,8 @@ export function commandFor(press: KeyPress): ViewerCommand | undefined {
 const commands: Readonly<Record<ViewerCommand, () => void>> = {
   previous: () => step(-1),
   next: () => step(1),
+  fit: () => (zoom.value = "fit"),
+  full: () => (zoom.value = "full"),
   flip: () => (flip.value = !flip.value),
   grey: () => (grey.value = !grey.value),
   close,

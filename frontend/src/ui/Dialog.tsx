@@ -19,7 +19,7 @@ export interface DialogProps {
 }
 
 /** Opens the element as a modal while it is on the page: the browser keeps focus inside and gives it back after. */
-function useModal(): RefObject<HTMLDialogElement | null> {
+export function useModal(): RefObject<HTMLDialogElement | null> {
   const dialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = dialog.current;

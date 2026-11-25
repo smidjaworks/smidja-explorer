@@ -151,7 +151,9 @@ describe("keys", () => {
     const { v } = await started();
     expect(v.commandFor(key("ArrowLeft"))).toBe("previous");
     expect(v.commandFor(key("ArrowRight"))).toBe("next");
-    expect(v.commandFor(key("f"))).toBe("flip");
+    expect(v.commandFor(key("f"))).toBe("fit");
+    expect(v.commandFor(key("1"))).toBe("full");
+    expect(v.commandFor(key("h"))).toBe("flip");
     expect(v.commandFor(key("G", { shiftKey: true }))).toBe("grey");
     expect(v.commandFor(key("Escape"))).toBe("close");
   });

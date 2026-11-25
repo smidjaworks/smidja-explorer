@@ -1,0 +1,33 @@
+// The keyboard help (board 13): ? opens it, the field finds a shortcut,
+// Escape closes it, and ? typed into a text is only text.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it } from "vitest";
+import * as help from "../keyhelp";
+import { KeysHelp } from "./KeysHelp";
+
+describe("KeysHelp", () => {
+  it("opens with ?, finds a shortcut, and closes with Escape", async () => {
+    help.hide();
+    render(<KeysHelp />);
+    fireEvent.keyDown(window, { key: "?", shiftKey: true });
+    expect(await screen.findByText("Type a path")).toBeTruthy();
+    fireEvent.input(screen.getByRole("textbox", { name: "Find a shortcut" }), { target: { value: "ctrl e" } });
+    expect(await screen.findByText("Show in Explorer")).toBeTruthy();
+    expect(screen.queryByText("Type a path")).toBeNull();
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
+    expect(help.open.value).toBe(false);
+  });
+
+  it("leaves ? typed into a text alone", () => {
+    help.hide();
+    render(
+      <>
+        <input aria-label="text" />
+        <KeysHelp />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "text" }), { key: "?", shiftKey: true });
+    expect(help.open.value).toBe(false);
+  });
+});

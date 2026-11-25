@@ -21,6 +21,13 @@ async function opened() {
 
 const press = (key: string, target: Element | Window = window): boolean => fireEvent.keyDown(target, { key });
 
+/** The wheel turned with Ctrl held. jsdom's WheelEvent leaves ctrlKey out of its init, so it is set on the event. */
+function ctrlWheel(deltaY: number): WheelEvent {
+  const event = new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true });
+  Object.defineProperty(event, "ctrlKey", { value: true });
+  return event;
+}
+
 describe("Viewer", () => {
   it("draws nothing while it is closed", async () => {
     const { v, view } = await opened();
@@ -57,15 +64,30 @@ describe("Viewer", () => {
     await screen.findByText("5 of 60");
   });
 
-  it("flips and greys the picture with F and G, and with the switches", async () => {
+  it("flips and greys the picture with H and G, and with the switches", async () => {
     const { view } = await opened();
     const picture = (): Element | null => view.container.querySelector(".viewer__picture");
-    press("f");
+    press("h");
     await vi.waitFor(() => expect(picture()?.classList.contains("is-flipped")).toBe(true));
     fireEvent.click(screen.getByRole("switch", { name: "Grey" }));
     await vi.waitFor(() => expect(picture()?.classList.contains("is-grey")).toBe(true));
     press("g");
     await vi.waitFor(() => expect(picture()?.classList.contains("is-grey")).toBe(false));
+  });
+
+  it("shows the picture at its own size with 1 and Ctrl and the wheel up, and fits it with F and the wheel down", async () => {
+    const { view } = await opened();
+    const full = (): boolean => view.container.querySelector(".viewer__frame.is-full") !== null;
+    press("1");
+    await vi.waitFor(() => expect(full()).toBe(true));
+    press("f");
+    await vi.waitFor(() => expect(full()).toBe(false));
+    const frame = view.container.querySelector(".viewer__frame");
+    if (!frame) throw new Error("no frame");
+    fireEvent(frame, ctrlWheel(-100));
+    await vi.waitFor(() => expect(full()).toBe(true));
+    fireEvent(frame, ctrlWheel(100));
+    await vi.waitFor(() => expect(full()).toBe(false));
   });
 
   it("shows the picture at its own size on 100%", async () => {

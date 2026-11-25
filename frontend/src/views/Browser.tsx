@@ -16,6 +16,7 @@ import { Problem } from "./Problem";
 import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
+import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
 /** Something lies over the browser and has the keys: the viewer, the settings, the queue, or a question. */
@@ -51,6 +52,7 @@ export function Browser(): JSX.Element {
       </div>
       <StatusLine />
       <ContextMenu />
+      <TreeMenu />
       <Notice />
     </div>
   );
