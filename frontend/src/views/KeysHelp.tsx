@@ -45,6 +45,40 @@ function KeyGroup({ group }: KeyGroupProps): JSX.Element {
   );
 }
 
+export interface KeyGroupsProps {
+  /** What the field holds: only the rows whose texts hold it are shown. */
+  search: string;
+  /** Lays the groups out for the width of a settings section rather than the overlay's. */
+  narrow?: boolean;
+}
+
+/** The groups of keys a search leaves, or a line saying none is left. */
+export function KeyGroups({ search, narrow = false }: KeyGroupsProps): JSX.Element {
+  const found = help.matching(search, texts);
+  if (found.length === 0) return <span class="keys-help__mute">{t("help.none")}</span>;
+  return (
+    <div class={narrow ? "keys-help__groups keys-help__groups--narrow" : "keys-help__groups"}>
+      {found.map((group) => (
+        <KeyGroup key={group.id} group={group} />
+      ))}
+    </div>
+  );
+}
+
+export interface KeySearchProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** The field that finds a shortcut by what it does or by its key. */
+export function KeySearch({ value, onChange }: KeySearchProps): JSX.Element {
+  return (
+    <div class="keys-help__search">
+      <Field search aria-label={t("help.search")} placeholder={t("help.search")} value={value} onChange={onChange} />
+    </div>
+  );
+}
+
 /** The help over the window, or nothing while it is closed. */
 export function KeysHelp(): JSX.Element | null {
   useHelpKey();
@@ -55,7 +89,6 @@ export function KeysHelp(): JSX.Element | null {
 function OpenHelp(): JSX.Element {
   const dialog = useModal();
   const [search, setSearch] = useState("");
-  const found = help.matching(search, texts);
   const escape = (event: Event): void => {
     event.preventDefault();
     help.hide();
@@ -65,25 +98,9 @@ function OpenHelp(): JSX.Element {
       <div class="keys-help__head">
         <span class="keys-help__heading">{t("help.title")}</span>
         <span class="keys-help__mute">{t("help.how")}</span>
-        <div class="keys-help__search">
-          <Field
-            search
-            aria-label={t("help.search")}
-            placeholder={t("help.search")}
-            value={search}
-            onChange={setSearch}
-          />
-        </div>
+        <KeySearch value={search} onChange={setSearch} />
       </div>
-      {found.length > 0 ? (
-        <div class="keys-help__groups">
-          {found.map((group) => (
-            <KeyGroup key={group.id} group={group} />
-          ))}
-        </div>
-      ) : (
-        <span class="keys-help__mute">{t("help.none")}</span>
-      )}
+      <KeyGroups search={search} />
       <span class="keys-help__mute">{t("help.note")}</span>
     </dialog>
   );

@@ -78,3 +78,44 @@ func TestTheSwitchForHiddenFilesShowsThemAndHidesThemAgain(t *testing.T) {
 		t.Errorf("turning the switch off marked %d files missing", n)
 	}
 }
+
+func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t *testing.T) {
+	ctx := context.Background()
+	core, _, _ := newCore(t)
+	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
+	set := NewSettingsService(core)
+	got, err := set.Get()
+	if err != nil || !got.PauseFullScreen || !got.PauseOnBattery {
+		t.Fatalf("before any change: %+v, %v", got, err)
+	}
+	got.PauseOnBattery = false
+	if err := set.Set(got); err != nil {
+		t.Fatal(err)
+	}
+	if p := core.Governor.switches(); p != (Pauses{FullScreen: true}) {
+		t.Errorf("the governor has %+v", p)
+	}
+	back, err := set.Get()
+	if err != nil || !back.PauseFullScreen || back.PauseOnBattery {
+		t.Errorf("read back: %+v, %v", back, err)
+	}
+	core.Governor = NewGovernor(platform.NewFake(), nil, nil) // as at the next start
+	if err := core.LoadPauses(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if p := core.Governor.switches(); p != (Pauses{FullScreen: true}) {
+		t.Errorf("loaded at start: %+v", p)
+	}
+}
+
+func TestStoredSwitchesThatDoNotParseAreTheDefaults(t *testing.T) {
+	ctx := context.Background()
+	core, _, _ := newCore(t)
+	if err := core.Lib.PutSetting(ctx, keyPauses, "not json"); err != nil {
+		t.Fatal(err)
+	}
+	p, err := storedPauses(ctx, core.Lib)
+	if err != nil || p != DefaultPauses {
+		t.Errorf("got %+v, %v", p, err)
+	}
+}

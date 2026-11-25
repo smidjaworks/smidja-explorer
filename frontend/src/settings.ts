@@ -11,7 +11,7 @@ import { applyTheme, asTheme, type Theme } from "./theme";
 export const open = signal(false);
 
 /** The sections of the screen, in the order of their list. */
-export const sections = ["folders", "files", "data", "appearance", "about"] as const;
+export const sections = ["folders", "files", "data", "background", "appearance", "keyboard", "about"] as const;
 export type Section = (typeof sections)[number];
 
 /** The section that is shown. */
@@ -154,4 +154,22 @@ export async function setThumbCleanup(every: CleanupChoice): Promise<void> {
 export async function setThumbs(size: number, quality: number): Promise<void> {
   if (size === thumbSize() && quality === thumbQuality()) return;
   await updateSettings({ thumbSize: size, thumbQuality: quality }, s.reloadShown);
+}
+
+/** Which signals pause the background work (ADR 0021); both on until the owner turns one off. */
+export interface Pauses {
+  fullScreen: boolean;
+  battery: boolean;
+}
+
+/** The switches as stored; on until the settings say otherwise. */
+export function pauses(): Pauses {
+  const stored = s.info.value?.settings;
+  return { fullScreen: stored?.pauseFullScreen ?? true, battery: stored?.pauseOnBattery ?? true };
+}
+
+/** Stores one switch with the other as it is; the governor follows them at its next look. */
+export async function setPauses(change: Partial<Pauses>): Promise<void> {
+  const next = { ...pauses(), ...change };
+  await updateSettings({ pauseFullScreen: next.fullScreen, pauseOnBattery: next.battery });
 }

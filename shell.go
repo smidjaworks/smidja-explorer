@@ -140,13 +140,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
 	core.UseEvents(sh.emit)
-	sh.backlog = app.NewBacklog(lib, core.Thumbs, sh.host.Ready)
-	sh.backlog.Emit = sh.emit
-	core.UseBacklog(sh.backlog)
-	if err := core.LoadThumbSettings(context.Background()); err != nil {
-		log.Print("the thumbnail settings: ", err)
-	}
-	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
+	sh.useBackground(plat, core)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
 	sh.prune = app.NewPruner(core)
@@ -157,6 +151,22 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// useBackground makes the thumbnail backlog and the governor that holds
+// it, with their stored settings.
+func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
+	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Ready)
+	sh.backlog.Emit = sh.emit
+	core.UseBacklog(sh.backlog)
+	if err := core.LoadThumbSettings(context.Background()); err != nil {
+		log.Print("the thumbnail settings: ", err)
+	}
+	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
+	core.Governor = sh.gov
+	if err := core.LoadPauses(context.Background()); err != nil {
+		log.Print("the switches of the background work: ", err)
+	}
 }
 
 // emitFrom hands the core the gate, which Boot opens, and the parts of the

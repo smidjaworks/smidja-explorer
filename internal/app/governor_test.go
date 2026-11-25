@@ -68,3 +68,28 @@ func TestAHoldPausesTheBacklogAndSaysWhy(t *testing.T) {
 	bt.b.Hold("")
 	eventually(t, "the queue is worked through once released", func() bool { return bt.idle(t) })
 }
+
+func TestASwitchTurnedOffHoldsNothingAndEndsItsHoldAtOnce(t *testing.T) {
+	g := NewGovernor(platform.NewFake(), nil, nil)
+	t0 := time.Date(2026, 11, 25, 20, 0, 0, 0, time.UTC)
+	game, battery := c.Activity{FullScreenBusy: true}, c.Activity{OnBattery: true}
+	if got, _ := g.step(game, t0); got != api.ReasonGame {
+		t.Fatalf("a game with the switch on: %q", got)
+	}
+	if !g.SetPauses(Pauses{FullScreen: false, Battery: true}) {
+		t.Error("a changed switch was not reported")
+	}
+	if got, changed := g.step(game, t0.Add(2*time.Second)); got != "" || !changed {
+		t.Errorf("the switch turned off during a game: %q, changed %v", got, changed)
+	}
+	if got, _ := g.step(c.Activity{OnBattery: true, FullScreenBusy: true}, t0.Add(4*time.Second)); got != api.ReasonBattery {
+		t.Errorf("on battery with its switch on: %q", got)
+	}
+	g.SetPauses(Pauses{})
+	if got, _ := g.step(battery, t0.Add(6*time.Second)); got != "" {
+		t.Errorf("on battery with both switches off: %q", got)
+	}
+	if g.SetPauses(Pauses{}) {
+		t.Error("the same switches were reported as a change")
+	}
+}
