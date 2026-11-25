@@ -45,6 +45,15 @@ a{color:inherit}
 <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Moving the data folder" cancel="none" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 12px"><span>Copying to D:\RefData. The old folder is kept as it is.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="55" label="thumbs.db · 1.2 GB of 2.1 GB" style="display: block"></x-import></span></x-import></div>
 <span class="mute" style="align-self: flex-start; max-width: 520px">Shown before the main window, after Move in the settings. Each copy is checked before the app switches to it. If a copy fails its check, the app starts on the old folder and says so.</span>
 </div>
+<div style="display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border-radius: 10px; background: var(--chip)">
+<span class="cap" style="align-self: flex-start">No WebView2 runtime (a message box of Windows)</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%"><div style="width: 440px; box-sizing: border-box; border: 1px solid var(--line); background: var(--panel); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px">
+<div style="padding: 8px 12px; border-bottom: 1px solid var(--line)">Reference library cannot start</div>
+<div style="padding: 16px 12px; display: flex; flex-direction: column; gap: 10px"><span>This app draws its window with Microsoft Edge WebView2, which is not installed on this computer.</span><span>Choose OK to open the download page. Install the Evergreen Runtime, then start the app again.</span></div>
+<div style="padding: 10px 12px; display: flex; justify-content: flex-end; gap: 8px; background: var(--raised)"><span style="padding: 3px 22px; border: 1px solid var(--line)">OK</span><span style="padding: 3px 14px; border: 1px solid var(--line)">Cancel</span></div>
+</div></div>
+<span class="mute" style="align-self: flex-start; max-width: 520px">Shown before anything else when the runtime is missing, since without it there is no page to draw the app's own dialog in. Drawn by Windows, so not with the design system's components; the one message written in Go rather than taken from the message catalogue. OK opens the download page.</span>
+</div>
 
 </div>
 </x-dc>

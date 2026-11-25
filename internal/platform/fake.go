@@ -5,6 +5,7 @@ package platform
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -28,6 +29,7 @@ type Fake struct {
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
 	FreeBytes  int64                       // returned by FreeSpace; 0 means a terabyte
+	NoWebView  bool                        // WebViewVersion reports none
 	WatchErr   error                       // returned by Watch when set, as by a system without watching
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
 	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
@@ -38,6 +40,7 @@ type Fake struct {
 	Trashed  []string
 	Revealed []string
 	Opened   []string
+	Told     []string // the titles of the message boxes shown
 	Lowered  []int
 	Bound    []int
 	Renamed  [][2]string // from, to
@@ -179,6 +182,19 @@ func (f *Fake) Open(path string) error {
 }
 
 func (f *Fake) DataDir() (string, error) { return f.DataFolder, f.Err }
+
+func (f *Fake) WebViewVersion() (string, error) {
+	if f.NoWebView {
+		return "", errors.New("no web view")
+	}
+	return "1.0", f.Err
+}
+
+func (f *Fake) Tell(title, text, link string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.Told = append(f.Told, title)
+}
 
 func (f *Fake) FreeSpace(string) (int64, error) {
 	f.mu.Lock()

@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -44,8 +45,19 @@ func (native) Activity([]int) (contracts.Activity, error) {
 	return contracts.Activity{GPUUtil: -1, GPUMemFreeMB: -1}, nil
 }
 
-func (native) LowerPriority(int) error              { return ErrNotImplemented }
-func (native) FreeSpace(string) (int64, error)      { return 0, ErrNotImplemented }
+func (native) LowerPriority(int) error         { return ErrNotImplemented }
+func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }
+
+// WebViewVersion: WebKitGTK is a dependency of the package, not something
+// the owner installs, so there is nothing to look for.
+func (native) WebViewVersion() (string, error) { return "system", nil }
+
+// Tell writes to stderr: there is no message box without a window system.
+func (native) Tell(title, text, link string) {
+	fmt.Fprintln(os.Stderr, title)
+	fmt.Fprintln(os.Stderr, text)
+	fmt.Fprintln(os.Stderr, link)
+}
 func (native) FileIcon(string, int) ([]byte, error) { return nil, ErrNotImplemented }
 func (native) Trash([]string) error                 { return ErrNotImplemented }
 func (native) RevealInFileManager(string) error     { return ErrNotImplemented }

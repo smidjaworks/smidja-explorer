@@ -155,6 +155,13 @@ type Platform interface {
 	DataDir() (string, error)
 	// FreeSpace returns the bytes free for this user on the drive a path is on.
 	FreeSpace(path string) (int64, error)
+	// WebViewVersion returns the version of the web view the window is drawn
+	// in (on Windows the WebView2 runtime); an error when there is none.
+	WebViewVersion() (string, error)
+	// Tell shows a message box of the system, for what must be said before
+	// the app has a window. With a link, it offers OK and Cancel, and OK
+	// opens the link in the browser.
+	Tell(title, text, link string)
 	// Watch follows root (ADR 0037): with tree, root and every folder below
 	// it; without, root's own entries only. It returns once the watch is
 	// armed, and calls changed from a goroutine of its own, one call at a

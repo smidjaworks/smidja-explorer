@@ -350,7 +350,7 @@ Fixes the Explorer problem. No models. Split in two on 2026-11-23, at the owner'
 - [x] Thumbnails for the folder on screen are made at once and are never held back by a pause; a pause applies only to the backlog. One pause and resume button; no set hours or program list until phase 4. Built: the pill "Thumbnails 380 of 412" with Pause, and "Paused by you" with Resume, at the end of the status line until the tab strip exists.
 - [ ] Preview cache for formats the webview cannot show, with its own priority lane.
 - [ ] Every state in [States every 1a screen must draw](#states-every-1a-screen-must-draw).
-- [ ] A WebView2 check at start, since the app runs without an installer.
+- [x] A WebView2 check at start, since the app runs without an installer. Before anything else the app looks for the runtime; without one, a message box of the system offers the download page ([0011](adr/0011-windows-first-portable.md), amended 2026-11-25).
 - [ ] Tests: Go unit tests on the core, golden transcripts on both sides of the protocol, UI tests against the mock API, and the measured targets as a repeatable script.
 
 Done when, on the real 150k folder and on the synthetic library, the phase 0 targets are met as measured by the script, every state in the table is reachable and drawn, killing the worker mid-backlog loses no job, and any other folder can be opened and browsed. The app is run from its build folder.
