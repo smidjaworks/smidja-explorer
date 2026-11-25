@@ -148,7 +148,7 @@ func TestTheProbesOwnSample(t *testing.T) {
 			{Code: Software, Origin: FromEXIF, Name: "Software", Text: "Adobe Photoshop 27.1"},
 		}},
 		{PartRights, []Field{{Code: Creator, Origin: FromXMP, Name: "dc:creator", Text: "someartist"}}},
-	}, Keywords: []string{}}
+	}, Keywords: []string{}, Other: []Field{}}
 	if !reflect.DeepEqual(m, want) {
 		t.Errorf("got  %+v\nwant %+v", m, want)
 	}
@@ -354,5 +354,14 @@ func TestIPTCInsidePhotoshopResources(t *testing.T) {
 	real := "UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAC0cAhkACHBvcnRyYWl0HAIZAAxzdHVkaW8gbGlnaHQcAloACkJyYXRpc2xhdmEA"
 	if r := readIPTC(real); !reflect.DeepEqual(r.keywords, []string{"portrait", "studio light"}) {
 		t.Errorf("the probe's block: %v %+v", r.keywords, r.other)
+	}
+}
+
+// A file that carries nothing gives empty lists, never nil ones, so the UI
+// reads [] and not null.
+func TestNothingReadGivesEmptyLists(t *testing.T) {
+	m := Read(nil, time.UTC)
+	if m.Parts == nil || m.Keywords == nil || m.Other == nil {
+		t.Errorf("Read(nil) = %#v, want empty lists", m)
 	}
 }

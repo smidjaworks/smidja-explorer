@@ -64,7 +64,7 @@ func metadataDTO(m metadata.Metadata) api.MetadataDTO {
 		Parts: mapSlice(m.Parts, func(p metadata.Part) api.MetadataPart {
 			return api.MetadataPart{Code: p.Code, Fields: mapSlice(p.Fields, metadataField)}
 		}),
-		Keywords: m.Keywords,
+		Keywords: orEmpty(m.Keywords),
 		Other:    mapSlice(m.Other, metadataField),
 	}
 }
