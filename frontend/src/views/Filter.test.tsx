@@ -82,3 +82,19 @@ describe("a folder with everything filtered out", () => {
     screen.getByText("Files you add here appear by themselves.");
   });
 });
+
+describe("the address field", () => {
+  it("keeps a typed path when the folder is read again, and follows another folder", async () => {
+    const { fake, s } = await startedApp();
+    const { Toolbar } = await import("./Toolbar");
+    render(<Toolbar />);
+    const input = await screen.findByRole<HTMLInputElement>("textbox", { name: "Folder path" });
+    fireEvent.input(input, { target: { value: "D:\\" } });
+    fake.addFile(4, 150);
+    s.changedOnDisk([4]);
+    await vi.waitFor(() => expect(s.ids.value).toContain(150));
+    expect(input.value).toBe("D:\\");
+    await s.openDir(7);
+    await vi.waitFor(() => expect(input.value).toBe("C:\\Users\\me\\Downloads"));
+  });
+});

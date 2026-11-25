@@ -79,9 +79,10 @@ function History(): JSX.Element {
 
 /** A typed path; Enter opens it. It shows the open folder's path until edited. */
 function Address(): JSX.Element {
-  const loc = s.location.value;
+  const path = s.location.value?.dir.path ?? "";
   const [text, setText] = useState<string>("");
-  useEffect(() => setText(loc ? loc.dir.path : ""), [loc]);
+  // The path, not the location: the folder read again after a change on disk must not take what is typed.
+  useEffect(() => setText(path), [path]);
   const box = useRef<HTMLFormElement>(null);
   const asked = s.addressFocus.value;
   useEffect(() => {
