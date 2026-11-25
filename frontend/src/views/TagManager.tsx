@@ -13,21 +13,13 @@ import { Problem } from "./Problem";
 import { kindName } from "./TagField";
 import { TagManagerDialogs } from "./TagManagerDialogs";
 import { TagPanel } from "./TagManagerPanel";
-import { questionOpen, useTakesKeys } from "./takesKeys";
+import { escapeCloses, useTakesKeys } from "./takesKeys";
 
 /** Tag, kind, other names, files. The header and every row share them. */
 const COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr) 70px";
 
-/** A field with text in it: Escape there is the field's, not the screen's. */
-const holdsText = (target: EventTarget | null): boolean =>
-  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.value !== "";
-
-/** Escape goes back, unless it was pressed in a field with text in it or a question is open. */
-function onKey(event: KeyboardEvent): void {
-  if (event.defaultPrevented || event.key !== "Escape" || questionOpen() || holdsText(event.target)) return;
-  event.preventDefault();
-  closeTags();
-}
+/** Escape goes back. */
+const onKey = escapeCloses(closeTags);
 
 /** The tag manager over the browser while its tab is shown, or nothing. */
 export function TagManager(): JSX.Element | null {

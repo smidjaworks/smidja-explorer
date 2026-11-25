@@ -36,3 +36,19 @@ export function toApiError(err: unknown): ApiError {
   if (isApiError(cause)) return cause;
   return { code: "internal", message: err instanceof Error ? err.message : String(err) };
 }
+
+/** Where a screen shows why something failed: a signal of its own, null while nothing has. */
+export interface FailureSink {
+  value: ApiError | null;
+}
+
+/** Runs a call; what it throws goes into `sink` as an ApiError. Resolves to whether it worked. */
+export async function failInto(sink: FailureSink, call: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await call();
+    return true;
+  } catch (err) {
+    sink.value = toApiError(err);
+    return false;
+  }
+}

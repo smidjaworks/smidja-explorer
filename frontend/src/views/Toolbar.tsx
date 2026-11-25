@@ -2,7 +2,7 @@
 // the sort with the switch for the date groups, the view and the way to the
 // settings.
 
-import type { JSX } from "preact";
+import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { newFolder } from "../actions";
 import { kindFilters } from "../filter";
@@ -80,20 +80,28 @@ function History(): JSX.Element {
   );
 }
 
-/** A typed path; Enter opens it. It shows the open folder's path until edited. */
-function Address(): JSX.Element {
-  const path = s.location.value?.dir.path ?? "";
-  const [text, setText] = useState<string>("");
-  // The path, not the location: the folder read again after a change on disk must not take what is typed.
-  useEffect(() => setText(path), [path]);
-  const box = useRef<HTMLFormElement>(null);
-  const asked = s.addressFocus.value;
+/**
+ * Puts the cursor into the field inside the element the ref is on, its text
+ * selected, each time `asked` goes up (a key asked for it); 0 is never asked.
+ */
+function useFocusWhenAsked<T extends HTMLElement>(asked: number): RefObject<T | null> {
+  const box = useRef<T>(null);
   useEffect(() => {
     if (asked === 0) return;
     const input = box.current!.querySelector("input");
     input?.focus();
     input?.select();
   }, [asked]);
+  return box;
+}
+
+/** A typed path; Enter opens it. It shows the open folder's path until edited. */
+function Address(): JSX.Element {
+  const path = s.location.value?.dir.path ?? "";
+  const [text, setText] = useState<string>("");
+  // The path, not the location: the folder read again after a change on disk must not take what is typed.
+  useEffect(() => setText(path), [path]);
+  const box = useFocusWhenAsked<HTMLFormElement>(s.addressFocus.value);
   const submit = (e: SubmitEvent): void => {
     e.preventDefault();
     if (text.trim()) void s.openPath(text);
@@ -114,14 +122,7 @@ function Address(): JSX.Element {
 
 /** A part of a name narrows the open folder as it is typed. Ctrl+K puts the cursor here; Escape empties and leaves it. */
 function NameFilter(): JSX.Element {
-  const box = useRef<HTMLDivElement>(null);
-  const asked = s.filterFocus.value;
-  useEffect(() => {
-    if (asked === 0) return;
-    const input = box.current!.querySelector("input");
-    input?.focus();
-    input?.select();
-  }, [asked]);
+  const box = useFocusWhenAsked<HTMLDivElement>(s.filterFocus.value);
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== "Escape") return;
     e.preventDefault();

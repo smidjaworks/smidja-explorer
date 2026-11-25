@@ -35,7 +35,7 @@ const calls = vi.hoisted(() => ({
   })),
 }));
 
-vi.mock("../api", () => ({
+vi.mock("../api", async () => ({
   startupProblem: calls.problem,
   startupBeginMove: calls.beginMove,
   startupMoveProgress: calls.moveProgress,
@@ -46,6 +46,7 @@ vi.mock("../api", () => ({
   startupStartNew: calls.startNew,
   startupQuit: calls.quit,
   toApiError: (err: unknown) => ({ code: "internal", message: String(err) }),
+  failInto: (await import("../apiError")).failInto,
 }));
 
 /** The window, drawn afresh with nothing asked yet. */

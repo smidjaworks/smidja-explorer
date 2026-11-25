@@ -38,32 +38,19 @@ const row = (label: string, value: string, mono = true, tone?: Tone): AboutRow =
 
 /** Reads the diagnostics again. */
 export async function load(): Promise<void> {
-  try {
-    info.value = await api.diagnostics();
-    failed.value = null;
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  if (await api.failInto(failed, async () => (info.value = await api.diagnostics()))) failed.value = null;
 }
 
 /** Puts the page on the clipboard as text. */
 export async function copyDetails(now: number = Date.now()): Promise<void> {
   const d = info.value;
   if (!d) return;
-  try {
-    await api.copyText(detailsText(d, now));
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  await api.failInto(failed, () => api.copyText(detailsText(d, now)));
 }
 
 /** Opens the folder of the log in the file manager. */
 export async function openLogFolder(): Promise<void> {
-  try {
-    await api.showLog();
-  } catch (err) {
-    failed.value = api.toApiError(err);
-  }
+  await api.failInto(failed, api.showLog);
 }
 
 /** The four sections of the grid, in the board's order. */
