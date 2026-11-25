@@ -34,12 +34,31 @@ func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) er
 			if err := ensureRows(ctx, tx, rows, retryFailed); err != nil {
 				return err
 			}
+			if err := copyFileCreated(ctx, tx, rows); err != nil {
+				return err
+			}
 		}
-		_, err := tx.NewUpdate().Model((*jobRow)(nil)).
-			Set("file_created = COALESCE((SELECT f.created_at FROM files AS f WHERE f.id = j.file_id), 0)").
-			Where("j.file_created = 0").Where("j.file_id <> 0").Exec(ctx)
-		return err
+		return nil
 	})
+}
+
+// copyFileCreated copies the created time of their files onto the jobs of
+// rows that do not have it yet. It looks at the jobs of these files only,
+// through the unique index, not at the whole queue.
+func copyFileCreated(ctx context.Context, tx bun.Tx, rows []jobRow) error {
+	files := make([]int64, 0, len(rows))
+	for _, r := range rows {
+		if r.FileID != 0 {
+			files = append(files, r.FileID)
+		}
+	}
+	if len(files) == 0 {
+		return nil
+	}
+	_, err := tx.NewUpdate().Model((*jobRow)(nil)).
+		Set("file_created = COALESCE((SELECT f.created_at FROM files AS f WHERE f.id = j.file_id), 0)").
+		Where("j.file_id IN (?)", bun.List(files)).Where("j.file_created = 0").Exec(ctx)
+	return err
 }
 
 func ensureRows(ctx context.Context, tx bun.Tx, rows []jobRow, retryFailed bool) error {
