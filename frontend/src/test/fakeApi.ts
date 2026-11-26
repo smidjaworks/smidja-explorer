@@ -1228,7 +1228,7 @@ function fakeTransfers({ act }: Refusals) {
     copyTo: vi.fn(async (_files: readonly number[], _dirs: readonly number[], _dest: number) => start()),
     moveTo: vi.fn(async (_files: readonly number[], _dirs: readonly number[], _dest: number) => start()),
     transfers: vi.fn(async (): Promise<Transfer[]> => []),
-    answerClash: vi.fn(async (_id: number, _choice: string, _all: boolean): Promise<void> => act()),
+    answerClash: vi.fn(async (_id: number, _clash: number, _choice: string, _all: boolean): Promise<void> => act()),
     cancelTransfer: vi.fn(async (_id: number): Promise<void> => act()),
     retryTransfer: vi.fn(async (_id: number) => start()),
     copyText: vi.fn(async (_text: string): Promise<void> => act()),

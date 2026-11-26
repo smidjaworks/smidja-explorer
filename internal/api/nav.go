@@ -149,10 +149,12 @@ type FileOpsAPI interface {
 	// Transfers are the ones waiting, running and lately ended.
 	Transfers() ([]Transfer, error)
 	// AnswerClash goes on after a taken name: "skip", "keep_both" or
-	// "replace". all answers every clash after it the same. Replace sends
-	// the file there to the recycle bin and needs deleting switched on
-	// (ReasonDeleteOff).
-	AnswerClash(transfer int64, choice string, all bool) error
+	// "replace". clash is the TransferClash.Seq answered: an answer to a
+	// clash already answered, or to another than the one asked, is
+	// ReasonNotAsking and reaches no clash. all answers every clash after
+	// it the same. Replace sends the file there to the recycle bin and needs
+	// deleting switched on (ReasonDeleteOff).
+	AnswerClash(transfer int64, clash int, choice string, all bool) error
 	// CancelTransfer stops a transfer; what it finished stays.
 	CancelTransfer(transfer int64) error
 	// RetryTransfer starts a new transfer of what failed in one.
@@ -183,6 +185,7 @@ type Transfer struct {
 
 // TransferClash is a file arriving where one of the same name is.
 type TransferClash struct {
+	Seq          int    `json:"seq"` // which clash of the transfer; AnswerClash names it
 	Name         string `json:"name"`
 	HereSize     int64  `json:"hereSize"`
 	HereMs       int64  `json:"hereMs"`

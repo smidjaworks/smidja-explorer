@@ -136,13 +136,16 @@ func TestReplaceNeedsDeletingOnAndUsesTheBin(t *testing.T) {
 	if tr.Clash == nil || tr.Clash.Name != "a.png" || tr.Clash.KeepName != "a (2).png" || tr.MayReplace {
 		t.Fatalf("the question: %+v %+v", tr, tr.Clash)
 	}
-	if err := r.ops.AnswerClash(id, "replace", false); reason(err) != api.ReasonDeleteOff {
+	if err := r.ops.AnswerClash(id, tr.Clash.Seq, "replace", false); reason(err) != api.ReasonDeleteOff {
 		t.Fatalf("replace with deleting off: %v", err)
 	}
 	if err := writeSetting(context.Background(), r.core.Lib, keyAllowDelete, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.ops.AnswerClash(id, "replace", false); err != nil {
+	if err := r.ops.AnswerClash(id, tr.Clash.Seq+1, "replace", false); reason(err) != api.ReasonNotAsking {
+		t.Fatalf("an answer to another clash: %v", err)
+	}
+	if err := r.ops.AnswerClash(id, tr.Clash.Seq, "replace", false); err != nil {
 		t.Fatal(err)
 	}
 	wait(id, "done")
@@ -163,10 +166,10 @@ func TestADriveIsNotMoved(t *testing.T) {
 	if _, err := r.ops.Copy(nil, nil, r.o.loc.Dir.ID); reason(err) != api.ReasonNothingToMove {
 		t.Errorf("nothing: %v", err)
 	}
-	if err := r.ops.AnswerClash(99, "skip", false); reason(err) != api.ReasonTransferUnknown {
+	if err := r.ops.AnswerClash(99, 1, "skip", false); reason(err) != api.ReasonTransferUnknown {
 		t.Errorf("an unknown transfer: %v", err)
 	}
-	if err := r.ops.AnswerClash(99, "overwrite", false); reason(err) != api.ReasonBadChoice {
+	if err := r.ops.AnswerClash(99, 1, "overwrite", false); reason(err) != api.ReasonBadChoice {
 		t.Errorf("an answer that is none: %v", err)
 	}
 }
@@ -244,8 +247,8 @@ func TestReplaceDoesNotReviveTheReplacedRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wait(id, "asking")
-	if err := r.ops.AnswerClash(id, "replace", false); err != nil {
+	asked := wait(id, "asking")
+	if err := r.ops.AnswerClash(id, asked.Clash.Seq, "replace", false); err != nil {
 		t.Fatal(err)
 	}
 	wait(id, "done")

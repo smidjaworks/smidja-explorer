@@ -638,9 +638,9 @@ export const moveTo = (files: readonly number[], dirs: readonly number[], dest: 
   FileOpsService.Move([...files], [...dirs], dest);
 /** The transfers waiting, running and lately ended. */
 export const transfers = (): Promise<Transfer[]> => FileOpsService.Transfers().then((t) => t ?? []);
-/** Goes on after a taken name; all answers every clash after it the same. Replace needs deleting switched on. */
-export const answerClash = (transfer: number, choice: ClashChoice, all: boolean): Promise<void> =>
-  FileOpsService.AnswerClash(transfer, choice, all);
+/** Goes on after the taken name numbered clash (its seq); all answers every clash after it the same. Replace needs deleting switched on. */
+export const answerClash = (transfer: number, clash: number, choice: ClashChoice, all: boolean): Promise<void> =>
+  FileOpsService.AnswerClash(transfer, clash, choice, all);
 /** Stops a transfer; what it finished stays. */
 export const cancelTransfer = (transfer: number): Promise<void> => FileOpsService.CancelTransfer(transfer);
 /** Starts a new transfer of what failed in one; its ID. */

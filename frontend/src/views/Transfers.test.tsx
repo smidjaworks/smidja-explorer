@@ -150,6 +150,7 @@ describe("what is kept of transfers", () => {
 
 describe("a name that is taken", () => {
   const clash = {
+    seq: 3,
     name: "a.png",
     hereSize: 2_100_000,
     hereMs: Date.UTC(2026, 10, 8),
@@ -166,7 +167,21 @@ describe("a name that is taken", () => {
     expect(screen.getByRole("checkbox", { name: "Do the same for the other 5 clashes" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Replace" })).toBeNull(); // deleting is off
     fireEvent.click(button("Keep both"));
-    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, "keep_both", true));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "keep_both", true));
+  });
+
+  it("answers a clash once, however often it is clicked, and the next one again", async () => {
+    const { fake, api } = await started();
+    fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 1 }));
+    await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    fireEvent.click(button("Skip"));
+    fireEvent.click(button("Skip"));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledTimes(1));
+    fake.transfer(transferOf({ id: 1, rev: 2, phase: "asking", clash: { ...clash, seq: 4, name: "b.png" } }));
+    await screen.findByRole("dialog", { name: "b.png is already in Art" });
+    fireEvent.click(button("Skip"));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenLastCalledWith(1, 4, "skip", false));
+    expect(api.answerClash).toHaveBeenCalledTimes(2);
   });
 
   it("offers Replace only while deleting is on, and asks for this file alone when unticked", async () => {
@@ -175,7 +190,7 @@ describe("a name that is taken", () => {
     await screen.findByRole("dialog", { name: "a.png is already in Art" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
     fireEvent.click(button("Replace"));
-    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, "replace", false));
+    await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "replace", false));
   });
 });
 

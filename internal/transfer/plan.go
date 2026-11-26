@@ -43,34 +43,81 @@ type plan struct {
 
 func makePlan(r Request) plan {
 	var p plan
-	for _, src := range r.Sources {
-		p.add(r, filepath.Clean(src))
+	for i, src := range r.Sources {
+		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
 	return p
 }
 
-// add plans one source.
-func (p *plan) add(r Request, src string) {
+// target is where the source at index i goes.
+func target(r Request, i int) string {
+	if i < len(r.To) && r.To[i] != "" {
+		return filepath.Clean(r.To[i])
+	}
+	return filepath.Join(r.Dest, filepath.Base(filepath.Clean(r.Sources[i])))
+}
+
+// add plans one source, going to to.
+func (p *plan) add(op Op, src, to string) {
 	info, err := os.Lstat(src)
 	if err != nil {
-		p.failed = append(p.failed, Failure{Path: src, Code: CodeGone})
+		p.failed = append(p.failed, Failure{Path: src, To: to, Code: CodeGone})
 		return
 	}
-	to := filepath.Join(r.Dest, filepath.Base(src))
-	home := c.PathKey(filepath.Dir(src)) == c.PathKey(r.Dest)
-	if home && r.Op == Move {
+	home := c.PathKey(filepath.Dir(src)) == c.PathKey(filepath.Dir(to))
+	if home && op == Move {
 		return // it is already there
 	}
 	switch {
-	case info.IsDir() && c.Within(r.Dest, src):
+	case info.IsDir() && intoItself(filepath.Dir(to), src):
 		p.failed = append(p.failed, Failure{Path: src, Code: CodeIntoItself})
 	case info.IsDir():
-		p.addDir(r.Op, src, to, home)
+		p.addDir(op, src, to, home)
 	case info.Mode().IsRegular():
 		p.addFile(step{kind: stepFile, from: src, to: to, size: info.Size(), mod: info.ModTime(), auto: home})
 	default:
-		p.failed = append(p.failed, Failure{Path: src, Code: CodeFailed})
+		p.failed = append(p.failed, Failure{Path: src, To: to, Code: CodeFailed})
 	}
+}
+
+// intoItself says whether the folder dest is the folder src or lies below
+// it, by its spelling or through a junction or a symbolic link.
+func intoItself(dest, src string) bool {
+	return c.Within(dest, src) || c.Within(realPath(dest, maxLinks), realPath(src, maxLinks))
+}
+
+// maxLinks is how many links realPath follows before it gives up: a loop.
+const maxLinks = 16
+
+// realPath is path with each junction or symbolic link on the way followed
+// to the folder it names. What cannot be read is left as it is spelled.
+func realPath(path string, left int) string {
+	for dir := path; left > 0; {
+		if info, err := os.Lstat(dir); err == nil && info.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0 {
+			if named, ok := linkTarget(dir); ok {
+				rest, _ := filepath.Rel(dir, path)
+				return realPath(filepath.Join(named, rest), left-1)
+			}
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			break
+		}
+		dir = up
+	}
+	return path
+}
+
+// linkTarget is the absolute path a link at dir names.
+func linkTarget(dir string) (string, bool) {
+	t, err := os.Readlink(dir)
+	if err != nil {
+		return "", false
+	}
+	if !filepath.IsAbs(t) {
+		t = filepath.Join(filepath.Dir(dir), t)
+	}
+	return filepath.Clean(t), true
 }
 
 func (p *plan) addFile(s step) {
@@ -107,11 +154,11 @@ func (p *plan) addDir(op Op, src, to string, home bool) {
 func (p *plan) walk(op Op, src, to string) {
 	var dirs []string
 	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		dest := filepath.Join(to, strings.TrimPrefix(path, src))
 		if err != nil {
-			p.failed = append(p.failed, Failure{Path: path, Code: codeOf(err)})
+			p.failed = append(p.failed, Failure{Path: path, To: dest, Code: codeOf(err)})
 			return nil
 		}
-		dest := filepath.Join(to, strings.TrimPrefix(path, src))
 		switch {
 		case d.IsDir():
 			p.steps = append(p.steps, step{kind: stepMkdir, from: path, to: dest})
@@ -119,17 +166,17 @@ func (p *plan) walk(op Op, src, to string) {
 		case d.Type().IsRegular():
 			info, err := d.Info()
 			if err != nil {
-				p.failed = append(p.failed, Failure{Path: path, Code: codeOf(err)})
+				p.failed = append(p.failed, Failure{Path: path, To: dest, Code: codeOf(err)})
 				return nil
 			}
 			p.addFile(step{kind: stepFile, from: path, to: dest, size: info.Size(), mod: info.ModTime()})
 		default:
-			p.failed = append(p.failed, Failure{Path: path, Code: CodeFailed})
+			p.failed = append(p.failed, Failure{Path: path, To: dest, Code: CodeFailed})
 		}
 		return nil
 	})
 	if err != nil {
-		p.failed = append(p.failed, Failure{Path: src, Code: codeOf(err)})
+		p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
 	}
 	if op == Move {
 		reverse(dirs)
@@ -181,4 +228,10 @@ func reverse(s []string) {
 	for i, j := 0, len(s)-1; i < j; i, j = i+1, j-1 {
 		s[i], s[j] = s[j], s[i]
 	}
+}
+
+// isDir says whether a folder is at path, through a link too.
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }

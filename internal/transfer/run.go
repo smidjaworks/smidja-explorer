@@ -7,12 +7,24 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	c "reflib/internal/contracts"
 )
 
-// run does one transfer from its plan to its end.
+// finalListing is how long the listing after a transfer may take once the
+// engine is closing: the files that arrived get their rows before the app
+// ends, and a long listing does not hold the end up.
+const finalListing = 5 * time.Second
+
+// run does one transfer from its plan to its end. One cancelled while it
+// waited ends there: nothing was planned, nothing landed.
 func (e *Engine) run(ctx context.Context, j *job) {
+	if j.stopped() {
+		e.update(j, func(s *State) { s.Phase = Cancelled })
+		log.Printf("%s into %s: cancelled before it started", j.Op, j.Dest)
+		return
+	}
 	p := makePlan(j.Request)
 	j.clashes = p.clashes
 	e.update(j, func(s *State) {
@@ -28,9 +40,20 @@ func (e *Engine) run(ctx context.Context, j *job) {
 	if j.stopped() || ctx.Err() != nil {
 		end = Cancelled
 	}
-	e.lib.Landed(ctx, j.Dest, j.below)
+	e.landed(ctx, j)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	log.Printf("%s: %d done, %d skipped, %d failed into %s (%s)", j.Op, j.Done, j.Skipped, len(j.Failed), j.Dest, end)
+}
+
+// landed tells the library the transfer ended. When the engine is closing,
+// ctx is done already; the listing then runs on its own, for a short time.
+func (e *Engine) landed(ctx context.Context, j *job) {
+	if ctx.Err() != nil {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), finalListing)
+		defer cancel()
+	}
+	e.lib.Landed(ctx, j.Dest, j.below)
 }
 
 func (e *Engine) step(ctx context.Context, j *job, st step) {
@@ -38,22 +61,42 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 	case stepFile:
 		e.file(ctx, j, st)
 	case stepMkdir:
-		if err := os.Mkdir(st.to, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
-			e.fail(j, st.from, err)
-			return
-		}
-		j.wrote(st.to)
+		e.mkdir(j, st)
 	case stepWhole:
 		e.whole(ctx, j, st)
 	case stepTidy:
-		e.tidy(ctx, st.emptied)
+		e.tidy(ctx, j, st.emptied)
 	}
 }
 
-// tidy removes the folders a move emptied, and tells the library which went.
-func (e *Engine) tidy(ctx context.Context, emptied []string) {
+// mkdir makes the folder the files below a source folder go into; one of
+// that name already there is merged with. Only a source folder whose
+// folder here is made may be removed after the move.
+func (e *Engine) mkdir(j *job, st step) {
+	err := os.Mkdir(st.to, 0o755)
+	if errors.Is(err, fs.ErrExist) && isDir(st.to) {
+		err = nil
+	}
+	if err != nil {
+		e.fail(j, st, err)
+		return
+	}
+	j.wrote(st.to)
+	if j.made == nil {
+		j.made = map[string]bool{}
+	}
+	j.made[c.PathKey(st.from)] = true
+}
+
+// tidy removes the folders a move emptied, of those whose folder at the
+// destination was made, and tells the library which went.
+func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 	removed := make([]string, 0, len(emptied))
 	for _, d := range emptied {
+		if !j.made[c.PathKey(d)] {
+			log.Printf("move: %s stays: its folder at the destination was not made", d)
+			continue
+		}
 		err := e.disk.RemoveEmptyDir(d)
 		if err == nil {
 			removed = append(removed, d)
@@ -66,11 +109,17 @@ func (e *Engine) tidy(ctx context.Context, emptied []string) {
 	}
 }
 
-// file copies or moves one file, settling a clash first.
+// file copies or moves one file, settling a clash first. A file that
+// replaces another arrives under a name of its own first; the one there
+// goes to the recycle bin only once the new one is whole beside it.
 func (e *Engine) file(ctx context.Context, j *job, st step) {
-	to, ok := e.settle(ctx, j, st)
+	to, replace, ok := e.settle(ctx, j, st)
 	if !ok {
 		return
+	}
+	at := to
+	if replace {
+		at = partName(to)
 	}
 	var base int64
 	e.update(j, func(s *State) { base = s.BytesDone })
@@ -78,22 +127,19 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		e.update(j, func(s *State) { s.BytesDone = base + done })
 		return !j.stopped()
 	}
-	op := e.disk.CopyFile
-	if j.Op == Move {
-		op = e.disk.MoveFile
-	}
-	if err := op(st.from, to, progress); err != nil {
+	if err := e.opOf(j)(st.from, at, progress); err != nil {
 		if errors.Is(err, c.ErrCancelled) {
 			return
 		}
-		e.fail(j, st.from, err)
+		e.fail(j, st, err)
+		return
+	}
+	if replace && !e.swapIn(ctx, j, st, at) {
 		return
 	}
 	j.wrote(filepath.Dir(to))
 	if j.Op == Move {
-		if err := e.lib.FileMoved(ctx, st.from, to); err != nil {
-			log.Printf("move: the library did not follow %s: %v", to, err)
-		}
+		e.followMove(ctx, st.from, to)
 	}
 	e.update(j, func(s *State) { s.Done++; s.FilesDone++; s.BytesDone = base + st.size })
 }
@@ -118,7 +164,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	}
 	if err != nil {
 		resume(st.from)
-		e.fail(j, st.from, err)
+		e.fail(j, st, err)
 		return
 	}
 	if err := e.lib.DirMoved(ctx, st.from, st.to); err != nil {
@@ -133,41 +179,99 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 }
 
 // settle says where a file goes when its name is taken there, asking the
-// owner unless an answer for all was given. false: it does not go.
-func (e *Engine) settle(ctx context.Context, j *job, st step) (string, bool) {
+// owner unless an answer for all was given. replace: the file there is to
+// be replaced. false: it does not go.
+func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replace, ok bool) {
 	if st.auto {
-		return freeName(st.to), true
+		return freeName(st.to), false, true
 	}
 	here, err := os.Lstat(st.to)
 	if errors.Is(err, fs.ErrNotExist) {
-		return st.to, true
+		return st.to, false, true
 	}
 	if err != nil {
-		e.fail(j, st.from, err)
-		return "", false
+		e.fail(j, st, err)
+		return "", false, false
 	}
 	if !here.Mode().IsRegular() {
-		return freeName(st.to), true
+		return freeName(st.to), false, true
 	}
 	switch e.choose(ctx, j, st, here) {
 	case KeepBoth:
-		return freeName(st.to), true
+		return freeName(st.to), false, true
 	case Replace:
 		if sameFile(st.from, here) {
 			log.Printf("%s: %s is %s itself; not replaced", j.Op, st.to, st.from)
-			e.failCode(j, st.from, CodeSameFile, st.size)
-			return "", false
+			e.failCode(j, st, CodeSameFile, st.size)
+			return "", false, false
 		}
-		if err := e.lib.Replace(ctx, st.to); err != nil {
-			log.Printf("%s: %s was not replaced: %v", j.Op, st.to, err)
-			e.failCode(j, st.from, CodeNotRecycled, st.size)
-			return "", false
-		}
-		return st.to, true
+		return st.to, true, true
 	case Skip:
 		e.update(j, func(s *State) { s.Skipped++; s.FilesDone++; s.BytesDone += st.size })
 	}
-	return "", false
+	return "", false, false
+}
+
+// opOf is the disk's copy or move, as the transfer is.
+func (e *Engine) opOf(j *job) func(from, to string, progress func(done int64) bool) error {
+	if j.Op == Move {
+		return e.disk.MoveFile
+	}
+	return e.disk.CopyFile
+}
+
+// partName is the name a replacing file arrives under, beside the file it
+// replaces.
+func partName(to string) string {
+	p := to + ".reflib-part"
+	if exists(p) {
+		return freeName(p)
+	}
+	return p
+}
+
+// swapIn puts the file that arrived at part in the place of the one at
+// st.to: that one goes to the recycle bin, then the new one takes its name.
+// When the bin refuses it, the new file goes back: a move's to where it
+// was, a copy's to the bin. false: it did not take the name.
+func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool {
+	if err := e.lib.Replace(ctx, st.to); err != nil {
+		log.Printf("%s: %s was not replaced: %v", j.Op, st.to, err)
+		e.takeBack(ctx, j, st, part)
+		e.failCode(j, st, CodeNotRecycled, 0)
+		return false
+	}
+	if err := e.disk.Rename(part, st.to); err != nil {
+		log.Printf("%s: %s stays at %s: %v", j.Op, st.to, part, err)
+		j.wrote(filepath.Dir(part))
+		if j.Op == Move {
+			e.followMove(ctx, st.from, part)
+		}
+		e.failCode(j, st, codeOf(err), 0)
+		return false
+	}
+	return true
+}
+
+// takeBack undoes a file's arrival at part when the file there stays.
+func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
+	var err error
+	if j.Op == Move {
+		err = e.disk.MoveFile(part, st.from, func(int64) bool { return true })
+	} else {
+		err = e.lib.Replace(ctx, part) // the copy this transfer made
+	}
+	if err != nil {
+		log.Printf("%s: %s stays at %s: %v", j.Op, st.from, part, err)
+		j.wrote(filepath.Dir(part))
+	}
+}
+
+// followMove tells the library a file moved, so its row follows.
+func (e *Engine) followMove(ctx context.Context, from, to string) {
+	if err := e.lib.FileMoved(ctx, from, to); err != nil {
+		log.Printf("move: the library did not follow %s: %v", to, err)
+	}
 }
 
 // sameFile says whether the file at from is the one already there: the
@@ -192,13 +296,17 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here os.FileInfo) 
 	}
 	j.asked++
 	clash := &Clash{
+		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
 		Here:     Stat{Size: here.Size(), Mod: here.ModTime()},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
 		KeepName: filepath.Base(freeName(st.to)),
 	}
-	e.update(j, func(s *State) { s.Phase, s.Clash, s.ClashesLeft = Asking, clash, max(j.clashes-j.asked, 0) })
-	defer e.update(j, func(s *State) { s.Phase, s.Clash = Running, nil })
+	e.update(j, func(s *State) {
+		s.Phase, s.Clash, s.ClashesLeft = Asking, clash, max(j.clashes-j.asked, 0)
+		j.asking = clash.Seq
+	})
+	defer e.update(j, func(s *State) { s.Phase, s.Clash, j.asking = Running, nil, 0 })
 	select {
 	case choice := <-j.answers:
 		return choice
@@ -208,18 +316,20 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here os.FileInfo) 
 	return ""
 }
 
-func (e *Engine) fail(j *job, path string, err error) {
-	log.Printf("%s: %s: %v", j.Op, path, err)
+func (e *Engine) fail(j *job, st step, err error) {
+	log.Printf("%s: %s: %v", j.Op, st.from, err)
 	size := int64(0)
-	if info, serr := os.Lstat(path); serr == nil && info.Mode().IsRegular() {
+	if info, serr := os.Lstat(st.from); serr == nil && info.Mode().IsRegular() {
 		size = info.Size()
 	}
-	e.failCode(j, path, codeOf(err), size)
+	e.failCode(j, st, codeOf(err), size)
 }
 
-func (e *Engine) failCode(j *job, path, code string, size int64) {
+// failCode lists the step's file or folder as failed, with where it was to
+// go, so Retry takes it there.
+func (e *Engine) failCode(j *job, st step, code string, size int64) {
 	e.update(j, func(s *State) {
-		s.Failed = append(s.Failed, Failure{Path: path, Code: code})
+		s.Failed = append(s.Failed, Failure{Path: st.from, To: st.to, Code: code})
 		s.FilesDone++
 		s.BytesDone += size
 	})
@@ -236,7 +346,7 @@ func codeOf(err error) string {
 		return CodeDiskFull
 	case errors.Is(err, c.ErrTooLong):
 		return CodeTooLong
-	case errors.Is(err, c.ErrNameTaken):
+	case errors.Is(err, c.ErrNameTaken), errors.Is(err, fs.ErrExist):
 		return CodeTaken
 	case errors.Is(err, fs.ErrNotExist):
 		return CodeGone

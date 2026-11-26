@@ -1,8 +1,9 @@
 // Package transfer copies and moves files and folders for the owner (board
 // 23): one transfer at a time, with progress, a question for each name that
 // is taken, and a list of what failed. It never replaces a file by itself:
-// Replace is the owner's answer, and the library side sends the file that
-// was there to the recycle bin first (ADR 0033).
+// Replace is the owner's answer; the arriving file is written whole beside
+// the one there, which the library side then sends to the recycle bin
+// before the new one takes its name (ADR 0033).
 package transfer
 
 import (
@@ -56,6 +57,10 @@ type Request struct {
 	Op      Op
 	Sources []string
 	Dest    string
+	// To, when set, is where each source goes, by its index in Sources; ""
+	// or a missing entry is Dest with the source's name. A retry sets it,
+	// so a file from deep in a folder goes back where it was to go.
+	To []string
 }
 
 // Stat is what the clash question says of a file.
@@ -66,14 +71,18 @@ type Stat struct {
 
 // Clash is a file arriving where a file of the same name is.
 type Clash struct {
+	Seq      int // which clash of the transfer this is; Answer names it
 	Name     string
 	Here     Stat
 	Arriving Stat
 	KeepName string // the name Keep both gives the arriving file
 }
 
+// Failure is a file or folder that was not copied or moved: where it is,
+// where it was to go ("" for Dest with its name), and why.
 type Failure struct {
 	Path string
+	To   string
 	Code string
 }
 

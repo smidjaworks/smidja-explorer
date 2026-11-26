@@ -29,6 +29,8 @@ type fakeLib struct {
 	below    []string
 	tidied   []string
 	bin      string
+	refuse   map[string]bool // names the recycle bin refuses
+	landErrs []error         // ctx.Err() as each Landed was called
 }
 
 func (l *fakeLib) FileMoved(_ context.Context, from, to string) error {
@@ -66,13 +68,17 @@ func (l *fakeLib) MayReplace(context.Context) bool {
 func (l *fakeLib) Replace(_ context.Context, path string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.refuse[filepath.Base(path)] {
+		return errors.New("the recycle bin refuses it")
+	}
 	l.replaced = append(l.replaced, path)
 	return os.Rename(path, filepath.Join(l.bin, filepath.Base(path)))
 }
 
-func (l *fakeLib) Landed(_ context.Context, dest string, below []string) {
+func (l *fakeLib) Landed(ctx context.Context, dest string, below []string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.landErrs = append(l.landErrs, ctx.Err())
 	l.landed = append(l.landed, dest)
 	l.below = append(l.below, below...)
 }
@@ -146,6 +152,16 @@ func (r *rig) wait(id int64, ok func(State) bool) State {
 	return State{}
 }
 
+// seq is the number of the clash the transfer asks about; 0 when none.
+func (r *rig) seq(id int64) int {
+	for _, s := range r.e.States() {
+		if s.ID == id && s.Clash != nil {
+			return s.Clash.Seq
+		}
+	}
+	return 0
+}
+
 func ended(s State) bool  { return s.Phase == Finished || s.Phase == Cancelled }
 func asking(s State) bool { return s.Phase == Asking }
 
@@ -212,7 +228,7 @@ func TestAClashAsksAndKeepBothForAll(t *testing.T) {
 		s.Clash.Here.Size != 5 || s.Clash.Arriving.Size != 5 {
 		t.Fatalf("the question: %+v %+v", s, s.Clash)
 	}
-	must(t, r.e.Answer(context.Background(), id, KeepBoth, true))
+	must(t, r.e.Answer(context.Background(), id, r.seq(id), KeepBoth, true))
 	s = r.wait(id, ended)
 	if s.Done != 2 || r.read(filepath.Join(r.dest, "a.png")) != "old a" || r.read(filepath.Join(r.dest, "b (2).png")) != "new b" {
 		t.Fatalf("after keep both: %+v, %s", s, names(t, r.dest))
@@ -225,13 +241,13 @@ func TestReplaceNeedsTheSwitchAndGoesThroughTheLibrary(t *testing.T) {
 	r.put(filepath.Join(r.dest, "a.png"), "old")
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	if err := r.e.Answer(context.Background(), id, Replace, false); !errors.Is(err, ErrReplaceOff) {
+	if err := r.e.Answer(context.Background(), id, r.seq(id), Replace, false); !errors.Is(err, ErrReplaceOff) {
 		t.Fatalf("replace with deleting off: %v", err)
 	}
 	r.lib.mu.Lock()
 	r.lib.replace = true
 	r.lib.mu.Unlock()
-	must(t, r.e.Answer(context.Background(), id, Replace, false))
+	must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 	s := r.wait(id, ended)
 	if s.Done != 1 || r.read(filepath.Join(r.dest, "a.png")) != "new" {
 		t.Fatalf("after replace: %+v", s)
@@ -255,7 +271,7 @@ func TestReplaceRefusesTheFileItself(t *testing.T) {
 	r.lib.mu.Unlock()
 	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Answer(context.Background(), id, Replace, false))
+	must(t, r.e.Answer(context.Background(), id, r.seq(id), Replace, false))
 	s := r.wait(id, ended)
 	if s.Done != 0 || len(s.Failed) != 1 || s.Failed[0].Code != CodeSameFile || r.read(a) != "mine" {
 		t.Fatalf("after replace onto itself: %+v", s)
@@ -271,7 +287,7 @@ func TestSkipLeavesTheFileThere(t *testing.T) {
 	r.put(filepath.Join(r.dest, "a.png"), "old")
 	id := r.e.Start(Request{Op: Move, Sources: []string{a}, Dest: r.dest})
 	r.wait(id, asking)
-	must(t, r.e.Answer(context.Background(), id, Skip, false))
+	must(t, r.e.Answer(context.Background(), id, r.seq(id), Skip, false))
 	s := r.wait(id, ended)
 	if s.Skipped != 1 || s.Done != 0 || r.read(filepath.Join(r.dest, "a.png")) != "old" || r.read(a) != "new" {
 		t.Fatalf("after skip: %+v", s)
@@ -359,7 +375,7 @@ func TestFailuresAreListedAndTriedAgain(t *testing.T) {
 	r.disk.FailCopy = map[string]error{"held.png": c.ErrInUse}
 	id := r.e.Start(Request{Op: Copy, Sources: []string{a, held}, Dest: r.dest})
 	s := r.wait(id, ended)
-	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0] != (Failure{Path: held, Code: CodeInUse}) || s.FilesDone != 2 {
+	if s.Done != 1 || len(s.Failed) != 1 || s.Failed[0] != (Failure{Path: held, To: filepath.Join(r.dest, "held.png"), Code: CodeInUse}) || s.FilesDone != 2 {
 		t.Fatalf("after the copy: %+v", s)
 	}
 	r.disk.FailCopy = nil
@@ -383,7 +399,7 @@ func TestCancelWhileAskingStops(t *testing.T) {
 	if s.Phase != Cancelled || exists(filepath.Join(r.dest, "b.png")) {
 		t.Fatalf("after cancel: %+v, %s", s, names(t, r.dest))
 	}
-	if err := r.e.Answer(context.Background(), id, Skip, false); !errors.Is(err, ErrNotAsking) {
+	if err := r.e.Answer(context.Background(), id, r.seq(id), Skip, false); !errors.Is(err, ErrNotAsking) {
 		t.Errorf("an answer after the end: %v", err)
 	}
 }
