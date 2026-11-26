@@ -13,7 +13,6 @@ Each needs a short design before the phase that uses it.
 
 | # | Gap | Phase | Proposed direction |
 |---|---|---|---|
-| G8 | Confirming 500 mixed suggestions would be 500 transactions, with an unclear re-merge after each | 3 | One batch call in one transaction; re-classify once afterwards |
 | G10 | Switching the embedding model: who queues the re-embed, whether both models fit in GPU memory, how to cancel | 4 | Decide together with the over-design item on pending and active models |
 | G11 | Identical files are processed separately, and move detection is ambiguous when two rows share a hash | 2 | Reuse results by MD5; define the move rule for duplicates |
 
@@ -25,8 +24,7 @@ Each needs a short design before the phase that uses it.
 | How long a 150,000-ID call takes; the real scroll-height limit | Phase 0 | Measurement |
 | File identity after a move when several rows match size and hash, including merging two rows | Phase 2 | Design |
 | Near-duplicate threshold | Phase 2 | Measurement on the real collection |
-| Are manual tags evidence, or direct state | Phase 3 | Design |
-| Confidence formula and thresholds for the merge | Phase 3 | Design |
+| Confidence formula and thresholds for the merge | Phase 3 | The owner, on the proposal in [ADR 0045](adr/0045-phase-3-merge-review-and-search.md) |
 | Embedding model, vector precision, clustering method, batch sizes | Phase 4 | Measurement |
 | Which Go tokenizer; some text models need two input tensors and the ONNX shim passes one | End of phase 4 | Design ([ADR 0007](adr/0007-ml-runtime-without-python.md)) |
 

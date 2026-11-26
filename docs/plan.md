@@ -439,13 +439,28 @@ Done when, as automated tests on synthetic files, files with recorded origins an
 
 ### Phase 3: tags and search
 
-- [ ] Typed tags, aliases, tag states.
-- [ ] Merge step: normalise and merge by trust (no model resolver yet).
-- [ ] Review screen.
-- [ ] Full-text search.
-- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping.
+Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "Open for the owner" list is to be agreed first. Boards 4 (review) and 37 (search).
 
-To settle first: the confidence formula of the merge; whether a manual tag is evidence; search syntax.
+- [ ] Typed tags, aliases, tag states.
+  - [x] The tables, tags by hand, the first tag manager ([0034](adr/0034-tags-added-by-hand.md)).
+  - [ ] Keys folded with NFKC as well; existing aliases and names keyed again by a migration (0045 §3).
+  - [ ] Ignored names: a table, a built-in seed list, "Stop ignoring" in the tag manager (0045 §3).
+- [ ] Merge step: normalise and merge by trust (no model resolver yet).
+  - [ ] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on artist and medium; never a confirmed or rejected row (0045 §1, §2).
+  - [ ] The evidence it reads: sidecar raw tags, keywords and creator from the probe, artists from source claims, a Danbooru name's tag part; prompts not merged (0045 §5).
+  - [ ] The job `merge`: `merge_due` marked with each evidence write, the files a vocabulary change touches at the front, the whole library on a new version of the rules; held by the pause and the governor; `tags.changed` and `review.count` (0045 §6).
+  - [ ] One store call per file replaces its suggestions and review items (`memlib`, `sqlitelib`, `libtest`).
+- [ ] Review screen (board 4).
+  - [ ] Suggestions, unsure items, conflicts and new names, grouped across files; confirm and reject one at a time and in bulk, one transaction per call; more than 100 files asks first until undo (0045 §7).
+  - [ ] The evidence of each item; the items of one file; suggestions in the viewer's panel.
+  - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
+- [ ] Full-text search (board 37).
+  - [ ] The syntax parsed in Go: words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:`; chips in the field (0045 §8).
+  - [ ] The `search` table made again with its columns, `search_due` and the background indexer.
+  - [ ] The scope strip (this folder, and below, whole library), "Best match", and where each row matched.
+- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping ("Names from sites" opens the review screen's new names, 0045 §4).
+
+To settle first: the items under "Open for the owner" in [0045](adr/0045-phase-3-merge-review-and-search.md).
 
 Done when 500 files get suggestions from their evidence, can be reviewed, and are found again by tag and by text.
 
@@ -511,6 +526,7 @@ Done when a pasted post URL arrives in the library with its source and site tags
 - Approximate vector index and in-memory tag bitmaps, past a million files.
 - Linux build.
 - A second interface language ([0030](adr/0030-interface-languages.md)).
+- Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)); left out of phase 3 by the owner.
 
 ### Phase 7: command line and MCP server
 

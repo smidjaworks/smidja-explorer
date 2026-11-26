@@ -1,0 +1,207 @@
+# 0045: Phase 3: the merge into suggestions, the review screen and search
+
+Status: Accepted (the owner, 2026-11-26), with every point below as recommended. Settles what [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0017](0017-storage-layout-and-query-strategy.md) left to a design note for phase 3.
+
+## Context
+
+Phase 2 writes evidence for every library file ([0043](0043-sources-batches-and-file-identity.md)); nothing turns it into tags yet. What exists today:
+
+| Evidence | Producer, kind | Payload |
+|---|---|---|
+| Same-named `.txt`, `.json`, `.yaml` | `sidecar`, `raw_tags`; the format is the model, so two sidecars stay apart | `[]RawTag`, with the namespace a key gives (`artist` for `tag_string_artist`) |
+| What a sidecar, the name or the recorded page says of the post | `sidecar`, `filename`, `origin`, `source` | `SourceClaim`: site, post, artist, confidence |
+| What the worker's probe read inside the file | `embedded_metadata`, `metadata` | EXIF, XMP, IPTC and PNG text by key; [`internal/metadata`](../../internal/metadata) sorts it into keywords (IPTC, then XMP subjects), title, creator, description, PNG text chunks (an AI image's `parameters` or `prompt`) |
+
+The tables are there since the first schema: `tags`, `aliases`, `file_tags` (state, confidence, producers), `review_items` (kind, type, candidates, raw, proposed) and the contentless FTS5 table `search`, empty. Tags added by hand are confirmed at once ([0034](0034-tags-added-by-hand.md)). The text filter of the browser matches a part of a file's name, its note and its tags' names, in the open folder (and below it in the expanded view); a site or a batch lists files across the library (board 36).
+
+Phase 3 uses no model. Saved views, collections, undo, the export and the update path are phase 3b.
+
+## Decision
+
+### 1. Tags set by hand stay outside the merge (accepted)
+
+- **A tag added by hand is not evidence.** It is stored as confirmed, one taken off as rejected ([0034](0034-tags-added-by-hand.md)); the merge reads both only to leave that tag on that file alone. It writes no suggestion and no review item for a tag that is confirmed or rejected on the file.
+- **The merge never changes a confirmed or rejected row.** It replaces only what it wrote the last time for the file (its suggested rows and its review items), so it can run again at any time with the same result for the same evidence, vocabulary and rules.
+- A single-valued type (artist, medium) already confirmed on a file gets no other candidates of that type.
+
+### 2. The confidence of a candidate
+
+Each piece of evidence for a candidate tag gives `p` = the producer's trust × the raw tag's score (1 when the producer gives none); a source claim gives its own confidence, which already holds the producer's weight ([0043](0043-sources-batches-and-file-identity.md)).
+
+| Rank ([0012](0012-evidence-and-merge-pipeline.md)) | Producer | Trust in phase 3 | Cap of the rank |
+|---|---|---|---|
+| 2 | Source post | 0.85 (phase 5, with the downloader) | 0.95 |
+| 2 | Sidecar files | 0.8, as for the site in 0043 | 0.95 |
+| 3 | Embedded metadata: keywords, creator | 0.7 | 0.85 |
+| 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
+| 3 | File name: tags (a Danbooru name's tag part) | 0.5: names are cut short and join tags with `_` | 0.85 |
+| 3 | Recorded origin: the artist the page names | the claim's confidence (referrer 0.9) | 0.85 |
+| 4 to 6 | Tagger, classifier, captioner, resolver | phase 4 and 5 | 0.8, 0.75, 0.6 |
+
+The combination, per file and candidate tag:
+
+1. **Per producer**, the strongest of its rows: two sidecars of one download repeat each other, so they count once.
+2. **Per rank**, noisy-OR of its producers, capped: `c_r = min(cap_r, 1 − Π(1 − p_i))`.
+3. **Across ranks**, noisy-OR again, at most 0.99: `c = min(0.99, 1 − Π(1 − c_r))`. Only the owner makes a tag certain.
+
+The cap keeps any number of weak producers of one rank under what one strong rank gives: names and origins together never pass 0.85, captions never pass 0.6.
+
+**Thresholds.** At 0.6 or more a candidate is a **suggestion** (a `file_tags` row, state suggested). From 0.3 to 0.6 it is an **unsure** review item. Under 0.3 it is dropped; no phase 3 producer gives so little alone, so the floor is for the models of phase 4. Both numbers are settings of the merge, changed once the owner has seen the suggestions.
+
+**Single-valued types.** When an artist or a medium has several candidates and the runner-up has 0.5 or more, the type is a **conflict**: no suggestion for it, one review item with every candidate and its evidence. With a weaker runner-up the best candidate goes on as above and the others are shown only as "disagreed" in its evidence.
+
+**Worked examples** (threshold 0.6):
+
+| Evidence | Candidate | Sum | Result |
+|---|---|---|---|
+| A `.txt` sidecar alone says `hatsune_miku` | Character "hatsune miku" | rank 2: 0.8 | Suggestion, 80% |
+| The name `evening_by_some-artist_d9ab0f8.png` (0.7) and a recorded referrer on `deviantart.com/some-artist/art/...` (0.9) | Artist "some-artist" | rank 3: 1 − 0.3 × 0.1 = 0.97, capped to 0.85 | Suggestion, 85%; a proposed tag first if no tag or alias has the name |
+| XMP keyword `portrait` (0.7) and a `.json` sidecar tag `portrait` (0.8) | General "portrait" | 1 − (1 − 0.8)(1 − 0.7) = 0.94 | Suggestion, 94% |
+| A `.json` sidecar says the artist is "alpha", the `.txt` beside it `artist:beta` | Artist | sidecar counts once per candidate: alpha 0.8, beta 0.8 | Conflict "alpha or beta" |
+| A Danbooru name `__hatsune_miku_vocaloid_drawn_by_x__<md5>` alone | Character "hatsune miku" | rank 3: 0.5 | Unsure, 50%; with the sidecar of example 1 too: 1 − 0.2 × 0.5 = 0.9, a suggestion |
+
+### 3. Normalisation
+
+- **A raw tag's key**: Unicode NFKC (full-width Latin and digits to their usual form, half-width katakana to full-width), then lower case as Go writes it, a leading `#` off, `_` read as a space, one space between words. `contracts.NormalAlias` gains the NFKC step; existing aliases and `name_key`s are keyed again by a migration. Hiragana and katakana stay apart: they are different words.
+- **A namespaced raw tag** (`artist`, `character`, `copyright`, `general`, `meta`) proposes its kind; `copyright` is a series. A text sidecar's `artist:name` is read the same way.
+- **The key is looked up** in the tags' own names (by kind when the namespace gives one, else any kind with a single match) and in the alias table. A match is the canonical typed tag.
+- **An unknown key is a proposed tag**, a review item of kind `unresolved` ("New names"), never a tag made silently. Its items are grouped across files by key, so one answer settles every file that carries it.
+- **Ignored names**: "Not a tag" stores the key in a new table, and the merge drops it from then on. A short built-in list seeds it with sites' housekeeping tags (`highres`, `absurdres`, `commentary request`, `translated`, `bad id`, ...). The tag manager lists the ignored names with "Stop ignoring".
+- **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess.
+
+### 4. Site tag names go through review first
+
+Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`) are proposed tags like any other unknown name. Once the owner maps one to a tag ("Same as an existing tag", which adds an alias) or makes a tag of it, it is matched without asking from then on, on every file. That list is the tag manager's site-tag mapping: its row "Names from sites" opens the review screen's New names, filtered to names that came with a site.
+
+### 5. The evidence the merge reads in phase 3
+
+| Evidence | Becomes |
+|---|---|
+| Sidecar raw tags | Tags of the namespace's kind, else of the kind the matched tag has |
+| Sidecar, origin and name claims: the artist | An artist candidate, at the claim's confidence |
+| The site of a file | No tag: it is the file's source, filtered by the sidebar and by `site:` |
+| XMP subjects and IPTC keywords | Raw tags without a namespace |
+| XMP, IPTC or EXIF creator | An artist candidate, trust 0.7 |
+| A Danbooru name's tag part | Raw tags, trust 0.5, known names only |
+| PNG text: an AI image's prompt | **Not merged in phase 3.** It is indexed for text search. A prompt says what was asked for, not what the picture shows; split into tags it would bring dozens of unsure items per image. It comes back as supporting evidence with the tagger in phase 4: A1111 `parameters` up to "Negative prompt:", split at commas, weights `(word:1.2)`, brackets and `<lora:...>` taken off. ComfyUI's `prompt` is a graph and stays text only |
+| Titles, descriptions, notes | Text search only |
+
+### 6. When the merge runs
+
+- **Per file**, as the background job `merge`, light like the reading of sources: in chunks, held by the owner's pause and the governor, library folders only. A file is due when a write of its evidence (the reading of sources, the probe, the drop of content evidence when its bytes change, a fold of a duplicate or a missing row) marks it in the same transaction, in a new table `merge_due`.
+- **When the vocabulary changes** (an alias, a rename, a change of kind, a merge or a delete of a tag, a new or forgotten ignored name), the files it touches are due at once, at the front: those with suggestions or review items of the tag, or with New-name items of the key. An answer in the review screen sees its effect at once.
+- **The whole library** when the rules change: the trust table, the thresholds or the normalisation have a version in the settings; a different version makes every library file due. That takes minutes at 150,000 files.
+- **Events**: `tags.changed` with the files whose suggestions changed, after each chunk, and `review.count` with the new counts.
+- The merge is pure Go over the file's evidence, the vocabulary and the rules (`internal/merge`, like `sources.Derive`); one store call per file replaces its suggested rows and review items in one transaction (`memlib`, `sqlitelib` and a shared test). It is deterministic: the tests run it twice.
+
+### 7. Review items, and what the owner does with them
+
+| Item | One at a time | In bulk |
+|---|---|---|
+| **Suggestion** (0.6 and up) | Confirm, Reject; in the viewer's panel as a suggested chip with its confidence | Grouped by tag: every file ticked; Confirm ticked, Reject ticked |
+| **Unsure** (0.3 to 0.6) | The same | Grouped by tag, nothing ticked at first |
+| **Conflict** | "It is alpha" (alpha confirmed, the others rejected on the file), Neither (all rejected), Later | Grouped by the same set of candidates: one answer for every file of the group |
+| **New name** | Create the tag (name as found, kind from the namespace, both editable), Same as an existing tag (an alias), Not a tag (ignored), Later | Several selected: Create as their kinds, Not tags |
+
+- **A rejection is stored as rejected** ([0034](0034-tags-added-by-hand.md)), so the merge never suggests that tag on that file again, whatever new evidence comes.
+- **A confirmation** turns the row confirmed and adds `manual` to its producers; the evidence stays and still shows.
+- **Bulk is one call in one transaction**, however many files (review finding G8); the files whose conflicts it settled are merged again after.
+- **Until undo (phase 3b)**, a confirm or reject of more than 100 files asks first, Cancel the default.
+- **Every item shows its evidence**, worked out from the stored evidence when shown: "Found from: sidecar (.txt), XMP keyword", the score and the rows that disagreed.
+- **Per file**: selecting a file in the review screen shows all its items, and the viewer's panel shows its suggestions under the confirmed tags.
+- **Where it opens**: the sidebar row "To review" with the count (shown while there is something), a tab of its own like Duplicates; "Review" on a file; the tag manager's suggested counts and "Names from sites".
+
+### 8. Search
+
+**The syntax**, parsed in Go so the command line and the MCP server share it ([0028](0028-command-line-and-mcp-server.md)):
+
+| Typed | Finds |
+|---|---|
+| `golden armor` | Files with both words, as whole words in the indexed text; a file's name still matches any part of a word, as the filter does today |
+| `arm*` | Words starting with "arm" |
+| `"golden armor"` | The phrase |
+| `-sketch` | Files without the word |
+| `tag:rim_light`, `tag:"rim light"` | The tag, by name or alias, confirmed on the file |
+| `-tag:wip` | Without the tag |
+| `artist:`, `character:`, `series:` | A tag of that kind |
+| `site:pixiv`, `site:-` | A site; `-` is "not known" |
+| `batch:"armor references"` | A batch by its label |
+| `kind:video` | A kind of file, as the kind picker |
+
+- **A completed `tag:`, `site:` or `batch:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
+- **Suggested tags are not matched by `tag:`**; they are in the review screen until confirmed. Their words, from sidecars and metadata, are found as text.
+
+**What is indexed**, in the contentless FTS5 table `search` (rowid = file ID), made again by a migration (it holds nothing yet) with the columns:
+
+| Column | Text |
+|---|---|
+| `name` | The file name, split at `_`, `-`, `.` and case changes |
+| `note` | The owner's note |
+| `tags` | Names and aliases of the confirmed tags |
+| `source` | Post title and caption, author, hashtags and site tags (phase 5) |
+| `meta` | Title, description, keywords and creator from XMP, IPTC and EXIF; PNG text, the prompt without the negative part |
+| `sidecar` | The raw tags and text fields of the sidecar files |
+| `caption` | Empty until the captioner (phase 5) |
+
+- **Tokenizer**: `unicode61 remove_diacritics 2`, as now, over text Go has folded (NFKC, lower case). unicode61 keeps a run of kanji or kana as one token, so "初音ミク" would be found only whole. **Japanese and Chinese are not searched as words** (decided by the owner): Japanese site tags are found through the tags they are mapped to (section 4), and a file name still matches any part of it. Searching inside Japanese or Chinese text is left for later (phase 6 and later): Go would write each run as overlapping pairs of characters ("初音 音ミ ミク") into a column of its own and turn a typed run into the same phrase, about 10 to 20 MB more at 150,000 files; the index is rebuilt from the stored text in the background, so nothing is lost by adding it then.
+- **Size at 150,000 files**: about 300 bytes of text a file is 45 MB of text, which stays where it is (contentless); the index is about 25 to 50 MB. A trigram index over all the text would be 100 to 200 MB. Within the 100 to 150 MB [0017](0017-storage-layout-and-query-strategy.md) allows for the index and captions.
+- **Kept in step**: every store method that changes indexed text (a scan's rename, a note, a confirmed tag, a tag's rename, alias or merge, a read of sources, a probe) marks the file in `search_due` in its transaction. A background indexer, light and held like the merge, rewrites the rows of due files in chunks (`contentless_delete = 1` allows the delete); a purge deletes the row with the file. A change of the tokenizer or the columns rebuilds the whole index. While it is being filled, the search says how many files it covers.
+- **Only library files are indexed**. In a folder outside the library, the field matches names only, as now.
+- **The MATCH expression** is built from the parsed terms, each quoted as an FTS5 string, and passed as one bound value; no input is joined into the SQL.
+
+**The scope.** The field searches the open folder and everything below it, whether or not the expanded view is on; "Whole library" is one click away, in a strip under the toolbar that shows while a search is typed (This folder, And below, Whole library). A `site:` or `batch:` chip searches the whole library, as the sidebar's sites and batches do now (board 36). Clearing the search brings back the folder as it was shown.
+
+**The order** stays the view's ([0035](0035-sorting-by-several-keys.md)); while words are searched, the sort picker also offers "Best match" (FTS5's `bm25`, which a contentless table gives).
+
+**Where it matched.** A contentless table cannot return text, so `highlight()` and `snippet()` are not available ([0017](0017-storage-layout-and-query-strategy.md)). For the rows on screen only, which the app fetches anyway, Go reads the stored text of the indexed fields, finds the typed words with the same folding and gives each row the field that matched and a short excerpt with the match's offsets. The grid shows it as the tile's caption ("Title: Golden armor at dusk"), the details view as a column; the words matched are marked.
+
+### 9. Not in phase 3
+
+| What | Where | Why |
+|---|---|---|
+| Tagger, classifier, matcher, search by description | Phase 4 | They need the models; the merge takes their evidence through the same formula |
+| Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
+| Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
+| Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
+| Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
+
+### Done when
+
+Automated tests on synthetic files, like phase 2's, not a sample of real files: 500 files with sidecars, keywords inside them, known names and recorded origins
+
+- get the expected suggestions, unsure items, conflicts and new names, and the same again after a second run;
+- can be reviewed: one bulk confirm of a tag over 300 files is one call; a rejection is never suggested again; mapping a new name turns its items into suggestions on every file that has it;
+- are found again by `tag:` and by words from their names, notes, sidecars and metadata, in the folder, below it and across the library; a Japanese site tag mapped to a tag is found by that tag.
+
+## Agreed with the owner
+
+Each as recommended; site tag names stay out of the vocabulary until the owner maps them (a later option: tags of the kinds character, series and artist made from a booru sidecar without asking). Searching inside Japanese and Chinese text is left for later.
+
+
+1. The thresholds: suggestion at 0.6, unsure from 0.3.
+2. The trust values and the caps per rank in section 2.
+3. Site tag names through review first, rather than tags made from a booru sidecar's namespaces without asking.
+4. AI prompts indexed for text only in phase 3, not merged.
+5. The field searches the open folder and below by default, where the filter now follows the view (the folder alone unless expanded).
+6. A file name still matches any part of a word, other text whole words only.
+7. A bulk confirm or reject of more than 100 files asks first, until undo.
+8. A built-in list of ignored housekeeping names.
+9. "Best match" offered as a sort while words are searched.
+
+## Alternatives considered
+
+- **A tag set by hand as evidence of rank 1**: a strong producer could still be outweighed by a later rule, and a rejection would be one more vote; going around the merge is simpler and was chosen in [0034](0034-tags-added-by-hand.md).
+- **The highest rank wins, no combining**: agreement would count for nothing.
+- **Plain noisy-OR without caps**: five weak names could beat a curated sidecar.
+- **Creating unknown names as tags**: thousands of booru tags would fill the vocabulary unread.
+- **An FTS table with content, for `snippet()`**: a second copy of all the text, against [0017](0017-storage-layout-and-query-strategy.md).
+- **ICU tokenizer**: not in the pure-Go SQLite driver.
+- **Search in a tab of its own**: the folder view already has the grid, the sort and the filter.
+
+## Consequences
+
+- New migrations: `merge_due`, `search_due`, the ignored names, an index of New-name keys to files, the `search` table made again, aliases keyed again with NFKC.
+- `golang.org/x/text`, already shipped, is also used for NFKC; its row in the notices says so.
+- A confirm or reject in review refits the tag's rule in phase 4 ([0044](0044-the-classifier-learns-rules-not-models.md)), so the review screen is where the classifier learns.
+- An evidence write costs one more row (`merge_due`); the merge and the indexer run behind the backlog, so search covers new files a little after they are read.
+- The design boards: review (board 4) and search (board 37).
