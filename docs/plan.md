@@ -458,11 +458,11 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [x] The Go side: `ReviewAPI` (counts, groups, a group's files, a file's items with their evidence, confirm, reject, pick, map a name, make tags, not a tag) and `review.count`; the "done when" of the merge and review on 500 files (`internal/app/merge_done_test.go`).
   - [x] The review tab (`review.ts`, `reviewTicks.ts`, `reviewAnswers.ts`, `views/Review*.tsx`): suggestions, unsure items, conflicts and new names, grouped across files; the files with ticks and "All N"; confirm and reject of the ticked files, one call each; a conflict answered for its group; a new name made a tag, mapped to one, or not a tag; more than 100 files asks first until undo (0045 §7); the keys of the board's hints; read again on `review.count` and `tags.changed`.
   - [x] The evidence of each item ("Why"); the items of one file.
-  - [ ] Suggestions in the viewer's panel.
+  - [ ] Suggestions in the viewer's panel (board 39, 0045 §7 "Viewer panel").
   - [x] The sidebar row "To review" with its count.
   - [ ] The entries from a file ("Review this file") and from the tag manager (suggested counts, "Names from sites").
     - [x] From the tag manager: a suggested count and "Review N suggested" open the tab on the tag's group (read on until it is there); "Names from sites" opens New names with the filter "From sites", whose chip takes it off (`review.openOn`, `tabs.reviewTag`, `tabs.reviewSiteNames`).
-    - [ ] "Review this file".
+    - [ ] "Review this file" (board 39, 0045 §7 "Viewer panel").
 - [x] Full-text search (board 37).
   - [x] The syntax parsed in Go (`internal/search`): words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:` (0045 §8).
   - [x] Chips in the field (UI): a finished `tag:`, `artist:`, `character:`, `series:` (a name the library has), `site:` or `batch:`, or one picked from the list of tags under the field; a crossed-out chip for `-tag:`; the error under the field for a name the library lacks (`searchterms.ts`, `searchfield.ts`).

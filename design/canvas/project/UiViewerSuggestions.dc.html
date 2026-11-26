@@ -92,7 +92,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><span style="color: var(--mute)">a click on the name</span></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku</x-import></div>
 <span style="color: var(--mute)">The name confirms: the chip becomes a filled tag at the end of the confirmed ones. The cross rejects: the chip goes, and the tag is never suggested on this file again. Both act at once, with no question and no toast: the change is in front of you.</span>
-<span style="color: var(--mute)">Missing in the design system: Chip has no press of its own, only the cross (onRemove). A suggested chip needs one (Q1).</span>
+<span style="color: var(--mute)">Missing in the design system: Chip has no press of its own, only the cross (onRemove). It gets one in the design system before the UI code (Q1).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -166,7 +166,7 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open questions, with what I recommend</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -240,15 +240,15 @@ const rules = [
   { n: '10', text: 'Only files in the library folders get suggestions (ADR 0043). Outside them, and in an excluded folder, the part says so in one line; tags by hand still work.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'How is one suggestion confirmed? I recommend a click on the chip\'s name, the cross rejecting, as board 4 already says. Chip needs a press (onClick) for it: added to the design system first.' },
-  { n: 'Q2', text: 'How is "Why" asked for? I recommend one fold under the suggestions, closed at first and remembered, plus "Why" in the chip\'s right-click menu. Not a tooltip: it has to work by keyboard.' },
-  { n: 'Q3', text: 'Show "Not sure" items in the viewer? I recommend yes, muted, with the same click and cross; they are where a look at the picture helps most.' },
-  { n: 'Q4', text: 'New names in the panel: I recommend "Create the tag" and "Not a tag" in place, and "Same as an existing tag" handing over to the review tab, since choosing the tag needs its search and menu.' },
-  { n: 'Q5', text: 'Show "Ignored" in the viewer? I recommend yes, folded and closed, as ADR 0045 §7 lists it per file; it explains why a sidecar tag did not come.' },
-  { n: 'Q6', text: 'Keys: I recommend A for "Confirm all suggested", Enter and Backspace on a focused chip, no key to reject all, and no key for "Review this file" (it is one click away).' },
-  { n: 'Q7', text: 'Where the review tab opens: I recommend the file\'s first item in the screen\'s order, with the file under the cursor; the pane at the right shows all of it anyway.' },
-  { n: 'Q8', text: 'Outside the library: I recommend the one muted line rather than nothing, so a missing suggestion is not taken for a fault.' },
-  { n: 'Q9', text: 'A file\'s context menu in the browser could also have "Review this file". I recommend not yet: the browser\'s rows do not know what waits on a file, and the viewer is one key away.' },
+  { n: 'Q1', text: 'A click on a suggested chip\'s name confirms it, the cross rejects it. Chip gets a press (onClick) in the design system first.' },
+  { n: 'Q2', text: '"Why" is one fold under the suggestions, closed at first and remembered, and "Why" is in the chip\'s right-click menu. No tooltip.' },
+  { n: 'Q3', text: '"Not sure" items show in the viewer, muted, with the same click and cross.' },
+  { n: 'Q4', text: 'New names: "Create the tag" and "Not a tag" in place; "Same as an existing tag" opens the review tab on the name.' },
+  { n: 'Q5', text: '"Ignored" shows in the viewer, folded and closed.' },
+  { n: 'Q6', text: 'Keys: A confirms all suggested; Enter and Backspace on a focused chip; no key to reject all, none for "Review this file".' },
+  { n: 'Q7', text: 'The review tab opens on the file\'s first item in the screen\'s order, with the file under the cursor.' },
+  { n: 'Q8', text: 'Outside the library, one muted line says tags are suggested only in the library folders.' },
+  { n: 'Q9', text: 'No "Review this file" in the browser\'s context menu for now.' },
 ];
 return { yes: true, no: false, strip, why, whyOne, cands, ncols, names, chipMenu, fcols, fileItems, goCalls, rules, questions };
 }

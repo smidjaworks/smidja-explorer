@@ -115,7 +115,19 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
   - "Found from … on N" counts, for each producer, the files whose suggestion or item it supports (the producers kept on the row or on the item's candidates); the heading names the producer, not a sidecar's format or a metadata field, which only the evidence of one file shows;
   - a New name's site is the site most of its files came from (the last read of their sources), the first by ID on a tie, empty when none is known;
   - the screen's subtitle counts the files with anything waiting, each once.
-- **Where it opens**: the sidebar row "To review" with the count (shown while there is something), a tab of its own like Duplicates; "Review" on a file; the tag manager's suggested counts and "Names from sites".
+- **Where it opens**: the sidebar row "To review" with the count (shown while there is something), a tab of its own like Duplicates; "Review this file" in the viewer's panel; the tag manager's suggested counts and "Names from sites".
+
+#### Viewer panel
+
+Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-identity.md)); outside the library folders, and in an excluded folder, the tags part says in one line that tags are suggested only there, and tags by hand work as before.
+
+- **Under the confirmed tags and the field**, each only when it has something: Suggested, Not sure, Why, Conflict, New names, Ignored, then "Review this file". A file with nothing waiting shows one line saying so; a file the merge has still to read says it is not read yet.
+- **A suggested chip** is dashed with its confidence; a Not sure one (30% to 60%) is the same, muted, and answered the same way. A click on the name confirms, the cross rejects; neither asks first. "Confirm all N" confirms every suggestion on the file in one call, leaving Not sure items out. The design system's Chip gets a press for this.
+- **Why** is one fold under the suggestions, closed at first and remembered, one row per item in the review screen's words; a suggested chip's right-click menu has Confirm, Reject, Why, Manage this tag and Review this file.
+- **A conflict** gets "It is …" for each candidate and Neither, no Later. **New names** get Create the tag and Not a tag in place; Same as an existing tag opens the review tab on that name. **Ignored** is listed, folded, with nothing to answer.
+- **"Review this file"** opens the review tab, or goes to it, on the group of the file's first item in the screen's order, with the file under the cursor. The browser's context menu does not have it.
+- **Keys**: A confirms all suggested on the file; on a focused suggested chip, Enter confirms and Backspace rejects. Delete never rejects (it deletes the file in the viewer), there is no key to reject all, and none for "Review this file".
+- **Go**: `ReviewAPI.ConfirmFile(file, tags)`, one call and one transaction for a file's suggestions (the review screen's "Confirm N suggested" uses it too), and `FileReviewDTO.Due`, true while the file waits for the merge.
 
 ### 8. Search
 
