@@ -1,6 +1,6 @@
 # 0045: Phase 3: the merge into suggestions, the review screen and search
 
-Status: Proposed. The two rules on tags set by hand are accepted (the owner, 2026-11-26); the rest is a recommendation, listed under "Open for the owner". Settles what [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0017](0017-storage-layout-and-query-strategy.md) left to a design note for phase 3.
+Status: Accepted (the owner, 2026-11-26), with every point below as recommended. Settles what [0010](0010-typed-tags-and-character-identification.md), [0012](0012-evidence-and-merge-pipeline.md) and [0017](0017-storage-layout-and-query-strategy.md) left to a design note for phase 3.
 
 ## Context
 
@@ -173,7 +173,10 @@ Automated tests on synthetic files, like phase 2's, not a sample of real files: 
 - can be reviewed: one bulk confirm of a tag over 300 files is one call; a rejection is never suggested again; mapping a new name turns its items into suggestions on every file that has it;
 - are found again by `tag:` and by words from their names, notes, sidecars and metadata, in the folder, below it and across the library; a Japanese site tag mapped to a tag is found by that tag.
 
-## Open for the owner
+## Agreed with the owner
+
+Each as recommended; site tag names stay out of the vocabulary until the owner maps them (a later option: tags of the kinds character, series and artist made from a booru sidecar without asking). Searching inside Japanese and Chinese text is left for later.
+
 
 1. The thresholds: suggestion at 0.6, unsure from 0.3.
 2. The trust values and the caps per rank in section 2.
