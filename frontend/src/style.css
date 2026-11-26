@@ -2014,6 +2014,11 @@ textarea {
   flex: 0 1 300px;
 }
 
+/* New names have four columns: the list is wider, so a name and a site fit. */
+.review__groups--names {
+  flex-basis: 400px;
+}
+
 .review__group {
   display: flex;
   flex: 999 1 560px;
@@ -2094,17 +2099,16 @@ textarea {
   cursor: default;
 }
 
+/* The tick sits on the picture: an unticked box gets the panel behind it, so it shows on any picture. */
 .review__over {
   position: absolute;
-  inset: var(--space-2);
+  top: var(--space-2);
+  left: var(--space-2);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
 }
 
-.review__score {
-  align-self: flex-end;
+.review__over .ap-check__box {
+  background: var(--panel);
 }
 
 .review__keys {

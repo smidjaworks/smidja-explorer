@@ -47,9 +47,14 @@ export const entryScore = (e: ReviewEntry): string => (e.kind === "ignored" ? ""
 export function entryName(e: ReviewEntry): string {
   if (e.kind === "ignored") return e.name;
   if (e.kind === "unresolved") return t("review.entry.typed", { kind: kindName(e.type), name: e.name });
-  const names = e.candidates.map((c) => tagName(c.tag)).filter((n) => n !== "");
-  if (e.kind === "conflict") return t("review.entry.typed", { kind: kindName(e.type), name: formatChoices(names) });
-  return names[0] ?? e.key;
+  if (e.kind === "conflict") {
+    // In the group's order (its key's, by tag ID), not by score, so the file says what the heading says.
+    const ids = e.candidates.map((c) => c.tag).sort((a, b) => a - b);
+    const names = ids.map(tagName).filter((n) => n !== "");
+    return t("review.entry.typed", { kind: kindName(e.type), name: formatChoices(names) });
+  }
+  const first = e.candidates[0];
+  return (first ? tagName(first.tag) : "") || e.key;
 }
 
 /** The kind of a group's tag, and its series when it is a character that has one. */

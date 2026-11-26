@@ -56,6 +56,29 @@ describe("the groups", () => {
     await review.step(-1);
     expect(review.current()?.key).toBe("10");
   });
+
+  it("lists the groups by the kind of their tag, as board 4 does, and J steps in that order", async () => {
+    const { review, fake } = await started();
+    fake.review.groups.set("suggested", [
+      reviewGroup("suggested", "20", { tags: [20], name: "portrait", type: "general", files: 9 }),
+      reviewGroup("suggested", "21", { tags: [21], name: "alpha", type: "artist", files: 5 }),
+      reviewGroup("suggested", "22", { tags: [22], name: "miku", type: "character", files: 3 }),
+      reviewGroup("suggested", "23", { tags: [23], name: "night", type: "general", files: 2 }),
+    ]);
+    await review.open();
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["22", "21", "20", "23"]);
+    expect(review.current()?.key).toBe("22");
+    await review.step(1);
+    expect(review.current()?.key).toBe("21");
+  });
+
+  it("opens on the first kind that has something when the kind shown has nothing", async () => {
+    const { review, fake } = await started();
+    fake.review.groups.set("suggested", []);
+    await review.open();
+    expect(review.kind.value).toBe("unsure");
+    expect(review.current()?.key).toBe("12");
+  });
 });
 
 describe("the ticks", () => {
