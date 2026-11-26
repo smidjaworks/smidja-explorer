@@ -1,0 +1,70 @@
+package contracts
+
+import (
+	"context"
+	"time"
+)
+
+// Duplicates (ADR 0043) and the purge of deleted rows (ADR 0024).
+
+// FileHash is what the duplicate search reads of a file: its size and MD5,
+// which find exact copies, and its perceptual hash, which finds near ones.
+type FileHash struct {
+	ID    FileID
+	Size  int64
+	MD5   string // empty when the probe gave none
+	PHash uint64 // 0 for a plain image; such a hash finds no near copy
+}
+
+// DuplicateAnswer is what the owner said of files offered as duplicates.
+type DuplicateAnswer string
+
+const (
+	// AnswerKeepAll: the files are copies, and the owner keeps every one.
+	AnswerKeepAll DuplicateAnswer = "keep_all"
+	// AnswerNotSame: the two files only look alike; they are not the same
+	// picture.
+	AnswerNotSame DuplicateAnswer = "not_same"
+)
+
+// DuplicatePair is two files, the lower ID first. Answers are kept by pair,
+// so a group that gains a file is offered again with it.
+type DuplicatePair struct {
+	A, B FileID
+}
+
+// PairOf is the pair of two files in its stored order.
+func PairOf(a, b FileID) DuplicatePair {
+	if b < a {
+		a, b = b, a
+	}
+	return DuplicatePair{A: a, B: b}
+}
+
+// DuplicateStore holds what the duplicate search reads and what the owner
+// answered, folds a removed copy into the one kept, and purges deleted rows.
+type DuplicateStore interface {
+	// DuplicateHashes lists the files of the library folders (as a
+	// recursive Query with InLibrary and ShowHidden) that are on disk, not
+	// deleted, read by the worker, and have an MD5 or a perceptual hash,
+	// by ID.
+	DuplicateHashes(ctx context.Context) ([]FileHash, error)
+	// AnswerDuplicates records the answer for every pair of the files,
+	// replacing an answer a pair had. ErrNoRow when a file is unknown;
+	// fewer than two files record nothing.
+	AnswerDuplicates(ctx context.Context, files []FileID, answer DuplicateAnswer) error
+	// DuplicateAnswers lists every answered pair.
+	DuplicateAnswers(ctx context.Context) (map[DuplicatePair]DuplicateAnswer, error)
+	// MergeDuplicate folds what is stored for removed into kept, as
+	// AttachFile does, the row kept winning a clash: tags (the stronger
+	// state), the note (kept's first), sources, origin, batch,
+	// collections, evidence, pins, review items and the sent log. The
+	// removed row stays, with nothing of the owner's left on it, and loses
+	// its jobs. ErrNoRow when either is unknown or they are the same.
+	MergeDuplicate(ctx context.Context, removed, kept FileID) error
+	// PurgeDeleted removes the rows marked deleted before the cutoff, with
+	// everything stored for them, as RemoveMissing does, and returns them.
+	// A row also marked missing is kept (ADR 0024). Nothing on disk is
+	// touched.
+	PurgeDeleted(ctx context.Context, before time.Time) ([]FileID, error)
+}

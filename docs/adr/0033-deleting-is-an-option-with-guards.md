@@ -12,7 +12,7 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 
 - No "delete permanently", no Shift+Delete; the app never empties the bin or removes anything from it.
 - If Windows cannot put a file in the bin, the delete fails and the file stays. There is no fallback.
-- Later features are bound too: removing a duplicate (phase 2) recycles the copy; a copy or move that replaces a file recycles what it replaces.
+- Later features are bound too: removing a duplicate recycles the copy, one file at a time through the guards below, and moves its tags and note to the copy kept only once the bin has it; a copy or move that replaces a file recycles what it replaces.
 
 **Deleting is off until the owner turns it on**: Settings › "Files" › "Allow deleting files". While off, no delete command shows and Go refuses the call.
 
@@ -41,7 +41,7 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 
 ### The row
 
-As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.deleted_at`. A file put back from the bin is found by the next listing and shown again with its note and tags. The thumbnail stays until the row is purged; the 30-day purge comes with phase 2.
+As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.deleted_at`. A file put back from the bin is found by the next listing and shown again with its note and tags. The thumbnail stays until the row is purged, 30 days later.
 
 ### What the owner sees
 

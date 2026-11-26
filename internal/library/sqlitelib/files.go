@@ -138,18 +138,22 @@ func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID
 		if err != nil || len(gone) == 0 {
 			return err
 		}
-		// Everything stored for a file goes with it through the foreign keys,
-		// except its jobs, which have none.
-		if _, err := tx.NewDelete().Model((*jobRow)(nil)).Where("file_id IN (?)", bun.List(gone)).Exec(ctx); err != nil {
-			return err
-		}
-		_, err = tx.NewDelete().Model((*fileRow)(nil)).Where("id IN (?)", bun.List(gone)).Exec(ctx)
-		return err
+		return dropFileRows(ctx, tx, gone)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return sqlitedb.Typed[c.FileID](gone), nil
+}
+
+// dropFileRows deletes the rows of files with everything stored for them:
+// all of it goes through the foreign keys, but for the jobs, which have none.
+func dropFileRows(ctx context.Context, tx bun.Tx, ids []int64) error {
+	if _, err := tx.NewDelete().Model((*jobRow)(nil)).Where("file_id IN (?)", bun.List(ids)).Exec(ctx); err != nil {
+		return err
+	}
+	_, err := tx.NewDelete().Model((*fileRow)(nil)).Where("id IN (?)", bun.List(ids)).Exec(ctx)
+	return err
 }
 
 func (l *Library) MarkDeleted(ctx context.Context, ids []c.FileID, when time.Time) error {

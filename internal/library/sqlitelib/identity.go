@@ -62,19 +62,28 @@ func attachFile(ctx context.Context, tx bun.Tx, found, missing int64) error {
 // attachPair reads the two rows of an attach: found, and the missing row
 // that takes its place.
 func attachPair(ctx context.Context, tx bun.Tx, file, twin int64) (from, into fileRow, err error) {
-	if file == twin {
-		return from, into, c.ErrNoRow
-	}
-	if err := tx.NewSelect().Model(&from).Where("id = ?", file).Scan(ctx); err != nil {
-		return from, into, found(err)
-	}
-	if err := tx.NewSelect().Model(&into).Where("id = ?", twin).Scan(ctx); err != nil {
-		return from, into, found(err)
+	if from, into, err = twoRows(ctx, tx, file, twin); err != nil {
+		return from, into, err
 	}
 	if !into.Missing {
 		return from, into, c.ErrNotMissing
 	}
 	return from, into, nil
+}
+
+// twoRows reads the rows of two files; ErrNoRow when either is unknown or
+// they are the same.
+func twoRows(ctx context.Context, tx bun.Tx, a, b int64) (ra, rb fileRow, err error) {
+	if a == b {
+		return ra, rb, c.ErrNoRow
+	}
+	if err := tx.NewSelect().Model(&ra).Where("id = ?", a).Scan(ctx); err != nil {
+		return ra, rb, found(err)
+	}
+	if err := tx.NewSelect().Model(&rb).Where("id = ?", b).Scan(ctx); err != nil {
+		return ra, rb, found(err)
+	}
+	return ra, rb, nil
 }
 
 // takePlace gives the row into the place, the listing and the probe of the
@@ -111,8 +120,24 @@ var (
 	jobKey      = []string{"kind", "producer", "model", "arg"}
 )
 
-// foldFileRows moves what is stored for the file from to the file into.
+// foldFileRows moves what is stored for the file from to the file into,
+// jobs included.
 func foldFileRows(ctx context.Context, tx bun.Tx, from, into int64) error {
+	if err := foldOwned(ctx, tx, from, into); err != nil {
+		return err
+	}
+	// The found file's jobs are the ones that run now: a job of the
+	// missing row waited for a file that was not there.
+	if err := dropClashes(ctx, tx, "jobs", jobKey, into, from); err != nil {
+		return err
+	}
+	return moveRows(ctx, tx, "jobs", from, into)
+}
+
+// foldOwned moves what is stored for the file from to the file into, but
+// for its jobs: tags, then the rows of keptTables and movedTables; into's
+// row wins a clash. Attaching a file and removing a duplicate share it.
+func foldOwned(ctx context.Context, tx bun.Tx, from, into int64) error {
 	if err := foldTags(ctx, tx, from, into); err != nil {
 		return err
 	}
@@ -129,12 +154,7 @@ func foldFileRows(ctx context.Context, tx bun.Tx, from, into int64) error {
 			return err
 		}
 	}
-	// The found file's jobs are the ones that run now: a job of the
-	// missing row waited for a file that was not there.
-	if err := dropClashes(ctx, tx, "jobs", jobKey, into, from); err != nil {
-		return err
-	}
-	return moveRows(ctx, tx, "jobs", from, into)
+	return nil
 }
 
 // foldTags moves the tags of from to into; where both have a tag, the

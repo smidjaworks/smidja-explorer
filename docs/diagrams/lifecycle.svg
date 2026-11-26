@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 540" width="1300" height="540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, or pruning a folder outside the library, drops the row and everything attached to it.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 540" width="1300" height="540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, pruning a folder outside the library, or the purge of a row deleted in the app 30 days before drops the row and everything attached to it.">
 <title>Reference library: The life of a file&#8217;s row</title>
 <style>
 .bg{fill:#fbfbfd}
@@ -79,6 +79,6 @@ text{fill:#e7ebf3}
 <text x="870" y="227" class="l" text-anchor="middle">name taken in the app</text>
 <path d="M1090 270 V435 H780" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="935" y="427" class="l" text-anchor="middle">Remove from the library</text>
-<path d="M340 435 H520" class="edge dash" marker-end="url(#arr-lifecycle)"/>
-<text x="430" y="427" class="l" text-anchor="middle">after 30 days, phase 2</text>
+<path d="M340 435 H520" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="427" class="l" text-anchor="middle">purged after 30 days</text>
 </svg>

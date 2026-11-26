@@ -51,16 +51,22 @@ func (l *Library) attach(found, missing c.FileID) error {
 	if !into.Missing {
 		return c.ErrNotMissing
 	}
-	l.foldTags(found, missing)
-	l.foldEvidence(found, missing)
-	l.foldSources(found, missing)
+	l.foldOwned(found, missing)
 	l.foldJobs(found, missing)
-	l.moveRest(found, missing)
 	was := *from
 	l.dropFile(found)
 	l.takePlace(was, into)
 	l.syncPins()
 	return nil
+}
+
+// foldOwned gives into what is stored for from, but for its jobs; into's
+// wins a clash. Attaching a file and removing a duplicate share it.
+func (l *Library) foldOwned(from, into c.FileID) {
+	l.foldTags(from, into)
+	l.foldEvidence(from, into)
+	l.foldSources(from, into)
+	l.moveRest(from, into)
 }
 
 // foldTags moves the tags of from to into; where both have a tag, the
