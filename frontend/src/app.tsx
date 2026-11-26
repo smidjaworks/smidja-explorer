@@ -3,6 +3,7 @@
 import * as api from "./api";
 import * as closing from "./closing";
 import * as datafolder from "./datafolder";
+import * as dupes from "./duplicates";
 import * as filesource from "./filesource";
 import * as jobs from "./jobs";
 import * as library from "./library";
@@ -35,11 +36,12 @@ export function start(): void {
   listenToChanges();
 }
 
-/** Reads the background work, the transfers, the missing files, the pins and the sites and batches, and listens to their events. */
+/** Reads the background work, the transfers, the missing files, the count of duplicates, the pins and the sites and batches, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
   transfers.listen();
   missing.listen();
+  dupes.listen();
   pins.start();
   void sources.load();
 }
@@ -54,6 +56,7 @@ export function listenToChanges(): void {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
     if (tabs.tagsShown()) void tagman.load();
+    if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
   });
   api.onSourcesChanged(() => {
     void sources.changed();
@@ -70,6 +73,8 @@ export function readShownAgain(): void {
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);
   if (tabs.tagsShown()) void tagman.load();
+  if (tabs.duplicatesShown()) void dupes.load();
+  dupes.recountSoon();
   void missing.refresh();
   void pins.load();
   void sources.load();

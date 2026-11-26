@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -26,6 +27,8 @@ type dupLib struct {
 	lib  *LibraryService
 	root string
 	id   map[string]c.FileID // by name
+	// hashes are the perceptual hashes the probe gives, by name.
+	hashes map[string]uint64
 }
 
 // The perceptual hashes of the near pair: three bits apart.
@@ -36,12 +39,26 @@ const (
 
 func newDupLib(t *testing.T) *dupLib {
 	t.Helper()
+	return newDupLibWith(t, nil, nil)
+}
+
+// The files of every dupLib: four copies of one picture, the near pair,
+// and a file of its own.
+var dupFiles = map[string]string{
+	"keep.png": "same", "copy.png": "same", "refused.png": "same", "changed.png": "same",
+	"near-a.jpg": "near one", "near-b.jpg": "near two!", "alone.png": "alone",
+}
+
+// newDupLibWith is a dupLib with more files, by name with their bodies,
+// and more perceptual hashes, by name.
+func newDupLibWith(t *testing.T, more map[string]string, hashes map[string]uint64) *dupLib {
+	t.Helper()
 	ctx := context.Background()
 	d := &dupLib{root: t.TempDir(), plat: platform.NewFake(), id: map[string]c.FileID{}}
-	files := map[string]string{
-		"keep.png": "same", "copy.png": "same", "refused.png": "same", "changed.png": "same",
-		"near-a.jpg": "near one", "near-b.jpg": "near two!", "alone.png": "alone",
-	}
+	files := maps.Clone(dupFiles)
+	maps.Copy(files, more)
+	d.hashes = map[string]uint64{"near-a.jpg": nearA, "near-b.jpg": nearB}
+	maps.Copy(d.hashes, hashes)
 	for name, body := range files {
 		must(t, os.WriteFile(filepath.Join(d.root, name), []byte(body), 0o644))
 	}
@@ -62,17 +79,10 @@ func newDupLib(t *testing.T) *dupLib {
 }
 
 // probe is what the worker would read of a file: the MD5 of its bytes,
-// and a perceptual hash for the near pair only.
+// and a perceptual hash for the files given one.
 func (d *dupLib) probe(name, body string) c.ProbeInfo {
 	sum := md5.Sum([]byte(body))
-	p := c.ProbeInfo{Width: 2, Height: 2, MD5: hex.EncodeToString(sum[:]), Format: "png"}
-	switch name {
-	case "near-a.jpg":
-		p.PHash = nearA
-	case "near-b.jpg":
-		p.PHash = nearB
-	}
-	return p
+	return c.ProbeInfo{Width: 2, Height: 2, MD5: hex.EncodeToString(sum[:]), Format: "png", PHash: d.hashes[name]}
 }
 
 func (d *dupLib) ids(names ...string) []int64 {

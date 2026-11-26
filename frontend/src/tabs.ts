@@ -1,13 +1,14 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
-// queue or the tag manager, at most one tab of each. The active folder tab lives in the signals of
-// state.ts; a tab that is left keeps its part as a TabState and gets it back,
+// queue, the tag manager or the duplicates, at most one tab of each. The
+// active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
 // folder is the folder's, not the tab's (ADR 0035).
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
+import * as dupes from "./duplicates";
 import * as set from "./settings";
 import * as sources from "./sources";
 import * as s from "./state";
@@ -16,7 +17,7 @@ import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind;
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags";
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -64,6 +65,9 @@ export const queueShown = (): boolean => activeTab()?.kind === "queue";
 /** The tag manager is on screen (design board 32). */
 export const tagsShown = (): boolean => activeTab()?.kind === "tags";
 
+/** The duplicates are on screen (design board 12). */
+export const duplicatesShown = (): boolean => activeTab()?.kind === "duplicates";
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
@@ -90,6 +94,7 @@ function stash(): void {
 function show(t: Tab): Promise<void> {
   set.open.value = t.kind === "settings";
   if (t.kind === "tags") void tagman.load();
+  if (t.kind === "duplicates") void dupes.lookAgain();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -155,6 +160,15 @@ export function openTags(tag = 0): void {
 /** Closes the tag manager's tab. */
 export function closeTags(): void {
   const open = tabs.value.find((t) => t.kind === "tags");
+  if (open) close(open.id);
+}
+
+/** Shows the duplicates in their own tab (design board 12). */
+export const openDuplicates = (): void => openTool("duplicates");
+
+/** Closes the duplicates' tab. */
+export function closeDuplicates(): void {
+  const open = tabs.value.find((t) => t.kind === "duplicates");
   if (open) close(open.id);
 }
 
@@ -229,7 +243,8 @@ function keptTab(v: unknown): KeptTab | null {
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
-  if (kind !== "folder" && kind !== "settings" && kind !== "queue" && kind !== "tags") return null;
+  if (kind !== "folder" && kind !== "settings" && kind !== "queue" && kind !== "tags" && kind !== "duplicates")
+    return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
   return { kind, path, name };

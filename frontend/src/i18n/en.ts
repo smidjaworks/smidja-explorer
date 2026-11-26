@@ -286,6 +286,114 @@ export const en = defineMessages({
     other: "{count} missing files, {chosen} selected",
   },
   "missing.keepsNothing": "Removing keeps nothing: the note and everything else stored for the file go with it",
+  // Duplicates (board 12, ADR 0043): a tab of its own
+  "dupes.title": "Duplicates",
+  "dupes.summary": {
+    one: "{count} group in the library folders, the same file first",
+    other: "{count} groups in the library folders, the same file first",
+  },
+  "dupes.lookAgain": "Look again",
+  "dupes.groups": "Groups of copies",
+  "dupes.exact": "The same file",
+  "dupes.exact.note": "Identical bytes",
+  "dupes.near": "The same picture",
+  "dupes.near.note": "Look alike",
+  "dupes.choose": "Show the copies of {name}",
+  "dupes.more": { one: "Show {count} more", other: "Show {count} more" },
+  "dupes.looking": "Looking for duplicates in the library folders",
+  "dupes.none": "No duplicates in the library folders",
+  "dupes.noneBody":
+    "Files are compared once the background work has read them, so more may show later. Groups you answered are not shown again.",
+  "dupes.group.exact": { one: "{count} copy of the same file", other: "{count} copies of the same file" },
+  "dupes.group.near": { one: "{count} copy of the same picture", other: "{count} copies of the same picture" },
+  "dupes.group.exactBody": "They are the same file, byte for byte, in more than one place.",
+  "dupes.group.nearBody": "They look the same but the files differ: another size, format or compression.",
+  "dupes.copies": "Copies",
+  // The status of a copy's card; the suggested one says which rule chose it
+  "dupes.keep.largest": "Keep · suggested: the largest file",
+  "dupes.keep.tags_or_note": "Keep · suggested: it has tags or a note",
+  "dupes.keep.oldest": "Keep · suggested: the longest on this disk",
+  "dupes.keep.yours": "Keep · your choice",
+  "dupes.goes": "Goes to the recycle bin",
+  "dupes.another": "Another copy",
+  "dupes.stays": "Stays: it looks like another copy, not the one kept",
+  "dupes.fact.folder": "Folder",
+  "dupes.fact.size": "Size",
+  "dupes.fact.since": "On this disk since",
+  "dupes.fact.tags": "Tags",
+  "dupes.fact.note": "Note",
+  "dupes.fact.source": "Source",
+  "dupes.size": "{size} · {width} × {height}",
+  "dupes.note": '"{note}"',
+  "dupes.none.value": "None",
+  "dupes.site.unknown": "Not known",
+  "dupes.keepInstead": "Keep this one instead",
+  "dupes.notSame": "Not the same picture",
+  // What the copy kept gets from those that go
+  "dupes.gets": { one: "What {name} gets from the other {count}", other: "What {name} gets from the other {count}" },
+  "dupes.gets.tags": {
+    one: "{tags}: the {count} it lacks. A tag on both keeps the stronger state",
+    other: "{tags}: the {count} it lacks. A tag on both keeps the stronger state",
+  },
+  "dupes.gets.sourcesLabel": "Sources",
+  "dupes.gets.noTags": "None it lacks",
+  "dupes.gets.notes": "Its own note first, then {notes}",
+  "dupes.gets.notesOnly": "{notes}",
+  "dupes.gets.sites": "Their sources from {sites}; a batch only if this copy has none",
+  "dupes.gets.sources": "Their sources, if any were found; a batch only if this copy has none",
+  "dupes.footer": {
+    one: "The other {count} goes to the Windows recycle bin. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+    other:
+      "The other {count} go to the Windows recycle bin, one at a time. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.",
+  },
+  "dupes.keepAll": "Keep all",
+  "dupes.move": {
+    one: "Move the other {count} to the recycle bin",
+    other: "Move the other {count} to the recycle bin",
+  },
+  // Deleting is switched off in the settings (ADR 0033)
+  "dupes.off":
+    "Moving copies to the recycle bin is switched off in Settings. Keep all and Not the same picture still work.",
+  "dupes.off.exact": "Moving copies to the recycle bin is switched off in Settings. Keep all still works.",
+  "dupes.openSettings": "Open Settings",
+  // The question before the others go; {count} in "dupes.ask.more" is how many come after the names
+  "dupes.ask.title": { one: "Move {count} copy to the recycle bin?", other: "Move {count} copies to the recycle bin?" },
+  "dupes.ask.more": { one: "{names} and {count} other copy", other: "{names} and {count} other copies" },
+  "dupes.ask.body": {
+    one: "Its tags, note and sources move to {name}. You can put the file back from the Windows recycle bin, without them.",
+    other:
+      "Their tags, note and sources move to {name}. You can put the files back from the Windows recycle bin, without them.",
+  },
+  "dupes.ask.cancel": "Cancel",
+  "dupes.ask.confirm": { one: "Move {count} copy", other: "Move {count} copies" },
+  // After moving, when a copy was not moved or kept its tags
+  "dupes.result.notMoved": {
+    one: "{count} of {total} copies was not moved.",
+    other: "{count} of {total} copies were not moved.",
+  },
+  "dupes.result.notMovedBody": {
+    one: "It is where it was, with its tags.",
+    other: "They are where they were, with their tags.",
+  },
+  "dupes.result.notFolded": {
+    one: "{count} copy went to the recycle bin with its tags and note.",
+    other: "{count} copies went to the recycle bin with their tags and note.",
+  },
+  "dupes.result.copy": "Copy",
+  "dupes.result.result": "Result",
+  "dupes.result.table": "What became of each copy",
+  "dupes.result.moved": "In the recycle bin",
+  "dupes.result.other": "Not moved",
+  // The result of a copy, by the reason code Go sends
+  "dupes.result.changed_on_disk": "Not moved: it changed on disk since the list was made",
+  "dupes.result.not_duplicate": "Not moved: it is not a copy of the one kept",
+  "dupes.result.fold_failed": "In the recycle bin, but its tags and note stayed with it",
+  "dupes.result.no_recycle_bin": "Not moved: its drive has no recycle bin",
+  "dupes.result.too_large_for_bin": "Not moved: it is too large for the recycle bin",
+  "dupes.result.too_long_for_bin": "Not moved: its path is too long for the recycle bin",
+  "dupes.result.delete_failed": "Not moved: Windows could not move it",
+  "dupes.result.delete_off": "Not moved: deleting was switched off in Settings",
+  "dupes.result.file_unknown": "Not moved: the library no longer knows it",
   // A file came back matching several missing files (board 36, ADR 0043)
   "identity.banner": {
     one: "{count} file came back that matches more than one missing file. Its tags stay where they are until you choose.",
@@ -859,6 +967,10 @@ export const en = defineMessages({
   },
   "toast.pathsCopied": { one: "{count} path copied", other: "{count} paths copied" },
   "toast.deleted": { one: "{count} file moved to the recycle bin", other: "{count} files moved to the recycle bin" },
+  "toast.duplicates": {
+    one: "{count} copy moved to the recycle bin",
+    other: "{count} copies moved to the recycle bin",
+  },
   "toast.skipped": {
     one: "{count} file was left where it is: it changed on disk",
     other: "{count} files were left where they are: they changed on disk",
