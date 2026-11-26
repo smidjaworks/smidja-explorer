@@ -9,7 +9,7 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 1b | A full file explorer | Medium | Built |
 | 1c | Tags added by hand, and a filter by tag | Small to medium | Built |
 | 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | Built: the tray, pins, the viewer's tools; memory in the tray measured only on request |
-| 2 | Where each image came from; duplicates; safe renames | Medium | Design |
+| 2 | Where each image came from; duplicates; safe renames | Medium | Built; its "Done when" holds as tests on synthetic files |
 | 3 | Suggested tags, review, search, the tag manager | Large | Design |
 | 3b | Saved views and collections, undo, export and the update path | Medium | Design |
 | 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Design |
