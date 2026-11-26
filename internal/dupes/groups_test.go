@@ -1,0 +1,80 @@
+package dupes
+
+import (
+	"reflect"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+func none(c.DuplicatePair) bool { return false }
+
+func TestGroupsJoinExactAndNearCopies(t *testing.T) {
+	files := []c.FileHash{
+		{ID: 1, Size: 10, MD5: "m1", PHash: 0xFFFF_0000_FFFF_0000},
+		{ID: 2, Size: 10, MD5: "m1", PHash: 0xFFFF_0000_FFFF_0000},
+		{ID: 3, Size: 11, MD5: "m1"},                               // another size: not a copy
+		{ID: 4, Size: 50, MD5: "m4", PHash: 0x0F0F_0F0F_0F0F_0F0F}, // near 5
+		{ID: 5, Size: 40, MD5: "m5", PHash: 0x0F0F_0F0F_0F0F_0F3F}, // two bits off
+		{ID: 6, Size: 40, MD5: "m6", PHash: 0x0F0F_0F0F_0F0F_0FFF}, // four bits off 4, two off 5
+		{ID: 7, Size: 40, MD5: "m7"},                               // no hash, no twin
+		{ID: 8, Size: 40, MD5: "m8"},
+		{ID: 9, Size: 40, MD5: "m9"},
+	}
+	want := []Group{{Files: []c.FileID{1, 2}, Exact: true}, {Files: []c.FileID{4, 5, 6}}}
+	if got := Groups(files, none); !reflect.DeepEqual(got, want) {
+		t.Errorf("groups %+v, want %+v", got, want)
+	}
+}
+
+// A plain picture hashes to 0; plain pictures are not near one another.
+func TestGroupsLeaveOutTheEmptyHash(t *testing.T) {
+	files := []c.FileHash{{ID: 1, Size: 1, MD5: "a"}, {ID: 2, Size: 2, MD5: "b"}}
+	if got := Groups(files, none); len(got) != 0 {
+		t.Errorf("groups %+v", got)
+	}
+}
+
+// An answered pair is no link: a group whose pairs are all answered is not
+// offered, and a file that joins it brings it back.
+func TestGroupsSkipAnsweredPairs(t *testing.T) {
+	files := []c.FileHash{
+		{ID: 1, Size: 10, MD5: "m1"}, {ID: 2, Size: 10, MD5: "m1"}, {ID: 3, Size: 10, MD5: "m1"},
+	}
+	answered := map[c.DuplicatePair]bool{{A: 1, B: 2}: true, {A: 1, B: 3}: true, {A: 2, B: 3}: true}
+	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); len(got) != 0 {
+		t.Errorf("all answered: %+v", got)
+	}
+	files = append(files, c.FileHash{ID: 4, Size: 10, MD5: "m1"})
+	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true}}
+	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
+		t.Errorf("with a new copy: %+v, want %+v", got, want)
+	}
+	delete(answered, c.PairOf(3, 2))
+	answered[c.PairOf(1, 4)], answered[c.PairOf(2, 4)], answered[c.PairOf(3, 4)] = true, true, true
+	want = []Group{{Files: []c.FileID{2, 3}, Exact: true}}
+	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
+		t.Errorf("one pair left: %+v, want %+v", got, want)
+	}
+}
+
+func TestSuggestKeep(t *testing.T) {
+	t0 := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name  string
+		files []Choice
+		want  c.FileID
+	}{
+		{"the largest", []Choice{{ID: 1, Size: 10, Owned: true}, {ID: 2, Size: 20, Created: t0.Add(time.Hour)}}, 2},
+		{"then tags or a note", []Choice{{ID: 1, Size: 10, Created: t0}, {ID: 2, Size: 10, Owned: true, Created: t0.Add(time.Hour)}}, 2},
+		{"then the oldest", []Choice{{ID: 1, Size: 10, Created: t0.Add(time.Hour)}, {ID: 2, Size: 10, Created: t0}}, 2},
+		{"then the lowest ID", []Choice{{ID: 2, Size: 10, Created: t0}, {ID: 1, Size: 10, Created: t0}}, 1},
+		{"none", nil, 0},
+	}
+	for _, tc := range cases {
+		if got := SuggestKeep(tc.files); got != tc.want {
+			t.Errorf("%s: %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}

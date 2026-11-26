@@ -5,6 +5,7 @@ package libtest
 
 import (
 	"context"
+	"maps"
 	"testing"
 	"time"
 
@@ -93,6 +94,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"AttachFileKeepsEverything":                    testAttachFileKeepsEverything,
 		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
 	}
+	maps.Copy(tests, duplicateTests)
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
 	}

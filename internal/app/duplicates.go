@@ -1,0 +1,210 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+
+	"reflib/internal/api"
+	"reflib/internal/dupes"
+
+	c "reflib/internal/contracts"
+)
+
+// Duplicates (ADR 0043). The groups are found again on every call from
+// the hashes of the library's files (internal/dupes); what the owner
+// answered is kept by pair in library.db. Removing a copy is a delete
+// (ADR 0033): the switch, the checks of delete.go and the recycle bin.
+
+var _ api.DuplicatesAPI = (*LibraryService)(nil)
+
+// The size of a page of groups.
+const (
+	duplicatePage    = 20
+	duplicatePageMax = 100
+)
+
+// DuplicateGroups lists a page of the groups not answered yet.
+func (s *LibraryService) DuplicateGroups(offset, limit int) (api.DuplicatePage, error) {
+	ctx := context.Background()
+	groups, err := s.core.duplicateGroups(ctx)
+	if err != nil {
+		return api.DuplicatePage{}, storeError(err, errFileUnknown())
+	}
+	page := pageOf(groups, offset, limit)
+	out := api.DuplicatePage{Groups: make([]api.DuplicateGroup, 0, len(page)), Total: len(groups)}
+	for _, g := range page {
+		dto, err := s.duplicateGroup(ctx, g)
+		if err != nil {
+			return api.DuplicatePage{}, storeError(err, errFileUnknown())
+		}
+		out.Groups = append(out.Groups, dto)
+	}
+	return out, nil
+}
+
+// pageOf is the groups from offset, at most limit of them.
+func pageOf(groups []dupes.Group, offset, limit int) []dupes.Group {
+	if limit <= 0 {
+		limit = duplicatePage
+	}
+	limit = min(limit, duplicatePageMax)
+	offset = min(max(offset, 0), len(groups))
+	return groups[offset:min(offset+limit, len(groups))]
+}
+
+// duplicateGroups finds the groups of the library's files, leaving out
+// the pairs the owner answered.
+func (k *Core) duplicateGroups(ctx context.Context) ([]dupes.Group, error) {
+	hashes, err := k.Lib.DuplicateHashes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	answered, err := k.Lib.DuplicateAnswers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return dupes.Groups(hashes, func(p c.DuplicatePair) bool { _, ok := answered[p]; return ok }), nil
+}
+
+// duplicateGroup is a group with its rows and the copy suggested to keep.
+func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group) (api.DuplicateGroup, error) {
+	rows, err := s.Rows(plain(g.Files))
+	if err != nil {
+		return api.DuplicateGroup{}, err
+	}
+	files, err := s.core.Lib.Files(ctx, g.Files)
+	if err != nil {
+		return api.DuplicateGroup{}, err
+	}
+	tagged := map[c.FileID]bool{}
+	for _, r := range rows {
+		tagged[c.FileID(r.ID)] = len(r.Tags) > 0
+	}
+	choices := mapSlice(files, func(f c.File) dupes.Choice {
+		return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: tagged[f.ID] || f.Note != ""}
+	})
+	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Keep: int64(dupes.SuggestKeep(choices))}, nil
+}
+
+// KeepAllDuplicates remembers that the owner keeps every one of the files.
+func (s *LibraryService) KeepAllDuplicates(fileIDs []int64) error {
+	return s.answer(fileIDs, c.AnswerKeepAll)
+}
+
+// NotTheSamePicture remembers that two files only look alike.
+func (s *LibraryService) NotTheSamePicture(a, b int64) error {
+	return s.answer([]int64{a, b}, c.AnswerNotSame)
+}
+
+// answer records the owner's answer for every pair of the files.
+func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error {
+	distinct := map[int64]bool{}
+	for _, id := range fileIDs {
+		distinct[id] = true
+	}
+	if len(distinct) < 2 {
+		return errTooFewFiles()
+	}
+	err := s.core.Lib.AnswerDuplicates(context.Background(), ids[c.FileID](fileIDs), answer)
+	return storeError(err, errFileUnknown())
+}
+
+// RemoveDuplicates keeps one file and sends each of the others to the
+// recycle bin, one at a time, folding what was stored for each one that
+// went into the file kept.
+func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
+	ctx := context.Background()
+	if !s.core.deleteAllowed(ctx) {
+		return api.RemoveDuplicatesResult{}, errDeleteOff()
+	}
+	kept, err := s.core.onDisk(ctx, c.FileID(keep))
+	if err != nil {
+		return api.RemoveDuplicatesResult{}, err
+	}
+	files, err := s.core.Lib.Files(ctx, ids[c.FileID](remove))
+	if err != nil {
+		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
+	}
+	byID := map[c.FileID]c.File{}
+	for _, f := range files {
+		byID[f.ID] = f
+	}
+	out := api.RemoveDuplicatesResult{Files: make([]api.DuplicateRemoval, 0, len(remove))}
+	for _, id := range remove {
+		out.Files = append(out.Files, s.core.removeCopy(ctx, kept, byID[c.FileID(id)], id))
+	}
+	return out, nil
+}
+
+// deleteAllowed says whether the owner has switched deleting on; a setting
+// that cannot be read is off.
+func (k *Core) deleteAllowed(ctx context.Context) bool {
+	on, err := readSetting[bool](ctx, k.Lib, keyAllowDelete)
+	return err == nil && on
+}
+
+// onDisk is the row of a file that is on disk and not deleted.
+func (k *Core) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
+	files, err := k.Lib.Files(ctx, []c.FileID{id})
+	if err != nil {
+		return c.File{}, storeError(err, errFileUnknown())
+	}
+	if len(files) == 0 || files[0].Missing || !files[0].DeletedAt.IsZero() {
+		return c.File{}, errFileUnknown()
+	}
+	return files[0], nil
+}
+
+// removeCopy sends one copy to the recycle bin and, once it is there,
+// folds its row into the kept one's. f is the zero File when the ID asked
+// for has no row. The switch is read again for each copy.
+func (k *Core) removeCopy(ctx context.Context, kept, f c.File, asked int64) api.DuplicateRemoval {
+	out := api.DuplicateRemoval{ID: asked}
+	switch {
+	case f.ID == 0:
+		out.Reason = api.ReasonFileUnknown
+	case f.ID == kept.ID || !dupes.Alike(hashOf(kept), hashOf(f)):
+		out.Reason = api.ReasonNotDuplicate
+	case !k.deleteAllowed(ctx):
+		out.Reason = api.ReasonDeleteOff
+	}
+	if out.Reason != "" {
+		return out
+	}
+	ready := k.unchanged(ctx, []c.File{f})
+	if len(ready) == 0 {
+		out.Reason = api.ReasonChangedOnDisk
+		return out
+	}
+	moved, err := k.recycle(ctx, ready)
+	if len(moved) == 0 {
+		log.Printf("duplicates: the recycle bin refused %s: %v", ready[0].path, err)
+		out.Reason = reasonOf(trashError(err))
+		return out
+	}
+	out.Recycled = true
+	if err := k.Lib.MergeDuplicate(ctx, f.ID, kept.ID); err != nil {
+		log.Printf("duplicates: moving what %d had onto %d: %v", f.ID, kept.ID, err)
+		out.Reason = api.ReasonFoldFailed
+	}
+	return out
+}
+
+func hashOf(f c.File) c.FileHash {
+	return c.FileHash{ID: f.ID, Size: f.Size, MD5: f.MD5, PHash: f.PHash}
+}
+
+// reasonOf is the Reason code of an error made here; delete_failed for
+// any other.
+func reasonOf(err error) string {
+	var e *api.APIError
+	if errors.As(err, &e) && e.Reason != "" {
+		return e.Reason
+	}
+	return api.ReasonDeleteFailed
+}
+
+func errTooFewFiles() error {
+	return fail(api.APIInvalid, api.ReasonTooFewFiles, "An answer needs two different files", nil)
+}

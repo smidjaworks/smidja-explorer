@@ -393,9 +393,9 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
 <text x="832" y="356" class="s" text-anchor="end">stop 9</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
-<text x="1005" y="368" class="t" text-anchor="middle">Pruner</text>
-<text x="1005" y="388" class="s" text-anchor="middle">daily: unopened 30 days</text>
-<text x="1005" y="406" class="s" text-anchor="middle">outside the library only</text>
+<text x="1005" y="368" class="t" text-anchor="middle">Pruner and purge</text>
+<text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days</text>
+<text x="1005" y="406" class="s" text-anchor="middle">rows only, never files</text>
 <text x="1112" y="356" class="s" text-anchor="end">stop 6</text>
 
 <!-- worker and stores -->
@@ -450,7 +450,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1005 420 V560" class="edge" marker-end="url(#arr-background)"/>
 <text x="1013" y="470" class="l">drop folders</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The clean-up and the pruner only remove rows the app made, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers, 11 the two hubs, then the worker, and the databases close last.</figcaption>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The clean-up, the pruner and the purge only remove rows, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers, 11 the two hubs, then the worker, and the databases close last.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>
@@ -677,7 +677,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>The life of a file's row</h2>
 <figure>
-<svg viewBox="0 0 1300 540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, or pruning a folder outside the library, drops the row and everything attached to it.">
+<svg viewBox="0 0 1300 540" role="img" aria-label="A file's row is made by the first listing that finds it and keeps its tags, note, evidence and thumbnails while the file is on disk, missing, deleted in the app or set aside; only removing it from the library, pruning a folder outside the library, or the purge of a row deleted in the app 30 days before drops the row and everything attached to it.">
 <defs><marker id="arr-lifecycle" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1300" height="540"/>
 
@@ -724,10 +724,10 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="870" y="227" class="l" text-anchor="middle">name taken in the app</text>
 <path d="M1090 270 V435 H780" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="935" y="427" class="l" text-anchor="middle">Remove from the library</text>
-<path d="M340 435 H520" class="edge dash" marker-end="url(#arr-lifecycle)"/>
-<text x="430" y="427" class="l" text-anchor="middle">after 30 days, phase 2</text>
+<path d="M340 435 H520" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="430" y="427" class="l" text-anchor="middle">purged after 30 days</text>
 </svg>
-<figcaption>A row holds what cannot be made again: confirmed tags, the note, sources. It outlives the file on disk. A file that vanishes outside the app is only marked missing, and one deleted in the app only goes to the recycle bin and is marked; both come back as they were when a listing finds them at their path. A row whose name a rename or move in the app takes is set aside, never merged. A row goes, with everything attached to it, only when the owner removes it from the library, or when the pruner drops a folder outside the library, whose files hold no tags. A library folder that cannot be reached marks nothing missing. A new file whose first read gives the size and MD5 of a missing one takes that row at its new path; identical copies go by name, parent folder and the latest missing, and a tie is left to the owner. Dashed: phase 2, the purge of deleted rows after 30 days.</figcaption>
+<figcaption>A row holds what cannot be made again: confirmed tags, the note, sources. It outlives the file on disk. A file that vanishes outside the app is only marked missing, and one deleted in the app only goes to the recycle bin and is marked; both come back as they were when a listing finds them at their path. A row whose name a rename or move in the app takes is set aside, never merged. A row goes, with everything attached to it, only when the owner removes it from the library, when the pruner drops a folder outside the library, whose files hold no tags, or when the daily purge finds it deleted in the app more than 30 days before; a missing row is never purged. A library folder that cannot be reached marks nothing missing. A new file whose first read gives the size and MD5 of a missing one takes that row at its new path; identical copies go by name, parent folder and the latest missing, and a tie is left to the owner.</figcaption>
 </figure>
 
 <h2>Tags by hand</h2>

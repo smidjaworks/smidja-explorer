@@ -29,7 +29,7 @@ type doomed struct {
 func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 	ctx := context.Background()
 	none := api.DeleteResult{Recycled: []int64{}}
-	if on, err := readSetting[bool](ctx, s.core.Lib, keyAllowDelete); err != nil || !on {
+	if !s.core.deleteAllowed(ctx) {
 		return none, errDeleteOff()
 	}
 	files, err := s.core.Lib.Files(ctx, ids[c.FileID](fileIDs))
