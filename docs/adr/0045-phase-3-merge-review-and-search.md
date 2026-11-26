@@ -163,7 +163,25 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 
 **Where it matched.** A contentless table cannot return text, so `highlight()` and `snippet()` are not available ([0017](0017-storage-layout-and-query-strategy.md)). For the rows on screen only, which the app fetches anyway, Go reads the stored text of the indexed fields, finds the typed words with the same folding and gives each row the field that matched and a short excerpt with the match's offsets (`LibraryAPI.Matches`: the field with the most of the words, the name last; at most 120 characters on one line; offsets in UTF-16 units, as the UI's strings count). The grid shows it as the tile's caption ("Title: Golden armor at dusk"), the details view as a column; the words matched are marked.
 
-### 9. Not in phase 3
+### 9. Tag manager
+
+The second half of the tag manager ([0034](0034-tags-added-by-hand.md), board 32), drawn on board 38. Board 32's rules hold; this adds:
+
+- **Two counts per tag**: the library files that have it confirmed (Files) and those that have it only suggested (Suggested). A suggested count, and "Review N suggested" on the chosen tag, open the review tab on that tag's group.
+- **"On no file" and "Delete them all"** list and delete only tags no file has, confirmed or suggested: a tag with suggestions alone, such as one just made from a site name, is spared.
+- **Possible duplicates**, a row under "Needs attention", list pairs of tags. A pair is alike when any of these holds:
+  - the names are the same once folded (`tagkey`) and spaces, `_` and `-` are left out;
+  - one tag's alias is the other's name;
+  - the names are one edit apart, both of 6 or more letters.
+
+  Two tags of different kinds with the same name are always listed. The app only points pairs out; the owner merges either way (asked first, as in 0034, saying how many files and suggestions move) or answers **"Not the same"**, which is kept as the pair and holds until either tag is deleted or merged.
+- **Names from sites**, a row with the count of new names that came with a site, opens the review tab on New names with the filter "From sites" (section 4); the filter's chip takes it off. A name mapped there is an alias like any other.
+- **Other names** are shown and taken off on the chosen tag as in 0034, those mapped from a site among them, without their site. Taking one off makes its files due for the merge (section 6).
+- **Ignored names**, a row under "Needs attention", list the built-in names and the owner's, each saying which it is, with **"Stop ignoring"**, not asked first, for either; the library is merged again in the background (section 3). The owner can also add a name to ignore by hand, as "Not a tag" does.
+
+Go calls this needs: a suggested count per tag in `TagAPI.Managed`; `TagAPI.Duplicates` (pairs with a reason code) and `NotDuplicates` with a table of the answered pairs; a site filter on `ReviewAPI.Groups` for new names and that count in `ReviewCount`; `ReviewAPI.Ignored` returning whether each name is built in; `DeleteEmpty` and the empty count sparing suggested tags.
+
+### 10. Not in phase 3
 
 | What | Where | Why |
 |---|---|---|
@@ -172,6 +190,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 | Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
 | Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
+| An alias's site shown in the tag manager | Later, as an option | It needs the site stored with the alias; not needed now (the owner) |
 
 ### Done when
 
@@ -195,6 +214,7 @@ Each as recommended; site tag names stay out of the vocabulary until the owner m
 7. A bulk confirm or reject of more than 100 files asks first, until undo.
 8. A built-in list of ignored housekeeping names.
 9. "Best match" offered as a sort while words are searched.
+10. The tag manager of section 9 and board 38: what makes two tags alike, "Not the same" kept, suggested tags spared by "On no file", no site on aliases for now, ignored names added by hand and "Stop ignoring" not asked, "Names from sites" opening the review tab.
 
 ## Alternatives considered
 
