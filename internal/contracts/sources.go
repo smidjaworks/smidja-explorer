@@ -34,6 +34,7 @@ type Source struct {
 type Batch struct {
 	ID        BatchID
 	Site      string
+	Dir       DirID // the folder its files are in
 	Label     string
 	StartedAt time.Time
 	EndedAt   time.Time

@@ -3,16 +3,44 @@
     {
       "id": "pixiv",
       "name": "Pixiv",
-      "hosts": ["pixiv.net", "i.pximg.net"],
+      "hosts": [
+        "pixiv.net",
+        "i.pximg.net"
+      ],
       "patterns": [
         {
           "name": "^(?P<id>[0-9]{1,12})_p(?P<page>[0-9]{1,4})(?:_(?:master|square|custom)1200)?$",
           "post": "https://www.pixiv.net/artworks/{id}",
           "weight": 0.7,
           "tests": [
-            { "name": "123456789_p0.png", "post": "https://www.pixiv.net/artworks/123456789" },
-            { "name": "123456789_p12_master1200.jpg", "post": "https://www.pixiv.net/artworks/123456789" },
-            { "name": "98765_P3.JPG", "post": "https://www.pixiv.net/artworks/98765" }
+            {
+              "name": "123456789_p0.png",
+              "post": "https://www.pixiv.net/artworks/123456789"
+            },
+            {
+              "name": "123456789_p12_master1200.jpg",
+              "post": "https://www.pixiv.net/artworks/123456789"
+            },
+            {
+              "name": "98765_P3.JPG",
+              "post": "https://www.pixiv.net/artworks/98765"
+            }
+          ]
+        }
+      ],
+      "pages": [
+        {
+          "name": "^pixiv\\.net/(?:[a-z]{2}/)?artworks/(?P<id>[0-9]{1,12})$",
+          "post": "https://www.pixiv.net/artworks/{id}",
+          "tests": [
+            {
+              "name": "https://www.pixiv.net/artworks/123456789",
+              "post": "https://www.pixiv.net/artworks/123456789"
+            },
+            {
+              "name": "https://www.pixiv.net/en/artworks/42?p=1",
+              "post": "https://www.pixiv.net/artworks/42"
+            }
           ]
         }
       ]
@@ -20,17 +48,50 @@
     {
       "id": "twitter",
       "name": "Twitter/X",
-      "hosts": ["x.com", "twitter.com", "twimg.com"]
+      "hosts": [
+        "x.com",
+        "twitter.com",
+        "twimg.com",
+        "t.co"
+      ],
+      "pages": [
+        {
+          "name": "^(?:mobile\\.)?(?:x|twitter)\\.com/(?P<artist>[a-z0-9_]{1,15})/status(?:es)?/(?P<id>[0-9]{1,20})(?:/.*)?$",
+          "post": "https://x.com/{artist}/status/{id}",
+          "tests": [
+            {
+              "name": "https://x.com/some_artist/status/1790000000000000000",
+              "post": "https://x.com/some_artist/status/1790000000000000000",
+              "artist": "some_artist"
+            },
+            {
+              "name": "https://twitter.com/Painter/status/12345/photo/1",
+              "post": "https://x.com/Painter/status/12345",
+              "artist": "Painter"
+            },
+            {
+              "name": "https://mobile.twitter.com/painter/statuses/7?s=20",
+              "post": "https://x.com/painter/status/7",
+              "artist": "painter"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "danbooru",
       "name": "Danbooru",
-      "hosts": ["danbooru.donmai.us", "cdn.donmai.us"],
+      "hosts": [
+        "danbooru.donmai.us",
+        "cdn.donmai.us"
+      ],
       "patterns": [
         {
           "name": "^__(?P<tags>.+)_drawn_by_(?P<artist>.+?)__(?P<md5>[0-9a-f]{32})$",
           "post": "https://danbooru.donmai.us/posts?md5={md5}",
-          "decode": { "md5": "lower" },
+          "decode": {
+            "md5": "lower"
+          },
           "weight": 0.7,
           "tests": [
             {
@@ -43,7 +104,9 @@
         {
           "name": "^__(?P<tags>.+?)__(?P<md5>[0-9a-f]{32})$",
           "post": "https://danbooru.donmai.us/posts?md5={md5}",
-          "decode": { "md5": "lower" },
+          "decode": {
+            "md5": "lower"
+          },
           "weight": 0.7,
           "tests": [
             {
@@ -55,11 +118,19 @@
         {
           "name": "^(?:sample-)?(?P<md5>[0-9a-f]{32})$",
           "post": "https://danbooru.donmai.us/posts?md5={md5}",
-          "decode": { "md5": "lower" },
+          "decode": {
+            "md5": "lower"
+          },
           "weight": 0.3,
           "tests": [
-            { "name": "0123456789abcdef0123456789abcdef.jpg", "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef" },
-            { "name": "sample-0123456789ABCDEF0123456789ABCDEF.jpg", "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef" }
+            {
+              "name": "0123456789abcdef0123456789abcdef.jpg",
+              "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef"
+            },
+            {
+              "name": "sample-0123456789ABCDEF0123456789ABCDEF.jpg",
+              "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef"
+            }
           ]
         }
       ]
@@ -67,23 +138,47 @@
     {
       "id": "artstation",
       "name": "ArtStation",
-      "hosts": ["artstation.com", "cdna.artstation.com"]
+      "hosts": [
+        "artstation.com",
+        "cdna.artstation.com"
+      ]
     },
     {
       "id": "deviantart",
       "name": "DeviantArt",
-      "hosts": ["deviantart.com", "wixmp.com"],
+      "hosts": [
+        "deviantart.com",
+        "wixmp.com"
+      ],
       "patterns": [
         {
           "name": "^(?P<title>.+)_by_(?P<artist>[a-z0-9-]+)_d(?P<id>[0-9a-z]{1,12})(?:-(?:fullview|pre|[0-9]+[wt](?:-2x)?))?$",
           "post": "https://www.deviantart.com/{artist}/art/{id}",
-          "decode": { "id": "base36" },
+          "decode": {
+            "id": "base36"
+          },
           "weight": 0.7,
           "tests": [
-            { "name": "evening_light_by_some-artist_d9ab0f8.png", "post": "https://www.deviantart.com/some-artist/art/561505508", "artist": "some-artist" },
-            { "name": "evening_light_by_some-artist_d9ab0f8-fullview.jpg", "post": "https://www.deviantart.com/some-artist/art/561505508", "artist": "some-artist" },
-            { "name": "a_study_by_night_by_Painter_dz-pre.jpg", "post": "https://www.deviantart.com/Painter/art/35", "artist": "Painter" },
-            { "name": "sketch_by_painter_d1-375w-2x.jpg", "post": "https://www.deviantart.com/painter/art/1", "artist": "painter" }
+            {
+              "name": "evening_light_by_some-artist_d9ab0f8.png",
+              "post": "https://www.deviantart.com/some-artist/art/561505508",
+              "artist": "some-artist"
+            },
+            {
+              "name": "evening_light_by_some-artist_d9ab0f8-fullview.jpg",
+              "post": "https://www.deviantart.com/some-artist/art/561505508",
+              "artist": "some-artist"
+            },
+            {
+              "name": "a_study_by_night_by_Painter_dz-pre.jpg",
+              "post": "https://www.deviantart.com/Painter/art/35",
+              "artist": "Painter"
+            },
+            {
+              "name": "sketch_by_painter_d1-375w-2x.jpg",
+              "post": "https://www.deviantart.com/painter/art/1",
+              "artist": "painter"
+            }
           ]
         }
       ]
@@ -91,12 +186,39 @@
     {
       "id": "pinterest",
       "name": "Pinterest",
-      "hosts": ["pinterest.com", "pinimg.com"]
+      "hosts": [
+        "pinterest.com",
+        "pinterest.*",
+        "pin.it",
+        "pinimg.com"
+      ],
+      "pages": [
+        {
+          "name": "^(?:[a-z]{2}\\.)?pinterest\\.(?:com|[a-z]{2}|co\\.[a-z]{2}|com\\.[a-z]{2})/pin/(?P<id>[0-9]{1,24})/?$",
+          "post": "https://www.pinterest.com/pin/{id}/",
+          "tests": [
+            {
+              "name": "https://www.pinterest.com/pin/1234567890/",
+              "post": "https://www.pinterest.com/pin/1234567890/"
+            },
+            {
+              "name": "https://de.pinterest.com/pin/55/",
+              "post": "https://www.pinterest.com/pin/55/"
+            },
+            {
+              "name": "https://www.pinterest.co.uk/pin/77",
+              "post": "https://www.pinterest.com/pin/77/"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "35photo",
       "name": "35photo",
-      "hosts": ["35photo.pro"]
+      "hosts": [
+        "35photo.pro"
+      ]
     }
   ]
 }

@@ -56,6 +56,7 @@ type Library struct {
 	inBatch map[c.FileID]c.BatchID
 	nextSrc c.SourceID
 	nextBat c.BatchID
+	reads   map[c.FileID]c.FileSite // the last read of each file's sources; made on first use
 
 	evidence []c.Evidence
 	nextEv   c.EvidenceID
