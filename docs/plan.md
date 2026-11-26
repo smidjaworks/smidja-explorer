@@ -94,7 +94,8 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | Table | Holds | Notes |
 |---|---|---|
 | `dirs` | Every folder the app has listed: path, parent, library flag, when listed and last visited | Each path stored once. The parent links answer "this folder and everything below". Non-library folders not visited for 30 days are pruned, with their thumbnails |
-| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, the viewer's turn ([0042](adr/0042-viewer-transforms.md)), when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results |
+| `files` | One narrow row per file: folder, name, kind, size, times, dimensions, hashes, note, the viewer's turn ([0042](adr/0042-viewer-transforms.md)), when it was deleted in the app | Indexed on created time; the hot table. The scanner writes only the scan columns, so a rescan never wipes probe results. `fresh` marks a row the scan made until its first probe has been matched against the missing files ([0043](adr/0043-sources-batches-and-file-identity.md)) |
+| `identity_choices` | A new file and the missing files it could be, when the tie rules could not choose | The owner chooses; goes with either row ([0043](adr/0043-sources-batches-and-file-identity.md)) |
 | `origins` | Host and referrer URL per file | From `Zone.Identifier` |
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
@@ -420,7 +421,7 @@ Done when the window can be closed and opened again from the tray while thumbnai
 
 Phases 2 to 5 are lists of parts. Each needs a short design note before it starts; what that note must settle is listed under the phase.
 
-- [ ] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase. A file is the same file when it has the same size and the same MD5; ties go by name, parent folder name and the most recently missing, and then to the owner ([0043](adr/0043-sources-batches-and-file-identity.md)).
+- [x] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase. A file is the same file when it has the same size and the same MD5; ties go by name, parent folder name and the most recently missing, and then to the owner ([0043](adr/0043-sources-batches-and-file-identity.md)). A row the scan makes is new (`files.fresh`) until the worker's first read gives its MD5; the thumbnails then run `index.Identity.Match`, which claims it (`ClaimNew`), takes the one candidate's row (`AttachFile`: the row moves to the new path, the new row is folded into it) or records a tie (`identity_choices`, `IdentityChoices`, `ResolveIdentityChoice`). The screen to choose needs its board first; until then a tie keeps its own row.
 - [ ] Recorded origin, as a background job after the scan.
 - [ ] Batches by a 10-minute gap, site and folder; label a batch.
 - [ ] The curated site list (Pixiv, Twitter/X, Danbooru, ArtStation, DeviantArt, Pinterest, 35photo): hosts, and file-name parsers for the sites that encode an ID or hash.

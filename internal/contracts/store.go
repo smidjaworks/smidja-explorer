@@ -353,6 +353,7 @@ type SettingsStore interface {
 // that file.
 type Library interface {
 	FileStore
+	IdentityStore
 	SourceStore
 	EvidenceStore
 	TagStore

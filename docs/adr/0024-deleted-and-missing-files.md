@@ -44,4 +44,4 @@ A renamed file or folder keeps its row: the disk is renamed first, the row at on
 ## Consequences
 
 - A delete by mistake is recoverable for a month without an undo feature.
-- A file moved in Explorer shows as one missing row and one new file until phase 2 brings file identity.
+- A file moved in Explorer shows as one missing row and one new file until the worker first reads it; file identity then gives it its row back ([0043](0043-sources-batches-and-file-identity.md)).

@@ -77,6 +77,9 @@ type Library struct {
 
 	pins    []c.Pin // in the owner's order; Position is worked out on read
 	nextPin c.PinID
+
+	fresh   map[c.FileID]bool       // new to the scan, not yet matched (ADR 0043)
+	choices map[c.FileID][]c.FileID // new file -> the missing files it could be
 }
 
 var _ c.Library = (*Library)(nil)
@@ -103,6 +106,8 @@ func New() *Library {
 		jobs:      map[c.JobID]*c.Job{},
 		visible:   map[c.FileID]int{},
 		settings:  map[string]string{},
+		fresh:     map[c.FileID]bool{},
+		choices:   map[c.FileID][]c.FileID{},
 	}
 }
 
@@ -431,6 +436,8 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.inBatch, id)
 	delete(l.assigned, id)
 	delete(l.visible, id)
+	delete(l.fresh, id)
+	delete(l.choices, id)
 	kept := l.evidence[:0]
 	for _, e := range l.evidence {
 		if e.File != id {
@@ -474,6 +481,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 		l.nextFile++
 		l.files[l.nextFile] = &c.File{ID: l.nextFile, Dir: d.ID, ScanEntry: e, SeenAt: d.ListedAt}
 		l.fileByKey[k] = l.nextFile
+		l.fresh[l.nextFile] = true
 	}
 	return nil
 }

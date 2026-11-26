@@ -710,8 +710,8 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="430" y="214" class="l" text-anchor="middle">a listing misses it</text>
 <path d="M520 252 H340" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="430" y="244" class="l" text-anchor="middle">found at its path</text>
-<path d="M650 200 V150 H300 V200" class="edge dash" marker-end="url(#arr-lifecycle)"/>
-<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: file identity, phase 2</text>
+<path d="M650 200 V150 H300 V200" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: same size and MD5</text>
 <path d="M180 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="172" y="340" class="l" text-anchor="end">Delete</text>
 <path d="M260 400 V270" class="edge" marker-end="url(#arr-lifecycle)"/>
@@ -727,7 +727,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M340 435 H520" class="edge dash" marker-end="url(#arr-lifecycle)"/>
 <text x="430" y="427" class="l" text-anchor="middle">after 30 days, phase 2</text>
 </svg>
-<figcaption>A row holds what cannot be made again: confirmed tags, the note, sources. It outlives the file on disk. A file that vanishes outside the app is only marked missing, and one deleted in the app only goes to the recycle bin and is marked; both come back as they were when a listing finds them at their path. A row whose name a rename or move in the app takes is set aside, never merged. A row goes, with everything attached to it, only when the owner removes it from the library, or when the pruner drops a folder outside the library, whose files hold no tags. A library folder that cannot be reached marks nothing missing. Dashed: phase 2, finding a moved file by its identity and the purge of deleted rows after 30 days.</figcaption>
+<figcaption>A row holds what cannot be made again: confirmed tags, the note, sources. It outlives the file on disk. A file that vanishes outside the app is only marked missing, and one deleted in the app only goes to the recycle bin and is marked; both come back as they were when a listing finds them at their path. A row whose name a rename or move in the app takes is set aside, never merged. A row goes, with everything attached to it, only when the owner removes it from the library, or when the pruner drops a folder outside the library, whose files hold no tags. A library folder that cannot be reached marks nothing missing. A new file whose first read gives the size and MD5 of a missing one takes that row at its new path; identical copies go by name, parent folder and the latest missing, and a tie is left to the owner. Dashed: phase 2, the purge of deleted rows after 30 days.</figcaption>
 </figure>
 
 <h2>Tags by hand</h2>
@@ -796,7 +796,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1210 300 V170" class="edge dash" marker-end="url(#arr-tags)"/>
 <text x="1218" y="240" class="l">suggested only</text>
 </svg>
-<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another and deletes tags; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them; one outside the app loses them until file identity (phase 2). Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
+<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another and deletes tags; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>
