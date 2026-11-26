@@ -819,6 +819,7 @@ export const en = defineMessages({
   "worker.state.starting": "Worker starting",
   "worker.state.ready": "Worker ready",
   "worker.state.restarting": "Worker restarting",
+  "worker.state.resting": "Worker resting",
   "worker.state.failed": "Worker not running",
 
   // The strip at the top of the window (design boards 10 and 11).
@@ -916,6 +917,7 @@ export const en = defineMessages({
   "queue.worker.state.starting": "Starting",
   "queue.worker.state.ready": "Ready",
   "queue.worker.state.restarting": "Restarting",
+  "queue.worker.state.resting": "Resting until there is work",
   "queue.worker.state.failed": "Not running",
   "queue.worker.restarts": "Restarted since the app started",
   "queue.worker.restartCount": { one: "{count} time", other: "{count} times" },

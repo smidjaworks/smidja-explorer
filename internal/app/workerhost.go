@@ -6,6 +6,7 @@ import (
 	"log"
 	"os/exec"
 	"sync"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/contracts"
@@ -29,8 +30,11 @@ type WorkerHost struct {
 	// Problems is told each time a worker goes away. nil tells no one. Set
 	// it before Start.
 	Problems *Problems
+	// IdleAfter, when set before Start, lets the worker exit after that
+	// long with nothing to do; the next request starts it again (ADR 0040).
+	IdleAfter time.Duration
 
-	revs    sequence // of worker.state
+	revs   sequence // of worker.state
 	mu      sync.Mutex
 	super   *worker.Supervisor
 	before  int  // restarts counted by the supervisors before this one
@@ -71,6 +75,7 @@ func (h *WorkerHost) supervise() *worker.Supervisor {
 	super := worker.NewSupervisor(exe, h.logs, h.report)
 	super.OnStart = h.started
 	super.Prepare = h.Prepare
+	super.IdleAfter = h.IdleAfter
 	go super.Run()
 	return super
 }

@@ -17,6 +17,9 @@ const (
 	StateReady      = "ready"
 	StateRestarting = "restarting"
 	StateFailed     = "failed"
+	// StateResting: the worker was closed after IdleAfter with nothing to
+	// do; the next request starts it again. Not a stop.
+	StateResting = "resting"
 )
 
 // State is what a Supervisor reports after each change: its state, how many
@@ -87,6 +90,9 @@ type Supervisor struct {
 	// Prepare, when set before Run, is given each worker's command before
 	// it starts (see Start).
 	Prepare func(*exec.Cmd)
+	// IdleAfter, when set before Run, closes the worker after that long
+	// with no request; the next request starts it again. 0 keeps it running.
+	IdleAfter time.Duration
 
 	mu       sync.Mutex
 	state    State
@@ -97,6 +103,10 @@ type Supervisor struct {
 	stopped  bool
 	finished bool // gave up or stopped: no worker will come
 	quit     chan struct{}
+	busy     int           // requests the running worker is answering
+	lastUse  time.Time     // when the last request ended, or the worker became ready
+	resting  bool          // closed for having nothing to do
+	wake     chan struct{} // a request came while resting
 }
 
 // NewSupervisor makes a supervisor for the worker at exe. It reports each
@@ -104,7 +114,7 @@ type Supervisor struct {
 func NewSupervisor(exe string, logs io.Writer, onState func(State)) *Supervisor {
 	s := &Supervisor{
 		exe: exe, logs: logs, onState: onState, delay: restartDelay,
-		state: State{State: StateStarting}, quit: make(chan struct{}),
+		state: State{State: StateStarting}, quit: make(chan struct{}), wake: make(chan struct{}, 1),
 	}
 	s.reopen()
 	return s
@@ -130,8 +140,9 @@ func (s *Supervisor) State() State {
 	return s.state
 }
 
-// Run starts the worker and starts it again each time it goes away. It
-// returns after Stop, or when it gave up.
+// Run starts the worker and starts it again each time it goes away, or
+// when a request comes after it rested. It returns after Stop, or when it
+// gave up.
 func (s *Supervisor) Run() {
 	s.report(StateStarting, "")
 	for {
@@ -140,10 +151,11 @@ func (s *Supervisor) Run() {
 			if !s.use(cl, hello) {
 				return
 			}
-			<-cl.Done()
-			err = ErrExited
-			if cl.Hung() {
-				err = ErrHung
+			if err = s.serve(cl); err == nil {
+				if !s.rest() {
+					return
+				}
+				continue
 			}
 		}
 		if !s.lost(err) {
@@ -182,7 +194,7 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 		_ = cl.Close()
 		return false
 	}
-	s.client = cl
+	s.client, s.lastUse = cl, time.Now()
 	s.state.Version, s.state.Formats = hello.Version, hello.Formats
 	s.release()
 	s.mu.Unlock()
@@ -233,20 +245,23 @@ func recent(times []time.Time, now time.Time) []time.Time {
 }
 
 // Client returns the running worker, waiting while one starts. It fails
-// with ErrStopped when there is none and none will come.
+// with ErrStopped when there is none and none will come. It does not keep
+// the worker from resting; Thumbnail does.
 func (s *Supervisor) Client(ctx context.Context) (*Client, error) {
+	cl, err := s.hold(ctx)
+	if err == nil {
+		s.letGo()
+	}
+	return cl, err
+}
+
+// hold returns the running worker and keeps it from resting until letGo,
+// waiting while one starts, and waking one that rests.
+func (s *Supervisor) hold(ctx context.Context) (*Client, error) {
 	for {
-		s.mu.Lock()
-		cl, up, finished := s.client, s.up, s.finished
-		s.mu.Unlock()
-		switch {
-		case cl != nil && !cl.ended():
-			return cl, nil
-		case cl != nil:
-			s.retire(cl) // it went away; Run has not seen it yet
-			continue
-		case finished:
-			return nil, ErrStopped
+		cl, up, err := s.take()
+		if cl != nil || err != nil {
+			return cl, err
 		}
 		select {
 		case <-up:
@@ -256,15 +271,36 @@ func (s *Supervisor) Client(ctx context.Context) (*Client, error) {
 	}
 }
 
-// retire stops handing out a worker that went away, so requests wait for
-// the next one.
-func (s *Supervisor) retire(cl *Client) {
+// take hands out the running worker, held, or the gate to wait at.
+func (s *Supervisor) take() (*Client, <-chan struct{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.client == cl {
+	if cl := s.client; cl != nil && !cl.ended() {
+		s.busy++
+		return cl, nil, nil
+	}
+	if s.client != nil { // it went away; Run has not seen it yet
 		s.client = nil
 		s.reopen()
 	}
+	if s.finished {
+		return nil, nil, ErrStopped
+	}
+	if s.resting {
+		select {
+		case s.wake <- struct{}{}:
+		default: // already woken
+		}
+	}
+	return nil, s.up, nil
+}
+
+// letGo ends a request that hold began.
+func (s *Supervisor) letGo() {
+	s.mu.Lock()
+	s.busy--
+	s.lastUse = time.Now()
+	s.mu.Unlock()
 }
 
 // PID is the running worker's process ID, or 0 when none runs.
@@ -279,10 +315,11 @@ func (s *Supervisor) PID() int {
 
 // Thumbnail asks the running worker for a preview, waiting while one starts.
 func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
-	cl, err := s.Client(ctx)
+	cl, err := s.hold(ctx)
 	if err != nil {
 		return c.ThumbnailResult{}, err
 	}
+	defer s.letGo()
 	return cl.Thumbnail(ctx, p)
 }
 

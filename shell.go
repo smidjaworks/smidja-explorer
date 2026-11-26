@@ -218,12 +218,17 @@ func (sh *shell) emitFrom(core *app.Core) {
 	core.UseWalks(sh.emit)
 }
 
+// workerIdleAfter is how long the worker may have nothing to do before it
+// exits; the next request starts it again (ADR 0040).
+const workerIdleAfter = 5 * time.Minute
+
 // newHost makes the worker host, which starts the worker below normal
-// priority and without a console window.
+// priority and without a console window, and lets it exit when idle.
 func (sh *shell) newHost(plat contracts.Platform) *app.WorkerHost {
 	host := app.NewWorkerHost(sh.emit, log.Writer())
 	host.Lower = plat.LowerPriority
 	host.Prepare = plat.HideConsole
+	host.IdleAfter = workerIdleAfter
 	return host
 }
 
