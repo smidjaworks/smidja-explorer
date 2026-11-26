@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tag manager, phase 3</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The screen: board 32 with what phase 3 adds -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
+<span style="font-weight: 600">Tags</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<!-- Kinds and what needs attention -->
+<div style="flex: 0 1 230px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Kind" style="display: block"></x-import>
+<sc-for list="{{kinds}}" as="k" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{k.label}}" count="{{k.count}}" current="{{k.current}}" style="display: block"></x-import></sc-for>
+<div style="height: 12px"></div>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Names from sites" count="380" note="Review" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="31" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
+</div>
+
+<!-- The table: a long list, suggested beside confirmed -->
+<div style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" muted="{{r.muted}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div>
+
+<!-- The chosen tag -->
+<div style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="hatsune miku" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="color: var(--mute)">On 412 files, suggested on 38 more</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="margin-left: auto">Review 38 suggested</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
+<div style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Series</span><x-import component-from-global-scope="AtelierPaper.Picker" value="vocaloid"></x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Also known as</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音ミク</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音未来</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku (vocaloid)</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import>
+<span style="color: var(--mute)">Typing one of these names in the tag field finds this tag, and a file whose sidecar or site has one gets this tag suggested.</span></div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="The vocaloid with long teal twintails." style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Possible duplicates: a long list</span>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{dupes}}" as="g" hint-placeholder-count="3">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="{{g.reason}}" count="{{g.count}}"></x-import>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{dcols}}" style="display: block"></x-import></sc-for>
+<div style="height: 6px"></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into rim lite</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not the same</x-import></div>
+<span style="color: var(--mute)">The row chosen shows its pair; the buttons act on it. The first button keeps the tag on more files. "Not the same" drops the pair from the list for good.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The merge question</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Merge &quot;rim lite&quot; into &quot;rim light&quot;?" confirm="Merge" cancel="Cancel" style="display: block">Its 3 files get "rim light", and its 5 suggestions move with it. "rim lite" becomes another name of "rim light", so typing it still finds the tag.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Merge the General tag &quot;aemeath&quot; into the Character &quot;aemeath&quot;?" confirm="Merge" cancel="Cancel" style="display: block">Its 4 files get the Character. A tag of another kind is merged as any other; the kind of the one kept stays.</x-import>
+<span style="color: var(--mute)">Cancel is the default, until undo (phase 3b). A file that has both keeps the stronger state: confirmed, then taken off, then suggested.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Names from sites: in the review screen</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,New names 380" default-value="New names 380" aria-label="What to review"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">From sites</x-import></div>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Same as the tag" value="hatsu" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{sameAs}}"></x-import>
+<span style="color: var(--mute)">The sidebar row opens the review tab on New names with the filter on; the chip takes it off. Mapping 初音ミク makes it another name of "hatsune miku", and its 64 files get the tag suggested.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Ignored names</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{iHead}}" columns="{{icols}}"></x-import><sc-for list="{{ignored}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{icols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">In the middle panel while "Ignored names" is chosen; the panel at the right says what ignoring does. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag".</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">"オリジナル" is no longer ignored. The library is merged again in the background.</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggested beside confirmed</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import><sc-for list="{{sugg}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" muted="{{r.muted}}" columns="{{cols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">"Files" counts the files that have the tag confirmed; "Suggested" those that have it only suggested, not yet answered. A click on a suggested count opens the review tab on that tag's group. A tag made from a site name starts with suggestions alone, like "kagamine rin".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another name taken off</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音ミク</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">miku</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="鏡音リン" error="&quot;鏡音リン&quot; is another name of &quot;kagamine rin&quot; already." style="display: block"></x-import>
+<span style="color: var(--mute)">Taking off a name mapped from a site makes the files that have it merged again: they lose the suggestion, and the name is back in New names. A name another tag has is refused, naming that tag.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Empty</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No possible duplicates" style="display: block">No two tags have names alike, and no tag's other name is another tag's name.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No names from sites wait" action="Open the review tab" style="display: block">Every name that came with a site is a tag, another name of one, or ignored.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="tag" title="No tags yet" style="display: block">Add tags to files in the viewer, or confirm suggested ones in the review tab.</x-import>
+<span style="color: var(--mute)">The sidebar rows under "Needs attention" stay with 0, muted, so the list does not jump.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0045, ADR 0034, ADR 0010)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open questions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+// A small button inside a row, from the design system (ListRow takes a node as a cell's text).
+const act = (label) => {
+  const A = window.AtelierPaper;
+  if (!A || !A.Button) return label;
+  return { text: window.React.createElement(A.Button, { size: 'xs', variant: 'plain' }, label) };
+};
+const kinds = [
+  { label: 'All tags', count: '2,140' },
+  { label: 'Character', count: '312', current: true },
+  { label: 'Series', count: '58' },
+  { label: 'Artist', count: '604' },
+  { label: 'Medium', count: '9' },
+  { label: 'Subject', count: '27' },
+  { label: 'General', count: '1,130' },
+];
+const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px';
+const head = ['Tag', 'Kind', 'Also known as', 'Files', 'Suggested'];
+const row = (name, kind, aka, files, sugg, selected) => ({ selected: !!selected, muted: files === '0', cells: [name, kind, aka, n(files), n(sugg)] });
+const rows = [
+  row('hatsune miku', 'Character', '初音ミク, 初音未来, miku, ...', '412', '38', true),
+  row('aemeath', 'Character', 'アエメス', '96', '24'),
+  row('frieren', 'Character', 'フリーレン', '88', '6'),
+  row('kagamine rin', 'Character', '鏡音リン', '0', '11'),
+  row('jinx', 'Character', '', '71', '0'),
+  row('saber', 'Character', 'artoria pendragon', '64', '3'),
+  row('ganyu', 'Character', '甘雨', '52', '0'),
+  row('rem', 'Character', 'レム', '47', '9'),
+  row('asuka langley', 'Character', 'souryuu asuka langley', '39', '2'),
+  row('makima', 'Character', 'マキマ', '33', '0'),
+  row('2b', 'Character', 'yorha no. 2 type b', '31', '5'),
+  row('raiden shogun', 'Character', '雷電将軍, ei', '28', '0'),
+  row('kafka', 'Character', '', '17', '14'),
+  row('nahida', 'Character', 'ナヒーダ', '12', '0'),
+  row('lucy', 'Character', '', '4', '0'),
+  row('aemeth', 'Character', '', '2', '0'),
+];
+const sugg = [
+  row('kafka', 'Character', '', '17', '14'),
+  row('kagamine rin', 'Character', '鏡音リン', '0', '11'),
+];
+const dcols = 'minmax(0, 1fr) minmax(0, 1fr) 70px';
+const pair = (a, b, files, selected) => ({ selected: !!selected, cells: [a, b, n(files)] });
+const dupes = [
+  { reason: 'Names alike', count: '5', rows: [pair('rim lite', 'rim light', '3 · 212', true), pair('longhair', 'long hair', '14 · 880'), pair('aemeth', 'aemeath', '2 · 96'), pair('some-artist', 'someartist', '19 · 6'), pair('greg rutkowsky', 'greg rutkowski', '1 · 40')] },
+  { reason: 'Same name, another kind', count: '2', rows: [pair('aemeath · General', 'aemeath · Character', '4 · 96'), pair('fate · General', 'fate · Series', '7 · 120')] },
+  { reason: 'A name is another tag\'s other name', count: '2', rows: [pair('from behind · General', 'back view, also from behind', '9 · 71'), pair('ei · Character', 'raiden shogun, also ei', '3 · 28')] },
+];
+const ncols = 'minmax(0, 1fr) 72px 56px 44px';
+const nHead = ['Name as found', 'Kind', 'Site', 'Files'];
+const names = [
+  { selected: true, cells: ['初音ミク', 'Character', 'Pixiv', n('64')] },
+  { cells: ['チェンソーマン', 'Series', 'Pixiv', n('29')] },
+  { cells: ['kafka_(honkai:_star_rail)', 'Character', 'Danbooru', n('14')] },
+  { cells: ['wlop', 'Artist', 'Danbooru', n('11')] },
+];
+const sameAs = [
+  { label: 'hatsune miku', hint: 'Character · 412', active: true },
+  { label: 'hatsune miku (append)', hint: 'Character · 3' },
+];
+const icols = 'minmax(0, 1fr) 64px 96px';
+const iHead = ['Name', 'Ignored by', ''];
+const ignored = [
+  ['オリジナル', 'You', act('Stop ignoring')],
+  ['1girl', 'You', act('Stop ignoring')],
+  ['highres', 'Built in', act('Stop ignoring')],
+  ['absurdres', 'Built in', act('Stop ignoring')],
+  ['commentary request', 'Built in', act('Stop ignoring')],
+  ['translated', 'Built in', act('Stop ignoring')],
+  ['bad id', 'Built in', act('Stop ignoring')],
+];
+const goCalls = [
+  { label: 'Ready', value: 'Managed, Rename, SetKind, SetSeries, AddAlias, RemoveAlias, Merge, Delete, DeleteEmpty; review: MapName, CreateTags, NotATag, StopIgnoring, Ignored', mono: false },
+  { label: 'Suggested counts', value: 'New: a suggested count per tag in Managed (TagDTO.Suggested), from a store method in sqlitelib and memlib', mono: false },
+  { label: 'Possible duplicates', value: 'New: TagAPI.Duplicates, pairs with a reason code; and NotDuplicates with a table of its own, if "Not the same" is kept', mono: false },
+  { label: 'Names from sites', value: 'New: a site filter on ReviewAPI.Groups for new names, and that count in ReviewCount for the sidebar row', mono: false },
+  { label: 'Ignored names', value: 'Changed: Ignored returns each key with whether it is built in', mono: false },
+];
+const rules = [
+  { n: '1', text: 'Every tag shows two counts: files with it confirmed, and files with it only suggested. Suggested counts the library folders only, like the review screen.' },
+  { n: '2', text: 'A suggested count opens the review tab on that tag\'s group; "Review 38 suggested" on the chosen tag does the same.' },
+  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name. The app only points them out; nothing merges without the owner.' },
+  { n: '4', text: 'A merge is asked first, says how many files and suggestions move, and turns the name merged away into another name of the tag kept.' },
+  { n: '5', text: '"Names from sites" opens the review screen\'s New names with the filter "From sites". A name mapped there becomes another name of the tag and is matched on every file from then on.' },
+  { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again.' },
+  { n: '7', text: '"Ignored names" lists built-in housekeeping names and the owner\'s "Not a tag" answers. "Stop ignoring" merges every library file again in the background; it is not asked first.' },
+  { n: '8', text: 'Every change sends tags.changed, so every view reads its tags again. There is no undo before phase 3b.' },
+];
+const questions = [
+  { n: 'Q1', text: 'What counts as names alike: one letter apart, with a space or hyphen dropped, from five letters up? And are two kinds with the same name always listed?' },
+  { n: 'Q2', text: 'Is "Not the same" remembered (a new table), or does the pair come back after a restart?' },
+  { n: 'Q3', text: 'Should "On no file" and "Delete them all" spare a tag that is only suggested, such as "kagamine rin"? Today they count confirmed files alone.' },
+  { n: 'Q4', text: 'Should the chosen tag say which other names came from a site (needs the site stored with the alias), or are all other names alike?' },
+  { n: 'Q5', text: 'Should the ignored list let the owner add a name by hand, and should "Stop ignoring" a built-in name be asked first?' },
+  { n: 'Q6', text: 'Is "Names from sites" a row here that opens the review tab (as drawn), or a view of its own inside the tag manager?' },
+];
+return { yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
