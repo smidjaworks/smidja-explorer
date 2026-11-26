@@ -29,7 +29,7 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 	out := []c.FileHash{}
 	for _, id := range ids {
 		f := l.files[id]
-		if f != nil && f.Probed && (f.MD5 != "" || f.PHash != 0) {
+		if f != nil && (f.MD5 != "" || f.PHash != 0) {
 			out = append(out, c.FileHash{ID: id, Size: f.Size, MD5: f.MD5, PHash: f.PHash})
 		}
 	}
@@ -108,7 +108,7 @@ func (l *Library) PurgeDeleted(_ context.Context, before time.Time) ([]c.FileID,
 	defer l.mu.Unlock()
 	gone := []c.FileID{}
 	for id, f := range l.files {
-		if !f.DeletedAt.IsZero() && f.DeletedAt.Before(before) && !f.Missing {
+		if !f.DeletedAt.IsZero() && f.DeletedAt.Before(before) {
 			gone = append(gone, id)
 		}
 	}

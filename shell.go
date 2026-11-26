@@ -61,6 +61,7 @@ type shell struct {
 	gov     *app.Governor
 	prune   *app.Pruner
 	purge   *app.Purger
+	hash    *app.Hasher
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	down    sync.Once
@@ -160,6 +161,8 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Cleanup.Emit = sh.emit
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
+	sh.hash = app.NewHasher(lib)
+	core.UseHasher(sh.hash)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
@@ -265,6 +268,7 @@ func (sh *shell) start() {
 	sh.host.Start()
 	sh.gov.Start()
 	sh.prune.Start()
+	sh.hash.Start()
 	sh.purge.Start()
 	sh.backlog.Start()
 	sh.core.Sources.Start()
@@ -343,6 +347,7 @@ func (sh *shell) stop() {
 	sh.core.TagsChanged.Close()
 	sh.host.Stop()
 	sh.core.Sources.Stop() // between two files; it needs only the library
+	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

@@ -238,14 +238,19 @@ func TestThePurgeTakesRowsDeletedAMonthAgo(t *testing.T) {
 	day := 24 * time.Hour
 	must(t, d.core.Lib.MarkDeleted(ctx, []c.FileID{d.id["keep.png"]}, now.Add(-29*day)))
 	must(t, d.core.Lib.MarkDeleted(ctx, []c.FileID{d.id["copy.png"], d.id["refused.png"]}, now.Add(-31*day)))
-	must(t, d.core.Lib.MarkMissing(ctx, []c.FileID{d.id["refused.png"]}))
+	// refused.png was deleted, then its folder went: the deletion counts.
+	// alone.png is only missing: it may come back, and stays.
+	must(t, d.core.Lib.MarkMissing(ctx, []c.FileID{d.id["refused.png"], d.id["alone.png"]}))
 
 	p := NewPurger(d.core)
 	p.now = func() time.Time { return now }
 	p.run(ctx)
-	left, err := d.core.Lib.ExistingFiles(ctx, []c.FileID{d.id["keep.png"], d.id["copy.png"], d.id["refused.png"]})
+	all := []c.FileID{d.id["keep.png"], d.id["copy.png"], d.id["refused.png"], d.id["alone.png"]}
+	left, err := d.core.Lib.ExistingFiles(ctx, all)
 	must(t, err)
-	if want := []c.FileID{d.id["keep.png"], d.id["refused.png"]}; !reflect.DeepEqual(left, want) {
+	want := []c.FileID{d.id["keep.png"], d.id["alone.png"]}
+	slices.Sort(want) // ExistingFiles answers in order of ID
+	if !reflect.DeepEqual(left, want) {
 		t.Errorf("rows left %v, want %v", left, want)
 	}
 	if len(d.plat.Trashed) != 0 {

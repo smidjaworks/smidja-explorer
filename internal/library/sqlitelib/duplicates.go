@@ -47,7 +47,7 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 		return nil, err
 	}
 	rows := []hashRow{}
-	err = sel.Column("f.size", "f.md5", "f.phash").Where("f.probed").
+	err = sel.Column("f.size", "f.md5", "f.phash").
 		Where("(f.md5 <> '' OR f.phash <> 0)").Order("f.id").Scan(ctx, &rows)
 	if err != nil {
 		return nil, err
@@ -151,7 +151,7 @@ func (l *Library) PurgeDeleted(ctx context.Context, before time.Time) ([]c.FileI
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
 			Where("f.deleted_at <> 0").Where("f.deleted_at < ?", nanos(before)).
-			Where("NOT f.missing").Order("f.id").Scan(ctx, &gone)
+			Order("f.id").Scan(ctx, &gone)
 		if err != nil || len(gone) == 0 {
 			return err
 		}

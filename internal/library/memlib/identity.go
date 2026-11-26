@@ -27,7 +27,7 @@ func (l *Library) ClaimNew(_ context.Context, id c.FileID) ([]c.File, error) {
 		return twins, nil
 	}
 	for _, o := range l.files {
-		if o.ID != id && o.Missing && o.MD5 == f.MD5 && o.Size == f.Size {
+		if o.ID != id && o.Missing && o.DeletedAt.IsZero() && o.MD5 == f.MD5 && o.Size == f.Size {
 			twins = append(twins, *o)
 		}
 	}
@@ -48,7 +48,7 @@ func (l *Library) attach(found, missing c.FileID) error {
 	if from == nil || into == nil || found == missing {
 		return ErrNotFound
 	}
-	if !into.Missing {
+	if !into.Missing || !into.DeletedAt.IsZero() { // a row deleted in the app stays deleted
 		return c.ErrNotMissing
 	}
 	l.foldOwned(found, missing)
@@ -201,7 +201,10 @@ func (l *Library) IdentityChoices(context.Context) ([]c.IdentityChoice, error) {
 	defer l.mu.Unlock()
 	out := []c.IdentityChoice{}
 	for file, all := range l.choices {
-		left := filter(all, func(id c.FileID) bool { return l.files[id] != nil && l.files[id].Missing })
+		left := filter(all, func(id c.FileID) bool {
+			f := l.files[id]
+			return f != nil && f.Missing && f.DeletedAt.IsZero()
+		})
 		if len(left) == 0 {
 			continue
 		}

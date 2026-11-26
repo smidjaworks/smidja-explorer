@@ -26,7 +26,7 @@ func (l *Library) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 			return err
 		}
 		return tx.NewSelect().Model(&twins).Where("f.md5 = ?", row.MD5).Where("f.size = ?", row.Size).
-			Where("f.missing").Where("f.id <> ?", row.ID).Order("f.id").Scan(ctx)
+			Where("f.missing").Where("f.deleted_at = 0").Where("f.id <> ?", row.ID).Order("f.id").Scan(ctx)
 	})
 	if err != nil {
 		return nil, err
@@ -65,7 +65,7 @@ func attachPair(ctx context.Context, tx bun.Tx, file, twin int64) (from, into fi
 	if from, into, err = twoRows(ctx, tx, file, twin); err != nil {
 		return from, into, err
 	}
-	if !into.Missing {
+	if !into.Missing || into.DeletedAt != 0 { // a row deleted in the app stays deleted
 		return from, into, c.ErrNotMissing
 	}
 	return from, into, nil
@@ -215,7 +215,7 @@ func (l *Library) AddIdentityChoice(ctx context.Context, found c.FileID, candida
 func (l *Library) IdentityChoices(ctx context.Context) ([]c.IdentityChoice, error) {
 	var rows []identityChoiceRow
 	err := l.db.NewSelect().Model(&rows).
-		Join("JOIN files AS f ON f.id = ic.candidate_id").Where("f.missing").
+		Join("JOIN files AS f ON f.id = ic.candidate_id").Where("f.missing").Where("f.deleted_at = 0").
 		Order("ic.file_id", "ic.candidate_id").Scan(ctx)
 	if err != nil {
 		return nil, err
