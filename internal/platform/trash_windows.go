@@ -31,10 +31,11 @@ func (native) Trash(paths []string) error {
 		if err != nil {
 			return err
 		}
-		if err := canRecycle(abs); err != nil {
+		where, err := canRecycle(abs)
+		if err != nil {
 			return fmt.Errorf("%s: %w", abs, err)
 		}
-		clean[i] = abs
+		clean[i] = where
 	}
 	if err := onShellThread(func() error { return recycle(clean) }); err != nil {
 		return err
@@ -72,22 +73,128 @@ func (b bin) accepts(size int64) error {
 	return nil
 }
 
-// canRecycle checks one file against the bin. A path past MAX_PATH is
-// refused here: the shell cannot recycle it and would instead ask whether to
-// delete it for good, a question the app must never put.
-func canRecycle(path string) error {
+// canRecycle checks one file against the bin and returns where it really
+// is, the path the shell is given. A path past MAX_PATH is refused here: the
+// shell cannot recycle it and would instead ask whether to delete it for
+// good, a question the app must never put.
+//
+// The bin is that of the volume the file is really on, not of the drive
+// letter it was reached by: a folder can be another volume mounted there, or
+// a junction or link to another drive or a share, and such a volume has a bin
+// of its own or none.
+func canRecycle(path string) (string, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if !info.Mode().IsRegular() {
-		return contracts.ErrNotAFile
+		return "", contracts.ErrNotAFile
 	}
 	if pastMaxPath(path) {
-		return contracts.ErrTooLongForBin
+		return "", contracts.ErrTooLongForBin
 	}
-	root := filepath.VolumeName(path) + `\`
-	return binOf(root).accepts(info.Size())
+	where, err := realPath(path)
+	if err != nil {
+		return "", err
+	}
+	if pastMaxPath(where) {
+		return "", contracts.ErrTooLongForBin
+	}
+	root, err := volumeRoot(where)
+	if err != nil {
+		return "", contracts.ErrNoRecycleBin
+	}
+	return where, binOf(root).accepts(info.Size())
+}
+
+// realPath is where a file really is, every junction, link and mounted
+// folder on the way followed. A drive made with subst has no bin, nor does a
+// share: the shell would delete from them for good.
+func realPath(path string) (string, error) {
+	if substDrive(filepath.VolumeName(path)) {
+		return "", contracts.ErrNoRecycleBin
+	}
+	final, err := finalPath(path)
+	if err != nil {
+		return "", err
+	}
+	return localFinal(final)
+}
+
+// localFinal turns the system's final path into a plain one; a path on a
+// share, or one with no drive at all, has no bin.
+func localFinal(final string) (string, error) {
+	if !strings.HasPrefix(final, `\\?\`) || strings.HasPrefix(final, `\\?\UNC\`) {
+		return "", contracts.ErrNoRecycleBin
+	}
+	plain := plainPath(final)
+	if len(plain) < 3 || plain[1] != ':' || plain[2] != '\\' {
+		return "", contracts.ErrNoRecycleBin
+	}
+	return plain, nil
+}
+
+// substDrive reports whether a drive such as X: is a folder given a letter
+// with subst: its device is a path (\??\C:\...), not a volume.
+func substDrive(drive string) bool {
+	if len(drive) != 2 || drive[1] != ':' {
+		return false
+	}
+	name, err := windows.UTF16PtrFromString(drive)
+	if err != nil {
+		return true
+	}
+	var target [windows.MAX_PATH]uint16
+	if _, err := windows.QueryDosDevice(name, &target[0], uint32(len(target))); err != nil {
+		return true // not known as a device: nothing to trust
+	}
+	return strings.HasPrefix(windows.UTF16ToString(target[:]), `\??\`)
+}
+
+// finalPath asks the system where an open file really is: \\?\C:\..., or
+// \\?\UNC\host\share\... for a file on a share. The flag for folders lets
+// the same call open one.
+func finalPath(path string) (string, error) {
+	name, err := winPath(path)
+	if err != nil {
+		return "", err
+	}
+	h, err := windows.CreateFile(name, 0,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	buf := make([]uint16, windows.MAX_PATH)
+	for {
+		n, err := windows.GetFinalPathNameByHandle(h, &buf[0], uint32(len(buf)), volumeNameDOS)
+		if err != nil {
+			return "", contracts.ErrNoRecycleBin // no drive letter or folder leads to its volume
+		}
+		if int(n) < len(buf) {
+			return windows.UTF16ToString(buf[:n]), nil
+		}
+		buf = make([]uint16, n+1)
+	}
+}
+
+// volumeNameDOS asks GetFinalPathNameByHandle for a path with a drive letter
+// (VOLUME_NAME_DOS, normalised).
+const volumeNameDOS = 0
+
+// volumeRoot is the root of the volume a plain path is on: C:\, or the
+// folder another volume is mounted at, such as C:\Mounted\Photos\.
+func volumeRoot(path string) (string, error) {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return "", err
+	}
+	var root [windows.MAX_PATH]uint16
+	if err := windows.GetVolumePathName(name, &root[0], uint32(len(root))); err != nil {
+		return "", err
+	}
+	return windows.UTF16ToString(root[:]), nil
 }
 
 // binOf reads the bin's settings for a drive root such as C:\. Anything it
@@ -183,6 +290,7 @@ var (
 const (
 	vtRelease                 = 2
 	vtSetOperationFlags       = 5
+	vtSetOwnerWindow          = 9
 	vtDeleteItem              = 18
 	vtPerformOperations       = 21
 	vtGetAnyOperationsAborted = 22
@@ -275,6 +383,13 @@ func recycle(paths []string) error {
 	defer release(op)
 	if err := comCall("set the flags", op, vtSetOperationFlags, recycleFlags); err != nil {
 		return err
+	}
+	// The shell's one question ("delete this for good?") opens in front of
+	// the app's window, not behind it while the call waits for an answer.
+	if owner := ownerWindow.Load(); owner != 0 {
+		if err := comCall("set the owner window", op, vtSetOwnerWindow, owner); err != nil {
+			return err
+		}
 	}
 	for _, p := range paths {
 		if err := addDelete(op, p); err != nil {

@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"sync/atomic"
 
 	"reflib/internal/contracts"
 )
@@ -29,6 +30,15 @@ var ErrNotImplemented = errors.New("platform: not implemented on this system yet
 
 // New returns the platform for the running system.
 func New() contracts.Platform { return newNative() }
+
+// ownerWindow is the system's handle of the app's window, 0 while it has
+// none. A question of the system's own (the shell's, while it moves files to
+// the recycle bin) is put in front of it, not behind the app.
+var ownerWindow atomic.Uintptr
+
+// SetOwnerWindow tells the platform the handle of the app's window, once it
+// exists; 0 when it is closed. A system that does not use it ignores it.
+func SetOwnerWindow(handle uintptr) { ownerWindow.Store(handle) }
 
 // renameChecked renames from to to unless to names another file or folder.
 // A change of case alone is the same file, and goes ahead.

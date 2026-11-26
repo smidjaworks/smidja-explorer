@@ -217,7 +217,9 @@ type Platform interface {
 	CopyFile(from, to string, progress func(done int64) bool) error
 	// MoveFile moves a file to a path that must be free, also to another
 	// drive: there the system copies it and then takes it from where it
-	// was, so the file is never in neither place. Cancelled as CopyFile.
+	// was, so the file is never in neither place. When the source could not
+	// be taken (held open, read-only) the move fails, ErrInUse or ErrDenied,
+	// and the file is in both places. Cancelled as CopyFile.
 	MoveFile(from, to string, progress func(done int64) bool) error
 	// RemoveEmptyDir removes a folder that holds nothing, after a move took
 	// out what it held. A folder holding anything stays: ErrNotEmpty.

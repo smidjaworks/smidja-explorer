@@ -5,6 +5,8 @@ package platform
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -40,7 +42,34 @@ var (
 	nextReport  atomic.Uintptr
 )
 
-func progressRoutine(_, transferred, _, _ int64, _, _ uint32, _, _ windows.Handle, data uintptr) uintptr {
+// The routine's first four arguments are 64-bit LARGE_INTEGERs. A callback
+// takes only arguments of a machine word, so each comes as one word on a
+// 64-bit system and as two (low, then high) on a 32-bit one; the rest are a
+// word each. progressRoutine64 and progressRoutine32 read the two layouts.
+
+// progressRoutine64 is the routine for a 64-bit build: total, transferred,
+// stream size, stream transferred, stream, reason, source, target, data.
+func progressRoutine64(_, transferred, _, _, _, _, _, _, data uintptr) uintptr {
+	return reportProgress(data, int64(transferred))
+}
+
+// progressRoutine32 is the routine for a 32-bit build, where each of the
+// four sizes is two words.
+func progressRoutine32(_, _, low, high, _, _, _, _, _, _, _, _, data uintptr) uintptr {
+	return reportProgress(data, int64(uint64(high)<<32|uint64(low)))
+}
+
+// newProgressRoutine makes the callback for the size of a word.
+func newProgressRoutine() uintptr {
+	if unsafe.Sizeof(uintptr(0)) == 4 {
+		return windows.NewCallback(progressRoutine32)
+	}
+	return windows.NewCallback(progressRoutine64)
+}
+
+// reportProgress tells the copy numbered data how far it got; false from
+// its reporter stops it.
+func reportProgress(data uintptr, transferred int64) uintptr {
 	fn, ok := reporters.Load(data)
 	if !ok {
 		return progressContinue
@@ -54,7 +83,7 @@ func progressRoutine(_, transferred, _, _ int64, _, _ uint32, _, _ windows.Handl
 
 // withReporter registers progress for one call and gives its number.
 func withReporter(progress func(int64) bool, call func(cb, data uintptr) error) error {
-	routineOnce.Do(func() { routine = windows.NewCallback(progressRoutine) })
+	routineOnce.Do(func() { routine = newProgressRoutine() })
 	if progress == nil {
 		progress = func(int64) bool { return true }
 	}
@@ -93,7 +122,30 @@ func (native) MoveFile(from, to string, progress func(done int64) bool) error {
 	if err != nil {
 		return fmt.Errorf("move %s to %s: %w", from, to, copyError(err))
 	}
-	return nil
+	return sourceTaken(from, to)
+}
+
+// sourceTaken checks a move after the system said it succeeded. To another
+// drive it copies the file and then deletes the source, and when that
+// delete fails (the file is read-only or held open) it still succeeds, with
+// the file in both places. Then the move is reported as failed, and both
+// stay: the copy is never removed to undo it.
+func sourceTaken(from, to string) error {
+	info, err := os.Lstat(from)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("move %s to %s: the source is not known to be gone: %w", from, to, err)
+	}
+	if there, err := os.Lstat(to); err == nil && os.SameFile(info, there) {
+		return nil // a change of case, or the same file by another spelling
+	}
+	cause := contracts.ErrInUse
+	if info.Mode().Perm()&0o200 == 0 {
+		cause = contracts.ErrDenied // read-only
+	}
+	return fmt.Errorf("move %s to %s: copied, but the source stayed: %w", from, to, cause)
 }
 
 // RemoveEmptyDir uses RemoveDirectory, which the system refuses for a

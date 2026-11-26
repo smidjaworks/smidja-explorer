@@ -24,8 +24,8 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 | The UI sends file IDs only; Go builds each path from the library's rows | `internal/app/delete.go` |
 | Files only; folders cannot be deleted in the app | `api.LibraryAPI.Delete`, `Platform.Trash` |
 | Each file must still be a plain file with the size and changed time the library holds, else it is skipped and counted | `internal/app/delete.go` |
-| Before anything moves, every path is checked against its drive's bin: fixed local drive, bin not switched off (by policy or for that drive), file no larger than the bin may grow. One failing path stops the call | `internal/platform/trash_windows.go` |
-| The shell is never told to answer its questions with yes; "delete this for good?" is never answered by the app | `internal/platform/trash_windows.go` |
+| Before anything moves, every path is checked against the bin of the volume the file is really on, found through junctions, links and mounted folders (`GetFinalPathNameByHandle`, then `GetVolumePathName`), and the shell is given that real path: fixed local volume, bin not switched off (by policy or for that volume), file no larger than the bin may grow. A file on a share or on a drive made with `subst` has no bin. One failing path stops the call | `internal/platform/trash_windows.go` |
+| The shell is never told to answer its questions with yes; "delete this for good?" is never answered by the app, and opens in front of the app's window (`SetOwnerWindow`), not behind it | `internal/platform/trash_windows.go` |
 | A path still there after the move is an error | `internal/platform/trash_windows.go` |
 | The owner is asked first, with the count and first names; Cancel is the first button | `frontend/src/views/DeleteDialog.tsx` |
 | Every moved path and every skip with its reason is logged | `internal/app/delete.go` |
@@ -35,7 +35,7 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 
 - **Nothing is replaced by itself.** `CopyFileEx` with `COPY_FILE_FAIL_IF_EXISTS` and `MoveFileWithProgress` without `MOVEFILE_REPLACE_EXISTING`, so Windows refuses a taken name with no gap between check and write.
 - **Replace is a trip to the recycle bin**: the owner's answer to the clash question, offered only while deleting is allowed; Go checks the switch again when the answer comes and when the file is replaced. The old file goes through `Platform.Trash` with its guards, and its row is hidden as a deleted file's. When the bin refuses, the arriving file is not written and is listed as failed.
-- **A move to another drive** is Windows' own (`MOVEFILE_COPY_ALLOWED`): copy, then take it from the source, so the file is never in neither place. A stopped copy or move leaves no part behind.
+- **A move to another drive** is Windows' own (`MOVEFILE_COPY_ALLOWED`): copy, then take it from the source, so the file is never in neither place. When Windows copied it but could not take the source (held open, read-only), it still reports success; the app looks, and a source still there makes the move fail with both files kept: the copy is never removed to undo it. A stopped copy or move leaves no part behind.
 - **Emptied folders** of a move file by file are removed with `RemoveDirectory`, which Windows refuses for a folder that holds anything.
 - The portable copy used on other systems and in tests removes only the part of a copy it wrote itself (`internal/platform/copy.go`, named in `.golangci.yml`).
 
@@ -52,6 +52,6 @@ As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.del
 
 ## Consequences
 
-- A file on a network or removable drive, on a drive whose bin is off, or larger than its bin cannot be deleted in the app; the owner uses Explorer ("Show in Explorer").
+- A file on a network or removable drive (also when reached through a junction, a link or a mounted folder), on a `subst` drive, on a drive whose bin is off, or larger than its bin cannot be deleted in the app; the owner uses Explorer ("Show in Explorer").
 - For a drive whose bin size was never set, the app takes half of Windows' default size as the limit.
 - The test that really moves a file to the bin leaves two small files there, so it runs only with `REFLIB_TEST_TRASH=1`.
