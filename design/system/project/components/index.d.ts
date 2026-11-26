@@ -470,3 +470,29 @@ export interface PropertyListProps {
   moreLabel?: string;
 }
 export declare function PropertyList(props: PropertyListProps): JSX.Element;
+
+export interface HeadingProps {
+  /** What the panel shows, in the title type: a group, a batch, a tag. */
+  title?: string;
+  /** A few words beside the title, in mute, such as the kind and the place. */
+  meta?: string;
+  /** How many, beside the title in count type, such as 37 files. */
+  count?: string | number;
+  /** One or two lines under the title, in mute: what it is, or what to do. */
+  children?: ReactNode;
+}
+export declare function Heading(props: HeadingProps): JSX.Element;
+
+export interface SectionLabelProps {
+  /** The name of the group, in the label type. */
+  title?: string;
+  /** With it, or with onToggle or defaultOpen, the label has the button that folds the group. Leave out to let it keep its own state. */
+  open?: boolean;
+  /** Open at first, keeping its own state. */
+  defaultOpen?: boolean;
+  /** Called with the new state when the button is pressed. */
+  onToggle?: (open: boolean) => void;
+  /** Names the button: what a press does, such as Hide sites. Default Hide or Show and the title. */
+  toggleLabel?: string;
+}
+export declare function SectionLabel(props: SectionLabelProps): JSX.Element;

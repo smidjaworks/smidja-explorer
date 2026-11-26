@@ -231,6 +231,17 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-group--button{border-radius:$rsm $rsm 0 0;cursor:pointer}
 .ap-group--button:hover{background:$raised}
 
+.ap-heading{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ap-heading__line{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-width:0}
+.ap-heading__title{margin:0;min-width:0;font-size:15px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
+.ap-heading__meta{min-width:0;color:$mute;overflow-wrap:anywhere}
+.ap-heading__count{color:$mute;font-family:$mono;font-size:12px;line-height:16px;white-space:nowrap}
+.ap-heading__body{margin:0;color:$mute}
+
+.ap-seclabel{display:flex;align-items:center;min-width:0;color:$mute}
+.ap-seclabel__title{margin:0;min-width:0;padding:4px 8px;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.06em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-seclabel--fold .ap-seclabel__title{padding-left:0}
+
 .ap-props{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0}
 .ap-props__row{display:flex;gap:12px;min-width:0}
 .ap-props dt{flex:0 0 96px;color:$mute}
@@ -612,6 +623,31 @@ add("PropertyList", "Content", 200, [
      "A value in mono type is shown as written: paths, text read from a file.",
      "A long value can stop after a few lines, with a plain button under it that shows the rest."])
 
+add("Heading", "Content", 170, [
+    ("title", "string", "What the panel shows, in the `title` type: a group, a batch, a tag."),
+    ("meta", "string", "A few words beside the title, in `mute`, such as the kind and the place."),
+    ("count", "string | number", "How many, beside the title in `count` type, such as `37 files`."),
+    ("children", "ReactNode", "One or two lines under the title, in `mute`: what it is, or what to do."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:16,maxWidth:560}},h(A.Heading,{title:'3 copies of the same picture'},'They look the same but the files differ: another size, format or compression.'),h(A.Heading,{title:'26 Nov 2026, 14:02 to 14:12',meta:'Pixiv · Refs\\\\Armor',count:'37 files'}),h(A.Heading,{title:'hatsune miku',meta:'Character · vocaloid'},'Suggested for 38 files, 80% to 94%.'))""",
+    "The heading of what a panel shows: a group of duplicates, a batch, a tag to review.",
+    ["The title in the `title` type. Beside it, on the same line, a few words in `mute` and a count in `count` type; they wrap under it when the panel is narrow.",
+     "Under it, one or two lines in `mute` that say what it is or what to do.",
+     "The title is a second-level heading. One per panel, at its top; the groups inside take a GroupHeader, the groups of a sidebar a SectionLabel.",
+     "A long name wraps anywhere rather than widening the panel."])
+
+add("SectionLabel", "Content", 110, [
+    ("title", "string", "The name of the group, in the `label` type."),
+    ("open", "boolean", "With it, or with `onToggle` or `defaultOpen`, the label has the button that folds the group. Leave out to let it keep its own state."),
+    ("defaultOpen", "boolean", "Open at first, keeping its own state."),
+    ("onToggle", "(open: boolean) => void", "Called with the new state when the button is pressed."),
+    ("toggleLabel", "string", "Names the button: what a press does, such as `Hide sites`. Default `Hide` or `Show` and the title."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:4,width:248}},h(A.SectionLabel,{title:'Tags in the results'}),h(A.SidebarRow,{icon:'tag',label:'rim light',count:'214'}),h(A.SectionLabel,{title:'Sites',defaultOpen:true}),h(A.SidebarRow,{icon:'cloud',label:'Pixiv',count:'41,208'}),h(A.SectionLabel,{title:'Batches',defaultOpen:false}))""",
+    "The label over a group of a sidebar or a panel; with a fold, the button that hides and shows the group.",
+    ["The title in the `label` type and `mute`. It is a second-level heading.",
+     "With a fold, the smallest plain icon button comes before the title: a chevron down while the group is open, right while it is folded. It carries `aria-expanded` and is named by what a press does.",
+     "The label folds nothing itself: the screen draws the group's rows only while it is open, and keeps the fold.",
+     "Use GroupHeader for the heading of a group of items in a grid or a list, and Disclosure for a section of a panel in the `title` type."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -674,14 +710,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Thirty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Marked, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

@@ -37,6 +37,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `FolderTile` | A folder in the grid view; a button of its own only with `onClick` | `name`, `count`, `selected`, `onClick` |
 | `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `label` (text or a `Marked`), `state`, `height` or `ratio`, `badge`, `onDblClick` |
 | `GroupHeader` | The heading over a group of items in a grid or a list; a button as a whole with `onClick` | `name`, `count`, `note`, `sticky`, `onClick(event)` |
+| `Heading` | The heading of what a panel shows: a group of duplicates, a batch, a tag to review. The title is an `h2` | `title`, `meta` (beside it, mute), `count` (beside it, count type), `children` (the line under it) |
 | `Icon` | The 45 stroke icons: the interface's own, the 24 a pin can take, the viewer's tools | `name`, `size`, `label` |
 | `IconPicker` | A choice of an icon and its colour, for a pin. Arrow keys move among the icons (Up and Down by a row of six), Home and End; Escape closes; its keys stay in it | `icons`, `value`, `onChange(name)`, `iconLabel(name)`, `tints` (`TintOption`), `tint`, `onTint(tint)`, `onClose`, `autoFocus`, `aria-label` |
 | `ListRow` | One row of the details view, or its header | `cells` (a cell's `text` may be a `Marked`), `columns`, `header`, `selected`, `muted` |
@@ -45,6 +46,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `expanded`, `onClick` |
 | `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |
 | `PropertyList` | Labels and their values, one pair to a row (a `dl`); a value can be mono and clamped to a few lines, with a button that shows the rest when it is cut short | `items` (`PropertyItem`: `label`, `value`, `mono`, `clamp`), `moreLabel` |
+| `SectionLabel` | The label over a group of a sidebar or a panel, an `h2`; with `onToggle`, the smallest icon button before it folds the group (`aria-expanded`). It folds nothing itself: the screen draws the rows while it is open | `title`, `open`, `onToggle(open)`, `toggleLabel` (what a press does; default the title) |
 | `SegmentedControl<V>` | A choice between two to four values | `options`, `value`, `onChange(value)`, `fill`, `aria-label` |
 | `SelectionBar` | The bar shown while items are selected; its buttons are children | `summary`, `detail`, `aria-label` |
 | `SidebarRow` | One place, folder, tag, pin or saved search in a list | `label`, `icon`, `tint` (`cool`, `warm`), `count`, `current`, `level`, `note`, `muted`, `onClick`, `onContextMenu` |
@@ -60,7 +62,7 @@ Where the port differs from the design system (whose typings list every prop nam
 
 - Components are controlled: `checked` or `value` in, `onChange` out. The design system's own state (`defaultChecked`, a missing `value`) is not ported.
 - They write no text ([ADR 0030](../../../docs/adr/0030-interface-languages.md)): `Tabs` takes `closeLabel` and `newLabel`, `SelectionBar` `aria-label`, `PropertyList` `moreLabel` (no button without it), `IconPicker` `iconLabel` for the name of each icon, and `Dialog` has a cancel button only when `cancel` is given, where the design system falls back to English.
-- `Disclosure` is controlled (`open` and `onToggle`); the design system's `defaultOpen` is not ported. `GroupHeader` hands its click event on, so Ctrl and a click can add to a selection.
+- `Disclosure` and `SectionLabel` are controlled (`open` and `onToggle`); the design system's `defaultOpen` is not ported. `SectionLabel` has its fold button only with `onToggle`, and names it by `toggleLabel` or else the title, where the design system says Hide or Show in English. `GroupHeader` hands its click event on, so Ctrl and a click can add to a selection.
 - `Tabs` and `Menu` take objects with a `value`, so labels may repeat and be translated. `Tabs` shows close and plus only with `onClose` and `onNew`.
 - `Switch`, `Checkbox`, `Slider` and `Progress` take `aria-label` for use without a visible label; `Menu` adds `onClose`, `autoFocus` and `aria-label`; `Dialog` adds `onClose`.
 - `Menu` stops the keys pressed on its items, so the keys of the window (Delete, letters, Ctrl+A) do not act on what lies under an open menu.
