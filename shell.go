@@ -150,7 +150,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Restart = func() {
 		sh.restart.Store(true)
 		// Not inside the call that asked: the shutdown waits for calls to end.
-		go sh.wails.Quit()
+		go sh.quitToRestart()
 	}
 	sh.emitFrom(core)
 	core.Pick = func(title string) (string, error) { return pickFolder(sh.wails, title) }
@@ -195,6 +195,15 @@ func (sh *shell) useLifetime(core *app.Core) {
 func (sh *shell) quit() {
 	sh.quitting.Store(true)
 	go sh.wails.Quit()
+}
+
+// quitToRestart ends the app for a new copy to start. Under `wails3 dev`
+// this process stays after Quit, so its window is closed first: the guard
+// lets it go once quitting is set.
+func (sh *shell) quitToRestart() {
+	sh.quitting.Store(true)
+	closeBeforeWaiting(sh.wails)
+	sh.wails.Quit()
 }
 
 // useBackground makes the thumbnail backlog and the governor that holds

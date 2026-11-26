@@ -56,12 +56,12 @@ func databasesFirst(folder app.DataFolder) bool {
 	defer sh.closeLog()
 	if newer != "" {
 		log.Printf("start-up: %s was written by a newer version of the app; it is not opened", newer)
-		runStartup(func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(dir, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewNewerService(folder, newer, sqlitelib.FileName, version, pick, restart, quit)
 		})
 		return true
 	}
-	runStartup(func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
+	runStartup(dir, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 		return app.NewUpdatingService(dir, updates, restart, quit)
 	})
 	return true
