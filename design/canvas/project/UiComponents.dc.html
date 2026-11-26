@@ -72,8 +72,9 @@ body{margin:0}
 <div class="cr" style="gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">long hair</x-import>
 <x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="41" muted="{{yes}}">outdoors</x-import>
+<x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" pressable="{{yes}}" removable="{{yes}}">hatsune miku</x-import>
 </div>
-<span class="cn">Filled chips are tags you confirmed. Dashed chips are suggestions from a model, with how sure it is.</span>
+<span class="cn">Filled chips are tags you confirmed. Dashed chips are suggestions from a model, with how sure it is. A chip with a press (onClick) is confirmed by a click on its name; the cross stays its own control.</span>
 <span class="cl">Badge, Status</span>
 <div class="cr" style="gap: 12px">
 <x-import component-from-global-scope="AtelierPaper.Badge">12,480</x-import>

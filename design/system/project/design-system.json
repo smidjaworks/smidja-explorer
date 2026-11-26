@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-26T15:46:00Z",
+    "at": "2026-11-26T18:10:00Z",
     "via": "Claude Code",
-    "note": "Heading, the heading of what a panel shows (title, a few words, a count, a line under it), and SectionLabel, the label over a group of a sidebar or a panel with an optional fold; both were drawn by hand on boards 4, 12, 36 and 37 (32 components)."
+    "note": "Chip gets a press (onClick, pressLabel): the name and its confidence become one button with the focus ring, for the one-click confirm of a suggested tag on board 39; the cross stays its own control, and Backspace on the press does what the cross does (32 components)."
   }
 }

@@ -4,6 +4,7 @@
 
 import type { Candidate, EntryKind, Evidence, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
+import type { PropertyItem } from "../ui";
 import { groupName } from "../review";
 import { tagById } from "../tagging";
 import { kindName } from "./TagField";
@@ -101,3 +102,29 @@ function scoreBody(g: ReviewGroup, scores: readonly number[]): string {
 /** The title of a conflict: "Artist: alpha or beta?". */
 export const conflictTitle = (g: ReviewGroup): string =>
   t("review.conflict.title", { kind: kindName(g.type), names: groupName(g) });
+
+/** Why an item is on the file: the evidence of its candidate, the sum, and those that disagreed; for a conflict, each candidate. */
+export function whyRows(e: ReviewEntry): PropertyItem[] {
+  if (e.kind === "conflict") return e.candidates.map(candidateRow);
+  const c = e.candidates[0];
+  if (!c) return [];
+  const pieces = c.evidence.map((p) => ({
+    label: evidenceLabel(p),
+    value: evidenceValue(p),
+  }));
+  const sum = {
+    label: t("review.why.together"),
+    value: t("review.why.sum", { score: formatPercent(e.score), count: c.evidence.length }),
+  };
+  const against = e.disagreed.map((d) => ({
+    label: t("review.why.disagreed"),
+    value: t("review.why.value", { text: tagName(d.tag), score: formatPercent(d.score) }),
+  }));
+  return [...pieces, sum, ...against];
+}
+
+/** A candidate of a conflict: its tag, where it was found and how sure. */
+export const candidateRow = (c: Candidate): PropertyItem => ({
+  label: tagName(c.tag),
+  value: t("review.why.value", { text: foundFrom(c), score: formatPercent(c.score) }),
+});

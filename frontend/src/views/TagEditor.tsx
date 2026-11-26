@@ -9,6 +9,7 @@ import * as tagging from "../tagging";
 import { Chip, Dialog } from "../ui";
 import * as v from "../viewer";
 import { TagField } from "./TagField";
+import { SuggestionsLine } from "./ViewerSuggestions";
 import { onTagContextMenu } from "./TagMenu";
 
 export interface FileTagProps {
@@ -46,6 +47,7 @@ export function ViewerTags(): JSX.Element {
         onAdd={(tag) => void v.tag(tag)}
         onEmptyBackspace={v.untagLast}
       />
+      <SuggestionsLine />
     </section>
   );
 }
@@ -69,15 +71,14 @@ function HeldTag({ held, some = false }: HeldTagProps): JSX.Element {
     );
   }
   return (
-    <Chip count={formatNumber(count)} onRemove={remove} removeLabel={label}>
-      <button
-        type="button"
-        class="tag-list__name"
-        aria-label={t("tags.putOnAll", { name: tag.name })}
-        onClick={() => void tagging.addToAll(tag)}
-      >
-        {tag.name}
-      </button>
+    <Chip
+      count={formatNumber(count)}
+      onClick={() => void tagging.addToAll(tag)}
+      pressLabel={t("tags.putOnAll", { name: tag.name })}
+      onRemove={remove}
+      removeLabel={label}
+    >
+      {tag.name}
     </Chip>
   );
 }

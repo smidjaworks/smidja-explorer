@@ -276,6 +276,7 @@ func TestMergeAndReviewDoneWhen(t *testing.T) {
 	r.checkBulkConfirm(t)
 	r.checkRejection(t)
 	r.checkMapping(t)
+	r.checkConfirmFile(t)
 }
 
 // checkFirstRun checks the suggestions, unsure items, conflicts and new
@@ -350,6 +351,56 @@ func (r *mergeRig) checkBulkConfirm(t *testing.T) {
 	if _, ok := r.groupFiles(t, "suggested")[r.key("portrait")]; ok {
 		t.Error("portrait is still suggested")
 	}
+}
+
+// checkConfirmFile confirms every suggestion on one file in one call; the
+// file is due for the merge until it has run.
+func (r *mergeRig) checkConfirmFile(t *testing.T) {
+	t.Helper()
+	file, tags := r.severalSuggested(t)
+	calls := r.lib.calls
+	if err := r.review.ConfirmFile(int64(file), append(tags, tags[0])); err != nil {
+		t.Fatal(err)
+	}
+	if r.lib.calls != calls+1 {
+		t.Errorf("confirming %d tags took %d calls, want one", len(tags), r.lib.calls-calls)
+	}
+	if after, err := r.review.FileReview(int64(file)); err != nil || !after.Due {
+		t.Errorf("after the answer: due %v, %v", after.Due, err)
+	}
+	r.run(t)
+	after, err := r.review.FileReview(int64(file))
+	if err != nil || after.Due {
+		t.Fatalf("after the merge: due %v, %v", after.Due, err)
+	}
+	for _, e := range after.Entries {
+		if e.Kind == string(c.ReviewSuggested) {
+			t.Errorf("still suggested on file %d: %+v", file, e)
+		}
+	}
+}
+
+// severalSuggested finds a file with more than one suggestion, not due.
+func (r *mergeRig) severalSuggested(t *testing.T) (c.FileID, []int64) {
+	t.Helper()
+	for g := range 10 {
+		file := r.files[g][0]
+		fr, err := r.review.FileReview(int64(file))
+		if err != nil || fr.Due {
+			t.Fatalf("file %d: due %v, %v", file, fr.Due, err)
+		}
+		var tags []int64
+		for _, e := range fr.Entries {
+			if e.Kind == string(c.ReviewSuggested) {
+				tags = append(tags, e.Candidates[0].Tag)
+			}
+		}
+		if len(tags) > 1 {
+			return file, tags
+		}
+	}
+	t.Fatal("no file has several suggestions")
+	return 0, nil
 }
 
 // checkRejection rejects rim light on group 9 and gives those files more

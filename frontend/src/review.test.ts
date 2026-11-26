@@ -184,6 +184,17 @@ describe("opened from the tag manager (board 38)", () => {
     expect(review.fileIds()).toEqual([1, 2]);
   });
 
+  it("opens on a group with a file under the cursor, from the viewer (board 39)", async () => {
+    const { review, api } = await started();
+    review.openOn("suggested", "10", false, 4);
+    await review.open();
+    expect(review.current()?.key).toBe("10");
+    expect(review.cursorFile()).toBe(4);
+    expect(api.fileReview).toHaveBeenLastCalledWith(4);
+    await review.setKind("unsure");
+    expect(review.cursorFile()).toBe(8); // only once
+  });
+
   it("filters New names to those from sites, counts them, and the chip takes the filter off", async () => {
     const { review, fake } = await started();
     fake.review.groups.set("unresolved", [

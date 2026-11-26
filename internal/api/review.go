@@ -104,10 +104,13 @@ type ReviewEntryDTO struct {
 	Disagreed  []CandidateDTO `json:"disagreed"`
 }
 
-// FileReviewDTO is everything waiting on one file.
+// FileReviewDTO is everything waiting on one file. Due is true while the
+// file waits for the merge: with no entries, it is not read yet rather
+// than with nothing waiting.
 type FileReviewDTO struct {
 	File    int64            `json:"file"`
 	Entries []ReviewEntryDTO `json:"entries"`
+	Due     bool             `json:"due"`
 }
 
 // NewTagDTO makes a tag of a new name: its key, and the name and kind the
@@ -137,6 +140,9 @@ type ReviewAPI interface {
 	// suggested for them again.
 	Confirm(files []int64, tag int64) error
 	Reject(files []int64, tag int64) error
+	// ConfirmFile confirms tags on one file, in one call: the viewer's
+	// "Confirm all" and the review pane's "Confirm N suggested".
+	ConfirmFile(file int64, tags []int64) error
 	// Pick answers a conflict on files: chosen, one of the key's
 	// candidates, is confirmed and the others rejected; 0 rejects them all
 	// (Neither).

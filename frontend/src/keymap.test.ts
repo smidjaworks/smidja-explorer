@@ -172,6 +172,15 @@ describe("viewerCommandFor", () => {
     expect(viewerCommandFor(press("Delete", { shiftKey: true }))).toBeUndefined();
   });
 
+  it("confirms all suggested with A, and has no key that rejects (board 39)", () => {
+    expect(viewerCommandFor(press("a"))).toBe("confirmAll");
+    expect(viewerCommandFor(press("A"))).toBe("confirmAll"); // Caps Lock
+    expect(viewerCommandFor(press("a", ctrl))).toBeUndefined(); // Ctrl+A stays the browser's
+    expect(viewerCommandFor(press("Delete"))).toBe("delete"); // the file goes to the recycle bin, never a reject
+    expect(viewerCommandFor(press("Backspace"))).toBeUndefined(); // a focused chip's
+    expect(reviewCommandFor(press("a"))).toBe("confirm"); // the same key in review
+  });
+
   it("takes none of the keys of the tabs, which work over the viewer", () => {
     for (const key of ["t", "w", "Tab", ","]) {
       expect(viewerCommandFor(press(key, ctrl))).toBeUndefined();

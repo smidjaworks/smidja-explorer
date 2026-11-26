@@ -215,6 +215,10 @@ type MergeStore interface {
 	// missing or deleted is dropped instead: it is merged once its
 	// evidence is written again.
 	MergeDue(ctx context.Context, limit int) ([]MergeTicket, error)
+	// IsMergeDue says whether a file waits for the merge: it has a mark
+	// and is one the merge reads (in a library folder, on disk, not
+	// deleted). It drops no mark; an unknown file is not due.
+	IsMergeDue(ctx context.Context, file FileID) (bool, error)
 	// MergeInputs reads what the merge needs of each file, in the order
 	// given; an unknown file is left out.
 	MergeInputs(ctx context.Context, files []FileID) ([]MergeInput, error)

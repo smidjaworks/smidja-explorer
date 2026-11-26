@@ -105,6 +105,13 @@ func namesTag(item c.ReviewItem, tags []c.TagID) bool {
 	return false
 }
 
+func (l *Library) IsMergeDue(_ context.Context, file c.FileID) (bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	_, marked := l.due[file]
+	return marked && l.mergedNow(file), nil
+}
+
 func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

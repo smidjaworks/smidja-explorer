@@ -18,7 +18,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -82,6 +82,9 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-chip.is-muted{color:$mute}
 .ap-chip__conf{font-family:$mono;font-size:11px;color:$mute}
 .ap-chip__x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+.ap-chip__press{display:inline-flex;align-items:center;gap:6px;align-self:stretch;margin-left:-8px;padding:0 0 0 8px;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
+.ap-chip__press:last-child{margin-right:-8px;padding-right:8px}
+.ap-chip.is-pressable:hover{background:$raised}
 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
@@ -349,15 +352,17 @@ add("Field", "Inputs", 250, [
     ("onChange", "(value: string) => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Field,{search:true,placeholder:'Search tags, names, or describe an image',keyHint:'Ctrl K'}),h(A.Field,{label:'Label',value:'Typed value'}),h(A.Field,{label:'Note',multiline:true,value:'',hint:'Kept with the file. Saved as you type.'}),h(A.Field,{label:'New name',value:'ref:final?.jpg',error:'A name cannot contain : or ?'}))""")
 
-add("Chip", "Inputs", 110, [
+add("Chip", "Inputs", 150, [
     ("variant", "'tag' | 'suggested' | 'filter' | 'excluded'", "Default `tag` (confirmed by a person)."),
     ("confidence", "number", "0 to 100; shown on a suggested tag."),
     ("count", "string | number", "How many images carry the tag."),
     ("muted", "boolean", "For a suggestion below the review threshold."),
+    ("onClick", "() => void", "Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not."),
+    ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
     ("onRemove", "() => void", "Adds the remove button."),
     ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')))""")
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')))""")
 
 add("Tabs", "Navigation", 80, [
     ("items", "(string | {value, label})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title."),

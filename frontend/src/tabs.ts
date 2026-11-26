@@ -187,6 +187,12 @@ export function reviewTag(tag: number): void {
   openTool("review");
 }
 
+/** Shows the review screen on one group, with a file under the cursor when it is given (board 39). */
+export function reviewGroup(kind: api.ReviewKind, key: string, file?: number): void {
+  review.openOn(kind, key, false, file);
+  openTool("review");
+}
+
 /** Shows the review screen's New names filtered to those that came with a site (board 38). */
 export function reviewSiteNames(): void {
   review.openOn("unresolved", "", true);

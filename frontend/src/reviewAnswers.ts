@@ -101,14 +101,19 @@ export function pick(tag: number, name: string): Promise<void> {
   return answer({ act: "pick", files: review.fileIds(), tag, key: g.key, name });
 }
 
-/** Confirms every suggestion on the file under the cursor: one call per tag, each of the one file. */
+/** The tags suggested on a file, leaving Not sure items out. */
+export const suggestedTags = (entries: readonly api.ReviewEntry[]): number[] =>
+  entries
+    .filter((e) => e.kind === "suggested")
+    .map((e) => e.candidates[0]?.tag ?? 0)
+    .filter((tag) => tag !== 0);
+
+/** Confirms every suggestion on the file under the cursor, in one call. */
 export async function confirmFile(): Promise<void> {
   const r = review.fileReview.value;
-  const tags = (r?.entries ?? []).filter((e) => e.kind === "suggested").map((e) => e.candidates[0]?.tag ?? 0);
   if (!r) return;
-  await settle(async () => {
-    for (const tag of tags.filter((t) => t !== 0)) await api.confirmTag([r.file], tag);
-  });
+  const tags = suggestedTags(r.entries);
+  if (tags.length > 0) await settle(() => api.confirmFile(r.file, tags));
 }
 
 // ---- new names ----

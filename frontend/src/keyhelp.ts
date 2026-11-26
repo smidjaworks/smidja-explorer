@@ -23,6 +23,7 @@ export const groups = [
       "fullScreen",
       "navigator",
       "tag",
+      "confirmAll",
       "back",
     ],
   },

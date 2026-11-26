@@ -13,6 +13,7 @@ import type {
   ReviewFile,
   ReviewGroup,
   ReviewGroupPage,
+  ReviewEntry,
   ReviewKind,
   Tag,
 } from "../api";
@@ -78,7 +79,16 @@ export function fakeReview(act: () => Promise<void>) {
       );
     }
   };
+  /** Takes what an answer settled off the files' items, as the merge does when it reads them again. */
+  const settled = (files: readonly number[], gone: (e: ReviewEntry) => boolean): void => {
+    for (const file of files) {
+      const on = data.onFile.get(file);
+      if (on) data.onFile.set(file, { ...on, entries: on.entries.filter((e) => !gone(e)) });
+    }
+  };
+  const tagOf = (e: ReviewEntry): number => e.candidates[0]?.tag ?? 0;
   const dropNames = (keys: readonly string[]): void => {
+    for (const file of data.onFile.keys()) settled([file], (e) => e.kind === "unresolved" && keys.includes(e.key));
     data.groups.set(
       "unresolved",
       (data.groups.get("unresolved") ?? []).filter((g) => !keys.includes(g.key)),
@@ -95,18 +105,28 @@ export function fakeReview(act: () => Promise<void>) {
     reviewGroupFiles: vi.fn(async (kind: ReviewKind, key: string): Promise<ReviewFile[]> => [
       ...(data.files.get(`${kind}:${key}`) ?? []),
     ]),
-    fileReview: vi.fn(async (file: number): Promise<FileReview> => data.onFile.get(file) ?? { file, entries: [] }),
+    fileReview: vi.fn(
+      async (file: number): Promise<FileReview> => data.onFile.get(file) ?? { file, entries: [], due: false },
+    ),
     confirmTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
       await act();
       answered(["suggested", "unsure"], String(tag), files);
+      settled(files, (e) => (e.kind === "suggested" || e.kind === "unsure") && tagOf(e) === tag);
+    }),
+    confirmFile: vi.fn(async (file: number, tags: readonly number[]): Promise<void> => {
+      await act();
+      for (const tag of tags) answered(["suggested", "unsure"], String(tag), [file]);
+      settled([file], (e) => e.kind === "suggested" && tags.includes(tagOf(e)));
     }),
     rejectTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
       await act();
       answered(["suggested", "unsure"], String(tag), files);
+      settled(files, (e) => (e.kind === "suggested" || e.kind === "unsure") && tagOf(e) === tag);
     }),
     pickTag: vi.fn(async (files: readonly number[], key: string, _chosen: number): Promise<void> => {
       await act();
       answered(["conflict"], key, files);
+      settled(files, (e) => e.kind === "conflict" && e.key === key);
     }),
     mapName: vi.fn(async (key: string, _tag: number): Promise<void> => {
       await act();
