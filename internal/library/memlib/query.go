@@ -123,6 +123,8 @@ func (m *matcher) tags(f c.FileID) bool {
 // rest: batch, site, review and text.
 func (m *matcher) rest(f *c.File) bool {
 	switch {
+	case (m.q.Batch != 0 || m.q.Site != "") && !m.l.isLibrary(f.Dir): // sites and batches cover the library folders only
+		return false
 	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):

@@ -120,6 +120,9 @@ func byTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 
 // bySource: the batch the file was saved in, and the site it came from.
 func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
+	if q.Batch != 0 || q.Site != "" {
+		sel = sel.Where("f.dir_id IN " + inLibraries) // sites and batches cover the library folders only (ADR 0043)
+	}
 	if q.Batch != 0 {
 		sel = sel.Where(`EXISTS (SELECT 1 FROM batch_files AS b WHERE b.file_id = f.id AND b.batch_id = ?)`, int64(q.Batch))
 	}

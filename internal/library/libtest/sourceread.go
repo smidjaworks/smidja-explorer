@@ -89,11 +89,15 @@ func testALibraryFolderTakenOutHides(t *testing.T, l Store) {
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f...)}))
 	b := batchOf(t, l, f[0])
 	must(t, l.LabelBatch(ctx, b.ID, "trip"))
+	read(t, l, f[0], "v1", "pixiv", "https://www.pixiv.net/artworks/1")
+	same(t, "by site, in the library", query(t, l, c.Query{Site: "pixiv"}), f[:1])
 	must(t, l.SetLibrary(ctx, root, false))
 	counts, page := libraryView(t, l)
 	if len(counts) != 0 || len(page) != 0 || batchOf(t, l, f[0]).ID != 0 {
 		t.Errorf("after taking it out: %+v %+v", counts, page)
 	}
+	same(t, "by site, taken out", query(t, l, c.Query{Site: "pixiv"}), nil)
+	same(t, "by batch, taken out", query(t, l, c.Query{Batch: b.ID}), nil)
 	// A grouping meanwhile does not touch what is outside.
 	must(t, l.SaveBatches(ctx, []c.BatchID{b.ID}, nil))
 	must(t, l.SetLibrary(ctx, root, true))
@@ -101,6 +105,7 @@ func testALibraryFolderTakenOutHides(t *testing.T, l Store) {
 	if want := []c.SiteCount{{Site: "pixiv", Files: 2}}; !slices.Equal(counts, want) || len(page) != 1 || page[0].ID != b.ID || page[0].Label != "trip" || page[0].FileCount != 2 {
 		t.Errorf("put back: %+v %+v", counts, page)
 	}
+	same(t, "by batch, put back", query(t, l, c.Query{Batch: b.ID, Order: oldestFirst}), f)
 }
 
 // claimRow is one evidence row of a source producer.
@@ -135,6 +140,7 @@ func producersOf(t *testing.T, l Store, file c.FileID) []string {
 
 func testSourceReadReplacesWhatItFound(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
+	markLibrary(t, l, "/lib")
 	must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, Producer: c.ProducerManual, Kind: c.EvidenceRawTags, Payload: []byte("[]")}}))
 	fetched, err := l.PutSource(ctx, c.Source{Site: "pixiv", PostURL: "https://p.test/1", FetchedAt: t0})
 	must(t, err)
@@ -222,6 +228,7 @@ func testSitesAreCounted(t *testing.T, l Store) {
 
 func testDerivedSourcesAreShared(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
+	markLibrary(t, l, "/lib")
 	post := "https://www.pixiv.net/artworks/9"
 	read(t, l, a, "v1", "pixiv", post)
 	read(t, l, b, "v1", "pixiv", post)
