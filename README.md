@@ -84,7 +84,7 @@ Each decision has a record with its reasons: [docs/adr](docs/adr/README.md).
 | What | Where |
 |---|---|
 | The library (`library.db`) and the thumbnails (`thumbs.db`) | `%LocalAppData%\reflib\` |
-| A copy made before a schema change | `library.db.before-migration.bak`, beside it |
+| The copies made before a schema change, the last three | `library.db.before-migration-<time>.bak`, beside it |
 | The log | `logs\reflib.log`, beside it |
 | Your images | Where they already are |
 

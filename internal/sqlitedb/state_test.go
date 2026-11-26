@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reflib/internal/sqlitedb"
 )
@@ -28,7 +29,11 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, path, "half updated")
 	write(t, path+"-wal", "log")
-	write(t, path+sqlitedb.BackupSuffix, "before")
+	older := sqlitedb.BackupName(path, time.Date(2026, 11, 25, 7, 12, 0, 0, time.UTC))
+	newest := sqlitedb.BackupName(path, time.Date(2026, 11, 26, 7, 12, 0, 0, time.UTC))
+	write(t, path+".before-migration.bak", "legacy")
+	write(t, older, "older")
+	write(t, newest, "before")
 
 	if err := sqlitedb.PutCopyBack(path); err != nil {
 		t.Fatal(err)
@@ -42,8 +47,11 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 	if got := read(t, path+sqlitedb.FailedSuffix+"-wal"); got != "log" {
 		t.Errorf("its log holds %q", got)
 	}
-	if got := read(t, path+sqlitedb.BackupSuffix); got != "before" {
+	if got := read(t, newest); got != "before" {
 		t.Errorf("the copy holds %q", got)
+	}
+	if got := read(t, older); got != "older" {
+		t.Errorf("an older copy holds %q", got)
 	}
 }
 
@@ -55,5 +63,28 @@ func TestPutCopyBackChangesNothingWithoutACopy(t *testing.T) {
 	}
 	if got := read(t, path); got != "half updated" {
 		t.Errorf("the file holds %q", got)
+	}
+}
+
+func TestStateMakesNoTableOfMigrations(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	db, err := sqlitedb.Connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("CREATE TABLE other (x INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	st, err := schema(true, true).State(ctx, path)
+	if err != nil || st.Applied != 0 || st.Pending != 2 {
+		t.Fatalf("state %+v, %v", st, err)
+	}
+	var n int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'bun_%'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("reading the state made %d tables", n)
 	}
 }

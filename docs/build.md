@@ -86,7 +86,7 @@ Downloaded at run time from Hugging Face per the catalogue ([ADR 0014](adr/0014-
 
 ## Pinning: one lock file
 
-`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build) and libvips; the ONNX Runtime package, CUDA and cuDNN files and gallery-dl join it. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into `worker/deps/` (not in git). Zig's package manager is not used, so there is no `build.zig.zon`.
+`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build) and libvips; the ONNX Runtime package, CUDA and cuDNN files and gallery-dl join it. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.
 
 In phase 4, `catalogue/runtime.json` (what the app reads to download the GPU pack and tools) is generated from the lock file, never edited by hand. `catalogue/models.json` is separate: models are chosen by the user and updated apart from app releases.
 
@@ -234,7 +234,7 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
 <data folder>/               %LOCALAPPDATA%\reflib, or REFLIB_DATA; movable from the settings; best on an SSD
   data-folder.json           in the default folder only: names the data folder after a move
   library.db
-  library.db.before-migration.bak   the copy made before a schema change
+  library.db.before-migration-<UTC time>.bak   the copies made before a schema change, the last three
   thumbs.db
   vectors.db                 phase 4
   logs/                      reflib.log, reflib.old.log, crash.log

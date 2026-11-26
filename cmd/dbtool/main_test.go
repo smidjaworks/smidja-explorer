@@ -38,8 +38,8 @@ func TestEveryStore(t *testing.T) {
 				t.Errorf("%s %s: %v", name, command, err)
 			}
 		}
-		_, err := os.Stat(path + sqlitedb.BackupSuffix)
-		if copied := err == nil; copied != (name == "library") {
+		backup, err := sqlitedb.NewestBackup(path)
+		if copied := err == nil && backup != ""; copied != (name == "library") {
 			t.Errorf("%s: copied before the rollback: %v", name, copied)
 		}
 	}
@@ -54,5 +54,46 @@ func TestAnUnknownCommandOrStoreOpensNothing(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Dir(path)); err == nil {
 		t.Errorf("a folder was made for a command that was refused")
+	}
+}
+
+func TestStatusRefusesAMissingFileAndCreatesNothing(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sub", "library.db")
+	if err := run(context.Background(), []string{"-db", path, "status"}); err == nil {
+		t.Fatal("status of a missing file: no error")
+	}
+	if _, err := os.Stat(filepath.Dir(path)); err == nil {
+		t.Errorf("status made a folder")
+	}
+}
+
+// status of a file without the table of migrations lists everything as
+// pending and leaves the file as it was.
+func TestStatusOnlyReads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "library.db")
+	db, err := sqlitedb.Connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("CREATE TABLE other (x INTEGER)"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(context.Background(), []string{"-db", path, "status"}); err != nil {
+		t.Fatal(err)
+	}
+	db, err = sqlitedb.Connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var n int
+	if err := db.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'bun_%'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("status made %d tables of migrations", n)
 	}
 }

@@ -31,7 +31,7 @@ func TestDiagnosticsTellTheAppAndTheDataFolder(t *testing.T) {
 	plat.FreeBytes = 5 << 30
 	core.DataDir = folderHolding(t, map[string]int{
 		"library.db": 100, "library.db-wal": 20, "thumbs.db": 300,
-		"library.db" + sqlitedb.BackupSuffix: 90, "notes.txt": 7,
+		sqlitedb.BackupName("library.db", time.UnixMilli(1_700_000_000_000)): 90, "notes.txt": 7,
 	})
 	core.About = About{WebView: "131.0.2903.70", DatabaseFormat: 7, Started: time.UnixMilli(1_700_000_000_000)}
 	got, err := NewAppService("1.2.3", nil, core).Diagnostics()

@@ -7,6 +7,9 @@ import (
 	"io"
 	"io/fs"
 	"os"
+
+	"github.com/uptrace/bun"
+	"github.com/uptrace/bun/migrate"
 )
 
 // State is where the schema of a file stands against this build.
@@ -35,25 +38,54 @@ func (s Schema) State(ctx context.Context, path string) (State, error) {
 		return State{}, err
 	}
 	defer func() { _ = db.Close() }() // read only: a close that fails loses nothing
-	m, err := s.Migrator(db)
+	all, newer, err := s.Read(ctx, db)
 	if err != nil {
 		return State{}, err
 	}
-	if err := m.Init(ctx); err != nil { // creates the table of migrations only when it is not there
-		return State{}, err
+	return State{Applied: len(all.Applied()), Pending: len(all.Unapplied()), Newer: newer}, nil
+}
+
+// migrationsTable is where bun records the applied migrations.
+const migrationsTable = "bun_migrations"
+
+// Read lists the schema's migrations, the applied ones with when they ran,
+// and names the first migration the file holds that this build does not
+// know (empty when there is none). It writes nothing: a file without the
+// table of migrations holds none.
+func (s Schema) Read(ctx context.Context, db *bun.DB) (migrate.MigrationSlice, string, error) {
+	var tables int
+	err := db.NewSelect().TableExpr("sqlite_master").ColumnExpr("COUNT(*)").
+		Where("type = 'table'").Where("name = ?", migrationsTable).Scan(ctx, &tables)
+	if err != nil {
+		return nil, "", err
+	}
+	if tables == 0 {
+		set, err := s.migrations()
+		if err != nil {
+			return nil, "", err
+		}
+		return set.Sorted(), "", nil
+	}
+	return s.readApplied(ctx, db)
+}
+
+// readApplied is Read for a file that has the table of migrations.
+func (s Schema) readApplied(ctx context.Context, db *bun.DB) (migrate.MigrationSlice, string, error) {
+	m, err := s.Migrator(db)
+	if err != nil {
+		return nil, "", err
 	}
 	all, err := m.MigrationsWithStatus(ctx)
 	if err != nil {
-		return State{}, err
+		return nil, "", err
 	}
-	st := State{Applied: len(all.Applied()), Pending: len(all.Unapplied())}
 	var newer *NewerError
 	if err := refuseNewer(ctx, m, all); errors.As(err, &newer) {
-		st.Newer = newer.Name
+		return all, newer.Name, nil
 	} else if err != nil {
-		return State{}, err
+		return nil, "", err
 	}
-	return st, nil
+	return all, "", nil
 }
 
 // newFile is the state of a file that does not exist yet.
@@ -78,12 +110,15 @@ const FailedSuffix = ".failed-update"
 
 // PutCopyBack undoes a failed update of the file at path: the file, which
 // may hold part of the update, is set aside as <path>.failed-update, and the
-// copy made before the update takes its place. The copy itself stays.
-// Nothing is deleted. The file must be closed.
+// newest copy made before a schema change takes its place. The copy itself
+// stays. Nothing is deleted. The file must be closed.
 func PutCopyBack(path string) error {
-	backup := path + BackupSuffix
-	if _, err := os.Stat(backup); err != nil {
-		return fmt.Errorf("no copy to put back: %w", err)
+	backup, err := NewestBackup(path)
+	if err != nil {
+		return err
+	}
+	if backup == "" {
+		return fmt.Errorf("no copy of %s to put back", path)
 	}
 	for _, side := range []string{"", "-wal", "-shm"} {
 		if err := setAside(path+side, path+FailedSuffix+side); err != nil {

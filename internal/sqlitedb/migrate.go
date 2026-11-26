@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -32,8 +33,10 @@ type Schema struct {
 	// Dir is where that folder is, from the repository root. Only the
 	// migration tool uses it, to write a new pair of scripts.
 	Dir string
-	// CopyBeforeChange copies the file to <path>.before-migration.bak before
-	// a migration or a rollback touches a file that already has a schema.
+	// CopyBeforeChange copies the file to
+	// <path>.before-migration-<when>.bak before a migration or a rollback
+	// touches a file that already has a schema; the last KeepBackups copies
+	// are kept (backup.go).
 	// It is set for data that cannot be made again (library.db) and left
 	// off for the files that can (thumbs.db, vectors.db), which are large
 	// and would only be copied to be thrown away (ADR 0031).
@@ -54,12 +57,17 @@ func (e *NewerError) Error() string {
 
 func (e *NewerError) Is(target error) bool { return target == ErrNewerSchema }
 
-// BackupSuffix is added to the file's name for the copy made before its
-// schema is changed.
-const BackupSuffix = ".before-migration.bak"
-
 // Migrator returns the migrator over the schema's migrations.
 func (s Schema) Migrator(db *bun.DB) (*migrate.Migrator, error) {
+	set, err := s.migrations()
+	if err != nil {
+		return nil, err
+	}
+	return migrate.NewMigrator(db, set, migrate.WithMarkAppliedOnSuccess(true)), nil
+}
+
+// migrations is the set of the schema's scripts.
+func (s Schema) migrations() (*migrate.Migrations, error) {
 	files, err := fs.Sub(s.Files, "migrations")
 	if err != nil {
 		return nil, err
@@ -68,7 +76,7 @@ func (s Schema) Migrator(db *bun.DB) (*migrate.Migrator, error) {
 	if err := set.Discover(files); err != nil {
 		return nil, err
 	}
-	return migrate.NewMigrator(db, set, migrate.WithMarkAppliedOnSuccess(true)), nil
+	return set, nil
 }
 
 // Version is how many migrations the schema has: the format of the file
@@ -121,7 +129,7 @@ func (s Schema) change(
 		return []string{}, nil
 	}
 	if s.CopyBeforeChange && len(all.Applied()) > 0 { // an empty file holds nothing worth copying
-		if err := copyTo(ctx, db, path+BackupSuffix); err != nil {
+		if err := backUp(ctx, db, path); err != nil {
 			return nil, err
 		}
 	}
@@ -147,14 +155,50 @@ func refuseNewer(ctx context.Context, m *migrate.Migrator, known migrate.Migrati
 	return nil
 }
 
-// copyTo writes a complete, consistent copy of the file, whatever is still
-// in its write-ahead log. It replaces the copy from last time.
-func copyTo(ctx context.Context, db *bun.DB, backup string) error {
-	if err := os.Remove(backup); err != nil && !errors.Is(err, fs.ErrNotExist) {
+// backUp writes a complete, consistent copy of the file, whatever is still
+// in its write-ahead log, under a new name, then drops the copies older than
+// the last KeepBackups. The copy is written to a temporary name and renamed
+// only once it is whole, so a failed copy never takes an earlier one's place.
+func backUp(ctx context.Context, db *bun.DB, path string) error {
+	name, err := nextBackupName(path, time.Now())
+	if err != nil {
 		return err
 	}
-	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", backup); err != nil {
+	tmp := name + ".tmp"
+	if err := removeIfThere(tmp); err != nil { // left by a copy that was stopped
+		return err
+	}
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		_ = removeIfThere(tmp)
 		return fmt.Errorf("copy the file before changing its schema: %w", err)
+	}
+	if err := os.Rename(tmp, name); err != nil {
+		_ = removeIfThere(tmp)
+		return err
+	}
+	return pruneBackups(path)
+}
+
+// pruneBackups drops the copies of the file older than the last KeepBackups.
+// These are files the app made itself.
+func pruneBackups(path string) error {
+	all, err := Backups(path)
+	if err != nil {
+		return err
+	}
+	for len(all) > KeepBackups {
+		if err := removeIfThere(all[0]); err != nil {
+			return err
+		}
+		all = all[1:]
+	}
+	return nil
+}
+
+// removeIfThere removes a file the app made itself, when it is there.
+func removeIfThere(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	return nil
 }

@@ -48,7 +48,7 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 			t.Errorf("size %s after reopening: %q, %v", size, got, ok)
 		}
 	}
-	if _, err := os.Stat(path + sqlitedb.BackupSuffix); err == nil {
+	if b, _ := sqlitedb.NewestBackup(path); b != "" {
 		t.Errorf("thumbs.db was copied; it can be made again and is not to be")
 	}
 }
