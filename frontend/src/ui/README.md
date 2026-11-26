@@ -10,7 +10,7 @@ The design system "Atelier Paper" ported to Preact ([ADR 0023](../../../docs/adr
 | `tokens.css` | The tokens as CSS variables for both themes. Generated: run `npm run tokens` in `frontend/` after replacing `tokens.json` |
 | `components.css` | The design system's `bundle.css`, copied unchanged (prettier skips it) |
 | `ui.css` | The one stylesheet to import. It pulls in the two above and adds only what the design system has no stylesheet for |
-| `extra.css` | The rules `Checkbox` and `Dialog` need because they use native elements where the design system does not, and the ground of a `GridTile` whose picture is still loading |
+| `extra.css` | The rules `Checkbox` (checked and mixed) and `Dialog` need because they use native elements where the design system does not, and the ground of a `GridTile` whose picture is still loading |
 | `keys.ts` | Arrow-key movement of focus, shared by `Tabs` and `Menu` |
 | `windowKey.ts` | `useWindowKey`: a handler for the keys of the whole window while a component is mounted |
 | `focus.ts` | `useTakeFocus`: focus moved into an element when it appears and given back when it goes, unless taken since |
@@ -28,18 +28,19 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `Banner` | A message that belongs to one panel and stays until dealt with | `tone`, `title`, `action`, `primary`, `onAction` |
 | `Breadcrumbs` | The path of the current folder, each part a button | `items`, `badge`, `onNavigate(index)` |
 | `Button` | Starts an action. With `icon` and `iconOnly` it is the icon button | `variant`, `size`, `icon`, `iconOnly`, `disabled`, `aria-label`, `onClick` |
-| `Checkbox` | A choice that applies when a button is pressed. A native checkbox | `checked`, `onChange(checked)`, `label`, `aria-label`, `disabled` |
+| `Checkbox` | A choice that applies when a button is pressed. A native checkbox; `"mixed"` (some of what it stands for ticked, such as "All 38") is drawn with a dash and says `aria-checked="mixed"`; a click or Space on it asks for `true` | `checked` (`true`, `false`, `"mixed"`), `onChange(checked)`, `label`, `aria-label`, `disabled` |
 | `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence` (formatted), `muted`, `onRemove`, `onContextMenu` |
 | `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape; default `onCancel`) |
 | `Disclosure` | A section of a panel that folds; its heading is one button with `aria-expanded`, the body is drawn only while open | `title`, `open`, `onToggle(open)`, `summary` (while closed), `action`, `onAction` |
 | `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |
 | `Field` | A text field: form field, search, address or note, with a hint or an error under it | `label`, `value`, `onChange(text)`, `placeholder`, `hint`, `error`, `search`, `rounded`, `multiline` |
 | `FolderTile` | A folder in the grid view; a button of its own only with `onClick` | `name`, `count`, `selected`, `onClick` |
-| `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `state`, `height` or `ratio`, `badge`, `onDblClick` |
+| `GridTile` | One image or file in the grid | `src`, `kind`, `name`, `label` (text or a `Marked`), `state`, `height` or `ratio`, `badge`, `onDblClick` |
 | `GroupHeader` | The heading over a group of items in a grid or a list; a button as a whole with `onClick` | `name`, `count`, `note`, `sticky`, `onClick(event)` |
 | `Icon` | The 45 stroke icons: the interface's own, the 24 a pin can take, the viewer's tools | `name`, `size`, `label` |
 | `IconPicker` | A choice of an icon and its colour, for a pin. Arrow keys move among the icons (Up and Down by a row of six), Home and End; Escape closes; its keys stay in it | `icons`, `value`, `onChange(name)`, `iconLabel(name)`, `tints` (`TintOption`), `tint`, `onTint(tint)`, `onClose`, `autoFocus`, `aria-label` |
-| `ListRow` | One row of the details view, or its header | `cells`, `columns`, `header`, `selected`, `muted` |
+| `ListRow` | One row of the details view, or its header | `cells` (a cell's `text` may be a `Marked`), `columns`, `header`, `selected`, `muted` |
+| `Marked` | A line of text with the words a search matched marked, for a tile's caption or a list cell. Takes text and ranges, never markup; `markParts` and `markRanges` are the same work as data | `text`, `marks` (`MarkRange`: `start`, `end`, offsets into the string; overlapping or touching ranges joined, out of range cut, empty dropped) |
 | `Menu<V>` | A list of commands or choices. Arrow keys, Home and End move; Escape closes. The keys pressed in it stay in it (Escape goes on only without `onClose`) | `items` (`MenuEntry<V>`, `"-"` divides), `onSelect(value)`, `onClose`, `autoFocus` (and back after), `aria-label` |
 | `Picker` | A field that opens a list of choices | `value`, `label`, `fill`, `mono`, `expanded`, `onClick` |
 | `Progress` | How far a job is | `value`, `max`, `tone`, `label`, `aria-label` |

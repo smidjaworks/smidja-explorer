@@ -232,7 +232,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 29 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 30 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 

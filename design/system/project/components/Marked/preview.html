@@ -1,0 +1,24 @@
+<!-- @dsCard group="Content" height=130 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+html,body{margin:0}
+body{box-sizing:border-box;padding:16px;background:var(--panel);color:var(--text);font:13px/20px Geist,system-ui,"Segoe UI",sans-serif}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var A = window.AtelierPaper, h = React.createElement;
+function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
+function row() { return box('row', 8, [].slice.call(arguments)); }
+function col() { return box('column', 12, [].slice.call(arguments)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Marked,{text:'Title: Golden armor at dusk',marks:[{start:7,end:13},{start:14,end:19}]}),h('div',{style:{width:180}},h(A.GridTile,{tone:'var(--thumb-warm)',ratio:'4 / 3',name:'dusk_knight.jpg',label:h(A.Marked,{text:'Title: Golden armor at dusk',marks:[{start:7,end:13},{start:14,end:19}]})})),h(A.ListRow,{columns:'minmax(0, 1.2fr) 80px minmax(0, 1.6fr)',cells:['plates_ref.webp','Note',{text:h(A.Marked,{text:'... the gold armor plates for ...',marks:[{start:13,end:18}]})}]})));
+})();
+</script>
+</body>
+</html>

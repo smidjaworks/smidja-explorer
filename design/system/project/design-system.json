@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-25T18:00:00Z",
+    "at": "2026-11-26T12:00:00Z",
     "via": "Claude Code",
-    "note": "Icon gains the 21 icons a pin can take and the viewer's 8 tools (45 in all); SidebarRow a tint for the icon; IconPicker, a choice of an icon and its colour."
+    "note": "Marked, a line of text with the words a search matched marked, and its token mark; Checkbox a mixed state; GridTile's label and ListRow's cells take a Marked (30 components)."
   }
 }

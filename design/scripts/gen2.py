@@ -12,6 +12,7 @@ T = {
     "pill": "var(--radius-pill, 999px)", "ctlsm": "var(--control-sm, 28px)", "ctl": "var(--control, 32px)",
     "rowh": "var(--row, 32px)", "mono": 'var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace)',
     "cool": "var(--thumb-cool, #6b7f93)", "warm": "var(--thumb-warm, #8c7767)",
+    "mark": "var(--mark, #d4d4d4)",
 }
 
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
@@ -45,7 +46,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-switch[aria-checked=true] .ap-switch__track{background:$accent;justify-content:flex-end}
 .ap-switch[aria-checked=true] .ap-switch__knob{background:$on}
 .ap-check__box{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;box-shadow:inset 0 0 0 1.5px $mute;box-sizing:border-box}
-.ap-check[aria-checked=true] .ap-check__box{background:$accent;color:$on;box-shadow:none}
+.ap-check[aria-checked=true] .ap-check__box,.ap-check[aria-checked=mixed] .ap-check__box{background:$accent;color:$on;box-shadow:none}
+.ap-check__dash{width:8px;height:2px;border-radius:1px;background:currentColor}
 .ap-switch:disabled,.ap-check:disabled{color:$mute;cursor:default}
 
 .ap-slider{display:inline-flex;align-items:center;gap:8px;color:$mute}
@@ -151,6 +153,8 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--cut .ap-tile__img{opacity:.45}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ap-mark{padding:0;border-radius:2px;background:$mark;color:$text}
 
 .ap-tile--kind .ap-tile__img{background:$raised;color:$mute}
 .ap-tile--kind .ap-tile__img{flex-direction:column;gap:6px}
@@ -304,15 +308,17 @@ add("Switch", "Actions", 90, [
      "Use for settings that apply immediately. For a choice that applies when a button is pressed, use Checkbox."])
 
 add("Checkbox", "Actions", 90, [
-    ("checked", "boolean", "Leave out to let it keep its own state."),
-    ("defaultChecked", "boolean", ""),
+    ("checked", "boolean | 'mixed'", "`mixed` when it stands for several items and only some are ticked. Leave out to let it keep its own state."),
+    ("defaultChecked", "boolean | 'mixed'", ""),
     ("label", "string", ""),
     ("aria-label", "string", "Names the box when it has no label."),
     ("disabled", "boolean", ""),
-    ("onChange", "(checked: boolean) => void", ""),
-], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}))""",
+    ("onChange", "(checked: boolean) => void", "Called with the state a click asks for: a mixed box asks for `true`."),
+], """col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}),h(A.Checkbox,{defaultChecked:'mixed',label:'All 38'}))""",
     "A choice that applies when a button is pressed, or one of several selected items.",
     ["16px box, 4px corners. Checked is `accent` with an `on-accent` tick; unchecked is a 1.5px `mute` outline.",
+     "Mixed is `accent` with an `on-accent` dash, for a box that stands for several items when some are ticked and some not, such as \"All 38\". It says `aria-checked=\"mixed\"`.",
+     "A click on a mixed box ticks it, and so all it stands for; the next click unticks them all. Space does the same.",
      "The label sits to the right and is part of the click target."])
 
 add("Field", "Inputs", 250, [
@@ -381,7 +387,7 @@ add("GridTile", "Content", 600, [
     ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut'", ""),
     ("ratio", "string", "CSS aspect ratio of the image. Default `3 / 4`."),
     ("badge", "string", "Format badge, bottom left: GIF, a video length, a page count."),
-    ("label", "string", "Caption under the tile; off in the default grid."),
+    ("label", "string | ReactNode", "Caption under the tile; off in the default grid. A Marked marks the words a search matched."),
     ("tone", "string", "Placeholder colour for mockups."),
     ("height", "number", "Fixed height in px, for justified rows; replaces `ratio`."),
     ("kind", "string", "For a file that is not an image: its type, shown in place of a picture."),
@@ -396,12 +402,22 @@ add("GridTile", "Content", 600, [
 ], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
-    ("cells", "(string | {text, mono?, onClick?, sort?})[]", "First cell is the name; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
+    ("cells", "(string | {text, mono?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
     ("columns", "string", "CSS grid columns shared by every row of the table."),
     ("header", "boolean", "The header row."),
     ("selected", "boolean", ""),
     ("muted", "boolean", "For files the library does not manage."),
 ], """h('div',{style:{maxWidth:560}},h(A.ListRow,{header:true,cells:[{text:'Name, A to Z',sort:'ascending',onClick:function(){}},{text:'Size',onClick:function(){}},{text:'Changed',onClick:function(){}}]}),h(A.ListRow,{cells:['forest_path_02.png',{text:'3.1 MB',mono:true},'Today']}),h(A.ListRow,{selected:true,cells:['aemeath_fullbody_03.jpg',{text:'2.4 MB',mono:true},'Today']}),h(A.ListRow,{muted:true,cells:['notes.txt',{text:'2 KB',mono:true},'12 Oct 2026']}))""")
+
+add("Marked", "Content", 130, [
+    ("text", "string", "The line of text, shown as it is."),
+    ("marks", "{start, end}[]", "The ranges to mark, as offsets into `text` (from `start` up to but not including `end`). Ranges that overlap or touch are joined; out of range they are cut to the text; empty ones are dropped."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:12,maxWidth:420}},h(A.Marked,{text:'Title: Golden armor at dusk',marks:[{start:7,end:13},{start:14,end:19}]}),h('div',{style:{width:180}},h(A.GridTile,{tone:'var(--thumb-warm)',ratio:'4 / 3',name:'dusk_knight.jpg',label:h(A.Marked,{text:'Title: Golden armor at dusk',marks:[{start:7,end:13},{start:14,end:19}]})})),h(A.ListRow,{columns:'minmax(0, 1.2fr) 80px minmax(0, 1.6fr)',cells:['plates_ref.webp','Note',{text:h(A.Marked,{text:'... the gold armor plates for ...',marks:[{start:13,end:18}]})}]}))""",
+    "A line of text with the words a search matched marked: a tile's caption, a cell of the details view.",
+    ["The marked words sit on a `mark` fill with 2px corners and take the `text` colour; the rest keeps the colour of where it sits.",
+     "Pass it where a GridTile takes its `label` or a ListRow cell its `text`.",
+     "It takes text and ranges, never markup: the text is shown as it is, so nothing in it can become HTML.",
+     "Ranges are offsets into the text as the script counts them. Overlapping ranges are joined; ranges out of the text are cut to it; empty ones are dropped."])
 
 add("Badge", "Content", 70, [
     ("variant", "'count' | 'alert' | 'key'", "Plain count, a count needing attention, or a key hint. Default `count`."),
@@ -658,14 +674,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Twenty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Marked, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

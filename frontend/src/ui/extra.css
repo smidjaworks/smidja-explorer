@@ -17,7 +17,8 @@
   cursor: inherit;
 }
 
-.ap-check input:checked + .ap-check__box {
+.ap-check input:checked + .ap-check__box,
+.ap-check input:indeterminate + .ap-check__box {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: none;
