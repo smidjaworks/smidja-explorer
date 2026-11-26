@@ -10,18 +10,6 @@ type OriginReader interface {
 	ReadOrigin(path string) (o Origin, ok bool, err error)
 }
 
-// FilenameHint is what a filename pattern recovered.
-type FilenameHint struct {
-	Site    string
-	PostURL string // rebuilt from an ID in the name, when possible
-	MD5     string // when the name is a hash
-}
-
-// FilenameParser recognises site-specific filename patterns.
-type FilenameParser interface {
-	Parse(name string) (h FilenameHint, ok bool)
-}
-
 // FetchedFile is one downloaded file with the post it belongs to.
 type FetchedFile struct {
 	Path   string

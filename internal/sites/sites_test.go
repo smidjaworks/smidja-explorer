@@ -1,0 +1,171 @@
+package sites
+
+import (
+	"encoding/json"
+	"math"
+	"strings"
+	"testing"
+
+	"reflib/internal/contracts"
+)
+
+// Every test name in sites.json comes out as its site, post and artist,
+// from the name alone.
+func TestListTestNames(t *testing.T) {
+	var f listFile
+	if err := json.Unmarshal(listJSON, &f); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, s := range f.Sites {
+		for _, p := range s.Patterns {
+			for _, tn := range p.Tests {
+				count++
+				r := Match(contracts.Origin{}, tn.Name)
+				if r.Site != s.ID || r.PostURL != tn.Post || r.Artist != tn.Artist || r.From != FromName {
+					t.Errorf("%s: got %+v, want site %s post %s artist %q", tn.Name, r, s.ID, tn.Post, tn.Artist)
+				}
+			}
+		}
+	}
+	if count == 0 {
+		t.Fatal("no test names")
+	}
+}
+
+func TestEverySiteAndHost(t *testing.T) {
+	for _, s := range All() {
+		for _, h := range s.Hosts {
+			for _, host := range []string{h, "sub." + h, strings.ToUpper(h)} {
+				r := Match(contracts.Origin{HostURL: "https://" + host + "/a/b.png"}, "junk.png")
+				if r.Site != s.ID || r.From != FromHost || r.MediaURL == "" {
+					t.Errorf("host %s: got %+v, want %s", host, r, s.ID)
+				}
+			}
+		}
+	}
+	if len(All()) != 7 {
+		t.Errorf("%d sites", len(All()))
+	}
+}
+
+func TestLookAlikeAndJunk(t *testing.T) {
+	origins := []string{
+		"https://notpixiv.net/a.png", "https://pixiv.net.evil.test/a.png", "https://x.company.test/",
+		"https://xx.com/", "https://evilpinimg.com/a.jpg", "about:internet", "", "not a url", "pixiv.net/artworks/1",
+		"https://danbooru.donmai.us.example.test/",
+	}
+	for _, u := range origins {
+		if r := Match(contracts.Origin{HostURL: u, ReferrerURL: u}, "picture.png"); r.Site != "" {
+			t.Errorf("origin %q: got %+v", u, r)
+		}
+	}
+	names := []string{
+		"", ".png", "picture.png", "IMG_20240101_123456.jpg", "123456789.png", "123456789_p.png", "p0_123.png",
+		"0123456789abcdef0123456789abcde.png", "0123456789abcdef0123456789abcdefa.png", "0123456789abcdeg0123456789abcdef.png",
+		"__no_hash__.png", "title_by_artist.png", "title_by_art_ist_d1.png", "title_by_artist_d.png",
+		"title_by_artist_dzzzzzzzzzzzzz.png",
+	}
+	for _, n := range names {
+		if r := Match(contracts.Origin{}, n); r.Site != "" {
+			t.Errorf("name %q: got %+v", n, r)
+		}
+	}
+}
+
+func TestMatch(t *testing.T) {
+	pixivPost := "https://www.pixiv.net/artworks/123456789"
+	md5 := "0123456789abcdef0123456789abcdef"
+	tests := []struct {
+		name   string
+		origin contracts.Origin
+		file   string
+		want   Result
+	}{
+		{
+			"referrer, host and name agree",
+			contracts.Origin{Zone: 3, ReferrerURL: "https://www.pixiv.net/", HostURL: "https://i.pximg.net/img-original/123456789_p0.png"},
+			"123456789_p0.png",
+			Result{Site: "pixiv", PostURL: pixivPost, MediaURL: "https://i.pximg.net/img-original/123456789_p0.png", From: FromReferrer | FromHost | FromName, Confidence: 1 - 0.1*0.2*0.3},
+		},
+		{
+			"a recorded origin beats the name",
+			contracts.Origin{ReferrerURL: "https://x.com/someone/status/1"},
+			"123456789_p0.png",
+			Result{Site: "twitter", From: FromReferrer, Confidence: 0.9},
+		},
+		{
+			"the referrer beats the host",
+			contracts.Origin{ReferrerURL: "https://www.pinterest.com/pin/1/", HostURL: "https://pbs.twimg.com/media/a.jpg"},
+			"a.jpg",
+			Result{Site: "pinterest", From: FromReferrer, Confidence: 0.9},
+		},
+		{
+			"an unknown referrer leaves the host",
+			contracts.Origin{ReferrerURL: "https://www.google.com/", HostURL: "https://cdn.donmai.us/original/01/23/" + md5 + ".jpg"},
+			md5 + ".jpg",
+			Result{Site: "danbooru", PostURL: "https://danbooru.donmai.us/posts?md5=" + md5, MD5: md5, MediaURL: "https://cdn.donmai.us/original/01/23/" + md5 + ".jpg", From: FromHost | FromName, Confidence: 1 - 0.2*0.7},
+		},
+		{
+			"a bare MD5 name alone is weak",
+			contracts.Origin{},
+			strings.ToUpper(md5) + ".JPG",
+			Result{Site: "danbooru", PostURL: "https://danbooru.donmai.us/posts?md5=" + md5, MD5: md5, From: FromName, Confidence: 0.3},
+		},
+		{
+			"a copy suffix and a folder are cut",
+			contracts.Origin{},
+			`C:\Downloads\art\123456789_p0 (1).png`,
+			Result{Site: "pixiv", PostURL: pixivPost, From: FromName, Confidence: 0.7},
+		},
+		{
+			"a DeviantArt name with its CDN",
+			contracts.Origin{HostURL: "https://images-wixmp-abc.wixmp.com/f/x/evening_light_by_some_artist_d9ab0f8-fullview.jpg"},
+			"Evening_Light_by_Some-Artist_d9ab0f8-fullview.jpg",
+			Result{Site: "deviantart", PostURL: "https://www.deviantart.com/Some-Artist/art/561505508", Artist: "Some-Artist", MediaURL: "https://images-wixmp-abc.wixmp.com/f/x/evening_light_by_some_artist_d9ab0f8-fullview.jpg", From: FromHost | FromName, Confidence: 1 - 0.2*0.3},
+		},
+		{"nothing", contracts.Origin{ReferrerURL: "https://example.test/"}, "photo.jpg", Result{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := Match(tt.origin, tt.file)
+			conf := got.Confidence
+			got.Confidence, tt.want.Confidence = 0, roundTo(tt.want.Confidence)
+			if got != (Result{Site: tt.want.Site, PostURL: tt.want.PostURL, Artist: tt.want.Artist, MediaURL: tt.want.MediaURL, MD5: tt.want.MD5, From: tt.want.From}) || roundTo(conf) != tt.want.Confidence {
+				t.Errorf("got %+v (confidence %v), want %+v", got, conf, tt.want)
+			}
+		})
+	}
+}
+
+func roundTo(f float64) float64 { return math.Round(f*1e9) / 1e9 }
+
+func TestFind(t *testing.T) {
+	if s, ok := Find("35photo"); !ok || s.Name != "35photo" || s.Hosts[0] != "35photo.pro" {
+		t.Errorf("got %+v %v", s, ok)
+	}
+	if _, ok := Find("nope"); ok {
+		t.Error("found an unknown site")
+	}
+}
+
+func TestParseRejectsBrokenLists(t *testing.T) {
+	broken := map[string]string{
+		"not json":       `{`,
+		"no id":          `{"sites":[{"name":"A","hosts":["a.test"]}]}`,
+		"twice":          `{"sites":[{"id":"a","name":"A","hosts":["a.test"]},{"id":"a","name":"A","hosts":["b.test"]}]}`,
+		"no hosts":       `{"sites":[{"id":"a","name":"A"}]}`,
+		"host with url":  `{"sites":[{"id":"a","name":"A","hosts":["https://a.test"]}]}`,
+		"upper host":     `{"sites":[{"id":"a","name":"A","hosts":["A.test"]}]}`,
+		"bad regex":      `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"(","post":"x","weight":0.5,"tests":[{"name":"x"}]}]}]}`,
+		"no tests":       `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","weight":0.5}]}]}`,
+		"bad weight":     `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","weight":2,"tests":[{"name":"1"}]}]}]}`,
+		"unknown group":  `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{md5}","weight":0.5,"tests":[{"name":"1"}]}]}]}`,
+		"unknown decode": `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","decode":{"id":"hex"},"weight":0.5,"tests":[{"name":"1"}]}]}]}`,
+	}
+	for name, data := range broken {
+		if _, err := parse([]byte(data)); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}

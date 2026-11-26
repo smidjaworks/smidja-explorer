@@ -3,7 +3,6 @@
 package platform
 
 import (
-	"bufio"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -105,21 +104,7 @@ func (native) ReadOrigin(path string) (contracts.Origin, bool, error) {
 		return contracts.Origin{}, false, err
 	}
 	defer f.Close()
-	var o contracts.Origin
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		key, value, found := strings.Cut(strings.TrimSpace(sc.Text()), "=")
-		if !found {
-			continue
-		}
-		switch strings.ToLower(key) {
-		case "hosturl":
-			o.HostURL = value
-		case "referrerurl":
-			o.ReferrerURL = value
-		}
-	}
-	return o, o.HostURL != "" || o.ReferrerURL != "", sc.Err()
+	return readZone(f)
 }
 
 // Activity fills in what is cheap to ask: a full-screen program in front,

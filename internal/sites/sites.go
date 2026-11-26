@@ -1,0 +1,163 @@
+// Package sites recognises the site a file came from (ADR 0043): from the
+// origin Windows recorded at download and from the file's name, read against
+// one curated list built into the app (sites.json). It is pure: no I/O, no
+// network.
+package sites
+
+import (
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+
+	"reflib/internal/contracts"
+)
+
+// Site is one entry of the list. The name is the site's own, a proper noun,
+// shown as it is.
+type Site struct {
+	ID    string
+	Name  string
+	Hosts []string // a URL is on the site when its host is one of these or a subdomain of one
+}
+
+// Evidence says what a result rests on; several may agree.
+type Evidence uint8
+
+const (
+	FromReferrer Evidence = 1 << iota // the recorded ReferrerUrl: the page the file was saved from
+	FromHost                          // the recorded HostUrl: where the bytes came from
+	FromName                          // a file-name pattern
+)
+
+// How much each recorded URL says on its own. A referrer is the page the
+// owner was on; a host can be a shared media server (wixmp.com serves more
+// than DeviantArt). A name pattern carries its own weight in sites.json: 0.7
+// for a name with a post ID or Danbooru's own layout, 0.3 for a bare MD5
+// name, which many sites and tools also write.
+const (
+	weightReferrer = 0.9
+	weightHost     = 0.8
+)
+
+// Result is what Match found. Site is empty when nothing matched.
+type Result struct {
+	Site       string // a Site.ID
+	PostURL    string // rebuilt from the name, when a pattern of the site gives one
+	Artist     string // as the name spells it
+	MediaURL   string // the recorded HostUrl, when it is on the site
+	MD5        string // the hash the name carries, lower case; equal to the file's MD5 it confirms the name
+	From       Evidence
+	Confidence float64 // 0..1: the agreeing evidence combined, 1-(1-w1)(1-w2)...
+}
+
+// All returns the list, in its order.
+func All() []Site {
+	out := make([]Site, len(list))
+	for i, s := range list {
+		out[i] = s.Site
+	}
+	return out
+}
+
+// Find returns the site with this ID.
+func Find(id string) (Site, bool) {
+	for _, s := range list {
+		if s.ID == id {
+			return s.Site, true
+		}
+	}
+	return Site{}, false
+}
+
+// Match reads a recorded origin and a file name (a base name; a path is
+// cut to its last element). The site is the referrer's when it is on the
+// list, else the host's, else the first site whose pattern matches the
+// name: a recorded URL beats a name guess. Evidence pointing at another
+// site than the one chosen is left out.
+func Match(o contracts.Origin, fileName string) Result {
+	ref, host := siteOf(o.ReferrerURL), siteOf(o.HostURL)
+	stem := nameStem(fileName)
+	chosen := ref
+	if chosen < 0 {
+		chosen = host
+	}
+	if chosen < 0 {
+		chosen = siteByName(stem)
+	}
+	if chosen < 0 {
+		return Result{}
+	}
+	r := Result{Site: list[chosen].ID}
+	if ref == chosen {
+		r.add(FromReferrer, weightReferrer)
+	}
+	if host == chosen {
+		r.add(FromHost, weightHost)
+		r.MediaURL = o.HostURL
+	}
+	r.addName(list[chosen], stem)
+	return r
+}
+
+func (r *Result) add(e Evidence, weight float64) {
+	r.From |= e
+	r.Confidence = 1 - (1-r.Confidence)*(1-weight)
+}
+
+// addName adds what the first matching pattern of s reads from the name.
+func (r *Result) addName(s site, stem string) {
+	for _, p := range s.patterns {
+		groups, ok := p.groups(stem)
+		if !ok {
+			continue
+		}
+		r.PostURL = expand(p.post, groups)
+		r.Artist = groups["artist"]
+		r.MD5 = groups["md5"]
+		r.add(FromName, p.weight)
+		return
+	}
+}
+
+// siteOf returns the index of the site a URL is on, or -1.
+func siteOf(raw string) int {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return -1
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if host == "" {
+		return -1
+	}
+	return slices.IndexFunc(list, func(s site) bool {
+		return slices.ContainsFunc(s.Hosts, func(h string) bool {
+			return host == h || strings.HasSuffix(host, "."+h)
+		})
+	})
+}
+
+// siteByName returns the index of the first site with a pattern matching
+// the name, or -1.
+func siteByName(stem string) int {
+	return slices.IndexFunc(list, func(s site) bool {
+		return slices.ContainsFunc(s.patterns, func(p pattern) bool {
+			_, ok := p.groups(stem)
+			return ok
+		})
+	})
+}
+
+// copySuffix is what Windows and browsers add to a name that is taken:
+// "name (1).png", "name - Copy.png".
+var copySuffix = regexp.MustCompile(`(?i)(?: \(\d+\)| - copy(?: \(\d+\))?)+$`)
+
+// nameStem cuts a file name to what the patterns read: no folder, no
+// extension, no copy suffix.
+func nameStem(name string) string {
+	name = name[strings.LastIndexAny(name, `/\`)+1:]
+	if i := strings.LastIndexByte(name, '.'); i > 0 {
+		name = name[:i]
+	}
+	return copySuffix.ReplaceAllString(strings.TrimSpace(name), "")
+}

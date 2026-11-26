@@ -78,7 +78,7 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
 | Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
 | Pipeline | Extractors, describers, aggregation, classifier, merge, leftover resolver | `Extractor`, `Describer`, `Aggregator`, `Merger`, `LeftoverResolver` |
-| Capture | Recorded origin, filename parsers, gallery-dl | `OriginReader`, `FilenameParser`, `Fetcher` |
+| Capture | Recorded origin, the site list and its file-name patterns ([`internal/sites`](../internal/sites)), gallery-dl | `OriginReader`, `Fetcher` |
 | Model manager | Catalogues, downloads, active and pending selection, GPU pack, tools | `ModelManager`, `ModelServer` |
 | Caption client | OpenAI-compatible HTTP client | `Describer` |
 | Matcher | Scores images against the descriptions of tags: stored vectors first, then the caption client for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) | `Describer` |
