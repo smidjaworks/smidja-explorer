@@ -20,6 +20,87 @@ var sourceTests = map[string]func(*testing.T, Store){
 	"BatchesAreSavedAndPaged":         testBatchesAreSavedAndPaged,
 	"BatchItemsReachWholeBatches":     testBatchItemsReachWholeBatches,
 	"LabelledBatchesAreKept":          testLabelledBatchesAreKept,
+	"OnlyLibraryFilesAreShown":        testOnlyLibraryFilesAreShown,
+	"ALibraryFolderTakenOutHides":     testALibraryFolderTakenOutHides,
+}
+
+// markLibrary makes a folder a library folder.
+func markLibrary(t *testing.T, l Store, path string) c.DirID {
+	t.Helper()
+	d, err := l.EnsureDir(ctx, p(path))
+	must(t, err)
+	must(t, l.SetLibrary(ctx, d.ID, true))
+	return d.ID
+}
+
+// libraryView is what the sidebar shows: the site counts and the batches.
+func libraryView(t *testing.T, l Store) ([]c.SiteCount, []c.Batch) {
+	t.Helper()
+	counts, err := l.SiteCounts(ctx)
+	must(t, err)
+	page, total, err := l.BatchPage(ctx, 0, -1)
+	must(t, err)
+	if total != len(page) {
+		t.Errorf("total %d, page %d", total, len(page))
+	}
+	return counts, page
+}
+
+// Files outside the library folders, or in an excluded folder, are never
+// counted, grouped or given a batch (ADR 0043).
+func testOnlyLibraryFilesAreShown(t *testing.T, l Store) {
+	inside, d := timed(t, l, "pixiv", 0, 1)
+	must(t, l.UpsertScan(ctx, p("/elsewhere"), []c.ScanEntry{entry("o.png", 1, t0)}))
+	must(t, l.UpsertScan(ctx, p("/lib/t/skip"), []c.ScanEntry{entry("s.png", 1, t0)}))
+	outside := scanOne(t, l, "/elsewhere", "o.png", 1, "")
+	skipped := scanOne(t, l, "/lib/t/skip", "s.png", 1, "")
+	read(t, l, outside, "v1", "pixiv", "")
+	read(t, l, skipped, "v1", "pixiv", "")
+	markLibrary(t, l, "/lib")
+	sub, err := l.DirByPath(ctx, p("/lib/t/skip"))
+	must(t, err)
+	must(t, l.SetExcluded(ctx, sub.ID, c.ExcludedBySetting))
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, inside...), group(0, 0, outside), group(0, sub.ID, skipped)}))
+
+	counts, page := libraryView(t, l)
+	if want := []c.SiteCount{{Site: "pixiv", Files: 2}}; !slices.Equal(counts, want) {
+		t.Errorf("counts %+v", counts)
+	}
+	if len(page) != 1 || page[0].FileCount != 2 {
+		t.Errorf("batches %+v", page)
+	}
+	items, err := l.BatchItems(ctx, time.Time{}, time.Time{})
+	must(t, err)
+	if len(items) != 2 || items[0].File != inside[0] || items[1].File != inside[1] {
+		t.Errorf("items %+v", items)
+	}
+	for _, f := range []c.FileID{outside, skipped} {
+		if b := batchOf(t, l, f); b.ID != 0 {
+			t.Errorf("file %d outside the library has batch %+v", f, b)
+		}
+	}
+}
+
+// A folder taken out of the library leaves the sites and batches at once;
+// put back, it shows again with its labels.
+func testALibraryFolderTakenOutHides(t *testing.T, l Store) {
+	f, d := timed(t, l, "pixiv", 0, 1)
+	root := markLibrary(t, l, "/lib")
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f...)}))
+	b := batchOf(t, l, f[0])
+	must(t, l.LabelBatch(ctx, b.ID, "trip"))
+	must(t, l.SetLibrary(ctx, root, false))
+	counts, page := libraryView(t, l)
+	if len(counts) != 0 || len(page) != 0 || batchOf(t, l, f[0]).ID != 0 {
+		t.Errorf("after taking it out: %+v %+v", counts, page)
+	}
+	// A grouping meanwhile does not touch what is outside.
+	must(t, l.SaveBatches(ctx, []c.BatchID{b.ID}, nil))
+	must(t, l.SetLibrary(ctx, root, true))
+	counts, page = libraryView(t, l)
+	if want := []c.SiteCount{{Site: "pixiv", Files: 2}}; !slices.Equal(counts, want) || len(page) != 1 || page[0].ID != b.ID || page[0].Label != "trip" || page[0].FileCount != 2 {
+		t.Errorf("put back: %+v %+v", counts, page)
+	}
 }
 
 // claimRow is one evidence row of a source producer.
@@ -120,6 +201,7 @@ func testSourceReadsAreVersionedAndReset(t *testing.T, l Store) {
 }
 
 func testSitesAreCounted(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
 	a, b, cc := fill(t, l)
 	read(t, l, a, "v1", "pixiv", "https://www.pixiv.net/artworks/1")
 	read(t, l, b, "v1", "pixiv", "https://www.pixiv.net/artworks/2")
@@ -190,6 +272,7 @@ func batchOf(t *testing.T, l Store, f c.FileID) c.Batch {
 }
 
 func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
 	f, d := timed(t, l, "pixiv", 0, 1, 30)
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), {Site: "pixiv", Dir: d, StartedAt: t0.Add(30 * time.Minute), Files: []c.FileID{f[2]}}}))
 	page, total, err := l.BatchPage(ctx, 0, 10)
@@ -217,6 +300,7 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 }
 
 func testBatchItemsReachWholeBatches(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
 	f, d := timed(t, l, "pixiv", 0, 5, 40)
 	items, err := l.BatchItems(ctx, time.Time{}, time.Time{})
 	must(t, err)
@@ -236,6 +320,7 @@ func testBatchItemsReachWholeBatches(t *testing.T, l Store) {
 }
 
 func testLabelledBatchesAreKept(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
 	f, d := timed(t, l, "pixiv", 0, 1, 2)
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
 	one, two := batchOf(t, l, f[0]).ID, batchOf(t, l, f[2]).ID

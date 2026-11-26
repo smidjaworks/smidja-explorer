@@ -126,7 +126,7 @@ func (l *Library) SiteCounts(context.Context) ([]c.SiteCount, error) {
 	defer l.mu.Unlock()
 	counts := map[string]int{}
 	for id, r := range l.reads {
-		if f := l.files[id]; f != nil && !f.Missing && f.DeletedAt.IsZero() {
+		if f := l.files[id]; f != nil && !f.Missing && f.DeletedAt.IsZero() && l.isLibrary(f.Dir) {
 			counts[r.Site]++
 		}
 	}

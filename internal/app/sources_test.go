@@ -47,8 +47,8 @@ func synthFiles() []synthFile {
 	return []synthFile{
 		{dir: "pixiv", name: "a.png", minute: 0, referrer: pixivPost, host: "https://i.pximg.net/img-original/111_p0.png", site: "pixiv", post: pixivPost},
 		{dir: "pixiv", name: "b.png", minute: 1, referrer: pixivPost, host: "https://i.pximg.net/img-original/111_p1.png", site: "pixiv", post: pixivPost},
-		{dir: "twitter", name: "t1.jpg", minute: 2, referrer: tweet, host: "https://pbs.twimg.com/media/A.jpg", site: "twitter", post: tweet},
-		{dir: "twitter", name: "t2.jpg", minute: 3, referrer: tweet, host: "https://pbs.twimg.com/media/B.jpg", site: "twitter", post: tweet},
+		{dir: "twitter", name: "t1.jpg", minute: 2, referrer: tweet, host: "https://pbs.twimg.com/media/A.jpg", site: "twitter", post: tweet, artist: "someone"},
+		{dir: "twitter", name: "t2.jpg", minute: 3, referrer: tweet, host: "https://pbs.twimg.com/media/B.jpg", site: "twitter", post: tweet, artist: "someone"},
 		{
 			dir: "danbooru", name: sum + ".jpg", minute: 5, body: danbooruBody,
 			referrer: "https://danbooru.donmai.us/posts/7", host: "https://cdn.donmai.us/original/" + sum + ".jpg",
@@ -310,4 +310,44 @@ func dirsOf(t *testing.T, k *Core, root string, names ...string) []c.DirID {
 		out = append(out, d.ID)
 	}
 	return out
+}
+
+// Only files in library folders are read: not those of a folder the owner
+// browses, even when the scans found it or a file there was probed.
+func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
+	k, _, root := newCore(t)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	ctx := context.Background()
+	sub := filepath.Join(root, "sub")
+	must(t, k.Lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: "a.png", Kind: c.KindImage, Size: 1, CreatedAt: s0}}))
+	must(t, k.Lib.UpsertScan(ctx, sub, []c.ScanEntry{{Name: "c.jpg", Kind: c.KindImage, Size: 1, CreatedAt: s0}}))
+	top, err := k.Lib.DirByPath(ctx, root)
+	must(t, err)
+	lib, err := k.Lib.DirByPath(ctx, sub)
+	must(t, err)
+	must(t, k.Lib.SetLibrary(ctx, lib.ID, true))
+	ids := map[string]c.FileID{}
+	for _, d := range []c.DirID{top.ID, lib.ID} {
+		found, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d}})
+		must(t, err)
+		rows, err := k.Lib.Files(ctx, found)
+		must(t, err)
+		ids[rows[0].Name] = rows[0].ID
+	}
+	unread := func() []c.FileID {
+		got, err := k.Lib.SourcesUnread(ctx, sources.Version(), []c.FileID{ids["a.png"], ids["c.jpg"]})
+		must(t, err)
+		return got
+	}
+	src.Found([]c.DirID{top.ID, lib.ID})
+	must(t, src.pass(ctx))
+	if got := unread(); !slices.Equal(got, []c.FileID{ids["a.png"]}) {
+		t.Errorf("after the scans found both folders: unread %v", got)
+	}
+	src.Reread(ctx, []c.FileID{ids["a.png"]})
+	must(t, src.pass(ctx))
+	if got := unread(); !slices.Equal(got, []c.FileID{ids["a.png"]}) {
+		t.Errorf("after a re-read of the file outside: unread %v", got)
+	}
 }

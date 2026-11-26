@@ -108,3 +108,14 @@ func TestDeriveSidecars(t *testing.T) {
 		t.Errorf("sidecar claim %+v", cl)
 	}
 }
+
+// A recorded tweet page gives the post and the artist.
+func TestDeriveTweetPage(t *testing.T) {
+	r := Derive(Input{File: 1, Name: "G1a.jpg", HasOrigin: true, Origin: c.Origin{ReferrerURL: "https://twitter.com/Painter/status/42/photo/1", HostURL: "https://pbs.twimg.com/media/G1a.jpg"}})
+	if r.Site != "twitter" || len(r.Sources) != 1 || r.Sources[0].PostURL != "https://x.com/Painter/status/42" || r.Sources[0].Author != "Painter" {
+		t.Errorf("read %+v", r)
+	}
+	if cl, _ := claimOf(t, r, c.ProducerOrigin); cl.PostURL != "https://x.com/Painter/status/42" || cl.Artist != "Painter" {
+		t.Errorf("origin claim %+v", cl)
+	}
+}

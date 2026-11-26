@@ -26,6 +26,19 @@ type sourceReadRow struct {
 	ReadAt     int64   `bun:"read_at"`
 }
 
+// inLibraries is a list of folder IDs for an IN test: every folder in a
+// library today, the marked ones and those below them, without the excluded
+// folders and what is below them (ADR 0043: sites and batches cover the
+// library folders only). Files outside keep what was read of them, hidden.
+const inLibraries = `(
+	WITH RECURSIVE lib (id) AS (
+		SELECT id FROM dirs WHERE own_library
+		UNION
+		SELECT d.id FROM dirs AS d JOIN lib ON d.parent_id = lib.id WHERE d.excluded = '' OR d.own_library
+	)
+	SELECT id FROM lib
+)`
+
 // idChunk is how many IDs one IN list holds.
 const idChunk = 500
 
@@ -198,7 +211,7 @@ func (l *Library) SiteCounts(ctx context.Context) ([]c.SiteCount, error) {
 	}
 	err := l.db.NewSelect().Model((*sourceReadRow)(nil)).Column("sr.site").ColumnExpr("COUNT(*) AS files").
 		Join("JOIN files AS f ON f.id = sr.file_id").
-		Where("f.missing = FALSE").Where("f.deleted_at = 0").
+		Where("f.missing = FALSE").Where("f.deleted_at = 0").Where("f.dir_id IN "+inLibraries).
 		Group("sr.site").Order("sr.site").Scan(ctx, &rows)
 	out := make([]c.SiteCount, 0, len(rows))
 	for _, r := range rows {

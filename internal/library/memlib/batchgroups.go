@@ -16,20 +16,15 @@ func (l *Library) BatchItems(_ context.Context, from, to time.Time) ([]c.BatchIt
 	inSpan := func(t time.Time) bool { return !t.Before(from) && (to.IsZero() || !t.After(to)) }
 	touched := map[c.BatchID]bool{}
 	for id := range l.reads {
-		if f := l.files[id]; f != nil && f.DeletedAt.IsZero() && inSpan(f.CreatedAt) && l.inBatch[id] != 0 {
+		if l.groupable(id) && inSpan(l.files[id].CreatedAt) && l.inBatch[id] != 0 {
 			touched[l.inBatch[id]] = true
 		}
 	}
 	out := []c.BatchItem{}
 	for id, r := range l.reads {
-		f := l.files[id]
-		if f == nil || !f.DeletedAt.IsZero() || (!inSpan(f.CreatedAt) && !touched[l.inBatch[id]]) {
-			continue
+		if l.groupable(id) && (inSpan(l.files[id].CreatedAt) || touched[l.inBatch[id]]) {
+			out = append(out, l.batchItem(id, r.Site))
 		}
-		b := l.inBatch[id]
-		out = append(out, c.BatchItem{
-			File: id, Dir: f.Dir, Created: f.CreatedAt, Site: r.Site, Batch: b, Labelled: b != 0 && l.batches[b].Label != "",
-		})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if !out[i].Created.Equal(out[j].Created) {
@@ -38,6 +33,19 @@ func (l *Library) BatchItems(_ context.Context, from, to time.Time) ([]c.BatchIt
 		return out[i].File < out[j].File
 	})
 	return out, nil
+}
+
+// groupable says whether a file read is grouped: stored, not deleted, in a
+// library folder. The caller holds mu.
+func (l *Library) groupable(id c.FileID) bool {
+	f := l.files[id]
+	return f != nil && f.DeletedAt.IsZero() && l.isLibrary(f.Dir)
+}
+
+// batchItem is a file as the grouping sees it. The caller holds mu.
+func (l *Library) batchItem(id c.FileID, site string) c.BatchItem {
+	f, b := l.files[id], l.inBatch[id]
+	return c.BatchItem{File: id, Dir: f.Dir, Created: f.CreatedAt, Site: site, Batch: b, Labelled: b != 0 && l.batches[b].Label != ""}
 }
 
 func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.BatchGroup) error {
@@ -50,7 +58,7 @@ func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.B
 		}
 	}
 	for f, b := range l.inBatch {
-		if open[b] {
+		if open[b] && l.inLibrary(f) { // a file outside keeps its batch, hidden
 			delete(l.inBatch, f)
 		}
 	}
@@ -60,9 +68,35 @@ func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.B
 		}
 	}
 	for id := range open {
-		delete(l.batches, id)
+		if n := l.members(id); n > 0 {
+			b := l.batches[id]
+			b.FileCount = n
+			l.batches[id] = b
+		} else {
+			delete(l.batches, id)
+		}
 	}
 	return nil
+}
+
+// inLibrary says whether a file is in a library folder today. The caller
+// holds mu.
+func (l *Library) inLibrary(id c.FileID) bool {
+	f := l.files[id]
+	return f != nil && l.isLibrary(f.Dir)
+}
+
+// libraryBatch is a batch counted as the UI sees it: its files on disk in
+// a library folder. The caller holds mu.
+func (l *Library) libraryBatch(id c.BatchID) c.Batch {
+	b := l.batches[id]
+	b.FileCount = 0
+	for f, in := range l.inBatch {
+		if fl := l.files[f]; in == id && l.inLibrary(f) && !fl.Missing && fl.DeletedAt.IsZero() {
+			b.FileCount++
+		}
+	}
+	return b
 }
 
 // saveGroup writes one group as the open batch it names, or as a new one;
@@ -104,11 +138,21 @@ func (l *Library) members(id c.BatchID) int {
 	return n
 }
 
-func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, int, error) {
-	all, err := l.Batches(ctx)
-	if err != nil {
-		return nil, 0, err
+func (l *Library) BatchPage(_ context.Context, offset, limit int) ([]c.Batch, int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	all := []c.Batch{}
+	for id := range l.batches {
+		if b := l.libraryBatch(id); b.FileCount > 0 {
+			all = append(all, b)
+		}
 	}
+	sort.Slice(all, func(i, j int) bool {
+		if !all[i].StartedAt.Equal(all[j].StartedAt) {
+			return all[i].StartedAt.After(all[j].StartedAt)
+		}
+		return all[i].ID > all[j].ID
+	})
 	start := min(max(offset, 0), len(all))
 	end := len(all)
 	if limit >= 0 {
@@ -121,9 +165,9 @@ func (l *Library) BatchOf(_ context.Context, file c.FileID) (c.Batch, bool, erro
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	id, ok := l.inBatch[file]
-	if !ok {
+	if !ok || !l.inLibrary(file) {
 		return c.Batch{}, false, nil
 	}
-	b, ok := l.batches[id]
-	return b, ok, nil
+	b := l.libraryBatch(id)
+	return b, b.FileCount > 0, nil
 }

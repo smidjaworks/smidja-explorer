@@ -36,6 +36,7 @@ func TestListTestNames(t *testing.T) {
 func TestEverySiteAndHost(t *testing.T) {
 	for _, s := range All() {
 		for _, h := range s.Hosts {
+			h = strings.Replace(h, ".*", ".co.uk", 1) // a country domain
 			for _, host := range []string{h, "sub." + h, strings.ToUpper(h)} {
 				r := Match(contracts.Origin{HostURL: "https://" + host + "/a/b.png"}, "junk.png")
 				if r.Site != s.ID || r.From != FromHost || r.MediaURL == "" {
@@ -92,13 +93,13 @@ func TestMatch(t *testing.T) {
 			"a recorded origin beats the name",
 			contracts.Origin{ReferrerURL: "https://x.com/someone/status/1"},
 			"123456789_p0.png",
-			Result{Site: "twitter", From: FromReferrer, Confidence: 0.9},
+			Result{Site: "twitter", PostURL: "https://x.com/someone/status/1", Artist: "someone", From: FromReferrer, Confidence: 0.9},
 		},
 		{
 			"the referrer beats the host",
 			contracts.Origin{ReferrerURL: "https://www.pinterest.com/pin/1/", HostURL: "https://pbs.twimg.com/media/a.jpg"},
 			"a.jpg",
-			Result{Site: "pinterest", From: FromReferrer, Confidence: 0.9},
+			Result{Site: "pinterest", PostURL: "https://www.pinterest.com/pin/1/", From: FromReferrer, Confidence: 0.9},
 		},
 		{
 			"an unknown referrer leaves the host",

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"maps"
 	"slices"
@@ -141,16 +142,25 @@ func (s *Sources) pass(ctx context.Context) error {
 }
 
 // toLook is the files to look at: the whole library's, or those of the
-// folders, and the files named.
+// folders named and of the folders of the files named. Files counts only
+// the library folders among them.
 func (s *Sources) toLook(ctx context.Context, whole bool, dirs []c.DirID, files []c.FileID) ([]c.FileID, error) {
 	if whole {
 		return s.Files(ctx, nil)
 	}
-	if len(dirs) == 0 {
-		return files, nil
+	if len(files) > 0 {
+		rows, err := s.lib.Files(ctx, files)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range rows {
+			dirs = append(dirs, f.Dir)
+		}
 	}
-	ids, err := s.Files(ctx, dirs)
-	return append(ids, files...), err
+	if len(dirs) == 0 {
+		return nil, nil
+	}
+	return s.Files(ctx, dirs)
 }
 
 // read reads the files a chunk at a time, waiting while the work is held.
@@ -276,7 +286,7 @@ func (k *Core) UseSources(s *Sources) {
 // the library folders when dirs is nil.
 func (k *Core) sourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
 	if dirs != nil {
-		return k.Lib.QueryIDs(ctx, c.Query{Kinds: sourceKinds, Dirs: dirs, ShowHidden: k.showsHidden()})
+		return k.libraryFilesIn(ctx, dirs)
 	}
 	roots, err := k.Lib.LibraryDirs(ctx)
 	if err != nil {
@@ -301,6 +311,27 @@ func (k *Core) sourceFiles(ctx context.Context, dirs []c.DirID) ([]c.FileID, err
 		}
 	}
 	return out, nil
+}
+
+// libraryFilesIn are the images and videos directly in those of the
+// folders that are in the library today: marked or below a marked one, not
+// excluded, and not hidden unless hidden files are shown (ADR 0043). A
+// folder the owner only browses is never read.
+func (k *Core) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, error) {
+	kept := []c.DirID{}
+	for _, id := range dirs {
+		d, err := k.Lib.Dir(ctx, id)
+		if err != nil && !errors.Is(err, c.ErrNoRow) {
+			return nil, err
+		}
+		if err == nil && d.Library && !slices.Contains(kept, id) && (!d.Hidden || k.showsHidden()) {
+			kept = append(kept, id)
+		}
+	}
+	if len(kept) == 0 {
+		return []c.FileID{}, nil
+	}
+	return k.Lib.QueryIDs(ctx, c.Query{Kinds: sourceKinds, Dirs: kept, ShowHidden: k.showsHidden()})
 }
 
 // probed runs what waits for a file's first read by the worker: the match

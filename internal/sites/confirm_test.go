@@ -1,6 +1,7 @@
 package sites
 
 import (
+	"encoding/json"
 	"testing"
 
 	"reflib/internal/contracts"
@@ -53,3 +54,59 @@ func TestLookup(t *testing.T) {
 }
 
 func near(a, b float64) bool { return roundTo(a) == roundTo(b) }
+
+// Every page test address in sites.json, recorded as the referrer, comes
+// out as its site, post and artist.
+func TestListPageTests(t *testing.T) {
+	var f listFile
+	if err := json.Unmarshal(listJSON, &f); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, s := range f.Sites {
+		for _, p := range s.Pages {
+			for _, tn := range p.Tests {
+				count++
+				r := Match(contracts.Origin{ReferrerURL: tn.Name}, "picture.png")
+				if r.Site != s.ID || r.PostURL != tn.Post || r.Artist != tn.Artist {
+					t.Errorf("%s: got %+v, want site %s post %s artist %q", tn.Name, r, s.ID, tn.Post, tn.Artist)
+				}
+			}
+		}
+	}
+	if count == 0 {
+		t.Fatal("no page tests")
+	}
+}
+
+func TestCountryDomainsAndShortLinks(t *testing.T) {
+	for host, want := range map[string]string{
+		"www.pinterest.de": "pinterest", "pinterest.fr": "pinterest", "www.pinterest.co.uk": "pinterest",
+		"pinterest.com.au": "pinterest", "jp.pinterest.jp": "pinterest", "pin.it": "pinterest", "i.pinimg.com": "pinterest",
+		"t.co": "twitter", "pinterest.evil.de": "", "notpinterest.de": "", "pinterest.de.evil.test": "", "pinterest.info": "",
+		"pinterest.c0": "", "xt.co": "",
+	} {
+		if got := OnSite("https://" + host + "/x"); got != want {
+			t.Errorf("%s: got %q, want %q", host, got, want)
+		}
+	}
+	// A t.co link says Twitter/X and no post.
+	if r := Match(contracts.Origin{ReferrerURL: "https://t.co/AbCdEf123"}, "a.jpg"); r.Site != "twitter" || r.PostURL != "" || r.Artist != "" {
+		t.Errorf("t.co: %+v", r)
+	}
+	// The page of a referrer that is not on the chosen site gives nothing.
+	if r := Match(contracts.Origin{HostURL: "https://pbs.twimg.com/media/a.jpg", ReferrerURL: "https://example.test/u/status/1"}, "a.jpg"); r.PostURL != "" {
+		t.Errorf("a page off the site: %+v", r)
+	}
+}
+
+func TestBrokenHosts(t *testing.T) {
+	for _, h := range []string{"a.b.*", "*.a.test", "a*", "*"} {
+		if checkHosts([]string{h}) == nil {
+			t.Errorf("%q passed", h)
+		}
+	}
+	if err := checkHosts([]string{"pinterest.*", "pin.it"}); err != nil {
+		t.Error(err)
+	}
+}

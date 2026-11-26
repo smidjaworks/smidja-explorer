@@ -73,6 +73,9 @@ func nameAndOrigin(in Input) []claim {
 		if m.From&(sites.FromHost|sites.FromReferrer) != 0 {
 			o.Site, o.MediaURL = m.Site, m.MediaURL
 		}
+		if page := sites.Match(in.Origin, ""); page.Site == o.Site && o.Site != "" {
+			o.PostURL, o.Artist = page.PostURL, page.Artist // what the recorded page names
+		}
 		out = append(out, claim{producer: c.ProducerOrigin, SourceClaim: o})
 	}
 	if m.From&sites.FromName != 0 {

@@ -2,8 +2,6 @@ package sqlitelib
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"math"
 	"time"
 
@@ -46,7 +44,7 @@ func (l *Library) BatchItems(ctx context.Context, from, to time.Time) ([]c.Batch
 	touched := l.db.NewSelect().TableExpr("files AS f2").ColumnExpr("bf2.batch_id").
 		Join("JOIN source_reads AS sr2 ON sr2.file_id = f2.id").
 		Join("JOIN batch_files AS bf2 ON bf2.file_id = f2.id").
-		Where("f2.deleted_at = 0").Where("f2.created_at BETWEEN ? AND ?", lo, hi)
+		Where("f2.deleted_at = 0").Where("f2.dir_id IN "+inLibraries).Where("f2.created_at BETWEEN ? AND ?", lo, hi)
 	var rows []batchItemRow
 	err := l.db.NewSelect().TableExpr("files AS f").
 		ColumnExpr("f.id, f.dir_id, f.created_at, sr.site").
@@ -54,7 +52,7 @@ func (l *Library) BatchItems(ctx context.Context, from, to time.Time) ([]c.Batch
 		Join("JOIN source_reads AS sr ON sr.file_id = f.id").
 		Join("LEFT JOIN batch_files AS bf ON bf.file_id = f.id").
 		Join("LEFT JOIN batches AS b ON b.id = bf.batch_id").
-		Where("f.deleted_at = 0").
+		Where("f.deleted_at = 0").Where("f.dir_id IN "+inLibraries).
 		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
 			return q.Where("f.created_at BETWEEN ? AND ?", lo, hi).WhereOr("bf.batch_id IN (?)", touched)
 		}).
@@ -68,11 +66,8 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 		if err != nil {
 			return err
 		}
-		if len(open) > 0 {
-			if _, err := tx.NewDelete().Model((*batchFileRow)(nil)).
-				Where("batch_id IN (?)", bun.List(keys(open))).Exec(ctx); err != nil {
-				return err
-			}
+		if err := clearLibraryMembers(ctx, tx, keys(open)); err != nil {
+			return err
 		}
 		kept := []int64{}
 		for _, g := range groups {
@@ -85,12 +80,24 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 				delete(open, id)
 			}
 		}
-		if err := recount(ctx, tx, kept); err != nil || len(open) == 0 {
+		if err := recount(ctx, tx, append(kept, keys(open)...)); err != nil || len(open) == 0 {
 			return err
 		}
-		_, err = tx.NewDelete().Model((*batchRow)(nil)).Where("id IN (?)", bun.List(keys(open))).Exec(ctx)
+		_, err = tx.NewDelete().Table("batches").Where("id IN (?)", bun.List(keys(open))).
+			Where("NOT EXISTS (SELECT 1 FROM batch_files AS bf WHERE bf.batch_id = batches.id)").Exec(ctx)
 		return err
 	})
+}
+
+// clearLibraryMembers takes the library files out of the batches; a file
+// outside the library keeps its batch, hidden until its folder is back.
+func clearLibraryMembers(ctx context.Context, tx bun.Tx, batches []int64) error {
+	if len(batches) == 0 {
+		return nil
+	}
+	_, err := tx.NewDelete().Model((*batchFileRow)(nil)).Where("batch_id IN (?)", bun.List(batches)).
+		Where("file_id IN (SELECT id FROM files WHERE dir_id IN " + inLibraries + ")").Exec(ctx)
+	return err
 }
 
 // unlabelledBatches are those of the batches that have no label, as a set.
@@ -166,28 +173,43 @@ func keys(set map[int64]bool) []int64 {
 	return out
 }
 
+// libraryBatches selects the batches with the number of their files on
+// disk in a library folder; a batch with none is left out.
+func (l *Library) libraryBatches() *bun.SelectQuery {
+	return l.db.NewSelect().TableExpr("batches AS b").
+		ColumnExpr("b.id, b.site, b.dir_id, b.label, b.started_at, b.ended_at, COUNT(*) AS file_count").
+		Join("JOIN batch_files AS bf ON bf.batch_id = b.id").
+		Join("JOIN files AS f ON f.id = bf.file_id").
+		Where("f.missing = FALSE").Where("f.deleted_at = 0").Where("f.dir_id IN " + inLibraries).
+		GroupExpr("b.id")
+}
+
 func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, int, error) {
-	total, err := l.db.NewSelect().Model((*batchRow)(nil)).Count(ctx)
-	if err != nil {
+	var total int
+	if err := l.db.NewSelect().TableExpr("(?) AS lb", l.libraryBatches()).ColumnExpr("COUNT(*)").Scan(ctx, &total); err != nil {
 		return nil, 0, err
 	}
-	var rows []batchRow
-	q := l.db.NewSelect().Model(&rows).Order("started_at DESC", "id DESC").Offset(int64(max(offset, 0)))
 	if limit < 0 {
 		limit = -1
 	}
-	if err := q.Limit(int64(limit)).Scan(ctx); err != nil {
+	var rows []batchRow
+	err := l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").
+		Offset(int64(max(offset, 0))).Limit(int64(limit)).Scan(ctx, &rows)
+	if err != nil {
 		return nil, 0, err
 	}
-	return mapSlice(rows, batchRow.batch), int(total), nil
+	return mapSlice(rows, batchRow.batch), total, nil
 }
 
+// BatchOf is the batch of a file in a library folder, counted as BatchPage counts.
 func (l *Library) BatchOf(ctx context.Context, file c.FileID) (c.Batch, bool, error) {
-	var row batchRow
-	err := l.db.NewSelect().Model(&row).
-		Where("id = (SELECT bf.batch_id FROM batch_files AS bf WHERE bf.file_id = ?)", int64(file)).Scan(ctx)
-	if errors.Is(err, sql.ErrNoRows) {
-		return c.Batch{}, false, nil
+	var rows []batchRow
+	err := l.libraryBatches().
+		Where("b.id = (SELECT x.batch_id FROM batch_files AS x WHERE x.file_id = ?)", int64(file)).
+		Where("EXISTS (SELECT 1 FROM files AS ff WHERE ff.id = ? AND ff.dir_id IN "+inLibraries+")", int64(file)).
+		Scan(ctx, &rows)
+	if err != nil || len(rows) == 0 {
+		return c.Batch{}, false, err
 	}
-	return row.batch(), err == nil, err
+	return rows[0].batch(), true, nil
 }

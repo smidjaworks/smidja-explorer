@@ -35,16 +35,17 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 | Site | Hosts | From the name |
 |---|---|---|
 | Pixiv | `pixiv.net`, `i.pximg.net` | artwork ID (`<id>_p<n>`) |
-| Twitter/X | `x.com`, `twitter.com`, `twimg.com` | nothing: the names do not lead back to a tweet |
+| Twitter/X | `x.com`, `twitter.com`, `twimg.com`, `t.co` | nothing: the names do not lead back to a tweet; the tweet and its author from a recorded `/<user>/status/<id>` page |
 | Danbooru | `danbooru.donmai.us`, `cdn.donmai.us` | MD5 names, and `__<tags>_drawn_by_<artist>__<md5>` |
 | ArtStation | `artstation.com`, `cdna.artstation.com` | nothing reliable |
 | DeviantArt | `deviantart.com`, `wixmp.com` | deviation ID (`<title>_by_<artist>_d<base36>`) |
-| Pinterest | `pinterest.com`, `pinimg.com` | nothing: hashed names |
+| Pinterest | `pinterest.com` and its country domains (`pinterest.de`, `pinterest.co.uk`, ...), `pin.it`, `pinimg.com` | nothing: hashed names; the pin from a recorded `/pin/<id>` page |
 | 35photo | `35photo.pro` | nothing reliable |
 
 - A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background: each file keeps the version of the list (a hash of the file) it was read with.
 - Each producer's claim carries its own confidence: a referrer 0.9, a host 0.8, a name pattern its weight in the list, a sidecar 0.8; agreeing claims combine as 1 − (1 − a)(1 − b). The site of a file is the one with the highest combined confidence. A name carrying an MD5 rises to 0.95 when the file's own MD5 is the same and loses half its weight when it differs; the file is read again once the worker gives its MD5.
 - Images and videos are read; sidecar files and other files are not.
+- **Sites and batches cover the library folders only**: the folders marked as library folders and those below them, less the excluded ones, as they are today. A folder the owner only browses is never read or grouped. A folder taken out of the library leaves the site counts and the batches at once; what was read of its files, their batches and labels are kept, hidden, and show again when it is put back.
 - A match gives a `sources` row (site, and the post address and artist where known) and evidence ([0012](0012-evidence-and-merge-pipeline.md)).
 - Same-named sidecar files (`.txt`, `.json`, `.yaml`) are evidence as [0009](0009-source-capture.md) says.
 
