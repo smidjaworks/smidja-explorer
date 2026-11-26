@@ -20,6 +20,7 @@ export const batchOf = (b: Partial<Batch> & Pick<Batch, "id">): Batch => ({
   siteName: "",
   dirId: 5,
   dir: "C:\\Users\\me\\Pictures\\Art",
+  place: "Pictures\\Art",
   label: "",
   startMs: new Date(2026, 10, 26, 14, 2).getTime(),
   endMs: new Date(2026, 10, 26, 14, 12).getTime(),
@@ -41,7 +42,10 @@ const notRead: FileSource = {
   batch: null,
 };
 
-export function fakeSources(act: () => Promise<void>) {
+/** What the fake rejects with: an API error with this code and reason. */
+type Reject = (code: string, reason: string) => Error;
+
+export function fakeSources(act: () => Promise<void>, reject: Reject) {
   const data = empty();
   const listeners = new Set<() => void>();
   const changed = (): void => listeners.forEach((fn) => fn());
@@ -51,6 +55,14 @@ export function fakeSources(act: () => Promise<void>) {
       batches: data.batches.slice(offset, offset + limit),
       total: data.batches.length,
     })),
+    batch: vi.fn(async (id: number): Promise<Batch> => {
+      const found = data.batches.find((b) => b.id === id);
+      if (!found) throw reject("not_found", "batch_unknown");
+      return found;
+    }),
+    openURL: vi.fn(async (_url: string): Promise<void> => {
+      await act();
+    }),
     setBatchLabel: vi.fn(async (id: number, label: string): Promise<void> => {
       await act();
       data.batches = data.batches.map((b) => (b.id === id ? { ...b, label: label.trim() } : b));

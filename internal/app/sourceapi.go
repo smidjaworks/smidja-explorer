@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 
 	"reflib/internal/api"
@@ -55,8 +56,21 @@ func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 	if err != nil {
 		return api.BatchPage{}, storeError(err, errNotBuilt())
 	}
-	paths := map[c.DirID]string{}
-	return api.BatchPage{Batches: mapSlice(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, paths) }), Total: total}, nil
+	places := s.core.newPlaces(ctx)
+	return api.BatchPage{Batches: mapSlice(page, func(b c.Batch) api.BatchDTO { return s.core.batchDTO(ctx, b, places) }), Total: total}, nil
+}
+
+// Batch is one batch by its ID; batch_unknown when it is gone.
+func (s *SourceService) Batch(id int64) (api.BatchDTO, error) {
+	ctx := context.Background()
+	b, ok, err := s.core.Lib.Batch(ctx, c.BatchID(id))
+	if err != nil {
+		return api.BatchDTO{}, storeError(err, errBatchUnknown())
+	}
+	if !ok {
+		return api.BatchDTO{}, errBatchUnknown()
+	}
+	return s.core.batchDTO(ctx, b, s.core.newPlaces(ctx)), nil
 }
 
 // SetBatchLabel labels a batch, trimmed; an empty label takes it off.
@@ -83,7 +97,7 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 		return api.FileSource{}, storeError(err, errFileUnknown())
 	}
 	if ok {
-		dto := s.core.batchDTO(ctx, b, map[c.DirID]string{})
+		dto := s.core.batchDTO(ctx, b, s.core.newPlaces(ctx))
 		out.Batch = &dto
 	}
 	return out, nil
@@ -143,20 +157,78 @@ func (k *Core) foundFrom(ctx context.Context, id c.FileID, site string) ([]strin
 	return found, nil
 }
 
-// batchDTO is a batch as the UI gets it; paths keeps the folders' paths
-// of one answer.
-func (k *Core) batchDTO(ctx context.Context, b c.Batch, paths map[c.DirID]string) api.BatchDTO {
-	path, ok := paths[b.Dir]
+// places names the folders of the batches of one answer: their paths, read
+// once each, and the library folders they are in.
+type places struct {
+	paths map[c.DirID]string
+	roots []c.Dir
+}
+
+// newPlaces starts the names of one answer. Without the library folders a
+// folder is named by its whole path.
+func (k *Core) newPlaces(ctx context.Context) *places {
+	roots, err := k.Lib.LibraryDirs(ctx)
+	if err != nil {
+		roots = nil
+	}
+	return &places{paths: map[c.DirID]string{}, roots: roots}
+}
+
+// pathOf is a folder's path; empty when the library no longer has it.
+func (k *Core) pathOf(ctx context.Context, p *places, dir c.DirID) string {
+	path, ok := p.paths[dir]
 	if !ok {
-		if d, err := k.Lib.Dir(ctx, b.Dir); err == nil {
+		if d, err := k.Lib.Dir(ctx, dir); err == nil {
 			path = d.Path
 		}
-		paths[b.Dir] = path
+		p.paths[dir] = path
 	}
+	return path
+}
+
+// placeOf is a path inside the innermost library folder that holds it:
+// that folder's name and the rest (Refs\Armor); the path itself when none
+// holds it.
+func placeOf(path string, roots []c.Dir) string {
+	var in *c.Dir
+	for i := range roots {
+		if path != "" && c.Within(path, roots[i].Path) && (in == nil || len(roots[i].Path) > len(in.Path)) {
+			in = &roots[i]
+		}
+	}
+	if in == nil {
+		return path
+	}
+	rest, err := filepath.Rel(in.Path, path)
+	name := in.Name
+	if name == "" {
+		name = in.Path
+	}
+	if err != nil || rest == "." {
+		return name
+	}
+	return filepath.Join(name, rest)
+}
+
+// batchDTO is a batch as the UI gets it.
+func (k *Core) batchDTO(ctx context.Context, b c.Batch, p *places) api.BatchDTO {
+	path := k.pathOf(ctx, p, b.Dir)
 	return api.BatchDTO{
 		ID: int64(b.ID), Site: b.Site, SiteName: siteName(b.Site), DirID: int64(b.Dir), Dir: path,
-		Label: b.Label, StartMs: ms(b.StartedAt), EndMs: ms(b.EndedAt), Files: b.FileCount,
+		Place: placeOf(path, p.roots), Label: b.Label, StartMs: ms(b.StartedAt), EndMs: ms(b.EndedAt),
+		Files: b.FileCount,
 	}
+}
+
+// OpenURL opens a web address in the system's browser: http and https only.
+func (s *SourceService) OpenURL(address string) error {
+	if !c.WebAddress(address) {
+		return fail(api.APIInvalid, api.ReasonURLRefused, "Only a web address is opened", nil)
+	}
+	if err := s.core.Plat.OpenURL(address); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonURLOpenFailed, "Could not open the address", err)
+	}
+	return nil
 }
 
 // siteName is a site's own name, or "" for none or one the list lacks.

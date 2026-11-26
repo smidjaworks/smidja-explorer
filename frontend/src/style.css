@@ -845,6 +845,14 @@ textarea {
   gap: var(--space-2);
 }
 
+/* The post: a link that opens in the system's browser. */
+.viewer__link {
+  color: var(--accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
 .viewer__strip {
   display: flex;
   flex: none;
@@ -1453,6 +1461,11 @@ textarea {
   flex-direction: column;
   gap: var(--space-3);
   min-height: 0;
+}
+
+/* It takes the focus only to hand it on with Tab, after the question about a file that came back. */
+.missing:focus {
+  outline: none;
 }
 
 .missing__row {

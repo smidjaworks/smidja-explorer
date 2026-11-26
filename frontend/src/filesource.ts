@@ -20,6 +20,8 @@ export interface SourceRow {
   label: string;
   value: string;
   mono?: boolean;
+  /** The value is a web address, opened in the browser on a click. */
+  link?: boolean;
 }
 
 /** The source of the file shown; null until it has been read. */
@@ -62,9 +64,9 @@ export function changed(): void {
 const foundText = (found: readonly string[]): string =>
   formatList(found.map((code) => textFor(`viewer.source.found.${code}`) ?? code));
 
-/** The post and the artist the file's site gave, where known. */
+/** The post and the artist the file's site gave, where known; another site's post is not this site's. */
 function post(data: api.FileSource): { url: string; artist: string } {
-  const own = data.sources.find((p) => p.site === data.site) ?? data.sources[0];
+  const own = data.sources.find((p) => p.site === data.site);
   return { url: own?.postUrl ?? "", artist: own?.artist ?? "" };
 }
 
@@ -74,11 +76,20 @@ export function sourceRows(data: api.FileSource): SourceRow[] {
   if (data.site === "") return [{ label: t("viewer.source.site"), value: unknown }];
   const { url, artist } = post(data);
   const rows: SourceRow[] = [{ label: t("viewer.source.site"), value: data.siteName || data.site }];
-  if (url !== "") rows.push({ label: t("viewer.source.post"), value: url, mono: true });
+  if (url !== "") rows.push({ label: t("viewer.source.post"), value: url, mono: true, link: true });
   rows.push({ label: t("viewer.source.artist"), value: artist || unknown });
   rows.push({ label: t("viewer.source.sure"), value: formatPercent(data.confidence) });
   if (data.found.length > 0) rows.push({ label: t("viewer.source.found"), value: foundText(data.found) });
   return rows;
+}
+
+/** Opens a post in the system's browser; a refusal shows as the window's problem. */
+export async function openPost(url: string): Promise<void> {
+  try {
+    await api.openURL(url);
+  } catch (err) {
+    s.complain(err);
+  }
 }
 
 /** The rows of the Batch part: its span and count, and its label when it has one. */

@@ -64,6 +64,9 @@ export const toggleBatch = (filter: Filter, batch: number): Filter => ({
   batch: filter.batch === batch ? 0 : batch,
 });
 
+/** The filter without its site or batch. */
+export const withoutSource = (filter: Filter): Filter => ({ ...filter, site: "", batch: 0 });
+
 /** A site or a batch is chosen: the files are listed across the library, and the folder's subfolders are not shown. */
 export const acrossLibrary = (filter: Filter): boolean => filter.site !== "" || filter.batch !== 0;
 

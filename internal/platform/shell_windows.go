@@ -59,6 +59,23 @@ func (native) Open(path string) error {
 	return windows.ShellExecute(0, nil, file, nil, dir, windows.SW_SHOWNORMAL)
 }
 
+// OpenURL hands a web address to the shell, which opens it in the default
+// browser. It is checked first: the shell would run a path or any scheme.
+func (native) OpenURL(address string) error {
+	if !contracts.WebAddress(address) {
+		return contracts.ErrNotWebAddress
+	}
+	target, err := windows.UTF16PtrFromString(address)
+	if err != nil {
+		return err
+	}
+	verb, err := windows.UTF16PtrFromString("open")
+	if err != nil {
+		return err
+	}
+	return windows.ShellExecute(0, verb, target, nil, nil, windows.SW_SHOWNORMAL)
+}
+
 var (
 	procSHParseDisplayName         = shell32.NewProc("SHParseDisplayName")
 	procSHOpenFolderAndSelectItems = shell32.NewProc("SHOpenFolderAndSelectItems")

@@ -201,6 +201,16 @@ func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, 
 	return mapSlice(rows, batchRow.batch), total, nil
 }
 
+// Batch is one batch, counted as BatchPage counts.
+func (l *Library) Batch(ctx context.Context, id c.BatchID) (c.Batch, bool, error) {
+	var rows []batchRow
+	err := l.libraryBatches().Where("b.id = ?", int64(id)).Scan(ctx, &rows)
+	if err != nil || len(rows) == 0 {
+		return c.Batch{}, false, err
+	}
+	return rows[0].batch(), true, nil
+}
+
 // BatchOf is the batch of a file in a library folder, counted as BatchPage counts.
 func (l *Library) BatchOf(ctx context.Context, file c.FileID) (c.Batch, bool, error) {
 	var rows []batchRow

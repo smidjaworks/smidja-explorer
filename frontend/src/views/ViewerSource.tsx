@@ -1,13 +1,13 @@
 // Where the file came from, in the viewer's panel (design board 36): its
-// site, post, artist, how sure and from what; then its batch. The post is
-// shown as text: the app has no way yet to open an address in the browser.
+// site, post, artist, how sure and from what; then its batch. The post is a
+// link that opens in the system's browser.
 
 import type { JSX } from "preact";
 import type { Batch, FileSource } from "../api";
 import * as source from "../filesource";
 import { t } from "../i18n";
 import * as src from "../sources";
-import { GroupHeader, PropertyList } from "../ui";
+import { GroupHeader, PropertyList, type PropertyItem } from "../ui";
 
 export interface ViewerSourceProps {
   /** The file shown: a source read for another file is not drawn. */
@@ -18,9 +18,30 @@ export interface SourceBodyProps {
   data: FileSource;
 }
 
+export interface PostLinkProps {
+  url: string;
+}
+
 export interface BatchPartProps {
   batch: Batch;
 }
+
+/** A post's address: a click opens it in the browser, never in the app's window. */
+function PostLink({ url }: PostLinkProps): JSX.Element {
+  const onClick = (e: MouseEvent): void => {
+    e.preventDefault();
+    void source.openPost(url);
+  };
+  return (
+    <a class="viewer__link" href={url} onClick={onClick}>
+      {url}
+    </a>
+  );
+}
+
+/** A row of the Source part as the list shows it: a web address as a link. */
+const asItem = (row: source.SourceRow): PropertyItem =>
+  row.link ? { ...row, value: <PostLink url={row.value} /> } : row;
 
 /** The batch of the file: its span and count, and its label. */
 function BatchPart({ batch }: BatchPartProps): JSX.Element {
@@ -37,7 +58,7 @@ function SourceBody({ data }: SourceBodyProps): JSX.Element {
   if (!data.read) return <span class="viewer__view-hint">{t("viewer.source.notRead")}</span>;
   return (
     <>
-      <PropertyList items={source.sourceRows(data)} />
+      <PropertyList items={source.sourceRows(data).map(asItem)} />
       {data.batch ? <BatchPart batch={data.batch} /> : null}
     </>
   );

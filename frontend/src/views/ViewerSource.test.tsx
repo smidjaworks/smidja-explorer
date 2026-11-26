@@ -1,7 +1,7 @@
 // The Source and Batch parts of the viewer's panel (board 36), drawn in the
 // viewer over a fake API on file 260, a PNG of Art.
 
-import { render, screen, within } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { FileSource } from "../api";
 import { freshApi } from "../test/app";
@@ -65,6 +65,28 @@ describe("the source part", () => {
     fake.sources.files.set(260, pixiv);
     (await import("../filesource")).changed();
     expect(await screen.findByText("https://www.pixiv.net/artworks/128450000")).toBeTruthy();
+  });
+
+  it("opens the post in the browser on a click", async () => {
+    const { api } = await opened(pixiv);
+    const part = within(await screen.findByRole("region", { name: "Source" }));
+    fireEvent.click(part.getByRole("link", { name: "https://www.pixiv.net/artworks/128450000" }));
+    await vi.waitFor(() => expect(api.openURL).toHaveBeenCalledWith("https://www.pixiv.net/artworks/128450000"));
+  });
+
+  it("shows no post when the only post known is from another site", async () => {
+    const other = {
+      site: "twitter",
+      artist: "someone",
+      postUrl: "https://x.com/someone/status/5",
+      caption: "",
+      postedMs: 0,
+    };
+    await opened({ ...pixiv, sources: [other] });
+    const part = within(await screen.findByRole("region", { name: "Source" }));
+    expect(part.getByText("Pixiv")).toBeTruthy();
+    expect(part.queryByText("Post")).toBeNull();
+    expect(part.queryByText("someone")).toBeNull();
   });
 
   it("is not shown for a file outside the library, whose source is never read", async () => {

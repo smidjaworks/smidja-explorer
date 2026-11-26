@@ -43,7 +43,7 @@ describe("a file that came back", () => {
     fireEvent.click(screen.getByRole("button", { name: "Choose" }));
     const question = within(await screen.findByRole("region", { name: "Which missing file is this?" }));
     expect(question.getByText("D:\\Refs\\Armor\\2026\\armor-front.png · 2.4 MB")).toBeTruthy();
-    expect(question.getByRole("columnheader", { name: "Missing since" })).toBeTruthy();
+    expect(question.getByText("Missing since")).toBeTruthy();
     expect(question.getByText("D:\\Refs\\Old\\Armor")).toBeTruthy();
   });
 
@@ -51,10 +51,38 @@ describe("a file that came back", () => {
     const { api } = await shown();
     fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
     const question = within(await screen.findByRole("region", { name: "Which missing file is this?" }));
-    fireEvent.click(question.getByRole("generic", { name: /D:\\Refs\\Old\\Armor/ }));
+    fireEvent.click(question.getByRole("radio", { name: /D:\\Refs\\Old\\Armor/ }));
     fireEvent.click(question.getByRole("button", { name: "It is the selected one" }));
     await vi.waitFor(() => expect(api.resolveIdentityChoice).toHaveBeenCalledWith(700, 502));
     expect(await screen.findByText("back.png")).toBeTruthy();
+  });
+
+  it("offers the candidates as one choice, moved with the arrow keys and holding the focus", async () => {
+    await shown();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    const group = within(await screen.findByRole("radiogroup", { name: "Which missing file is this?" }));
+    const [first, second] = group.getAllByRole("radio");
+    if (!first || !second) throw new Error("no candidates");
+    expect(first.getAttribute("aria-checked")).toBe("true");
+    expect(second.getAttribute("aria-checked")).toBe("false");
+    await vi.waitFor(() => expect(document.activeElement).toBe(first));
+    fireEvent.keyDown(first, { key: "ArrowDown" });
+    await vi.waitFor(() => expect(second.getAttribute("aria-checked")).toBe("true"));
+    expect(document.activeElement).toBe(second);
+    expect(second.tabIndex).toBe(0);
+    expect(first.tabIndex).toBe(-1);
+  });
+
+  it("keeps the focus near the question when the last one is answered", async () => {
+    const { fake } = await shown();
+    fake.sources.choices = choices.slice(0, 1);
+    const identity = await import("../identity");
+    await identity.load();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    fireEvent.click(await screen.findByRole("button", { name: "None of these: keep it as a new file" }));
+    await vi.waitFor(() => expect(screen.queryByRole("region", { name: "Which missing file is this?" })).toBeNull());
+    await vi.waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    expect(document.activeElement?.isConnected).toBe(true);
   });
 
   it("stays a new file with None of these, and the question goes with the last", async () => {

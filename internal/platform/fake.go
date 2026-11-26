@@ -43,6 +43,7 @@ type Fake struct {
 	Trashed  []string
 	Revealed []string
 	Opened   []string
+	URLs     []string // the web addresses OpenURL opened
 	Told     []string // the titles of the message boxes shown
 	Lowered  []int
 	Icons    []string // the names FileIcon was asked for, with the size: ".psd 48"
@@ -193,6 +194,21 @@ func (f *Fake) Open(path string) error {
 		return f.Err
 	}
 	f.Opened = append(f.Opened, path)
+	return nil
+}
+
+// OpenURL records a web address, as the system's does refusing any other;
+// it starts nothing.
+func (f *Fake) OpenURL(address string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	if !contracts.WebAddress(address) {
+		return contracts.ErrNotWebAddress
+	}
+	f.URLs = append(f.URLs, address)
 	return nil
 }
 

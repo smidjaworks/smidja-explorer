@@ -305,6 +305,14 @@ function replace(loc: api.Location, list: api.FileList, arrival: Arrival, sorted
   });
   tree.opened(loc, new Set(roots().map((d) => d.id)));
   followWalk(arrival !== "sorted");
+  leaveSourceOutsideLibrary(loc);
+}
+
+/** A site or a batch filters only while the open folder is in the library (ADR 0043): one that is no longer, or is excluded, loses them, and is listed again. */
+function leaveSourceOutsideLibrary(loc: api.Location): void {
+  if (!flt.acrossLibrary(filter.value) || (loc.dir.library && !loc.dir.excluded)) return;
+  filter.value = flt.withoutSource(filter.value);
+  relist();
 }
 
 /**
@@ -550,6 +558,7 @@ function carryOver(next: api.Location, listed: api.FileList): void {
     selection.value = sel.carried(before, (i) => entryKey(oldDirs, oldFiles, i), at);
   });
   tree.opened(next, new Set(roots().map((d) => d.id)));
+  leaveSourceOutsideLibrary(next);
 }
 
 /** Lists the open folder again in the order now chosen. A navigation under way wins: sorting must not take the user back. */
@@ -698,6 +707,9 @@ export function renamedDir(d: api.DirNode): Promise<void> {
   if (tree.children.value.has(d.parent)) tree.load(d.parent);
   return loc && (loc.dir.id === d.parent || above) ? readAgain() : Promise.resolve();
 }
+
+/** Lists the open folder again from the library, keeping the place in it: after the sites or batches changed, for a view across the library. */
+export const relistShown = (): Promise<void> => readAgain(false);
 
 /** Reads the open folder again now, as after a change on disk: a new folder shows. */
 export const readOpenAgain = (): Promise<void> => readAgain();
