@@ -18,6 +18,7 @@ import * as flt from "./filter";
 import * as hist from "./history";
 import * as ord from "./order";
 import { forgetFailedPictures, picturesReady } from "./picture";
+import * as scope from "./scope";
 import * as sel from "./selection";
 import * as tree from "./treeState";
 import * as walking from "./walking";
@@ -63,6 +64,16 @@ export const ownOrder = signal(false);
 export const filter = signal<flt.Filter>(flt.none);
 /** Goes up when the keys ask for the name filter, so its field takes them. */
 export const filterFocus = signal(0);
+
+/** What the list on screen searched for (ADR 0045): Go's answer, the text sent, and the listing, to count it over the library. */
+export interface Searched {
+  search: api.SearchState;
+  text: string;
+  dir: number;
+  listing: api.Listing | null;
+}
+/** What the list on screen searched for; nothing while no search is typed. */
+export const searched = signal<Searched>({ search: api.notSearched, text: "", dir: 0, listing: null });
 
 /** Counts the asks to put the cursor into the address field (Ctrl+L). */
 export const addressFocus = signal(0);
@@ -132,9 +143,17 @@ export const LISTING_RELIST_MS = 500;
 /** The folder is listed with everything below it. */
 const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
 
-/** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list; nor has a site or a batch, whose files come from across the library. */
+/** How the open folder stands for the scope of a search: in the library or not, expanded or not. */
+const placeOf = (loc: api.Location | null, expanded = expands(loc)): scope.Place => ({
+  inLibrary: Boolean(loc?.dir.library && !loc.dir.excluded),
+  expanded,
+});
+
+/** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list; nor has a site or a batch, whose files come from across the library, nor a search below the folder or across the library. */
 const shownDirs = computed<readonly api.DirNode[]>(() =>
-  expands(location.value) || flt.acrossLibrary(filter.value)
+  expands(location.value) ||
+  flt.acrossLibrary(filter.value) ||
+  !scope.listsOwnFolders(filter.value, placeOf(location.value))
     ? []
     : flt.byName(location.value?.dirs ?? [], filter.value.text),
 );
@@ -158,18 +177,50 @@ export const dirs = (): readonly api.DirNode[] => shownDirs.value;
 /** Sorting, filtering and refreshing stay in the folder. Anything else leaves it, and the name typed for it. */
 const stays = (arrival: Arrival): boolean => arrival === "sorted" || arrival === "refreshed";
 
-const listing = (f: flt.Filter, by: readonly api.SortBy[], recursive: boolean): api.Listing => ({
-  order: [...by],
-  text: flt.wanted(f.text),
+/** The query of a folder: the filter's search in its syntax, with its scope and "Best match" while it searches. */
+const listing = (
+  f: flt.Filter,
+  by: readonly api.SortBy[],
+  loc: api.Location | null,
+  expanded = expands(loc),
+): api.Listing => ({
+  order: ord.listedOrder(by, f.bestMatch && flt.searching(f)),
+  text: flt.searchText(f),
   kinds: flt.kindsOf(f.kind),
   allTags: [...f.tags],
-  recursive,
+  recursive: expanded,
   site: f.site,
   batch: f.batch,
+  scope: scope.scopeSent(f, placeOf(loc, expanded)),
 });
 
 /** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
-export const currentListing = (): api.Listing => listing(filter.value, order.value, isExpanded());
+export const currentListing = (): api.Listing => listing(filter.value, order.value, location.value);
+
+/** A list of files with what it was asked as. */
+interface Listed extends api.FileList {
+  dir: number;
+  listing: api.Listing;
+}
+
+/** Lists a folder's files as the filter and the order ask; `expanded` false lists the folder alone. */
+async function listFiles(
+  loc: api.Location,
+  f: flt.Filter,
+  by: readonly api.SortBy[],
+  expanded = expands(loc),
+): Promise<Listed> {
+  const asked = listing(f, by, loc, expanded);
+  const list = await api.filesIn(loc.dir.id, asked);
+  return { ...list, dir: loc.dir.id, listing: asked };
+}
+
+/** Keeps what the list on screen searched for; "Best match" stays picked only while words are searched. */
+function keepSearched(list: Listed): void {
+  searched.value = { search: list.search, text: list.listing.text, dir: list.dir, listing: list.listing };
+  const f = filter.value;
+  if (f.bestMatch && !ord.keepsBestMatch(f.bestMatch, list.search.words)) filter.value = { ...f, bestMatch: false };
+}
 
 /** How a folder is ordered: by its own order, or by the default one. */
 interface Sorted {
@@ -288,8 +339,9 @@ function timesOf(list: api.FileList): Map<number, number> {
 }
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
-function replace(loc: api.Location, list: api.FileList, arrival: Arrival, sorted: Sorted): void {
+function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted): void {
   if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
+  keepSearched(list);
   dropRows();
   batch(() => {
     arrive(loc.dir.id, arrival);
@@ -356,7 +408,7 @@ async function showSoFar(dir: number): Promise<void> {
     const first = partly !== mine;
     const kept = first ? flt.forAnotherFolder(loc.shows) : filter.value;
     const sorted = first ? orderOf(loc) : { order: order.value, own: ownOrder.value };
-    const list = await api.filesIn(dir, listing(kept, sorted.order, false));
+    const list = await listFiles(loc, kept, sorted.order, false);
     if (mine !== opening || !pending) return;
     if (first) replace(loc, list, "visit", sorted);
     else carryOver(loc, list);
@@ -413,7 +465,7 @@ async function show(request: Request): Promise<void> {
     const keep = stays(request.arrival) || early;
     const kept: flt.Filter = keep ? filter.value : flt.forAnotherFolder(loc.shows);
     const sorted = keep ? { order: order.value, own: ownOrder.value } : orderOf(loc);
-    const list = await api.filesIn(loc.dir.id, listing(kept, sorted.order, expands(loc)));
+    const list = await listFiles(loc, kept, sorted.order);
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
     if (early) carryOver(loc, list);
@@ -524,7 +576,7 @@ async function readAgain(fromDisk = true): Promise<void> {
   const mine = ++opening;
   try {
     const next = fromDisk ? await api.openDir(loc.dir.id) : loc;
-    const list = await api.filesIn(next.dir.id, listing(filter.value, order.value, expands(next)));
+    const list = await listFiles(next, filter.value, order.value);
     if (mine === opening && !pending) carryOver(next, list);
   } catch {
     // Nothing to say: the next change, or the next visit, reads it again.
@@ -540,7 +592,8 @@ function entryKey(dirIds: readonly number[], files: readonly number[], index: nu
 }
 
 /** Puts the folder as it is now in place of the one shown, keeping what can be kept. */
-function carryOver(next: api.Location, listed: api.FileList): void {
+function carryOver(next: api.Location, listed: Listed): void {
+  keepSearched(listed);
   const list = listed.ids;
   const oldDirs = dirs().map((d) => d.id);
   const oldFiles = ids.value;
@@ -573,6 +626,7 @@ export function pickOrder(next: readonly api.SortBy[]): void {
   batch(() => {
     order.value = next;
     ownOrder.value = true;
+    if (filter.value.bestMatch) filter.value = { ...filter.value, bestMatch: false };
   });
   if (dir !== undefined) api.setOrder(dir, next).catch(report);
   resort();
@@ -580,6 +634,12 @@ export function pickOrder(next: readonly api.SortBy[]): void {
 
 /** A quick key, or a click on a column: that key alone. Choosing the key that is already alone turns it round. */
 export const setSort = (key: api.SortKey): void => pickOrder(ord.only(order.value, key));
+
+/** A quick key while "Best match" orders a search: the folder's order again when it is that key alone; else that key alone, as setSort. */
+export function quickSort(key: api.SortKey): void {
+  if (filter.value.bestMatch && ord.single(order.value)?.key === key) setBestMatch(false);
+  else setSort(key);
+}
 
 /** Shift and a click on a column: the key goes after the others. */
 export const thenSort = (key: api.SortKey): void => pickOrder(ord.after(order.value, key));
@@ -617,6 +677,26 @@ export function setFilterText(text: string): void {
   filter.value = { ...filter.value, text };
   clearTimeout(typing);
   typing = setTimeout(relist, text === "" ? 0 : FILTER_MS);
+}
+
+/** The search field changed (ADR 0045): its text, its chips, its scope or "Best match". With `typed` the files follow a moment after the last key. */
+export function changeFilter(next: flt.Filter, typed = false): void {
+  filter.value = next;
+  clearTimeout(typing);
+  if (typed) typing = setTimeout(relist, flt.searching(next) ? FILTER_MS : 0);
+  else relist();
+}
+
+/** Where the search looks, as the strip chooses it; it lists again only when it changes what is searched. */
+export function setScope(choice: scope.Scope): void {
+  if (filter.value.scope === choice) return;
+  changeFilter(scope.withScope(filter.value, choice));
+}
+
+/** Orders the search by best match, or by the folder's order again; never stored with the folder. */
+export function setBestMatch(on: boolean): void {
+  if (filter.value.bestMatch === on) return;
+  changeFilter({ ...filter.value, bestMatch: on });
 }
 
 /** Shows one kind of file, or every kind, and stores the choice with the folder (ADR 0020). */

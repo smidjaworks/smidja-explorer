@@ -16,6 +16,7 @@ import { PinMenu } from "./PinMenu";
 import { Folder } from "./Folder";
 import { Notice } from "./Notice";
 import { Problem } from "./Problem";
+import { ScopeStrip } from "./SearchStrip";
 import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
 import { Toolbar } from "./Toolbar";
@@ -50,6 +51,7 @@ export function Browser(): JSX.Element {
   return (
     <div class="window" inert={viewerOpen() || toolShown()}>
       <Toolbar />
+      <ScopeStrip />
       <Problem />
       <div class="body">
         <Sidebar />

@@ -1,21 +1,29 @@
 // The details view (design boards 12 and 26): one row per entry with its
 // name, size, kind, tags and when it changed. A click on a column header sorts by
-// it alone; Shift and a click adds it as the next key (ADR 0035).
+// it alone; Shift and a click adds it as the next key (ADR 0035). While words
+// are searched, two columns say where each file matched (board 37).
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow, SortKey } from "../api";
 import { formatDateTime, formatSize, t, type MessageKey } from "../i18n";
 import * as ord from "../order";
+import { excerptLine, fieldName, matchOf } from "../searching";
 import * as s from "../state";
 import * as tagging from "../tagging";
-import { ListRow, type GridSection, type ListCell } from "../ui";
+import { ListRow, Marked, type GridSection, type ListCell } from "../ui";
 import { kindText } from "./kind";
 import { NameField } from "./NameField";
 import { twoSections, type CellProps, type Files, type Item } from "./sections";
 
-/** Name, size, kind, changed. The header and every row share them. */
-const COLUMNS = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
+/** Name, size, kind, tags, changed. The header and every row share them. */
+const PLAIN = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px";
+/** The same, then where a search matched: the field, and the excerpt. */
+const SEARCHED = "minmax(0, 2fr) 90px 150px minmax(0, 1fr) 170px 100px minmax(0, 2fr)";
+
+/** Words are searched: the two columns of where each file matched are shown. */
+const whereShown = (): boolean => s.searched.value.search.words;
+const columns = (): string => (whereShown() ? SEARCHED : PLAIN);
 const ROW = 32 + 2; // the `row` token and the space under it
 
 type HeadKey = Extract<MessageKey, `details.${string}`>;
@@ -53,10 +61,11 @@ export function DetailsHead(): JSX.Element {
     headCell("details.kind", "kind"),
     headCell("details.tags"),
     headCell("details.changed", "modified"),
+    ...(whereShown() ? [{ text: t("search.column.foundIn") }, { text: t("search.column.where") }] : []),
   ];
   return (
     <div class="details-head" role="rowgroup">
-      <ListRow header columns={COLUMNS} cells={cells} />
+      <ListRow header columns={columns()} cells={cells} />
     </div>
   );
 }
@@ -70,8 +79,21 @@ function fileCells(r: FileRow): ListCell[] {
     { text: kindText(r) },
     { text: tagNames(r) },
     { text: time(r.modifiedMs) },
+    ...whereCells(r.id),
   ];
 }
+
+/** Where a file matched the words searched: the field and the excerpt, its words marked; none while not searched. */
+function whereCells(id: number): ListCell[] {
+  if (!whereShown()) return [];
+  const match = matchOf(id);
+  if (!match) return [{ text: "" }, { text: "" }];
+  const line = excerptLine(match);
+  return [{ text: fieldName(match.field) }, { text: <Marked text={line.text} marks={line.marks} /> }];
+}
+
+/** The empty cells of the columns a row has nothing for. */
+const blanks = (): ListCell[] => (whereShown() ? [{ text: "" }, { text: "" }] : []);
 
 /** The names of the owner's tags on a file, A to Z. */
 function tagNames(r: FileRow): string {
@@ -80,7 +102,14 @@ function tagNames(r: FileRow): string {
 }
 
 function folderCells(d: DirNode): ListCell[] {
-  return [{ text: d.name }, { text: "" }, { text: t("kind.folder") }, { text: "" }, { text: time(d.modifiedMs) }];
+  return [
+    { text: d.name },
+    { text: "" },
+    { text: t("kind.folder") },
+    { text: "" },
+    { text: time(d.modifiedMs) },
+    ...blanks(),
+  ];
 }
 
 /**
@@ -91,11 +120,11 @@ function folderCells(d: DirNode): ListCell[] {
 export function DetailsRow({ item, selected, editing, cut = false }: CellProps): JSX.Element {
   const r = typeof item === "number" ? s.row(item) : undefined;
   if (typeof item === "number" && !r) {
-    return <ListRow columns={COLUMNS} selected={selected} muted cells={["", "", "", "", ""]} />;
+    return <ListRow columns={columns()} selected={selected} muted cells={["", "", "", "", "", ...blanks()]} />;
   }
   const cells = r ? fileCells(r) : typeof item === "number" ? [] : folderCells(item);
   if (editing) return <RenamingRow cells={cells} />;
-  return <ListRow columns={COLUMNS} selected={selected} muted={cut} cells={cells} />;
+  return <ListRow columns={columns()} selected={selected} muted={cut} cells={cells} />;
 }
 
 export interface RenamingRowProps {
@@ -105,7 +134,7 @@ export interface RenamingRowProps {
 /** A row with the name field in place of its name, laid out as the table's rows are. */
 function RenamingRow({ cells }: RenamingRowProps): JSX.Element {
   return (
-    <div class="ap-lrow is-selected details-renaming" style={{ gridTemplateColumns: COLUMNS }} role="row">
+    <div class="ap-lrow is-selected details-renaming" style={{ gridTemplateColumns: columns() }} role="row">
       <span role="cell">
         <NameField ground="panel" onTab={renameNext} />
       </span>

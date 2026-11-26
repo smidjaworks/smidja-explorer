@@ -7,6 +7,7 @@ import { freshApi } from "./test/app";
 import { canGoBack, canGoForward } from "./history";
 import { only } from "./selection";
 import type { SortBy } from "./api";
+import { none } from "./filter";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -326,10 +327,10 @@ describe("the filter of a folder", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     expect(api.setShows).toHaveBeenLastCalledWith(4, "media");
     await s.openDir(5);
-    expect(s.filter.value).toEqual({ text: "", kind: "all", tags: [], site: "", batch: 0 });
+    expect(s.filter.value).toEqual({ ...none, kind: "all" });
     expect(s.ids.value.length).toBe(60);
     await s.openDir(4);
-    expect(s.filter.value).toEqual({ text: "", kind: "media", tags: [], site: "", batch: 0 });
+    expect(s.filter.value).toEqual({ ...none, kind: "media" });
     expect(s.ids.value.length).toBe(3);
     s.setFilterKind("all");
     expect(api.setShows).toHaveBeenLastCalledWith(4, "");

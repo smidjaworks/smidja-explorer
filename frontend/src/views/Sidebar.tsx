@@ -134,13 +134,14 @@ function TagRow({ tag, count }: TagRowProps): JSX.Element | null {
   );
 }
 
-/** The tags of the files the open folder shows, most common first, and "Manage tags" at the foot (board 32); nothing while the library has no tag. */
+/** The tags of the files the open folder shows, most common first, and "Manage tags" at the foot (board 32); nothing while the library has no tag. While a search is shown, the tags of its results (board 37). */
 function TagsInView(): JSX.Element | null {
   const counts = tagging.inView.value;
   if (counts.length === 0 && tagging.vocabulary.value.length === 0) return null;
+  const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
   return (
-    <section class="sidebar__group" aria-label={t("sidebar.tagsInView")}>
-      <SidebarHeading heading="tags" title={t("sidebar.tagsInView")} />
+    <section class="sidebar__group" aria-label={title}>
+      <SidebarHeading heading="tags" title={title} />
       {folds.isFolded("tags") ? null : (
         <>
           {counts.map((c) => (

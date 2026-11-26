@@ -5,6 +5,7 @@
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { newFolder } from "../actions";
+import type { SortBy } from "../api";
 import { kindFilters } from "../filter";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { canGoBack, canGoForward } from "../history";
@@ -13,10 +14,12 @@ import * as ord from "../order";
 import { openSettings } from "../tabs";
 import * as missing from "../missing";
 import * as pins from "../pins";
+import { inLibrary } from "../searchfield";
 import * as src from "../sources";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
+import { SearchField } from "./SearchField";
 import { segments } from "./segments";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
@@ -141,30 +144,16 @@ function PinButton(): JSX.Element | null {
   );
 }
 
-/** A part of a name narrows the open folder as it is typed. Ctrl+K puts the cursor here; Escape empties and leaves it. */
+/** The search of the open folder (board 37), with the chips of the filters picked elsewhere. Ctrl+K puts the cursor here. */
 function NameFilter(): JSX.Element {
   const box = useFocusWhenAsked<HTMLDivElement>(s.filterFocus.value);
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== "Escape") return;
-    e.preventDefault();
-    if (s.filter.value.text !== "") s.setFilterText("");
-    if (e.target instanceof HTMLElement) e.target.blur();
-  };
   return (
-    <div class="toolbar__filter" ref={box} onKeyDown={onKeyDown}>
-      <Field
-        search
-        aria-label={t("toolbar.filter.label")}
-        placeholder={t("toolbar.filter.placeholder")}
-        keyHint={t("key.filter")}
-        spellcheck={false}
-        value={s.filter.value.text}
-        onChange={s.setFilterText}
-      >
+    <div class="toolbar__filter" ref={box}>
+      <SearchField>
         <MissingChip />
         <SourceFilterChips />
         <TagFilterChips />
-      </Field>
+      </SearchField>
     </div>
   );
 }
@@ -236,9 +225,12 @@ type ScopeChoice = "folder" | "below";
 
 const scopes: readonly ScopeChoice[] = ["folder", "below"];
 
+/** A search in a library folder: the strip under the toolbar says where it looks (board 37), and the expanded view's choice gives way. */
+const searchScoped = (): boolean => s.searched.value.search.active && inLibrary();
+
 /** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so. */
 function Scope(): JSX.Element | null {
-  if (!s.canExpand(s.location.value)) return null;
+  if (!s.canExpand(s.location.value) || searchScoped()) return null;
   return (
     <SegmentedControl
       aria-label={t("toolbar.scope.label")}
@@ -261,21 +253,41 @@ function KindFilterControl(): JSX.Element {
   );
 }
 
-/** The four quick keys and "More". With one quick key in use it shows its arrow; with several keys none is chosen. */
+type SortChoice = ord.QuickKey | "match" | "none";
+
+/** "Best match", offered while words are searched (board 37): first, before the quick keys. */
+const bestMatchOption = (): SegmentOption<SortChoice>[] =>
+  s.searched.value.search.words ? [{ value: "match", label: t("search.sort.match") }] : [];
+
+/** The segment chosen: the best match, the quick key alone in use, or none. */
+function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {
+  if (best) return "match";
+  return quick && ord.isQuick(quick.key) ? quick.key : "none";
+}
+
+/**
+ * The four quick keys and "More", with "Best match" first while words are searched. With one quick key in
+ * use it shows its arrow; with several keys, or the best match, no key is chosen.
+ */
 function Sort(): JSX.Element {
+  const best = s.filter.value.bestMatch;
   const alone = ord.single(s.order.value);
-  const quick = alone && ord.isQuick(alone.key) ? alone : undefined;
-  const options = ord.quickKeys.map((key): SegmentOption<ord.QuickKey | "none"> => ({
+  const quick = !best && alone && ord.isQuick(alone.key) ? alone : undefined;
+  const options = ord.quickKeys.map((key): SegmentOption<SortChoice> => ({
     value: key,
     label: quick?.key === key ? withArrow(quick) : keyName(key),
   }));
+  const choose = (key: SortChoice): void => {
+    if (key === "match") s.setBestMatch(true);
+    else if (key !== "none") s.quickSort(key);
+  };
   return (
     <div class="toolbar__sort">
       <SegmentedControl
         aria-label={t("toolbar.sort.label")}
-        options={options}
-        value={quick?.key ?? "none"}
-        onChange={(key) => key !== "none" && s.setSort(key)}
+        options={[...bestMatchOption(), ...options]}
+        value={chosenSort(best, quick)}
+        onChange={choose}
       />
       <SortMore />
       <Groups />

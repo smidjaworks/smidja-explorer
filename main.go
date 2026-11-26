@@ -50,6 +50,7 @@ func init() {
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
 	application.RegisterEvent[api.Rev](api.EvPinsChanged)
 	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
+	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 }
 
 func main() {

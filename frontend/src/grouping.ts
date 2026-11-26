@@ -19,8 +19,8 @@ export interface FileGroup extends DateGroup {
 /** The switch "Groups": on until the owner turns it off, for every folder and tab. */
 export const groupsOn = (): boolean => s.info.value?.settings?.dateGroups ?? true;
 
-/** The open folder can be grouped: its first key is a date. The switch shows only then. */
-export const canGroup = (): boolean => ord.isDate(s.order.value[0]?.key);
+/** The open folder can be grouped: its first key is a date, and no search orders it by best match. The switch shows only then. */
+export const canGroup = (): boolean => ord.isDate(ord.firstShownKey(s.order.value, s.filter.value.bestMatch));
 
 /** Stores the switch; the groups follow once the Go side has it. */
 export async function setGroupsOn(on: boolean): Promise<void> {

@@ -1,0 +1,112 @@
+// The search field over the fake API: chips made as tags are typed in a
+// library folder and not outside it, the error for a name no tag has, and
+// the lines of the strip and the empty state.
+
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import type { SearchState } from "./api";
+import { startedApp } from "./test/app";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
+
+const state = (over: Partial<SearchState> = {}): SearchState => ({
+  active: true,
+  words: true,
+  scope: "below",
+  unknownTags: [],
+  unknownBatches: [],
+  unknownKinds: [],
+  ...over,
+});
+
+/** The app in Pictures, a library folder or not, with the tag "rim light" on file 101. */
+async function opened(library: boolean) {
+  const all = await startedApp(async (api) => {
+    const { controlsOf } = await import("./test/fakeApi");
+    if (library) controlsOf(api).libraryFolder(4);
+    await api.addNewTag([101], "rim light");
+  });
+  const tagging = await import("./tagging");
+  await tagging.readVocabulary();
+  const field = await import("./searchfield");
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+  return { ...all, field };
+}
+
+describe("typing in a library folder", () => {
+  it("makes a chip of a tag the library has once a space follows it, and sends it in the syntax", async () => {
+    const { api, s, field } = await opened(true);
+    field.typeText("golden tag:rim_light ");
+    expect(s.filter.value.terms).toEqual([{ key: "tag", value: "rim_light", negated: false }]);
+    expect(s.filter.value.text).toBe("golden ");
+    expect(field.chipName(s.filter.value.terms[0] ?? { key: "tag", value: "", negated: false })).toBe("rim light");
+    await vi.runAllTimersAsync();
+    expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ text: "tag:rim_light golden" }));
+  });
+
+  it("leaves a name no tag has in the text, and the error names it", async () => {
+    const { s, field } = await opened(true);
+    field.typeText("tag:rim_lite ");
+    expect(s.filter.value.terms).toEqual([]);
+    await vi.runAllTimersAsync();
+    expect(s.searched.value.search.unknownTags).toEqual(["rim_lite"]);
+    expect(field.unknownText(s.searched.value.search)).toBe('No tag is named "rim lite".');
+    expect(s.ids.value).toEqual([]);
+  });
+
+  it("offers the tags under the field and makes a chip of the one picked", async () => {
+    const { s, field } = await opened(true);
+    field.typeText("tag:rim");
+    const [first] = field.suggestions();
+    expect(first?.label).toBe("tag:rim light");
+    if (first) field.pickSuggestion(first);
+    expect(s.filter.value.terms).toEqual([{ key: "tag", value: "rim light", negated: false }]);
+    expect(s.filter.value.text).toBe("");
+  });
+
+  it("takes the last chip out on Backspace in the empty field, and everything out on Escape", async () => {
+    const { s, field } = await opened(true);
+    field.typeText("tag:rim_light ");
+    field.typeText("site:pixiv ");
+    expect(s.filter.value.terms.map((t) => t.key)).toEqual(["tag", "site"]);
+    field.removeLastTerm();
+    expect(s.filter.value.terms.map((t) => t.key)).toEqual(["tag"]);
+    field.typeText("golden");
+    field.clearSearch();
+    expect(s.filter.value).toEqual(expect.objectContaining({ text: "", terms: [] }));
+  });
+});
+
+describe("typing outside the library", () => {
+  it("makes no chip and offers no tag: the field matches names as before", async () => {
+    const { s, field } = await opened(false);
+    field.typeText("tag:rim_light ");
+    expect(s.filter.value.terms).toEqual([]);
+    field.typeText("tag:rim");
+    expect(field.suggestions()).toEqual([]);
+  });
+});
+
+describe("what the search says", () => {
+  it("names the first thing the library lacks, a tag before a batch before a kind", async () => {
+    const searchfield = await import("./searchfield");
+    expect(searchfield.unknownText(state())).toBeUndefined();
+    expect(searchfield.unknownText(state({ unknownBatches: ["refs"], unknownKinds: ["gif"] }))).toBe(
+      'No batch is labelled "refs".',
+    );
+    expect(searchfield.unknownText(state({ unknownKinds: ["gif"] }))).toBe('No kind of file is named "gif".');
+  });
+
+  it("counts the files where the search looked", async () => {
+    const { foundText } = await import("./searchfield");
+    expect(foundText(state(), 214, "Armor")).toBe("214 files match in Armor and the folders below it");
+    expect(foundText(state({ scope: "folder" }), 1, "Armor")).toBe("1 file matches in Armor");
+    expect(foundText(state({ scope: "library" }), 1086, "Armor")).toBe("1,086 files match in the library");
+  });
+
+  it("titles the empty state after where the search looked", async () => {
+    const { emptyTitle } = await import("./searchfield");
+    expect(emptyTitle(state(), "Armor")).toBe("Nothing matches in Armor and below");
+    expect(emptyTitle(state({ scope: "library" }), "Armor")).toBe("Nothing matches in the library");
+  });
+});

@@ -57,6 +57,7 @@ import { fakePins } from "./fakePins";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
+import { fakeSearch, searchStateOf, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
 
 interface Folder {
   id: number;
@@ -136,6 +137,10 @@ export interface Controls {
   askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
   pinAway: (pin: number, why: string) => void;
+  /** Where rows matched the words, as Matches answers. */
+  search: SearchData;
+  /** Sends search.index: the library files and how many the index covers. */
+  searchIndex: (files: number, indexed: number) => void;
   /** The sites, batches, file sources and identity choices the fake answers with (board 36). */
   sources: SourceData;
   /** Sends sources.changed to whoever listens. */
@@ -308,11 +313,14 @@ function compareBy(order: readonly SortBy[], a: number, b: number): number {
   return (a - b) * (last?.ascending === false ? -1 : 1);
 }
 
-async function filesIn(dir: number, { order, text, kinds, recursive }: Listing): Promise<number[]> {
+async function filesIn(dir: number, { order, text, kinds, recursive, scope }: Listing): Promise<number[]> {
+  const words = wordsOf(text);
   const wanted = (r: FileRow): boolean =>
-    r.name.includes(text.toLowerCase()) && (kinds.length === 0 || kinds.includes(r.kind));
-  const files = (recursive ? subtree(dir) : [dir]).flatMap(filesOf).filter((id) => wanted(fileRow(id)));
-  const by: readonly SortBy[] = order.length > 0 ? order : NEWEST;
+    words.every((w) => r.name.includes(w)) && (kinds.length === 0 || kinds.includes(r.kind));
+  const below = recursive || scope === "below" || scope === "library";
+  const files = (below ? subtree(dir) : [dir]).flatMap(filesOf).filter((id) => wanted(fileRow(id)));
+  const keys = sortKeys(order);
+  const by: readonly SortBy[] = keys.length > 0 ? keys : NEWEST;
   return files.sort((a, b) => compareBy(by, a, b));
 }
 
@@ -552,6 +560,8 @@ function fakeTags({ act }: Refusals) {
     idsOn: store.idsOn,
     on: store.on,
     carriesAll: store.carriesAll,
+    /** A tag of the vocabulary has this name, as tag: looks it up. */
+    knows: (name: string): boolean => [...vocabulary.values()].some((t) => normalAlias(t.name) === normalAlias(name)),
     reset: store.reset,
   };
 }
@@ -1053,8 +1063,11 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const rowWithTags = (id: number): FileRow => ({ ...fileRow(id), tags: tags.idsOn(id), turn: turns.get(id) ?? 0 });
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
-      const ids = (await filesIn(dir, listing)).filter((id) => tags.carriesAll(id, listing));
-      return { ids, times: datesOf(ids, listing.order[0]?.key ?? "created") };
+      const search = searchStateOf(listing, tags.knows);
+      const found = search.unknownTags.length > 0 ? [] : await filesIn(dir, listing);
+      const ids = found.filter((id) => tags.carriesAll(id, listing));
+      const first = listing.order[0]?.key ?? "created";
+      return { ids, times: first === "match" ? [] : datesOf(ids, first), search };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
@@ -1270,6 +1283,7 @@ export function fakeApi() {
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
+  const search = fakeSearch();
   const review = fakeReview(refused.act);
   const parts = [
     refused,
@@ -1286,6 +1300,7 @@ export function fakeApi() {
     pins,
     sources,
     duplicates,
+    search,
     review,
   ];
   const spies = {
@@ -1302,6 +1317,7 @@ export function fakeApi() {
     ...pins.spies,
     ...sources.spies,
     ...duplicates.spies,
+    ...search.spies,
     ...review.spies,
   };
   const controls: Controls = {
@@ -1340,6 +1356,8 @@ export function fakeApi() {
     sources: sources.data,
     sourcesChanged: sources.changed,
     duplicates: duplicates.data,
+    search: search.data,
+    searchIndex: search.send,
     review: review.data,
     reviewCount: review.send,
     unlisted,
@@ -1352,6 +1370,7 @@ export function fakeApi() {
     ...spies,
     SITE_UNKNOWN: "-",
     REASON_BATCH_UNKNOWN: "batch_unknown",
+    notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved"],
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",

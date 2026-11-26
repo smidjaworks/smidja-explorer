@@ -11,6 +11,7 @@ import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
 import { tabCommandFor } from "../keymap";
+import * as searching from "../searching";
 import * as s from "../state";
 import * as tabs from "../tabs";
 import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
@@ -18,6 +19,17 @@ import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
+/** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
+function IndexPill(): JSX.Element | null {
+  const idx = searching.index.value;
+  if (!idx || !searching.building(idx) || jobs.pill(s.worker.value?.state)) return null;
+  return (
+    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
+      {t("search.index.pill", { indexed: idx.indexed, files: idx.files })}
+    </StatusPill>
+  );
+}
+
 export function WindowStrip(): JSX.Element {
   useWindowKey(onTabKey);
   return (
@@ -35,6 +47,7 @@ export function WindowStrip(): JSX.Element {
       <span class="window-strip__drag" />
       <TransferPill />
       <BackgroundWork />
+      <IndexPill />
       <WindowButtons />
     </header>
   );

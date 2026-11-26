@@ -185,14 +185,56 @@ textarea {
   margin-left: auto;
 }
 
+/* The search takes the room its chips need (board 37); past it the chips
+   and the text are cut at the well's edge rather than drawn over the
+   controls beside it. */
 .toolbar__filter {
-  flex: 1 1 160px;
+  flex: 3 1 240px;
   min-width: 160px;
-  max-width: 320px;
+  max-width: 480px;
+}
+
+.toolbar__filter .ap-field__well {
+  overflow: hidden;
+}
+
+.toolbar__filter .ap-chip {
+  flex: none;
 }
 
 .notice {
   padding: var(--space-2);
+}
+
+/* Search (board 37): the field holds its list of tags under it, over what
+   lies below; the strip under the toolbar chooses where the search looks. */
+.search-field {
+  position: relative;
+}
+
+.search-field > .ap-menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 11;
+  display: flex;
+}
+
+.search-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+}
+
+.search-strip__found {
+  color: var(--mute);
+}
+
+.search-strip__more {
+  margin-left: auto;
 }
 
 /* What stops the background work sits at the foot of the open folder. */
