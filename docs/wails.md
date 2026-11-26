@@ -63,6 +63,10 @@ Drawn in [background work](diagrams/background.svg).
 
 The same steps run whichever way the app quits: Quit in the tray's menu, Ctrl+Q, Quit instead at the first close, closing the window with the setting on Quit, or a restart after moving the data folder; and once more, doing nothing, after Wails' `Run` returns. After 15 seconds the app exits all the same; SQLite keeps the databases whole. A long write waits only for its current transaction.
 
+When the app starts itself again (after a database update in the start-up window, or after moving the data folder), the new copy is a separate process. Under `wails3 dev`, which watches only the process it started and stops its dev server when that one ends, the old process stays until the new copy ends and lends it its console; a rebuild ends both. A built app does not wait.
+
+The dev watcher ignores every path holding `.claude` (`build/config.yml`), so `wails3 dev` run inside a worktree under `.claude/worktrees/` never rebuilds; to try hot reload from a branch, check it out (detached) in a folder outside `.claude`.
+
 ### Services
 
 - **Thin.** Validate input, call the core, map the result.

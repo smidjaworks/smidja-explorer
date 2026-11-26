@@ -99,7 +99,11 @@ func (sh *shell) startAgainIfAsked() {
 	}
 }
 
-// startAgain starts a new copy of the app with the same arguments.
+// newCopy is the copy of the app that startAgain started, if any.
+var newCopy *exec.Cmd
+
+// startAgain starts a new copy of the app with the same arguments. Under
+// `wails3 dev` the copy writes to this one's console.
 func startAgain() error {
 	self, err := os.Executable()
 	if err != nil {
@@ -107,5 +111,32 @@ func startAgain() error {
 	}
 	cmd := exec.Command(self, os.Args[1:]...)
 	cmd.Env = os.Environ()
-	return cmd.Start()
+	if underDev() {
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	newCopy = cmd
+	return nil
+}
+
+// underDev reports whether `wails3 dev` started the app: the UI then comes
+// from its dev server.
+func underDev() bool {
+	return os.Getenv("FRONTEND_DEVSERVER_URL") != ""
+}
+
+// waitForNewCopy keeps this process until the copy it started ends, under
+// `wails3 dev` only. The dev command watches the process it started: were
+// this one to end, it would stop its dev server under the new copy, and a
+// rebuild ends the whole tree, the new copy with it. Run when everything of
+// this copy is closed.
+func waitForNewCopy() {
+	if newCopy == nil || !underDev() {
+		return
+	}
+	if err := newCopy.Wait(); err != nil {
+		log.Printf("the new copy of the app ended: %v", err)
+	}
 }
