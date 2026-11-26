@@ -315,6 +315,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 
 func testSources(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
+	markLibrary(t, l, "/lib") // sites and batches cover the library folders only
 	must(t, l.SetOrigin(ctx, a, c.Origin{ReferrerURL: "https://example.test/post/1"}))
 	must(t, l.SetOrigin(ctx, b, c.Origin{HostURL: "https://example.test/b.png"}))
 	todo, _ := l.FilesToEnrich(ctx, 10)

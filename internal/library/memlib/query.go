@@ -123,6 +123,8 @@ func (m *matcher) tags(f c.FileID) bool {
 // rest: batch, site, review and text.
 func (m *matcher) rest(f *c.File) bool {
 	switch {
+	case (m.q.Batch != 0 || m.q.Site != "") && !m.l.isLibrary(f.Dir): // sites and batches cover the library folders only
+		return false
 	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):
@@ -201,6 +203,10 @@ func cutOff(d *dir, q c.Query) bool {
 }
 
 func (l *Library) fromSite(f c.FileID, site string) bool {
+	if site == c.SiteUnknown {
+		r, ok := l.reads[f]
+		return ok && r.Site == ""
+	}
 	for _, sid := range l.links[f] {
 		if strings.EqualFold(l.sources[sid].Site, site) {
 			return true

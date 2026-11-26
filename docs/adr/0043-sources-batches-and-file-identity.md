@@ -12,7 +12,7 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 
 **A new file is a missing file that came back when both have the same size and the same MD5.** The scan stores the size; the MD5 comes with the first read of the file, so the match runs then, once for each new file, and not when the folder is listed.
 
-- **Who reads the MD5**: the worker's first probe, for the images it draws; Go's hasher (`internal/app/hasher.go`) for every other file: videos, documents, PSDs and the other images the worker does not draw. The hasher streams the file read-only into MD5 in the background, held by the pause and the governor like the backlog, and stops within a 4 MB chunk. It hashes each file of the library folders once, smallest first, and before them any new file, wherever it is, with the size of a missing file that has an MD5. Both sides of a match need an MD5, and a missing file can no longer be read, so the library's files are hashed before they move. A file whose size or modification time changed loses its MD5 and is hashed again. There is no size cap: a video of many gigabytes is read once in its life.
+- **Who reads the MD5**: the worker's first probe, for the images it draws; Go's hasher (`internal/app/hasher.go`) for every other file: videos, documents, PSDs and the other images the worker does not draw. The hasher streams the file read-only into MD5 in the background, held by the pause and the governor like the backlog, and stops within a 4 MB chunk. It hashes each file of the library folders (as sites and batches count them: marked or below a marked folder, not excluded; hidden files too) once, smallest first, and before them any new file, wherever it is, with the size of a missing file that has an MD5. Both sides of a match need an MD5, and a missing file can no longer be read, so the library's files are hashed before they move. Once hashed, a file gets what a first probe gives: the match, and a new read of its sources when its name carries an MD5. A file whose size or modification time changed loses its MD5 and is hashed again. There is no size cap: a video of many gigabytes is read once in its life.
 - Only files marked missing, and not deleted in the app, are candidates; a file still at its path is never matched. The deletion counts ([0024](0024-deleted-and-missing-files.md)): a deleted row whose folder went is purged, never given to a new file.
 - One candidate: the new file takes its row, with tags, note, sources, evidence and batch, at the new path.
 - Several candidates (identical copies that went missing together): the first rule that leaves one wins.
@@ -36,14 +36,17 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 | Site | Hosts | From the name |
 |---|---|---|
 | Pixiv | `pixiv.net`, `i.pximg.net` | artwork ID (`<id>_p<n>`) |
-| Twitter/X | `x.com`, `twitter.com`, `twimg.com` | nothing: the names do not lead back to a tweet |
+| Twitter/X | `x.com`, `twitter.com`, `twimg.com`, `t.co` | nothing: the names do not lead back to a tweet; the tweet and its author from a recorded `/<user>/status/<id>` page |
 | Danbooru | `danbooru.donmai.us`, `cdn.donmai.us` | MD5 names, and `__<tags>_drawn_by_<artist>__<md5>` |
 | ArtStation | `artstation.com`, `cdna.artstation.com` | nothing reliable |
 | DeviantArt | `deviantart.com`, `wixmp.com` | deviation ID (`<title>_by_<artist>_d<base36>`) |
-| Pinterest | `pinterest.com`, `pinimg.com` | nothing: hashed names |
+| Pinterest | `pinterest.com` and its country domains (`pinterest.de`, `pinterest.co.uk`, ...), `pin.it`, `pinimg.com` | nothing: hashed names; the pin from a recorded `/pin/<id>` page |
 | 35photo | `35photo.pro` | nothing reliable |
 
-- A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background.
+- A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background: each file keeps the version of the list (a hash of the file) it was read with.
+- Each producer's claim carries its own confidence: a referrer 0.9, a host 0.8, a name pattern its weight in the list, a sidecar 0.8; agreeing claims combine as 1 − (1 − a)(1 − b). The site of a file is the one with the highest combined confidence. A name carrying an MD5 rises to 0.95 when the file's own MD5 is the same and loses half its weight when it differs; the file is read again once the worker gives its MD5.
+- Images and videos are read; sidecar files and other files are not.
+- **Sites and batches cover the library folders only**: the folders marked as library folders and those below them, less the excluded ones, as they are today. A folder the owner only browses is never read or grouped. A folder taken out of the library leaves the site counts and the batches at once; what was read of its files, their batches and labels are kept, hidden, and show again when it is put back.
 - A match gives a `sources` row (site, and the post address and artist where known) and evidence ([0012](0012-evidence-and-merge-pipeline.md)).
 - Same-named sidecar files (`.txt`, `.json`, `.yaml`) are evidence as [0009](0009-source-capture.md) says.
 
@@ -58,7 +61,8 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 A file with no known site does not break a batch; within the gap it joins the batch around it.
 
 - New files are grouped as the scan and the watch find them; the existing library once, as a background job that can be paused.
-- A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping.
+- A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping, and a new file saved next to it starts a batch of its own.
+- Files are grouped once their site is read. A grouping keeps a batch's ID for the group that holds most of its files.
 - A file copied from another drive gets a new creation time and lands in a batch of the copy's day; a move on the same drive keeps it.
 
 ### Duplicates

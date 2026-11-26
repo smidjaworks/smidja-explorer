@@ -5,6 +5,7 @@
 package sites
 
 import (
+	"cmp"
 	"net/url"
 	"regexp"
 	"slices"
@@ -49,6 +50,11 @@ type Result struct {
 	MD5        string // the hash the name carries, lower case; equal to the file's MD5 it confirms the name
 	From       Evidence
 	Confidence float64 // 0..1: the agreeing evidence combined, 1-(1-w1)(1-w2)...
+	// The parts of Confidence: what the recorded origin says (referrer and
+	// host combined) and what the name says. Each producer's evidence
+	// carries its own (ADR 0012).
+	OriginConfidence float64
+	NameConfidence   float64
 }
 
 // All returns the list, in its order.
@@ -97,13 +103,24 @@ func Match(o contracts.Origin, fileName string) Result {
 		r.MediaURL = o.HostURL
 	}
 	r.addName(list[chosen], stem)
+	if ref == chosen {
+		r.addPage(list[chosen], o.ReferrerURL)
+	}
 	return r
 }
 
 func (r *Result) add(e Evidence, weight float64) {
 	r.From |= e
-	r.Confidence = 1 - (1-r.Confidence)*(1-weight)
+	if e == FromName {
+		r.NameConfidence = weight
+	} else {
+		r.OriginConfidence = combine(r.OriginConfidence, weight)
+	}
+	r.Confidence = combine(r.OriginConfidence, r.NameConfidence)
 }
+
+// combine is the confidence of two agreeing pieces of evidence.
+func combine(a, b float64) float64 { return 1 - (1-a)*(1-b) }
 
 // addName adds what the first matching pattern of s reads from the name.
 func (r *Result) addName(s site, stem string) {
@@ -131,10 +148,63 @@ func siteOf(raw string) int {
 		return -1
 	}
 	return slices.IndexFunc(list, func(s site) bool {
-		return slices.ContainsFunc(s.Hosts, func(h string) bool {
-			return host == h || strings.HasSuffix(host, "."+h)
-		})
+		return slices.ContainsFunc(s.Hosts, func(h string) bool { return hostOn(host, h) })
 	})
+}
+
+// hostOn says whether a host is h or below it; "name.*" is name under a
+// country domain: name.<cc>, name.co.<cc> or name.com.<cc>.
+func hostOn(host, h string) bool {
+	if base, ok := strings.CutSuffix(h, ".*"); ok {
+		return countryHost(host, base)
+	}
+	return host == h || strings.HasSuffix(host, "."+h)
+}
+
+// countryHost says whether host is base under a two-letter country domain,
+// or a subdomain of that.
+func countryHost(host, base string) bool {
+	labels := strings.Split(host, ".")
+	n := len(labels)
+	if n < 2 || !isCountry(labels[n-1]) {
+		return false
+	}
+	i := n - 2
+	if (labels[i] == "co" || labels[i] == "com") && i > 0 {
+		i--
+	}
+	return labels[i] == base
+}
+
+// isCountry says whether a label is two letters, as country domains are.
+func isCountry(label string) bool {
+	return len(label) == 2 && label[0] >= 'a' && label[0] <= 'z' && label[1] >= 'a' && label[1] <= 'z'
+}
+
+// pageOf is a recorded page address as the page patterns read it: host
+// without "www." and path, or "" for no address.
+func pageOf(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	host := strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(u.Hostname()), "."), "www.")
+	return host + u.EscapedPath()
+}
+
+// addPage adds the post and artist the first matching page pattern of s
+// reads from the referrer, where the name gave none.
+func (r *Result) addPage(s site, referrer string) {
+	page := pageOf(referrer)
+	for _, p := range s.pages {
+		groups, ok := p.groups(page)
+		if !ok {
+			continue
+		}
+		r.PostURL = cmp.Or(r.PostURL, expand(p.post, groups))
+		r.Artist = cmp.Or(r.Artist, groups["artist"])
+		return
+	}
 }
 
 // siteByName returns the index of the first site with a pattern matching

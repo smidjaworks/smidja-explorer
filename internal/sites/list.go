@@ -29,6 +29,10 @@ type siteEntry struct {
 	Name     string         `json:"name"`
 	Hosts    []string       `json:"hosts"`
 	Patterns []patternEntry `json:"patterns"`
+	// Pages are patterns over a recorded page address (host and path, no
+	// "www."), which give the post and the artist; their tests name
+	// addresses. They carry no weight: the referrer has its own.
+	Pages []patternEntry `json:"pages"`
 }
 
 // patternEntry is a file-name pattern: a regular expression over the name
@@ -52,6 +56,7 @@ type testName struct {
 type site struct {
 	Site
 	patterns []pattern
+	pages    []pattern
 }
 
 type pattern struct {
@@ -99,10 +104,8 @@ func newSite(e siteEntry) (site, error) {
 	if len(e.Hosts) == 0 {
 		return s, errors.New("no hosts")
 	}
-	for _, h := range e.Hosts {
-		if h == "" || h != strings.ToLower(h) || strings.ContainsAny(h, ":/ ") {
-			return s, fmt.Errorf("host %q: a lower-case host name only", h)
-		}
+	if err := checkHosts(e.Hosts); err != nil {
+		return s, err
 	}
 	for _, pe := range e.Patterns {
 		p, err := newPattern(pe)
@@ -111,7 +114,27 @@ func newSite(e siteEntry) (site, error) {
 		}
 		s.patterns = append(s.patterns, p)
 	}
+	for _, pe := range e.Pages {
+		pe.Weight = 1 // a page carries no weight of its own
+		p, err := newPattern(pe)
+		if err != nil {
+			return s, fmt.Errorf("page %q: %w", pe.Name, err)
+		}
+		s.pages = append(s.pages, p)
+	}
 	return s, nil
+}
+
+// checkHosts accepts lower-case host names; "name.*" stands for the name
+// under any country domain (name.de, name.co.uk, name.com.au).
+func checkHosts(hosts []string) error {
+	for _, h := range hosts {
+		base, country := strings.CutSuffix(h, ".*")
+		if h == "" || h != strings.ToLower(h) || strings.ContainsAny(base, ":/ *") || (country && strings.Contains(base, ".")) {
+			return fmt.Errorf("host %q: a lower-case host name only, or one name and .*", h)
+		}
+	}
+	return nil
 }
 
 func newPattern(e patternEntry) (pattern, error) {

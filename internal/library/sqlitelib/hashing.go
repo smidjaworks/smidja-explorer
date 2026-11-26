@@ -5,8 +5,6 @@ import (
 
 	"github.com/uptrace/bun"
 
-	"reflib/internal/sqlitedb"
-
 	c "reflib/internal/contracts"
 )
 
@@ -19,25 +17,18 @@ const missingTwin = `EXISTS (SELECT 1 FROM files AS m
 	WHERE m.missing AND m.deleted_at = 0 AND m.md5 <> '' AND m.size = f.size AND m.id <> f.id)`
 
 func (l *Library) Unhashed(ctx context.Context, skip []string) ([]c.File, error) {
-	roots, err := l.LibraryDirs(ctx)
-	if err != nil {
-		return nil, err
-	}
-	dirs := sqlitedb.IDs(mapSlice(roots, func(d c.Dir) c.DirID { return d.ID }))
 	var rows []fileRow
 	sel := l.db.NewSelect().Model(&rows).
 		Where("f.md5 = ''").Where("NOT f.missing").Where("f.deleted_at = 0")
 	if len(skip) > 0 {
 		sel = sel.Where("f.ext NOT IN (?)", bun.List(skip))
 	}
+	// In the library as sites and batches count it: marked or below a
+	// marked folder, not excluded; hidden files too, as for duplicates.
 	sel = sel.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-		q = q.Where("f.fresh AND " + missingTwin)
-		if len(dirs) > 0 {
-			q = q.WhereOr("f.dir_id IN "+inLibrarySubtree, bun.List(dirs), true)
-		}
-		return q
+		return q.Where("f.fresh AND " + missingTwin).WhereOr("f.dir_id IN " + inLibraries)
 	})
-	err = sel.OrderExpr("(f.fresh AND "+missingTwin+") DESC").Order("f.size", "f.id").Scan(ctx)
+	err := sel.OrderExpr("(f.fresh AND "+missingTwin+") DESC").Order("f.size", "f.id").Scan(ctx)
 	if err != nil {
 		return nil, err
 	}

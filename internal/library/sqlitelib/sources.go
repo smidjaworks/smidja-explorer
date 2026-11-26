@@ -19,14 +19,20 @@ func (l *Library) SetOrigin(ctx context.Context, file c.FileID, o c.Origin) erro
 		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
 			return err
 		}
-		row := originRow{FileID: int64(file), HostURL: o.HostURL, ReferrerURL: o.ReferrerURL}
-		_, err := tx.NewInsert().Model(&row).
-			On("CONFLICT (file_id) DO UPDATE").
-			Set("host_url = EXCLUDED.host_url").
-			Set("referrer_url = EXCLUDED.referrer_url").
-			Exec(ctx)
-		return err
+		return putOrigin(ctx, tx, file, o)
 	})
+}
+
+// putOrigin writes a file's recorded origin over the one stored.
+func putOrigin(ctx context.Context, tx bun.Tx, file c.FileID, o c.Origin) error {
+	row := originRow{FileID: int64(file), Zone: o.Zone, HostURL: o.HostURL, ReferrerURL: o.ReferrerURL}
+	_, err := tx.NewInsert().Model(&row).
+		On("CONFLICT (file_id) DO UPDATE").
+		Set("zone = EXCLUDED.zone").
+		Set("host_url = EXCLUDED.host_url").
+		Set("referrer_url = EXCLUDED.referrer_url").
+		Exec(ctx)
+	return err
 }
 
 func (l *Library) OriginOf(ctx context.Context, file c.FileID) (c.Origin, bool, error) {
@@ -35,7 +41,7 @@ func (l *Library) OriginOf(ctx context.Context, file c.FileID) (c.Origin, bool, 
 	if errors.Is(err, sql.ErrNoRows) {
 		return c.Origin{}, false, nil
 	}
-	return c.Origin{HostURL: row.HostURL, ReferrerURL: row.ReferrerURL}, err == nil, err
+	return c.Origin{Zone: row.Zone, HostURL: row.HostURL, ReferrerURL: row.ReferrerURL}, err == nil, err
 }
 
 // ---- sources ----
@@ -117,7 +123,7 @@ func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, err
 // CreateBatch stores the batch and puts the files in it. Files that are not
 // stored are left out; a file already in a batch moves to this one.
 func (l *Library) CreateBatch(ctx context.Context, b c.Batch, files []c.FileID) (c.BatchID, error) {
-	row := batchRow{Site: b.Site, Label: b.Label, StartedAt: nanos(b.StartedAt), EndedAt: nanos(b.EndedAt)}
+	row := batchRow{Site: b.Site, DirID: int64(b.Dir), Label: b.Label, StartedAt: nanos(b.StartedAt), EndedAt: nanos(b.EndedAt)}
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if _, err := tx.NewInsert().Model(&row).Exec(ctx); err != nil {
 			return err

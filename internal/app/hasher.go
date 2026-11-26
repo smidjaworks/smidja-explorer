@@ -51,8 +51,10 @@ func NewHasher(lib c.Library) *Hasher {
 }
 
 // UseHasher has the files the probe never reads hashed in the background:
-// held with the backlog, kicked by what the scans find, each new file
-// matched against the missing ones once hashed. Call it after UseBacklog.
+// held with the backlog, kicked by what the scans find, and each file
+// hashed handled as one the worker read first (probed): matched against
+// the missing ones, its sources read again when its name carries an MD5.
+// Call it after UseBacklog.
 func (k *Core) UseHasher(h *Hasher) {
 	if k.Thumbs != nil {
 		h.skip = probedExts()
@@ -60,7 +62,7 @@ func (k *Core) UseHasher(h *Hasher) {
 	if k.Backlog != nil {
 		h.Held = k.Backlog.Held
 	}
-	h.Hashed = k.matchNew
+	h.Hashed = k.probed
 	found := k.Scans.Found
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
 		if found != nil {

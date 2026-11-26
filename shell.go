@@ -203,6 +203,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
+	core.UseSources(app.NewSources(core.Lib, plat))
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
@@ -248,6 +249,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewJobService(core)),
 		application.NewService(app.NewFileOpsService(core)),
 		application.NewService(app.NewPinService(core)),
+		application.NewService(app.NewSourceService(core)),
 	}
 }
 
@@ -269,6 +271,7 @@ func (sh *shell) start() {
 	sh.hash.Start()
 	sh.purge.Start()
 	sh.backlog.Start()
+	sh.core.Sources.Start()
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
@@ -343,7 +346,8 @@ func (sh *shell) stop() {
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
 	sh.host.Stop()
-	sh.hash.Stop() // within a chunk of the file it reads; it needs only the library
+	sh.core.Sources.Stop() // between two files; it needs only the library
+	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}
