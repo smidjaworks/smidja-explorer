@@ -7,7 +7,7 @@ import { useEffect, useRef } from "preact/hooks";
 import type { Batch } from "../api";
 import { t } from "../i18n";
 import * as src from "../sources";
-import { Button, Field } from "../ui";
+import { Button, Field, Heading } from "../ui";
 
 export interface LabelFormProps {
   batch: Batch;
@@ -50,11 +50,11 @@ export function BatchHeader(): JSX.Element | null {
   if (!batch) return null;
   return (
     <section class="batch-head" aria-label={src.batchName(batch)}>
-      <div class="batch-head__title">
-        <span class="batch-head__span">{src.batchSpan(batch)}</span>
-        <span class="batch-head__where">{src.batchWhere(batch)}</span>
-        <span class="batch-head__count">{t("files.count", { count: batch.files })}</span>
-      </div>
+      <Heading
+        title={src.batchSpan(batch)}
+        meta={src.batchWhere(batch)}
+        count={t("files.count", { count: batch.files })}
+      />
       <LabelForm batch={batch} />
     </section>
   );

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -403,6 +403,30 @@
     return h('div', { className: cls, title: p.title }, kids);
   }
 
+  // The heading of what a panel shows: the title, a few words and a count beside it, a line or two under it.
+  function Heading(p) {
+    return h('div', { className: cx('ap-heading', p.className) },
+      h('div', { className: 'ap-heading__line' },
+        h('h2', { className: 'ap-heading__title' }, p.title),
+        has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
+        has(p.count) ? h('span', { className: 'ap-heading__count' }, p.count) : null),
+      has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null);
+  }
+
+  // The label over a group of a sidebar or a panel. Given open, defaultOpen or onToggle, a chevron button folds the group.
+  function SectionLabel(p) {
+    var st = useValue(p.open, p.defaultOpen, p.onToggle);
+    var fold = st[0] !== undefined || !!p.onToggle;
+    var open = st[0] !== false;
+    var name = p.toggleLabel || (open ? 'Hide ' : 'Show ') + String(p.title || '').toLowerCase();
+    return h('div', { className: cx('ap-seclabel', fold && 'ap-seclabel--fold', p.className) },
+      fold ? h('button', {
+        type: 'button', className: 'ap-btn ap-btn--plain ap-btn--xs ap-btn--icon', 'aria-expanded': open, 'aria-label': name, title: name,
+        onClick: function () { st[1](!open); }
+      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right' })) : null,
+      h('h2', { className: 'ap-seclabel__title' }, p.title));
+  }
+
   function PropertyValue(p) {
     var ref = React.useRef(null);
     var shown = useState(false);
@@ -430,6 +454,7 @@
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
-    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList
+    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
+    Heading: Heading, SectionLabel: SectionLabel
   };
 })();
