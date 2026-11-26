@@ -14,9 +14,10 @@ import (
 
 // explained is a file's candidates by tag and by the key of a new name.
 type explained struct {
-	all   []merge.Candidate
-	byTag map[c.TagID]merge.Candidate
-	byKey map[string]merge.Candidate
+	all     []merge.Candidate
+	ignored []merge.Candidate // the names the merge drops as ignored
+	byTag   map[c.TagID]merge.Candidate
+	byKey   map[string]merge.Candidate
 }
 
 // explain works out the candidates of a file's evidence.
@@ -32,6 +33,7 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 	e := explained{byTag: map[c.TagID]merge.Candidate{}, byKey: map[string]merge.Candidate{}}
 	if len(inputs) == 1 {
 		e.all = merge.Candidates(inputs[0].Evidence, v)
+		e.ignored = merge.Ignored(inputs[0].Evidence, v)
 	}
 	for _, cand := range e.all {
 		if cand.Tag != 0 {
@@ -41,6 +43,18 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 		}
 	}
 	return e, nil
+}
+
+// reviewIgnored is the kind of the entry of an ignored name on a file.
+const reviewIgnored = "ignored"
+
+// ignoredEntry is a name of the file's evidence the merge drops as
+// ignored, with its evidence.
+func ignoredEntry(cand merge.Candidate) api.ReviewEntryDTO {
+	return api.ReviewEntryDTO{
+		Kind: reviewIgnored, Key: cand.Key, Type: string(cand.Type), Name: cand.Name,
+		Candidates: []api.CandidateDTO{{Evidence: evidenceDTOs(cand.Pieces)}}, Disagreed: []api.CandidateDTO{},
+	}
 }
 
 // suggestion is a suggested tag with its evidence.

@@ -84,6 +84,45 @@ describe("the review screen", () => {
     await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledTimes(1));
   });
 
+  it("shows the files in the subtitle, the group's percentage and where its files were found", async () => {
+    const app = await started(0);
+    const files = [
+      ...reviewFiles(ids(1000, 3), 0.9, ["sidecar"]),
+      ...reviewFiles([1003], 0.7, ["filename", "sidecar"]),
+    ];
+    app.fake.review.groups.set("suggested", [
+      reviewGroup("suggested", "30", { tags: [30], name: "portrait", files: 4, score: 0.85 }),
+    ]);
+    app.fake.review.files.set("suggested:30", files);
+    app.review.recount();
+    await open(4);
+    expect(screen.getByText("Tags found beside and inside 4 files in the library folders")).toBeTruthy();
+    expect(screen.getByText("85%")).toBeTruthy();
+    expect(screen.getByText(/Found from: sidecar on 4, file name on 1\./)).toBeTruthy();
+  });
+
+  it("lists new names with their kind and site", async () => {
+    const app = await started(0);
+    app.fake.review.groups.set("unresolved", [
+      reviewGroup("unresolved", "neko", {
+        name: "neko",
+        type: "character",
+        files: 2,
+        site: "pixiv",
+        siteName: "Pixiv",
+      }),
+      reviewGroup("unresolved", "inu", { name: "inu", files: 1 }),
+    ]);
+    app.fake.review.files.set("unresolved:neko", reviewFiles([7, 8]));
+    app.fake.review.files.set("unresolved:inu", reviewFiles([9]));
+    app.review.recount();
+    fireEvent.click(await screen.findByRole("button", { name: /To review/ }));
+    await app.review.setKind("unresolved");
+    await screen.findByText("Name as found");
+    expect(screen.getByText("Pixiv")).toBeTruthy();
+    expect(screen.getByText("Not known")).toBeTruthy();
+  });
+
   it("shows no sidebar row while nothing waits, and the empty state in the tab", async () => {
     const { tabs } = await started(0);
     expect(screen.queryByRole("button", { name: /To review/ })).toBeNull();

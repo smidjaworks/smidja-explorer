@@ -33,12 +33,18 @@ export const reviewGroup = (kind: ReviewKind, key: string, more: Partial<ReviewG
   name: "",
   type: "general",
   files: 0,
+  score: 0.8,
+  site: "",
+  siteName: "",
   ...more,
 });
 
 /** Files of a group, each as sure as given, in order. */
-export const reviewFiles = (ids: readonly number[], score = 0.8): ReviewFile[] =>
-  ids.map((file) => ({ file, item: 0, score }));
+export const reviewFiles = (
+  ids: readonly number[],
+  score = 0.8,
+  producers: readonly string[] = ["sidecar"],
+): ReviewFile[] => ids.map((file) => ({ file, item: 0, score, producers }));
 
 const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map() });
 
@@ -53,7 +59,8 @@ export function fakeReview(act: () => Promise<void>) {
       conflicts: countOf("conflict"),
       newNames: (data.groups.get("unresolved") ?? []).length,
     };
-    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames };
+    const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
+    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files };
   };
   /** Takes answered files out of every group of a kind with that key; a group left empty goes. */
   const answered = (kinds: readonly ReviewKind[], key: string, files: readonly number[]): void => {

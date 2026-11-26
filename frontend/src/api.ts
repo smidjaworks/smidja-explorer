@@ -749,7 +749,9 @@ export const deleteEmptyTags = (): Promise<number> => TagService.DeleteEmpty();
 /** What waits: a suggestion (60% and up), an unsure item (30% to 60%), a conflict, or a new name. */
 export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved";
 export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved"];
-/** How much waits of each kind, and in all. */
+/** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
+export type EntryKind = ReviewKind | "ignored";
+/** How much waits of each kind, in all, and on how many files. */
 export type ReviewCounts = Omit<ReviewCountDTO, "rev">;
 /** The files of one kind that share a key: a tag, a set of candidates, or a new name. */
 export interface ReviewGroup extends Omit<ReviewGroupDTO, "kind" | "tags"> {
@@ -762,8 +764,10 @@ export interface ReviewGroupPage {
   groups: ReviewGroup[];
   total: number;
 }
-/** One file of a group, with the item that put it there and its confidence, 0 to 1. */
-export type ReviewFile = ReviewFileDTO;
+/** One file of a group, with the item that put it there, its confidence, 0 to 1, and the producers behind it. */
+export interface ReviewFile extends Omit<ReviewFileDTO, "producers"> {
+  producers: readonly string[];
+}
 /** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives. */
 export type Evidence = EvidenceDTO;
 /** A tag an item proposes (0 for a new name), with its confidence and evidence. */
@@ -772,7 +776,7 @@ export interface Candidate extends Omit<CandidateDTO, "evidence"> {
 }
 /** One thing waiting on a file, with its candidates and those of its kind that disagreed. */
 export interface ReviewEntry extends Omit<ReviewEntryDTO, "kind" | "candidates" | "disagreed"> {
-  kind: ReviewKind;
+  kind: EntryKind;
   candidates: readonly Candidate[];
   disagreed: readonly Candidate[];
 }
@@ -789,17 +793,19 @@ export interface NewTag {
 }
 
 const reviewKindOf = (code: string): ReviewKind => REVIEW_KINDS.find((k) => k === code) ?? "suggested";
-const countsOf = ({ suggested, unsure, conflicts, newNames, total }: ReviewCountDTO): ReviewCounts => ({
+const countsOf = ({ suggested, unsure, conflicts, newNames, total, files }: ReviewCountDTO): ReviewCounts => ({
   suggested,
   unsure,
   conflicts,
   newNames,
   total,
+  files,
 });
+const entryKindOf = (code: string): EntryKind => (code === "ignored" ? code : reviewKindOf(code));
 const candidateOf = (c: CandidateDTO): Candidate => ({ ...c, evidence: c.evidence ?? [] });
 const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
   ...e,
-  kind: reviewKindOf(e.kind),
+  kind: entryKindOf(e.kind),
   candidates: (e.candidates ?? []).map(candidateOf),
   disagreed: (e.disagreed ?? []).map(candidateOf),
 });
@@ -814,7 +820,7 @@ export async function reviewGroups(kind: ReviewKind, offset: number, limit: numb
 }
 /** The files of one group, the most confident first. */
 export const reviewGroupFiles = (kind: ReviewKind, key: string): Promise<ReviewFile[]> =>
-  ReviewService.GroupFiles(kind, key).then((f) => f ?? []);
+  ReviewService.GroupFiles(kind, key).then((f) => (f ?? []).map((r) => ({ ...r, producers: r.producers ?? [] })));
 /** Everything waiting on one file, with its evidence. */
 export async function fileReview(file: number): Promise<FileReview> {
   const got = await ReviewService.FileReview(file);

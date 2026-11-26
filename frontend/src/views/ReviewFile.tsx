@@ -12,7 +12,7 @@ import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { showFile } from "../tabs";
 import { Button, GridTile, GroupHeader, ListRow, PropertyList, type PropertyItem } from "../ui";
-import { entryKind, entryName, evidenceLabel, foundFrom, tagName } from "./reviewText";
+import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, foundFrom, tagName } from "./reviewText";
 
 /** What waits, its kind, how sure. Every row shares them. */
 const COLUMNS = "minmax(0, 1fr) 72px 44px";
@@ -70,7 +70,7 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
           <ListRow
             key={`${e.kind}:${e.key}`}
             columns={COLUMNS}
-            cells={[entryName(e), entryKind(e.kind), { text: formatPercent(e.score), mono: true }]}
+            cells={[entryName(e), entryKind(e.kind), { text: entryScore(e), mono: true }]}
           />
         ))}
       </div>
@@ -91,7 +91,7 @@ function why(e: ReviewEntry): PropertyItem[] {
   if (!c) return [];
   const pieces = c.evidence.map((p) => ({
     label: evidenceLabel(p),
-    value: t("review.why.value", { text: p.text, score: formatPercent(p.score) }),
+    value: evidenceValue(p),
   }));
   const sum = {
     label: t("review.why.together"),

@@ -79,7 +79,7 @@ function Bar(): JSX.Element {
   return (
     <div class="panel tagman__bar review__bar">
       <span class="tagman__title">{t("review.title")}</span>
-      <span class="hint">{t("review.about")}</span>
+      <span class="hint">{t("review.about", { count: review.counts.value.files })}</span>
       <span class="dupes__push">
         <SegmentedControl
           options={REVIEW_KINDS.map(kindOption)}

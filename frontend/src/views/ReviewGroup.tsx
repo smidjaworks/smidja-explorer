@@ -51,10 +51,7 @@ function TagHead({ group }: ReviewGroupProps): JSX.Element {
       <div class="review__head">
         <span class="review__heading">
           <Heading title={review.groupName(group)} meta={groupMeta(group)}>
-            {groupBody(
-              group,
-              list.map((f) => f.score),
-            )}
+            {groupBody(group, list)}
           </Heading>
         </span>
         <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.onTicked("confirm")}>

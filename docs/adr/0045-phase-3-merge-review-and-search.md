@@ -109,7 +109,12 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 - **Bulk is one call in one transaction**, however many files (review finding G8); the files whose conflicts it settled are merged again after.
 - **Until undo (phase 3b)**, a confirm or reject of more than 100 files asks first, Cancel the default.
 - **Every item shows its evidence**, worked out from the stored evidence when shown: "Found from: sidecar (.txt), XMP keyword", the score and the rows that disagreed.
-- **Per file**: selecting a file in the review screen shows all its items, and the viewer's panel shows its suggestions under the confirmed tags.
+- **Per file**: selecting a file in the review screen shows all its items, and the viewer's panel shows its suggestions under the confirmed tags. It also lists, as "Ignored", the names of its evidence the merge drops as ignored, with their evidence and no score.
+- **The values of a group**, all worked out from the stored suggestions, review items and reads of sources, with no schema of their own:
+  - its percentage is the mean confidence of its files;
+  - "Found from … on N" counts, for each producer, the files whose suggestion or item it supports (the producers kept on the row or on the item's candidates); the heading names the producer, not a sidecar's format or a metadata field, which only the evidence of one file shows;
+  - a New name's site is the site most of its files came from (the last read of their sources), the first by ID on a tie, empty when none is known;
+  - the screen's subtitle counts the files with anything waiting, each once.
 - **Where it opens**: the sidebar row "To review" with the count (shown while there is something), a tab of its own like Duplicates; "Review" on a file; the tag manager's suggested counts and "Names from sites".
 
 ### 8. Search

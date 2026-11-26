@@ -23,7 +23,7 @@ export const PAGE = 100;
 /** The most groups one call returns. */
 const CALL_MAX = 500;
 
-const none: api.ReviewCounts = { suggested: 0, unsure: 0, conflicts: 0, newNames: 0, total: 0 };
+const none: api.ReviewCounts = { suggested: 0, unsure: 0, conflicts: 0, newNames: 0, total: 0, files: 0 };
 
 /** How much waits, for the sidebar and the kinds. */
 export const counts = signal<api.ReviewCounts>(none);
