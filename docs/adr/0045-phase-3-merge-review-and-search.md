@@ -142,10 +142,9 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 | `meta` | Title, description, keywords and creator from XMP, IPTC and EXIF; PNG text, the prompt without the negative part |
 | `sidecar` | The raw tags and text fields of the sidecar files |
 | `caption` | Empty until the captioner (phase 5) |
-| `cjk` | The Chinese and Japanese runs of all the above, as overlapping pairs of characters |
 
-- **Tokenizer**: `unicode61 remove_diacritics 2`, as now, over text Go has folded (NFKC, lower case). unicode61 keeps a run of kanji or kana as one token, so "初音ミク" would be found only whole. **Japanese and Chinese**: Go writes each such run as overlapping pairs ("初音 音ミ ミク") into `cjk` and turns a typed run into the same phrase. That finds two-character names, which FTS5's trigram tokenizer cannot, and costs one token per character.
-- **Size at 150,000 files**: about 300 bytes of text a file is 45 MB of text, which stays where it is (contentless); the index is about 25 to 50 MB, the pairs another 10 to 20 MB if a tenth of the text is Japanese. A trigram index over all the text would be 100 to 200 MB. Within the 100 to 150 MB [0017](0017-storage-layout-and-query-strategy.md) allows for the index and captions.
+- **Tokenizer**: `unicode61 remove_diacritics 2`, as now, over text Go has folded (NFKC, lower case). unicode61 keeps a run of kanji or kana as one token, so "初音ミク" would be found only whole. **Japanese and Chinese are not searched as words** (decided by the owner): Japanese site tags are found through the tags they are mapped to (section 4), and a file name still matches any part of it. Searching inside Japanese or Chinese text is left for later (phase 6 and later): Go would write each run as overlapping pairs of characters ("初音 音ミ ミク") into a column of its own and turn a typed run into the same phrase, about 10 to 20 MB more at 150,000 files; the index is rebuilt from the stored text in the background, so nothing is lost by adding it then.
+- **Size at 150,000 files**: about 300 bytes of text a file is 45 MB of text, which stays where it is (contentless); the index is about 25 to 50 MB. A trigram index over all the text would be 100 to 200 MB. Within the 100 to 150 MB [0017](0017-storage-layout-and-query-strategy.md) allows for the index and captions.
 - **Kept in step**: every store method that changes indexed text (a scan's rename, a note, a confirmed tag, a tag's rename, alias or merge, a read of sources, a probe) marks the file in `search_due` in its transaction. A background indexer, light and held like the merge, rewrites the rows of due files in chunks (`contentless_delete = 1` allows the delete); a purge deletes the row with the file. A change of the tokenizer or the columns rebuilds the whole index. While it is being filled, the search says how many files it covers.
 - **Only library files are indexed**. In a folder outside the library, the field matches names only, as now.
 - **The MATCH expression** is built from the parsed terms, each quoted as an FTS5 string, and passed as one bound value; no input is joined into the SQL.
@@ -164,6 +163,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 | Prompts as evidence | Phase 4 | Only as support for the tagger (section 5) |
 | Leftover resolver, captions, `new_tag` items | Phase 5 | They need the language model server |
 | Undo, the export, saved views, collections, the update path | Phase 3b | Split by the owner |
+| Searching inside Japanese and Chinese text | Phase 6 and later | Not needed now (the owner); mapped site tags find those files |
 
 ### Done when
 
@@ -171,7 +171,7 @@ Automated tests on synthetic files, like phase 2's, not a sample of real files: 
 
 - get the expected suggestions, unsure items, conflicts and new names, and the same again after a second run;
 - can be reviewed: one bulk confirm of a tag over 300 files is one call; a rejection is never suggested again; mapping a new name turns its items into suggestions on every file that has it;
-- are found again by `tag:` and by words from their names, notes, sidecars and metadata, in the folder, below it and across the library, Japanese names included.
+- are found again by `tag:` and by words from their names, notes, sidecars and metadata, in the folder, below it and across the library; a Japanese site tag mapped to a tag is found by that tag.
 
 ## Open for the owner
 
@@ -179,12 +179,11 @@ Automated tests on synthetic files, like phase 2's, not a sample of real files: 
 2. The trust values and the caps per rank in section 2.
 3. Site tag names through review first, rather than tags made from a booru sidecar's namespaces without asking.
 4. AI prompts indexed for text only in phase 3, not merged.
-5. Japanese and Chinese by pairs of characters written by Go, rather than FTS5's trigram tokenizer.
-6. The field searches the open folder and below by default, where the filter now follows the view (the folder alone unless expanded).
-7. A file name still matches any part of a word, other text whole words only.
-8. A bulk confirm or reject of more than 100 files asks first, until undo.
-9. A built-in list of ignored housekeeping names.
-10. "Best match" offered as a sort while words are searched.
+5. The field searches the open folder and below by default, where the filter now follows the view (the folder alone unless expanded).
+6. A file name still matches any part of a word, other text whole words only.
+7. A bulk confirm or reject of more than 100 files asks first, until undo.
+8. A built-in list of ignored housekeeping names.
+9. "Best match" offered as a sort while words are searched.
 
 ## Alternatives considered
 

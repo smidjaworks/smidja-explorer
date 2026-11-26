@@ -456,7 +456,7 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
 - [ ] Full-text search (board 37).
   - [ ] The syntax parsed in Go: words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:`; chips in the field (0045 §8).
-  - [ ] The `search` table made again with its columns, the pairs for Japanese and Chinese, `search_due` and the background indexer.
+  - [ ] The `search` table made again with its columns, `search_due` and the background indexer.
   - [ ] The scope strip (this folder, and below, whole library), "Best match", and where each row matched.
 - [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping ("Names from sites" opens the review screen's new names, 0045 §4).
 
@@ -526,6 +526,7 @@ Done when a pasted post URL arrives in the library with its source and site tags
 - Approximate vector index and in-memory tag bitmaps, past a million files.
 - Linux build.
 - A second interface language ([0030](adr/0030-interface-languages.md)).
+- Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)); left out of phase 3 by the owner.
 
 ### Phase 7: command line and MCP server
 
