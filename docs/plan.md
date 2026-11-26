@@ -458,12 +458,12 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [x] The Go side: `ReviewAPI` (counts, groups, a group's files, a file's items with their evidence, confirm, reject, pick, map a name, make tags, not a tag) and `review.count`; the "done when" of the merge and review on 500 files (`internal/app/merge_done_test.go`).  - [ ] Suggestions, unsure items, conflicts and new names, grouped across files; confirm and reject one at a time and in bulk, one transaction per call; more than 100 files asks first until undo (0045 §7).
   - [ ] The evidence of each item; the items of one file; suggestions in the viewer's panel.
   - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
-- [ ] Full-text search (board 37).
+- [x] Full-text search (board 37).
   - [x] The syntax parsed in Go (`internal/search`): words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:` (0045 §8).
-  - [ ] Chips in the field (UI).
+  - [x] Chips in the field (UI): a finished `tag:`, `artist:`, `character:`, `series:` (a name the library has), `site:` or `batch:`, or one picked from the list of tags under the field; a crossed-out chip for `-tag:`; the error under the field for a name the library lacks (`searchterms.ts`, `searchfield.ts`).
   - [x] The `search` table made again with its columns, `search_due` kept by triggers, and the background indexer with its progress (`search.index`).
   - [x] The Go side of the scope (this folder, and below, whole library), "Best match", and where each row matched (`LibraryAPI.Matches`).
-  - [ ] The scope strip, "Best match" in the sort picker and the marked excerpts (UI).
+  - [x] The scope strip, "Best match" in the sort picker and the marked excerpts (UI): the strip with the count over the whole library, best match first among the quick keys while words are searched, excerpts fetched for the rows on screen in the grid's captions and two columns of the details view, "Tags in the results", the index's banner and pill, the empty state (`scope.ts`, `searching.ts`, `views/SearchField.tsx`, `views/SearchStrip.tsx`).
 - [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping ("Names from sites" opens the review screen's new names, 0045 §4).
 
 To settle first: the items under "Open for the owner" in [0045](adr/0045-phase-3-merge-review-and-search.md).

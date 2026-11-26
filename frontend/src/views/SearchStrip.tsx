@@ -1,0 +1,74 @@
+// Around the files of a search (board 37): the strip under the toolbar
+// that chooses where the search looks, the banner while the index is
+// filled, and the empty state when nothing matches.
+
+import type { JSX } from "preact";
+import { t } from "../i18n";
+import * as scope from "../scope";
+import * as field from "../searchfield";
+import { coverText, index, libraryCount } from "../searching";
+import * as s from "../state";
+import { Banner, Button, EmptyState, SegmentedControl, type SegmentOption } from "../ui";
+
+/** The strip's choices, named. */
+const scopeOptions = (): SegmentOption<scope.Scope>[] =>
+  scope.scopes.map((value) => ({ value, label: t(`search.scope.${value}`) }));
+
+/** The place of the open folder, for the scope rules. */
+const place = (): scope.Place => ({ inLibrary: field.inLibrary(), expanded: s.isExpanded() });
+
+/** "Search the whole library: N", while the search looks narrower and the count is known. */
+function WholeLibraryButton(): JSX.Element | null {
+  const found = libraryCount.value;
+  if (found === null || s.searched.value.search.scope === "library") return null;
+  return (
+    <Button variant="plain" size="sm" onClick={field.searchWholeLibrary}>
+      {t("search.wholeLibrary", { found })}
+    </Button>
+  );
+}
+
+/** Where the search looks, how many files match there, and the way to the whole library. Only while a library folder is searched. */
+export function ScopeStrip(): JSX.Element | null {
+  const { search } = s.searched.value;
+  if (!scope.stripShown(search, place())) return null;
+  return (
+    <div class="panel search-strip">
+      <SegmentedControl
+        aria-label={t("search.scope.label")}
+        options={scopeOptions()}
+        value={scope.shownScope(s.filter.value)}
+        onChange={s.setScope}
+      />
+      <span class="search-strip__found">{field.foundText(search, s.ids.value.length, field.folderName())}</span>
+      <span class="search-strip__more">
+        <WholeLibraryButton />
+      </span>
+    </div>
+  );
+}
+
+/** Above the results while the index does not cover every library file yet. */
+export function IndexBanner(): JSX.Element | null {
+  if (!s.searched.value.search.active) return null;
+  const text = coverText(index.value);
+  return text === null ? null : <Banner>{text}</Banner>;
+}
+
+/** A search that found nothing: where it looked, a hint, and the way to the whole library unless it looked there. */
+export function SearchEmpty(): JSX.Element {
+  const { search } = s.searched.value;
+  const narrower = search.scope !== "library";
+  return (
+    <div class="state">
+      <EmptyState
+        plain
+        icon="search"
+        title={field.emptyTitle(search, field.folderName())}
+        {...(narrower ? { action: t("search.empty.wholeLibrary"), onAction: field.searchWholeLibrary } : {})}
+      >
+        {t("search.empty.hint")}
+      </EmptyState>
+    </div>
+  );
+}

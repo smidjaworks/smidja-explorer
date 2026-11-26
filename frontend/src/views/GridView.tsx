@@ -6,10 +6,11 @@ import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
 import { formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
-import { row } from "../state";
+import { captionLine, matchOf } from "../searching";
+import { row, searched } from "../state";
 import { thumbSize } from "../settings";
 import { size, wantsLarge } from "../tilesize";
-import { FolderTile, GridTile, type GridSection } from "../ui";
+import { FolderTile, GridTile, Marked, type GridSection } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -19,6 +20,18 @@ import { FILES, FOLDERS, type CellProps, type Files, type Item } from "./section
 
 const cellOf = (picture: number): number => picture + 8; // the narrowest a tile may be, with the gap beside it
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
+const CAPTION = 20; // the line under the name that says where a search matched (board 37)
+
+/** A tile's height in the grid: one line more while words are searched, for where each file matched. */
+const rowFor = (picture: number): number => rowOf(picture) + (searched.value.search.words ? CAPTION : 0);
+
+/** Where a file matched the words searched, as its tile's caption; nothing while not known or not searched. */
+function caption(id: number): { label?: JSX.Element } {
+  const match = matchOf(id);
+  if (!match) return {};
+  const line = captionLine(match);
+  return { label: <Marked text={line.text} marks={line.marks} /> };
+}
 const FOLDER_CELL = 200 + 8; // the narrowest a folder tile may be, with the gap beside it
 const FOLDER_ROW = 56 + 8; // a folder tile and the space under it
 const HEADING = 22 + 8; // one line of title type and the space under it
@@ -52,7 +65,7 @@ function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
 /** Folders and files as sections of tiles: the folders under their heading, the files under theirs or under their date groups' headers. */
 export function gridSections(dirs: readonly DirNode[], files: Files): GridSection<Item>[] {
   const picture = size.value;
-  const tiles = { cellWidth: cellOf(picture), rowHeight: rowOf(picture) };
+  const tiles = { cellWidth: cellOf(picture), rowHeight: rowFor(picture) };
   const folders: GridSection<Item> = {
     key: FOLDERS,
     items: dirs,
@@ -103,6 +116,8 @@ function folderCount(dir: DirNode): { count?: string } {
 
 export interface PictureTileProps {
   row: FileRow;
+  /** Where the file matched the words searched. */
+  label: JSX.Element | undefined;
   src: string;
   state: "default" | "selected" | "cut";
   height: number;
@@ -111,7 +126,7 @@ export interface PictureTileProps {
 }
 
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35). */
-function PictureTile({ row: r, src, state, height, named }: PictureTileProps): JSX.Element {
+function PictureTile({ row: r, label, src, state, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
     <Turned turn={turn}>
@@ -123,6 +138,7 @@ function PictureTile({ row: r, src, state, height, named }: PictureTileProps): J
         onPictureError={() => pictureFailed(src)}
         {...turnBadge(turn)}
         {...(named ? { name: r.name } : {})}
+        {...(label ? { label } : {})}
       />
     </Turned>
   );
@@ -141,13 +157,15 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   const height = size.value;
   if (!r) return <GridTile state="loading" height={height} />;
   const state = selected ? "selected" : cut ? "cut" : "default";
-  const named = editing ? {} : { name: r.name };
+  const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
   if (r.thumbFailed && state === "default") {
     return <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} />;
   }
   const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
   const src = pictureUrl(r, failedPictures.value, large);
-  if (src !== undefined) return <PictureTile row={r} src={src} state={state} height={height} named={!editing} />;
+  if (src !== undefined) {
+    return <PictureTile row={r} label={named.label} src={src} state={state} height={height} named={!editing} />;
+  }
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
   const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
   return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} />;

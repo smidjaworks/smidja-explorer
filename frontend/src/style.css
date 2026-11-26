@@ -195,6 +195,37 @@ textarea {
   padding: var(--space-2);
 }
 
+/* Search (board 37): the field holds its list of tags under it, over what
+   lies below; the strip under the toolbar chooses where the search looks. */
+.search-field {
+  position: relative;
+}
+
+.search-field > .ap-menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 11;
+  display: flex;
+}
+
+.search-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+}
+
+.search-strip__found {
+  color: var(--mute);
+}
+
+.search-strip__more {
+  margin-left: auto;
+}
+
 /* What stops the background work sits at the foot of the open folder. */
 .stop-banner {
   margin-top: auto;

@@ -5,6 +5,13 @@
 // query); the subfolders, which are not in a query, are filtered here by
 // name only. The kind is the folder's own: it is stored with the folder and
 // comes back when the folder is opened again (ADR 0020).
+//
+// The text is a search (ADR 0045, board 37): the chips of tags, a site or a
+// batch are terms of it, sent to Go in its syntax with what is typed; while
+// it searches, the scope chosen in the strip and "Best match" come with it.
+
+import type { Scope } from "./scope";
+import { namesSource, queryText, type SearchTerm } from "./searchterms";
 
 /** The kinds the toolbar offers. "media" is images and video; "other" is everything that is neither. */
 export type KindFilter = "all" | "media" | "image" | "video" | "other";
@@ -20,9 +27,24 @@ export interface Filter {
   readonly site: string;
   /** The batch the files were saved in; 0 for any. */
   readonly batch: number;
+  /** The chips of the search field: tags, a site or a batch, in the search's syntax. */
+  readonly terms: readonly SearchTerm[];
+  /** Where a search looks, as the strip under the toolbar chose it. */
+  readonly scope: Scope;
+  /** "Best match" was picked as the order while words are searched; never stored with the folder. */
+  readonly bestMatch: boolean;
 }
 
-export const none: Filter = { text: "", kind: "all", tags: [], site: "", batch: 0 };
+export const none: Filter = {
+  text: "",
+  kind: "all",
+  tags: [],
+  site: "",
+  batch: 0,
+  terms: [],
+  scope: "below",
+  bestMatch: false,
+};
 
 /** The kind a folder stored, as the toolbar names it; every kind for none, or for one this UI does not know. */
 export function kindOf(shows: string | undefined): KindFilter {
@@ -50,11 +72,16 @@ const kinds: Readonly<Record<KindFilter, readonly string[]>> = {
   other: ["document", "text", "other"],
 };
 
+/** The chips without a site or a batch: one picked in the sidebar takes their place. */
+const termsWithoutSource = (filter: Filter): readonly SearchTerm[] =>
+  filter.terms.filter((t) => t.key !== "site" && t.key !== "batch");
+
 /** The site as the filter, in place of the site or batch there; none when it is there already. */
 export const toggleSite = (filter: Filter, site: string): Filter => ({
   ...filter,
   site: filter.site === site ? "" : site,
   batch: 0,
+  terms: termsWithoutSource(filter),
 });
 
 /** The batch as the filter, in place of the site or batch there; none when it is there already. */
@@ -62,13 +89,20 @@ export const toggleBatch = (filter: Filter, batch: number): Filter => ({
   ...filter,
   site: "",
   batch: filter.batch === batch ? 0 : batch,
+  terms: termsWithoutSource(filter),
 });
 
-/** The filter without its site or batch. */
-export const withoutSource = (filter: Filter): Filter => ({ ...filter, site: "", batch: 0 });
+/** The filter without its site or batch, picked or typed. */
+export const withoutSource = (filter: Filter): Filter => ({
+  ...filter,
+  site: "",
+  batch: 0,
+  terms: termsWithoutSource(filter),
+});
 
 /** A site or a batch is chosen: the files are listed across the library, and the folder's subfolders are not shown. */
-export const acrossLibrary = (filter: Filter): boolean => filter.site !== "" || filter.batch !== 0;
+export const acrossLibrary = (filter: Filter): boolean =>
+  filter.site !== "" || filter.batch !== 0 || namesSource(filter.terms);
 
 /** The kinds of file a query asks for; none means every kind. */
 export const kindsOf = (kind: KindFilter): string[] => [...kinds[kind]];
@@ -76,9 +110,15 @@ export const kindsOf = (kind: KindFilter): string[] => [...kinds[kind]];
 /** The text as it is searched for: without the blanks around it. */
 export const wanted = (text: string): string => text.trim();
 
+/** What the field searches for, as Go is sent it: the chips, then the text typed. */
+export const searchText = (filter: Filter): string => queryText(filter.terms, filter.text);
+
+/** Something is typed or picked in the field. */
+export const searching = (filter: Filter): boolean => searchText(filter) !== "";
+
 /** True while the folder shows less than it holds. */
 export const isActive = (filter: Filter): boolean =>
-  wanted(filter.text) !== "" || filter.kind !== "all" || filter.tags.length > 0 || acrossLibrary(filter);
+  searching(filter) || filter.kind !== "all" || filter.tags.length > 0 || acrossLibrary(filter);
 
 /** The folders whose name holds the text, whatever its case. The same list when there is no text. */
 export function byName<D extends { readonly name: string }>(dirs: readonly D[], text: string): readonly D[] {

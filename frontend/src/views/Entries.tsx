@@ -11,6 +11,7 @@ import * as drag from "../dragging";
 import { groups } from "../grouping";
 import { t } from "../i18n";
 import * as rn from "../renaming";
+import { matchesVersion, needMatches } from "../searching";
 import { has } from "../selection";
 import * as s from "../state";
 import { VirtualGrid, type DrawnRange, type GridSection } from "../ui";
@@ -48,7 +49,9 @@ function wanted(sections: readonly GridSection<Item>[], drawn: readonly DrawnRan
     const items = section === FOLDERS ? undefined : sections.find((x) => x.key === section)?.items;
     return (items ?? []).slice(start, end).filter((item) => typeof item === "number");
   });
-  if (ids.length > 0) s.need(ids);
+  if (ids.length === 0) return;
+  s.need(ids);
+  needMatches(ids);
 }
 
 /** The index of the entry an event happened in, or -1 outside every entry. */
@@ -126,6 +129,7 @@ export function Entries(): JSX.Element {
   const mode = s.view.value;
   const selection = s.selection.value;
   s.rowsVersion.value; // draw again when rows arrive
+  matchesVersion.value; // and when it is known where they matched a search
   const table = mode === "details";
   const sections = sectionsFor(mode, s.dirs(), { ids: s.ids.value, groups: groups.value });
   const renaming = rn.target.value;

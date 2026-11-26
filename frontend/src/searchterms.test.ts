@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import type { Tag } from "./api";
+import * as st from "./searchterms";
+
+const tag = (id: number, name: string, type: string, count: number, aliases: string[] = []): Tag => ({
+  id,
+  name,
+  type,
+  parent: 0,
+  count,
+  aliases,
+  description: "",
+});
+
+// Most used first, as the Go side lists them.
+const armor = tag(1, "armor", "general", 1204);
+const plate = tag(2, "armour plate", "general", 88, ["armor plate"]);
+const armorer = tag(3, "armorer_k", "artist", 12);
+const rim = tag(4, "rim light", "general", 214, ["rim_lighting"]);
+const vocabulary = [armor, plate, armorer, rim];
+
+describe("terms in the syntax", () => {
+  it("writes a term as Go reads it, quoting a value with a space", () => {
+    expect(st.termText({ key: "tag", value: "armor", negated: false })).toBe("tag:armor");
+    expect(st.termText({ key: "tag", value: "rim light", negated: true })).toBe('-tag:"rim light"');
+    expect(st.termText({ key: "batch", value: 'armor "refs"', negated: false })).toBe('batch:"armor refs"');
+  });
+
+  it("sends the chips first, then the text as typed", () => {
+    const chips: st.SearchTerm[] = [{ key: "site", value: "pixiv", negated: false }];
+    expect(st.queryText(chips, "  golden arm* ")).toBe("site:pixiv golden arm*");
+    expect(st.queryText([], "  ")).toBe("");
+  });
+
+  it("reads a term being typed, a minus only before a tag key", () => {
+    expect(st.readTerm("tag:arm")).toEqual({ key: "tag", negated: false, value: "arm", quoted: false, closed: true });
+    expect(st.readTerm('-Artist:"armorer')).toEqual({
+      key: "artist",
+      negated: true,
+      value: "armorer",
+      quoted: true,
+      closed: false,
+    });
+    expect(st.readTerm("-site:pixiv")).toBeUndefined();
+    expect(st.readTerm("kind:video")).toBeUndefined();
+    expect(st.readTerm("golden")).toBeUndefined();
+  });
+
+  it("finds where the last piece starts, a quoted value with a space being one piece", () => {
+    expect(st.lastTokenStart("golden tag:arm")).toBe(7);
+    expect(st.lastTokenStart('golden tag:"rim li')).toBe(7);
+    expect(st.lastToken("golden ")).toBe("");
+  });
+});
+
+describe("chips", () => {
+  it("makes a chip of a finished tag the vocabulary has, by name or alias, on a space", () => {
+    expect(st.complete("golden tag:rim_light ", vocabulary, true)).toEqual({
+      term: { key: "tag", value: "rim_light", negated: false },
+      text: "golden ",
+    });
+    expect(st.complete("tag:rim_lighting ", vocabulary, true)?.term.value).toBe("rim_lighting");
+    expect(st.complete('-tag:"armor plate" ', vocabulary, true)?.term).toEqual({
+      key: "tag",
+      value: "armor plate",
+      negated: true,
+    });
+  });
+
+  it("leaves a name no tag has, an open quote and a bare key as text", () => {
+    expect(st.complete("tag:rim_lite ", vocabulary, true)).toBeUndefined();
+    expect(st.complete('tag:"rim light ', vocabulary, true)).toBeUndefined();
+    expect(st.complete("tag: ", vocabulary, true)).toBeUndefined();
+    expect(st.complete("artist:armor ", vocabulary, true)).toBeUndefined(); // armor is no artist
+    expect(st.complete("tag:armor", vocabulary, true)).toBeUndefined(); // no space typed yet
+  });
+
+  it("makes a chip on Enter, and of any site or batch", () => {
+    expect(st.complete("tag:armor", vocabulary, false)?.term.key).toBe("tag");
+    expect(st.complete("site:pixiv ", vocabulary, true)?.term).toEqual({ key: "site", value: "pixiv", negated: false });
+    expect(st.complete('batch:"armor refs" ', vocabulary, true)?.term.value).toBe("armor refs");
+  });
+
+  it("keeps one site or batch, the last, and no chip twice", () => {
+    const site: st.SearchTerm = { key: "site", value: "pixiv", negated: false };
+    const batch: st.SearchTerm = { key: "batch", value: "refs", negated: false };
+    const armorChip: st.SearchTerm = { key: "tag", value: "armor", negated: false };
+    expect(st.addTerm([armorChip, site], batch)).toEqual([armorChip, batch]);
+    expect(st.addTerm([armorChip], { ...armorChip, value: "ARMOR" })).toEqual([{ ...armorChip, value: "ARMOR" }]);
+    expect(st.removeTerm([armorChip, site], site)).toEqual([armorChip]);
+    expect(st.namesSource([armorChip])).toBe(false);
+    expect(st.namesSource([armorChip, batch])).toBe(true);
+  });
+
+  it("shows a tag chip by the tag's own name, crossed out when negated", () => {
+    expect(st.tagChipName({ key: "tag", value: "rim_lighting", negated: false }, vocabulary)).toBe("rim light");
+    expect(st.tagChipName({ key: "tag", value: "gone_tag", negated: false }, vocabulary)).toBe("gone tag");
+    expect(st.chipVariant({ key: "tag", value: "wip", negated: true })).toBe("excluded");
+    expect(st.chipVariant({ key: "tag", value: "wip", negated: false })).toBe("filter");
+  });
+});
+
+describe("the list under the field", () => {
+  it("offers tags by name or another name, written with their kind's key", () => {
+    const found = st.suggest("tag:arm", vocabulary);
+    expect(found.map((s) => s.label)).toEqual(["tag:armor", "tag:armour plate", "artist:armorer_k"]);
+    expect(found.map((s) => s.alias)).toEqual([undefined, undefined, undefined]);
+    const byAlias = st.suggest('tag:"armor pl', vocabulary);
+    expect(byAlias.map((s) => [s.label, s.alias])).toEqual([["tag:armour plate", "armor plate"]]);
+  });
+
+  it("keeps to the kind of an artist:, character: or series: term, and to the limit", () => {
+    expect(st.suggest("artist:arm", vocabulary).map((s) => s.tag.id)).toEqual([3]);
+    expect(st.suggest("-tag:arm", vocabulary, 1).map((s) => s.label)).toEqual(["-tag:armor"]);
+  });
+
+  it("offers nothing for words, a bare key, a site or a closed quote", () => {
+    expect(st.suggest("armor", vocabulary)).toEqual([]);
+    expect(st.suggest("tag:", vocabulary)).toEqual([]);
+    expect(st.suggest("site:pix", vocabulary)).toEqual([]);
+    expect(st.suggest('tag:"armor"', vocabulary)).toEqual([]);
+  });
+
+  it("replaces the piece being typed with the tag picked", () => {
+    const [, , artist] = st.suggest("golden -tag:arm", vocabulary);
+    expect(artist && st.pick("golden -tag:arm", artist)).toEqual({
+      term: { key: "artist", value: "armorer_k", negated: true },
+      text: "golden ",
+    });
+  });
+});

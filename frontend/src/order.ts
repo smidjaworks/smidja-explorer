@@ -2,7 +2,7 @@
 // direction. Pure: an order in, the next order out. state.ts stores the
 // folder's order and lists the folder again; the views draw it.
 
-import type { SortBy, SortKey } from "./api";
+import type { ListBy, SortBy, SortKey } from "./api";
 
 /** Every key an order may use, in the order the panel lists them. */
 export const keys: readonly SortKey[] = ["created", "modified", "name", "size", "kind", "ext"];
@@ -98,3 +98,21 @@ export function valid(order: readonly { key: string; ascending: boolean }[] | nu
   }
   return out;
 }
+
+// ---- "Best match" (ADR 0045, board 37) ----
+// Offered while words are searched, only as the first key, before the
+// folder's own keys, which break its ties; never stored as a folder's order.
+
+/** The best match first, as Go ranks the words. */
+export const BEST_MATCH: ListBy = { key: "match", ascending: false };
+
+/** The order a listing is sent in: the best match first while it is picked, then the folder's keys. */
+export const listedOrder = (order: readonly SortBy[], bestMatch: boolean): ListBy[] =>
+  bestMatch ? [BEST_MATCH, ...order] : [...order];
+
+/** The best match stays picked only while words are searched; without them the folder's order is back. */
+export const keepsBestMatch = (picked: boolean, words: boolean): boolean => picked && words;
+
+/** The first key of the list as it is shown: undefined while the best match orders it. */
+export const firstShownKey = (order: readonly SortBy[], bestMatch: boolean): SortKey | undefined =>
+  bestMatch ? undefined : order[0]?.key;

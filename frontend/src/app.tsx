@@ -10,6 +10,7 @@ import * as library from "./library";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as pins from "./pins";
+import * as searching from "./searching";
 import * as sources from "./sources";
 import * as state from "./state";
 import * as tabs from "./tabs";
@@ -36,7 +37,7 @@ export function start(): void {
   listenToChanges();
 }
 
-/** Reads the background work, the transfers, the missing files, the count of duplicates, the pins and the sites and batches, and listens to their events. */
+/** Reads the background work, the transfers, the missing files, the count of duplicates, the pins, the sites and batches and the search index, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
   transfers.listen();
@@ -44,6 +45,7 @@ function listenToWork(): void {
   dupes.listen();
   pins.start();
   void sources.load();
+  searching.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */

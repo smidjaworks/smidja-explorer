@@ -8,6 +8,7 @@ import { isActive } from "../filter";
 import { t } from "../i18n";
 import * as drag from "../dragging";
 import * as missing from "../missing";
+import { inLibrary } from "../searchfield";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { BatchHeader } from "./BatchHeader";
@@ -15,6 +16,7 @@ import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
 import { RenameBanner } from "./RenameNotices";
+import { IndexBanner, SearchEmpty } from "./SearchStrip";
 import { TransferBanner } from "./Transfers";
 import { SelectionActions } from "./SelectionActions";
 import { StopBanner } from "./StopBanner";
@@ -51,6 +53,7 @@ export function Folder(): JSX.Element {
       <TransferBanner />
       <FolderBanner />
       {missing.shown.value ? null : <BatchHeader />}
+      {missing.shown.value ? null : <IndexBanner />}
       <Content />
       <WalkProgress />
       <ListingProgress />
@@ -86,7 +89,8 @@ function Content(): JSX.Element | null {
   if (!s.location.value) return null;
   if (count() > 0) return <Entries />;
   if (walkHere()) return <WalkingEmpty />;
-  return isActive(s.filter.value) ? <NoMatch /> : <EmptyFolder />;
+  if (!isActive(s.filter.value)) return <EmptyFolder />;
+  return s.searched.value.search.active && inLibrary() ? <SearchEmpty /> : <NoMatch />;
 }
 
 /** Every part but the last opens its folder; the last is the folder on screen. */

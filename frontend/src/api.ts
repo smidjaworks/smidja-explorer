@@ -30,6 +30,7 @@ import {
   WalkProgress as WalkEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
+import { SearchIndex as SearchIndexEvent } from "../bindings/events";
 import { gapCheck } from "./revs";
 import type {
   AboutApp,
@@ -85,6 +86,11 @@ import type {
   TrayText,
   WalkStatus,
   WorkerState,
+} from "../bindings/reflib/internal/api/models";
+import type {
+  RowMatch as RowMatchDTO,
+  SearchIndex,
+  SearchState as SearchStateDTO,
 } from "../bindings/reflib/internal/api/models";
 
 export type {
@@ -366,6 +372,13 @@ export const revealDir = (dir: number): Promise<void> => NavService.Reveal(dir);
 // ---- files ----
 
 export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext";
+/** A key a listing may be sent in: a folder's keys, or "match", best match, only first and never stored (ADR 0045). */
+export type ListKey = SortKey | "match";
+/** One key of the order a listing is sent in. */
+export interface ListBy {
+  key: ListKey;
+  ascending: boolean;
+}
 
 /** One key of an order, with its direction (ADR 0035). */
 export interface SortBy {
@@ -399,8 +412,8 @@ const noFilter: Filter = {
 
 /** Which of a folder's files are wanted, and in what order. No text and no kinds means all of them. */
 export interface Listing {
-  order: SortBy[];
-  /** A part of the name. */
+  order: ListBy[];
+  /** The search, in its syntax, which Go parses (ADR 0045): a part of a name outside the library. */
   text: string;
   kinds: string[];
   /** Tags every file must carry. */
@@ -411,6 +424,8 @@ export interface Listing {
   site: string;
   /** The batch the files were saved in; 0 for any. */
   batch: number;
+  /** Where a search looks: "folder", "below" or "library"; "" while nothing is searched. */
+  scope: string;
 }
 
 /** The query of a listing in a folder: a site or a batch lists its files across the library, which the Go side keeps to library folders (ADR 0043); anything else lists the folder's. */
@@ -425,12 +440,14 @@ export interface FileList {
   ids: number[];
   /** When the first sort key is a date: that date of each file, in Unix ms, in the order of `ids`; empty otherwise. */
   times: number[];
+  /** What the text searched for. */
+  search: SearchState;
 }
 
 /** The files of a folder, in order, with their dates when the first key is a date (board 30). */
 export async function filesIn(dir: number, listing: Listing): Promise<FileList> {
   const res = await LibraryService.Query(inFolder(dir, listing));
-  return { ids: res.ids ?? [], times: res.times ?? [] };
+  return { ids: res.ids ?? [], times: res.times ?? [], search: searchState(res.search) };
 }
 
 export const rows = (ids: number[]): Promise<FileRow[]> => LibraryService.Rows(ids).then((r) => r ?? []);
@@ -807,3 +824,47 @@ export const pointPinAt = (pin: number, path: string): Promise<Pin> => PinServic
 
 /** Calls back when the pins changed, in this window or by a rename or move. Returns the function that stops it. */
 export const onPinsChanged = (fn: () => void): (() => void) => on(PinsChangedEvent, () => fn());
+
+// ---- search (ADR 0045, board 37) ----
+
+export type { SearchIndex };
+/** What the text of a filter searched for: a search at all, words (best match is offered), the scope used, and the names the library lacks. */
+export interface SearchState {
+  active: boolean;
+  words: boolean;
+  /** "folder", "below" or "library"; "" when nothing was searched. */
+  scope: string;
+  unknownTags: string[];
+  unknownBatches: string[];
+  unknownKinds: string[];
+}
+/** Nothing searched. */
+export const notSearched: SearchState = {
+  active: false,
+  words: false,
+  scope: "",
+  unknownTags: [],
+  unknownBatches: [],
+  unknownKinds: [],
+};
+const searchState = (s: SearchStateDTO): SearchState => ({
+  active: s.active,
+  words: s.words,
+  scope: s.scope,
+  unknownTags: s.unknownTags ?? [],
+  unknownBatches: s.unknownBatches ?? [],
+  unknownKinds: s.unknownKinds ?? [],
+});
+/** Where a row matched the words: the field, as a code; a short excerpt, with text cut before or after it; the words in it by UTF-16 offsets. */
+export interface RowMatch extends Omit<RowMatchDTO, "marks"> {
+  marks: { start: number; end: number }[];
+}
+/** Where each of the rows on screen matched the words of the text; a row the words do not match is left out. */
+export async function matches(ids: readonly number[], text: string): Promise<RowMatch[]> {
+  const got = (await LibraryService.Matches([...ids], text)) ?? [];
+  return got.map((m) => ({ ...m, marks: m.marks ?? [] }));
+}
+/** How many library files there are and how many the search index covers. */
+export const searchIndex = (): Promise<SearchIndex> => LibraryService.SearchIndex();
+/** Calls back while the search index is filled, and when it is done. Returns the function that stops it. */
+export const onSearchIndex = (fn: (index: SearchIndex) => void): (() => void) => on(SearchIndexEvent, fn);
