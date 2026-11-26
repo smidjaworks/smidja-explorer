@@ -41,7 +41,7 @@ Not applied to the plan; they change scope, so they wait for the owner.
 | Extractor and aggregator interfaces and video and document kinds from the first version | Keep the columns, postpone the interfaces | Agree |
 | Pending and active embedding model with a background swap | A plain re-embed | Agree for a first version |
 | Generators and a CI check for the lock file | Hand-maintained pins | Agree |
-| Ten items in phase 3 | Split it: 3a tags, merge, review, search; 3b tag manager, saved views, undo, export | Agree |
+| Ten items in phase 3 | Split it: phase 3 keeps tags, the merge, review, search and the tag manager; phase 3b takes saved views, undo, export and the update path | Applied: the owner decided the split ([plan](plan.md#phase-3b-views-undo-and-export)) |
 
 ## Designs against the documents
 

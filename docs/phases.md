@@ -11,7 +11,8 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 1d | The app in the tray; pinned folders and files; turn, zoom and full screen in the viewer | Medium | Built: the tray, pins, the viewer's tools; memory in the tray measured only on request |
 | 2 | Where each image came from; duplicates; safe renames | Medium | Design |
 | 3 | Suggested tags, review, search, the tag manager | Large | Design |
-| 4 | Automatic tags, "find similar", groups | Large | Design |
+| 3b | Saved views and collections, undo, export and the update path | Medium | Design |
+| 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Design |
 | 5 | Saving from a web address; Qwen captions | Medium | Design |
 | 6 | Video, documents, browser extension, Linux, other interface languages | Not planned in detail | |
 | 7 | A command line (`rl ls`, `rl find`) and an MCP server | Small to medium | Design |
@@ -81,22 +82,36 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 3: tags and search
 
-**Delivers:** typed tags and aliases; the merge of evidence into suggestions; the review screen; search by tag and text; the tag manager; saved views and collections; undo; export; the update path between versions.
+**Delivers:** typed tags and aliases; the merge of evidence into suggestions; the review screen; search by tag and text; the tag manager's second half (suggested counts, possible duplicates, site-tag mapping).
 
 **Needs:**
 
 | From | What |
 |---|---|
 | Phase 2 | Evidence from sources and sidecar files |
-| A design note | The confidence formula; whether a manual tag is evidence; search syntax; what undo covers |
+| A design note | The confidence formula; whether a manual tag is evidence; search syntax |
 | Design | Search results |
-| You | Whether to cut this phase in two (tags and search first, the rest after) |
 
-**Done when:** 500 files can be tagged, found again, the tagging undone in one step, and the library restored on another machine.
+**Not in it:** saved views, favourites and collections; undo; export and the update path (phase 3b).
+
+**Done when:** 500 files get suggestions from their evidence, can be reviewed, and are found again by tag and by text.
+
+## Phase 3b: views, undo and export
+
+**Delivers:** saved views, favourites and collections; undo for tag and file operations; a sidecar JSON export; the update path between versions (an integrity check at start, and a repair that rebuilds from the backup once it exists).
+
+**Needs:**
+
+| From | What |
+|---|---|
+| Phase 3 | Tags, the merge and search, which views and the export are made of |
+| A design note | What undo covers and for how long; the shape of favourites and the export |
+
+**Done when:** a tagging of 500 files is undone in one step, and the library is restored on another machine from the export.
 
 ## Phase 4: fast models
 
-**Delivers:** the model manager and GPU pack; automatic tags and embeddings for every image; "find similar"; categories; character suggestions; "Suggest tags" and "Find images for this tag" from the descriptions of tags, when asked; groups of look-alike images; text search by description; the full pause rules (other programs' GPU use, a program list, set hours, run now).
+**Delivers:** the model manager and GPU pack; automatic tags and embeddings for every image; "find similar" and "find images like these"; categories and character suggestions from a small rule per tag, learned from the owner's confirmed and rejected images, the embedding model never trained ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)); "Suggest tags" and "Find images for this tag" from the descriptions of tags, when asked; groups of look-alike images; text search by description; the full pause rules (other programs' GPU use, a program list, set hours, run now).
 
 **Needs:**
 
@@ -105,7 +120,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 | Phase 3 | Tags, the merge and the review screen |
 | The machine | The RTX 3080 Ti (12 GB) with CUDA; disk space for the models |
 | Downloads | The tagger and embedding models from Hugging Face; ONNX Runtime with CUDA |
-| A design note | Which models; the clustering method; the tokenizer in Go; the pause thresholds measured on your machine |
+| A design note | Which models; the clustering method; the tokenizer in Go; the pause thresholds measured on your machine; the classifier's minimum examples and score threshold, measured on your tags |
 
 **Done when:** the whole library is tagged and embedded in the background without a dropped frame in a game, and "find similar" answers in under 200 ms.
 
@@ -130,7 +145,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 | Needs | |
 |---|---|
-| From earlier phases | Tags and search (3); vectors for `similar` (4); captions (5). Not phase 6 |
+| From earlier phases | Tags and search (3); the backup's restore reuses the update path (3b); vectors for `similar` (4); captions (5). Not phase 6 |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Whether MCP answers go in the sent list |
 | Privacy | MCP off until switched on; "never send" rules applied; thumbnails only |

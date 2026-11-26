@@ -48,18 +48,18 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 | Merge A into B | One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; A's characters follow it if B is a series. A is deleted |
 | Delete | The tag goes with its aliases and its assignments; the files are not touched; its characters lose their series. "Delete them all" deletes every tag no file carries confirmed |
 
-Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. There is no undo before phase 3, so the screen asks before a merge or a delete.
+Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. There is no undo before phase 3b, so the screen asks before a merge or a delete.
 
-| In 1c, and the first tag manager | In phase 3 |
+| In 1c, and the first tag manager | In phases 3 and 3b |
 |---|---|
 | Add and take off tags on one file and a selection | Merge of evidence, suggestions, the review screen |
 | Tags in the viewer's panel | In the tag manager: suggested counts, possible duplicates, site-tag mapping |
-| Filter by tag; tags in the sidebar | Full-text search, saved views, collections |
-| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes |
+| Filter by tag; tags in the sidebar | Full-text search (3); saved views, collections (3b) |
+| Tag manager: rename, kind, series, aliases, merge, delete | Undo for tag changes (3b) |
 
 ## Consequences
 
 - The first tags in the library are all confirmed, which is what the classifier of phase 4 learns from.
 - Until undo, a tag put on 500 files by mistake is taken off the same way: select, open the editor, remove.
 - A misspelt tag is renamed, or merged into the right one, in the tag manager; empty tags are deleted there.
-- A saved view or a review item that names a merged or deleted tag by ID no longer finds it; both come in phase 3, which handles it.
+- A saved view or a review item that names a merged or deleted tag by ID no longer finds it; review items come in phase 3 and saved views in 3b, which handle it.

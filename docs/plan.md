@@ -12,7 +12,7 @@ Companion documents:
 - [The worker](worker.md): everything written in Zig and C
 - [Worker protocol](design/protocol.md), with its [schema](design/protocol/schema.json) and [golden transcripts](design/protocol/golden)
 - [Go interfaces and structures](../internal/contracts)
-- Diagrams: [architecture](diagrams/architecture.svg), [description pipeline](diagrams/pipeline.svg), [dependencies and build](diagrams/dependencies.svg), [UI to app communication](diagrams/ui-bridge.svg), [inside the worker](diagrams/worker.svg), [the Wails part](diagrams/wails-app.svg), [background work](diagrams/background.svg), [the life of a file's row](diagrams/lifecycle.svg), [tags by hand](diagrams/tags.svg)
+- Diagrams: [architecture](diagrams/architecture.svg), [description pipeline](diagrams/pipeline.svg), [dependencies and build](diagrams/dependencies.svg), [UI to app communication](diagrams/ui-bridge.svg), [inside the worker](diagrams/worker.svg), [the Wails part](diagrams/wails-app.svg), [background work](diagrams/background.svg), [the life of a file's row](diagrams/lifecycle.svg), [tags by hand](diagrams/tags.svg), [how the classifier learns from examples](diagrams/classifier.svg)
 
 `reflib` and `rlworker` are working names.
 
@@ -111,10 +111,10 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `sent_log` | What left the machine: file, producer, host, what, when | |
 | `models`, `model_roles` | Installed models with their manifest; the active and the pending model per role | |
 | `settings` | One row per setting, the value as JSON | Also holds the exclusions and name patterns ([0025](adr/0025-library-folder-rules-and-exclusions.md)) and the open tabs ([0022](adr/0022-tabs-and-window-chrome.md)) |
-| `saved_views` | A stored filter under a name | Phase 3 |
-| `collections`, `collection_files` | Hand-picked sets of files | Phase 3 |
+| `saved_views` | A stored filter under a name | Phase 3b |
+| `collections`, `collection_files` | Hand-picked sets of files | Phase 3b |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `saved_views` and the collections have no store methods yet. Not in the schema, because their shape is not decided: undo (phase 3), clusters (phase 4) and favourites.
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `saved_views` and the collections have no store methods yet. Not in the schema, because their shape is not decided: undo (phase 3b), clusters (phase 4), favourites (phase 3b) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
 
 ### `thumbs.db`
 
@@ -161,9 +161,9 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 2. Cheap producers run on every file: embedded metadata, sidecar files, filename patterns, recorded origin, embedder, tagger.
 3. Expensive or optional producers run on demand or in the background: source enrichment, captioner.
 4. Each writes raw evidence. For files with several views, per-view results are also aggregated into one whole-file result.
-5. The classifier scores categories and known characters from the stored embedding and writes that as evidence too.
+5. The classifier scores categories and known characters from the stored embedding against a small rule per tag, and writes that as evidence too. The rule starts from the tag's describing phrases and is then fitted in Go from the owner's examples; the embedding model is never trained ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)).
 6. The merge normalises, combines by the trust order in [0012](adr/0012-evidence-and-merge-pipeline.md), and replaces the file's suggestions and review items.
-7. The owner confirms or rejects in the review screen. Confirmed tags become examples that sharpen the classifier.
+7. The owner confirms or rejects in the review screen. Each answer is a new positive or negative example, and the tag's rule is fitted again.
 8. Before any remote producer runs, the policy check decides whether it may see that file.
 
 ### Capture
@@ -200,7 +200,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
 | Tag manager | Rename, merge and retype tags; edit aliases; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3 | 1c, 3 |
-| Saved views and collections | A stored filter; a hand-picked set | 3 |
+| Saved views and collections | A stored filter; a hand-picked set | 3b |
 | Models | Catalogue per role, download progress, the GPU pack (4); the caption server's address and model, and whether it answers (5) | 4 |
 | Clusters | Visually similar groups in the untagged backlog; name once to tag all | 4 |
 | Capture | Paste URL, progress, results | 5 |
@@ -240,7 +240,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 |---|---|
 | Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30); the tray (board 33, 1d, built); pins in the sidebar and the viewer's turns, zoom and full screen (boards 34 and 35, 1d), to be agreed | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (board 12, 2, built); sites, batches, labelling a batch, the file's source in the viewer and a file that came back (board 36, 2, built) | The file's metadata in the viewer (2) |
-| Review, tags, saved views and collections (board 24), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
+| Review, tags, saved views and collections (board 24; views and collections are 3b), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -385,7 +385,7 @@ Agreed afterwards and built before phase 3: the first tag manager (board 32, [00
 - [x] Its calls in Go: the list of every tag with its kind, series, aliases, description and files, those on no file too; rename and change of kind, refused with the tag that has the name so the UI can offer the merge; a character's series; aliases added and removed; merge; delete one tag, and every tag on no file.
 - [x] Its screen: a tab of its own, opened by "Manage tags" at the foot of the sidebar's tag list and "Manage this tag" in a tag's menu; "Show its files" opens a tab on the last folder with everything below it, filtered by the tag.
 
-Not in it: suggestions and their merge, the review screen, search, undo (phase 3).
+Not in it: suggestions and their merge, the review screen, search (phase 3), undo (phase 3b).
 
 Done when 500 files can be tagged by hand in a selection, found again by that tag, and the tags are still there after the folder is renamed in the app's own library (a rename outside the app is phase 2).
 
@@ -444,14 +444,23 @@ Done when, as automated tests on synthetic files, files with recorded origins an
 - [ ] Review screen.
 - [ ] Full-text search.
 - [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping.
+
+To settle first: the confidence formula of the merge; whether a manual tag is evidence; search syntax.
+
+Done when 500 files get suggestions from their evidence, can be reviewed, and are found again by tag and by text.
+
+### Phase 3b: views, undo and export
+
+Split from phase 3 by the owner; it follows it and needs its tags, merge and search.
+
 - [ ] Saved views, favourites and collections.
 - [ ] Undo for tag and file operations.
 - [ ] Sidecar JSON export.
 - [ ] Update path: an integrity check at start, and a repair path that rebuilds from the backup once it exists (phase 7).
 
-To settle first: the confidence formula of the merge; whether a manual tag is evidence; search syntax; what undo covers and for how long; whether to split the phase into 3a (tags, merge, review, search) and 3b (the rest).
+To settle first: what undo covers and for how long; the shape of favourites and of the export.
 
-Done when the files tagged by hand in 1c can be found by tag and by text, a tagging undone in one step, and the library restored on another machine from the export.
+Done when a tagging of 500 files is undone in one step, and the library is restored on another machine from the export.
 
 ### Phase 4: fast models
 
@@ -461,15 +470,20 @@ Done when the files tagged by hand in 1c can be found by tag and by text, a tagg
 - [ ] Known-answer tests per model family.
 - [x] `vectors.db` store and schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); nothing writes to it yet.
 - [ ] Vector index; "find similar".
-- [ ] Categories: zero-shot medium and subject from phrase vectors in the model manifest, then example-based.
-- [ ] Character suggestions from examples.
+- [ ] The classifier ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)): a rule per tag from its confirmed and rejected images, fitted in Go on their stored embeddings: a centroid with cosine similarity, then a linear classifier (logistic regression or a linear SVM) once there are enough negatives. The embedding model is never trained.
+- [ ] Rules stored in `library.db` per tag and embedding model, through a new migration; a confirm or reject in review, or a tag added or taken off by hand, refits the tag's rule in the background.
+- [ ] Scoring every stored embedding against each rule as a background job, written as evidence of the producer `classifier` (rank 5); a changed rule re-scores the library in a fraction of a second. Categories (medium, exactly one; subject, several) and character suggestions come from it.
+- [ ] Zero-shot rules from the describing phrases of categories and tags (`embed_text`, or phrase vectors in the model manifest until the tokenizer), replaced by the examples once there are enough.
+- [ ] Calibration, measured on the owner's tags: the minimum number of examples (5 positives proposed) and a calibrated score threshold per rule.
+- [ ] "Find images like these": the centroid of a selection's embeddings against the vector index.
+- [ ] Switching the embedding model refits every rule from the confirmed and rejected tags after the re-embed.
 - [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the producer `matcher`, "Find images for this tag" and "Suggest tags", as a job at the front of the queue (board 27). Needs `embed_text`.
 - [ ] Clusters screen.
 - [ ] The colour palette of an image in the viewer. Search by colour is not planned.
 - [ ] The tokenizer decision ([0007](adr/0007-ml-runtime-without-python.md)), then `embed_text`: text search by description.
 - [ ] Describers for kinds other than images stay out until phase 6.
 
-To settle first: which embedding and tagger models, sized for the 12 GB card; the clustering method and the controls of the clusters design; how the swap to a new embedding model is made safe; the governor's thresholds, measured on the owner's machine.
+To settle first: which embedding and tagger models, sized for the 12 GB card; the classifier's minimum number of examples and its score threshold, measured on the owner's tags ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)); the clustering method and the controls of the clusters design; how the swap to a new embedding model is made safe; the governor's thresholds, measured on the owner's machine.
 
 Done when the whole library is embedded and tagged in the background without a dropped frame in a game running at the same time, "find similar" answers in under 200 ms, and each model family passes its known-answer test.
 
