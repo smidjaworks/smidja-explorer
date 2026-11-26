@@ -22,7 +22,10 @@ func TestGroupsJoinExactAndNearCopies(t *testing.T) {
 		{ID: 8, Size: 40, MD5: "m8"},
 		{ID: 9, Size: 40, MD5: "m9"},
 	}
-	want := []Group{{Files: []c.FileID{1, 2}, Exact: true}, {Files: []c.FileID{4, 5, 6}}}
+	want := []Group{
+		{Files: []c.FileID{1, 2}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 2}}},
+		{Files: []c.FileID{4, 5, 6}, Pairs: []c.DuplicatePair{{A: 4, B: 5}, {A: 4, B: 6}, {A: 5, B: 6}}},
+	}
 	if got := Groups(files, none); !reflect.DeepEqual(got, want) {
 		t.Errorf("groups %+v, want %+v", got, want)
 	}
@@ -47,13 +50,13 @@ func TestGroupsSkipAnsweredPairs(t *testing.T) {
 		t.Errorf("all answered: %+v", got)
 	}
 	files = append(files, c.FileHash{ID: 4, Size: 10, MD5: "m1"})
-	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true}}
+	want := []Group{{Files: []c.FileID{1, 2, 3, 4}, Exact: true, Pairs: []c.DuplicatePair{{A: 1, B: 4}, {A: 2, B: 4}, {A: 3, B: 4}}}}
 	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
 		t.Errorf("with a new copy: %+v, want %+v", got, want)
 	}
 	delete(answered, c.PairOf(3, 2))
 	answered[c.PairOf(1, 4)], answered[c.PairOf(2, 4)], answered[c.PairOf(3, 4)] = true, true, true
-	want = []Group{{Files: []c.FileID{2, 3}, Exact: true}}
+	want = []Group{{Files: []c.FileID{2, 3}, Exact: true, Pairs: []c.DuplicatePair{{A: 2, B: 3}}}}
 	if got := Groups(files, func(p c.DuplicatePair) bool { return answered[p] }); !reflect.DeepEqual(got, want) {
 		t.Errorf("one pair left: %+v, want %+v", got, want)
 	}
@@ -65,16 +68,42 @@ func TestSuggestKeep(t *testing.T) {
 		name  string
 		files []Choice
 		want  c.FileID
+		why   KeepReason
 	}{
-		{"the largest", []Choice{{ID: 1, Size: 10, Owned: true}, {ID: 2, Size: 20, Created: t0.Add(time.Hour)}}, 2},
-		{"then tags or a note", []Choice{{ID: 1, Size: 10, Created: t0}, {ID: 2, Size: 10, Owned: true, Created: t0.Add(time.Hour)}}, 2},
-		{"then the oldest", []Choice{{ID: 1, Size: 10, Created: t0.Add(time.Hour)}, {ID: 2, Size: 10, Created: t0}}, 2},
-		{"then the lowest ID", []Choice{{ID: 2, Size: 10, Created: t0}, {ID: 1, Size: 10, Created: t0}}, 1},
-		{"none", nil, 0},
+		{"the largest", []Choice{{ID: 1, Size: 10, Owned: true}, {ID: 2, Size: 20, Created: t0.Add(time.Hour)}}, 2, KeepLargest},
+		{"then tags or a note", []Choice{{ID: 1, Size: 10, Created: t0}, {ID: 2, Size: 10, Owned: true, Created: t0.Add(time.Hour)}}, 2, KeepOwned},
+		{"then the oldest", []Choice{{ID: 1, Size: 10, Created: t0.Add(time.Hour)}, {ID: 2, Size: 10, Created: t0}}, 2, KeepOldest},
+		{"then the lowest ID", []Choice{{ID: 2, Size: 10, Created: t0}, {ID: 1, Size: 10, Created: t0}}, 1, KeepOldest},
+		{"the largest of owned ones", []Choice{{ID: 1, Size: 30, Owned: true}, {ID: 2, Size: 20, Owned: true}}, 1, KeepLargest},
+		{"none", nil, 0, ""},
 	}
 	for _, tc := range cases {
-		if got := SuggestKeep(tc.files); got != tc.want {
-			t.Errorf("%s: %d, want %d", tc.name, got, tc.want)
+		if got, why := SuggestKeep(tc.files); got != tc.want || why != tc.why {
+			t.Errorf("%s: %d for %q, want %d for %q", tc.name, got, why, tc.want, tc.why)
 		}
+	}
+}
+
+// In a chain of near copies, A like B and B like C, all three are one
+// group, but A and C are no pair.
+func TestAChainIsOneGroupWithoutTheFarPair(t *testing.T) {
+	files := []c.FileHash{
+		{ID: 1, Size: 10, MD5: "a", PHash: 0x0F0F_0F0F_0F0F_0F00},
+		{ID: 2, Size: 10, MD5: "b", PHash: 0x0F0F_0F0F_0F0F_0F1F}, // 5 bits from 1
+		{ID: 3, Size: 10, MD5: "c", PHash: 0x0F0F_0F0F_0F0F_0FFF}, // 3 from 2, 8 from 1
+	}
+	got := Groups(files, none)
+	if len(got) != 1 || !reflect.DeepEqual(got[0].Files, []c.FileID{1, 2, 3}) {
+		t.Fatalf("groups %+v", got)
+	}
+	g := got[0]
+	if !g.Paired(1, 2) || !g.Paired(3, 2) || g.Paired(1, 3) || g.Paired(3, 1) {
+		t.Errorf("pairs %v", g.Pairs)
+	}
+	if found, ok := GroupOf(got, 3); !ok || !found.Has(1) {
+		t.Errorf("the group of 3: %+v, %v", found, ok)
+	}
+	if _, ok := GroupOf(got, 4); ok {
+		t.Errorf("4 is in no group")
 	}
 }

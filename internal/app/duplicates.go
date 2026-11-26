@@ -33,14 +33,24 @@ func (s *LibraryService) DuplicateGroups(offset, limit int) (api.DuplicatePage, 
 	}
 	page := pageOf(groups, offset, limit)
 	out := api.DuplicatePage{Groups: make([]api.DuplicateGroup, 0, len(page)), Total: len(groups)}
+	where := s.core.newPlaces(ctx)
 	for _, g := range page {
-		dto, err := s.duplicateGroup(ctx, g)
+		dto, err := s.duplicateGroup(ctx, g, where)
 		if err != nil {
 			return api.DuplicatePage{}, storeError(err, errFileUnknown())
 		}
 		out.Groups = append(out.Groups, dto)
 	}
 	return out, nil
+}
+
+// DuplicateCount is how many groups there are.
+func (s *LibraryService) DuplicateCount() (int, error) {
+	groups, err := s.core.duplicateGroups(context.Background())
+	if err != nil {
+		return 0, storeError(err, errFileUnknown())
+	}
+	return len(groups), nil
 }
 
 // pageOf is the groups from offset, at most limit of them.
@@ -67,8 +77,9 @@ func (k *Core) duplicateGroups(ctx context.Context) ([]dupes.Group, error) {
 	return dupes.Groups(hashes, func(p c.DuplicatePair) bool { _, ok := answered[p]; return ok }), nil
 }
 
-// duplicateGroup is a group with its rows and the copy suggested to keep.
-func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group) (api.DuplicateGroup, error) {
+// duplicateGroup is a group with its rows, what each card shows and the
+// copy suggested to keep.
+func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group, where *places) (api.DuplicateGroup, error) {
 	rows, err := s.Rows(plain(g.Files))
 	if err != nil {
 		return api.DuplicateGroup{}, err
@@ -84,7 +95,46 @@ func (s *LibraryService) duplicateGroup(ctx context.Context, g dupes.Group) (api
 	choices := mapSlice(files, func(f c.File) dupes.Choice {
 		return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: tagged[f.ID] || f.Note != ""}
 	})
-	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Keep: int64(dupes.SuggestKeep(choices))}, nil
+	keep, why := dupes.SuggestKeep(choices)
+	copies := make([]api.DuplicateCopy, 0, len(files))
+	for _, f := range files {
+		cp, err := s.core.duplicateCopy(ctx, g, f, where)
+		if err != nil {
+			return api.DuplicateGroup{}, err
+		}
+		copies = append(copies, cp)
+	}
+	return api.DuplicateGroup{Exact: g.Exact, Files: rows, Copies: copies, Keep: int64(keep), KeepReason: string(why)}, nil
+}
+
+// duplicateCopy is what the card of one file of a group shows besides its
+// row: its folder, its note, its site and its pairs.
+func (k *Core) duplicateCopy(ctx context.Context, g dupes.Group, f c.File, where *places) (api.DuplicateCopy, error) {
+	out := api.DuplicateCopy{
+		ID: int64(f.ID), Place: placeOf(k.pathOf(ctx, where, f.Dir), where.roots), Note: f.Note, Pairs: pairsOf(g, f.ID),
+	}
+	read, ok, err := k.Lib.SiteOf(ctx, f.ID)
+	if err != nil {
+		return out, err
+	}
+	if ok {
+		out.Site, out.SiteName = read.Site, siteName(read.Site)
+	}
+	return out, nil
+}
+
+// pairsOf are the files of the group a file is a pair of.
+func pairsOf(g dupes.Group, id c.FileID) []int64 {
+	out := []int64{}
+	for _, p := range g.Pairs {
+		switch id {
+		case p.A:
+			out = append(out, int64(p.B))
+		case p.B:
+			out = append(out, int64(p.A))
+		}
+	}
+	return out
 }
 
 // KeepAllDuplicates remembers that the owner keeps every one of the files.
@@ -112,7 +162,9 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 
 // RemoveDuplicates keeps one file and sends each of the others to the
 // recycle bin, one at a time, folding what was stored for each one that
-// went into the file kept.
+// went into the file kept. Only a pair of the kept file in its group, as
+// the group is found now, may go: the answers and the library folders are
+// heeded as the list heeds them.
 func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
 	ctx := context.Background()
 	if !s.core.deleteAllowed(ctx) {
@@ -122,19 +174,37 @@ func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.Remov
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, err
 	}
+	group, err := s.core.duplicateGroupOf(ctx, kept.ID)
+	if err != nil {
+		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
+	}
 	files, err := s.core.Lib.Files(ctx, ids[c.FileID](remove))
 	if err != nil {
 		return api.RemoveDuplicatesResult{}, storeError(err, errFileUnknown())
 	}
-	byID := map[c.FileID]c.File{}
-	for _, f := range files {
-		byID[f.ID] = f
-	}
+	byID := keyed(files, func(f c.File) c.FileID { return f.ID })
 	out := api.RemoveDuplicatesResult{Files: make([]api.DuplicateRemoval, 0, len(remove))}
+	folded := false
 	for _, id := range remove {
-		out.Files = append(out.Files, s.core.removeCopy(ctx, kept, byID[c.FileID(id)], id))
+		r := s.core.removeCopy(ctx, kept, group, byID[c.FileID(id)], id)
+		folded = folded || (r.Recycled && r.Reason == "")
+		out.Files = append(out.Files, r)
+	}
+	if folded {
+		s.core.folded(ctx, kept.ID)
 	}
 	return out, nil
+}
+
+// duplicateGroupOf is the group a file is in now; an empty group when it
+// is in none.
+func (k *Core) duplicateGroupOf(ctx context.Context, id c.FileID) (dupes.Group, error) {
+	groups, err := k.duplicateGroups(ctx)
+	if err != nil {
+		return dupes.Group{}, err
+	}
+	g, _ := dupes.GroupOf(groups, id)
+	return g, nil
 }
 
 // deleteAllowed says whether the owner has switched deleting on; a setting
@@ -158,13 +228,14 @@ func (k *Core) onDisk(ctx context.Context, id c.FileID) (c.File, error) {
 
 // removeCopy sends one copy to the recycle bin and, once it is there,
 // folds its row into the kept one's. f is the zero File when the ID asked
-// for has no row. The switch is read again for each copy.
-func (k *Core) removeCopy(ctx context.Context, kept, f c.File, asked int64) api.DuplicateRemoval {
+// for has no row; g is the kept file's group. The switch is read again
+// for each copy.
+func (k *Core) removeCopy(ctx context.Context, kept c.File, g dupes.Group, f c.File, asked int64) api.DuplicateRemoval {
 	out := api.DuplicateRemoval{ID: asked}
 	switch {
 	case f.ID == 0:
 		out.Reason = api.ReasonFileUnknown
-	case f.ID == kept.ID || !dupes.Alike(hashOf(kept), hashOf(f)):
+	case f.ID == kept.ID || !g.Paired(kept.ID, f.ID):
 		out.Reason = api.ReasonNotDuplicate
 	case !k.deleteAllowed(ctx):
 		out.Reason = api.ReasonDeleteOff
@@ -191,10 +262,6 @@ func (k *Core) removeCopy(ctx context.Context, kept, f c.File, asked int64) api.
 	return out
 }
 
-func hashOf(f c.File) c.FileHash {
-	return c.FileHash{ID: f.ID, Size: f.Size, MD5: f.MD5, PHash: f.PHash}
-}
-
 // reasonOf is the Reason code of an error made here; delete_failed for
 // any other.
 func reasonOf(err error) string {
@@ -207,4 +274,15 @@ func reasonOf(err error) string {
 
 func errTooFewFiles() error {
 	return fail(api.APIInvalid, api.ReasonTooFewFiles, "An answer needs two different files", nil)
+}
+
+// folded tells what changed once copies were folded into the file kept:
+// its tags and its sources. The sources job reads it again at once, so its
+// site is current before the next pass.
+func (k *Core) folded(ctx context.Context, kept c.FileID) {
+	k.TagsChanged.Add(int64(kept))
+	k.SourcesChanged.Reset()
+	if k.Sources != nil {
+		k.Sources.Reread(ctx, []c.FileID{kept})
+	}
 }

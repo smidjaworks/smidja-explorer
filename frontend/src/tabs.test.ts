@@ -157,11 +157,12 @@ describe("between runs", () => {
         { kind: "folder", path: pathOf(7), name: "Downloads" },
         { kind: "settings", path: "", name: "" },
         { kind: "queue", path: "", name: "" },
+        { kind: "duplicates", path: "", name: "" },
       ],
     });
     const { api, s, tabs } = await started(record);
     await at(s, 7);
-    expect(tabs.tabs.value.map((t) => t.kind)).toEqual(["folder", "folder", "settings", "queue"]);
+    expect(tabs.tabs.value.map((t) => t.kind)).toEqual(["folder", "folder", "settings", "queue", "duplicates"]);
     expect(api.openPath).not.toHaveBeenCalledWith(pathOf(5));
     tabs.activate(tabs.tabs.value[0]?.id ?? 0);
     await at(s, 5);

@@ -54,6 +54,7 @@ import type {
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakePins } from "./fakePins";
+import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeSources, type SourceData } from "./fakeSources";
 
 interface Folder {
@@ -138,6 +139,8 @@ export interface Controls {
   sources: SourceData;
   /** Sends sources.changed to whoever listens. */
   sourcesChanged: () => void;
+  /** The duplicate groups the fake answers with, and what the recycle bin refuses (board 12). */
+  duplicates: DuplicateData;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1261,7 +1264,23 @@ export function fakeApi() {
   const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins, sources];
+  const duplicates = fakeDuplicates(refused.act);
+  const parts = [
+    refused,
+    dirs,
+    tags,
+    files,
+    settings,
+    library,
+    events,
+    renames,
+    moves,
+    cleanup,
+    tray,
+    pins,
+    sources,
+    duplicates,
+  ];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -1275,6 +1294,7 @@ export function fakeApi() {
     ...tray.spies,
     ...pins.spies,
     ...sources.spies,
+    ...duplicates.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1311,6 +1331,7 @@ export function fakeApi() {
     pinAway: pins.pinAway,
     sources: sources.data,
     sourcesChanged: sources.changed,
+    duplicates: duplicates.data,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());

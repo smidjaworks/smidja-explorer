@@ -8,6 +8,7 @@ import { Browser } from "./Browser";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
+import { Duplicates } from "./Duplicates";
 import { KeysHelp } from "./KeysHelp";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
@@ -19,7 +20,7 @@ import { ClashDialog, TransferDialog } from "./Transfers";
 import { Viewer } from "./Viewer";
 import { WindowStrip } from "./WindowStrip";
 
-/** The strip, and under it the browser with the viewer, the settings, the queue or the tag manager over it; the question before a delete over all. */
+/** The strip, and under it the browser with the viewer, the settings, the queue, the tag manager or the duplicates over it; the question before a delete over all. */
 export function App(): JSX.Element {
   return (
     <div class="frame">
@@ -30,6 +31,7 @@ export function App(): JSX.Element {
         <Settings />
         <Queue />
         <TagManager />
+        <Duplicates />
       </div>
       <DeleteDialog />
       <EndingDialog />

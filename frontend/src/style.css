@@ -1897,6 +1897,116 @@ textarea {
   color: var(--mute);
 }
 
+/* ---- the duplicates (board 12): laid out as the tag manager ---- */
+
+.dupes__push {
+  margin-left: auto;
+}
+
+.dupes__state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.dupes__body {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+
+.dupes__list {
+  display: flex;
+  flex: 0 1 360px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: 10px var(--space-2);
+  overflow: auto;
+}
+
+.dupes__kind {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dupes__kind + .dupes__kind {
+  padding-top: 10px;
+}
+
+.dupes__more {
+  align-self: flex-start;
+  margin: 6px 0 0 var(--space-1);
+}
+
+.dupes__group {
+  display: flex;
+  flex: 999 1 640px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+}
+
+.dupes__head,
+.dupes__gets,
+.dupes__results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dupes__gets,
+.dupes__results {
+  gap: var(--space-1);
+}
+
+.dupes__title {
+  font: var(--type-title);
+}
+
+.dupes__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dupes__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.dupes__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.dupes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.dupes__footer {
+  flex: 1 1 300px;
+}
+
 /* ---- the metadata in the viewer's panel (board 31) ---- */
 
 .viewer__meta {

@@ -2,7 +2,6 @@ package dupes
 
 import (
 	"cmp"
-	"math/bits"
 	"slices"
 	"time"
 
@@ -14,6 +13,29 @@ import (
 type Group struct {
 	Files []c.FileID // by ID
 	Exact bool       // every file has the same size and MD5
+	// Pairs are the links of the group, sorted: two of its files alike
+	// whose pair is not answered. In a chain of near copies, A like B and
+	// B like C, A and C may be no pair.
+	Pairs []c.DuplicatePair
+}
+
+// Paired says whether two files of the group are one of its links.
+func (g Group) Paired(a, b c.FileID) bool {
+	_, ok := slices.BinarySearchFunc(g.Pairs, c.PairOf(a, b), comparePairs)
+	return ok
+}
+
+// Has says whether a file is in the group.
+func (g Group) Has(id c.FileID) bool {
+	_, ok := slices.BinarySearch(g.Files, id)
+	return ok
+}
+
+func comparePairs(x, y c.DuplicatePair) int {
+	if x.A != y.A {
+		return cmp.Compare(x.A, y.A)
+	}
+	return cmp.Compare(x.B, y.B)
 }
 
 // Groups finds the groups among the files. Two files are a pair when they
@@ -22,14 +44,20 @@ type Group struct {
 // ones first, then by their first file.
 func Groups(files []c.FileHash, answered func(c.DuplicatePair) bool) []Group {
 	u := newUnion(len(files))
+	var links [][2]int
+	seen := map[c.DuplicatePair]bool{}
 	link := func(i, j int) {
-		if !answered(c.PairOf(files[i].ID, files[j].ID)) {
-			u.join(i, j)
+		p := c.PairOf(files[i].ID, files[j].ID)
+		if seen[p] || answered(p) {
+			return
 		}
+		seen[p] = true
+		u.join(i, j)
+		links = append(links, [2]int{i, j})
 	}
 	exactPairs(files, link)
 	nearPairs(files, link)
-	return collect(files, u)
+	return collect(files, u, links)
 }
 
 // exactKey is what exact copies share.
@@ -70,19 +98,24 @@ func nearPairs(files []c.FileHash, link func(i, j int)) {
 	Near(hashes, NearDistance, func(i, j int) { link(at[i], at[j]) })
 }
 
-// collect makes the groups of two or more files.
-func collect(files []c.FileHash, u *union) []Group {
+// collect makes the groups of two or more files, each with its links.
+func collect(files []c.FileHash, u *union, links [][2]int) []Group {
 	members := map[int][]int{}
 	for i := range files {
 		r := u.root(i)
 		members[r] = append(members[r], i)
 	}
+	pairs := map[int][]c.DuplicatePair{}
+	for _, l := range links {
+		r := u.root(l[0])
+		pairs[r] = append(pairs[r], c.PairOf(files[l[0]].ID, files[l[1]].ID))
+	}
 	out := []Group{}
-	for _, at := range members {
+	for r, at := range members {
 		if len(at) < 2 {
 			continue
 		}
-		g := Group{Exact: true}
+		g := Group{Exact: true, Pairs: pairs[r]}
 		first := files[at[0]]
 		for _, i := range at {
 			f := files[i]
@@ -90,8 +123,15 @@ func collect(files []c.FileHash, u *union) []Group {
 			g.Exact = g.Exact && f.MD5 != "" && f.MD5 == first.MD5 && f.Size == first.Size
 		}
 		slices.Sort(g.Files)
+		slices.SortFunc(g.Pairs, comparePairs)
 		out = append(out, g)
 	}
+	sortGroups(out)
+	return out
+}
+
+// sortGroups puts the exact groups first, then each kind by its first file.
+func sortGroups(out []Group) {
 	slices.SortFunc(out, func(a, b Group) int {
 		if a.Exact != b.Exact {
 			if a.Exact {
@@ -101,7 +141,15 @@ func collect(files []c.FileHash, u *union) []Group {
 		}
 		return cmp.Compare(a.Files[0], b.Files[0])
 	})
-	return out
+}
+
+// GroupOf is the group a file is in; ok is false when it is in none.
+func GroupOf(groups []Group, id c.FileID) (Group, bool) {
+	at := slices.IndexFunc(groups, func(g Group) bool { return g.Has(id) })
+	if at < 0 {
+		return Group{}, false
+	}
+	return groups[at], true
 }
 
 // union is a disjoint-set forest over positions.
@@ -137,12 +185,21 @@ type Choice struct {
 	Created time.Time // when it landed on this disk
 }
 
+// KeepReason is the rule that chose the copy suggested to keep.
+type KeepReason string
+
+const (
+	KeepLargest = KeepReason("largest")      // it is the largest file
+	KeepOwned   = KeepReason("tags_or_note") // as large as another, and it has tags or a note
+	KeepOldest  = KeepReason("oldest")       // as large and as owned as another: the oldest, or the first of equals
+)
+
 // SuggestKeep is the copy suggested to keep (ADR 0043): the largest file;
 // then one with tags or a note; then the oldest; then the lowest ID. 0
-// for none.
-func SuggestKeep(files []Choice) c.FileID {
+// for none. The reason is the first rule that set it apart.
+func SuggestKeep(files []Choice) (c.FileID, KeepReason) {
 	if len(files) == 0 {
-		return 0
+		return 0, ""
 	}
 	best := slices.MinFunc(files, func(a, b Choice) int {
 		if a.Size != b.Size {
@@ -159,14 +216,17 @@ func SuggestKeep(files []Choice) c.FileID {
 		}
 		return cmp.Compare(a.ID, b.ID)
 	})
-	return best.ID
+	return best.ID, reasonFor(best, files)
 }
 
-// Alike says whether two files are a pair: the same size and MD5, or
-// perceptual hashes other than 0 within NearDistance bits.
-func Alike(a, b c.FileHash) bool {
-	if a.MD5 != "" && a.MD5 == b.MD5 && a.Size == b.Size {
-		return true
+// reasonFor is the first rule that sets best apart from the others.
+func reasonFor(best Choice, files []Choice) KeepReason {
+	asLarge := func(f Choice) bool { return f.ID != best.ID && f.Size == best.Size }
+	if !slices.ContainsFunc(files, asLarge) {
+		return KeepLargest
 	}
-	return a.PHash != 0 && b.PHash != 0 && bits.OnesCount64(a.PHash^b.PHash) <= NearDistance
+	if slices.ContainsFunc(files, func(f Choice) bool { return asLarge(f) && f.Owned != best.Owned }) {
+		return KeepOwned
+	}
+	return KeepOldest
 }

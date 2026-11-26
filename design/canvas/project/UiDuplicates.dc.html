@@ -40,7 +40,7 @@ body{margin:0}
 </div>
 
 <div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">3 copies of the same picture</span><span style="color: var(--mute)">They look the same but the files differ: another size, format or compression. The largest file is suggested.</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">3 copies of the same picture</span><span style="color: var(--mute)">They look the same but the files differ: another size, format or compression.</span></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
 <sc-for list="{{copies}}" as="f" hint-placeholder-count="3">
@@ -93,7 +93,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0043, ADR 0033)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -106,7 +106,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep all and Not the same picture still work.</x-import>
 <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import></div>
-<span style="color: var(--mute)">The banner sits above the copies and the move button is not shown. Open Settings opens Settings › Files at "Allow deleting files"; once it is on, the button shows here at once.</span>
+<span style="color: var(--mute)">The banner sits above the copies; the move button and what the kept copy gets are not shown, and the other copies read "Another copy". Open Settings opens Settings › Files at "Allow deleting files"; once it is on, the button shows here at once.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -166,6 +166,8 @@ const rules = [
   { n: '4', text: 'Keep all and Not the same picture are remembered per pair. Not the same picture answers that copy and the one kept, and shows only for the same picture, never for the same file.' },
   { n: '5', text: 'Answering a pair finds the group again: a copy leaves it unless it still looks like another copy.' },
   { n: '6', text: 'Moving needs "Allow deleting files"; files only ever go to the recycle bin.' },
+  { n: '7', text: 'Near copies can chain: A like B, B like C, with A and C too far apart. Only the pairs of the copy kept go with the others; another copy reads "Stays: it looks like another copy, not the one kept" and has no Not the same picture.' },
+  { n: '8', text: 'The sidebar count is read at the start, after the walks end, at most once a minute while thumbnails are made, and after each answer; not on every change.' },
 ];
 const resCols = 'minmax(0, 1.2fr) minmax(0, 2fr)';
 const resHead = ['Copy', 'Result'];
@@ -181,7 +183,8 @@ const reasons = [
   { label: 'no_recycle_bin', value: 'Its drive has no recycle bin' },
   { label: 'too_large_for_bin', value: 'It is too large for the recycle bin' },
   { label: 'too_long_for_bin', value: 'Its path is too long for the recycle bin' },
-  { label: 'delete_failed', value: 'Windows could not move it: the reason' },
+  { label: 'delete_failed', value: 'Windows could not move it' },
+  { label: 'delete_off', value: 'Deleting was switched off in Settings meanwhile' },
   { label: 'file_unknown', value: 'The library no longer knows it' },
 ];
 return { yes: true, cols, exact, near, copies, folded, rules, resCols, resHead, results, reasons };

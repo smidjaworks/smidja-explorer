@@ -1,15 +1,17 @@
-// The panel at the left: the pins (board 34), the folder tree under a heading
+// The panel at the left: the pins (board 34), the missing files (board 18)
+// and the duplicates (board 12), the folder tree under a heading
 // per group of roots with the sites and batches of the library below its
 // library folders (board 36), and the tags of the open folder with the way
 // to the tag manager. Every heading folds, and the folds are kept.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
+import * as dupes from "../duplicates";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
 import * as s from "../state";
-import { openTags } from "../tabs";
+import { duplicatesShown, openDuplicates, openTags } from "../tabs";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
@@ -33,6 +35,7 @@ export function Sidebar(): JSX.Element {
         <>
           <Pins />
           <MissingRow />
+          <DuplicatesRow />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
           <SourcesGroups />
           <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
@@ -58,6 +61,23 @@ function MissingRow(): JSX.Element | null {
         alert={count > 0}
         current={shown}
         onClick={missing.toggle}
+      />
+    </section>
+  );
+}
+
+/** The duplicates of the library (board 12): a click opens their tab. Nothing while there is no group; the count is no alert. */
+function DuplicatesRow(): JSX.Element | null {
+  const count = dupes.count.value;
+  if (count === 0) return null;
+  return (
+    <section class="sidebar__group">
+      <SidebarRow
+        icon="images"
+        label={t("dupes.title")}
+        count={formatNumber(count)}
+        current={duplicatesShown()}
+        onClick={openDuplicates}
       />
     </section>
   );
