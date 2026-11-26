@@ -1,0 +1,89 @@
+# 0043: Sources, batches, file identity and duplicates
+
+Status: Accepted. The rules phase 2 builds on; agreed with the owner on 2026-11-26. Settles the questions [0009](0009-source-capture.md) and [0024](0024-deleted-and-missing-files.md) left to a design note.
+
+## Context
+
+Phase 2 records where each file came from, groups downloads into batches, finds duplicates, and keeps a file's tags, note and sources when it is moved or renamed outside the app. Four rules were open: which missing file a new file is when several match, what splits a batch, which sites are recognised, and which copy of a duplicate set is suggested. The library holds about 150,000 files, most saved with the browser's "Save as".
+
+## Decision
+
+### File identity
+
+**A new file is a missing file that came back when both have the same size and the same MD5.** The scan already stores both for every file.
+
+- Only files marked missing are candidates; a file still at its path is never matched.
+- One candidate: the new file takes its row, with tags, note, sources, evidence and batch, at the new path.
+- Several candidates (identical copies that went missing together): the first rule that leaves one wins.
+  1. the same file name;
+  2. the same name of the parent folder;
+  3. the one that went missing most recently.
+- Still more than one: nothing is attached. The new file is listed with its candidates under the missing files, and the owner chooses which row it takes, or none.
+- Comparing bytes cannot break the tie: a missing file is gone, and files with the same MD5 are the same bytes.
+
+### Recorded origin and the site list
+
+**The site of a file comes from what Windows recorded at download and from its name, read against one curated list of sites.** Nothing is fetched in phase 2.
+
+- **Recorded origin**: the `Zone.Identifier` stream (`HostUrl`, `ReferrerUrl`), read in `internal/platform` as a background job after the scan.
+- **The list** is one data file in the repository, built into the app. Each site has:
+  - its hosts (`pixiv.net`, `i.pximg.net`);
+  - patterns that turn a file name into a post where the name allows it (a Pixiv `123456789_p0.png` is artwork 123456789);
+  - a test name for each pattern.
+- **First sites**:
+
+| Site | Hosts | From the name |
+|---|---|---|
+| Pixiv | `pixiv.net`, `i.pximg.net` | artwork ID (`<id>_p<n>`) |
+| Twitter/X | `x.com`, `twitter.com`, `twimg.com` | nothing: the names do not lead back to a tweet |
+| Danbooru | `danbooru.donmai.us`, `cdn.donmai.us` | MD5 names, and `__<tags>_drawn_by_<artist>__<md5>` |
+| ArtStation | `artstation.com`, `cdna.artstation.com` | nothing reliable |
+| DeviantArt | `deviantart.com`, `wixmp.com` | deviation ID (`<title>_by_<artist>_d<base36>`) |
+| Pinterest | `pinterest.com`, `pinimg.com` | nothing: hashed names |
+| 35photo | `35photo.pro` | nothing reliable |
+
+- A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background.
+- A match gives a `sources` row (site, and the post address and artist where known) and evidence ([0012](0012-evidence-and-merge-pipeline.md)).
+- Same-named sidecar files (`.txt`, `.json`, `.yaml`) are evidence as [0009](0009-source-capture.md) says.
+
+### Batches
+
+**A batch is a run of files saved close together, from one site, into one folder.** Files are taken in order of their creation time, which Windows sets when a download is written. A new batch starts when:
+
+- more than 10 minutes passed since the previous file;
+- the site changes from one known site to another; or
+- the folder changes.
+
+A file with no known site does not break a batch; within the gap it joins the batch around it.
+
+- New files are grouped as the scan and the watch find them; the existing library once, as a background job that can be paused.
+- A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping.
+- A file copied from another drive gets a new creation time and lands in a batch of the copy's day; a move on the same drive keeps it.
+
+### Duplicates
+
+- **Exact** duplicates share size and MD5; **near** duplicates are close in the perceptual hash ([`internal/phash`](../../internal/phash)).
+- **The copy suggested to keep**: the largest file; then the one with tags or a note; then the oldest.
+- Removing a duplicate sends it to the recycle bin ([0033](0033-deleting-is-an-option-with-guards.md)) and moves its tags, note and sources onto the copy kept. "Keep all" and "not the same picture" are remembered.
+
+### Done when
+
+Both checks are automated tests on synthetic files, like the Done-when tests of phases 1b and 1c, not a sample of real files:
+
+- files with recorded origins and known names come out as the right sites;
+- renaming and moving a tagged folder outside the app loses nothing.
+
+## Alternatives considered
+
+- Comparing sampled bytes to choose among identical candidates: it cannot tell identical files apart.
+- Attaching to the first candidate without asking: it could give one file's tags to another copy.
+- A batch by time alone: two sites saved in one sitting would mix.
+- A list of sites the owner edits in the data folder: left out until a site is needed between builds.
+- A check of 200 real files: slow to repeat; synthetic files test the same rules on every build.
+
+## Consequences
+
+- A file moved in Explorer keeps its tags from phase 2 on, unless an identical missing copy leaves the choice to the owner.
+- Twitter/X, Pinterest, ArtStation and 35photo files get a site only from a recorded origin.
+- Files copied between drives lose their batch time.
+- Each new site is a change to the list with tests.

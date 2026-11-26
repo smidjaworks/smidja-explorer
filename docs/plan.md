@@ -420,10 +420,10 @@ Done when the window can be closed and opened again from the tray while thumbnai
 
 Phases 2 to 5 are lists of parts. Each needs a short design note before it starts; what that note must settle is listed under the phase.
 
-- [ ] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase. A file is the same file when it has the same size and the same hash; its ADR settles what happens when more than one candidate matches.
+- [ ] File identity: a file moved or renamed outside the app keeps its tags, notes and source. First item of the phase. A file is the same file when it has the same size and the same MD5; ties go by name, parent folder name and the most recently missing, and then to the owner ([0043](adr/0043-sources-batches-and-file-identity.md)).
 - [ ] Recorded origin, as a background job after the scan.
-- [ ] Batches by time gap and site; label a batch.
-- [ ] Filename parsers for the sites that encode an ID or hash.
+- [ ] Batches by a 10-minute gap, site and folder; label a batch.
+- [ ] The curated site list (Pixiv, Twitter/X, Danbooru, ArtStation, DeviantArt, Pinterest, 35photo): hosts, and file-name parsers for the sites that encode an ID or hash.
 - [ ] Evidence producers beyond embedded metadata: sidecar files (same name, `.txt`, `.json`, `.yaml`), filename, origin.
 - [ ] Sidebar filters: site, batch.
 - [x] The metadata of a file in the viewer's panel (EXIF, XMP, IPTC, PNG text), read-only (board 31). `FileMetadata(id)` sorts what the probe stored into the board's parts with codes for the well-known fields (`internal/metadata`); the panel (`views/ViewerMetadata.tsx`, `metadata.ts`) names them, formats dates, exposure and location, and reads the file again when its thumbnail is made. The file's part and the metadata fold, and the folds are kept (`SavePanel`).
@@ -431,9 +431,9 @@ Phases 2 to 5 are lists of parts. Each needs a short design note before it start
 - [ ] Removing a duplicate moves its tags, note and sources onto the copy kept. "Keep all" and "not the same picture" are remembered.
 - [ ] The purge of rows deleted more than 30 days ago, and re-attaching a missing file that reappears elsewhere ([0024](adr/0024-deleted-and-missing-files.md)).
 
-To settle first: the rule when several files match on size and hash; the rule that splits batches; which sites' file names are parsed; which copy of a duplicate set is suggested (the design says the largest).
+Settled in [0043](adr/0043-sources-batches-and-file-identity.md): the match rule, the batch split, the first sites, and the copy suggested (the largest, then the one with tags or a note, then the oldest).
 
-Done when a sample of 200 real files shows the right site for every file that has a recorded origin, and renaming a tagged folder in Explorer loses nothing.
+Done when, as automated tests on synthetic files, files with recorded origins and known names come out as the right sites, and renaming or moving a tagged folder outside the app loses nothing.
 
 ### Phase 3: tags and search
 
