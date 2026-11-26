@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The browser with a search typed -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs,Armor" badge="Library" style="flex: 1 1 240px; min-width: 0"></x-import>
+<div style="flex: 3 1 480px; min-width: 0; position: relative">
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="golden arm*" key-hint="Ctrl K" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">sketch</x-import></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Grid"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Sort" value="Best match"></x-import>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="And below" aria-label="Where to search"></x-import>
+<span style="color: var(--mute)">214 files match in Armor and the folders below it</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="margin-left: auto">Search the whole library: 1,086</x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 0 1 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="2,012" style="display: block"></x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px"><span style="padding: 2px 6px; font-size: 12px; font-weight: 600; color: var(--mute)">Tags in the results</span>
+<sc-for list="{{tags}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="{{s.label}}" count="{{s.count}}" current="{{s.current}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px 10px">
+<sc-for list="{{results}}" as="t" hint-placeholder-count="15">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" label="{{t.where}}" title="{{t.name}}" style="display: block"></x-import>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Typing: the list under the field</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="tag:arm" key-hint="Ctrl K" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{typing}}"></x-import>
+<span style="color: var(--mute)">Picking a tag, site or batch, or finishing <span style="font-family: 'Geist Mono', monospace; font-size: 12px">tag:rim_light</span> with a space, makes a chip, as the tag filter does now. Tags match by name or another name, confirmed only.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can be typed</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{syntax}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it matched: the details view</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{mHead}}" columns="{{mcols}}"></x-import><sc-for list="{{matches}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{mcols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">The index keeps no text, so it cannot say where a word was. For the rows on screen, the app reads their text and finds the words itself; the grid shows the same under the name. The words found are to be marked: see below.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag no one has</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" value="tag:rim_lite" error="No tag is named &quot;rim lite&quot;." style="display: block"></x-import>
+<span style="color: var(--mute)">Nothing is searched until it is fixed. Words alone never give this: they are searched as text.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing matches</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="search" title="Nothing matches in Armor and below" action="Search the whole library" style="display: block; margin: auto 0">Try fewer words, or arm* for words that start with arm.</x-import>
+<span style="color: var(--mute)">In the whole library the button is gone and the title says "in the library".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the index is filled</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" ground="raised">Indexing for search 31,960 of 148,212</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Text search covers 31,960 of 148,212 files so far. Names and tags are searched in all of them.</x-import>
+<span style="color: var(--mute)">Shown above the results until the index is full; the first fill runs in the background like thumbnails.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A folder outside the library</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search this folder by name" key-hint="Ctrl K" style="display: block"></x-import>
+<span style="color: var(--mute)">Its files are not indexed: the field matches names only, in this folder, as today; no scope strip, no tag: or site:.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 6px">Needs adding to the design system first</span>
+<span style="color: var(--mute)">Marked words in a line of text, for the tile's caption and a details cell: GridTile's label and ListRow's cells take plain text only.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0045)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const tags = [
+  { label: 'rim light', count: '214', current: true },
+  { label: 'armor', count: '198' },
+  { label: 'backlit', count: '61' },
+  { label: 'knight', count: '44' },
+  { label: 'dusk', count: '23' },
+  { label: 'aemeath', count: '9' },
+];
+const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
+const where = ['Title: Golden armor at dusk', 'Name: golden_armour_03', 'Sidecar: golden armor, knight', 'Keyword: armored', 'Note: the gold armor plates', 'Tag: armor'];
+const names = ['dusk_knight.jpg', 'golden_armour_03.png', '128450007_p0.png', 'IMG_2231.jpg', 'plates_ref.webp', 'armor_side.jpg', 'gilded_02.png', 'paladin_cover.jpg', 'backlit_14.png', 'helm_study.jpg', 'knight_run.jpg', 'gold_trim.png', 'pose_04.jpg', 'parade.jpg', 'study_11.png'];
+const results = names.map((n, i) => ({ bg: pal[(i * 3 + (i >> 2)) % pal.length], state: i === 1 ? 'selected' : 'default', name: n, where: where[i % where.length] }));
+const typing = [
+  { label: 'tag:armor', hint: 'General · 1,204' },
+  { label: 'tag:armour plate', hint: 'Also armor plate · 88' },
+  { label: 'artist:armorer_k', hint: 'Artist · 12' },
+  '-',
+  { label: 'Search the text for "tag:arm"', hint: 'Enter' },
+];
+const syntax = [
+  { label: 'golden armor', value: 'Both words, whole words; a name also matches part of a word', mono: true },
+  { label: 'arm*', value: 'Words that start with arm', mono: true },
+  { label: '"golden armor"', value: 'The words together, in this order', mono: true },
+  { label: '-sketch', value: 'Without the word', mono: true },
+  { label: 'tag:rim_light', value: 'The tag; also tag:"rim light"', mono: true },
+  { label: '-tag:wip', value: 'Without the tag', mono: true },
+  { label: 'artist:  character:  series:', value: 'A tag of that kind', mono: true },
+  { label: 'site:pixiv  site:-', value: 'A site; - is not known. Searches the library', mono: true },
+  { label: 'batch:"armor refs"', value: 'A batch by its label. Searches the library', mono: true },
+  { label: 'kind:video', value: 'A kind of file', mono: true },
+];
+const mcols = 'minmax(0, 1.2fr) 80px minmax(0, 1.6fr)';
+const mHead = ['Name', 'Found in', 'Where'];
+const matches = [
+  ['dusk_knight.jpg', 'Title', 'Golden armor at dusk'],
+  ['golden_armour_03.png', 'Name', 'golden_armour_03'],
+  ['128450007_p0.png', 'Sidecar', 'golden armor, knight, backlit'],
+  ['IMG_2231.jpg', 'Keyword', 'armored, gold'],
+  ['plates_ref.webp', 'Note', '... the gold armor plates for ...'],
+];
+const rules = [
+  { n: '1', text: 'The field searches the open folder and every folder below it; "Whole library" is one click away. Clearing it shows the folder as it was.' },
+  { n: '2', text: 'A site or a batch searches the whole library, as in the sidebar.' },
+  { n: '3', text: 'Text is names, notes, tags, sidecar files, the text inside files (titles, descriptions, keywords, an AI image\'s prompt) and, later, post titles and captions.' },
+  { n: '4', text: 'Japanese and Chinese are found by any two characters or more: 初音 finds 初音ミク.' },
+  { n: '5', text: 'Full-width letters are found as ordinary ones; case and accents do not matter.' },
+  { n: '6', text: 'Suggested tags are not searched by tag: until confirmed; their words are found as text.' },
+  { n: '7', text: 'The order stays the folder\'s; "Best match" is offered while words are searched.' },
+];
+return { yes: true, tags, results, typing, syntax, mcols, mHead, matches, rules };
+}
+}
+</script>
+</body>
+</html>

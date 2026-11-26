@@ -40,7 +40,7 @@ A tag added by hand is stored as confirmed at once, outside the merge; one taken
    | 5 | Classifier | The owner's examples and category phrases |
    | 6 | Captioner, leftover resolver | Free text from a language model |
 
-   Agreement raises confidence. Disagreement on a single-valued type (medium, artist) becomes a conflict for review; a best candidate below the threshold becomes an "unsure" review item.
+   Agreement raises confidence; the formula, the thresholds and the trust of each producer are in [0045](0045-phase-3-merge-review-and-search.md). Disagreement on a single-valued type (medium, artist) becomes a conflict for review; a best candidate below the threshold becomes an "unsure" review item.
 3. **Resolve leftovers.** Unmatched raw tags and captions go to a local language model that may only choose from candidates (the vocabulary plus names in the evidence); anything new is a proposal for the owner.
 
 The merge replaces what it wrote last time, suggestions and review items (conflicts, unsure picks, unresolved raw tags, proposed tags), so unsupported suggestions disappear. It never changes a tag the owner confirmed or rejected.
