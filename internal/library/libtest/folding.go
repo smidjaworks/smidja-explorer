@@ -1,0 +1,124 @@
+package libtest
+
+import (
+	"errors"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+// What a row keeps and drops when another file's row is folded into it:
+// by an attach of a moved file, or by the removal of a duplicate.
+var foldingTests = map[string]func(*testing.T, Store){
+	"AttachKeepsTheFoundFilesAnswers":    testAttachKeepsTheFoundFilesAnswers,
+	"AttachLeavesABatchOfTheOldFolder":   testAttachLeavesABatchOfTheOldFolder,
+	"MergeHasTheKeptFileReadAgain":       testMergeHasTheKeptFileReadAgain,
+	"SaveBatchesRecountsWhatItTakesFrom": testSaveBatchesRecountsWhatItTakesFrom,
+	"IdentityChoiceOfAnUnknownCandidate": testIdentityChoiceOfAnUnknownCandidate,
+}
+
+// The duplicate answers of a moved file go with it onto its row; the row's
+// own answer for a pair wins, and an answer between the two goes.
+func testAttachKeepsTheFoundFilesAnswers(t *testing.T, l Store) {
+	old := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
+	x := scanOne(t, l, "/lib/old", "x.png", 10, "m1")
+	y := scanOne(t, l, "/lib/old", "y.png", 10, "m1")
+	must(t, l.AnswerDuplicates(ctx, []c.FileID{old, y}, c.AnswerNotSame))
+	gone(t, l, old)
+	moved := scanOne(t, l, "/lib/new", "a.png", 10, "m1")
+	must(t, l.AnswerDuplicates(ctx, []c.FileID{moved, x, y}, c.AnswerKeepAll))
+	must(t, l.AnswerDuplicates(ctx, []c.FileID{moved, old}, c.AnswerKeepAll))
+
+	must(t, l.AttachFile(ctx, moved, old))
+	want := map[c.DuplicatePair]c.DuplicateAnswer{
+		c.PairOf(old, x): c.AnswerKeepAll, c.PairOf(old, y): c.AnswerNotSame, c.PairOf(x, y): c.AnswerKeepAll,
+	}
+	if got := answers(t, l); !mapsEqual(got, want) {
+		t.Errorf("answers %v, want %v", got, want)
+	}
+}
+
+// A row that takes a moved file's place leaves an unlabelled batch of its
+// old folder, which goes once empty; a labelled batch keeps it.
+func testAttachLeavesABatchOfTheOldFolder(t *testing.T, l Store) {
+	a := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
+	b := scanOne(t, l, "/lib/old", "b.png", 20, "m2")
+	d, err := l.DirByPath(ctx, p("/lib/old"))
+	must(t, err)
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, a)}))
+	labelled, err := l.CreateBatch(ctx, c.Batch{Site: "pixiv", Dir: d.ID, Label: "trip"}, []c.FileID{b})
+	must(t, err)
+	gone(t, l, a, b)
+	must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "a.png", 10, "m1"), a))
+	must(t, l.AttachFile(ctx, scanOne(t, l, "/lib/new", "b.png", 20, "m2"), b))
+	all, err := l.Batches(ctx)
+	must(t, err)
+	if len(all) != 1 || all[0].ID != labelled || all[0].FileCount != 1 {
+		t.Errorf("batches %+v: only the labelled one, with its file", all)
+	}
+}
+
+// The copy kept is read again, now that it holds the removed copy's
+// sources; the removed copy's read goes, and the kept file leaves a batch
+// of the removed copy's folder.
+func testMergeHasTheKeptFileReadAgain(t *testing.T, l Store) {
+	kept := scanOne(t, l, "/lib/a", "a.png", 10, "m1")
+	removed := scanOne(t, l, "/lib/b", "a.png", 10, "m1")
+	read(t, l, kept, "v1", "", "")
+	read(t, l, removed, "v1", "pixiv", "https://pixiv.net/1")
+	d, err := l.DirByPath(ctx, p("/lib/b"))
+	must(t, err)
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d.ID, removed)}))
+	must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
+
+	must(t, l.MergeDuplicate(ctx, removed, kept))
+	unread, err := l.SourcesUnread(ctx, "v1", []c.FileID{kept, removed})
+	must(t, err)
+	if len(unread) != 2 {
+		t.Errorf("unread %v: the kept file to read again, the removed one with no read", unread)
+	}
+	if _, ok, err := l.SiteOf(ctx, removed); err != nil || ok {
+		t.Errorf("the removed copy's read: %v %v", ok, err)
+	}
+	if all, err := l.Batches(ctx); err != nil || len(all) != 0 {
+		t.Errorf("batches %+v %v: the kept file left the other folder's", all, err)
+	}
+}
+
+// A grouping that takes files from a batch outside its scope recounts that
+// batch, and deletes it once it has none.
+func testSaveBatchesRecountsWhatItTakesFrom(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	f, d := timed(t, l, "pixiv", 0, 1, 2)
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
+	first, second := batchOf(t, l, f[0]).ID, batchOf(t, l, f[2]).ID
+	must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f[1], f[2])}))
+	counts := func() map[c.BatchID]int {
+		all, err := l.Batches(ctx)
+		must(t, err)
+		out := map[c.BatchID]int{}
+		for _, b := range all {
+			out[b.ID] = b.FileCount
+		}
+		return out
+	}
+	if got, want := counts(), map[c.BatchID]int{first: 1, second: 2}; !mapsEqual(got, want) {
+		t.Errorf("counts %v, want %v", got, want)
+	}
+	must(t, l.SaveBatches(ctx, []c.BatchID{second}, []c.BatchGroup{group(second, d, f...)}))
+	if got, want := counts(), map[c.BatchID]int{second: 3}; !mapsEqual(got, want) {
+		t.Errorf("counts %v, want %v: the emptied batch goes", got, want)
+	}
+}
+
+// A tie with a candidate that has no row is refused, as a tie of an
+// unknown file is.
+func testIdentityChoiceOfAnUnknownCandidate(t *testing.T, l Store) {
+	a := scanOne(t, l, "/lib/one", "a.png", 10, "m1")
+	gone(t, l, a)
+	found := scanOne(t, l, "/lib/new", "a.png", 10, "m1")
+	if err := l.AddIdentityChoice(ctx, found, []c.FileID{a, 9999}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown candidate: %v", err)
+	}
+	checkChoices(t, l, nil)
+}

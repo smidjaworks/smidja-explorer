@@ -388,3 +388,35 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	must(t, svc.SetBatchLabel(got.Batch.ID, "armor"))
 	eventually(t, "sources.changed after a label", func() bool { return ev.count(api.EvSourcesChanged) == 2 })
 }
+
+// A file whose folder left the library shows no source and no batch in
+// the panel, as the sites and batches leave it out; back in, it shows
+// them again.
+func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := NewCore(memlib.New(), platform.New())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	ctx := context.Background()
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	svc := NewSourceService(k)
+	id := int64(ids["a.png"])
+	if got, err := svc.FileSource(id); err != nil || !got.Read || got.Batch == nil {
+		t.Fatalf("in the library: %+v, %v", got, err)
+	}
+	top, err := k.Lib.DirByPath(ctx, root)
+	must(t, err)
+	must(t, k.Lib.SetLibrary(ctx, top.ID, false))
+	got, err := svc.FileSource(id)
+	if err != nil || got.Read || got.Site != "" || len(got.Sources) != 0 || got.Batch != nil || got.HostURL != "" {
+		t.Errorf("out of the library: %+v, %v", got, err)
+	}
+	must(t, k.Lib.SetLibrary(ctx, top.ID, true))
+	if got, err := svc.FileSource(id); err != nil || !got.Read || got.Site != "pixiv" {
+		t.Errorf("back in the library: %+v, %v", got, err)
+	}
+}

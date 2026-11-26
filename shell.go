@@ -335,6 +335,10 @@ func (sh *shell) stop() {
 	sh.gov.Stop()
 	sh.core.Transfers.Close() // what it copies stops at a whole file
 	sh.core.Open.Stop()       // the watches before the library closes under them
+	// The sources and the hasher before the scans and the hubs: what they
+	// read is told on through sources.changed and the scans' events.
+	sh.core.Sources.Stop() // between two files; it needs only the library
+	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
@@ -347,8 +351,6 @@ func (sh *shell) stop() {
 	sh.core.TagsChanged.Close()
 	sh.core.SourcesChanged.Close()
 	sh.host.Stop()
-	sh.core.Sources.Stop() // between two files; it needs only the library
-	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

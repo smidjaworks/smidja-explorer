@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"path/filepath"
 	"strings"
 
@@ -89,6 +90,9 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 		return api.FileSource{}, err
 	}
 	out := api.FileSource{Sources: []api.SourceDTO{}, Found: []string{}}
+	if in, err := s.core.dirInLibrary(ctx, f.Dir); err != nil || !in {
+		return out, storeError(err, errFileUnknown())
+	}
 	if err := s.core.fileSite(ctx, f.ID, &out); err != nil {
 		return api.FileSource{}, storeError(err, errFileUnknown())
 	}
@@ -101,6 +105,17 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 		out.Batch = &dto
 	}
 	return out, nil
+}
+
+// dirInLibrary says whether a folder is in the library today: marked or
+// below a marked one, not excluded. Sites and batches show its files only
+// (ADR 0043).
+func (k *Core) dirInLibrary(ctx context.Context, dir c.DirID) (bool, error) {
+	d, err := k.Lib.Dir(ctx, dir)
+	if errors.Is(err, c.ErrNoRow) {
+		return false, nil
+	}
+	return err == nil && d.Library, err
 }
 
 // fileSite fills in what the reading of sources found for a file.

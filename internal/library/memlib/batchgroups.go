@@ -62,19 +62,24 @@ func (l *Library) SaveBatches(_ context.Context, scope []c.BatchID, groups []c.B
 			delete(l.inBatch, f)
 		}
 	}
+	others := map[c.BatchID]bool{}
+	for _, g := range groups {
+		for _, f := range g.Files {
+			if b, in := l.inBatch[f]; in && l.batches[b].Label == "" {
+				others[b] = true
+			}
+		}
+	}
 	for _, g := range groups {
 		if id := l.saveGroup(g, open); id != 0 {
 			delete(open, id)
 		}
 	}
 	for id := range open {
-		if n := l.members(id); n > 0 {
-			b := l.batches[id]
-			b.FileCount = n
-			l.batches[id] = b
-		} else {
-			delete(l.batches, id)
-		}
+		l.dropEmptied(id)
+	}
+	for id := range others {
+		l.dropEmptied(id)
 	}
 	return nil
 }
@@ -116,11 +121,6 @@ func (l *Library) saveGroup(g c.BatchGroup, open map[c.BatchID]bool) c.BatchID {
 		id = l.nextBat
 	}
 	for _, f := range files {
-		if old, in := l.inBatch[f]; in && old != id {
-			b := l.batches[old]
-			b.FileCount--
-			l.batches[old] = b
-		}
 		l.inBatch[f] = id
 	}
 	l.batches[id] = c.Batch{ID: id, Site: g.Site, Dir: g.Dir, StartedAt: g.StartedAt, EndedAt: g.EndedAt, FileCount: l.members(id)}

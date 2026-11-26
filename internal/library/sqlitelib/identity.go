@@ -19,19 +19,25 @@ func (l *Library) ClaimNew(ctx context.Context, id c.FileID) ([]c.File, error) {
 			Where("id = ?", int64(id)).Scan(ctx); err != nil {
 			return found(err)
 		}
-		if !row.Fresh {
+		if !row.Fresh || row.MD5 == "" { // a file with no MD5 stays new until it has one
 			return nil
 		}
-		if err := setColumn[fileRow](ctx, tx, "fresh", false, row.ID); err != nil || row.MD5 == "" {
+		if err := setColumn[fileRow](ctx, tx, "fresh", false, row.ID); err != nil {
 			return err
 		}
-		return tx.NewSelect().Model(&twins).Where("f.md5 = ?", row.MD5).Where("f.size = ?", row.Size).
-			Where("f.missing").Where("f.deleted_at = 0").Where("f.id <> ?", row.ID).Order("f.id").Scan(ctx)
+		return missingTwins(tx.NewSelect().Model(&twins), row).Scan(ctx)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return mapSlice(twins, fileRow.file), nil
+}
+
+// missingTwins selects the missing files, not deleted, with the size and
+// MD5 of row, by ID. md5 <> ” lets SQLite use the partial index files_md5.
+func missingTwins(q *bun.SelectQuery, row fileRow) *bun.SelectQuery {
+	return q.Where("f.md5 <> ''").Where("f.md5 = ?", row.MD5).Where("f.size = ?", row.Size).
+		Where("f.missing").Where("f.deleted_at = 0").Where("f.id <> ?", row.ID).Order("f.id")
 }
 
 func (l *Library) AttachFile(ctx context.Context, found, missing c.FileID) error {
@@ -50,13 +56,51 @@ func attachFile(ctx context.Context, tx bun.Tx, found, missing int64) error {
 	if err := foldFileRows(ctx, tx, from.ID, into.ID); err != nil {
 		return err
 	}
+	if err := moveAnswers(ctx, tx, from.ID, into.ID); err != nil {
+		return err
+	}
 	if _, err := tx.NewDelete().Model((*fileRow)(nil)).Where("id = ?", from.ID).Exec(ctx); err != nil {
 		return err
 	}
 	if err := takePlace(ctx, tx, from, into); err != nil {
 		return err
 	}
+	if err := leaveForeignBatch(ctx, tx, into.ID); err != nil {
+		return err
+	}
 	return syncPinPaths(ctx, tx)
+}
+
+// moveAnswers gives into the duplicate answers of from, each pair put in
+// order; a pair into has an answer for already keeps it, and a pair of
+// into with itself is dropped. The answers of from then go with its row.
+func moveAnswers(ctx context.Context, tx bun.Tx, from, into int64) error {
+	_, err := tx.NewRaw(`INSERT INTO duplicate_answers (file_a, file_b, answer, answered_at)
+		SELECT MIN(?, o.other), MAX(?, o.other), o.answer, o.answered_at FROM (
+			SELECT CASE WHEN file_a = ? THEN file_b ELSE file_a END AS other, answer, answered_at
+			FROM duplicate_answers WHERE file_a = ? OR file_b = ?
+		) AS o WHERE o.other <> ?
+		ON CONFLICT DO NOTHING`, into, into, from, from, from, into).Exec(ctx)
+	return err
+}
+
+// leaveForeignBatch takes a file out of an unlabelled batch of a folder
+// other than its own, since a batch never spans two folders (ADR 0043); a
+// batch left with no file goes. A labelled batch keeps it: the owner made
+// that batch, and a grouping never changes it.
+func leaveForeignBatch(ctx context.Context, tx bun.Tx, file int64) error {
+	var ids []int64
+	err := tx.NewSelect().TableExpr("batch_files AS bf").ColumnExpr("bf.batch_id").
+		Join("JOIN batches AS b ON b.id = bf.batch_id").Join("JOIN files AS f ON f.id = bf.file_id").
+		Where("bf.file_id = ?", file).Where("b.label = ''").Where("b.dir_id <> 0").Where("b.dir_id <> f.dir_id").
+		Scan(ctx, &ids)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	if _, err := tx.NewDelete().Model((*batchFileRow)(nil)).Where("file_id = ?", file).Exec(ctx); err != nil {
+		return err
+	}
+	return dropEmptied(ctx, tx, ids)
 }
 
 // attachPair reads the two rows of an attach: found, and the missing row
@@ -196,6 +240,9 @@ func moveRows(ctx context.Context, tx bun.Tx, table string, from, into int64) er
 func (l *Library) AddIdentityChoice(ctx context.Context, found c.FileID, candidates []c.FileID) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "files", int64(found)); err != nil {
+			return err
+		}
+		if err := allExist(ctx, tx, candidates); err != nil {
 			return err
 		}
 		if _, err := tx.NewDelete().Model((*identityChoiceRow)(nil)).Where("file_id = ?", int64(found)).Exec(ctx); err != nil {

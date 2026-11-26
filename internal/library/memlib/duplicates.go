@@ -85,8 +85,21 @@ func (l *Library) MergeDuplicate(_ context.Context, removed, kept c.FileID) erro
 	l.clearOwned(removed)
 	into.Note = c.JoinNotes(into.Note, from.Note)
 	from.Note = ""
+	l.mergeReads(removed, kept)
 	l.syncPins()
 	return nil
+}
+
+// mergeReads has the kept file's sources read again and drops the removed
+// copy's read; the kept file leaves a batch of another folder it took from
+// the copy. The lock is held.
+func (l *Library) mergeReads(removed, kept c.FileID) {
+	if r, ok := l.reads[kept]; ok {
+		r.Version = ""
+		l.reads[kept] = r
+	}
+	delete(l.reads, removed)
+	l.leaveForeignBatch(kept)
 }
 
 // clearOwned drops what foldOwned left on a file because the file kept had

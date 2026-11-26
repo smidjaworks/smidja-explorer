@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -94,17 +95,37 @@ func (native) Places() ([]contracts.Place, error) {
 }
 
 // ReadOrigin reads the Zone.Identifier stream that browsers attach to a
-// download. A file without one gives ok=false and no error.
+// download. A file without one gives ok=false and no error, and so does a
+// file on a drive that keeps no streams (FAT32, exFAT, some shares).
 func (native) ReadOrigin(path string) (contracts.Origin, bool, error) {
 	f, err := os.Open(path + ":Zone.Identifier")
 	if err != nil {
-		if os.IsNotExist(err) {
-			return contracts.Origin{}, false, nil
-		}
-		return contracts.Origin{}, false, err
+		return contracts.Origin{}, false, originError(path, err)
 	}
 	defer f.Close()
 	return readZone(f)
+}
+
+// originError is the error of a failed open of path's Zone.Identifier
+// stream: nil when the file has no recorded origin, because it has no
+// stream or its drive keeps none while the file itself is there.
+func originError(path string, err error) error {
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if noStreams(err) {
+		if _, statErr := os.Stat(path); statErr == nil {
+			return nil
+		}
+	}
+	return err
+}
+
+// noStreams says whether an error is how Windows refuses a stream name on
+// a drive that keeps no alternate data streams.
+func noStreams(err error) bool {
+	return errors.Is(err, windows.ERROR_INVALID_NAME) || errors.Is(err, windows.ERROR_NOT_SUPPORTED) ||
+		errors.Is(err, windows.ERROR_INVALID_PARAMETER)
 }
 
 // Activity fills in what is cheap to ask: a full-screen program in front,

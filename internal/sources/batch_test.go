@@ -2,6 +2,7 @@ package sources
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -43,7 +44,31 @@ func TestSplit(t *testing.T) {
 		{"a gap of exactly ten minutes joins", []c.BatchItem{at(1, 0, ""), at(2, 10, "")}, [][]c.FileID{{1, 2}}, []string{""}},
 		{"a gap over ten minutes splits", []c.BatchItem{at(1, 0, "pixiv"), at(2, 11, "pixiv")}, [][]c.FileID{{1}, {2}}, []string{"pixiv", "pixiv"}},
 		{"a site change splits", []c.BatchItem{at(1, 0, "pixiv"), at(2, 1, "twitter")}, [][]c.FileID{{1}, {2}}, []string{"pixiv", "twitter"}},
-		{"a folder change splits", []c.BatchItem{at(1, 0, "pixiv"), inDir(at(2, 1, "pixiv"), 2), at(3, 2, "pixiv")}, [][]c.FileID{{1}, {2}, {3}}, []string{"pixiv", "pixiv", "pixiv"}},
+		{"a folder change splits", []c.BatchItem{at(1, 0, "pixiv"), inDir(at(2, 1, "pixiv"), 2)}, [][]c.FileID{{1}, {2}}, []string{"pixiv", "pixiv"}},
+		{
+			"another folder's files in between do not split",
+			[]c.BatchItem{at(1, 0, "pixiv"), inDir(at(2, 1, "pixiv"), 2), at(3, 2, "pixiv"), inDir(at(4, 3, ""), 2)},
+			[][]c.FileID{{1, 3}, {2, 4}},
+			[]string{"pixiv", "pixiv"},
+		},
+		{
+			"equal times in two folders",
+			[]c.BatchItem{at(1, 0, ""), inDir(at(2, 0, ""), 2), at(3, 0, "")},
+			[][]c.FileID{{1, 3}, {2}},
+			[]string{"", ""},
+		},
+		{
+			"sites taking turns in one folder split at each change",
+			[]c.BatchItem{at(1, 0, "pixiv"), at(2, 1, "twitter"), at(3, 2, "pixiv")},
+			[][]c.FileID{{1}, {2}, {3}},
+			[]string{"pixiv", "twitter", "pixiv"},
+		},
+		{
+			"a labelled batch in another folder does not end the run",
+			[]c.BatchItem{at(1, 0, "pixiv"), inBatch(inDir(at(2, 1, "pixiv"), 2), 7, true), at(3, 2, "pixiv")},
+			[][]c.FileID{{1, 3}},
+			[]string{"pixiv"},
+		},
 		{
 			"a file with no site joins the batch around it",
 			[]c.BatchItem{at(1, 0, "pixiv"), at(2, 3, ""), at(3, 6, "pixiv"), at(4, 7, ""), at(5, 8, "twitter")},
@@ -101,4 +126,90 @@ func TestAssignKeepsBatches(t *testing.T) {
 	if want := []c.BatchID{3, 4}; !reflect.DeepEqual(scope, want) {
 		t.Errorf("scope %v, want %v", scope, want)
 	}
+}
+
+// windowOf is what BatchItems gives for the time from to: the items
+// created in it, and every file of a batch one of them is in.
+func windowOf(items []c.BatchItem, from, to time.Time) []c.BatchItem {
+	touched := map[c.BatchID]bool{}
+	in := func(it c.BatchItem) bool { return !it.Created.Before(from) && !it.Created.After(to) }
+	for _, it := range items {
+		if in(it) && it.Batch != 0 {
+			touched[it.Batch] = true
+		}
+	}
+	out := []c.BatchItem{}
+	for _, it := range items {
+		if in(it) || touched[it.Batch] {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// grouped stores the groups' IDs in the items, as SaveBatches would.
+func grouped(items []c.BatchItem, groups []c.BatchGroup, next *c.BatchID) []c.BatchItem {
+	of := map[c.FileID]c.BatchID{}
+	for _, g := range groups {
+		id := g.ID
+		if id == 0 {
+			*next++
+			id = *next
+		}
+		for _, f := range g.Files {
+			of[f] = id
+		}
+	}
+	out := slices.Clone(items)
+	for i := range out {
+		if b, ok := of[out[i].File]; ok {
+			out[i].Batch = b
+		}
+	}
+	return out
+}
+
+// The grouping of the time around new files gives the batches a whole
+// pass gives, whatever other folders saved in between.
+func TestSplitWindowMatchesWholePass(t *testing.T) {
+	all := []c.BatchItem{
+		at(1, 0, ""), inDir(at(2, 0, ""), 2), at(3, 0, ""), inDir(at(4, 2, "pixiv"), 2),
+		at(5, 4, "pixiv"), inDir(at(6, 5, ""), 3), at(7, 9, ""), inDir(at(8, 30, ""), 2), at(9, 31, ""),
+	}
+	whole := files(Split(all, Gap))
+	// First only the files of folder 1 were read; then the others came.
+	var next c.BatchID
+	first := slices.DeleteFunc(slices.Clone(all), func(it c.BatchItem) bool { return it.Dir != 1 })
+	groups := Split(first, Gap)
+	Assign(groups, first)
+	stored := grouped(all, groups, &next)
+	first = grouped(first, groups, &next)
+	before := batchesOf(first)
+	window := windowOf(stored, t0.Add(-Gap), t0.Add(30*time.Minute+Gap))
+	groups = Split(window, Gap)
+	Assign(groups, window)
+	stored = grouped(stored, groups, &next)
+	if got := batchesOf(stored); !reflect.DeepEqual(got, whole) {
+		t.Errorf("window gave %v, a whole pass %v", got, whole)
+	}
+	after := batchesOf(slices.DeleteFunc(slices.Clone(stored), func(it c.BatchItem) bool { return it.Dir != 1 }))
+	if !reflect.DeepEqual(after, before) {
+		t.Errorf("folder 1 went from %v to %v when other folders were read", before, after)
+	}
+}
+
+// batchesOf is the files of each stored batch, in order of the first.
+func batchesOf(items []c.BatchItem) [][]c.FileID {
+	index := map[c.BatchID]int{}
+	out := [][]c.FileID{}
+	for _, it := range items {
+		i, ok := index[it.Batch]
+		if !ok {
+			i = len(out)
+			index[it.Batch] = i
+			out = append(out, nil)
+		}
+		out[i] = append(out[i], it.File)
+	}
+	return out
 }

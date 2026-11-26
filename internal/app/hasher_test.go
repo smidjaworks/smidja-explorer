@@ -2,11 +2,14 @@ package app
 
 import (
 	"context"
+	"crypto/md5"
 	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/platform"
@@ -82,7 +85,8 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 
 // A video and a PSD, which the worker's probe never reads, are hashed by
 // Go; tagged and moved outside the app, each takes its row back with its
-// tags once the scan found it and the hasher read it.
+// tags once the scan found it and the hasher read it, even when its row
+// was looked at before it had an MD5.
 func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	ctx := context.Background()
 	h := newHashLib(t)
@@ -106,7 +110,14 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	for was, now := range moved {
 		must(t, os.Rename(was, now))
 	}
-	h.scanAndHash(t)
+	// A look at the new rows before their MD5 is read leaves them new.
+	_, err = h.core.Scan.ScanTree(ctx, h.root, nil)
+	must(t, err)
+	for _, now := range moved {
+		f, _ := h.row(t, now)
+		h.core.probed(ctx, f.ID)
+	}
+	must(t, h.hash.pass(ctx))
 
 	for was, now := range moved {
 		f, ok := h.row(t, now)
@@ -192,10 +203,53 @@ func TestHashingStopsWithinAChunk(t *testing.T) {
 		}
 		return ctx.Err() == nil
 	}
-	if _, err := hashFile(ctx, path, 2*hashChunk+1, turn); !errors.Is(err, context.Canceled) || turns != 2 {
+	if _, err := hashFile(ctx, path, 2*hashChunk+1, never, turn); !errors.Is(err, context.Canceled) || turns != 2 {
 		t.Errorf("err %v after %d turns, want cancelled after 2", err, turns)
 	}
-	if _, err := hashFile(context.Background(), path, 5, func(context.Context) bool { return true }); !errors.Is(err, errUnread) {
+	if _, err := hashFile(context.Background(), path, 5, never, always); !errors.Is(err, errUnread) {
 		t.Errorf("a file of another size than its listing: %v", err)
+	}
+}
+
+func never() bool                 { return false }
+func always(context.Context) bool { return true }
+
+// While the work is held the file is closed: the owner can move it, and
+// the hashing goes on where it was once the file is back as it was.
+func TestHashingClosesTheFileWhileHeld(t *testing.T) {
+	h := newHashLib(t)
+	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
+	body, err := os.ReadFile(path)
+	must(t, err)
+	want := md5.Sum(body)
+	chunks := 0
+	held := func() bool { chunks++; return chunks == 2 }
+	turn := func(context.Context) bool {
+		if chunks == 2 {
+			must(t, os.Rename(path, path+".moved")) // fails while the file is open
+			must(t, os.Rename(path+".moved", path))
+		}
+		return true
+	}
+	got, err := hashFile(context.Background(), path, int64(len(body)), held, turn)
+	if err != nil || got != hex.EncodeToString(want[:]) {
+		t.Errorf("got %q, %v; want %x", got, err, want)
+	}
+}
+
+// A file changed while the work was held is given up for now.
+func TestHashingGivesUpAFileChangedWhileHeld(t *testing.T) {
+	h := newHashLib(t)
+	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
+	chunks := 0
+	held := func() bool { chunks++; return chunks == 2 }
+	turn := func(context.Context) bool {
+		if chunks == 2 {
+			must(t, os.Chtimes(path, time.Now(), time.Now().Add(time.Hour)))
+		}
+		return true
+	}
+	if _, err := hashFile(context.Background(), path, 2*hashChunk+1, held, turn); !errors.Is(err, errUnread) {
+		t.Errorf("a file changed while held: %v, want errUnread", err)
 	}
 }

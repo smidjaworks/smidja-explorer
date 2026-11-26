@@ -180,7 +180,7 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	if awayIn(ctx, h.lib, path) != "" {
 		return errUnread
 	}
-	sum, err := hashFile(ctx, path, f.Size, h.turn)
+	sum, err := hashFile(ctx, path, f.Size, h.held, h.turn)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -197,9 +197,12 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	return err
 }
 
+// held says whether the background work is held now.
+func (h *Hasher) held() bool { return h.Held != nil && h.Held() }
+
 // turn waits while the work is held; false once Stop was called.
 func (h *Hasher) turn(ctx context.Context) bool {
-	for h.Held != nil && h.Held() {
+	for h.held() {
 		if !sleepFor(ctx, backlogIdle) {
 			return false
 		}
@@ -222,30 +225,72 @@ func sleepFor(ctx context.Context, d time.Duration) bool {
 // hashFile reads the file at path, only reading, and returns its MD5 in
 // hex. Before each chunk it waits for turn, and it gives up when turn
 // says to stop or the file's size is not size, the one its listing saw.
-func hashFile(ctx context.Context, path string, size int64, turn func(context.Context) bool) (string, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = file.Close() }()
-	info, err := file.Stat()
-	if err != nil {
-		return "", err
-	}
-	if info.Size() != size {
-		return "", errUnread
-	}
+// While held says the work is held it keeps the file closed, so the owner
+// can move or delete it meanwhile; it then opens it again where it was,
+// and gives up when the size or the modification time changed.
+func hashFile(ctx context.Context, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error) {
+	r := &hashReader{path: path, size: size}
+	defer r.close()
 	sum := md5.New()
 	for {
+		if held() {
+			r.close()
+		}
 		if !turn(ctx) {
 			return "", ctx.Err()
 		}
-		_, err := io.CopyN(sum, file, hashChunk)
+		if err := r.open(); err != nil {
+			return "", err
+		}
+		n, err := io.CopyN(sum, r.file, hashChunk)
+		r.at += n
 		if errors.Is(err, io.EOF) {
 			return hex.EncodeToString(sum.Sum(nil)), nil
 		}
 		if err != nil {
 			return "", err
 		}
+	}
+}
+
+// hashReader is a file being hashed, which may be closed between chunks.
+type hashReader struct {
+	path string
+	size int64     // the size its listing saw
+	mod  time.Time // its modification time when first opened
+	file *os.File  // nil while closed
+	at   int64     // how much of it was read
+}
+
+// open opens the file again where it was read to, unless it is open. It
+// gives up with errUnread when the file is not as it was.
+func (r *hashReader) open() error {
+	if r.file != nil {
+		return nil
+	}
+	file, err := os.Open(r.path)
+	if err != nil {
+		return err
+	}
+	info, err := file.Stat()
+	if err == nil && (info.Size() != r.size || (!r.mod.IsZero() && !info.ModTime().Equal(r.mod))) {
+		err = errUnread
+	}
+	if err == nil {
+		_, err = file.Seek(r.at, io.SeekStart)
+	}
+	if err != nil {
+		_ = file.Close()
+		return err
+	}
+	r.file, r.mod = file, info.ModTime()
+	return nil
+}
+
+// close closes the file if it is open.
+func (r *hashReader) close() {
+	if r.file != nil {
+		_ = r.file.Close()
+		r.file = nil
 	}
 }
