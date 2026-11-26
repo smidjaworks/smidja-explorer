@@ -52,13 +52,14 @@ export interface SwitchProps {
 export declare function Switch(props: SwitchProps): JSX.Element;
 
 export interface CheckboxProps {
-  /** Leave out to let it keep its own state. */
-  checked?: boolean;
-  defaultChecked?: boolean;
+  /** mixed when it stands for several items and only some are ticked. Leave out to let it keep its own state. */
+  checked?: boolean | 'mixed';
+  defaultChecked?: boolean | 'mixed';
   label?: string;
   /** Names the box when it has no label. */
   'aria-label'?: string;
   disabled?: boolean;
+  /** Called with the state a click asks for: a mixed box asks for true. */
   onChange?: (checked: boolean) => void;
 }
 export declare function Checkbox(props: CheckboxProps): JSX.Element;
@@ -178,8 +179,8 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
-  /** Caption under the tile; off in the default grid. */
-  label?: string;
+  /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
+  label?: string | ReactNode;
   /** Placeholder colour for mockups. */
   tone?: string;
   /** Fixed height in px, for justified rows; replaces ratio. */
@@ -206,7 +207,7 @@ export interface GridTileProps {
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
 export interface ListRowProps {
-  /** First cell is the name; mono sets numbers in count type. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
+  /** First cell is the name; text is a string or a node, such as a Marked for the words a search matched; mono sets numbers in count type. In the header, onClick makes the cell a button that sorts the table, and sort (ascending or descending) marks the column the table is ordered by. */
   cells?: (string | {text, mono?, onClick?, sort?})[];
   /** CSS grid columns shared by every row of the table. */
   columns?: string;
@@ -217,6 +218,14 @@ export interface ListRowProps {
   muted?: boolean;
 }
 export declare function ListRow(props: ListRowProps): JSX.Element;
+
+export interface MarkedProps {
+  /** The line of text, shown as it is. */
+  text?: string;
+  /** The ranges to mark, as offsets into text (from start up to but not including end). Ranges that overlap or touch are joined; out of range they are cut to the text; empty ones are dropped. */
+  marks?: {start, end}[];
+}
+export declare function Marked(props: MarkedProps): JSX.Element;
 
 export interface BadgeProps {
   /** Plain count, a count needing attention, or a key hint. Default count. */

@@ -2,36 +2,50 @@ import type { JSX } from "preact";
 import { Icon } from "./Icon";
 
 export interface CheckboxProps {
-  /** Whether it is ticked. The parent keeps the state. */
-  checked: boolean;
+  /** Whether it is ticked; "mixed" when it stands for several items and only some are ticked. The parent keeps the state. */
+  checked: boolean | "mixed";
   /** Sits to the right; part of the click target. */
   label?: string;
   /** Names the box when it has no label. */
   "aria-label"?: string;
   disabled?: boolean;
-  /** Called with the state the click asks for. */
+  /** Called with the state the click asks for: a mixed box asks for true. */
   onChange?: (checked: boolean) => void;
+}
+
+export interface BoxMarkProps {
+  checked: boolean | "mixed";
+}
+
+/** The mark inside the box: a dash when mixed, a tick when checked, nothing when not. */
+function BoxMark({ checked }: BoxMarkProps): JSX.Element | null {
+  if (checked === "mixed") return <span class="ap-check__dash" />;
+  return checked ? <Icon name="check" size={12} /> : null;
 }
 
 /** A native checkbox under the design system's box; the rules that join the two are in extra.css. */
 export function Checkbox({ checked, label, "aria-label": ariaLabel, disabled, onChange }: CheckboxProps): JSX.Element {
+  const mixed = checked === "mixed";
   // The input goes back to the prop at once, so it shows the new state only when the parent sets it.
   const change = (input: HTMLInputElement): void => {
     const asked = input.checked;
-    input.checked = checked;
+    input.checked = checked === true;
+    input.indeterminate = mixed;
     onChange?.(asked);
   };
   return (
     <label class="ap-check">
       <input
         type="checkbox"
-        checked={checked}
+        checked={checked === true}
+        indeterminate={mixed}
         disabled={disabled}
         aria-label={ariaLabel}
+        aria-checked={mixed ? "mixed" : undefined}
         onChange={(e) => change(e.currentTarget)}
       />
       <span class="ap-check__box" aria-hidden="true">
-        {checked ? <Icon name="check" size={12} /> : null}
+        <BoxMark checked={checked} />
       </span>
       {label ? <span>{label}</span> : null}
     </label>

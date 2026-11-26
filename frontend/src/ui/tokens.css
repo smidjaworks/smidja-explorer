@@ -20,6 +20,7 @@
   --warn: #8a5a00;
   --ok: #1f7a45;
   --danger: #b3261e;
+  --mark: #d4d4d4;
   --thumb-cool: #6b7f93;
   --thumb-warm: #8c7767;
   --font-sans: Geist, system-ui, "Segoe UI", sans-serif;
@@ -63,6 +64,7 @@
     --warn: #f0b35a;
     --ok: #7fd6a0;
     --danger: #ff8f85;
+    --mark: #4a4a4a;
     --thumb-cool: #6b7f93;
     --thumb-warm: #8c7767;
   }
@@ -82,6 +84,7 @@
   --warn: #f0b35a;
   --ok: #7fd6a0;
   --danger: #ff8f85;
+  --mark: #4a4a4a;
   --thumb-cool: #6b7f93;
   --thumb-warm: #8c7767;
 }

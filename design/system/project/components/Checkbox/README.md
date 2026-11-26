@@ -1,17 +1,19 @@
 A choice that applies when a button is pressed, or one of several selected items.
 
 - 16px box, 4px corners. Checked is `accent` with an `on-accent` tick; unchecked is a 1.5px `mute` outline.
+- Mixed is `accent` with an `on-accent` dash, for a box that stands for several items when some are ticked and some not, such as "All 38". It says `aria-checked="mixed"`.
+- A click on a mixed box ticks it, and so all it stands for; the next click unticks them all. Space does the same.
 - The label sits to the right and is part of the click target.
 
 ## Props
 
 | Prop | Type | Notes |
 |---|---|---|
-| `checked` | `boolean` | Leave out to let it keep its own state. |
-| `defaultChecked` | `boolean` |  |
+| `checked` | `boolean \| 'mixed'` | `mixed` when it stands for several items and only some are ticked. Leave out to let it keep its own state. |
+| `defaultChecked` | `boolean \| 'mixed'` |  |
 | `label` | `string` |  |
 | `aria-label` | `string` | Names the box when it has no label. |
 | `disabled` | `boolean` |  |
-| `onChange` | `(checked: boolean) => void` |  |
+| `onChange` | `(checked: boolean) => void` | Called with the state a click asks for: a mixed box asks for `true`. |
 
 Mount it as `AtelierPaper.Checkbox`.
