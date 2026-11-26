@@ -75,10 +75,9 @@ Checked by an automated test, with a rename of their folder in the app between (
 | From | What |
 |---|---|
 | Phase 1a | Hashes and metadata already stored by the first pass |
-| A design note | The rule when several files match; the rule that splits batches; which sites' file names are parsed |
-| You | A look at a sample of results, to confirm the sites are right |
+| A design note | Settled in [0043](adr/0043-sources-batches-and-file-identity.md) |
 
-**Done when:** 200 real files show the right site wherever an origin was recorded, and renaming a folder in Explorer loses nothing.
+**Done when:** automated tests on synthetic files show the right site wherever an origin was recorded or the name tells it, and renaming or moving a tagged folder outside the app loses nothing.
 
 ## Phase 3: tags and search
 

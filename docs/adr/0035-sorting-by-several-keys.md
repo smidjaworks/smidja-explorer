@@ -33,6 +33,7 @@ One key cannot sort "by kind, newest first inside each" or "by file type, then n
 
 ## Consequences
 
+- No index on name, size or modified time. Tried and measured: the first indexing of 150,000 files went from 1.4 to 11.8 s and re-listing a folder of 30,000 from 0.42 to 2.3 s, for a library-wide sort only about twice as fast. The sorts stay within their target without them.
 - Only the first key can use an index. Measured on the expanded view of 150,000 files in 300 folders (`sortscale_test.go`): added 122 ms; kind, file type, size 172 ms; name, then added 99 ms. Within the target for opening a folder.
 - The viewer walks files in the folder's order, so it follows a multi-key order unchanged.
 - Sorting by what only a probe knows (dimensions, duration) is left out for now: an unread file has no value.
