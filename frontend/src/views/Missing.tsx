@@ -5,6 +5,7 @@
 // back matching more than one (board 36).
 
 import type { JSX } from "preact";
+import { useRef } from "preact/hooks";
 import type { MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as missing from "../missing";
@@ -96,14 +97,15 @@ function MissingActions({ total }: MissingActionsProps): JSX.Element {
   );
 }
 
-/** The list of missing files with what it is for above it and its actions below; a line when none is missing. */
+/** The list of missing files with what it is for above it and its actions below; a line when none is missing. It takes the focus when a question about a file that came back closes, so Tab goes on to its rows. */
 export function MissingFiles(): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
   const files = missing.list.value;
   if (files === null) return <Status>{t("missing.loading")}</Status>;
   if (files.length === 0) return <Banner>{t("missing.none")}</Banner>;
   return (
-    <div class="missing">
-      <IdentityChoices />
+    <div class="missing" ref={box} tabIndex={-1}>
+      <IdentityChoices onClosed={() => box.current?.focus()} />
       <Banner tone="warn" title={t("missing.title", { count: files.length })}>
         {t("missing.body")}
       </Banner>

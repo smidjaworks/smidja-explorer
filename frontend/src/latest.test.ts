@@ -53,3 +53,19 @@ describe("latest", () => {
     expect(fail).toHaveBeenCalledWith(new Error("newer"));
   });
 });
+
+describe("latest, dropped", () => {
+  it("takes no answer of a read under way", async () => {
+    const reads = latest();
+    const taken: string[] = [];
+    let answer: (value: string) => void = () => undefined;
+    const read = reads.read(
+      () => new Promise<string>((yes) => (answer = yes)),
+      (a) => taken.push(a),
+    );
+    reads.drop();
+    answer("late");
+    await read;
+    expect(taken).toEqual([]);
+  });
+});

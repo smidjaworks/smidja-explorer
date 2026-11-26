@@ -11,6 +11,8 @@ export interface Latest {
    * answer is dealt with.
    */
   read<T>(read: () => Promise<T>, take: (answer: T) => void, fail?: (err: unknown) => void): Promise<void>;
+  /** Drops the answer of every read under way: none of them is taken. */
+  drop(): void;
 }
 
 /** A new run of reads. */
@@ -27,6 +29,9 @@ export function latest(): Latest {
         },
       );
       if (answer && mine === newest) take(answer.value);
+    },
+    drop() {
+      newest++;
     },
   };
 }

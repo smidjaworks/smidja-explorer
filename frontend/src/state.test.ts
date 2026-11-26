@@ -352,7 +352,9 @@ describe("the filter of a folder", () => {
   });
 
   it("lists a site or a batch across the library, without subfolders, and drops it when another folder is opened", async () => {
-    const { s, api } = await started();
+    const { s, api, fake } = await started();
+    fake.libraryFolder(4);
+    await s.openDir(4);
     s.toggleBatchFilter(7);
     await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ batch: 7 })));
     expect(s.dirs()).toEqual([]);

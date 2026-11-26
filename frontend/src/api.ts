@@ -513,6 +513,12 @@ export async function batches(offset: number, limit: number): Promise<BatchPage>
   const page = await SourceService.Batches(offset, limit);
   return { batches: page.batches ?? [], total: page.total };
 }
+/** A batch by its ID, for one shown that the list does not hold. Rejects with REASON_BATCH_UNKNOWN once a grouping replaced it. */
+export const batch = (id: number): Promise<Batch> => SourceService.Batch(id);
+/** The reason of a batch the library no longer has. */
+export const REASON_BATCH_UNKNOWN = "batch_unknown";
+/** Opens a web address, such as a file's post, in the system's browser; Go opens only http and https. */
+export const openURL = (url: string): Promise<void> => SourceService.OpenURL(url);
 /** Labels a batch; an empty label takes it off. A labelled batch is never split or merged again. */
 export const setBatchLabel = (id: number, label: string): Promise<void> => SourceService.SetBatchLabel(id, label);
 /** Where a file came from and its batch, for the viewer's panel. */

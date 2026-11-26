@@ -22,11 +22,15 @@ type BatchDTO struct {
 	Site     string `json:"site"`     // the site's ID; empty when none is known
 	SiteName string `json:"siteName"` // the site's own name; empty when none is known
 	DirID    int64  `json:"dirId"`
-	Dir      string `json:"dir"`   // the folder's path; empty when it is no longer known
-	Label    string `json:"label"` // the owner's; empty when not labelled
-	StartMs  int64  `json:"startMs"`
-	EndMs    int64  `json:"endMs"`
-	Files    int    `json:"files"`
+	Dir      string `json:"dir"` // the folder's path; empty when it is no longer known
+	// Place is the folder inside its library folder: the library folder's
+	// name and the path below it (Refs\Armor). The whole path when it is in
+	// none; empty when the folder is no longer known.
+	Place   string `json:"place"`
+	Label   string `json:"label"` // the owner's; empty when not labelled
+	StartMs int64  `json:"startMs"`
+	EndMs   int64  `json:"endMs"`
+	Files   int    `json:"files"`
 }
 
 // BatchPage is part of the batches, newest first, with how many there are.
@@ -84,9 +88,23 @@ type SourceAPI interface {
 	Sites() ([]SiteCount, error)
 	// Batches returns the batches newest first, from offset, at most limit.
 	Batches(offset, limit int) (BatchPage, error)
+	// Batch is one batch by its ID, for a batch shown that the list does
+	// not hold; ReasonBatchUnknown when a grouping replaced it.
+	Batch(id int64) (BatchDTO, error)
 	// SetBatchLabel labels a batch; an empty label takes the label off. A
 	// labelled batch is never split or merged by a later grouping.
 	SetBatchLabel(id int64, label string) error
 	// FileSource is where a file came from and its batch.
 	FileSource(id int64) (FileSource, error)
+	// OpenURL opens a web address, such as a file's post, in the browser
+	// the system has. Only http and https are opened; anything else is
+	// ReasonURLRefused.
+	OpenURL(url string) error
 }
+
+// Why OpenURL opened nothing. Beside the reasons in doc.go, with the
+// sources.
+const (
+	ReasonURLRefused    = "url_refused"     // not an http or https address
+	ReasonURLOpenFailed = "url_open_failed" // values: detail; the system did not open it
+)

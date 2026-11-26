@@ -4,7 +4,7 @@
 // on a batch opens its menu.
 
 import type { JSX } from "preact";
-import type { Batch, SiteCount } from "../api";
+import { SITE_UNKNOWN, type Batch, type SiteCount } from "../api";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as s from "../state";
@@ -27,7 +27,7 @@ function SiteRow({ site }: SiteRowProps): JSX.Element {
       icon="cloud"
       label={src.siteName(site)}
       count={formatNumber(site.files)}
-      muted={site.site === "-"}
+      muted={site.site === SITE_UNKNOWN}
       current={s.filter.value.site === site.site}
       onClick={() => src.toggleSite(site.site)}
     />

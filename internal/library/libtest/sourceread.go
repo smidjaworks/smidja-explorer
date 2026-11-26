@@ -296,6 +296,12 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 	if b := batchOf(t, l, f[0]); b.ID != page[1].ID {
 		t.Errorf("batch of the first %+v", b)
 	}
+	if b, ok, err := l.Batch(ctx, page[1].ID); err != nil || !ok || b != page[1] {
+		t.Errorf("batch by ID %+v, %v, %v; want %+v", b, ok, err, page[1])
+	}
+	if _, ok, err := l.Batch(ctx, 9999); err != nil || ok {
+		t.Errorf("an unknown batch by ID: %v, %v", ok, err)
+	}
 	same(t, "by batch", query(t, l, c.Query{Batch: page[1].ID, Order: oldestFirst}), f[:2])
 	a := scanOne(t, l, "/lib/other", "a.png", 1, "")
 	if b := batchOf(t, l, a); b.ID != 0 {

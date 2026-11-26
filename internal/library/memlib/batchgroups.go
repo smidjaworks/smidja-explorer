@@ -161,6 +161,16 @@ func (l *Library) BatchPage(_ context.Context, offset, limit int) ([]c.Batch, in
 	return all[start:end], len(all), nil
 }
 
+func (l *Library) Batch(_ context.Context, id c.BatchID) (c.Batch, bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if _, ok := l.batches[id]; !ok {
+		return c.Batch{}, false, nil
+	}
+	b := l.libraryBatch(id)
+	return b, b.FileCount > 0, nil
+}
+
 func (l *Library) BatchOf(_ context.Context, file c.FileID) (c.Batch, bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

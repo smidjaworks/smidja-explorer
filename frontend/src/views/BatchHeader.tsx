@@ -3,11 +3,11 @@
 // empty label takes it off.
 
 import type { JSX } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import type { Batch } from "../api";
 import { t } from "../i18n";
 import * as src from "../sources";
 import { Button, Field } from "../ui";
-import { useFocusWhenAsked } from "./Toolbar";
 
 export interface LabelFormProps {
   batch: Batch;
@@ -15,7 +15,14 @@ export interface LabelFormProps {
 
 /** The label of the batch and the button that stores it; Enter stores it too. */
 function LabelForm({ batch }: LabelFormProps): JSX.Element {
-  const box = useFocusWhenAsked<HTMLDivElement>(src.labelFocus.value);
+  const box = useRef<HTMLDivElement>(null);
+  const asked = src.labelFocus.value;
+  useEffect(() => {
+    if (!src.takeLabelFocus()) return;
+    const input = box.current?.querySelector("input");
+    input?.focus();
+    input?.select();
+  }, [asked]);
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== "Enter") return;
     e.preventDefault();

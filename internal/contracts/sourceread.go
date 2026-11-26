@@ -116,4 +116,7 @@ type SourceReadStore interface {
 	BatchPage(ctx context.Context, offset, limit int) (page []Batch, total int, err error)
 	// BatchOf is the batch a file is in; ok is false when it is in none.
 	BatchOf(ctx context.Context, file FileID) (b Batch, ok bool, err error)
+	// Batch is one batch, counted as BatchPage counts; ok is false when a
+	// grouping replaced it or none of its files is in a library folder.
+	Batch(ctx context.Context, id BatchID) (b Batch, ok bool, err error)
 }

@@ -1,8 +1,10 @@
 // Over the missing files (design boards 18 and 36): files that came back
 // matching more than one missing file wait for the owner. The banner counts
-// them; Choose asks about one at a time, with its candidates in a table.
+// them; Choose asks about one at a time, its candidates a group of radio
+// buttons drawn as table rows.
 
 import type { JSX } from "preact";
+import { useEffect, useRef } from "preact/hooks";
 import type { IdentityChoice, MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as identity from "../identity";
@@ -20,7 +22,17 @@ export interface QuestionProps {
   choice: IdentityChoice;
 }
 
-/** One missing file it could be: a click or Space selects it. */
+export interface IdentityChoicesProps {
+  /** The question closed and the focus fell to the page: where it goes now. */
+  onClosed: () => void;
+}
+
+export interface CandidatesProps {
+  choice: IdentityChoice;
+  picked: number;
+}
+
+/** One missing file it could be, a radio button: a click or Space selects it; only the selected one is in the Tab order. */
 function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== " " && e.key !== "Enter") return;
@@ -35,7 +47,9 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
   return (
     <div
       class="missing__row"
-      tabIndex={0}
+      role="radio"
+      aria-checked={selected}
+      tabIndex={selected ? 0 : -1}
       aria-label={t("identity.pick", { name: file.name, folder: file.dir })}
       onClick={() => identity.pick(file.id)}
       onKeyDown={onKeyDown}
@@ -45,9 +59,59 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
   );
 }
 
+/** Whether the focus has fallen to the page: the Choose button or the last candidate went. */
+function focusLost(): boolean {
+  const now = document.activeElement;
+  return now === null || now === document.body;
+}
+
+/** Whether the question may take the focus: it is lost, or already in the question around el. */
+function focusIsAround(el: HTMLElement): boolean {
+  return focusLost() || el.closest(".identity")?.contains(document.activeElement) === true;
+}
+
+/** The candidate an arrow key moves to from the one selected, round the list; undefined for another key. */
+function stepped(e: KeyboardEvent, ids: readonly number[], picked: number): number | undefined {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (step === undefined || ids.length === 0) return undefined;
+  const at = Math.max(ids.indexOf(picked), 0);
+  return ids[(at + step + ids.length) % ids.length];
+}
+
+/** The missing files it could be: one radio group, the arrow keys move the selection and the focus with it. The header is drawn only; each radio names its file and folder. */
+function Candidates({ choice, picked }: CandidatesProps): JSX.Element {
+  const group = useRef<HTMLDivElement>(null);
+  const head = [t("identity.col.name"), t("identity.col.folder"), t("identity.col.since")];
+  useEffect(() => {
+    const el = group.current;
+    if (el && focusIsAround(el)) el.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [picked, choice.file.id]);
+  const onKeyDown = (e: KeyboardEvent): void => {
+    const next = stepped(
+      e,
+      choice.candidates.map((c) => c.id),
+      picked,
+    );
+    if (next === undefined) return;
+    e.preventDefault();
+    identity.pick(next);
+  };
+  return (
+    <div class="identity__candidates">
+      <div aria-hidden="true">
+        <ListRow header columns={COLUMNS} cells={head} />
+      </div>
+      <div ref={group} role="radiogroup" aria-label={t("identity.question")} onKeyDown={onKeyDown}>
+        {choice.candidates.map((c) => (
+          <CandidateRow key={c.id} file={c} selected={c.id === picked} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The file that came back, the missing files it could be, and the two answers. */
 function Question({ choice }: QuestionProps): JSX.Element {
-  const head = [t("identity.col.name"), t("identity.col.folder"), t("identity.col.since")];
   const picked = identity.picked.value;
   const path = `${choice.file.dir}\\${choice.file.name}`.replace(/\\\\+/g, "\\");
   return (
@@ -57,12 +121,7 @@ function Question({ choice }: QuestionProps): JSX.Element {
         <span class="identity__where">{t("identity.where", { path, size: formatSize(choice.file.size) })}</span>
       </div>
       <span>{t("identity.question")}</span>
-      <div role="table" aria-label={t("identity.question")}>
-        <ListRow header columns={COLUMNS} cells={head} />
-        {choice.candidates.map((c) => (
-          <CandidateRow key={c.id} file={c} selected={c.id === picked} />
-        ))}
-      </div>
+      <Candidates choice={choice} picked={picked} />
       <div class="identity__actions">
         <Button onClick={() => void identity.chooseNone()}>{t("identity.none")}</Button>
         <Button variant="primary" disabled={picked === 0} onClick={() => void identity.chooseSelected()}>
@@ -73,8 +132,15 @@ function Question({ choice }: QuestionProps): JSX.Element {
   );
 }
 
-/** The files waiting for a choice: the banner with Choose, or the question about the first; nothing while none waits. */
-export function IdentityChoices(): JSX.Element | null {
+/** The files waiting for a choice: the banner with Choose, or the question about the first; nothing while none waits. When the question closes with the focus in it, onClosed places the focus. */
+export function IdentityChoices({ onClosed }: IdentityChoicesProps): JSX.Element | null {
+  const asked = useRef<boolean>(false);
+  const asking = identity.current.value !== null;
+  useEffect(() => {
+    const closed = asked.current && !asking;
+    asked.current = asking;
+    if (closed && focusLost()) onClosed();
+  }, [asking]);
   const waiting = identity.choices.value;
   if (waiting.length === 0) return null;
   const now = identity.current.value;

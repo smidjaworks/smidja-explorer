@@ -56,7 +56,7 @@ export function listenToChanges(): void {
     if (tabs.tagsShown()) void tagman.load();
   });
   api.onSourcesChanged(() => {
-    void sources.load();
+    void sources.changed();
     filesource.changed();
   });
   api.onMissedEvent(readShownAgain);

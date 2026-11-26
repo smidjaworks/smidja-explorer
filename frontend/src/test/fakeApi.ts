@@ -1260,7 +1260,7 @@ export function fakeApi() {
   const cleanup = fakeCleanup();
   const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
-  const sources = fakeSources(refused.act);
+  const sources = fakeSources(refused.act, rejection);
   const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins, sources];
   const spies = {
     ...dirs.spies,
@@ -1320,6 +1320,7 @@ export function fakeApi() {
   return {
     ...spies,
     SITE_UNKNOWN: "-",
+    REASON_BATCH_UNKNOWN: "batch_unknown",
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",
     REASON_BATTERY: "battery",

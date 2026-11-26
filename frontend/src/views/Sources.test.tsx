@@ -50,7 +50,7 @@ describe("the sites and batches in the sidebar", () => {
     const labelled = batches.getByRole("button", { name: /Hands, lighting study/ });
     expect(labelled.textContent).toContain("58");
     const pixiv = batches.getByRole("button", { name: /Pixiv/ });
-    expect(pixiv.getAttribute("title")).toContain("Pixiv · C:\\Users\\me\\Pictures\\Art");
+    expect(pixiv.getAttribute("title")).toContain("Pixiv · Pictures\\Art");
   });
 
   it("show a batch's heading on a click, whose label is saved and cleared", async () => {
@@ -81,6 +81,22 @@ describe("the sites and batches in the sidebar", () => {
     await vi.waitFor(() => expect(s.filter.value.batch).toBe(8));
     const field = await screen.findByRole("textbox", { name: "Label" });
     await vi.waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("put the cursor in the label only when Rename asked, not each time a heading appears", async () => {
+    const { s } = await drawn();
+    const batches = within(await screen.findByRole("region", { name: "Batches" }));
+    fireEvent.contextMenu(batches.getByRole("button", { name: /Hands/ }), { clientX: 10, clientY: 200 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rename the label" }));
+    const field = await screen.findByRole("textbox", { name: "Label" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(field));
+    fireEvent.click(batches.getByRole("button", { name: /Hands/ }));
+    await vi.waitFor(() => expect(screen.queryByRole("textbox", { name: "Label" })).toBeNull());
+    fireEvent.click(batches.getByRole("button", { name: /Pixiv/ }));
+    await vi.waitFor(() => expect(s.filter.value.batch).toBe(7));
+    const again = await screen.findByRole("textbox", { name: "Label" });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(document.activeElement).not.toBe(again);
   });
 
   it("are not shown while a folder outside the library is open", async () => {

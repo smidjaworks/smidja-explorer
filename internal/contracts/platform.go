@@ -3,6 +3,7 @@ package contracts
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os/exec"
 	"time"
 )
@@ -105,7 +106,16 @@ var (
 	ErrDiskFull   = errors.New("the drive is full")
 	ErrTooLong    = errors.New("the path would be longer than the system allows")
 	ErrNotEmpty   = errors.New("the folder is not empty")
+	// Why Platform.OpenURL opened nothing.
+	ErrNotWebAddress = errors.New("only an http or https address is opened")
 )
+
+// WebAddress reports whether address is an absolute http or https address
+// with a host: the only kind Platform.OpenURL opens.
+func WebAddress(address string) bool {
+	u, err := url.Parse(address)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.User == nil
+}
 
 // The problems Platform.CheckName finds with a name (board 15).
 const (
@@ -174,6 +184,10 @@ type Platform interface {
 	// error and starts nothing. ErrTooLong means the system cannot hand this
 	// path to a program (on Windows, a path of 260 characters or more).
 	Open(path string) error
+	// OpenURL opens a web address in the browser the system has. Anything
+	// but an http or https address (WebAddress) is ErrNotWebAddress and
+	// starts nothing.
+	OpenURL(address string) error
 	// DriveKind returns "fixed", "removable" or "network" for the drive a
 	// path is on. Only fixed drives may hold library folders (ADR 0025).
 	DriveKind(path string) (string, error)
