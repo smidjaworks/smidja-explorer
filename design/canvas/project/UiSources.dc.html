@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sources: sites, batches, a file that came back</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+
+<div style="flex: 999 1 900px; min-width: 0; display: flex; gap: 8px; align-items: stretch">
+<div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-right" icon-only="{{yes}}" aria-label="Show pinned"></x-import><span style="font-size: 12px; font-weight: 600">Pinned</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide library folders"></x-import><span style="font-size: 12px; font-weight: 600">Library folders</span></div><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide sites"></x-import><span style="font-size: 12px; font-weight: 600">Sites</span></div><sc-for list="{{sites}}" as="s" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="cloud" label="{{s.label}}" count="{{s.count}}" muted="{{s.muted}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide batches"></x-import><span style="font-size: 12px; font-weight: 600">Batches</span></div><sc-for list="{{batches}}" as="b" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="{{b.label}}" count="{{b.count}}" current="{{b.current}}" title="{{b.title}}" style="display: block"></x-import></sc-for><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin-left: 4px">Show all 1,286 batches</x-import></div>
+</div>
+<div style="flex: 999 1 480px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px"><span style="font-size: 15px; font-weight: 600">26 Nov 2026, 14:02 to 14:12</span><span style="color: var(--mute)">Pixiv · Refs\Armor</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">37 files</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Label" placeholder="Such as armor references" style="flex: 0 1 320px"></x-import><x-import component-from-global-scope="AtelierPaper.Button">Save label</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px"><sc-for list="{{files}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{t.bg}}" name="{{t.name}}" style="display: block"></x-import></sc-for></div>
+</div>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A labelled batch in the sidebar</span>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="Armor references" count="37" current="{{yes}}" title="26 Nov 2026, 14:02 to 14:12 · Pixiv · Refs\Armor" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{batchMenu}}"></x-import>
+<span style="color: var(--mute)">A batch without a label is named by its start, its site and its folder. Its menu renames the label or clears it. A labelled batch is never split or merged again.</span>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The source in the viewer's panel</span>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Source"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Batch"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{batch}}"></x-import>
+<span style="color: var(--mute)">"Found from" says why the app thinks so: the download record Windows kept, or the file's name. A file with no known site shows "Not known" and no post.</span>
+</div>
+
+<div style="flex: 1 1 560px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file came back that matches several missing files (Missing files, board 18)</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Choose" style="display: block">2 files came back that match more than one missing file. Their tags stay where they are until you choose.</x-import>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">armor-front.png</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">D:\Refs\Armor\2026\armor-front.png · 2.4 MB</span></div>
+<span>Which missing file is this?</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" columns="{{cols}}" cells="{{candHead}}"></x-import><sc-for list="{{cands}}" as="c" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" columns="{{cols}}" cells="{{c.cells}}" selected="{{c.selected}}"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">None of these: keep it as a new file</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">It is the selected one</x-import></div>
+<span style="color: var(--mute)">Asked only when the same name, the same folder name and the time it went missing cannot tell. The file chosen takes the missing row's tags, note, sources and batch; the other stays missing.</span>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0043)</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1</span> Sites come from the download record and from file names, read against a list of sites built into the app; nothing is fetched.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> A batch ends after 10 minutes without a new file, or when the site or the folder changes. A file with no known site joins the batch around it.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Sites and batches filter the open view like tags; a click opens them across the library.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> "Not known" collects files with no site, last in the list.</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+const sites = [
+  { label: 'Pixiv', count: '41,208' },
+  { label: 'Twitter/X', count: '28,940' },
+  { label: 'Danbooru', count: '9,115' },
+  { label: 'DeviantArt', count: '3,402' },
+  { label: 'ArtStation', count: '2,870' },
+  { label: 'Pinterest', count: '1,233' },
+  { label: '35photo', count: '412' },
+  { label: 'Not known', count: '61,032', muted: true },
+];
+const batches = [
+  { label: '26 Nov, 14:02 · Pixiv', count: '37', current: true, title: '26 Nov 2026, 14:02 to 14:12 · Pixiv · Refs\\Armor' },
+  { label: '26 Nov, 09:40 · Twitter/X', count: '6', title: '26 Nov 2026, 09:40 to 09:44 · Twitter/X · Refs\\Faces' },
+  { label: 'Hands, lighting study', count: '58', title: '25 Nov 2026, 21:15 to 21:51 · Danbooru · Refs\\Hands' },
+  { label: '25 Nov, 18:03', count: '12', title: '25 Nov 2026, 18:03 to 18:09 · Refs\\Misc' },
+  { label: '24 Nov, 22:30 · DeviantArt', count: '21', title: '24 Nov 2026, 22:30 to 22:47 · DeviantArt · Refs\\Env' },
+];
+const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b'];
+const files = Array.from({ length: 10 }, (_, i) => ({ bg: tones[i % 5], name: `${128450000 + i * 7}_p0.png` }));
+const source = [
+  { label: 'Site', value: 'Pixiv' },
+  { label: 'Post', value: 'pixiv.net/artworks/128450000', mono: true },
+  { label: 'Artist', value: 'Not known' },
+  { label: 'Found from', value: 'The download record and the file name' },
+];
+const batch = [
+  { label: 'Batch', value: '26 Nov 2026, 14:02 to 14:12 · 37 files' },
+];
+const batchMenu = ['Open', 'Open in a new tab', '-', 'Rename the label', 'Clear the label'];
+const cols = 'minmax(0, 2fr) minmax(0, 3fr) minmax(0, 1.4fr)';
+const candHead = ['Name', 'Folder', 'Missing since'];
+const cands = [
+  { cells: ['armor-front.png', { text: 'D:\\Refs\\Armor', mono: true }, '20 Nov 2026'], selected: true },
+  { cells: ['armor-front.png', { text: 'D:\\Refs\\Old\\Armor', mono: true }, '20 Nov 2026'] },
+];
+return { yes: true, sites, batches, files, source, batch, batchMenu, cols, candHead, cands };
+}
+}
+</script>
+</body>
+</html>
