@@ -58,6 +58,31 @@ describe("confirm and reject", () => {
     expect(api.confirmTag.mock.calls[0]?.[0]).toHaveLength(300);
   });
 
+  it("confirms every suggestion on the file under the cursor in one call, Not sure left out", async () => {
+    const { review, answers, api, fake } = await started(5);
+    const sure = (kind: "suggested" | "unsure", tag: number, score: number) => ({
+      kind,
+      key: String(tag),
+      item: 0,
+      type: "general",
+      name: "",
+      score,
+      candidates: [{ tag, score, evidence: [] }],
+      disagreed: [],
+    });
+    fake.review.onFile.set(1000, {
+      file: 1000,
+      entries: [sure("suggested", 30, 0.9), sure("unsure", 31, 0.5), sure("suggested", 32, 0.8)],
+      due: false,
+    });
+    await review.open();
+    await vi.waitFor(() => expect(review.fileReview.value?.file).toBe(1000));
+    await answers.confirmFile();
+    expect(api.confirmFile).toHaveBeenCalledTimes(1);
+    expect(api.confirmFile).toHaveBeenCalledWith(1000, [30, 32]);
+    expect(api.confirmTag).not.toHaveBeenCalled();
+  });
+
   it("sends nothing while nothing is ticked", async () => {
     const { review, answers, api } = await started(5);
     review.tickAll(false);

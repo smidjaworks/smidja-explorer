@@ -12,6 +12,7 @@ import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
+import * as sugg from "./suggestions";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
@@ -103,6 +104,11 @@ function readDetail(id: number): void {
   void details.read(() => api.detail(id), take, fail);
 }
 
+// An answer to a suggestion in the panel changes the file's tags: they are read again.
+sugg.whenAnswered((id) => {
+  if (file() === id) readDetail(id);
+});
+
 /** Tags of these files changed elsewhere (tags.changed): the panel reads the shown file's tags again when it is one. */
 export function tagsChanged(files: readonly number[], all: boolean): void {
   const id = file();
@@ -125,6 +131,7 @@ function show(index: number): void {
   readDetail(id);
   meta.read(id);
   source.read(id);
+  sugg.read(id, s.listsLibraryFiles());
 }
 
 /** Opens the viewer on a file of the open folder. */
@@ -150,6 +157,7 @@ export function close(): void {
   shown = undefined;
   meta.forget();
   source.forget();
+  sugg.forget();
   setFullScreen(false);
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
@@ -179,6 +187,7 @@ export function refill(): void {
   shown = undefined;
   meta.forget();
   source.forget();
+  sugg.forget();
   setFullScreen(false);
   batch(() => {
     at.value = null;
@@ -267,6 +276,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   back,
   delete: askDelete,
   tag: () => fieldWanted(),
+  confirmAll: () => void sugg.confirmAll(),
 };
 
 /** Escape: out of full screen first, then back to the folder. */

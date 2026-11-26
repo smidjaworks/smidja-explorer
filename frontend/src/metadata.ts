@@ -15,13 +15,13 @@ export interface Shown {
   data: api.FileMetadata;
 }
 
-/** A part of the panel that folds and is remembered. */
-export type PanelPart = "file" | "metadata";
+/** A part of the panel that folds and is remembered: "why" is the fold under the suggestions (board 39). */
+export type PanelPart = "file" | "metadata" | "why";
 
 /** The metadata of the file shown; null until it has been read. */
 export const shown = signal<Shown | null>(null);
-/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open. */
-export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false });
+/** Which parts of the panel are open. Until the owner changes them: the file folded, the metadata open, Why closed. */
+export const panel = signal<api.Panel>({ file: false, metadata: true, navigatorOff: false, why: false });
 /** Whether "Other fields" is open. It is not kept. */
 export const otherOpen = signal(false);
 
@@ -73,7 +73,7 @@ export function startPanel(boot: api.BootInfo | null): void {
 
 /** Takes the folds kept by the last run; none kept leaves the defaults. */
 export function takePanel(kept: api.Panel | undefined): void {
-  if (kept) panel.value = { file: kept.file, metadata: kept.metadata, navigatorOff: kept.navigatorOff };
+  if (kept) panel.value = { file: kept.file, metadata: kept.metadata, navigatorOff: kept.navigatorOff, why: kept.why };
 }
 
 /** Opens or folds a part, and keeps it. */

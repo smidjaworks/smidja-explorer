@@ -816,10 +816,11 @@ export interface ReviewEntry extends Omit<ReviewEntryDTO, "kind" | "candidates" 
   candidates: readonly Candidate[];
   disagreed: readonly Candidate[];
 }
-/** Everything waiting on one file. */
+/** Everything waiting on one file; due while the merge has still to read it. */
 export interface FileReview {
   file: number;
   entries: readonly ReviewEntry[];
+  due: boolean;
 }
 /** A tag to make of a new name: its key, and the name and kind settled on. */
 export interface NewTag {
@@ -874,8 +875,11 @@ export const reviewGroupFiles = (kind: ReviewKind, key: string): Promise<ReviewF
 /** Everything waiting on one file, with its evidence. */
 export async function fileReview(file: number): Promise<FileReview> {
   const got = await ReviewService.FileReview(file);
-  return { file: got.file, entries: (got.entries ?? []).map(entryOf) };
+  return { file: got.file, entries: (got.entries ?? []).map(entryOf), due: got.due };
 }
+/** Confirms tags on one file, in one call: "Confirm all" in the viewer, "Confirm N suggested" in review. */
+export const confirmFile = (file: number, tags: readonly number[]): Promise<void> =>
+  ReviewService.ConfirmFile(file, [...tags]);
 /** Confirms a tag on files, in one call. */
 export const confirmTag = (files: readonly number[], tag: number): Promise<void> =>
   ReviewService.Confirm([...files], tag);

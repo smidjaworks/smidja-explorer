@@ -55,7 +55,7 @@ describe("Viewer", () => {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     expect(await screen.findByText("C:\\Users\\me\\Pictures\\Art")).toBeTruthy();
     expect(screen.getByText("PNG image")).toBeTruthy();
-    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true, navigatorOff: false });
+    expect(api.savePanel).toHaveBeenCalledWith({ file: true, metadata: true, navigatorOff: false, why: false });
     const picture = view.container.querySelector(".viewer__picture");
     expect(picture?.getAttribute("src")).toBe("/file/260");
   });

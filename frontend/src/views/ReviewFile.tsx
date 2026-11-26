@@ -5,14 +5,14 @@
 // "Open in the viewer" opens its folder in a new tab with the viewer on it.
 
 import type { JSX } from "preact";
-import type { Candidate, ReviewEntry, ReviewGroup } from "../api";
-import { formatNumber, formatPercent, t } from "../i18n";
+import type { ReviewEntry, ReviewGroup } from "../api";
+import { formatNumber, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { showFile } from "../tabs";
-import { Button, GridTile, GroupHeader, ListRow, PropertyList, type PropertyItem } from "../ui";
-import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, foundFrom, tagName } from "./reviewText";
+import { Button, GridTile, GroupHeader, ListRow, PropertyList } from "../ui";
+import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
 
 /** What waits, its kind, how sure. Every row shares them. */
 const COLUMNS = "minmax(0, 1fr) 72px 44px";
@@ -77,38 +77,12 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
       {shown ? (
         <>
           <GroupHeader name={t("review.why", { name: entryName(shown) })} />
-          <PropertyList items={why(shown)} />
+          <PropertyList items={whyRows(shown)} />
         </>
       ) : null}
     </>
   );
 }
-
-/** Why an item is on the file: the evidence of its candidate, the sum, and those that disagreed; for a conflict, each candidate. */
-function why(e: ReviewEntry): PropertyItem[] {
-  if (e.kind === "conflict") return e.candidates.map(candidateRow);
-  const c = e.candidates[0];
-  if (!c) return [];
-  const pieces = c.evidence.map((p) => ({
-    label: evidenceLabel(p),
-    value: evidenceValue(p),
-  }));
-  const sum = {
-    label: t("review.why.together"),
-    value: t("review.why.sum", { score: formatPercent(e.score), count: c.evidence.length }),
-  };
-  const against = e.disagreed.map((d) => ({
-    label: t("review.why.disagreed"),
-    value: t("review.why.value", { text: tagName(d.tag), score: formatPercent(d.score) }),
-  }));
-  return [...pieces, sum, ...against];
-}
-
-/** A candidate of a conflict: its tag, where it was found and how sure. */
-const candidateRow = (c: Candidate): PropertyItem => ({
-  label: tagName(c.tag),
-  value: t("review.why.value", { text: foundFrom(c), score: formatPercent(c.score) }),
-});
 
 export interface ActionsProps {
   id: number;

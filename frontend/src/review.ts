@@ -60,6 +60,8 @@ export const fileReview = signal<api.FileReview | null>(null);
 export const rows = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 
 let shown = false; // the tab is on screen
+/** The file the cursor goes to once the group asked for is read ("Review this file", board 39). */
+let seekFile: number | undefined;
 
 /** How many items of a kind wait. */
 export function countOf(k: api.ReviewKind, c: api.ReviewCounts = counts.value): number {
@@ -200,7 +202,8 @@ export function more(): Promise<void> {
 function tookFiles(g: api.ReviewGroup, list: readonly api.ReviewFile[]): void {
   const fresh = files.value === null;
   const before = fileIds();
-  const on = cursorFile();
+  const on = seekFile ?? cursorFile();
+  seekFile = undefined;
   const ids = list.map((f) => f.file);
   const at = on === undefined ? -1 : ids.indexOf(on);
   batch(() => {
@@ -317,9 +320,10 @@ function aim(k: api.ReviewKind, key: string, sites: boolean): void {
   });
 }
 
-/** Where the tab opens next (board 38): a tag's suggestions, or New names from sites. The tab's opening reads it. */
-export function openOn(k: api.ReviewKind, key = "", sites = false): void {
+/** Where the tab opens next: a tag's suggestions, or New names from sites (board 38); a group with a file under the cursor (board 39). The tab's opening reads it. */
+export function openOn(k: api.ReviewKind, key = "", sites = false, file?: number): void {
   aim(k, key, sites);
+  seekFile = file;
 }
 
 /** Takes the filter "From sites" off New names, or puts it on (the chip). */

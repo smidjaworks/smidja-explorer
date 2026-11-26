@@ -14,6 +14,7 @@ import * as review from "./review";
 import * as searching from "./searching";
 import * as sources from "./sources";
 import * as state from "./state";
+import * as suggestions from "./suggestions";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tagman from "./tagmanager";
@@ -59,10 +60,12 @@ export function listenToChanges(): void {
   api.onTagsChanged((files, all) => {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
+    suggestions.tagsChanged(files, all);
     if (tabs.tagsShown()) void tagman.load();
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);
   });
+  api.onReviewCount(suggestions.countsChanged);
   api.onSourcesChanged(() => {
     void sources.changed();
     filesource.changed();
@@ -77,6 +80,7 @@ export function readShownAgain(): void {
   metadata.thumbsReady([], true);
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);
+  suggestions.tagsChanged([], true);
   if (tabs.tagsShown()) void tagman.load();
   if (tabs.duplicatesShown()) void dupes.load();
   dupes.recountSoon();

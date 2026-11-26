@@ -977,24 +977,44 @@ textarea {
   padding: 0;
 }
 
+/* ---- suggestions in the viewer's panel (board 39) ---- */
+
+.viewer__suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer__suggest--names {
+  gap: var(--space-1);
+}
+
+.viewer__suggest-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.viewer__suggest-head > .ap-seclabel {
+  flex: 1;
+}
+
+.viewer__suggest .ap-seclabel__title {
+  padding-left: 0;
+}
+
+.viewer__suggest-question {
+  font-weight: 600;
+}
+
+.viewer__suggest-line {
+  color: var(--mute);
+}
+
 .tag-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-/* The name of a tag on some of a selection: a click puts it on all. */
-.tag-list__name {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tag-list__name:hover {
-  text-decoration: underline;
 }
 
 .tag-field {

@@ -16,6 +16,7 @@ var mergeTests = map[string]func(*testing.T, Store){
 	"EvidenceWritesMarkFilesDue":          testEvidenceWritesMarkFilesDue,
 	"MergeDueTakesLibraryFilesFrontFirst": testMergeDueTakesLibraryFilesFrontFirst,
 	"ALaterMarkOutlivesTheMerge":          testALaterMarkOutlivesTheMerge,
+	"IsMergeDueSaysWhatWaits":             testIsMergeDueSaysWhatWaits,
 	"SaveMergesReplacesOnlyItsOwn":        testSaveMergesReplacesOnlyItsOwn,
 	"MergeInputsReadEvidenceAndDecided":   testMergeInputsReadEvidenceAndDecided,
 	"ReviewIsCountedAndGrouped":           testReviewIsCountedAndGrouped,
@@ -107,6 +108,35 @@ func testALaterMarkOutlivesTheMerge(t *testing.T, l Store) {
 	same(t, "marked again meanwhile", mergeDueFiles(t, l), ids)
 	mergeAll(t, l)
 	same(t, "merged with the new mark", mergeDueFiles(t, l), []c.FileID{})
+}
+
+// isDue says whether a file waits for the merge.
+func isDue(t *testing.T, l Store, file c.FileID) bool {
+	t.Helper()
+	due, err := l.IsMergeDue(ctx, file)
+	must(t, err)
+	return due
+}
+
+func testIsMergeDueSaysWhatWaits(t *testing.T, l Store) {
+	ids := libFiles(t, l, 2)
+	outside := scanOne(t, l, "/elsewhere", "o.png", 1, "")
+	must(t, l.MarkMergeDue(ctx, ids, false))
+	if !isDue(t, l, ids[0]) {
+		t.Error("a marked library file is not due")
+	}
+	mergeAll(t, l)
+	if isDue(t, l, ids[0]) || isDue(t, l, ids[1]) {
+		t.Error("a merged file is due")
+	}
+	must(t, l.MarkMergeDue(ctx, []c.FileID{ids[1], outside}, false))
+	if !isDue(t, l, ids[1]) || isDue(t, l, ids[0]) {
+		t.Error("only the file marked is due")
+	}
+	if isDue(t, l, outside) || isDue(t, l, 999) {
+		t.Error("a file outside the library, or an unknown one, is due")
+	}
+	same(t, "asking drops no mark", mergeDueFiles(t, l), ids[1:2])
 }
 
 // suggestion is a merge's suggestion of a tag.

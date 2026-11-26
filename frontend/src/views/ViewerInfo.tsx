@@ -15,6 +15,7 @@ import { kindText } from "./kind";
 import { changesText } from "./look";
 import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
+import { ViewerSuggestions } from "./ViewerSuggestions";
 import { ViewerTags } from "./TagEditor";
 
 export interface ViewerInfoProps {
@@ -139,6 +140,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerSource id={id} />
       <ViewerTags />
+      <ViewerSuggestions id={id} />
       <NoteField id={id} />
       <div class="viewer__keys">
         <span class="section-label">{t("viewer.keys")}</span>

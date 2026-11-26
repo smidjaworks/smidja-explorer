@@ -92,6 +92,14 @@ func touchedBy(ctx context.Context, tx bun.Tx, tags []c.TagID, keys []string) ([
 	return slices.Compact(files), nil
 }
 
+func (l *Library) IsMergeDue(ctx context.Context, file c.FileID) (bool, error) {
+	return l.db.NewSelect().Model((*mergeDueRow)(nil)).
+		Join("JOIN files AS f ON f.id = md.file_id").
+		Where("md.file_id = ?", int64(file)).
+		Where("NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries).
+		Exists(ctx)
+}
+
 // takenMark is a mark with whether its file is merged now.
 type takenMark struct {
 	Seq    int64 `bun:"seq"`

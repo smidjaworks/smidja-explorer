@@ -29,7 +29,7 @@ The theme follows the system; `data-theme="paper"` or `data-theme="graphite"` on
 | `Breadcrumbs` | The path of the current folder, each part a button | `items`, `badge`, `onNavigate(index)` |
 | `Button` | Starts an action. With `icon` and `iconOnly` it is the icon button | `variant`, `size`, `icon`, `iconOnly`, `disabled`, `aria-label`, `onClick` |
 | `Checkbox` | A choice that applies when a button is pressed. A native checkbox; `"mixed"` (some of what it stands for ticked, such as "All 38") is drawn with a dash and says `aria-checked="mixed"`; a click or Space on it asks for `true` | `checked` (`true`, `false`, `"mixed"`), `onChange(checked)`, `label`, `aria-label`, `disabled` |
-| `Chip` | A tag, or a filter built from one | `variant`, `count`, `confidence` (formatted), `muted`, `onRemove`, `onContextMenu` |
+| `Chip` | A tag, or a filter built from one; with `onClick` its name is a press (Enter, Space; Backspace does what the cross does) | `variant`, `count`, `confidence` (formatted), `muted`, `onClick`, `pressLabel`, `onRemove`, `onContextMenu` |
 | `Dialog` | A question that must be answered before going on. A native modal `dialog`: focus stays inside | `title`, `confirm`, `cancel`, `onConfirm`, `onCancel`, `onClose` (Escape; default `onCancel`) |
 | `Disclosure` | A section of a panel that folds; its heading is one button with `aria-expanded`, the body is drawn only while open | `title`, `open`, `onToggle(open)`, `summary` (while closed), `action`, `onAction` |
 | `EmptyState` | What a panel shows when it has nothing to list | `title`, `action`, `icon`, `plain`, `onAction` |

@@ -153,11 +153,17 @@
 
   function Chip(p) {
     var variant = p.variant || 'tag';
-    return h('span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', p.className) },
-      p.children,
+    var pressable = !!(p.onClick || p.pressable);
+    var body = [p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
-      has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null,
-      p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': p.removeLabel || 'Remove tag', onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null);
+      has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null];
+    // With a press, the chip is one stop for Tab: Backspace on the press does what the cross does; Delete does not.
+    var x = p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': p.removeLabel || 'Remove tag', tabIndex: pressable ? -1 : undefined, onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null;
+    function onKeyDown(e) {
+      if (e.key === 'Backspace' && p.onRemove) { e.preventDefault(); p.onRemove(); }
+    }
+    var kids = pressable ? [h.apply(null, ['button', { type: 'button', className: 'ap-chip__press', 'aria-label': p.pressLabel, onClick: p.onClick, onKeyDown: onKeyDown }].concat(body)), x] : body.concat([x]);
+    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.className) }].concat(kids));
   }
 
   function Badge(p) {

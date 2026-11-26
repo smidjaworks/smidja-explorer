@@ -145,7 +145,8 @@ export type ViewerCommand =
   | "fullScreen"
   | "back"
   | "delete"
-  | "tag";
+  | "tag"
+  | "confirmAll";
 
 const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
@@ -171,6 +172,7 @@ const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   Escape: "back",
   Delete: "delete",
   t: "tag",
+  a: "confirmAll",
 };
 
 /**

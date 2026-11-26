@@ -134,6 +134,16 @@ func (s *ReviewService) Reject(files []int64, tag int64) error {
 	return s.answer(files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
 }
 
+func (s *ReviewService) ConfirmFile(file int64, tags []int64) error {
+	if len(tags) == 0 {
+		return nil
+	}
+	decisions := mapSlice(slices.Compact(slices.Sorted(slices.Values(tags))), func(t int64) c.TagDecision {
+		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
+	})
+	return s.answer([]int64{file}, decisions)
+}
+
 func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
 	tags := c.ReviewKeyTags(key)
 	if len(tags) < 2 || (chosen != 0 && !slices.Contains(tags, c.TagID(chosen))) {
@@ -300,7 +310,11 @@ func (s *ReviewService) FileReview(file int64) (api.FileReviewDTO, error) {
 	if err != nil {
 		return api.FileReviewDTO{}, err
 	}
-	out := api.FileReviewDTO{File: file, Entries: []api.ReviewEntryDTO{}}
+	due, err := s.core.Lib.IsMergeDue(ctx, id)
+	if err != nil {
+		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+	}
+	out := api.FileReviewDTO{File: file, Entries: []api.ReviewEntryDTO{}, Due: due}
 	for _, a := range assigned {
 		if a.State == c.TagSuggested {
 			out.Entries = append(out.Entries, why.suggestion(a))

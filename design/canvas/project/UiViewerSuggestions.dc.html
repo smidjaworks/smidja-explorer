@@ -53,9 +53,9 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">vocaloid</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="80" removable="{{yes}}">long hair</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">vocaloid</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="80" removable="{{yes}}">long hair</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Not sure" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="50" muted="{{yes}}" removable="{{yes}}">twintails</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="50" muted="{{yes}}" removable="{{yes}}">twintails</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Why" default-open="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}" style="display: block"></x-import>
 </div>
@@ -89,16 +89,16 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">One click: confirm or reject</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><span style="color: var(--mute)">a click on the name</span></div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku</x-import></div>
-<span style="color: var(--mute)">The name confirms: the chip becomes a filled tag at the end of the confirmed ones. The cross rejects: the chip goes, and the tag is never suggested on this file again. Both act at once, with no question and no toast: the change is in front of you.</span>
-<span style="color: var(--mute)">Missing in the design system: Chip has no press of its own, only the cross (onRemove). It gets one in the design system before the UI code (Q1).</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">hatsune miku</x-import><span style="color: var(--mute)">a click on the name</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import></div>
+<span style="color: var(--mute)">The name confirms: the chip becomes a filled tag among the confirmed ones, which are listed by name. The cross rejects: the chip goes, and the tag is never suggested on this file again. Both act at once, with no question and no toast: the change is in front of you.</span>
+<span style="color: var(--mute)">The design system's Chip has a press (onClick) beside the cross (onRemove): the name is a button, with Enter and Space, and Backspace on it does what the cross does (Q1).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Why, on demand</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{chipMenu}}"></x-import></div>
-<span style="color: var(--mute)">"Why" under the suggestions folds, closed at first; the panel remembers it, like File and Metadata. Open, it has one row per item: where it was found and how sure, as the review screen says it. A right-click on a suggested chip gives the menu above; its "Why" opens the fold.</span>
+<span style="color: var(--mute)">"Why" under the suggestions folds, closed at first; the panel remembers it, like File and Metadata. Open, it has one row per item: where it was found and how sure, as the review screen says it. A right-click on a suggested chip gives the menu above; its "Why" opens the fold and spells out that tag's evidence under the rows, as below.</span>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyOne}}" style="display: block"></x-import>
 <span style="color: var(--mute)">A tag found more than once shows each source, then "Together"; the rows that disagreed follow it.</span>
 </div>
@@ -116,7 +116,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys in the viewer</span>
 <div style="display: flex; flex-direction: column; gap: 6px">
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">A</x-import> Confirm all suggested on the file</span>
-<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Tab</x-import> To a suggested chip, then from one to the next</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Tab</x-import> To a suggested chip, then from one to the next (the cross is for the pointer)</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import> On a suggested chip: confirm it</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Backspace</x-import> On a suggested chip: reject it</span>
 <span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">T</x-import> Add a tag, as now</span>
@@ -127,7 +127,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">After an answer in the panel</span>
 <span style="font-weight: 600">"Create the tag" on x</span>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="85" removable="{{yes}}">x</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" pressable="{{yes}}" confidence="85" removable="{{yes}}">x</x-import></div>
 <span style="color: var(--mute)">The tag is made as found, of the kind proposed (Artist); its files are merged again at once, and here it comes back as a suggestion. Its name and kind are changed in the tag manager.</span>
 <span style="font-weight: 600">"It is some-artist"</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">some-artist</x-import></div>

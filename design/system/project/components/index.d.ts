@@ -104,6 +104,10 @@ export interface ChipProps {
   count?: string | number;
   /** For a suggestion below the review threshold. */
   muted?: boolean;
+  /** Makes the name a press: a click, Enter or Space. The cross stays a control of its own for the pointer; the chip is one stop for Tab, and Backspace on the press does what the cross does, Delete does not. */
+  onClick?: () => void;
+  /** Names the press when the name alone does not say what it does. */
+  pressLabel?: string;
   /** Adds the remove button. */
   onRemove?: () => void;
   /** Names the remove button. Default Remove tag. */

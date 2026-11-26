@@ -1,0 +1,354 @@
+// The suggestions in the viewer's panel (design board 39, ADR 0045 §7
+// "Viewer panel"): under the confirmed tags and the field, each part only
+// when it has something: Suggested, Not sure, Why, Conflict, New names,
+// Ignored, then "Review this file". The only markup written here is layout.
+
+import type { JSX } from "preact";
+import type { ReviewEntry } from "../api";
+import { formatChoices, formatPercent, t } from "../i18n";
+import * as meta from "../metadata";
+import * as sugg from "../suggestions";
+import { openTags, reviewGroup } from "../tabs";
+import { Button, Chip, GroupHeader, ListRow, Menu, PropertyList, SectionLabel, type MenuEntry } from "../ui";
+import { Popover } from "./Popover";
+import { candidateRow, foundFrom, tagName, whyRows } from "./reviewText";
+import { kindName } from "./TagField";
+
+/** A new name: the name as found, the kind proposed, where it was found. */
+const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr)";
+
+export interface FileProps {
+  /** The file shown. */
+  id: number;
+}
+
+export interface EntriesProps {
+  entries: readonly ReviewEntry[];
+}
+
+export interface PartsProps {
+  parts: sugg.Parts;
+}
+
+/** The one muted line under the field: outside the library, not read yet, or nothing waiting. */
+export function SuggestionsLine(): JSX.Element | null {
+  const now = sugg.standingNow();
+  if (now === "outside") return <span class="viewer__suggest-line">{t("viewer.suggest.outside")}</span>;
+  if (now === "due") return <span class="viewer__suggest-line">{t("viewer.suggest.due")}</span>;
+  if (now === "none") return <span class="viewer__suggest-line">{t("viewer.suggest.none")}</span>;
+  return null;
+}
+
+/** The parts of what waits on the file shown, and "Review this file"; nothing outside the library or while it is read. */
+export function ViewerSuggestions({ id }: FileProps): JSX.Element | null {
+  const r = sugg.shown.value;
+  if (!sugg.inLibrary.value || !r || r.file !== id) return null;
+  const parts = sugg.partsOf(r.entries);
+  return (
+    <>
+      <SuggestedPart parts={parts} />
+      {parts.conflicts.length > 0 ? <ConflictPart entries={parts.conflicts} /> : null}
+      {parts.names.length > 0 ? <NamesPart id={id} entries={parts.names} /> : null}
+      {parts.ignored.length > 0 ? <IgnoredPart entries={parts.ignored} /> : null}
+      {sugg.waits(r.entries) ? <ReviewThisFile id={id} entries={r.entries} /> : null}
+      <SuggestionMenu id={id} entries={r.entries} />
+    </>
+  );
+}
+
+// ---- suggested and not sure ----
+
+/** Suggested with "Confirm all N", Not sure, and Why; nothing when neither has an item. */
+function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
+  const { suggested, unsure } = parts;
+  if (suggested.length === 0 && unsure.length === 0) return null;
+  return (
+    <section class="viewer__suggest" aria-label={t("viewer.suggest.suggested")}>
+      {suggested.length > 0 ? (
+        <>
+          <div class="viewer__suggest-head">
+            <SectionLabel title={t("viewer.suggest.suggested")} />
+            <Button size="xs" variant="plain" icon="check" onClick={() => void sugg.confirmAll()}>
+              {t("viewer.suggest.confirmAll", { count: suggested.length })}
+            </Button>
+          </div>
+          <SuggestedChips entries={suggested} />
+        </>
+      ) : null}
+      {unsure.length > 0 ? (
+        <>
+          <SectionLabel title={t("viewer.suggest.unsure")} />
+          <SuggestedChips entries={unsure} />
+        </>
+      ) : null}
+      <WhyPart entries={[...suggested, ...unsure]} />
+    </section>
+  );
+}
+
+/** The chips of suggestions or Not sure items. */
+function SuggestedChips({ entries }: EntriesProps): JSX.Element {
+  return (
+    <div class="tag-list">
+      {entries.map((e) => (
+        <SuggestedChip key={e.key} entry={e} />
+      ))}
+    </div>
+  );
+}
+
+export interface SuggestedChipProps {
+  entry: ReviewEntry;
+}
+
+/** A suggested tag: a click on the name confirms it, the cross rejects it, a right click opens its menu. Not sure ones are muted. */
+function SuggestedChip({ entry }: SuggestedChipProps): JSX.Element {
+  const tag = sugg.tagOf(entry);
+  const name = tagName(tag);
+  const onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+    sugg.openMenu(tag, { x: event.clientX, y: event.clientY });
+  };
+  return (
+    <Chip
+      variant="suggested"
+      muted={entry.kind === "unsure"}
+      confidence={formatPercent(entry.score)}
+      onClick={() => void sugg.confirm(tag)}
+      pressLabel={t("viewer.suggest.confirm", { name })}
+      onRemove={() => void sugg.reject(tag)}
+      removeLabel={t("viewer.suggest.reject", { name })}
+      onContextMenu={onContextMenu}
+    >
+      {name}
+    </Chip>
+  );
+}
+
+/** One row of Why: the tag, where it was found and how sure. */
+const whyRow = (e: ReviewEntry): { label: string; value: string } => ({
+  label: tagName(sugg.tagOf(e)),
+  value: t("review.why.value", { text: foundFrom(e.candidates[0]), score: formatPercent(e.score) }),
+});
+
+/** Why, folded and remembered: a row per item, and the evidence of the tag a chip's menu asked about. */
+function WhyPart({ entries }: EntriesProps): JSX.Element {
+  const open = meta.panel.value.why;
+  const asked = entries.find((e) => sugg.tagOf(e) === sugg.whyTag.value);
+  return (
+    <>
+      <SectionLabel
+        title={t("viewer.suggest.why")}
+        open={open}
+        onToggle={sugg.setWhyOpen}
+        toggleLabel={t(open ? "viewer.suggest.why.hide" : "viewer.suggest.why.show")}
+      />
+      {open ? <PropertyList items={entries.map(whyRow)} /> : null}
+      {open && asked ? (
+        <>
+          <GroupHeader name={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
+          <PropertyList items={whyRows(asked)} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+// ---- conflicts ----
+
+/** The conflicts on the file: "It is …" for each candidate, and Neither. */
+function ConflictPart({ entries }: EntriesProps): JSX.Element {
+  return (
+    <section class="viewer__suggest" aria-label={t("viewer.suggest.conflict")}>
+      <SectionLabel title={t("viewer.suggest.conflict")} />
+      {entries.map((e) => (
+        <Conflict key={e.key} entry={e} />
+      ))}
+    </section>
+  );
+}
+
+export interface ConflictProps {
+  entry: ReviewEntry;
+}
+
+/** One conflict: its question, each candidate with where it was found, and the answers. */
+function Conflict({ entry }: ConflictProps): JSX.Element {
+  // In the order of the key, by tag ID, as the review screen names it.
+  const candidates = [...entry.candidates].sort((a, b) => a.tag - b.tag);
+  const names = formatChoices(candidates.map((c) => tagName(c.tag)).filter((n) => n !== ""));
+  return (
+    <>
+      <span class="viewer__suggest-question">{t("review.conflict.title", { kind: kindName(entry.type), names })}</span>
+      <PropertyList items={candidates.map(candidateRow)} />
+      <div class="viewer__actions">
+        {candidates.map((c) => (
+          <Button key={c.tag} size="sm" onClick={() => void sugg.pick(entry.key, c.tag)}>
+            {t("review.conflict.pick", { name: tagName(c.tag) })}
+          </Button>
+        ))}
+        <Button size="sm" variant="quiet" onClick={() => void sugg.pick(entry.key, 0)}>
+          {t("review.conflict.neither")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+// ---- new names ----
+
+export interface NamesPartProps {
+  id: number;
+  entries: readonly ReviewEntry[];
+}
+
+/** The new names on the file, one chosen, and the answers for it. */
+function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
+  const chosen = sugg.chosen(entries);
+  return (
+    <section class="viewer__suggest viewer__suggest--names" aria-label={t("viewer.suggest.names")}>
+      <SectionLabel title={t("viewer.suggest.names")} />
+      <div role="table" aria-label={t("viewer.suggest.names.table")}>
+        {entries.map((e) => (
+          <NameRow key={e.key} entry={e} selected={e.key === chosen?.key} />
+        ))}
+      </div>
+      {chosen ? <NameActions id={id} entry={chosen} /> : null}
+    </section>
+  );
+}
+
+export interface NameRowProps {
+  entry: ReviewEntry;
+  selected: boolean;
+}
+
+/** One new name: a click or Enter chooses it. */
+function NameRow({ entry, selected }: NameRowProps): JSX.Element {
+  const choose = (): void => {
+    sugg.chosenName.value = entry.key;
+  };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    choose();
+  };
+  return (
+    <div
+      class="tagman__row"
+      tabIndex={0}
+      aria-label={t("viewer.suggest.names.choose", { name: entry.name })}
+      onClick={choose}
+      onKeyDown={onKeyDown}
+    >
+      <ListRow
+        columns={NAME_COLUMNS}
+        cells={[entry.name, kindName(entry.type), foundFrom(entry.candidates[0])]}
+        selected={selected}
+      />
+    </div>
+  );
+}
+
+export interface NameActionsProps {
+  id: number;
+  entry: ReviewEntry;
+}
+
+/** Create the tag and Not a tag in place; Same as an existing tag opens the review tab on the name. */
+function NameActions({ id, entry }: NameActionsProps): JSX.Element {
+  return (
+    <div class="viewer__actions">
+      <Button size="sm" onClick={() => void sugg.createTag(entry)}>
+        {t("review.name.create")}
+      </Button>
+      <Button size="sm" onClick={() => reviewGroup("unresolved", entry.key, id)}>
+        {t("review.name.same")}
+      </Button>
+      <Button size="sm" variant="quiet" onClick={() => void sugg.notATag(entry)}>
+        {t("review.name.not")}
+      </Button>
+    </div>
+  );
+}
+
+// ---- ignored, and the review tab ----
+
+/** The names of the file's evidence the merge drops, folded; nothing to answer. */
+function IgnoredPart({ entries }: EntriesProps): JSX.Element {
+  const open = sugg.ignoredOpen.value;
+  return (
+    <section class="viewer__suggest" aria-label={t("viewer.suggest.ignored", { count: entries.length })}>
+      <SectionLabel
+        title={t("viewer.suggest.ignored", { count: entries.length })}
+        open={open}
+        onToggle={(next) => (sugg.ignoredOpen.value = next)}
+        toggleLabel={t(open ? "viewer.suggest.ignored.hide" : "viewer.suggest.ignored.show")}
+      />
+      {open ? (
+        <PropertyList items={entries.map((e) => ({ label: e.name, value: foundFrom(e.candidates[0]) }))} />
+      ) : null}
+    </section>
+  );
+}
+
+export interface FileEntriesProps {
+  id: number;
+  entries: readonly ReviewEntry[];
+}
+
+/** Opens the review tab on the group of the file's first item, with the file under the cursor. */
+function reviewFile(id: number, entries: readonly ReviewEntry[]): void {
+  const first = sugg.firstItem(entries);
+  if (first && first.kind !== "ignored") reviewGroup(first.kind, first.key, id);
+}
+
+/** "Review this file", while something waits on it. */
+function ReviewThisFile({ id, entries }: FileEntriesProps): JSX.Element {
+  return (
+    <div class="viewer__actions">
+      <Button size="sm" variant="quiet" icon="tag" onClick={() => reviewFile(id, entries)}>
+        {t("viewer.suggest.review")}
+      </Button>
+    </div>
+  );
+}
+
+type ChipCommand = "confirm" | "reject" | "why" | "manage" | "review";
+
+/** The items of a suggested chip's menu. */
+const menuItems = (): MenuEntry<ChipCommand>[] => [
+  { value: "confirm", label: t("viewer.suggest.menu.confirm"), hint: t("viewer.suggest.key.enter"), active: true },
+  { value: "reject", label: t("viewer.suggest.menu.reject"), hint: t("viewer.suggest.key.backspace") },
+  "-",
+  { value: "why", label: t("viewer.suggest.menu.why") },
+  { value: "manage", label: t("tags.menu.manage") },
+  { value: "review", label: t("viewer.suggest.review") },
+];
+
+/** Runs a command of a chip's menu. */
+function run(command: ChipCommand, tag: number, id: number, entries: readonly ReviewEntry[]): void {
+  sugg.closeMenu();
+  if (command === "confirm") void sugg.confirm(tag);
+  else if (command === "reject") void sugg.reject(tag);
+  else if (command === "why") sugg.explain(tag);
+  else if (command === "manage") openTags(tag);
+  else reviewFile(id, entries);
+}
+
+/** The open menu of a suggested chip, or nothing. A press outside closes it. */
+function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
+  const open = sugg.menu.value;
+  if (!open) return null;
+  return (
+    <Popover at={open.at} onClose={sugg.closeMenu}>
+      <Menu
+        autoFocus
+        aria-label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
+        items={menuItems()}
+        onSelect={(command) => run(command, open.tag, id, entries)}
+        onClose={sugg.closeMenu}
+      />
+    </Popover>
+  );
+}

@@ -149,6 +149,9 @@ const placeOf = (loc: api.Location | null, expanded = expands(loc)): scope.Place
   expanded,
 });
 
+/** The files listed are library files: the open folder is in the library and not excluded, or a site or a batch lists files from across the library. */
+export const listsLibraryFiles = (): boolean => placeOf(location.value).inLibrary || flt.acrossLibrary(filter.value);
+
 /** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list; nor has a site or a batch, whose files come from across the library, nor a search below the folder or across the library. */
 const shownDirs = computed<readonly api.DirNode[]>(() =>
   expands(location.value) ||
