@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
-// queue, the tag manager or the duplicates, at most one tab of each. The
+// queue, the tag manager, the duplicates or the review, at most one tab of each. The
 // active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -9,6 +9,7 @@
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as dupes from "./duplicates";
+import * as review from "./review";
 import * as set from "./settings";
 import * as sources from "./sources";
 import * as s from "./state";
@@ -17,7 +18,7 @@ import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind;
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags" | "duplicates";
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -68,6 +69,9 @@ export const tagsShown = (): boolean => activeTab()?.kind === "tags";
 /** The duplicates are on screen (design board 12). */
 export const duplicatesShown = (): boolean => activeTab()?.kind === "duplicates";
 
+/** The review screen is on screen (design board 4). */
+export const reviewShown = (): boolean => activeTab()?.kind === "review";
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
@@ -95,6 +99,8 @@ function show(t: Tab): Promise<void> {
   set.open.value = t.kind === "settings";
   if (t.kind === "tags") void tagman.load();
   if (t.kind === "duplicates") void dupes.lookAgain();
+  if (t.kind === "review") void review.open();
+  else review.hide();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -172,6 +178,31 @@ export function closeDuplicates(): void {
   if (open) close(open.id);
 }
 
+/** Shows the review screen in its own tab (design board 4). */
+export const openReview = (): void => openTool("review");
+
+/** Closes the review's tab. */
+export function closeReview(): void {
+  const open = tabs.value.find((t) => t.kind === "review");
+  if (open) close(open.id);
+}
+
+/** Opens a file in the viewer from a tool: a new tab on its folder, then the viewer on it. */
+export async function showFile(id: number): Promise<void> {
+  let path = "";
+  try {
+    path = (await api.detail(id)).path;
+  } catch (err) {
+    s.complain(err);
+    return;
+  }
+  const cut = path.lastIndexOf("\\");
+  if (cut < 0) return;
+  const dir = cut === 2 ? path.slice(0, 3) : path.slice(0, cut); // a file at the top of a drive: "D:\"
+  await openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+  viewer.open(id);
+}
+
 /** The folder the files of a tag are shown in: the last folder tab's, else the start folder. */
 function homeFolder(): { path: string; name: string } | undefined {
   const folder = [...tabs.value].reverse().find((t) => t.kind === "folder" && t.path !== "");
@@ -238,13 +269,15 @@ export function step(by: -1 | 1): void {
 
 // ---- kept between runs ----
 
+const tabKinds: readonly TabKind[] = ["folder", "settings", "queue", "tags", "duplicates", "review"];
+const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
+
 function keptTab(v: unknown): KeptTab | null {
   if (typeof v !== "object" || v === null) return null;
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
-  if (kind !== "folder" && kind !== "settings" && kind !== "queue" && kind !== "tags" && kind !== "duplicates")
-    return null;
+  if (!isTabKind(kind)) return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
   return { kind, path, name };

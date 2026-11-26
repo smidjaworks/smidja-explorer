@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, pinNumberFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
+import { commandFor, pinNumberFor, reviewCommandFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
 
 function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
   return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
@@ -177,5 +177,29 @@ describe("viewerCommandFor", () => {
       expect(viewerCommandFor(press(key, ctrl))).toBeUndefined();
       expect(tabCommandFor(press(key, ctrl))).toBeDefined();
     }
+  });
+});
+
+describe("reviewCommandFor", () => {
+  it("answers to the key hints of board 4", () => {
+    expect(reviewCommandFor(press(" "))).toBe("tick");
+    expect(reviewCommandFor(press("a"))).toBe("confirm");
+    expect(reviewCommandFor(press("r"))).toBe("reject");
+    expect(reviewCommandFor(press("j"))).toBe("nextGroup");
+    expect(reviewCommandFor(press("k"))).toBe("previousGroup");
+    expect(reviewCommandFor(press("Enter"))).toBe("open");
+  });
+
+  it("reads Caps Lock as the plain letter", () => {
+    expect(reviewCommandFor(press("A"))).toBe("confirm");
+    expect(reviewCommandFor(press("J"))).toBe("nextGroup");
+  });
+
+  it("leaves keys held with Ctrl, Alt or Shift, and the arrows, to others", () => {
+    expect(reviewCommandFor(press("a", ctrl))).toBeUndefined();
+    expect(reviewCommandFor(press("r", alt))).toBeUndefined();
+    expect(reviewCommandFor(press("A", { shiftKey: true }))).toBeUndefined();
+    expect(reviewCommandFor(press("ArrowRight"))).toBeUndefined();
+    expect(reviewCommandFor(press("t"))).toBeUndefined();
   });
 });

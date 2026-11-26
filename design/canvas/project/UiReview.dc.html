@@ -25,7 +25,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <span style="font-size: 15px; font-weight: 600">Review</span>
-<span style="color: var(--mute)">Tags found beside and inside 612 files in the library folders</span>
+<span style="color: var(--mute)">Tags found beside and inside the files of the library folders</span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 14,New names 380" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
@@ -37,13 +37,13 @@ body{margin:0}
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{gcols}}" style="display: block"></x-import></sc-for>
 <div style="height: 8px"></div>
 </sc-for>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 2px 0 0 4px">Show 40 more tags</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 2px 0 0 4px">Show 100 more</x-import>
 </div>
 
 <!-- The group: the tag and its files -->
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" style="flex: 1 1 320px; display: block">Suggested for 38 files, 80% to 94%. Found from: sidecar .txt on 30, XMP keyword on 12, file name on 21.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" style="flex: 1 1 320px; display: block">Suggested for 38 files, 80% to 94%.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="check">Confirm 36 ticked</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Reject 36 ticked</x-import>
 </div>
@@ -69,7 +69,7 @@ body{margin:0}
 <!-- One file: everything to review on it -->
 <div style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="#6b7f93" name="__hatsune_miku_vocaloid_drawn_by_x__0a1b.png" title="D:\Refs\Inbox\__hatsune_miku_vocaloid_drawn_by_x__0a1b.png" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="On this file" count="5"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="On this file" count="4"></x-import>
 <div style="display: flex; flex-direction: column"><sc-for list="{{fileItems}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{fcols}}"></x-import></sc-for></div>
 <x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Why hatsune miku"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import>
@@ -108,7 +108,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="初音ミク" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
-<span style="color: var(--mute)">Once a name is mapped it is matched on every file without asking again. Several selected: "Create 3 tags as their kinds", "Not tags".</span>
+<span style="color: var(--mute)">In the list at the left, grouped by kind; Ctrl and a click picks several. Once a name is mapped it is matched on every file without asking again. Several picked: "Create 3 tags as their kinds", "Not tags".</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -146,8 +146,8 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-const gcols = 'minmax(0, 1fr) 44px 44px';
-const g = (name, pct, n, selected) => ({ selected: !!selected, cells: [name, { text: pct, mono: true }, { text: n, mono: true }] });
+const gcols = 'minmax(0, 1fr) 56px';
+const g = (name, pct, n, selected) => ({ selected: !!selected, cells: [name, { text: n, mono: true }] });
 const groups = [
   { kind: 'Character', count: '6', rows: [g('hatsune miku', '87%', '38', true), g('aemeath', '81%', '24'), g('kagamine rin', '78%', '11')] },
   { kind: 'Artist', count: '41', rows: [g('some-artist', '85%', '19'), g('painter', '72%', '8')] },
@@ -164,12 +164,11 @@ const fileItems = [
   ['vocaloid', 'Suggested', { text: '90%', mono: true }],
   ['twintails', 'Not sure', { text: '50%', mono: true }],
   ['Artist: x', 'New name', { text: '85%', mono: true }],
-  ['highres', 'Ignored', { text: '', mono: true }],
 ];
 const why = [
   { label: 'Sidecar .txt', value: 'hatsune_miku · 80%' },
-  { label: 'File name', value: 'hatsune_miku, from the Danbooru name · 50%' },
-  { label: 'Together', value: '90%: two sources agree' },
+  { label: 'Tags in the file name', value: 'hatsune_miku · 50%' },
+  { label: 'Together', value: '90%: 2 sources agree' },
 ];
 const ccols = 'minmax(0, 1fr) minmax(0, 1.4fr) 44px';
 const cHead = ['Artist', 'Found from', 'How sure'];
@@ -177,13 +176,13 @@ const cands = [
   ['alpha', 'Sidecar .json', { text: '80%', mono: true }],
   ['beta', 'Sidecar .txt', { text: '80%', mono: true }],
 ];
-const ncols = 'minmax(0, 1fr) 72px 56px 44px';
-const nHead = ['Name as found', 'Kind', 'Site', 'Files'];
+const ncols = 'minmax(0, 1fr) 72px 44px';
+const nHead = ['Name as found', 'Kind', 'Files'];
 const names = [
-  { selected: true, cells: ['初音ミク', 'Character', 'Pixiv', { text: '64', mono: true }] },
-  { cells: ['オリジナル', 'General', 'Pixiv', { text: '51', mono: true }] },
-  { cells: ['x', 'Artist', 'Danbooru', { text: '22', mono: true }] },
-  { cells: ['sitting', 'General', 'Danbooru', { text: '19', mono: true }] },
+  { selected: true, cells: ['初音ミク', 'Character', { text: '64', mono: true }] },
+  { cells: ['オリジナル', 'General', { text: '51', mono: true }] },
+  { cells: ['x', 'Artist', { text: '22', mono: true }] },
+  { cells: ['sitting', 'General', { text: '19', mono: true }] },
 ];
 const producers = [
   { label: 'sidecar', value: 'Sidecar .txt, .json or .yaml' },

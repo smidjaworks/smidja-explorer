@@ -194,3 +194,24 @@ export function viewerCommandFor(press: KeyPress): ViewerCommand | undefined {
   const name = viewerNames(press).find((n) => Object.hasOwn(viewerKeys, n));
   return name === undefined ? undefined : viewerKeys[name];
 }
+
+// ---- the review screen (board 4) ----
+
+/** What a key asks of the review screen: its key hints. The arrow keys move through the files in the grid itself. */
+export type ReviewCommand = "tick" | "confirm" | "reject" | "nextGroup" | "previousGroup" | "open";
+
+const reviewKeys: Readonly<Record<string, ReviewCommand>> = {
+  " ": "tick",
+  a: "confirm",
+  r: "reject",
+  j: "nextGroup",
+  k: "previousGroup",
+  Enter: "open",
+};
+
+/** The command a key asks of the review screen, or undefined. Only a key pressed alone counts; Ctrl and Alt stay the tabs'. */
+export function reviewCommandFor(press: KeyPress): ReviewCommand | undefined {
+  if (press.ctrlKey || press.altKey || press.shiftKey) return undefined;
+  const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
+  return Object.hasOwn(reviewKeys, key) ? reviewKeys[key] : undefined;
+}
