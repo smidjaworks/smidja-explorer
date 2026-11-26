@@ -206,7 +206,7 @@ func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 	if want := (c.ReviewCounts{Suggested: 2, Unsure: 1, Conflicts: 2, NewNames: 2, Files: 3}); counts != want {
 		t.Errorf("counts %+v, want %+v", counts, want)
 	}
-	groups, total, err := l.ReviewGroups(ctx, c.ReviewUnresolved, 0, 10)
+	groups, total, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{}, 0, 10)
 	must(t, err)
 	want := []c.ReviewGroup{
 		{Kind: c.ReviewUnresolved, Key: "neko", Type: c.TagGeneral, Name: "neko", Files: 2, Score: 0.7},
@@ -218,7 +218,7 @@ func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 	if total != 2 || !reflect.DeepEqual(groups, want) {
 		t.Errorf("new names %+v (%d), want %+v", groups, total, want)
 	}
-	groups, total, err = l.ReviewGroups(ctx, c.ReviewSuggested, 0, 1)
+	groups, total, err = l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{}, 0, 1)
 	must(t, err)
 	if total != 1 || len(groups) != 1 || groups[0].Key != c.ReviewKey(tags[:1]) || groups[0].Files != 2 || groups[0].Type != c.TagGeneral {
 		t.Errorf("suggestions %+v (%d)", groups, total)
@@ -356,17 +356,17 @@ func testReviewGroupsCarryScoreSiteProducers(t *testing.T, l Store) {
 	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Version: "v1", Site: "danbooru"}))
 	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: c.SiteUnknown}))
 	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
-	groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, 0, 10)
+	groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{}, 0, 10)
 	must(t, err)
 	if len(groups) != 2 || groups[0].Site != "danbooru" || groups[1].Site != "pixiv" {
 		t.Errorf("the sites of new names %+v", groups)
 	}
-	groups, _, err = l.ReviewGroups(ctx, c.ReviewConflict, 0, 10)
+	groups, _, err = l.ReviewGroups(ctx, c.ReviewConflict, c.ReviewFilter{}, 0, 10)
 	must(t, err)
 	if len(groups) != 1 || groups[0].Site != "danbooru" || groups[0].Score != 0.8 {
 		t.Errorf("a tie of sites takes the first by ID: %+v", groups)
 	}
-	groups, _, err = l.ReviewGroups(ctx, c.ReviewSuggested, 0, 10)
+	groups, _, err = l.ReviewGroups(ctx, c.ReviewSuggested, c.ReviewFilter{}, 0, 10)
 	must(t, err)
 	if len(groups) != 1 || groups[0].Site != "" || math.Abs(float64(groups[0].Score)-0.8) > 1e-6 {
 		t.Errorf("a suggestion's mean and no site: %+v", groups)

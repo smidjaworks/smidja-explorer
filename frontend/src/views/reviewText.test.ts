@@ -71,6 +71,7 @@ describe("a conflict on a file", () => {
       type: "artist",
       parent: 0,
       count: 0,
+      suggested: 0,
       aliases: [],
       description: "",
     });

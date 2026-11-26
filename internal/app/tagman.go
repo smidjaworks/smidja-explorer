@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
-
+	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -16,8 +16,55 @@ import (
 // series, aliases, merging and deleting. Every change sends tags.changed as
 // a reset, since a tag's name or kind shows wherever the tag does.
 
-// Managed lists every tag, counted over every file, hidden ones too.
-func (s *TagService) Managed() ([]api.TagDTO, error) { return s.list(true) }
+// Managed lists every tag, counted over every file, hidden ones too, with
+// how many library files have it only suggested.
+func (s *TagService) Managed() ([]api.TagDTO, error) {
+	out, err := s.list(true)
+	if err != nil {
+		return nil, err
+	}
+	suggested, err := s.core.Lib.SuggestedCounts(context.Background())
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	for i := range out {
+		out[i].Suggested = suggested[c.TagID(out[i].ID)]
+	}
+	return out, nil
+}
+
+// Duplicates lists the possible duplicates (ADR 0045 §9), without the pairs
+// answered "Not the same".
+func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
+	ctx := context.Background()
+	tags, err := s.core.Lib.Tags(ctx, "")
+	if err != nil {
+		return nil, tagError(err)
+	}
+	aliases, err := s.core.Lib.Aliases(ctx)
+	if err != nil {
+		return nil, tagError(err)
+	}
+	notSame, err := s.core.Lib.NotDuplicates(ctx)
+	if err != nil {
+		return nil, tagError(err)
+	}
+	return mapSlice(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
+		return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason}
+	}), nil
+}
+
+// NotDuplicates keeps "Not the same" for two tags.
+func (s *TagService) NotDuplicates(a, b int64) error {
+	if a == b {
+		return errTagMergeSelf()
+	}
+	if err := s.core.Lib.SetNotDuplicate(context.Background(), c.NewTagPair(c.TagID(a), c.TagID(b))); err != nil {
+		return tagError(err)
+	}
+	s.core.TagsChanged.Reset()
+	return nil
+}
 
 // Rename gives a tag another name of the same kind.
 func (s *TagService) Rename(tag int64, name string) error {

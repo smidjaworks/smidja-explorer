@@ -10,6 +10,7 @@ const tag = (id: number, name: string, count: number, aliases: string[] = []): T
   type: "general",
   parent: 0,
   count,
+  suggested: 0,
   aliases,
   description: "",
 });

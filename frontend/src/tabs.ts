@@ -181,6 +181,18 @@ export function closeDuplicates(): void {
 /** Shows the review screen in its own tab (design board 4). */
 export const openReview = (): void => openTool("review");
 
+/** Shows the review screen on a tag's suggestions (board 38). */
+export function reviewTag(tag: number): void {
+  review.openOn("suggested", review.tagKey(tag));
+  openTool("review");
+}
+
+/** Shows the review screen's New names filtered to those that came with a site (board 38). */
+export function reviewSiteNames(): void {
+  review.openOn("unresolved", "", true);
+  openTool("review");
+}
+
 /** Closes the review's tab. */
 export function closeReview(): void {
   const open = tabs.value.find((t) => t.kind === "review");

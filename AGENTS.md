@@ -18,6 +18,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; the copy suggested to keep (ADR 0043) |
+| `internal/tagalike/` | The tag manager's possible duplicates: names alike once folded, an alias that is another tag's name, one edit apart (deletion neighbourhoods), the same name in two kinds (ADR 0045 §9) |
 | `internal/sites/` | The curated site list (`sites.json`, built in): hosts and file-name patterns with test names; `Match` turns a recorded origin and a name into a site, post and artist (ADR 0043) |
 | `internal/search/` | The search syntax: words, phrases, `arm*`, `tag:`, `site:`, `batch:`, `kind:` and minus; turns a typed line into one FTS5 match value and query filters, and finds the excerpt that matched (ADR 0045) |
 | `internal/tagkey/` | The key of a name: NFKC and lower case (`Fold`, shared with search), and an alias's key with `_` as a space and a leading `#` off (`Alias`) |

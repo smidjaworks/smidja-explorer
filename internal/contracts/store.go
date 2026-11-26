@@ -303,6 +303,7 @@ type TagStore interface {
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
+	// The pairs answered "Not the same" of either tag go.
 	// The files of from get into; a file that has both keeps the stronger
 	// state (confirmed, then rejected, then suggested), and into's row when
 	// they are equal. from's aliases and its name become aliases of into,
@@ -312,9 +313,21 @@ type TagStore interface {
 	// DeleteTag removes a tag with its aliases and its assignments; the
 	// files are not touched, and characters of a series lose their parent.
 	DeleteTag(ctx context.Context, tag TagID) error
-	// DeleteEmptyTags deletes every tag that no file carries confirmed and
-	// returns their IDs, in order.
+	// DeleteEmptyTags deletes every tag that no file carries, confirmed or
+	// suggested, and returns their IDs, in order: a tag with suggestions
+	// alone is spared (ADR 0045 §9).
 	DeleteEmptyTags(ctx context.Context) ([]TagID, error)
+	// SuggestedCounts says, for each tag, how many files have it suggested;
+	// only the library folders' files on disk count, as in ReviewCounts. A
+	// tag suggested on none is left out.
+	SuggestedCounts(ctx context.Context) (map[TagID]int, error)
+	// NotDuplicates lists the pairs the owner answered "Not the same", by A
+	// then B. A pair goes when either tag is deleted, or merged (MergeTags
+	// drops the pairs of both tags).
+	NotDuplicates(ctx context.Context) ([]TagPair, error)
+	// SetNotDuplicate keeps a pair answered "Not the same"; a pair kept
+	// already is left. An unknown tag, or a tag paired with itself, is ErrNoRow.
+	SetNotDuplicate(ctx context.Context, p TagPair) error
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// ReplaceSuggestions swaps a file's suggested rows and review items for

@@ -23,11 +23,13 @@ func (l *Library) DeleteTag(ctx context.Context, tag c.TagID) error {
 	return changed(l.db.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
 }
 
-// DeleteEmptyTags deletes every tag that no file carries confirmed.
+// DeleteEmptyTags deletes every tag that no file carries, confirmed or
+// suggested.
 func (l *Library) DeleteEmptyTags(ctx context.Context) ([]c.TagID, error) {
 	var ids []int64
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").Where("a.state = ?", c.TagConfirmed)
+		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").
+			Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested}))
 		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
 			Where("t.id NOT IN (?)", used).Order("t.id").Scan(ctx, &ids); err != nil {
 			return err
@@ -63,9 +65,66 @@ func (l *Library) MergeTags(ctx context.Context, from, into c.TagID) error {
 		if err := mergeTagFields(ctx, tx, src, dst); err != nil {
 			return err
 		}
+		if err := dropPairs(ctx, tx, src.ID, dst.ID); err != nil {
+			return err
+		}
 		_, err = tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", src.ID).Exec(ctx)
 		return err
 	})
+}
+
+// ---- the counts and pairs of the tag manager's second half (ADR 0045 §9) ----
+
+// SuggestedCounts counts, per tag, the library files on disk that have it suggested.
+func (l *Library) SuggestedCounts(ctx context.Context) (map[c.TagID]int, error) {
+	var rows []tagCount
+	err := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.tag_id, COUNT(*) AS n"), "a.file_id").
+		Where("a.state = ?", c.TagSuggested).Group("a.tag_id").Scan(ctx, &rows)
+	out := make(map[c.TagID]int, len(rows))
+	for _, r := range rows {
+		out[c.TagID(r.Tag)] = r.N
+	}
+	return out, err
+}
+
+type notDuplicateRow struct {
+	bun.BaseModel `bun:"table:tag_not_duplicates,alias:nd"`
+
+	TagA       int64 `bun:"tag_a,pk"`
+	TagB       int64 `bun:"tag_b,pk"`
+	AnsweredAt int64 `bun:"answered_at"`
+}
+
+func (l *Library) NotDuplicates(ctx context.Context) ([]c.TagPair, error) {
+	var rows []notDuplicateRow
+	err := l.db.NewSelect().Model(&rows).Order("tag_a", "tag_b").Scan(ctx)
+	return mapSlice(rows, func(r notDuplicateRow) c.TagPair {
+		return c.TagPair{A: c.TagID(r.TagA), B: c.TagID(r.TagB)}
+	}), err
+}
+
+func (l *Library) SetNotDuplicate(ctx context.Context, p c.TagPair) error {
+	p = c.NewTagPair(p.A, p.B)
+	if p.A == p.B {
+		return c.ErrNoRow
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for _, id := range []c.TagID{p.A, p.B} {
+			if err := mustExist(ctx, tx, "tags", int64(id)); err != nil {
+				return err
+			}
+		}
+		row := notDuplicateRow{TagA: int64(p.A), TagB: int64(p.B), AnsweredAt: nanos(l.clock())}
+		_, err := tx.NewInsert().Model(&row).On("CONFLICT (tag_a, tag_b) DO NOTHING").Exec(ctx)
+		return err
+	})
+}
+
+// dropPairs deletes the pairs answered "Not the same" of the tags.
+func dropPairs(ctx context.Context, tx bun.Tx, tags ...int64) error {
+	_, err := tx.NewDelete().Model((*notDuplicateRow)(nil)).
+		Where("tag_a IN (?) OR tag_b IN (?)", bun.List(tags), bun.List(tags)).Exec(ctx)
+	return err
 }
 
 // mergePair reads the two tags of a merge; both must exist and differ.

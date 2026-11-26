@@ -79,7 +79,7 @@ describe("the tag manager", () => {
     type(field, "#Rim_Lighting");
     fireEvent.submit(field);
     await screen.findByRole("button", { name: 'Remove "rim lighting"' });
-    expect((field as HTMLInputElement).value).toBe("");
+    await vi.waitFor(() => expect((field as HTMLInputElement).value).toBe(""));
     fireEvent.click(row("rim lite"));
     const other = await screen.findByRole("textbox", { name: "Add a name" });
     type(other, "rim lighting");

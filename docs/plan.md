@@ -446,9 +446,9 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
 - [ ] Typed tags, aliases, tag states.
   - [x] The tables, tags by hand, the first tag manager ([0034](adr/0034-tags-added-by-hand.md)).
   - [x] Keys folded with NFKC as well; existing aliases and names keyed again by a migration (0045 §3).
-  - [ ] Ignored names: a table, a built-in seed list, "Stop ignoring" in the tag manager (0045 §3).
+  - [x] Ignored names: a table, a built-in seed list, "Stop ignoring" in the tag manager (0045 §3).
     - [x] The table `ignored_names`, the built-in list in Go (`merge.Housekeeping`), `ReviewAPI.NotATag`, `StopIgnoring` and `Ignored`.
-    - [ ] "Stop ignoring" in the tag manager (board 38, 0045 §9).
+    - [x] "Stop ignoring" in the tag manager (board 38, 0045 §9).
 - [x] Merge step: normalise and merge by trust (no model resolver yet).
   - [x] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on artist and medium; never a confirmed or rejected row (0045 §1, §2).
   - [x] The evidence it reads: sidecar raw tags, keywords and creator from the probe, artists from source claims, a Danbooru name's tag part; prompts not merged (0045 §5).
@@ -461,18 +461,20 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [ ] Suggestions in the viewer's panel.
   - [x] The sidebar row "To review" with its count.
   - [ ] The entries from a file ("Review this file") and from the tag manager (suggested counts, "Names from sites").
+    - [x] From the tag manager: a suggested count and "Review N suggested" open the tab on the tag's group (read on until it is there); "Names from sites" opens New names with the filter "From sites", whose chip takes it off (`review.openOn`, `tabs.reviewTag`, `tabs.reviewSiteNames`).
+    - [ ] "Review this file".
 - [x] Full-text search (board 37).
   - [x] The syntax parsed in Go (`internal/search`): words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:` (0045 §8).
   - [x] Chips in the field (UI): a finished `tag:`, `artist:`, `character:`, `series:` (a name the library has), `site:` or `batch:`, or one picked from the list of tags under the field; a crossed-out chip for `-tag:`; the error under the field for a name the library lacks (`searchterms.ts`, `searchfield.ts`).
   - [x] The `search` table made again with its columns, `search_due` kept by triggers, and the background indexer with its progress (`search.index`).
   - [x] The Go side of the scope (this folder, and below, whole library), "Best match", and where each row matched (`LibraryAPI.Matches`).
   - [x] The scope strip, "Best match" in the sort picker and the marked excerpts (UI): the strip with the count over the whole library, best match first among the quick keys while words are searched, excerpts fetched for the rows on screen in the grid's captions and two columns of the details view, "Tags in the results", the index's banner and pill, the empty state (`scope.ts`, `searching.ts`, `views/SearchField.tsx`, `views/SearchStrip.tsx`).
-- [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds the second half, agreed on board 38 ([0045](adr/0045-phase-3-merge-review-and-search.md) §9).
-  - [ ] Suggested counts beside confirmed ones, opening the review tab on the tag; "On no file" and "Delete them all" spare a tag that is only suggested.
-  - [ ] Possible duplicates: alike after folding without spaces, `_` and `-`, an alias that is another tag's name, one edit apart from 6 letters, the same name in two kinds; merge either way; "Not the same" kept as a pair until either tag is deleted or merged.
-  - [ ] "Names from sites": opens the review tab on New names, filtered to sites (0045 §4).
-  - [ ] Ignored names: built in or the owner's, "Stop ignoring" not asked first, a name added by hand.
-  - [ ] The Go calls of 0045 §9: suggested counts in `Managed`, `Duplicates` and `NotDuplicates`, the site filter and its count in review, `Ignored` with built-in names marked.
+- [x] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds the second half, agreed on board 38 ([0045](adr/0045-phase-3-merge-review-and-search.md) §9).
+  - [x] Suggested counts beside confirmed ones, opening the review tab on the tag; "On no file" and "Delete them all" spare a tag that is only suggested.
+  - [x] Possible duplicates: alike after folding without spaces, `_` and `-`, an alias that is another tag's name, one edit apart from 6 letters, the same name in two kinds; merge either way; "Not the same" kept as a pair until either tag is deleted or merged.
+  - [x] "Names from sites": opens the review tab on New names, filtered to sites (0045 §4).
+  - [x] Ignored names: built in or the owner's, "Stop ignoring" not asked first, a name added by hand.
+  - [x] The Go calls of 0045 §9: suggested counts in `Managed` (`SuggestedCounts`), `Duplicates` (`internal/tagalike`: buckets by the folded name, the one-edit test by deletion neighbourhoods, no all-pairs loop) and `NotDuplicates` (the table `tag_not_duplicates`), the site filter and its count in review (`ReviewFilter`, `NewNamesFromSites`), `Ignored` with built-in names marked (`tagpairs.ts`, `tagignored.ts`, `views/TagManagerPairs.tsx`, `views/TagManagerIgnored.tsx`).
 
 To settle first: the items under "Open for the owner" in [0045](adr/0045-phase-3-merge-review-and-search.md).
 

@@ -1,20 +1,27 @@
-// The tag manager, first version (design board 32, ADR 0034): every tag with
-// its kind, other names and files; renaming, kinds, a character's series,
-// other names, merging and deleting. It is a tab of its own. Every change is
-// saved at once; the Go side then sends tags.changed, and every view reads
-// its tags again.
+// The tag manager (design boards 32 and 38, ADR 0034, ADR 0045 §9): every
+// tag with its kind, other names, files and suggested files; renaming,
+// kinds, a character's series, other names, merging and deleting. Under
+// "Needs attention": the possible duplicates (tagpairs.ts), the names from
+// sites (in the review tab), the ignored names (tagignored.ts) and the tags
+// on no file. It is a tab of its own. Every change is saved at once; the Go
+// side then sends tags.changed, and every view reads its tags again.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import * as s from "./state";
+import * as ignoring from "./tagignored";
 import { normal } from "./tagging";
+import * as pairing from "./tagpairs";
 
 /** The kinds, in the order the list on the left shows them. */
 export const KINDS: readonly api.TagKind[] = ["character", "series", "artist", "medium", "subject", "general"];
 
-/** What the table lists: every tag, the tags of one kind, or the tags on no file. */
-export type Shown = "all" | "empty" | api.TagKind;
+/** What the middle lists: every tag, the tags of one kind, the tags on no file, or a line of "Needs attention". */
+export type Shown = "all" | "empty" | "dupes" | "sites" | "ignored" | api.TagKind;
+
+/** The lines under "Needs attention" that list something other than tags. */
+export const isTagLine = (which: Shown): boolean => which !== "dupes" && which !== "sites" && which !== "ignored";
 
 /** Every tag, those on no file among them, most used first. */
 export const tags = signal<readonly api.Tag[]>([]);
@@ -30,8 +37,10 @@ export const nameTaken = signal<api.Tag | null>(null);
 export const aliasProblem = signal<api.ApiError | null>(null);
 /** "Merge into another tag" was pressed: the field to choose the other tag is shown. */
 export const choosingTarget = signal(false);
-/** The merge asked about: the chosen tag into this one. */
+/** The merge asked about: mergeFrom into this one. */
 export const mergeInto = signal<api.Tag | null>(null);
+/** The tag the merge asked about folds away: the chosen tag, or one of a pair. */
+export const mergeFrom = signal(0);
 /** The delete asked about: one tag, or every tag on no file. */
 export const deleting = signal<api.Tag | "empty" | null>(null);
 
@@ -46,9 +55,9 @@ export const current = (): api.Tag | undefined => tagById(chosen.value);
 
 const reads = latest();
 
-/** Reads the list again; an older read that answers late is dropped. */
-export function load(): Promise<void> {
-  return reads.read(api.managedTags, took, s.complain);
+/** Reads the tags again, with the pairs and the ignored names; an older read that answers late is dropped. */
+export async function load(): Promise<void> {
+  await Promise.all([reads.read(api.managedTags, took, s.complain), pairing.load(), ignoring.load()]);
 }
 
 /** The list as read. A question about a tag that is gone goes with it: its dialog could not be drawn, yet would hold the keys. */
@@ -56,7 +65,7 @@ function took(list: readonly api.Tag[]): void {
   const there = (id: number): boolean => list.some((t) => t.id === id);
   batch(() => {
     tags.value = list;
-    if (mergeInto.value && !(there(mergeInto.value.id) && there(chosen.value))) mergeInto.value = null;
+    if (mergeInto.value && !(there(mergeInto.value.id) && there(mergeFrom.value))) mergeInto.value = null;
     const what = deleting.value;
     if (what !== null && what !== "empty" && !there(what.id)) deleting.value = null;
   });
@@ -94,6 +103,9 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
   const out: Record<Shown, number> = {
     all: list.length,
     empty: 0,
+    dupes: 0,
+    sites: 0,
+    ignored: 0,
     character: 0,
     series: 0,
     artist: 0,
@@ -102,11 +114,14 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
     subject: 0,
   };
   for (const t of list) {
-    if (t.count === 0) out.empty++;
+    if (onNoFile(t)) out.empty++;
     if (isKind(t.type)) out[t.type]++;
   }
   return out;
 }
+
+/** Whether no file has the tag, confirmed or suggested: "On no file" and "Delete them all" spare a tag only suggested. */
+export const onNoFile = (t: api.Tag): boolean => t.count === 0 && t.suggested === 0;
 
 /** Whether a tag's type is one of the kinds. */
 export const isKind = (type: string): type is api.TagKind => KINDS.some((k) => k === type);
@@ -120,7 +135,8 @@ export function matches(tag: api.Tag, text: string): boolean {
 
 /** The tags of a line of the list that hold the text, in the order of the list. */
 export function listed(list: readonly api.Tag[], which: Shown, text: string): api.Tag[] {
-  const inLine = (t: api.Tag): boolean => which === "all" || (which === "empty" ? t.count === 0 : t.type === which);
+  if (!isTagLine(which)) return [];
+  const inLine = (t: api.Tag): boolean => which === "all" || (which === "empty" ? onNoFile(t) : t.type === which);
   return list.filter((t) => inLine(t) && matches(t, text));
 }
 
@@ -209,19 +225,23 @@ export function describe(text: string): Promise<boolean> {
 
 // ---- merging and deleting, each asked first ----
 
-/** Asks whether to merge the chosen tag into another. */
-export function askMerge(into: api.Tag): void {
+/** Asks whether to merge a tag, the chosen one unless another is given, into another. */
+export function askMerge(into: api.Tag, from = chosen.value): void {
   batch(() => {
     choosingTarget.value = false;
     nameTaken.value = null;
-    mergeInto.value = into.id === chosen.value ? null : into;
+    mergeFrom.value = from;
+    mergeInto.value = into.id === from ? null : into;
   });
 }
 
-/** Merges the chosen tag into the one asked about; the other tag is chosen after. */
+/** The tag the merge asked about folds away, if it is still there. */
+export const mergeSource = (): api.Tag | undefined => tagById(mergeFrom.value);
+
+/** Merges the tag asked about into the other; the tag kept is chosen after. */
 export async function confirmMerge(): Promise<boolean> {
   const into = mergeInto.value;
-  const from = chosen.value;
+  const from = mergeFrom.value;
   mergeInto.value = null;
   if (!into) return false;
   const done = await change(() => api.mergeTags(from, into.id));

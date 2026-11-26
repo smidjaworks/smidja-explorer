@@ -38,6 +38,21 @@ type Alias struct {
 	Tag  TagID
 }
 
+// TagPair is two tags, the lower ID first (NewTagPair): a pair the tag
+// manager points out as possible duplicates, or one the owner answered
+// "Not the same" (ADR 0045 §9).
+type TagPair struct {
+	A, B TagID
+}
+
+// NewTagPair is the pair of two tags with the lower ID first.
+func NewTagPair(x, y TagID) TagPair {
+	if y < x {
+		x, y = y, x
+	}
+	return TagPair{A: x, B: y}
+}
+
 // TagState is where a tag on a file stands. Only the owner can confirm or
 // reject; the merge step only ever writes suggestions.
 type TagState string

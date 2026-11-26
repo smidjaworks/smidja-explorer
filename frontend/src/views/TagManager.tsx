@@ -1,22 +1,28 @@
-// The tag manager, first version (design board 32): a tab of its own, like
-// the settings. The kinds and the tags on no file at the left, the table of
-// tags in the middle, the chosen tag at the right; Back and Escape close it.
+// The tag manager (design boards 32 and 38): a tab of its own, like the
+// settings. The kinds and what needs attention at the left, the table of
+// tags (or the pairs, or the ignored names) in the middle, the chosen tag
+// (or the pair, or what the line is) at the right; Back and Escape close it.
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { Tag } from "../api";
 import { formatList, formatNumber, t } from "../i18n";
-import { closeTags, tagsShown } from "../tabs";
+import * as review from "../review";
+import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
+import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
-import { Button, EmptyState, Field, ListRow, SidebarRow } from "../ui";
+import * as pairing from "../tagpairs";
+import { Button, EmptyState, Field, ListRow, SidebarRow, type ListCell } from "../ui";
 import { Problem } from "./Problem";
 import { kindName } from "./TagField";
 import { TagManagerDialogs } from "./TagManagerDialogs";
+import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
+import { PairList, PairPanel } from "./TagManagerPairs";
 import { TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** Tag, kind, other names, files. The header and every row share them. */
-const COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr) 70px";
+/** Tag, kind, other names, files, suggested. The header and every row share them. */
+const COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px";
 
 /** Escape goes back. */
 const onKey = escapeCloses(closeTags);
@@ -35,7 +41,7 @@ function OpenManager(): JSX.Element {
       <Problem />
       <div class="tagman__body">
         <Kinds />
-        <Table />
+        <Middle />
         <Chosen />
       </div>
       <TagManagerDialogs />
@@ -69,23 +75,37 @@ export interface KindRowProps {
   which: tm.Shown;
   label: string;
   count: number;
+  /** A line under "Needs attention": muted at 0, so the list does not jump. */
+  attention?: boolean;
+  note?: string;
+  /** What a click does instead of listing the line. */
+  onOpen?: () => void;
 }
 
 /** One line of the list at the left. */
-function KindRow({ which, label, count }: KindRowProps): JSX.Element {
+function KindRow({ which, label, count, attention = false, note, onOpen }: KindRowProps): JSX.Element {
   return (
     <SidebarRow
       label={label}
       count={formatNumber(count)}
       current={tm.shown.value === which}
-      onClick={() => tm.show(which)}
+      muted={attention && count === 0}
+      {...(note ? { note } : {})}
+      onClick={onOpen ?? (() => tm.show(which))}
     />
   );
 }
 
-/** Every tag, each kind, and the tags on no file, with how many each has. */
+/** "Names from sites" opens the review tab while any wait; with none, it says so here. */
+function openSites(): void {
+  if (review.counts.value.newNamesFromSites > 0) reviewSiteNames();
+  else tm.show("sites");
+}
+
+/** Every tag, each kind, and what needs attention, with how many each has. */
 function Kinds(): JSX.Element {
   const counts = tm.counts(tm.tags.value);
+  const sites = review.counts.value.newNamesFromSites;
   return (
     <nav class="panel tagman__kinds" aria-label={t("tagman.kinds")}>
       <h2 class="section-label">{t("tagman.kinds")}</h2>
@@ -94,17 +114,69 @@ function Kinds(): JSX.Element {
         <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
       ))}
       <h2 class="section-label">{t("tagman.attention")}</h2>
-      <KindRow which="empty" label={t("tagman.empty")} count={counts.empty} />
+      <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
+      <KindRow
+        attention
+        which="sites"
+        label={t("tagman.sites")}
+        count={sites}
+        note={t("tagman.sites.note")}
+        onOpen={openSites}
+      />
+      <KindRow attention which="ignored" label={t("tagman.ignored")} count={ignoring.names.value.length} />
+      <KindRow attention which="empty" label={t("tagman.empty")} count={counts.empty} />
     </nav>
   );
 }
 
+/** The middle: the pairs, the names from sites, the ignored names, or a table of tags. */
+function Middle(): JSX.Element {
+  const which = tm.shown.value;
+  if (which === "dupes") return <PairList />;
+  if (which === "ignored") return <IgnoredList />;
+  if (which === "sites") return <SitesNone />;
+  return <Table />;
+}
+
+/** "Names from sites" with none waiting. */
+function SitesNone(): JSX.Element {
+  return (
+    <section class="panel tagman__list" aria-label={t("tagman.sites")}>
+      <EmptyState
+        plain
+        icon="tag"
+        title={t("tagman.sites.none")}
+        action={t("tagman.sites.open")}
+        onAction={reviewSiteNames}
+      >
+        {t("tagman.sites.noneBody")}
+      </EmptyState>
+    </section>
+  );
+}
+
+/** A suggested count: a button that opens the review tab on the tag's group, or 0. */
+function suggestedCell(tag: Tag): ListCell {
+  if (tag.suggested === 0) return { text: formatNumber(0), mono: true };
+  const open = (): void => reviewTag(tag.id);
+  const label = t("tagman.reviewTag", { count: tag.suggested, name: tag.name });
+  return {
+    text: (
+      <Button size="xs" variant="plain" aria-label={label} title={label} onClick={open}>
+        {formatNumber(tag.suggested)}
+      </Button>
+    ),
+    mono: true,
+  };
+}
+
 /** A tag as a row of the table. */
-const cells = (tag: Tag): (string | { text: string; mono: boolean })[] => [
-  tag.name,
-  kindName(tag.type),
-  formatList(tag.aliases ?? []),
+const cells = (tag: Tag): ListCell[] => [
+  { text: tag.name },
+  { text: kindName(tag.type) },
+  { text: formatList(tag.aliases ?? []) },
   { text: formatNumber(tag.count), mono: true },
+  suggestedCell(tag),
 ];
 
 /** Up and Down choose the tag above or below. */
@@ -120,7 +192,13 @@ function onTableKey(event: KeyboardEvent, list: readonly Tag[]): void {
 /** The tags of the line chosen at the left that the search finds; a click chooses one. */
 function Table(): JSX.Element {
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value);
-  const head = [t("tagman.head.tag"), t("tagman.head.kind"), t("tagman.head.aliases"), t("tagman.head.files")];
+  const head = [
+    t("tagman.head.tag"),
+    t("tagman.head.kind"),
+    t("tagman.head.aliases"),
+    t("tagman.head.files"),
+    t("tagman.head.suggested"),
+  ];
   return (
     <section class="panel tagman__list" aria-label={t("tagman.table")}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
@@ -137,11 +215,21 @@ function Table(): JSX.Element {
           </div>
         ))}
       </div>
-      {list.length === 0 ? (
-        <EmptyState plain title={t(tm.query.value.trim() ? "tagman.noMatch" : "tagman.noTags")} />
-      ) : null}
+      {list.length === 0 ? <NoTags /> : null}
     </section>
   );
+}
+
+/** The table finds nothing: no tag at all yet, none matches, or none in the line. */
+function NoTags(): JSX.Element {
+  if (tm.tags.value.length === 0) {
+    return (
+      <EmptyState plain icon="tag" title={t("tagman.noTagsYet")}>
+        {t("tagman.noTagsYetBody")}
+      </EmptyState>
+    );
+  }
+  return <EmptyState plain title={t(tm.query.value.trim() ? "tagman.noMatch" : "tagman.noTags")} />;
 }
 
 export interface EmptyActionsProps {
@@ -159,8 +247,18 @@ function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
   );
 }
 
-/** The chosen tag, or a line that says to choose one. */
+/** The right: the pair chosen, what ignoring or names from sites are, or the chosen tag. */
 function Chosen(): JSX.Element {
+  const which = tm.shown.value;
+  if (which === "dupes") return <PairPanel />;
+  if (which === "ignored") return <IgnoredAbout />;
+  if (which === "sites") {
+    return (
+      <section class="panel tagman__panel" aria-label={t("tagman.sites")}>
+        <span class="tagman__note">{t("tagman.sites.about")}</span>
+      </section>
+    );
+  }
   const tag = tm.current();
   return (
     <section class="panel tagman__panel" aria-label={tag?.name ?? t("tagman.choose")}>

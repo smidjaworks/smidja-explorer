@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Tag } from "./api";
 import { freshApi } from "./test/app";
+import { controlsOf } from "./test/fakeApi";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
 
@@ -12,6 +13,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   type,
   parent: 0,
   count,
+  suggested: 0,
   aliases,
   description: "",
 });
@@ -155,5 +157,38 @@ describe("reading the list", () => {
     await tm.load();
     expect(tm.deleting.value).toBeNull();
     expect(tm.asking()).toBe(false);
+  });
+});
+
+describe("the second half (board 38)", () => {
+  it("counts a tag only suggested as on a file, so On no file spares it", async () => {
+    const tm = await import("./tagmanager");
+    const rin = { ...tag(1, "kagamine rin", "character", 0), suggested: 11 };
+    const tmp = tag(2, "tmp", "general", 0);
+    expect(tm.counts([rin, tmp]).empty).toBe(1);
+    expect(tm.listed([rin, tmp], "empty", "").map((t) => t.id)).toEqual([2]);
+    expect(tm.listed([rin, tmp], "dupes", "")).toEqual([]);
+  });
+
+  it("merges one tag of a pair into the other, whichever tag is chosen", async () => {
+    const { api, tm, rim, lite, tmp } = await started();
+    tm.choose(tmp.id);
+    tm.askMerge(rim, lite.id);
+    expect(tm.mergeSource()?.name).toBe("rim lite");
+    expect(await tm.confirmMerge()).toBe(true);
+    expect(api.mergeTags).toHaveBeenCalledWith(lite.id, rim.id);
+    expect(tm.chosen.value).toBe(rim.id);
+  });
+
+  it("deletes the tags on no file but one only suggested", async () => {
+    const { api, tm, tmp } = await started();
+    const rin = await api.addNewTag([], "kagamine rin");
+    controlsOf(api).suggest(rin.id, 11);
+    await tm.load();
+    expect(tm.tagById(rin.id)?.suggested).toBe(11);
+    tm.askDelete("empty");
+    expect(await tm.confirmDelete()).toBe(true);
+    expect(tm.tagById(tmp.id)).toBeUndefined();
+    expect(tm.tagById(rin.id)?.name).toBe("kagamine rin");
   });
 });

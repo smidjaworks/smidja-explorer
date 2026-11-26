@@ -59,6 +59,9 @@ func (v *Vocabulary) Tag(id c.TagID) (c.Tag, bool) {
 // Ignored says whether the merge drops a key.
 func (v *Vocabulary) Ignored(key string) bool { return v.ignored[key] }
 
+// BuiltIn says whether a key is one of the built-in housekeeping names.
+func BuiltIn(key string) bool { return slices.Contains(Housekeeping, key) }
+
 // IgnoredKeys lists the keys the merge drops, sorted.
 func (v *Vocabulary) IgnoredKeys() []string {
 	out := []string{}

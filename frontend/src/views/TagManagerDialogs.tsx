@@ -1,5 +1,5 @@
-// The questions of the tag manager (design board 32): merging one tag into
-// another, deleting a tag, and deleting every tag on no file. Cancel comes
+// The questions of the tag manager (design boards 32 and 38): merging one
+// tag into another, of the same kind or another, deleting a tag, and deleting every tag on no file. Cancel comes
 // first, so it is where the keyboard lands: there is no undo before phase 3.
 
 import type { JSX } from "preact";
@@ -7,11 +7,12 @@ import type { Tag } from "../api";
 import { t } from "../i18n";
 import * as tm from "../tagmanager";
 import { Dialog } from "../ui";
+import { kindName } from "./TagField";
 
 /** The question on screen, or nothing. */
 export function TagManagerDialogs(): JSX.Element | null {
   const into = tm.mergeInto.value;
-  const from = tm.current();
+  const from = tm.mergeSource();
   if (into && from) return <MergeDialog from={from} into={into} />;
   const what = tm.deleting.value;
   if (what === "empty") return <DeleteEmptyDialog />;
@@ -24,17 +25,41 @@ export interface MergeDialogProps {
   into: Tag;
 }
 
-/** Merge the chosen tag into another? */
+/** The words of the merge question: of one kind, or of two (board 38). */
+function mergeWords(from: Tag, into: Tag): { title: string; body: string[] } {
+  const kinds = from.type !== into.type;
+  const title = kinds
+    ? t("tagman.merge.titleKinds", {
+        from: from.name,
+        into: into.name,
+        fromKind: kindName(from.type),
+        intoKind: kindName(into.type),
+      })
+    : t("tagman.merge.title", { from: from.name, into: into.name });
+  const files =
+    from.count === 0
+      ? t("tagman.merge.noFiles")
+      : kinds
+        ? t("tagman.merge.filesKind", { count: from.count, kind: kindName(into.type) })
+        : t("tagman.merge.files", { count: from.count, into: into.name });
+  const body = [files];
+  if (from.suggested > 0) body.push(t("tagman.merge.suggestions", { count: from.suggested }));
+  body.push(kinds ? t("tagman.merge.kinds") : t("tagman.merge.name", { from: from.name, into: into.name }));
+  return { title, body };
+}
+
+/** Merge one tag into another? It says how many files and suggestions move. */
 function MergeDialog({ from, into }: MergeDialogProps): JSX.Element {
+  const words = mergeWords(from, into);
   return (
     <Dialog
-      title={t("tagman.merge.title", { from: from.name, into: into.name })}
+      title={words.title}
       cancel={t("tagman.cancel")}
       confirm={t("tagman.merge.confirm")}
       onCancel={tm.cancel}
       onConfirm={() => void tm.confirmMerge()}
     >
-      {t("tagman.merge.body", { count: from.count, from: from.name, into: into.name })}
+      {words.body.join(" ")}
     </Dialog>
   );
 }

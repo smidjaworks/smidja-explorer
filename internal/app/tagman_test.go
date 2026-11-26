@@ -214,3 +214,100 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 		return len(events) > 0 && events[len(events)-1].Reset
 	})
 }
+
+func TestDuplicatesAndNotTheSame(t *testing.T) {
+	core, _, _ := newCore(t)
+	tags := NewTagService(core)
+	miku, _ := tags.AddNew(nil, "ganyu")
+	spaced, _ := tags.AddNew(nil, "hatsune miku x")
+	dashed, _ := tags.AddNew(nil, "hatsune-miku-x")
+	armour, _ := tags.AddNew(nil, "armour")
+	armor, _ := tags.AddNew(nil, "armor")
+	if err := tags.AddAlias(miku.ID, "ganyu_genshin"); err != nil {
+		t.Fatal(err)
+	}
+	mikuTag, _ := tags.AddNew(nil, "Ganyu Genshin")
+	got, err := tags.Duplicates()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []api.TagPairDTO{
+		{A: spaced.ID, B: dashed.ID, Reason: "alike"},
+		{A: mikuTag.ID, B: miku.ID, Reason: "alias"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("pairs %+v, want %+v (armour %d and armor %d are too short)", got, want, armour.ID, armor.ID)
+	}
+	if err := tags.NotDuplicates(dashed.ID, spaced.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := refusal(tags.NotDuplicates(dashed.ID, 999)); got != api.ReasonTagUnknown {
+		t.Errorf("a pair with an unknown tag: %s", got)
+	}
+	if got, _ := tags.Duplicates(); len(got) != 1 || got[0].Reason != "alias" {
+		t.Errorf("after Not the same: %+v", got)
+	}
+	// A merge of either tag forgets the answer: the pair is pointed out again.
+	other, _ := tags.AddNew(nil, "hatsune miku y")
+	if err := tags.Merge(other.ID, spaced.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := tags.Duplicates(); len(got) != 2 {
+		t.Errorf("after a merge: %+v", got)
+	}
+}
+
+func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags := NewTagService(core)
+	rin, _ := tags.AddNew(nil, "kagamine rin")
+	if _, err := tags.AddNew(nil, "tmp"); err != nil {
+		t.Fatal(err)
+	}
+	a := c.FileID(o.rows[0].ID)
+	if err := core.Lib.SetState(context.Background(), []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := tags.DeleteEmpty(); err != nil || n != 1 {
+		t.Errorf("deleted %d, %v; want tmp alone", n, err)
+	}
+	if _, ok := managed(t, tags)[rin.ID]; !ok {
+		t.Error("the tag only suggested went")
+	}
+}
+
+func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
+	core, _, _ := newCore(t)
+	review := NewReviewService(core)
+	if err := review.NotATag([]string{"オリジナル", "1girl", " "}); err != nil {
+		t.Fatal(err)
+	}
+	if err := review.StopIgnoring("absurdres"); err != nil {
+		t.Fatal(err)
+	}
+	list, err := review.Ignored()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) < 3 || list[0] != (api.IgnoredNameDTO{Key: "1girl"}) || list[1] != (api.IgnoredNameDTO{Key: "オリジナル"}) {
+		t.Fatalf("the owner's names come first: %+v", list)
+	}
+	for _, n := range list[2:] {
+		if !n.BuiltIn || n.Key == "absurdres" {
+			t.Errorf("a built-in name: %+v", n)
+		}
+	}
+	if !slicesContain(list, api.IgnoredNameDTO{Key: "highres", BuiltIn: true}) {
+		t.Errorf("highres is built in: %+v", list)
+	}
+}
+
+func slicesContain[T comparable](list []T, x T) bool {
+	for _, y := range list {
+		if y == x {
+			return true
+		}
+	}
+	return false
+}

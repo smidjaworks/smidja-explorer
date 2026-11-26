@@ -66,6 +66,7 @@ type Library struct {
 	aliases  map[string]c.TagID
 	assigned map[c.FileID]map[c.TagID]c.TagAssignment
 	reviews  map[c.ReviewID]c.ReviewItem
+	notDupes map[c.TagPair]bool // pairs answered "Not the same"
 	nextTag  c.TagID
 	nextRev  c.ReviewID
 
@@ -112,6 +113,7 @@ func New() *Library {
 		aliases:   map[string]c.TagID{},
 		assigned:  map[c.FileID]map[c.TagID]c.TagAssignment{},
 		reviews:   map[c.ReviewID]c.ReviewItem{},
+		notDupes:  map[c.TagPair]bool{},
 		jobs:      map[c.JobID]*c.Job{},
 		visible:   map[c.FileID]int{},
 		settings:  map[string]string{},

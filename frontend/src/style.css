@@ -1825,7 +1825,7 @@ textarea {
 
 .tagman__kinds {
   display: flex;
-  flex: 0 1 200px;
+  flex: 0 1 230px;
   flex-direction: column;
   gap: 1px;
   box-sizing: border-box;
@@ -1906,6 +1906,23 @@ textarea {
 
 .tagman__note {
   color: var(--mute);
+}
+
+.tagman__counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tagman__counts > .ap-btn {
+  margin-left: auto;
+}
+
+/* A suggested count is a button in count type, its digits where the column's others are. */
+.tagman__row .ap-mono > .ap-btn {
+  margin-left: calc(-1 * var(--space-2));
+  font: inherit;
 }
 
 /* ---- the duplicates (board 12): laid out as the tag manager ---- */
