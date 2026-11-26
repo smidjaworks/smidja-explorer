@@ -7,6 +7,7 @@ import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
 import * as del from "./deleting";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
+import * as source from "./filesource";
 import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as sel from "./selection";
@@ -46,6 +47,8 @@ export const flipY = signal(false);
 export const grey = signal(false);
 /** The note of the file shown; null until it has been read. */
 export const note = signal<Note | null>(null);
+/** The path of the file shown, from its detail: a batch or a site lists files of other folders than the open one. */
+export const filePath = signal<{ file: number; path: string } | null>(null);
 /** The tags the owner put on the file shown; null until they have been read. */
 export const fileTags = signal<FileTags | null>(null);
 /** The size of the picture shown, known once it has loaded. */
@@ -91,6 +94,7 @@ function readDetail(id: number): void {
   const take = (d: api.FileDetail): void => {
     if (file() !== id) return;
     fileTags.value = { file: id, tags: d.tags ?? [] };
+    filePath.value = { file: id, path: d.path };
     if (note.value?.file !== id) note.value = { file: id, text: d.note };
   };
   const fail = (err: unknown): void => {
@@ -120,6 +124,7 @@ function show(index: number): void {
   s.need(idsIn(stripAround(index, s.ids.value.length)));
   readDetail(id);
   meta.read(id);
+  source.read(id);
 }
 
 /** Opens the viewer on a file of the open folder. */
@@ -144,6 +149,7 @@ export function close(): void {
   saveNote();
   shown = undefined;
   meta.forget();
+  source.forget();
   setFullScreen(false);
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
@@ -172,6 +178,7 @@ export function refill(): void {
   saveNote();
   shown = undefined;
   meta.forget();
+  source.forget();
   setFullScreen(false);
   batch(() => {
     at.value = null;

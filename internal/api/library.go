@@ -182,6 +182,14 @@ type MissingFile struct {
 	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
 }
 
+// IdentityChoice is a file that came back matching several missing files
+// the tie rules could not tell apart (ADR 0043, board 36): the owner
+// chooses which row it takes, or none.
+type IdentityChoice struct {
+	File       MissingFile   `json:"file"`       // the file found, where it is now; SeenMs is 0
+	Candidates []MissingFile `json:"candidates"` // still missing, by ID
+}
+
 // RemoveResult says what a removal of missing files did.
 type RemoveResult struct {
 	Removed []int64 `json:"removed"`
@@ -225,6 +233,13 @@ type LibraryAPI interface {
 	// for them (ADR 0024). It never touches a file on disk: a file found at
 	// its path again is kept and counted, for "Look again" to find.
 	RemoveMissing(ids []int64) (RemoveResult, error)
+	// IdentityChoices lists the files that came back matching several
+	// missing files, each with the candidates still missing (ADR 0043).
+	IdentityChoices() ([]IdentityChoice, error)
+	// ResolveIdentityChoice gives the file the row of chosen, one of its
+	// candidates, with its tags, note, sources and batch; chosen 0 keeps it
+	// as a new file. The other candidates stay missing.
+	ResolveIdentityChoice(file, chosen int64) error
 	// Rescan looks again for missing files in the library folders.
 	Rescan() error
 	Reveal(id int64) error       // show in the file manager

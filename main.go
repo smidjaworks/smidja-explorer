@@ -39,6 +39,7 @@ func init() {
 	application.RegisterEvent[api.IDsChanged](api.EvDirsChanged)
 	application.RegisterEvent[api.IDsChanged](api.EvThumbsReady)
 	application.RegisterEvent[api.IDsChanged](api.EvTagsChanged)
+	application.RegisterEvent[api.IDsChanged](api.EvSourcesChanged)
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)

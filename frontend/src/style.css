@@ -244,6 +244,12 @@ textarea {
   padding-left: 0;
 }
 
+/* Below the newest batches (board 36): the button that lists them all. */
+.sidebar__more {
+  display: flex;
+  padding-left: var(--space-1);
+}
+
 /* The pins (board 34): the hint until the first pin, and the line where a drop would go. */
 .pins__rows {
   display: flex;
@@ -830,6 +836,13 @@ textarea {
 
 .viewer__view-hint {
   color: var(--mute);
+}
+
+/* The Source and Batch parts of the panel (board 36). */
+.viewer__source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .viewer__strip {
@@ -1450,6 +1463,73 @@ textarea {
 .missing__row:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+}
+
+/* ---- the batch the view is filtered by (board 36) ---- */
+.batch-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.batch-head__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.batch-head__span {
+  font: var(--type-title);
+}
+
+.batch-head__where {
+  color: var(--mute);
+}
+
+.batch-head__count {
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+.batch-head__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.batch-head__label > .ap-field {
+  flex: 0 1 320px;
+}
+
+/* ---- a file that came back matching several missing files (board 36) ---- */
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.identity__file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.identity__name {
+  font: var(--type-body-strong);
+}
+
+.identity__where {
+  color: var(--mute);
+  font: var(--type-count);
+}
+
+.identity__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 /* ---- what is excluded from the library (board 19) ---- */

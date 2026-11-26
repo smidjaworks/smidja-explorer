@@ -1,15 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { byName, isActive, kindOf, kindsOf, none, showsOf, toggleTag, forAnotherFolder } from "./filter";
+import {
+  acrossLibrary,
+  byName,
+  isActive,
+  kindOf,
+  kindsOf,
+  none,
+  showsOf,
+  toggleBatch,
+  toggleSite,
+  toggleTag,
+  forAnotherFolder,
+} from "./filter";
 
 const dirs = [{ name: "Art" }, { name: "Poses" }, { name: "art old" }];
 
 describe("the filter of a folder", () => {
   it("is not active with no text and every kind", () => {
     expect(isActive(none)).toBe(false);
-    expect(isActive({ text: "   ", kind: "all", tags: [] })).toBe(false);
-    expect(isActive({ text: "a", kind: "all", tags: [] })).toBe(true);
-    expect(isActive({ text: "", kind: "video", tags: [] })).toBe(true);
-    expect(isActive({ text: "", kind: "all", tags: [3] })).toBe(true);
+    expect(isActive({ ...none, text: "   " })).toBe(false);
+    expect(isActive({ ...none, text: "a" })).toBe(true);
+    expect(isActive({ ...none, kind: "video" })).toBe(true);
+    expect(isActive({ ...none, tags: [3] })).toBe(true);
+    expect(isActive({ ...none, site: "-" })).toBe(true);
+    expect(isActive({ ...none, batch: 4 })).toBe(true);
+  });
+
+  it("takes a site or a batch, each in place of the one before, and off again", () => {
+    const pixiv = toggleSite({ ...none, tags: [2] }, "pixiv");
+    expect(toggleSite(pixiv, "twitter").site).toBe("twitter");
+    expect(toggleSite(pixiv, "pixiv").site).toBe("");
+    const batch = toggleBatch(pixiv, 7);
+    expect(batch).toEqual({ ...none, tags: [2], batch: 7 });
+    expect(toggleBatch(batch, 9).batch).toBe(9);
+    expect(toggleBatch(batch, 7).batch).toBe(0);
+    expect(toggleSite(batch, "-")).toEqual({ ...none, tags: [2], site: "-" });
+  });
+
+  it("lists across the library while a site or a batch is chosen", () => {
+    expect(acrossLibrary(none)).toBe(false);
+    expect(acrossLibrary({ ...none, tags: [1], text: "x" })).toBe(false);
+    expect(acrossLibrary({ ...none, site: "-" })).toBe(true);
+    expect(acrossLibrary({ ...none, batch: 2 })).toBe(true);
   });
 
   it("adds a tag and takes it out again", () => {
@@ -19,7 +51,8 @@ describe("the filter of a folder", () => {
   });
 
   it("gives another folder the kind it stored, and no text or tags", () => {
-    expect(forAnotherFolder("media")).toEqual({ text: "", kind: "media", tags: [] });
+    expect(forAnotherFolder("media")).toEqual({ ...none, kind: "media" });
+    expect(forAnotherFolder("media").batch).toBe(0);
     expect(forAnotherFolder("")).toEqual(none);
     expect(forAnotherFolder(undefined)).toEqual(none);
   });

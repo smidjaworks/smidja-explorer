@@ -345,6 +345,7 @@ func (sh *shell) stop() {
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
+	sh.core.SourcesChanged.Close()
 	sh.host.Stop()
 	sh.core.Sources.Stop() // between two files; it needs only the library
 	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library

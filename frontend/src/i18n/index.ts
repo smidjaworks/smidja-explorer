@@ -4,7 +4,20 @@
 
 import { formsIn, textIn, translate, type Catalogue, type MessageArgs, type MessageKey } from "./catalogue";
 import { en } from "./en";
-import { choicesIn, coordinateIn, dateIn, dateTimeIn, listIn, monthIn, numberIn, sizeIn, yearIn } from "./format";
+import {
+  choicesIn,
+  coordinateIn,
+  dateIn,
+  dateTimeIn,
+  listIn,
+  monthIn,
+  numberIn,
+  percentIn,
+  shortDateTimeIn,
+  sizeIn,
+  spanIn,
+  yearIn,
+} from "./format";
 import { language, type Language } from "./language";
 import type { Values } from "./message";
 
@@ -58,3 +71,6 @@ export const formatList = (items: readonly string[]): string => listIn(language.
 export const formatChoices = (items: readonly string[]): string => choicesIn(language.value, items);
 export const formatSize = (bytes: number): string => sizeIn(language.value, bytes);
 export const formatCoordinate = (degrees: number): string => coordinateIn(language.value, degrees);
+export const formatSpan = (from: number, to: number): string => spanIn(language.value, from, to);
+export const formatShortDateTime = (ms: number): string => shortDateTimeIn(language.value, ms);
+export const formatPercent = (share: number): string => percentIn(language.value, share);

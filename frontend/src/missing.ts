@@ -5,6 +5,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
+import * as identity from "./identity";
 import { say } from "./notice";
 import * as s from "./state";
 
@@ -83,8 +84,9 @@ async function refreshCount(): Promise<void> {
   }
 }
 
-/** Reads the list; chosen files that are no longer in it are let go. */
+/** Reads the list, and the files that came back matching several of it; chosen files that are no longer in it are let go. */
 async function reload(): Promise<void> {
+  void identity.load();
   try {
     const next = await api.missing();
     const ids = new Set(next.map((f) => f.id));

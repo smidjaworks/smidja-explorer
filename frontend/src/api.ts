@@ -11,6 +11,7 @@ import * as JobService from "../bindings/reflib/internal/app/jobservice";
 import * as TagService from "../bindings/reflib/internal/app/tagservice";
 import * as FileOpsService from "../bindings/reflib/internal/app/fileopsservice";
 import * as PinService from "../bindings/reflib/internal/app/pinservice";
+import * as SourceService from "../bindings/reflib/internal/app/sourceservice";
 import {
   AppRequest as AppRequestEvent,
   BackgroundState as BackgroundStateEvent,
@@ -20,6 +21,7 @@ import {
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
   PinsChanged as PinsChangedEvent,
+  SourcesChanged as SourcesChangedEvent,
   TagsChanged as TagsChangedEvent,
   ThumbsCleanup as ThumbsCleanupEvent,
   ThumbsReady as ThumbsReadyEvent,
@@ -34,12 +36,15 @@ import type {
   AboutLibrary,
   AboutWorker,
   BackgroundState,
+  BatchDTO,
   BootInfo,
   Diagnostics,
   DirNode,
   FileDetail,
   FileRow,
+  FileSource as FileSourceDTO,
   Filter,
+  IdentityChoice as IdentityChoiceDTO,
   JobFailure,
   JobStatus,
   ExcludedDir,
@@ -66,6 +71,7 @@ import type {
   StartupChoice,
   StartupProblem,
   SettingsDTO,
+  SiteCount,
   TagCount,
   TagDTO,
   TagOnFile,
@@ -108,6 +114,7 @@ export type {
   ScanStatus,
   StartupChoice,
   StartupProblem,
+  SiteCount,
   TagCount,
   TagOnFile,
   ThumbCleanup,
@@ -323,6 +330,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(ThumbsReadyEvent, (d) => check(ThumbsReadyEvent, d.rev)),
     on(TagsChangedEvent, (d) => check(TagsChangedEvent, d.rev)),
     on(PinsChangedEvent, (d) => check(PinsChangedEvent, d.rev)),
+    on(SourcesChangedEvent, (d) => check(SourcesChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -395,7 +403,18 @@ export interface Listing {
   allTags: number[];
   /** The expanded view: the files of every folder below as well. */
   recursive: boolean;
+  /** The site the files came from, `-` for not known; "" for any (board 36). */
+  site: string;
+  /** The batch the files were saved in; 0 for any. */
+  batch: number;
 }
+
+/** The query of a listing in a folder: a site or a batch lists its files across the library, which the Go side keeps to library folders (ADR 0043); anything else lists the folder's. */
+const inFolder = (dir: number, listing: Listing): Filter => ({
+  ...noFilter,
+  ...listing,
+  dirs: listing.site !== "" || listing.batch !== 0 ? [] : [dir],
+});
 
 /** A folder's files in order, by ID; rows are fetched for what is on screen. */
 export interface FileList {
@@ -406,7 +425,7 @@ export interface FileList {
 
 /** The files of a folder, in order, with their dates when the first key is a date (board 30). */
 export async function filesIn(dir: number, listing: Listing): Promise<FileList> {
-  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], ...listing });
+  const res = await LibraryService.Query(inFolder(dir, listing));
   return { ids: res.ids ?? [], times: res.times ?? [] };
 }
 
@@ -449,12 +468,60 @@ export async function removeMissing(ids: number[]): Promise<Removed> {
 /** Walks every library folder again, in the background. */
 export const rescan = (): Promise<void> => LibraryService.Rescan();
 
+/** A file that came back matching several missing files, and those files (ADR 0043, board 36). */
+export interface IdentityChoice {
+  file: MissingFile;
+  candidates: MissingFile[];
+}
+/** The files that came back matching more than one missing file. */
+export async function identityChoices(): Promise<IdentityChoice[]> {
+  const got: IdentityChoiceDTO[] = (await LibraryService.IdentityChoices()) ?? [];
+  return got.map((c) => ({ file: c.file, candidates: c.candidates ?? [] }));
+}
+/** Gives the file the row of the missing file chosen, with its tags, note, sources and batch; 0 keeps it as a new file. */
+export const resolveIdentityChoice = (file: number, chosen: number): Promise<void> =>
+  LibraryService.ResolveIdentityChoice(file, chosen);
+
 /** Everything about one file: the viewer reads its note here. */
 export const detail = (id: number): Promise<FileDetail> => LibraryService.Detail(id);
 /** Stores the note of a file. An empty text removes it. */
 export const setNote = (id: number, note: string): Promise<void> => LibraryService.SetNote(id, note);
 /** Keeps how the viewer turns a file: quarter turns clockwise. The file is never written (ADR 0042). */
 export const setTurn = (id: number, turn: number): Promise<void> => LibraryService.SetTurn(id, turn);
+
+// ---- sources: sites and batches (ADR 0043, board 36) ----
+
+/** The site of the files whose sources were read and named none: "Not known". */
+export const SITE_UNKNOWN = "-";
+/** A batch: files saved close together, from one site, into one folder. */
+export type Batch = BatchDTO;
+/** Where a file came from, and its batch. */
+export interface FileSource extends Omit<FileSourceDTO, "sources" | "found" | "batch"> {
+  sources: NonNullable<FileSourceDTO["sources"]>;
+  found: string[];
+  batch: Batch | null;
+}
+/** Part of the batches, newest first, with how many there are. */
+export interface BatchPage {
+  batches: Batch[];
+  total: number;
+}
+/** The sites files of the library came from, with their counts, "not known" last. */
+export const sites = (): Promise<SiteCount[]> => SourceService.Sites().then((r) => r ?? []);
+/** The batches newest first, from offset, at most limit (500 at most). */
+export async function batches(offset: number, limit: number): Promise<BatchPage> {
+  const page = await SourceService.Batches(offset, limit);
+  return { batches: page.batches ?? [], total: page.total };
+}
+/** Labels a batch; an empty label takes it off. A labelled batch is never split or merged again. */
+export const setBatchLabel = (id: number, label: string): Promise<void> => SourceService.SetBatchLabel(id, label);
+/** Where a file came from and its batch, for the viewer's panel. */
+export async function fileSource(id: number): Promise<FileSource> {
+  const got = await SourceService.FileSource(id);
+  return { ...got, sources: got.sources ?? [], found: got.found ?? [], batch: got.batch ?? null };
+}
+/** Calls back when the sites, the batches or a file's source may have changed (sources.changed). Returns the function that stops it. */
+export const onSourcesChanged = (fn: () => void): (() => void) => on(SourcesChangedEvent, () => fn());
 
 // ---- metadata in the file (design board 31) ----
 
@@ -572,7 +639,7 @@ export const addNewTag = (files: readonly number[], name: string): Promise<Tag> 
 export const takeOffTag = (files: readonly number[], tag: number): Promise<void> => TagService.TakeOff([...files], tag);
 /** The tags of the files a folder's listing shows, its tag filter left out, most common first. */
 export const tagsInView = (dir: number, listing: Listing): Promise<TagCount[]> =>
-  TagService.InView({ ...noFilter, dirs: [dir], ...listing }).then((c) => c ?? []);
+  TagService.InView(inFolder(dir, listing)).then((c) => c ?? []);
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
 

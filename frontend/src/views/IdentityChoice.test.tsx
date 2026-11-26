@@ -1,0 +1,71 @@
+// A file that came back matching several missing files (board 36), over a
+// fake API: the banner over the missing files, the question, and the two
+// answers, after which the next file is asked about.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import type { IdentityChoice, MissingFile } from "../api";
+import { startedApp } from "../test/app";
+import { layoutEachTest } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+layoutEachTest();
+
+const DAY = 24 * 3600 * 1000;
+const front = (id: number, dir: string): MissingFile => ({ id, name: "armor-front.png", dir, size: 2048, seenMs: DAY });
+const choices: IdentityChoice[] = [
+  {
+    file: { id: 700, name: "armor-front.png", dir: "D:\\Refs\\Armor\\2026", size: 2516582, seenMs: 0 },
+    candidates: [front(501, "D:\\Refs\\Armor"), front(502, "D:\\Refs\\Old\\Armor")],
+  },
+  { file: { id: 701, name: "back.png", dir: "D:\\Refs", size: 10, seenMs: 0 }, candidates: [front(503, "D:\\X")] },
+];
+
+/** The missing files shown, with two files waiting for a choice. */
+async function shown() {
+  const st = await startedApp();
+  st.fake.lost([front(501, "D:\\Refs\\Armor"), front(502, "D:\\Refs\\Old\\Armor"), front(503, "D:\\X")]);
+  st.fake.sources.choices = [...choices];
+  const missing = await import("../missing");
+  missing.listen();
+  const { Folder } = await import("./Folder");
+  render(<Folder />);
+  missing.show();
+  return st;
+}
+
+describe("a file that came back", () => {
+  it("is counted in a banner over the missing files, and Choose asks which it is", async () => {
+    await shown();
+    const banner = await screen.findByText(/2 files came back that match more than one missing file/);
+    expect(banner).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose" }));
+    const question = within(await screen.findByRole("region", { name: "Which missing file is this?" }));
+    expect(question.getByText("D:\\Refs\\Armor\\2026\\armor-front.png · 2.4 MB")).toBeTruthy();
+    expect(question.getByRole("columnheader", { name: "Missing since" })).toBeTruthy();
+    expect(question.getByText("D:\\Refs\\Old\\Armor")).toBeTruthy();
+  });
+
+  it("takes the row selected, then asks about the next", async () => {
+    const { api } = await shown();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    const question = within(await screen.findByRole("region", { name: "Which missing file is this?" }));
+    fireEvent.click(question.getByRole("generic", { name: /D:\\Refs\\Old\\Armor/ }));
+    fireEvent.click(question.getByRole("button", { name: "It is the selected one" }));
+    await vi.waitFor(() => expect(api.resolveIdentityChoice).toHaveBeenCalledWith(700, 502));
+    expect(await screen.findByText("back.png")).toBeTruthy();
+  });
+
+  it("stays a new file with None of these, and the question goes with the last", async () => {
+    const { api, fake } = await shown();
+    fake.sources.choices = choices.slice(0, 1);
+    const identity = await import("../identity");
+    await identity.load();
+    fireEvent.click(await screen.findByRole("button", { name: "Choose" }));
+    fireEvent.click(await screen.findByRole("button", { name: "None of these: keep it as a new file" }));
+    await vi.waitFor(() => expect(api.resolveIdentityChoice).toHaveBeenCalledWith(700, 0));
+    await vi.waitFor(() => expect(screen.queryByRole("region", { name: "Which missing file is this?" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "Choose" })).toBeNull();
+  });
+});

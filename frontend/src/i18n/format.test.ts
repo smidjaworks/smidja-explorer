@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { cached, choicesIn, dateIn, monthIn, numberIn, sizeIn, yearIn } from "./format";
+import {
+  cached,
+  choicesIn,
+  dateIn,
+  monthIn,
+  numberIn,
+  percentIn,
+  shortDateTimeIn,
+  sizeIn,
+  spanIn,
+  yearIn,
+} from "./format";
 
 describe("numbers", () => {
   it("groups digits the way the language does", () => {
@@ -55,5 +66,33 @@ describe("choices", () => {
     expect(choicesIn("en", [":"])).toBe(":");
     expect(choicesIn("en", [":", "?"])).toBe(": or ?");
     expect(choicesIn("en", [":", "?", "*"])).toBe(":, ?, or *");
+  });
+});
+
+describe("spans, short times and shares", () => {
+  const start = new Date(2026, 10, 26, 14, 2).getTime();
+  const end = new Date(2026, 10, 26, 14, 12).getTime();
+
+  it("writes the day of a span once when both ends fall on it", () => {
+    const span = spanIn("en", start, end);
+    expect(span.match(/2026/g)).toHaveLength(1);
+    expect(span).toContain("2:02");
+    expect(span).toContain("2:12");
+  });
+
+  it("writes one moment when the span has no length", () => {
+    expect(spanIn("en", start, start)).toBe(spanIn("en", start, start - 1));
+    expect(spanIn("en", start, start)).not.toContain("–");
+  });
+
+  it("writes a day and a time without the year", () => {
+    const short = shortDateTimeIn("en", start);
+    expect(short).toContain("Nov 26");
+    expect(short).not.toContain("2026");
+  });
+
+  it("writes a share as a whole percentage", () => {
+    expect(percentIn("en", 0.9)).toBe("90%");
+    expect(percentIn("en", 0.955)).toBe("96%");
   });
 });

@@ -3,11 +3,13 @@
 import * as api from "./api";
 import * as closing from "./closing";
 import * as datafolder from "./datafolder";
+import * as filesource from "./filesource";
 import * as jobs from "./jobs";
 import * as library from "./library";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as pins from "./pins";
+import * as sources from "./sources";
 import * as state from "./state";
 import * as tabs from "./tabs";
 import * as tagging from "./tagging";
@@ -33,15 +35,16 @@ export function start(): void {
   listenToChanges();
 }
 
-/** Reads the background work, the transfers, the missing files and the pins, and listens to their events. */
+/** Reads the background work, the transfers, the missing files, the pins and the sites and batches, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
   transfers.listen();
   missing.listen();
   pins.start();
+  void sources.load();
 }
 
-/** Listens to the events that say what changed: stored thumbnails, changed tags, and a missed event of either kind. */
+/** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
 export function listenToChanges(): void {
   api.onThumbsReady((files, all) => {
     state.thumbsReady(files, all);
@@ -51,6 +54,10 @@ export function listenToChanges(): void {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
     if (tabs.tagsShown()) void tagman.load();
+  });
+  api.onSourcesChanged(() => {
+    void sources.load();
+    filesource.changed();
   });
   api.onMissedEvent(readShownAgain);
 }
@@ -65,4 +72,6 @@ export function readShownAgain(): void {
   if (tabs.tagsShown()) void tagman.load();
   void missing.refresh();
   void pins.load();
+  void sources.load();
+  filesource.changed();
 }

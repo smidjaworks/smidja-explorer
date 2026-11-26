@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 
 	"reflib/internal/api"
@@ -61,6 +62,9 @@ func (s *SourceService) Batches(offset, limit int) (api.BatchPage, error) {
 // SetBatchLabel labels a batch, trimmed; an empty label takes it off.
 func (s *SourceService) SetBatchLabel(id int64, label string) error {
 	err := s.core.Lib.LabelBatch(context.Background(), c.BatchID(id), strings.TrimSpace(label))
+	if err == nil {
+		s.core.SourcesChanged.Reset()
+	}
 	return storeError(err, errBatchUnknown())
 }
 
@@ -70,7 +74,7 @@ func (s *SourceService) FileSource(id int64) (api.FileSource, error) {
 	if err != nil {
 		return api.FileSource{}, err
 	}
-	out := api.FileSource{Sources: []api.SourceDTO{}}
+	out := api.FileSource{Sources: []api.SourceDTO{}, Found: []string{}}
 	if err := s.core.fileSite(ctx, f.ID, &out); err != nil {
 		return api.FileSource{}, storeError(err, errFileUnknown())
 	}
@@ -100,10 +104,43 @@ func (k *Core) fileSite(ctx context.Context, id c.FileID, out *api.FileSource) e
 		out.HostURL, out.ReferrerURL = o.HostURL, o.ReferrerURL
 	}
 	srcs, err := k.Lib.SourcesOf(ctx, id)
+	if err != nil {
+		return err
+	}
 	out.Sources = mapSlice(srcs, func(s c.Source) api.SourceDTO {
 		return api.SourceDTO{Site: s.Site, Artist: s.Author, PostURL: s.PostURL, Caption: s.Caption, PostedMs: ms(s.PostedAt)}
 	})
+	out.Found, err = k.foundFrom(ctx, id, read.Site)
 	return err
+}
+
+// foundOrder is the order of FileSource.Found.
+var foundOrder = []string{api.FoundOrigin, api.FoundFilename, api.FoundSidecar}
+
+// foundFrom are the producers whose claim names the site, in foundOrder;
+// none for no site.
+func (k *Core) foundFrom(ctx context.Context, id c.FileID, site string) ([]string, error) {
+	found := []string{}
+	if site == "" {
+		return found, nil
+	}
+	evidence, err := k.Lib.EvidenceFor(ctx, id)
+	if err != nil {
+		return found, err
+	}
+	named := map[string]bool{}
+	for _, e := range evidence {
+		var claim c.SourceClaim
+		if e.Kind == c.EvidenceSource && json.Unmarshal(e.Payload, &claim) == nil && claim.Site == site {
+			named[e.Producer] = true
+		}
+	}
+	for _, p := range foundOrder {
+		if named[p] {
+			found = append(found, p)
+		}
+	}
+	return found, nil
 }
 
 // batchDTO is a batch as the UI gets it; paths keeps the folders' paths

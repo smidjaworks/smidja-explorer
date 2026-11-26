@@ -1,0 +1,99 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
+)
+
+// scanTwin lists one file of size 10 and MD5 m1 in dir.
+func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
+	t.Helper()
+	ctx := context.Background()
+	at := time.Date(2026, 11, 20, 9, 0, 0, 0, time.UTC)
+	must(t, k.Lib.UpsertScan(ctx, dir, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 10, CreatedAt: at, ModifiedAt: at}}))
+	d, err := k.Lib.DirByPath(ctx, dir)
+	must(t, err)
+	found, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}})
+	must(t, err)
+	rows, err := k.Lib.Files(ctx, found)
+	must(t, err)
+	for _, f := range rows {
+		if f.Name == name {
+			must(t, k.Lib.SetProbe(ctx, f.ID, c.ProbeInfo{Width: 1, Height: 1, MD5: "m1"}))
+			return f.ID
+		}
+	}
+	t.Fatalf("%s has no row", name)
+	return 0
+}
+
+// A file that came back matching two missing files is listed with both,
+// and the owner's choice gives it the row chosen; the other stays missing.
+func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	k := NewCore(memlib.New(), platform.NewFake())
+	ev := &events{}
+	k.Scans.Emit = ev.add
+	lib := NewLibraryService(k)
+	a := scanTwin(t, k, filepath.Join(root, "Armor"), "armor-front.png")
+	b := scanTwin(t, k, filepath.Join(root, "Old", "Armor"), "armor-front.png")
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b}))
+	found := scanTwin(t, k, filepath.Join(root, "2026", "Armor"), "armor-front.png")
+	k.matchNew(ctx, found)
+	if ev.count(api.EvDirsChanged) == 0 {
+		t.Error("a tie did not name its folder")
+	}
+
+	got, err := lib.IdentityChoices()
+	must(t, err)
+	if len(got) != 1 || got[0].File.ID != int64(found) || got[0].File.Dir != filepath.Join(root, "2026", "Armor") ||
+		len(got[0].Candidates) != 2 || got[0].Candidates[0].Dir == "" {
+		t.Fatalf("choices %+v", got)
+	}
+	must(t, lib.ResolveIdentityChoice(int64(found), int64(a)))
+	path, err := k.Lib.Path(ctx, a)
+	must(t, err)
+	if path != filepath.Join(root, "2026", "Armor", "armor-front.png") {
+		t.Errorf("the row chosen is at %s", path)
+	}
+	if n, _ := lib.MissingCount(); n != 1 {
+		t.Errorf("missing after the choice: %d, want the other one", n)
+	}
+	if left, _ := lib.IdentityChoices(); len(left) != 0 {
+		t.Errorf("choices left: %+v", left)
+	}
+	var apiErr *api.APIError
+	if err := lib.ResolveIdentityChoice(int64(found), 0); !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonChoiceUnknown {
+		t.Errorf("a choice made twice: %v", err)
+	}
+}
+
+// "None of these" keeps the file as a new file and every candidate missing.
+func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	k := NewCore(memlib.New(), platform.NewFake())
+	lib := NewLibraryService(k)
+	a := scanTwin(t, k, filepath.Join(root, "one"), "x.png")
+	b := scanTwin(t, k, filepath.Join(root, "two"), "x.png")
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b}))
+	found := scanTwin(t, k, filepath.Join(root, "three"), "x.png")
+	k.matchNew(ctx, found)
+	must(t, lib.ResolveIdentityChoice(int64(found), 0))
+	if n, _ := lib.MissingCount(); n != 2 {
+		t.Errorf("missing: %d, want 2", n)
+	}
+	if left, _ := lib.IdentityChoices(); len(left) != 0 {
+		t.Errorf("choices left: %+v", left)
+	}
+}

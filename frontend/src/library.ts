@@ -4,6 +4,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as s from "./state";
+import * as sources from "./sources";
 
 /** The library folders, by path. Empty until the settings have asked for them. */
 export const folders = signal<readonly api.LibraryDir[]>([]);
@@ -21,9 +22,9 @@ export async function load(): Promise<void> {
   await api.failInto(refused, async () => (folders.value = await api.libraryDirs()));
 }
 
-/** The list changed: the settings and the tree both show it. */
+/** The list changed: the settings and the tree both show it, and the sites and batches count its files only. */
 async function changed(): Promise<void> {
-  await Promise.all([load(), s.reloadRoots()]);
+  await Promise.all([load(), s.reloadRoots(), sources.load()]);
 }
 
 /** Asks for a folder with the dialog of the system and adds it. A cancelled dialog changes nothing. */
