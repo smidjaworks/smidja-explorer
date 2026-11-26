@@ -206,14 +206,16 @@ func (sh *shell) quitToRestart() {
 	sh.wails.Quit()
 }
 
-// useBackground makes the thumbnail backlog and the governor that holds
-// it, with their stored settings.
+// useBackground makes the thumbnail backlog, the reading of sources, the
+// search indexer and the governor that holds them, with their stored
+// settings.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
 	core.UseSources(app.NewSources(core.Lib, plat))
 	core.UseMerge(app.NewMerge(core.Lib))
+	core.UseSearchIndex(app.NewSearchIndexer(core.Lib), sh.emit)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
@@ -284,6 +286,7 @@ func (sh *shell) start() {
 	sh.backlog.Start()
 	sh.core.Sources.Start()
 	sh.core.Merge.Start()
+	sh.core.Index.Start()
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
 		log.Print("listing the library folders: ", err)
@@ -347,12 +350,14 @@ func (sh *shell) stop() {
 	sh.gov.Stop()
 	sh.core.Transfers.Close() // what it copies stops at a whole file
 	sh.core.Open.Stop()       // the watches before the library closes under them
-	// The sources, the merge and the hasher before the scans and the hubs:
-	// what they read is told on through sources.changed, tags.changed,
-	// review.count and the scans' events.
+	// The sources, the merge, the hasher and the search indexer before the
+	// scans and the hubs: what they read is told on through sources.changed,
+	// tags.changed, review.count and the scans' events, and what the scans
+	// find wakes them. The merge before the indexer: it changes indexed tags.
 	sh.core.Sources.Stop() // between two files; it needs only the library
 	sh.core.Merge.Stop()   // between two chunks; it needs only the library
 	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
+	sh.core.Index.Stop()   // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()

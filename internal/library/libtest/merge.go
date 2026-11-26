@@ -21,6 +21,7 @@ var mergeTests = map[string]func(*testing.T, Store){
 	"SettleTagsAnswersEveryFileAtOnce":    testSettleTagsAnswersEveryFileAtOnce,
 	"AVocabularyChangeMarksWhatItTouches": testAVocabularyChangeMarksWhatItTouches,
 	"IgnoredNamesAreKept":                 testIgnoredNamesAreKept,
+	"AConfirmInReviewIsFoundByTag":        testAConfirmInReviewIsFoundByTag,
 }
 
 // libFiles makes n files in the library folder /lib, a.png, b.png, ...
@@ -35,7 +36,7 @@ func libFiles(t *testing.T, l Store, n int) []c.FileID {
 }
 
 // due lists the files due, in the order of the take.
-func due(t *testing.T, l Store) []c.FileID {
+func mergeDueFiles(t *testing.T, l Store) []c.FileID {
 	t.Helper()
 	tickets, err := l.MergeDue(ctx, 100)
 	must(t, err)
@@ -66,16 +67,16 @@ func rawRow(file c.FileID, producer string) c.Evidence {
 func testEvidenceWritesMarkFilesDue(t *testing.T, l Store) {
 	ids := libFiles(t, l, 4)
 	mergeAll(t, l)
-	same(t, "nothing written", due(t, l), []c.FileID{})
+	same(t, "nothing written", mergeDueFiles(t, l), []c.FileID{})
 	must(t, l.PutEvidence(ctx, []c.Evidence{rawRow(ids[0], c.ProducerMetadata)}))
 	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1"}))
-	same(t, "after evidence and a read", due(t, l), ids[:2])
+	same(t, "after evidence and a read", mergeDueFiles(t, l), ids[:2])
 	mergeAll(t, l)
 	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("c.png", 99, t0)})) // its content changed
-	same(t, "after a change of content", due(t, l), ids[2:3])
+	same(t, "after a change of content", mergeDueFiles(t, l), ids[2:3])
 	mergeAll(t, l)
 	must(t, l.MergeDuplicate(ctx, ids[3], ids[0]))
-	same(t, "after a duplicate's fold", due(t, l), ids[:1])
+	same(t, "after a duplicate's fold", mergeDueFiles(t, l), ids[:1])
 }
 
 func testMergeDueTakesLibraryFilesFrontFirst(t *testing.T, l Store) {
@@ -85,12 +86,12 @@ func testMergeDueTakesLibraryFilesFrontFirst(t *testing.T, l Store) {
 	must(t, l.MarkMergeDue(ctx, []c.FileID{ids[0], outside, ids[1]}, false))
 	must(t, l.MarkMergeDue(ctx, []c.FileID{ids[2]}, true))
 	must(t, l.MarkMergeDue(ctx, []c.FileID{999}, true)) // unknown: left out
-	same(t, "front first, outside dropped", due(t, l), []c.FileID{ids[2], ids[0], ids[1]})
+	same(t, "front first, outside dropped", mergeDueFiles(t, l), []c.FileID{ids[2], ids[0], ids[1]})
 	must(t, l.MarkMergeDue(ctx, []c.FileID{ids[2]}, false))
-	same(t, "front is kept", due(t, l)[:1], ids[2:3])
+	same(t, "front is kept", mergeDueFiles(t, l)[:1], ids[2:3])
 	mergeAll(t, l)
 	must(t, l.MarkAllMergeDue(ctx))
-	same(t, "every library file", due(t, l), ids)
+	same(t, "every library file", mergeDueFiles(t, l), ids)
 }
 
 func testALaterMarkOutlivesTheMerge(t *testing.T, l Store) {
@@ -101,9 +102,9 @@ func testALaterMarkOutlivesTheMerge(t *testing.T, l Store) {
 	must(t, l.MarkMergeDue(ctx, ids, false)) // new evidence while it merged
 	_, err = l.SaveMerges(ctx, []c.MergeOutput{{File: ids[0], Mark: tickets[0].Mark}})
 	must(t, err)
-	same(t, "marked again meanwhile", due(t, l), ids)
+	same(t, "marked again meanwhile", mergeDueFiles(t, l), ids)
 	mergeAll(t, l)
-	same(t, "merged with the new mark", due(t, l), []c.FileID{})
+	same(t, "merged with the new mark", mergeDueFiles(t, l), []c.FileID{})
 }
 
 // suggestion is a merge's suggestion of a tag.
@@ -263,19 +264,19 @@ func testSettleTagsAnswersEveryFileAtOnce(t *testing.T, l Store) {
 	if want := (c.ReviewCounts{NewNames: 2}); counts != want {
 		t.Errorf("counts after the answers %+v, want %+v", counts, want)
 	}
-	same(t, "answered files are due at once", slices.Sorted(slices.Values(due(t, l))), ids)
+	same(t, "answered files are due at once", slices.Sorted(slices.Values(mergeDueFiles(t, l))), ids)
 }
 
 func testAVocabularyChangeMarksWhatItTouches(t *testing.T, l Store) {
 	ids, tags := reviewFixture(t, l)
 	must(t, l.MarkMergeDueFor(ctx, []c.TagID{tags[3]}, nil))
-	same(t, "a conflict's candidate", due(t, l), []c.FileID{ids[0], ids[2]})
+	same(t, "a conflict's candidate", mergeDueFiles(t, l), []c.FileID{ids[0], ids[2]})
 	clearDue(t, l)
 	must(t, l.MarkMergeDueFor(ctx, []c.TagID{tags[0]}, []string{"inu"}))
-	same(t, "a suggestion and a new name", due(t, l), ids)
+	same(t, "a suggestion and a new name", mergeDueFiles(t, l), ids)
 	clearDue(t, l)
 	must(t, l.MarkMergeDueFor(ctx, []c.TagID{tags[1]}, nil))
-	same(t, "an unsure tag", due(t, l), ids[1:2])
+	same(t, "an unsure tag", mergeDueFiles(t, l), ids[1:2])
 }
 
 func testIgnoredNamesAreKept(t *testing.T, l Store) {
@@ -320,5 +321,27 @@ func clearDue(t *testing.T, l Store) {
 	}
 	_, err = l.SaveMerges(ctx, out)
 	must(t, err)
-	same(t, "nothing due after", due(t, l), []c.FileID{})
+	same(t, "nothing due after", mergeDueFiles(t, l), []c.FileID{})
+}
+
+// A tag confirmed in review is indexed: found by tag: and by its name once
+// the indexer has run, and a rejected one is not.
+func testAConfirmInReviewIsFoundByTag(t *testing.T, l Store) {
+	a, b, _ := library(t, l)
+	rim, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	must(t, err)
+	_, err = l.SaveMerges(ctx, []c.MergeOutput{
+		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9, Producers: []string{"sidecar"}}}}},
+		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9, Producers: []string{"sidecar"}}}}},
+	})
+	must(t, err)
+	indexAll(t, l)
+	same(t, "a suggestion is not found", found(t, l, "rim"), nil)
+
+	must(t, l.SettleTags(ctx, []c.FileID{a}, []c.TagDecision{{Tag: rim, State: c.TagConfirmed}}))
+	must(t, l.SettleTags(ctx, []c.FileID{b}, []c.TagDecision{{Tag: rim, State: c.TagRejected}}))
+	same(t, "the confirm marks its file for the index", due(t, l), []c.FileID{a})
+	indexAll(t, l)
+	same(t, "tag:", query(t, l, c.Query{TagSets: [][]c.TagID{{rim}}, WholeLibrary: true}), []c.FileID{a})
+	same(t, "the tag's name", found(t, l, "rim"), []c.FileID{a})
 }

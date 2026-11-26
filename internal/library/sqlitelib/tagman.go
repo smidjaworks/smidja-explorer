@@ -14,27 +14,13 @@ import (
 
 // DeleteAlias removes the alias with this text.
 func (l *Library) DeleteAlias(ctx context.Context, text string) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		var row aliasRow
-		if err := tx.NewSelect().Model(&row).Where("text = ?", text).Scan(ctx); err != nil {
-			return found(err)
-		}
-		if err := tagTextChanged(ctx, tx, c.TagID(row.TagID)); err != nil {
-			return err
-		}
-		return changed(tx.NewDelete().Model((*aliasRow)(nil)).Where("text = ?", text).Exec(ctx))
-	})
+	return changed(l.db.NewDelete().Model((*aliasRow)(nil)).Where("text = ?", text).Exec(ctx))
 }
 
 // DeleteTag removes a tag; its aliases and assignments go with it, and the
 // characters of a series lose their parent (the foreign keys).
 func (l *Library) DeleteTag(ctx context.Context, tag c.TagID) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		if err := tagTextChanged(ctx, tx, tag); err != nil {
-			return err
-		}
-		return changed(tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
-	})
+	return changed(l.db.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
 }
 
 // DeleteEmptyTags deletes every tag that no file carries confirmed.
@@ -75,9 +61,6 @@ func (l *Library) MergeTags(ctx context.Context, from, into c.TagID) error {
 			return err
 		}
 		if err := mergeTagFields(ctx, tx, src, dst); err != nil {
-			return err
-		}
-		if err := tagTextChanged(ctx, tx, c.TagID(dst.ID)); err != nil {
 			return err
 		}
 		_, err = tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", src.ID).Exec(ctx)

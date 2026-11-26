@@ -1,0 +1,206 @@
+package search
+
+import (
+	"strings"
+	"unicode"
+
+	c "reflib/internal/contracts"
+)
+
+// The syntax of the search field (ADR 0045):
+//
+//	golden armor        both words
+//	arm*                words starting with "arm"
+//	"golden armor"      the phrase
+//	-sketch             without the word
+//	tag:rim_light       the tag, by name or alias, confirmed on the file
+//	tag:"rim light"     the same, quoted
+//	-tag:wip            without the tag
+//	artist:, character:, series:   a tag of that kind
+//	site:pixiv, site:-  a site; - is "not known"
+//	batch:"armor refs"  a batch by its label
+//	kind:video          a kind of file, as the kind picker
+//
+// A minus counts before a word, a phrase and a tag. A key the syntax does
+// not know ("http:") is part of a word. A word without a letter or digit
+// is left out: the index has nothing to find for it.
+
+// TagTerm is a tag the search names.
+type TagTerm struct {
+	Name    string    // as typed, without quotes
+	Type    c.TagType // "" for tag:, any kind
+	Negated bool
+}
+
+// Parsed is what the text of the search field asks for.
+type Parsed struct {
+	Words   []c.SearchWord
+	Tags    []TagTerm
+	Site    string        // the last site: given, lower case; "-" is not known
+	Batch   string        // the label of the last batch: given
+	Kinds   []c.MediaKind // what the kind: terms name, together
+	BadKind []string      // kind: values the picker does not have
+}
+
+// Empty says the text asks for nothing.
+func (p Parsed) Empty() bool {
+	return len(p.Words) == 0 && len(p.Tags) == 0 && p.Site == "" && p.Batch == "" &&
+		len(p.Kinds) == 0 && len(p.BadKind) == 0
+}
+
+// tagKeys are the keys of tag terms, with the kind each names.
+var tagKeys = map[string]c.TagType{
+	"tag": "", "artist": c.TagArtist, "character": c.TagCharacter, "series": c.TagSeries,
+}
+
+// kindValues are the values of kind:, as the kind picker shows them.
+var kindValues = map[string][]c.MediaKind{
+	"image":    {c.KindImage},
+	"video":    {c.KindVideo},
+	"media":    {c.KindImage, c.KindVideo},
+	"document": {c.KindDocument},
+	"text":     {c.KindText},
+	"other":    {c.KindDocument, c.KindText, c.KindOther},
+}
+
+// Parse reads the text of the search field.
+func Parse(text string) Parsed {
+	var p Parsed
+	for _, t := range lex(text) {
+		p.add(t)
+	}
+	return p
+}
+
+// term is one piece of the text: an optional minus, a key, a value.
+type term struct {
+	negated bool
+	key     string // lower case; "" for a word or a phrase
+	value   string
+	quoted  bool
+	prefix  bool
+}
+
+// add puts one term where it belongs.
+func (p *Parsed) add(t term) {
+	if kind, ok := tagKeys[t.key]; ok {
+		if name := strings.TrimSpace(t.value); name != "" {
+			p.Tags = append(p.Tags, TagTerm{Name: name, Type: kind, Negated: t.negated})
+		}
+		return
+	}
+	switch t.key {
+	case "site":
+		p.Site = strings.ToLower(strings.TrimSpace(t.value))
+	case "batch":
+		p.Batch = strings.TrimSpace(t.value)
+	case "kind":
+		p.addKind(strings.ToLower(strings.TrimSpace(t.value)))
+	default:
+		p.addWord(t)
+	}
+}
+
+func (p *Parsed) addKind(value string) {
+	kinds, ok := kindValues[value]
+	switch {
+	case value == "":
+	case !ok:
+		p.BadKind = append(p.BadKind, value)
+	default:
+		for _, k := range kinds {
+			if !containsKind(p.Kinds, k) {
+				p.Kinds = append(p.Kinds, k)
+			}
+		}
+	}
+}
+
+func containsKind(kinds []c.MediaKind, k c.MediaKind) bool {
+	for _, have := range kinds {
+		if have == k {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Parsed) addWord(t term) {
+	w := c.SearchWord{Text: strings.Join(strings.Fields(Fold(t.value)), " "), Prefix: t.prefix, Negated: t.negated}
+	if w.Match() != "" { // a word without a letter or digit finds nothing to search for
+		p.Words = append(p.Words, w)
+	}
+}
+
+// lex splits the text into terms at white space outside quotes.
+func lex(text string) []term {
+	var out []term
+	rs := []rune(text)
+	for i := 0; i < len(rs); {
+		if unicode.IsSpace(rs[i]) {
+			i++
+			continue
+		}
+		t, next := readTerm(rs, i)
+		out = append(out, t)
+		i = next
+	}
+	return out
+}
+
+// readTerm reads one term from rs[i], which is not a space, and returns
+// where the next one may start.
+func readTerm(rs []rune, i int) (term, int) {
+	var t term
+	if rs[i] == '-' && i+1 < len(rs) && !unicode.IsSpace(rs[i+1]) {
+		t.negated = true
+		i++
+	}
+	if key, after, ok := readKey(rs, i); ok {
+		t.key = key
+		i = after
+	}
+	value, next, quoted := readValue(rs, i)
+	t.value, t.quoted = value, quoted
+	if next < len(rs) && rs[next] == '*' && quoted {
+		t.prefix = true
+		next++
+	}
+	if !quoted && strings.HasSuffix(t.value, "*") {
+		t.prefix = true
+		t.value = strings.TrimRight(t.value, "*")
+	}
+	return t, next
+}
+
+// readKey reads "key:" at rs[i] when key is one the syntax knows.
+func readKey(rs []rune, i int) (key string, after int, ok bool) {
+	for j := i; j < len(rs) && !unicode.IsSpace(rs[j]) && rs[j] != '"'; j++ {
+		if rs[j] != ':' {
+			continue
+		}
+		key = strings.ToLower(string(rs[i:j]))
+		if _, tag := tagKeys[key]; tag || key == "site" || key == "batch" || key == "kind" {
+			return key, j + 1, true
+		}
+		return "", i, false
+	}
+	return "", i, false
+}
+
+// readValue reads a quoted value up to its closing quote (or the end), or
+// a bare one up to white space.
+func readValue(rs []rune, i int) (value string, next int, quoted bool) {
+	if i < len(rs) && rs[i] == '"' {
+		end := i + 1
+		for end < len(rs) && rs[end] != '"' {
+			end++
+		}
+		return string(rs[i+1 : end]), min(end+1, len(rs)), true
+	}
+	end := i
+	for end < len(rs) && !unicode.IsSpace(rs[end]) {
+		end++
+	}
+	return string(rs[i:end]), end, false
+}

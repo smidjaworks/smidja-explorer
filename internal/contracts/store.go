@@ -64,24 +64,32 @@ func FileExt(name string) string {
 // Query describes one view of the library. The zero value is "everything,
 // newest first".
 type Query struct {
-	Missing     bool   // only files the last scan did not find; they are left out otherwise (ADR 0024)
-	Unprobed    bool   // only files the worker has not read yet
-	Text        string // full-text over captions, source captions, notes and tag names
-	Semantic    bool   // treat Text as a description and search by embedding
-	Dirs        []DirID
-	Recursive   bool // include every folder below Dirs: the expanded view
-	InLibrary   bool // with Recursive: leave out excluded folders and everything below them
-	ShowHidden  bool // include files marked hidden and, with Recursive, what is below a hidden folder
-	AllTags     []TagID
-	AnyTags     []TagID
-	NoTags      []TagID
-	TagStates   []TagState // which assignment states the tag filters match; empty = confirmed only
-	NeedsReview bool       // only files with suggestions or review items
-	Kinds       []MediaKind
-	Site        string
-	Batch       BatchID  // 0 = any
-	SimilarTo   FileID   // 0 = off
-	Order       []SortBy // the keys in turn, then the ID; empty = DefaultOrder
+	Missing  bool   // only files the last scan did not find; they are left out otherwise (ADR 0024)
+	Unprobed bool   // only files the worker has not read yet
+	Text     string // a description, searched by embedding with Semantic (phase 4); words go in Words
+	Semantic bool   // treat Text as a description and search by embedding
+	// Words are the words of a search (ADR 0045): a file matches each one
+	// not negated in its name, as any part of it, or in its row of the
+	// index, as whole words; and none of the negated ones in either.
+	Words     []SearchWord
+	Dirs      []DirID
+	Recursive bool // include every folder below Dirs: the expanded view
+	InLibrary bool // with Recursive: leave out excluded folders and everything below them
+	// WholeLibrary lists the files of every library folder, in place of
+	// Dirs: a search of the whole library.
+	WholeLibrary bool
+	ShowHidden   bool // include files marked hidden and, with Recursive, what is below a hidden folder
+	AllTags      []TagID
+	AnyTags      []TagID
+	NoTags       []TagID
+	TagSets      [][]TagID  // for each set, the file carries one of its tags: a tag: of a search that names several
+	TagStates    []TagState // which assignment states the tag filters match; empty = confirmed only
+	NeedsReview  bool       // only files with suggestions or review items
+	Kinds        []MediaKind
+	Site         string
+	Batch        BatchID  // 0 = any
+	SimilarTo    FileID   // 0 = off
+	Order        []SortBy // the keys in turn, then the ID; empty = DefaultOrder
 }
 
 // Sorts reports whether a key of the order is this one.
@@ -94,9 +102,14 @@ func (q Query) Sorts(key SortKey) bool {
 	return false
 }
 
-// Ordered is the order the query is sorted in: its own keys, or the default.
+// Ordered is the order the query is sorted in: its own keys, or the
+// default. A leading SortMatch stays only while the query is Ranked.
 func (q Query) Ordered() []SortBy {
-	if order := CleanOrder(q.Order); len(order) > 0 {
+	order := CleanSearchOrder(q.Order)
+	if len(order) > 0 && order[0].Key == SortMatch && !q.Ranked() {
+		order = order[1:]
+	}
+	if len(order) > 0 {
 		return order
 	}
 	return DefaultOrder
@@ -372,6 +385,7 @@ type Library interface {
 	PinStore
 	DuplicateStore
 	MergeStore
+	SearchStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

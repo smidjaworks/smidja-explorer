@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1100px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The browser with a search typed -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -43,7 +43,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 1px">
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="2,012" style="display: block"></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 1px"><span style="padding: 2px 6px; font-size: 12px; font-weight: 600; color: var(--mute)">Tags in the results</span>
+<div style="display: flex; flex-direction: column; gap: 1px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags in the results" style="display: block"></x-import>
 <sc-for list="{{tags}}" as="s" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="{{s.label}}" count="{{s.count}}" current="{{s.current}}" style="display: block"></x-import></sc-for></div>
 </div>
 
@@ -75,7 +75,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it matched: the details view</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{mHead}}" columns="{{mcols}}"></x-import><sc-for list="{{matches}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{mcols}}"></x-import></sc-for></div>
-<span style="color: var(--mute)">The index keeps no text, so it cannot say where a word was. For the rows on screen, the app reads their text and finds the words itself; the grid shows the same under the name. The words found are to be marked: see below.</span>
+<span style="color: var(--mute)">The index keeps no text, so it cannot say where a word was. For the rows on screen, the app reads their text and finds the words itself; the grid shows the same under the name. The words found are marked.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -101,8 +101,6 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A folder outside the library</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Search" placeholder="Search this folder by name" key-hint="Ctrl K" style="display: block"></x-import>
 <span style="color: var(--mute)">Its files are not indexed: the field matches names only, in this folder, as today; no scope strip, no tag: or site:.</span>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 6px">Needs adding to the design system first</span>
-<span style="color: var(--mute)">Marked words in a line of text, for the tile's caption and a details cell: GridTile's label and ListRow's cells take plain text only.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -125,7 +123,22 @@ const tags = [
   { label: 'aemeath', count: '9' },
 ];
 const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80'];
-const where = ['Title: Golden armor at dusk', 'Name: golden_armour_03', 'Sidecar: golden armor, knight', 'Keyword: armored', 'Note: the gold armor plates', 'Tag: armor'];
+// The words matched, marked with the design system's Marked (ADR 0045, "Where it matched").
+const mark = (text, words) => {
+  const A = window.AtelierPaper;
+  if (!A || !A.Marked) return text;
+  const low = text.toLowerCase();
+  const marks = words.map((w) => ({ start: low.indexOf(w), end: low.indexOf(w) + w.length })).filter((m) => m.start >= 0);
+  return window.React.createElement(A.Marked, { text, marks });
+};
+const where = [
+  mark('Title: Golden armor at dusk', ['golden', 'armor']),
+  mark('Name: golden_armour_03', ['golden', 'armour']),
+  mark('Sidecar: golden armor, knight', ['golden', 'armor']),
+  mark('Keyword: armored', ['armored']),
+  mark('Note: the gold armor plates', ['armor']),
+  mark('Tag: armor', ['armor']),
+];
 const names = ['dusk_knight.jpg', 'golden_armour_03.png', '128450007_p0.png', 'IMG_2231.jpg', 'plates_ref.webp', 'armor_side.jpg', 'gilded_02.png', 'paladin_cover.jpg', 'backlit_14.png', 'helm_study.jpg', 'knight_run.jpg', 'gold_trim.png', 'pose_04.jpg', 'parade.jpg', 'study_11.png'];
 const results = names.map((n, i) => ({ bg: pal[(i * 3 + (i >> 2)) % pal.length], state: i === 1 ? 'selected' : 'default', name: n, where: where[i % where.length] }));
 const typing = [
@@ -150,11 +163,11 @@ const syntax = [
 const mcols = 'minmax(0, 1.2fr) 80px minmax(0, 1.6fr)';
 const mHead = ['Name', 'Found in', 'Where'];
 const matches = [
-  ['dusk_knight.jpg', 'Title', 'Golden armor at dusk'],
-  ['golden_armour_03.png', 'Name', 'golden_armour_03'],
-  ['128450007_p0.png', 'Sidecar', 'golden armor, knight, backlit'],
-  ['IMG_2231.jpg', 'Keyword', 'armored, gold'],
-  ['plates_ref.webp', 'Note', '... the gold armor plates for ...'],
+  ['dusk_knight.jpg', 'Title', { text: mark('Golden armor at dusk', ['golden', 'armor']) }],
+  ['golden_armour_03.png', 'Name', { text: mark('golden_armour_03', ['golden', 'armour']) }],
+  ['128450007_p0.png', 'Sidecar', { text: mark('golden armor, knight, backlit', ['golden', 'armor']) }],
+  ['IMG_2231.jpg', 'Keyword', { text: mark('armored, gold', ['armored']) }],
+  ['plates_ref.webp', 'Note', { text: mark('... the gold armor plates for ...', ['armor']) }],
 ];
 const rules = [
   { n: '1', text: 'The field searches the open folder and every folder below it; "Whole library" is one click away. Clearing it shows the folder as it was.' },

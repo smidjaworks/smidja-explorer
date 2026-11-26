@@ -1,10 +1,10 @@
 // The heading of a group of the sidebar, which folds the group (board 34):
-// the smallest icon button with a chevron, and the title. Each fold is kept.
+// the design system's SectionLabel with its fold. Each fold is kept.
 
 import type { JSX } from "preact";
 import * as folds from "../folds";
 import { t } from "../i18n";
-import { Button } from "../ui";
+import { SectionLabel } from "../ui";
 
 export interface SidebarHeadingProps {
   heading: folds.Heading;
@@ -14,19 +14,12 @@ export interface SidebarHeadingProps {
 /** The title of a group of the sidebar, with the button that folds it or opens it. */
 export function SidebarHeading({ heading, title }: SidebarHeadingProps): JSX.Element {
   const folded = folds.isFolded(heading);
-  const action = folded ? t(`sidebar.show.${heading}`) : t(`sidebar.hide.${heading}`);
   return (
-    <div class="sidebar__heading">
-      <Button
-        variant="plain"
-        size="xs"
-        iconOnly
-        icon={folded ? "chevron-right" : "chevron-down"}
-        aria-label={action}
-        title={action}
-        onClick={() => void folds.toggle(heading)}
-      />
-      <h2 class="section-label">{title}</h2>
-    </div>
+    <SectionLabel
+      title={title}
+      open={!folded}
+      onToggle={() => void folds.toggle(heading)}
+      toggleLabel={folded ? t(`sidebar.show.${heading}`) : t(`sidebar.hide.${heading}`)}
+    />
   );
 }

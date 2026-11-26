@@ -191,10 +191,7 @@ func (l *Library) settleChunk(ctx context.Context, tx bun.Tx, files []int64, dec
 			return err
 		}
 	}
-	if err := markDue(ctx, tx, known, true); err != nil {
-		return err
-	}
-	return indexedTextChanged(ctx, tx, known)
+	return markDue(ctx, tx, known, true)
 }
 
 // fileTag is a tag on a file.

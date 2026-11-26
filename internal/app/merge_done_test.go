@@ -27,9 +27,8 @@ import (
 // SQLite library the app opens; the merge is the app's own.
 //
 // The search part of the "done when" (found again by tag: and by words) is
-// the search index's: it hooks the confirmed tags through
-// sqlitelib.indexedTextHooks and extends this rig (mergeRig.files, the
-// confirmed tags after Confirm and MapName).
+// the search index's: its triggers mark the files whose confirmed tags change,
+// and libtest's AConfirmInReviewIsFoundByTag checks a confirm in review.
 
 // settleSpy is the library, counting the review's answers.
 type settleSpy struct {

@@ -9,9 +9,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// QueryIDs filters and sorts in memory. Text is matched as a plain substring
-// of the file name, the note and the names of the file's tags; the real store
-// uses a full-text index over more fields.
+// QueryIDs filters and sorts in memory. Words are matched in the name, as
+// any part of it, and in the in-memory index (search.go), as SQLite does.
 func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	dated, err := l.QueryDated(ctx, q)
 	if err != nil {
@@ -41,7 +40,11 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 		}
 	}
 	order := q.Ordered()
-	sort.Slice(hits, func(i, j int) bool { return before(order, hits[i], hits[j]) })
+	var scores map[c.FileID]float64
+	if order[0].Key == c.SortMatch {
+		scores = l.rankScores(q.Words)
+	}
+	sort.Slice(hits, func(i, j int) bool { return before(order, scores, hits[i], hits[j]) })
 
 	key := q.DateKey()
 	out := make([]c.DatedFile, len(hits))
@@ -64,7 +67,6 @@ type matcher struct {
 	dirs   map[c.DirID]bool // nil = every folder
 	states map[c.TagState]bool
 	kinds  map[c.MediaKind]bool
-	text   string
 }
 
 func (l *Library) newMatcher(q c.Query) *matcher {
@@ -74,7 +76,6 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 		dirs:   l.dirSet(q),
 		states: map[c.TagState]bool{},
 		kinds:  map[c.MediaKind]bool{},
-		text:   strings.ToLower(strings.TrimSpace(q.Text)),
 	}
 	for _, s := range q.TagStates {
 		m.states[s] = true
@@ -113,6 +114,7 @@ func (m *matcher) tags(f c.FileID) bool {
 	switch {
 	case !all(m.q.AllTags, has):
 	case len(m.q.AnyTags) > 0 && !anyOf(m.q.AnyTags, has):
+	case !all(m.q.TagSets, func(set []c.TagID) bool { return anyOf(set, has) }):
 	case anyOf(m.q.NoTags, has):
 	default:
 		return true
@@ -120,15 +122,15 @@ func (m *matcher) tags(f c.FileID) bool {
 	return false
 }
 
-// rest: batch, site, review and text.
+// rest: batch, site, review and words.
 func (m *matcher) rest(f *c.File) bool {
 	switch {
-	case (m.q.Batch != 0 || m.q.Site != "") && !m.l.isLibrary(f.Dir): // sites and batches cover the library folders only
+	case (m.q.Batch != 0 || m.q.Site != "" || m.q.WholeLibrary) && !m.l.isLibrary(f.Dir): // sites and batches cover the library folders only
 		return false
 	case m.q.Batch != 0 && m.l.inBatch[f.ID] != m.q.Batch:
 	case m.q.Site != "" && !m.l.fromSite(f.ID, m.q.Site):
 	case m.q.NeedsReview && !m.l.needsReview(f.ID):
-	case m.text != "" && !m.l.matchesText(f, m.text):
+	case !m.l.matchesWords(f, m.q.Words):
 	default:
 		return true
 	}
@@ -137,9 +139,13 @@ func (m *matcher) rest(f *c.File) bool {
 
 // before orders two files by each key in turn, then by the ID in the
 // direction of the last key, as the SQLite store does.
-func before(order []c.SortBy, a, b *c.File) bool {
+func before(order []c.SortBy, scores map[c.FileID]float64, a, b *c.File) bool {
 	for _, by := range order {
-		if n := compare(by.Key, a, b); n != 0 {
+		n := compare(by.Key, a, b)
+		if by.Key == c.SortMatch {
+			n = cmp.Compare(scores[a.ID], scores[b.ID]) // no score sorts as the worst, as NULL does in SQLite
+		}
+		if n != 0 {
 			return (n < 0) == by.Ascending
 		}
 	}
@@ -166,7 +172,7 @@ func compare(key c.SortKey, a, b *c.File) int {
 
 // dirSet returns the folders a query covers, or nil for "every folder".
 func (l *Library) dirSet(q c.Query) map[c.DirID]bool {
-	if len(q.Dirs) == 0 {
+	if len(q.Dirs) == 0 || q.WholeLibrary {
 		return nil
 	}
 	roots := map[c.DirID]bool{}
@@ -223,18 +229,6 @@ func (l *Library) needsReview(f c.FileID) bool {
 	}
 	for _, r := range l.reviews {
 		if r.File == f {
-			return true
-		}
-	}
-	return false
-}
-
-func (l *Library) matchesText(f *c.File, text string) bool {
-	if strings.Contains(strings.ToLower(f.Name), text) || strings.Contains(strings.ToLower(f.Note), text) {
-		return true
-	}
-	for id, a := range l.assigned[f.ID] {
-		if a.State != c.TagRejected && strings.Contains(strings.ToLower(l.tags[id].Name), text) {
 			return true
 		}
 	}

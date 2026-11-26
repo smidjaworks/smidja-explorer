@@ -56,6 +56,9 @@ type Core struct {
 	// review items, in the background. nil means it does not run: set it
 	// with UseMerge.
 	Merge *Merge
+	// Index keeps the search index in step, in the background. nil means
+	// it is not kept: set it with UseSearchIndex.
+	Index *SearchIndexer
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string

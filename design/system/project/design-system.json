@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-11-25T18:00:00Z",
+    "at": "2026-11-26T15:46:00Z",
     "via": "Claude Code",
-    "note": "Icon gains the 21 icons a pin can take and the viewer's 8 tools (45 in all); SidebarRow a tint for the icon; IconPicker, a choice of an icon and its colour."
+    "note": "Heading, the heading of what a panel shows (title, a few words, a count, a line under it), and SectionLabel, the label over a group of a sidebar or a panel with an optional fold; both were drawn by hand on boards 4, 12, 36 and 37 (32 components)."
   }
 }

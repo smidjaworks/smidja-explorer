@@ -74,9 +74,13 @@ func (s *TagService) Counts(files []int64) ([]api.TagCount, error) {
 
 // InView counts the tags of the files a filter matches, without its tag filters.
 func (s *TagService) InView(f api.Filter) ([]api.TagCount, error) {
-	q := s.core.toQuery(f)
-	q.AllTags, q.AnyTags, q.NoTags, q.Order = nil, nil, nil, nil
-	counts, err := s.core.Lib.CountTagsIn(context.Background(), q)
+	ctx := context.Background()
+	q, _, found, err := s.core.filterQuery(ctx, f)
+	if err != nil || !found {
+		return []api.TagCount{}, storeError(err, errFolderUnknown())
+	}
+	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.Order = nil, nil, nil, nil, nil
+	counts, err := s.core.Lib.CountTagsIn(ctx, q)
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}

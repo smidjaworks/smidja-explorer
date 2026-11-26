@@ -92,8 +92,8 @@ func touchedBy(ctx context.Context, tx bun.Tx, tags []c.TagID, keys []string) ([
 	return slices.Compact(files), nil
 }
 
-// dueRow is a mark with whether its file is merged now.
-type dueRow struct {
+// takenMark is a mark with whether its file is merged now.
+type takenMark struct {
 	Seq    int64 `bun:"seq"`
 	FileID int64 `bun:"file_id"`
 	Merged bool  `bun:"merged"`
@@ -103,7 +103,7 @@ func (l *Library) MergeDue(ctx context.Context, limit int) ([]c.MergeTicket, err
 	var out []c.MergeTicket
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		for {
-			rows, err := dueRows(ctx, tx, limit)
+			rows, err := takenMarks(ctx, tx, limit)
 			if err != nil {
 				return err
 			}
@@ -128,10 +128,10 @@ func (l *Library) MergeDue(ctx context.Context, limit int) ([]c.MergeTicket, err
 	return out, err
 }
 
-// dueRows reads the first marks in the order of the take, beyond those
+// takenMarks reads the first marks in the order of the take, beyond those
 // already taken, with whether the file is one the merge reads.
-func dueRows(ctx context.Context, tx bun.Tx, limit int) ([]dueRow, error) {
-	var rows []dueRow
+func takenMarks(ctx context.Context, tx bun.Tx, limit int) ([]takenMark, error) {
+	var rows []takenMark
 	err := tx.NewSelect().Model((*mergeDueRow)(nil)).Column("md.seq", "md.file_id").
 		ColumnExpr("(NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN "+inLibraries+") AS merged").
 		Join("JOIN files AS f ON f.id = md.file_id").

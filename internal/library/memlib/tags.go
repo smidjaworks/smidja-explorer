@@ -131,7 +131,9 @@ func (l *Library) SetState(_ context.Context, files []c.FileID, tag c.TagID, s c
 		}
 		a, existed := on[tag]
 		a.File, a.Tag, a.State, a.UpdatedAt = f, tag, s, now
-		if !existed {
+		if existed {
+			a.Producers = c.Answered(a.Producers, s)
+		} else {
 			a.Confidence, a.Producers = 1, []string{c.ProducerManual}
 		}
 		on[tag] = a

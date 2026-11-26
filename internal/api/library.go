@@ -7,7 +7,10 @@ import "context"
 // Filter is Query with plain types.
 type Filter struct {
 	// Missing lists only files no longer found on disk (ADR 0024).
-	Missing     bool     `json:"missing"`
+	Missing bool `json:"missing"`
+	// Text is the search field, in its syntax (ADR 0045): words, `arm*`,
+	// "phrases", -word, tag:, -tag:, artist:, character:, series:, site:,
+	// batch:, kind:. With Semantic it is a description instead.
 	Text        string   `json:"text"`
 	Semantic    bool     `json:"semantic"`
 	Dirs        []int64  `json:"dirs"`
@@ -22,11 +25,16 @@ type Filter struct {
 	Batch       int64    `json:"batch"`
 	SimilarTo   int64    `json:"similarTo"`
 	// Order is the keys in turn; empty is the default, added, newest first (ADR 0035).
+	// "match" (best match) counts only first, and only while words are searched.
 	Order []SortBy `json:"order"`
+	// Scope is where a search looks (ADR 0045, board 37): a Scope
+	// constant; empty is ScopeBelow. It counts while Text holds a search, or
+	// whenever it is given; a site or a batch searches the whole library.
+	Scope string `json:"scope,omitempty"`
 }
 
-// SortBy is one key of an order: created, modified, name, size, kind or
-// ext, with its direction.
+// SortBy is one key of an order: created, modified, name, size, kind,
+// ext or match, with its direction.
 type SortBy struct {
 	Key       string `json:"key"`
 	Ascending bool   `json:"ascending"`
@@ -42,6 +50,8 @@ type QueryResult struct {
 	// of IDs: the browser groups the files by it (board 30). Empty for any
 	// other first key.
 	Times []int64 `json:"times"`
+	// Search is what the text of the filter searched for.
+	Search SearchState `json:"search"`
 }
 
 // FileRow is what one grid cell and one list row need. Kept small: a screen
@@ -250,4 +260,12 @@ type LibraryAPI interface {
 	// CopyPaths puts the paths of files and folders on the clipboard, one per
 	// line, folders first. An unknown ID is skipped.
 	CopyPaths(files, dirs []int64) error
+
+	// Matches says where each of the rows on screen matched the words of a
+	// search's text (ADR 0045): the field, a short excerpt and the words
+	// in it. A row whose text the words do not match is left out.
+	Matches(ids []int64, text string) ([]RowMatch, error)
+	// SearchIndex is how many library files the search index covers; the
+	// event search.index says it again while the indexer works.
+	SearchIndex() (SearchIndex, error)
 }

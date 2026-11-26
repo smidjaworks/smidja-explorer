@@ -279,11 +279,11 @@ func (l *Library) ChildDirs(ctx context.Context, parent c.DirID) ([]c.Dir, error
 }
 
 func (l *Library) SetLibrary(ctx context.Context, id c.DirID, on bool) error {
-	return setColumn[dirRow](ctx, l.db, "own_library", on, int64(id))
+	return l.setLibraryColumn(ctx, "own_library", on, id)
 }
 
 func (l *Library) SetExcluded(ctx context.Context, id c.DirID, why string) error {
-	return setColumn[dirRow](ctx, l.db, "excluded", why, int64(id))
+	return l.setLibraryColumn(ctx, "excluded", why, id)
 }
 
 func (l *Library) SetDirHidden(ctx context.Context, id c.DirID, hidden bool) error {

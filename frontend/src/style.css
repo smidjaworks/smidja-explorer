@@ -233,17 +233,6 @@ textarea {
   letter-spacing: var(--type-label-tracking);
 }
 
-/* A heading of the sidebar that folds (board 34): the smallest icon button, then the title. */
-.sidebar__heading {
-  display: flex;
-  align-items: center;
-  color: var(--mute);
-}
-
-.sidebar__heading > .section-label {
-  padding-left: 0;
-}
-
 /* Below the newest batches (board 36): the button that lists them all. */
 .sidebar__more {
   display: flex;
@@ -1485,26 +1474,6 @@ textarea {
   gap: var(--space-3);
 }
 
-.batch-head__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.batch-head__span {
-  font: var(--type-title);
-}
-
-.batch-head__where {
-  color: var(--mute);
-}
-
-.batch-head__count {
-  color: var(--mute);
-  font: var(--type-count);
-}
-
 .batch-head__label {
   display: flex;
   flex-wrap: wrap;
@@ -1955,21 +1924,11 @@ textarea {
   overflow: auto;
 }
 
-.dupes__head,
 .dupes__gets,
 .dupes__results {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.dupes__gets,
-.dupes__results {
   gap: var(--space-1);
-}
-
-.dupes__title {
-  font: var(--type-title);
 }
 
 .dupes__cards {

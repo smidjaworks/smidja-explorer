@@ -44,7 +44,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 | The list | Every tag with its kind, series, aliases, description and the files that carry it confirmed, counted over every file, hidden ones too; a tag on no file is listed with 0 |
 | Rename, change of kind | A name is unique within its kind, in any case (`UNIQUE (type, name_key)`). A name another tag of the kind has is refused with `tag_name_taken`, naming that tag, and the screen offers to merge into it instead |
 | A character's series | Only a character has one, and it must be a series. A tag that stops being a character loses its series; a series that stops being one loses its characters |
-| Aliases | Stored normalised (`contracts.NormalAlias`: lower case, no leading `#`, spaces for `_`, one space between words). An alias belongs to one tag; one of another tag is refused with `alias_taken` |
+| Aliases | Stored normalised (`tagkey.Alias`: NFKC and lower case, no leading `#`, spaces for `_`, one space between words). An alias belongs to one tag; one of another tag is refused with `alias_taken` |
 | Merge A into B | One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; A's characters follow it if B is a series. A is deleted |
 | Delete | The tag goes with its aliases and its assignments; the files are not touched; its characters lose their series. "Delete them all" deletes every tag no file carries confirmed |
 

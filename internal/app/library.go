@@ -24,11 +24,18 @@ func NewLibraryService(core *Core) *LibraryService { return &LibraryService{core
 
 // Query lists the matching files in order. When the first key is a date,
 // each file's date comes with it, for the date groups (board 30).
+// The text is a search (ADR 0045): what it searched for comes with the
+// result; a tag, batch or kind it names that the library lacks finds nothing.
 func (s *LibraryService) Query(ctx context.Context, f api.Filter) (api.QueryResult, error) {
-	res, err := s.core.listed(ctx, s.core.toQuery(f))
+	q, state, found, err := s.core.filterQuery(ctx, f)
+	res := api.QueryResult{IDs: []int64{}, Times: []int64{}}
+	if err == nil && found {
+		res, err = s.core.listed(ctx, q)
+	}
 	if err != nil {
 		return api.QueryResult{}, storeError(err, errFileUnknown())
 	}
+	res.Search = state
 	res.Token = s.token.Add(1)
 	return res, nil
 }
@@ -74,8 +81,17 @@ func (k *Core) toQuery(f api.Filter) c.Query {
 		Site:        f.Site,
 		Batch:       c.BatchID(f.Batch),
 		SimilarTo:   c.FileID(f.SimilarTo),
-		Order:       orderIn(f.Order),
+		Order:       searchOrderIn(f.Order),
 	}
+}
+
+// searchOrderIn is orderIn that keeps a leading "Best match", which only a
+// query may have: a folder's order and the default never do.
+func searchOrderIn(in []api.SortBy) []c.SortBy {
+	if len(in) > 0 && in[0].Key == api.SortMatch {
+		return append([]c.SortBy{{Key: c.SortMatch, Ascending: in[0].Ascending}}, orderIn(in[1:])...)
+	}
+	return orderIn(in)
 }
 
 // Rows returns rows in the order of ids. An unknown ID is skipped.
@@ -181,7 +197,11 @@ func (s *LibraryService) SetVisible(fileIDs []int64) error {
 }
 
 func (s *LibraryService) SetNote(id int64, note string) error {
-	return storeError(s.core.Lib.SetNote(context.Background(), c.FileID(id), note), errFileUnknown())
+	err := s.core.Lib.SetNote(context.Background(), c.FileID(id), note)
+	if err == nil {
+		s.core.indexChanged()
+	}
+	return storeError(err, errFileUnknown())
 }
 
 func (s *LibraryService) SetTurn(id int64, turn int) error {

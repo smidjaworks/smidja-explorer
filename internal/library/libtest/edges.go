@@ -13,13 +13,15 @@ import (
 // The cases where the two stores could part ways: case folding beyond
 // ASCII, a statement that fails halfway, a repeated ID, a limit of zero.
 
-func testTextMatchesNotesInAnyCase(t *testing.T, l Store) {
+func testWordsMatchNamesInAnyCase(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetNote(ctx, a, "Ärger im Atelier"))
-	must(t, l.SetNote(ctx, b, "ÉTUDE"))
-	same(t, "lower-case text, upper-case note", query(t, l, c.Query{Text: "ärger"}), []c.FileID{a})
-	same(t, "upper-case text, upper-case note", query(t, l, c.Query{Text: "ÉTUDE"}), []c.FileID{b})
-	same(t, "lower-case text, upper-case note", query(t, l, c.Query{Text: "étude"}), []c.FileID{b})
+	dir, err := l.EnsureDir(ctx, p("/lib/a"))
+	must(t, err)
+	must(t, l.MoveFile(ctx, a, dir.ID, "Ärger im Atelier.png", c.KindImage))
+	must(t, l.MoveFile(ctx, b, dir.ID, "ÉTUDE.png", c.KindImage))
+	same(t, "lower-case word, upper-case name", query(t, l, c.Query{Words: words("ärger")}), []c.FileID{a})
+	same(t, "upper-case word, upper-case name", query(t, l, c.Query{Words: words("ÉTUDE")}), []c.FileID{b})
+	same(t, "lower-case word, upper-case name", query(t, l, c.Query{Words: words("étude")}), []c.FileID{b})
 }
 
 func testEvidenceIsAllOrNothing(t *testing.T, l Store) {
