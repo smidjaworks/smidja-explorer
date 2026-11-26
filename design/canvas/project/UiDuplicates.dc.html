@@ -13,74 +13,178 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-a{color:inherit}a:hover{opacity:.8}
-button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<div style="padding: 8px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Duplicates" default-value="Duplicates"></x-import>
+<!-- The screen: a tool tab of its own, like Settings and Tags -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Duplicates" default-value="Duplicates"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Tagging 31,960 of 148,212</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<span style="font-size: 15px; font-weight: 600">Duplicates</span>
+<span style="color: var(--mute)">212 groups in the library folders, the same file first</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Look again</x-import>
 </div>
 
-<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
-
-<div style="flex: 1 1 300px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px">
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Same file 212,Same picture 128" default-value="Same picture 128" fill="true" style="margin: 0 4px 8px; display: block"></x-import>
-<sc-for list="{{sets}}" as="s" hint-placeholder-count="9">
-<div style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; background: {{s.bg}}">
-<div style="display: flex; gap: 2px"><div style="width: 30px; height: 40px; border-radius: 4px; background: {{s.tone}}"></div><div style="width: 30px; height: 40px; border-radius: 4px; background: {{s.tone}}; opacity: .7"></div></div>
-<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-weight: {{s.w}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{s.name}}</span><span style="color: var(--mute)">{{s.note}}</span></div>
-</div>
-</sc-for>
-<div style="margin-top: auto; padding: 8px 10px; color: var(--mute)">Removing every extra copy would free [SIZE]</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 0 1 360px; min-width: 0; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same file" note="Identical bytes" sticky="{{yes}}"></x-import>
+<sc-for list="{{exact}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<div style="height: 10px"></div>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="The same picture" note="Look alike" sticky="{{yes}}"></x-import>
+<sc-for list="{{near}}" as="r" hint-placeholder-count="9"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm" style="align-self: flex-start; margin: 6px 0 0 4px">Show 20 more</x-import>
 </div>
 
-<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
-<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600">3 copies of the same picture</span><span style="color: var(--mute)">Different files, the same image at different sizes. The largest is suggested.</span></div>
+<div style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">3 copies of the same picture</span><span style="color: var(--mute)">They look the same but the files differ: another size, format or compression. The largest file is suggested.</span></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
-
-<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--accent)">
-<div style="aspect-ratio: 3 / 4; border-radius: 6px; background: #6b7f93"></div>
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">Keep</span><span style="color: var(--ok)">Largest</span></div>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; overflow-wrap: anywhere">D:\Refs\References\aemeath_fullbody_03.jpg</span>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; color: var(--mute)"><span>Size</span><span style="color: var(--text)">1920 × 2716 · 2.4 MB</span><span>Added</span><span style="color: var(--text)">Today 09:14</span><span>Tags</span><span style="color: var(--text)">5</span><span>Source</span><span style="color: var(--text)">pixiv.net</span></div>
+<sc-for list="{{copies}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="4 / 3" tone="{{f.tone}}" state="{{f.state}}" name="{{f.name}}" title="{{f.name}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{f.tone2}}">{{f.status}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{f.props}}"></x-import>
+<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{f.actions}}" as="a" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="{{a.variant}}">{{a.label}}</x-import></sc-for></div>
+</div>
+</sc-for>
 </div>
 
-<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="aspect-ratio: 3 / 4; border-radius: 6px; background: #6b7f93; opacity: .8"></div>
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: var(--danger)">Remove</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Keep this instead</x-import></div>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; overflow-wrap: anywhere">D:\Refs\Unsorted\8841_p0_master1200.jpg</span>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; color: var(--mute)"><span>Size</span><span style="color: var(--text)">848 × 1200 · 0.4 MB</span><span>Added</span><span style="color: var(--text)">12 Oct 2026</span><span>Tags</span><span style="color: var(--text)">2</span><span>Source</span><span style="color: var(--text)">pixiv.net</span></div>
-</div>
-
-<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="aspect-ratio: 3 / 4; border-radius: 6px; background: #6b7f93; opacity: .8"></div>
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600; color: var(--danger)">Remove</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Keep this instead</x-import></div>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; overflow-wrap: anywhere">C:\Users\[YOU]\Downloads\art\image (14).webp</span>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; color: var(--mute)"><span>Size</span><span style="color: var(--text)">1200 × 1697 · 0.3 MB</span><span>Added</span><span style="color: var(--text)">3 Sep 2026</span><span>Tags</span><span style="color: var(--text)">None</span><span>Source</span><span style="color: var(--text)">Not known</span></div>
-</div>
-
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="What aemeath_fullbody_03.jpg gets from the other 2"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{folded}}"></x-import>
 </div>
 
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<span style="flex: 1 1 300px; color: var(--mute)">Tags, notes and sources from the removed copies are added to the one you keep.</span>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Not the same picture</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Keep all</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Move 2 to the recycle bin</x-import>
+<span style="flex: 1 1 300px; color: var(--mute)">The other 2 go to the Windows recycle bin, one at a time. Put back from there, a file comes back without its tags and note: they stay on the copy you kept.</span>
+<x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="trash">Move the other 2 to the recycle bin</x-import>
 </div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Where it opens</span>
+<div style="display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Missing files" count="340" alert="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="Duplicates" count="212" current="{{yes}}" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">A tab of its own, like Settings and Tags, never two of it. The sidebar row sits under Missing files, above the library folders, and shows only while there are groups to answer. The count is the number of groups; it is not an alert.</span>
+<span style="color: var(--mute)">Only files in the library folders are compared, once the background work has read their checksum or picture. Folders outside the library are never searched.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Looking for duplicates</span>
+<div style="margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Status">Looking for duplicates in the library folders</x-import></div>
+<span style="color: var(--mute)">Shown while the groups are found, on opening and on Look again; under a second for 150,000 files. Groups are found afresh each time, so files read since then join in.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">No duplicates</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="images" title="No duplicates in the library folders" style="display: block; margin: auto 0">Files are compared once the background work has read them, so more may show later. Groups you answered are not shown again.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0043, ADR 0033)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asked first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move 2 copies to the recycle bin?" cancel="Cancel" confirm="Move 2 copies" style="display: block">8841_p0_master1200.jpg, image (14).webp<br>Their tags, note and sources move to aemeath_fullbody_03.jpg. You can put the files back from the Windows recycle bin, without them.</x-import>
+<span style="color: var(--mute)">Cancel comes first and is the default. Go reads the switch again for each copy.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep all and Not the same picture still work.</x-import>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import></div>
+<span style="color: var(--mute)">The banner sits above the copies and the move button is not shown. Open Settings opens Settings › Files at "Allow deleting files"; once it is on, the button shows here at once.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After moving: some were refused</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="1 of 3 copies was not moved." style="display: block">It is where it was, with its tags.</x-import>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{resHead}}" columns="{{resCols}}"></x-import><sc-for list="{{results}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{resCols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">The group is found again: a copy left over stays in it with the one kept. When all went well there is only a toast:</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">2 copies moved to the recycle bin</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Why a copy was not moved: the code Go sends, then the words</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{reasons}}"></x-import>
 </div>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":900}}'>
 class Component extends DCLogic {
 renderVals() {
-const pal = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#85665c', '#5f7c80', '#6b7f93'];
-const sets = pal.map((tone, i) => ({ tone, name: i === 0 ? 'aemeath_fullbody_03.jpg' : 'ref_' + (5200 + i * 113) + '.jpg', note: (i === 0 ? 3 : 2) + ' copies, ' + (i % 3 === 0 ? 'different sizes' : 'different formats'), bg: i === 0 ? '#e6e6e6' : 'transparent', w: i === 0 ? 600 : 400 }));
-return { sets };
+const cols = 'minmax(0, 1fr) 56px 64px';
+const exact = [
+  { cells: ['hands_study_12.png', { text: '2', mono: true }, { text: '4.1 MB', mono: true }] },
+  { cells: ['coat_folds_ref.jpg', { text: '3', mono: true }, { text: '1.2 MB', mono: true }] },
+  { cells: ['128450007_p0.png', { text: '2', mono: true }, { text: '6.8 MB', mono: true }] },
+];
+const near = ['aemeath_fullbody_03.jpg', 'pose_run_014.jpg', 'forest_path_02.png', 'rim_light_study.jpg', 'night_street_11.webp', 'armour_backlit_01.jpg', 'back_view_07.jpg', 'dusk_harbour.png', 'fabric_drape_2.jpg']
+  .map((n, i) => ({ selected: i === 0, cells: [n, { text: i === 0 ? '3' : '2', mono: true }, { text: (((i * 7) % 12) / 4 + 0.9).toFixed(1) + ' MB', mono: true }] }));
+const fact = (folder, size, dims, since, tags, note, site) => [
+  { label: 'Folder', value: folder, mono: true },
+  { label: 'Size', value: size + ' · ' + dims },
+  { label: 'On this disk since', value: since },
+  { label: 'Tags', value: tags },
+  { label: 'Note', value: note },
+  { label: 'Source', value: site },
+];
+const copies = [
+  { tone: '#6b7f93', state: 'selected', name: 'aemeath_fullbody_03.jpg', tone2: 'ok', status: 'Keep · suggested: the largest file',
+    props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '26 Nov 2026', '5', 'None', 'Pixiv'), actions: [] },
+  { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'danger', status: 'Goes to the recycle bin',
+    props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '12 Oct 2026', '2', '"Pose for the cover"', 'Pixiv'),
+    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not the same picture', variant: 'plain' }] },
+  { tone: '#6b7f93', state: 'default', name: 'image (14).webp', tone2: 'danger', status: 'Goes to the recycle bin',
+    props: fact('D:\\Refs\\Inbox', '0.3 MB', '1200 × 1697', '3 Sep 2026', 'None', 'None', 'Not known'),
+    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not the same picture', variant: 'plain' }] },
+];
+const folded = [
+  { label: 'Tags', value: 'sketch, pose: the 2 it lacks. A tag on both keeps the stronger state' },
+  { label: 'Note', value: 'Its own note first, then "Pose for the cover"' },
+  { label: 'Sources', value: 'Pixiv artwork 8841; its batch only if this copy has none' },
+];
+const rules = [
+  { n: '1', text: 'The same file is the same size and checksum (MD5); the same picture is within 6 bits of the picture hash. The same file comes first.' },
+  { n: '2', text: 'Suggested to keep: the largest file; then one with tags or a note; then the one longest on this disk. The card says which rule chose it.' },
+  { n: '3', text: 'Keep this one instead moves the mark; the reason then reads "Keep · your choice". Nothing is stored until you act.' },
+  { n: '4', text: 'Keep all and Not the same picture are remembered per pair. Not the same picture answers that copy and the one kept, and shows only for the same picture, never for the same file.' },
+  { n: '5', text: 'Answering a pair finds the group again: a copy leaves it unless it still looks like another copy.' },
+  { n: '6', text: 'Moving needs "Allow deleting files"; files only ever go to the recycle bin.' },
+];
+const resCols = 'minmax(0, 1.2fr) minmax(0, 2fr)';
+const resHead = ['Copy', 'Result'];
+const results = [
+  ['8841_p0_master1200.jpg', 'In the recycle bin'],
+  ['image (14).webp', 'Not moved: it changed on disk since the list was made'],
+  ['pose_run_014_s.jpg', 'In the recycle bin, but its tags and note stayed with it'],
+];
+const reasons = [
+  { label: 'changed_on_disk', value: 'It changed on disk since the list was made' },
+  { label: 'not_duplicate', value: 'It is not a copy of the one kept' },
+  { label: 'fold_failed', value: 'In the recycle bin, but its tags and note stayed with it' },
+  { label: 'no_recycle_bin', value: 'Its drive has no recycle bin' },
+  { label: 'too_large_for_bin', value: 'It is too large for the recycle bin' },
+  { label: 'too_long_for_bin', value: 'Its path is too long for the recycle bin' },
+  { label: 'delete_failed', value: 'Windows could not move it: the reason' },
+  { label: 'file_unknown', value: 'The library no longer knows it' },
+];
+return { yes: true, cols, exact, near, copies, folded, rules, resCols, resHead, results, reasons };
 }
 }
 </script>
