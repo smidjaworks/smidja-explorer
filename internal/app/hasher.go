@@ -1,0 +1,238 @@
+package app
+
+import (
+	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"errors"
+	"io"
+	"log"
+	"maps"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The hasher (ADR 0043): Go reads the MD5 of every file the worker's probe
+// never reads (videos, documents, the images it does not draw), so that
+// file identity and the exact duplicates cover every kind of file. It
+// hashes the library folders' files once each, smallest first, and before
+// them any new file, wherever it is, whose size a missing file has: the
+// one a move outside the app left behind. It only reads the files, in the
+// background, and waits while the background work is held.
+
+// hashChunk is how much of a file is read between two looks at the pause
+// and at Stop: a file of many gigabytes stops within a chunk.
+const hashChunk = 4 << 20
+
+// errUnread says a file could not be read now: it is away, locked, or
+// changed since its listing. A later pass reads it again.
+var errUnread = errors.New("the file could not be read now")
+
+// Hasher runs the hashing. The zero value is not usable; call NewHasher.
+type Hasher struct {
+	lib  c.Library
+	skip []string // the extensions the worker's probe reads
+	// Held says whether background work is held; nil holds never. Set it before Start.
+	Held func() bool
+	// Hashed is told of each file whose MD5 was stored; nil tells no one.
+	// Set it before Start.
+	Hashed func(ctx context.Context, id c.FileID)
+
+	wake chan struct{}
+	life group
+}
+
+func NewHasher(lib c.Library) *Hasher {
+	return &Hasher{lib: lib, wake: make(chan struct{}, 1)}
+}
+
+// UseHasher has the files the probe never reads hashed in the background:
+// held with the backlog, kicked by what the scans find, each new file
+// matched against the missing ones once hashed. Call it after UseBacklog.
+func (k *Core) UseHasher(h *Hasher) {
+	if k.Thumbs != nil {
+		h.skip = probedExts()
+	}
+	if k.Backlog != nil {
+		h.Held = k.Backlog.Held
+	}
+	h.Hashed = k.matchNew
+	found := k.Scans.Found
+	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
+		if found != nil {
+			found(ctx, root, dirs)
+		}
+		h.Kick()
+	}
+}
+
+// probedExts are the extensions the worker's probe reads, as FileExt
+// gives them.
+func probedExts() []string {
+	exts := slices.Sorted(maps.Keys(thumbFormats))
+	for i, e := range exts {
+		exts[i] = strings.TrimPrefix(e, ".")
+	}
+	return exts
+}
+
+// Start hashes what the library lacks, then waits for more.
+func (h *Hasher) Start() {
+	h.Kick()
+	h.life.Go(h.loop)
+}
+
+// Stop ends the loop within a chunk of a file and waits for it.
+func (h *Hasher) Stop() { h.life.Stop() }
+
+// Kick says that there may be files to hash.
+func (h *Hasher) Kick() {
+	select {
+	case h.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (h *Hasher) loop(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.wake:
+		}
+		if err := h.pass(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("hashing: %v", err)
+			if !h.turn(ctx) || !sleepFor(ctx, backlogRetry) {
+				return
+			}
+			h.Kick()
+		}
+	}
+}
+
+// pass hashes the files that lack an MD5. A kick while it runs ends it
+// after the file under way, and the next pass lists the files again, so a
+// new file found meanwhile does not wait behind the library's backlog.
+func (h *Hasher) pass(ctx context.Context) error {
+	files, err := h.lib.Unhashed(ctx, h.skip)
+	if err != nil {
+		return err
+	}
+	unread := 0
+	for _, f := range files {
+		if !h.turn(ctx) {
+			return ctx.Err()
+		}
+		if h.kicked() {
+			break
+		}
+		switch err := h.one(ctx, f); {
+		case errors.Is(err, errUnread):
+			unread++
+		case err != nil:
+			return err
+		}
+	}
+	if unread > 0 {
+		log.Printf("hashing: %d files could not be read now; they are read again later", unread)
+	}
+	return nil
+}
+
+// kicked says whether a kick came, and keeps it for the loop.
+func (h *Hasher) kicked() bool {
+	select {
+	case <-h.wake:
+		h.Kick()
+		return true
+	default:
+		return false
+	}
+}
+
+// one hashes a file, stores its MD5 and has it matched. A file that went
+// from the library meanwhile needs nothing.
+func (h *Hasher) one(ctx context.Context, f c.File) error {
+	path, err := h.lib.Path(ctx, f.ID)
+	if errors.Is(err, c.ErrNoRow) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if awayIn(ctx, h.lib, path) != "" {
+		return errUnread
+	}
+	sum, err := hashFile(ctx, path, f.Size, h.turn)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return errUnread
+	}
+	stored, err := h.lib.SetMD5(ctx, f, sum)
+	if errors.Is(err, c.ErrNoRow) || (err == nil && !stored) {
+		return nil
+	}
+	if err == nil && h.Hashed != nil {
+		h.Hashed(ctx, f.ID)
+	}
+	return err
+}
+
+// turn waits while the work is held; false once Stop was called.
+func (h *Hasher) turn(ctx context.Context) bool {
+	for h.Held != nil && h.Held() {
+		if !sleepFor(ctx, backlogIdle) {
+			return false
+		}
+	}
+	return ctx.Err() == nil
+}
+
+// sleepFor waits for d or for Stop; false for Stop.
+func sleepFor(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+// hashFile reads the file at path, only reading, and returns its MD5 in
+// hex. Before each chunk it waits for turn, and it gives up when turn
+// says to stop or the file's size is not size, the one its listing saw.
+func hashFile(ctx context.Context, path string, size int64, turn func(context.Context) bool) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = file.Close() }()
+	info, err := file.Stat()
+	if err != nil {
+		return "", err
+	}
+	if info.Size() != size {
+		return "", errUnread
+	}
+	sum := md5.New()
+	for {
+		if !turn(ctx) {
+			return "", ctx.Err()
+		}
+		_, err := io.CopyN(sum, file, hashChunk)
+		if errors.Is(err, io.EOF) {
+			return hex.EncodeToString(sum.Sum(nil)), nil
+		}
+		if err != nil {
+			return "", err
+		}
+	}
+}

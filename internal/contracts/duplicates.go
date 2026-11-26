@@ -46,8 +46,8 @@ func PairOf(a, b FileID) DuplicatePair {
 type DuplicateStore interface {
 	// DuplicateHashes lists the files of the library folders (as a
 	// recursive Query with InLibrary and ShowHidden) that are on disk, not
-	// deleted, read by the worker, and have an MD5 or a perceptual hash,
-	// by ID.
+	// deleted, and have an MD5 (from the worker's probe or from Go) or a
+	// perceptual hash, by ID.
 	DuplicateHashes(ctx context.Context) ([]FileHash, error)
 	// AnswerDuplicates records the answer for every pair of the files,
 	// replacing an answer a pair had. ErrNoRow when a file is unknown;
@@ -64,7 +64,8 @@ type DuplicateStore interface {
 	MergeDuplicate(ctx context.Context, removed, kept FileID) error
 	// PurgeDeleted removes the rows marked deleted before the cutoff, with
 	// everything stored for them, as RemoveMissing does, and returns them.
-	// A row also marked missing is kept (ADR 0024). Nothing on disk is
-	// touched.
+	// The deletion in the app is what counts: a deleted row also marked
+	// missing (its folder went) goes too; a row only missing never does
+	// (ADR 0024). Nothing on disk is touched.
 	PurgeDeleted(ctx context.Context, before time.Time) ([]FileID, error)
 }

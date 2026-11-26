@@ -14,6 +14,9 @@ var duplicateTests = map[string]func(*testing.T, Store){
 	"DuplicateAnswersArePerPair":             testDuplicateAnswersArePerPair,
 	"MergeDuplicateFoldsIntoTheKept":         testMergeDuplicateFoldsIntoTheKept,
 	"PurgeDeletedTakesOnlyOldDeletedRows":    testPurgeDeletedTakesOnlyOldDeletedRows,
+	"UnhashedListsWhatGoReads":               testUnhashedListsWhatGoReads,
+	"SetMD5StoresUnderTheListing":            testSetMD5StoresUnderTheListing,
+	"DeletedRowsAreNotTaken":                 testDeletedRowsAreNotTaken,
 }
 
 // libraryDir makes a folder a library folder.
@@ -176,8 +179,9 @@ func checkEmptied(t *testing.T, l Store, removed c.FileID) {
 	}
 }
 
-// Rows deleted before the cutoff go with everything stored for them; a
-// row deleted later, a row on disk and a missing row stay.
+// Rows deleted before the cutoff go with everything stored for them, also
+// when their folder went missing since; a row deleted later, a row on disk
+// and a row only missing stay.
 func testPurgeDeletedTakesOnlyOldDeletedRows(t *testing.T, l Store) {
 	tags := makeTags(t, l, "hands")
 	old := scanOne(t, l, "/lib", "old.png", 10, "m1")
@@ -186,17 +190,18 @@ func testPurgeDeletedTakesOnlyOldDeletedRows(t *testing.T, l Store) {
 	recent := scanOne(t, l, "/lib", "recent.png", 10, "m1")
 	lost := scanOne(t, l, "/lib", "lost.png", 10, "m1")
 	onDisk := scanOne(t, l, "/lib", "here.png", 10, "m1")
+	missing := scanOne(t, l, "/lib", "missing.png", 10, "m1")
 	cutoff := t0.Add(24 * time.Hour)
 	must(t, l.MarkDeleted(ctx, []c.FileID{old, lost}, t0))
 	must(t, l.MarkDeleted(ctx, []c.FileID{recent}, cutoff.Add(time.Second)))
-	gone(t, l, lost)
+	gone(t, l, lost, missing)
 
 	got, err := l.PurgeDeleted(ctx, cutoff)
 	must(t, err)
-	same(t, "purged", got, []c.FileID{old})
-	existing, err := l.ExistingFiles(ctx, []c.FileID{old, recent, lost, onDisk})
+	same(t, "purged", got, []c.FileID{old, lost})
+	existing, err := l.ExistingFiles(ctx, []c.FileID{old, recent, lost, onDisk, missing})
 	must(t, err)
-	same(t, "rows left", existing, []c.FileID{recent, lost, onDisk})
+	same(t, "rows left", existing, []c.FileID{recent, onDisk, missing})
 	if n := answers(t, l); len(n) != 0 {
 		t.Errorf("the purged row's answers: %v", n)
 	}

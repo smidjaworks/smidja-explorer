@@ -41,7 +41,7 @@ A bug in an app that can delete may destroy files that cannot be made again. The
 
 ### The row
 
-As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.deleted_at`. A file put back from the bin is found by the next listing and shown again with its note and tags. The thumbnail stays until the row is purged, 30 days later.
+As in [0024](0024-deleted-and-missing-files.md): kept and hidden with `files.deleted_at`. A file put back from the bin is found by the next listing and shown again with its note and tags. The thumbnail stays until the row is purged, 30 days later; the row is purged also when its folder went missing meanwhile, since the deletion counts.
 
 ### What the owner sees
 

@@ -1,0 +1,173 @@
+package app
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+	"reflib/internal/thumbs"
+
+	c "reflib/internal/contracts"
+)
+
+// hashLib is a core over a library folder in a scratch folder, with the
+// hasher and the thumbnails' probe, and no background running.
+type hashLib struct {
+	core *Core
+	hash *Hasher
+	root string
+}
+
+func newHashLib(t *testing.T) *hashLib {
+	t.Helper()
+	ctx := context.Background()
+	h := &hashLib{root: t.TempDir()}
+	h.core = NewCore(memlib.New(), platform.NewFake())
+	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib)
+	h.hash = NewHasher(h.core.Lib)
+	h.core.UseHasher(h.hash)
+	lib := filepath.Join(h.root, "lib")
+	must(t, os.MkdirAll(lib, 0o755))
+	d, err := h.core.Lib.EnsureDir(ctx, lib)
+	must(t, err)
+	must(t, h.core.Lib.SetLibrary(ctx, d.ID, true))
+	return h
+}
+
+// write makes a file of random bytes under the scratch folder.
+func (h *hashLib) write(t *testing.T, rel string, size int) string {
+	t.Helper()
+	body := make([]byte, size)
+	_, _ = rand.Read(body)
+	path := filepath.Join(h.root, filepath.FromSlash(rel))
+	must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+	must(t, os.WriteFile(path, body, 0o644))
+	return path
+}
+
+// scanAndHash lists the scratch folder, as the scans do, then runs one
+// pass of the hasher.
+func (h *hashLib) scanAndHash(t *testing.T) {
+	t.Helper()
+	_, err := h.core.Scan.ScanTree(context.Background(), h.root, nil)
+	must(t, err)
+	must(t, h.hash.pass(context.Background()))
+}
+
+// row is the file at path; ok is false when the library has none there.
+func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
+	t.Helper()
+	ctx := context.Background()
+	d, err := h.core.Lib.DirByPath(ctx, filepath.Dir(path))
+	if errors.Is(err, c.ErrNoRow) {
+		return c.File{}, false
+	}
+	must(t, err)
+	ids, err := h.core.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{d.ID}, ShowHidden: true})
+	must(t, err)
+	files, err := h.core.Lib.Files(ctx, ids)
+	must(t, err)
+	for _, f := range files {
+		if f.Name == filepath.Base(path) {
+			return f, true
+		}
+	}
+	return c.File{}, false
+}
+
+// A video and a PSD, which the worker's probe never reads, are hashed by
+// Go; tagged and moved outside the app, each takes its row back with its
+// tags once the scan found it and the hasher read it.
+func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
+	ctx := context.Background()
+	h := newHashLib(t)
+	video := h.write(t, "lib/inbox/clip.mp4", 3*hashChunk+17)
+	psd := h.write(t, "lib/inbox/study.psd", 4096)
+	h.scanAndHash(t)
+	tag, err := h.core.Lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "hands"})
+	must(t, err)
+	rows := map[string]c.FileID{}
+	for _, path := range []string{video, psd} {
+		f, ok := h.row(t, path)
+		if !ok || f.MD5 == "" || f.Probed {
+			t.Fatalf("%s: row %v, MD5 %q, probed %v", path, ok, f.MD5, f.Probed)
+		}
+		rows[path] = f.ID
+		must(t, h.core.Lib.SetState(ctx, []c.FileID{f.ID}, tag, c.TagConfirmed))
+	}
+
+	moved := map[string]string{video: filepath.Join(h.root, "lib", "kept", "clip 2.mp4"), psd: filepath.Join(h.root, "lib", "kept", "study.psd")}
+	must(t, os.MkdirAll(filepath.Join(h.root, "lib", "kept"), 0o755))
+	for was, now := range moved {
+		must(t, os.Rename(was, now))
+	}
+	h.scanAndHash(t)
+
+	for was, now := range moved {
+		f, ok := h.row(t, now)
+		if !ok || f.ID != rows[was] {
+			t.Errorf("%s: row %d (%v), want %d", now, f.ID, ok, rows[was])
+			continue
+		}
+		tags, err := h.core.Lib.TagsOf(ctx, []c.FileID{f.ID})
+		must(t, err)
+		if len(tags[f.ID]) != 1 || tags[f.ID][0] != tag {
+			t.Errorf("%s: tags %v", now, tags[f.ID])
+		}
+	}
+	if all, err := h.core.Lib.QueryIDs(ctx, c.Query{}); err != nil || len(all) != 2 {
+		t.Errorf("rows %v %v, want the two kept", all, err)
+	}
+}
+
+// A new file outside the library folders is hashed only once a missing
+// file has its size; an image the probe reads is left to the probe.
+func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {
+	ctx := context.Background()
+	h := newHashLib(t)
+	away := h.write(t, "visited/x.mp4", 100)
+	img := h.write(t, "lib/a.png", 200)
+	h.scanAndHash(t)
+	for _, path := range []string{away, img} {
+		if f, _ := h.row(t, path); f.MD5 != "" {
+			t.Errorf("%s was hashed", path)
+		}
+	}
+
+	twin := h.write(t, "lib/twin.mp4", 100)
+	h.scanAndHash(t)
+	f, _ := h.row(t, twin)
+	must(t, os.Rename(twin, twin+".gone"))
+	must(t, h.core.Lib.MarkMissing(ctx, []c.FileID{f.ID}))
+	must(t, h.hash.pass(ctx))
+	if f, _ := h.row(t, away); f.MD5 == "" {
+		t.Errorf("the new file with a missing file's size was not hashed")
+	}
+}
+
+// Hashing a file of many chunks stops within a chunk when told to.
+func TestHashingStopsWithinAChunk(t *testing.T) {
+	h := newHashLib(t)
+	path := h.write(t, "lib/big.mp4", 2*hashChunk+1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	turns := 0
+	turn := func(ctx context.Context) bool {
+		turns++
+		if turns == 2 {
+			cancel()
+		}
+		return ctx.Err() == nil
+	}
+	if _, err := hashFile(ctx, path, 2*hashChunk+1, turn); !errors.Is(err, context.Canceled) || turns != 2 {
+		t.Errorf("err %v after %d turns, want cancelled after 2", err, turns)
+	}
+	if _, err := hashFile(context.Background(), path, 5, func(context.Context) bool { return true }); !errors.Is(err, errUnread) {
+		t.Errorf("a file of another size than its listing: %v", err)
+	}
+}

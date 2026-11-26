@@ -10,9 +10,10 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 
 ### File identity
 
-**A new file is a missing file that came back when both have the same size and the same MD5.** The scan stores the size; the MD5 comes with the worker's first read of the file, so the match runs then, once for each new file, and not when the folder is listed.
+**A new file is a missing file that came back when both have the same size and the same MD5.** The scan stores the size; the MD5 comes with the first read of the file, so the match runs then, once for each new file, and not when the folder is listed.
 
-- Only files marked missing are candidates; a file still at its path is never matched.
+- **Who reads the MD5**: the worker's first probe, for the images it draws; Go's hasher (`internal/app/hasher.go`) for every other file: videos, documents, PSDs and the other images the worker does not draw. The hasher streams the file read-only into MD5 in the background, held by the pause and the governor like the backlog, and stops within a 4 MB chunk. It hashes each file of the library folders once, smallest first, and before them any new file, wherever it is, with the size of a missing file that has an MD5. Both sides of a match need an MD5, and a missing file can no longer be read, so the library's files are hashed before they move. A file whose size or modification time changed loses its MD5 and is hashed again. There is no size cap: a video of many gigabytes is read once in its life.
+- Only files marked missing, and not deleted in the app, are candidates; a file still at its path is never matched. The deletion counts ([0024](0024-deleted-and-missing-files.md)): a deleted row whose folder went is purged, never given to a new file.
 - One candidate: the new file takes its row, with tags, note, sources, evidence and batch, at the new path.
 - Several candidates (identical copies that went missing together): the first rule that leaves one wins.
   1. the same file name;
@@ -66,7 +67,7 @@ A file with no known site does not break a batch; within the gap it joins the ba
 - **The copy suggested to keep**: the largest file; then the one with tags or a note; then the oldest.
 - Removing a duplicate sends it to the recycle bin ([0033](0033-deleting-is-an-option-with-guards.md)) and moves its tags, note and sources onto the copy kept. "Keep all" and "not the same picture" are remembered.
 - **Near** is a distance of at most 6 bits (`dupes.NearDistance`). About half of the hash's 63 live bits are set for any picture, so two unrelated pictures differ in 6 bits or fewer with a chance of about 8e-12: some 0.1 pairs by chance among the 1.1e10 pairs of 150,000 files, where 8 bits would give 5 and 10 about 200. A resized, recompressed or slightly brighter copy stays within 4. A hash of 0, a plain picture, is never near.
-- **The search** looks only at the library folders' files the worker has read, on disk and not deleted. Exact copies are grouped by size and MD5. Near ones are found by multi-index hashing: the 64 bits are four 16-bit bands, and two hashes within 6 bits agree within one bit in some band, so each hash is compared only with those found at its own band values or one bit off (4 × 17 values): about 23 million comparisons for 150,000 evenly spread hashes instead of 11 billion, a quarter of a second. Groups are the files linked by pairs not answered, found again on each call; nothing of them is stored.
+- **The search** looks only at the library folders' files that have an MD5 (from the worker or the hasher) or a perceptual hash, on disk and not deleted. Exact copies are grouped by size and MD5. Near ones are found by multi-index hashing: the 64 bits are four 16-bit bands, and two hashes within 6 bits agree within one bit in some band, so each hash is compared only with those found at its own band values or one bit off (4 × 17 values): about 23 million comparisons for 150,000 evenly spread hashes instead of 11 billion, a quarter of a second. Groups are the files linked by pairs not answered, found again on each call; nothing of them is stored.
 - **The answers** are kept per pair of files (`duplicate_answers`), "keep all" for every pair of the group: a group whose pairs are all answered is not offered again, and a new copy brings it back with its new pairs. Rows keep their IDs when file identity gives a moved file its row back, so answers follow the file; they go with the row.
 - **Removing the others** of a group takes each copy on its own: the delete switch is read again, the file must be as listed and a pair of the copy kept, it goes through `Platform.Trash`, and only then is its row folded into the kept one's (the fold `AttachFile` uses, the kept row winning a clash; the copy's jobs go). The copy's row stays, hidden and empty, until the purge. A refusal of the bin leaves that file and its row as they were; each file gets its own result.
 
@@ -88,8 +89,9 @@ Both checks are automated tests on synthetic files, like the Done-when tests of 
 ## Consequences
 
 - A file moved in Explorer keeps its tags from phase 2 on, unless an identical missing copy leaves the choice to the owner.
-- Only files the worker reads get an MD5, so only they are matched: a moved video or document still shows as one missing row and one new file.
-- Until its thumbnail is made, a moved file shows as a new file without tags, and its old row as missing.
+- Every kind of file is matched: the worker reads the MD5 of the images it draws, the hasher that of the rest. Exact duplicates cover every kind for the same reason.
+- The hasher reads each of the library's other files once: a library with many large videos costs one full read of them, in the background, after the first start with it.
+- Until its MD5 is read, a moved file shows as a new file without tags, and its old row as missing.
 - Twitter/X, Pinterest, ArtStation and 35photo files get a site only from a recorded origin.
 - Files copied between drives lose their batch time.
 - Each new site is a change to the list with tests.
