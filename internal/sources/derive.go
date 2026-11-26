@@ -12,7 +12,7 @@ import (
 
 // readerVersion changes when what a read derives changes; with the site
 // list's version it makes Version.
-const readerVersion = "1"
+const readerVersion = "2"
 
 // Version is what a read is made with: when it changes, every file is read
 // again in the background.
@@ -80,7 +80,7 @@ func nameAndOrigin(in Input) []claim {
 	}
 	if m.From&sites.FromName != 0 {
 		out = append(out, claim{producer: c.ProducerFilename, SourceClaim: c.SourceClaim{
-			Site: m.Site, PostURL: m.PostURL, Artist: m.Artist, MD5: m.MD5, Confidence: m.NameConfidence,
+			Site: m.Site, PostURL: m.PostURL, Artist: m.Artist, Tags: m.Tags, MD5: m.MD5, Confidence: m.NameConfidence,
 		}})
 	}
 	return out

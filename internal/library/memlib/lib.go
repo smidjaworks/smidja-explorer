@@ -85,7 +85,10 @@ type Library struct {
 
 	answers map[c.DuplicatePair]c.DuplicateAnswer // what the owner said of duplicates (ADR 0043)
 
-	search searchIndex // the full-text index (ADR 0045); its maps are made on first use
+	due     map[c.FileID]dueMark // files due for the merge (ADR 0045); made on first use
+	nextDue int64
+	ignored map[string]c.IgnoredName // the owner's word on ignored names; made on first use
+	search  searchIndex              // the full-text index (ADR 0045); its maps are made on first use
 }
 
 var _ c.Library = (*Library)(nil)
@@ -465,6 +468,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.visible, id)
 	delete(l.fresh, id)
 	delete(l.choices, id)
+	delete(l.due, id)
 	l.dropAnswers(id)
 	kept := l.evidence[:0]
 	for _, e := range l.evidence {
@@ -521,6 +525,7 @@ func (l *Library) contentChanged(f *c.File) {
 	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
 		return e.File == f.ID && slices.Contains(c.ContentProducers, e.Producer)
 	})
+	l.markDue(false, f.ID)
 }
 
 func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {

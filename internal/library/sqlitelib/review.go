@@ -1,0 +1,282 @@
+package sqlitelib
+
+import (
+	"context"
+	"slices"
+
+	"github.com/uptrace/bun"
+
+	c "reflib/internal/contracts"
+)
+
+// The review screen (ADR 0045 §7): what waits, grouped across files, and
+// the owner's answers, each one transaction however many files it covers.
+
+// onLibraryDisk keeps the rows of files on disk, not deleted, in the
+// library folders; the query joins files as f.
+func onLibraryDisk(q *bun.SelectQuery, fileColumn string) *bun.SelectQuery {
+	return q.Join("JOIN files AS f ON f.id = " + fileColumn).
+		Where("NOT f.missing").Where("f.deleted_at = 0").Where("f.dir_id IN " + inLibraries)
+}
+
+// kindCount is the items of one kind: how many, and how many keys.
+type kindCount struct {
+	Kind  string `bun:"kind"`
+	Items int    `bun:"items"`
+	Keys  int    `bun:"keys"`
+}
+
+func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
+	var out c.ReviewCounts
+	err := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id").
+		Where("a.state = ?", c.TagSuggested).Scan(ctx, &out.Suggested)
+	if err != nil {
+		return out, err
+	}
+	var kinds []kindCount
+	err = onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
+		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id").
+		Group("r.kind").Scan(ctx, &kinds)
+	for _, k := range kinds {
+		switch c.ReviewKind(k.Kind) {
+		case c.ReviewUnsure:
+			out.Unsure = k.Items
+		case c.ReviewConflict:
+			out.Conflicts = k.Items
+		case c.ReviewUnresolved:
+			out.NewNames = k.Keys
+		}
+	}
+	return out, err
+}
+
+// groupRow is one group as the store counts it.
+type groupRow struct {
+	Key      string `bun:"key"`
+	Tag      int64  `bun:"tag"`
+	Type     string `bun:"type"`
+	Proposed string `bun:"proposed"`
+	Files    int    `bun:"files"`
+}
+
+func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, limit int) ([]c.ReviewGroup, int, error) {
+	var (
+		rows  []groupRow
+		total int
+		err   error
+	)
+	if kind == c.ReviewSuggested {
+		rows, total, err = l.suggestedGroups(ctx, offset, limit)
+	} else {
+		rows, total, err = l.itemGroups(ctx, kind, offset, limit)
+	}
+	out := mapSlice(rows, func(r groupRow) c.ReviewGroup {
+		g := c.ReviewGroup{Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files}
+		if r.Tag != 0 {
+			g.Key = c.ReviewKey([]c.TagID{c.TagID(r.Tag)})
+		}
+		if p := fromJSON[*c.Tag](r.Proposed); p != nil {
+			g.Name = p.Name
+		}
+		return g
+	})
+	return out, total, err
+}
+
+// suggestedGroups counts the suggestions by tag.
+func (l *Library) suggestedGroups(ctx context.Context, offset, limit int) ([]groupRow, int, error) {
+	base := func() *bun.SelectQuery {
+		return onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)), "a.file_id").Where("a.state = ?", c.TagSuggested)
+	}
+	var total int
+	if err := base().ColumnExpr("COUNT(DISTINCT a.tag_id)").Scan(ctx, &total); err != nil {
+		return nil, 0, err
+	}
+	var rows []groupRow
+	err := base().ColumnExpr("a.tag_id AS tag, t.type, COUNT(*) AS files").
+		Join("JOIN tags AS t ON t.id = a.tag_id").Group("a.tag_id").
+		OrderExpr("files DESC, a.tag_id").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
+	return rows, total, err
+}
+
+// itemGroups counts the review items of one kind by key.
+func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, offset, limit int) ([]groupRow, int, error) {
+	base := func() *bun.SelectQuery {
+		return onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").Where("r.kind = ?", kind)
+	}
+	var total int
+	if err := base().ColumnExpr("COUNT(DISTINCT r.key)").Scan(ctx, &total); err != nil {
+		return nil, 0, err
+	}
+	var rows []groupRow
+	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, COUNT(*) AS files").
+		Group("r.key").OrderExpr("files DESC, r.key").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
+	return rows, total, err
+}
+
+// entryRow is one file of a group.
+type entryRow struct {
+	File  int64   `bun:"file"`
+	Item  int64   `bun:"item"`
+	Score float32 `bun:"score"`
+}
+
+func (l *Library) ReviewGroupFiles(ctx context.Context, kind c.ReviewKind, key string) ([]c.ReviewEntry, error) {
+	var (
+		rows []entryRow
+		err  error
+	)
+	if kind == c.ReviewSuggested {
+		tags := c.ReviewKeyTags(key)
+		if len(tags) != 1 {
+			return []c.ReviewEntry{}, nil
+		}
+		err = onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).
+			ColumnExpr("a.file_id AS file, 0 AS item, a.confidence AS score"), "a.file_id").
+			Where("a.state = ?", c.TagSuggested).Where("a.tag_id = ?", int64(tags[0])).
+			OrderExpr("a.confidence DESC, a.file_id").Scan(ctx, &rows)
+	} else {
+		err = onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
+			ColumnExpr("r.file_id AS file, r.id AS item, r.score"), "r.file_id").
+			Where("r.kind = ?", kind).Where("r.key = ?", key).
+			OrderExpr("r.score DESC, r.file_id").Scan(ctx, &rows)
+	}
+	return mapSlice(rows, func(r entryRow) c.ReviewEntry {
+		return c.ReviewEntry{File: c.FileID(r.File), Item: c.ReviewID(r.Item), Score: r.Score}
+	}), err
+}
+
+func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, error) {
+	return rowsOfFile(ctx, l.db, file, "id", reviewRow.item)
+}
+
+func (l *Library) SettleTags(ctx context.Context, files []c.FileID, decisions []c.TagDecision) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for _, d := range decisions {
+			if err := mustExist(ctx, tx, "tags", int64(d.Tag)); err != nil {
+				return err
+			}
+		}
+		return eachChunk(files, func(part []int64) error {
+			return l.settleChunk(ctx, tx, part, decisions)
+		})
+	})
+}
+
+// settleChunk answers for one chunk of the files.
+func (l *Library) settleChunk(ctx context.Context, tx bun.Tx, files []int64, decisions []c.TagDecision) error {
+	var known []int64
+	if err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").Where("id IN (?)", bun.List(files)).Scan(ctx, &known); err != nil {
+		return err
+	}
+	if len(known) == 0 || len(decisions) == 0 {
+		return nil
+	}
+	tags := mapSlice(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
+	candidates, items, err := settledItems(ctx, tx, known, tags)
+	if err != nil {
+		return err
+	}
+	rows, err := l.settledRows(ctx, tx, known, decisions, candidates)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.NewInsert().Model(&rows).On("CONFLICT (file_id, tag_id) DO UPDATE").
+		Set("state = EXCLUDED.state").Set("confidence = EXCLUDED.confidence").
+		Set("producers = EXCLUDED.producers").Set("updated_at = EXCLUDED.updated_at").Exec(ctx); err != nil {
+		return err
+	}
+	if len(items) > 0 {
+		if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("id IN (?)", bun.List(items)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return markDue(ctx, tx, known, true)
+}
+
+// fileTag is a tag on a file.
+type fileTag struct {
+	file int64
+	tag  int64
+}
+
+// settledItems reads the unsure and conflict items of the files that name
+// one of the tags: the candidate each gives a tag on a file, and the items.
+func settledItems(ctx context.Context, tx bun.Tx, files, tags []int64) (map[fileTag]c.TagAssignment, []int64, error) {
+	var rows []reviewRow
+	err := tx.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(files)).
+		Where("kind IN (?)", bun.List([]c.ReviewKind{c.ReviewUnsure, c.ReviewConflict})).Order("id").Scan(ctx)
+	candidates := map[fileTag]c.TagAssignment{}
+	var items []int64
+	for _, r := range rows {
+		named := false
+		for _, cand := range fromJSON[[]c.TagAssignment](r.Candidates) {
+			candidates[fileTag{r.FileID, int64(cand.Tag)}] = cand
+			named = named || slices.Contains(tags, int64(cand.Tag))
+		}
+		if named {
+			items = append(items, r.ID)
+		}
+	}
+	return candidates, items, err
+}
+
+// settledRows are the rows the answers leave: each file's row of each tag
+// in its new state, made from the candidate where there was none.
+func (l *Library) settledRows(ctx context.Context, tx bun.Tx, files []int64, decisions []c.TagDecision, candidates map[fileTag]c.TagAssignment) ([]assignmentRow, error) {
+	tags := mapSlice(decisions, func(d c.TagDecision) int64 { return int64(d.Tag) })
+	var stored []assignmentRow
+	if err := tx.NewSelect().Model(&stored).Where("a.file_id IN (?)", bun.List(files)).
+		Where("a.tag_id IN (?)", bun.List(tags)).Scan(ctx); err != nil {
+		return nil, err
+	}
+	have := map[fileTag]c.TagAssignment{}
+	for _, r := range stored {
+		have[fileTag{r.FileID, r.TagID}] = r.assignment()
+	}
+	now := l.clock()
+	rows := make([]assignmentRow, 0, len(files)*len(decisions))
+	for _, f := range files {
+		for _, d := range decisions {
+			k := fileTag{f, int64(d.Tag)}
+			a, ok := have[k]
+			if !ok {
+				a, ok = candidates[k]
+			}
+			if !ok {
+				a = c.TagAssignment{Confidence: 1, Producers: []string{c.ProducerManual}}
+			}
+			a.File, a.Tag, a.State, a.UpdatedAt = c.FileID(f), d.Tag, d.State, now
+			a.Producers = c.Answered(a.Producers, d.State)
+			rows = append(rows, newAssignmentRow(a))
+		}
+	}
+	return rows, nil
+}
+
+// ---- ignored names ----
+
+type ignoredRow struct {
+	bun.BaseModel `bun:"table:ignored_names,alias:ig"`
+
+	Key       string `bun:"key,pk"`
+	Ignored   bool   `bun:"ignored"`
+	ChangedAt int64  `bun:"changed_at"`
+}
+
+func (l *Library) IgnoredNames(ctx context.Context) ([]c.IgnoredName, error) {
+	var rows []ignoredRow
+	if err := l.db.NewSelect().Model(&rows).Order("key").Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, func(r ignoredRow) c.IgnoredName {
+		return c.IgnoredName{Key: r.Key, Ignored: r.Ignored, At: fromNanos(r.ChangedAt)}
+	}), nil
+}
+
+func (l *Library) SetIgnored(ctx context.Context, key string, ignored bool) error {
+	row := ignoredRow{Key: key, Ignored: ignored, ChangedAt: nanos(l.clock())}
+	_, err := l.db.NewInsert().Model(&row).On("CONFLICT (key) DO UPDATE").
+		Set("ignored = EXCLUDED.ignored").Set("changed_at = EXCLUDED.changed_at").Exec(ctx)
+	return err
+}

@@ -55,6 +55,7 @@ func (l *Library) attach(found, missing c.FileID) error {
 	l.dropFile(found)
 	l.takePlace(was, into)
 	l.leaveForeignBatch(missing)
+	l.markDue(false, missing)
 	l.syncPins()
 	return nil
 }

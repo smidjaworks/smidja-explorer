@@ -1,30 +1,23 @@
 package contracts
 
-import "context"
+import (
+	"context"
+	"strconv"
+	"strings"
+	"time"
+)
 
-// Merge (ADR 0012)
+// Merge (ADR 0012, 0045)
 
 // AliasResolver maps a raw tag to a canonical one.
 type AliasResolver interface {
 	Resolve(raw RawTag) (tag Tag, ok bool)
 }
 
-// TrustPolicy ranks producers. Higher wins a conflict; agreement between
-// producers raises confidence. The default order is in ADR 0012.
-type TrustPolicy interface {
-	Trust(producer string) int
-}
-
 // MergeResult is what the merge step proposes for one file.
 type MergeResult struct {
 	Assignments []TagAssignment // state is always TagSuggested
 	Review      []ReviewItem    // conflicts, low-confidence picks, unresolved raw tags
-}
-
-// Merger derives tag suggestions from all evidence for a file. It must be
-// deterministic and must never touch a confirmed or rejected assignment.
-type Merger interface {
-	Merge(ctx context.Context, file FileID, evidence []Evidence, existing []TagAssignment) (MergeResult, error)
 }
 
 // LeftoverResolver asks a local language model to map unresolved raw tags and
@@ -40,17 +33,187 @@ type ReviewKind string
 const (
 	ReviewConflict   ReviewKind = "conflict"   // producers disagree on a single-valued type
 	ReviewUnsure     ReviewKind = "unsure"     // best candidate is below the confidence threshold
-	ReviewUnresolved ReviewKind = "unresolved" // raw tags no alias matched
+	ReviewUnresolved ReviewKind = "unresolved" // raw tags no alias matched: a new name
 	ReviewNewTag     ReviewKind = "new_tag"    // the resolver proposes a tag that does not exist
+	// ReviewSuggested names the suggestions (file_tags rows, state
+	// suggested) where the review screen lists them beside the items; no
+	// review item has it.
+	ReviewSuggested ReviewKind = "suggested"
 )
 
 // ReviewItem is one entry of the review screen beyond plain suggestions.
 type ReviewItem struct {
-	ID         ReviewID
-	File       FileID
-	Kind       ReviewKind
-	Type       TagType         // for conflict and unsure
-	Candidates []TagAssignment // for conflict and unsure
-	Raw        []RawTag        // for unresolved
-	Proposed   *Tag            // for new_tag
+	ID   ReviewID
+	File FileID
+	Kind ReviewKind
+	// Type is the kind of tag: of the candidates of a conflict or an
+	// unsure item, the kind proposed for a new name.
+	Type TagType
+	// Candidates are the tags of a conflict or of an unsure item, each with
+	// its confidence and producers. A new name has one, with Tag 0: its own
+	// confidence and producers.
+	Candidates []TagAssignment
+	Raw        []RawTag // for unresolved: the raw tags that gave the name
+	Proposed   *Tag     // for unresolved and new_tag: the tag it would be
+	// Key is what the item is grouped by across files: the name's key for a
+	// new name, ReviewKey of its tags otherwise. Score is its confidence,
+	// the best candidate's.
+	Key   string
+	Score float32
+}
+
+// ReviewKey is the key of an item of these tags, unsure (one) or a
+// conflict (several, by ID): ",3," or ",3,9,".
+func ReviewKey(tags []TagID) string {
+	var b strings.Builder
+	b.WriteByte(',')
+	for _, t := range tags {
+		b.WriteString(strconv.FormatInt(int64(t), 10))
+		b.WriteByte(',')
+	}
+	return b.String()
+}
+
+// ReviewKeyTags reads the tags of a ReviewKey; a key of a new name gives
+// none.
+func ReviewKeyTags(key string) []TagID {
+	if !strings.HasPrefix(key, ",") || !strings.HasSuffix(key, ",") {
+		return nil
+	}
+	var out []TagID
+	for _, part := range strings.Split(strings.Trim(key, ","), ",") {
+		n, err := strconv.ParseInt(part, 10, 64)
+		if err != nil {
+			return nil
+		}
+		out = append(out, TagID(n))
+	}
+	return out
+}
+
+// MergeTicket is a file due for the merge with the mark it was taken with.
+type MergeTicket struct {
+	File FileID
+	Mark int64
+}
+
+// MergeInput is what the merge reads of one file: its evidence and the
+// tags the owner decided on it (confirmed or rejected), which it leaves
+// alone.
+type MergeInput struct {
+	File     FileID
+	Evidence []Evidence
+	Decided  []TagAssignment
+}
+
+// MergeOutput is the merge of one file, for the mark it was taken with.
+type MergeOutput struct {
+	File   FileID
+	Mark   int64
+	Result MergeResult
+}
+
+// ReviewCounts is how much waits in the review screen, in the library
+// folders' files that are on disk: suggestions (rows), unsure items,
+// conflicts, and new names (keys, each counted once).
+type ReviewCounts struct {
+	Suggested int
+	Unsure    int
+	Conflicts int
+	NewNames  int
+}
+
+// Total is everything that waits.
+func (r ReviewCounts) Total() int { return r.Suggested + r.Unsure + r.Conflicts + r.NewNames }
+
+// ReviewGroup is one line of the review screen: the files of one kind
+// that share a key. For suggestions the key is ReviewKey of the tag.
+type ReviewGroup struct {
+	Kind  ReviewKind
+	Key   string
+	Type  TagType // the kind of tag; for a new name, the one proposed
+	Name  string  // a new name, as it was found
+	Files int
+}
+
+// ReviewEntry is one file of a group, with the item that put it there (0
+// for a suggestion) and its confidence.
+type ReviewEntry struct {
+	File  FileID
+	Item  ReviewID
+	Score float32
+}
+
+// TagDecision is the owner's answer for one tag: confirmed or rejected.
+type TagDecision struct {
+	Tag   TagID
+	State TagState
+}
+
+// IgnoredName is the owner's word on a name the merge drops: Ignored
+// false keeps a name of the built-in list.
+type IgnoredName struct {
+	Key     string
+	Ignored bool
+	At      time.Time
+}
+
+// MergeStore keeps what the merge needs and writes (ADR 0045 §6, §7).
+type MergeStore interface {
+	// MarkMergeDue marks files due for the merge; front puts them before
+	// the others. Every write of evidence marks its files itself, in its
+	// transaction: PutEvidence, SaveSourceRead, UpsertScan dropping the
+	// content evidence, AttachFile, MergeDuplicate. A file marked again
+	// takes a new mark and keeps front once set. Unknown files are left out.
+	MarkMergeDue(ctx context.Context, files []FileID, front bool) error
+	// MarkMergeDueFor marks due, at the front, the files a change of the
+	// vocabulary touches: those with a suggestion of one of the tags or a
+	// review item naming one, and those with a new-name item of one of
+	// the keys.
+	MarkMergeDueFor(ctx context.Context, tags []TagID, keys []string) error
+	// MarkAllMergeDue marks every file of the library folders (on disk, not
+	// deleted) due: the rules changed.
+	MarkAllMergeDue(ctx context.Context) error
+	// MergeDue lists up to limit files due, front first, then in the order
+	// they were marked. A mark of a file outside the library folders,
+	// missing or deleted is dropped instead: it is merged once its
+	// evidence is written again.
+	MergeDue(ctx context.Context, limit int) ([]MergeTicket, error)
+	// MergeInputs reads what the merge needs of each file, in the order
+	// given; an unknown file is left out.
+	MergeInputs(ctx context.Context, files []FileID) ([]MergeInput, error)
+	// SaveMerges stores merges in one transaction. For each file, its
+	// suggested rows and its review items but new_tag ones are replaced by
+	// the result's; a confirmed or rejected row is never changed. Its mark
+	// is cleared when it is still the one taken. It returns the files whose
+	// suggestions or items changed, in order of ID. An unknown file is
+	// left out.
+	SaveMerges(ctx context.Context, out []MergeOutput) ([]FileID, error)
+
+	// ReviewCounts says how much waits in the review screen.
+	ReviewCounts(ctx context.Context) (ReviewCounts, error)
+	// ReviewGroups lists the groups of one kind, the most files first, then
+	// by key, from offset, at most limit, with how many there are. Only the
+	// library folders' files on disk count, as in ReviewCounts.
+	ReviewGroups(ctx context.Context, kind ReviewKind, offset, limit int) ([]ReviewGroup, int, error)
+	// ReviewGroupFiles lists the files of one group, as ReviewGroups counts
+	// them, the most confident first, then by ID.
+	ReviewGroupFiles(ctx context.Context, kind ReviewKind, key string) ([]ReviewEntry, error)
+	// ReviewOf lists the review items of one file, by ID.
+	ReviewOf(ctx context.Context, file FileID) ([]ReviewItem, error)
+	// SettleTags is the owner's answer in review, for every file at once,
+	// in one transaction. Each decision sets its tag's row on each file: a
+	// confirmed one gains the producer manual, and both keep their
+	// confidence and producers; a file without the row gets one, from the
+	// candidate of its review item when it has one. The unsure and conflict
+	// items of the files naming one of the tags go, and the files are
+	// marked due at the front. Unknown files are left out; an unknown tag
+	// is ErrNoRow.
+	SettleTags(ctx context.Context, files []FileID, decisions []TagDecision) error
+
+	// IgnoredNames lists the owner's words on ignored names, by key.
+	IgnoredNames(ctx context.Context) ([]IgnoredName, error)
+	// SetIgnored stores the owner's word on a name, keyed by the caller
+	// (tagkey.Alias).
+	SetIgnored(ctx context.Context, key string, ignored bool) error
 }

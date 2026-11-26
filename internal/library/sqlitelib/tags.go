@@ -80,21 +80,7 @@ func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.Mer
 		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
 			return err
 		}
-		if _, err := tx.NewDelete().Model((*assignmentRow)(nil)).
-			Where("file_id = ?", int64(file)).Where("state = ?", c.TagSuggested).Exec(ctx); err != nil {
-			return err
-		}
-		if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("file_id = ?", int64(file)).Exec(ctx); err != nil {
-			return err
-		}
-		if err := l.suggest(ctx, tx, file, r.Assignments); err != nil {
-			return err
-		}
-		if len(r.Review) == 0 {
-			return nil
-		}
-		items := mapSlice(r.Review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
-		_, err := tx.NewInsert().Model(&items).Exec(ctx)
+		_, err := l.replaceMerge(ctx, tx, file, r)
 		return err
 	})
 }
@@ -118,8 +104,9 @@ func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, propose
 }
 
 // SetState is the owner confirming, rejecting or adding a tag by hand. A tag
-// that was only suggested keeps its confidence and producers; a new one is
-// the owner's own.
+// that was only suggested keeps its confidence and producers, a confirmed
+// one with ProducerManual beside them (c.Answered); a new one is the owner's
+// own.
 func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s c.TagState) error {
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
@@ -129,16 +116,21 @@ func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s
 		if err != nil || len(known) == 0 {
 			return err
 		}
+		producers, err := handProducers(ctx, tx, known, tag, s)
+		if err != nil {
+			return err
+		}
 		now := l.clock()
 		rows := mapSlice(known, func(id int64) assignmentRow {
 			return newAssignmentRow(c.TagAssignment{
 				File: c.FileID(id), Tag: tag, State: s, Confidence: 1,
-				Producers: []string{c.ProducerManual}, UpdatedAt: now,
+				Producers: producers[id], UpdatedAt: now,
 			})
 		})
 		_, err = tx.NewInsert().Model(&rows).
 			On("CONFLICT (file_id, tag_id) DO UPDATE").
 			Set("state = EXCLUDED.state").
+			Set("producers = EXCLUDED.producers").
 			Set("updated_at = EXCLUDED.updated_at").
 			Exec(ctx)
 		return err
@@ -283,4 +275,25 @@ func (l *Library) TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]
 		out[c.FileID(r.FileID)] = append(out[c.FileID(r.FileID)], c.TagID(r.TagID))
 	}
 	return out, nil
+}
+
+// handProducers is the producers each file's row of tag has after the
+// owner's answer by hand: the stored ones as c.Answered leaves them, or
+// the owner's own for a new row.
+func handProducers(ctx context.Context, tx bun.Tx, files []int64, tag c.TagID, s c.TagState) (map[int64][]string, error) {
+	out := make(map[int64][]string, len(files))
+	for _, f := range files {
+		out[f] = []string{c.ProducerManual}
+	}
+	var stored []assignmentRow
+	err := eachChunk(files, func(part []int64) error {
+		var rows []assignmentRow
+		err := tx.NewSelect().Model(&rows).Where("a.file_id IN (?)", bun.List(part)).Where("a.tag_id = ?", int64(tag)).Scan(ctx)
+		stored = append(stored, rows...)
+		return err
+	})
+	for _, r := range stored {
+		out[r.FileID] = c.Answered(r.assignment().Producers, s)
+	}
+	return out, err
 }

@@ -68,26 +68,3 @@ type TagAPI interface {
 	// DeleteEmpty deletes every tag no file carries and says how many went.
 	DeleteEmpty() (int, error)
 }
-
-type ReviewItemDTO struct {
-	ID      int64   `json:"id"`
-	Kind    string  `json:"kind"` // "conflict", "unsure", "unresolved", "new_tag"
-	File    int64   `json:"file"`
-	Tag     int64   `json:"tag"`
-	RawText string  `json:"rawText"`
-	Score   float64 `json:"score"`
-	Detail  string  `json:"detail"`
-}
-
-// ReviewGroup is one line of the review screen: a tag and the files it is
-// suggested for.
-type ReviewGroup struct {
-	Tag   TagDTO  `json:"tag"`
-	Files []int64 `json:"files"`
-}
-
-type ReviewAPI interface {
-	Groups(limit int) ([]ReviewGroup, error)
-	Items(kind string, limit int) ([]ReviewItemDTO, error)
-	Resolve(id int64, accept bool) error
-}

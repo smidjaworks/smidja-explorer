@@ -95,7 +95,10 @@ func contentChanged(ctx context.Context, tx bun.Tx, ids []int64) error {
 	_, err = tx.NewDelete().Model((*evidenceRow)(nil)).
 		Where("file_id IN (?)", bun.List(ids)).
 		Where("producer IN (?)", bun.List(c.ContentProducers)).Exec(ctx)
-	return err
+	if err != nil {
+		return err
+	}
+	return markDue(ctx, tx, ids, false)
 }
 
 // upsertFiles writes what a listing knows about each file and nothing else:

@@ -52,6 +52,10 @@ type Core struct {
 	// Sources reads where the library's files came from, in the
 	// background. nil means it is not read: set it with UseSources.
 	Sources *Sources
+	// Merge merges the evidence of the library's files into suggestions and
+	// review items, in the background. nil means it does not run: set it
+	// with UseMerge.
+	Merge *Merge
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
@@ -94,10 +98,11 @@ type Core struct {
 	// Autostart starts the app with Windows, in the tray. main.go sets it.
 	Autostart Autostart
 
-	pins     pinEvents  // pins.changed; UseEvents gives it the emitter
-	life     group      // the core's own background work: refills being queued after the thumbnail settings changed
-	icons    iconCache  // the system's icons the /icon/ route gave
-	folderMu sync.Mutex // guards Folder once the services run
+	pins     pinEvents    // pins.changed; UseEvents gives it the emitter
+	review   reviewEvents // review.count; UseEvents gives it the emitter
+	life     group        // the core's own background work: refills being queued after the thumbnail settings changed
+	icons    iconCache    // the system's icons the /icon/ route gave
+	folderMu sync.Mutex   // guards Folder once the services run
 }
 
 // folder is Folder as it is now.
@@ -146,6 +151,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.pins.emit = emit
+	k.review.emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}

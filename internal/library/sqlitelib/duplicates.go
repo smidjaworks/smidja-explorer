@@ -146,6 +146,9 @@ func (l *Library) MergeDuplicate(ctx context.Context, removed, kept c.FileID) er
 		if err := mergeReads(ctx, tx, from.ID, into.ID); err != nil {
 			return err
 		}
+		if err := markDue(ctx, tx, []int64{into.ID}, false); err != nil {
+			return err
+		}
 		return syncPinPaths(ctx, tx)
 	})
 }

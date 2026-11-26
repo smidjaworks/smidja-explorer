@@ -5,6 +5,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
@@ -107,8 +109,8 @@ func mergeAliases(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
 		Where("tag_id = ?", src.ID).Exec(ctx); err != nil {
 		return err
 	}
-	text := c.NormalAlias(src.Name)
-	if text == "" || text == c.NormalAlias(dst.Name) {
+	text := tagkey.Alias(src.Name)
+	if text == "" || text == tagkey.Alias(dst.Name) {
 		return nil
 	}
 	row := aliasRow{Text: text, TagID: dst.ID}

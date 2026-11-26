@@ -297,7 +297,7 @@ type TagStore interface {
 	// with the given ID. Creating one whose type and name exist returns that
 	// tag's ID; changing one onto them returns ErrTagTaken.
 	PutTag(ctx context.Context, t Tag) (TagID, error)
-	// PutAlias stores an alias, normalised by the caller (NormalAlias); an
+	// PutAlias stores an alias, normalised by the caller (tagkey.Alias); an
 	// alias of another tag moves to this one.
 	PutAlias(ctx context.Context, a Alias) error
 	// DeleteAlias removes the alias with this text.
@@ -319,7 +319,8 @@ type TagStore interface {
 
 	// ReplaceSuggestions swaps a file's suggested rows and review items for
 	// the new merge output, so suggestions that lost their support disappear.
-	// Confirmed and rejected rows are never changed.
+	// Confirmed and rejected rows are never changed, nor a new_tag item the
+	// merge does not write. SaveMerges does the same for many files at once.
 	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
 	SetState(ctx context.Context, files []FileID, tag TagID, s TagState) error
@@ -383,6 +384,7 @@ type Library interface {
 	SettingsStore
 	PinStore
 	DuplicateStore
+	MergeStore
 	SearchStore
 }
 

@@ -7,6 +7,8 @@ import (
 
 	"github.com/uptrace/bun"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
@@ -375,7 +377,7 @@ func (r tagRow) tag() c.Tag {
 
 func newTagRow(t c.Tag) tagRow {
 	return tagRow{
-		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: key(t.Name),
+		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: tagkey.Fold(t.Name),
 		ParentID: int64(t.Parent), Description: t.Description,
 	}
 }
@@ -423,13 +425,15 @@ func newAssignmentRow(a c.TagAssignment) assignmentRow {
 type reviewRow struct {
 	bun.BaseModel `bun:"table:review_items"`
 
-	ID         int64  `bun:"id,pk,autoincrement"`
-	FileID     int64  `bun:"file_id"`
-	Kind       string `bun:"kind"`
-	Type       string `bun:"type"`
-	Candidates string `bun:"candidates"`
-	Raw        string `bun:"raw"`
-	Proposed   string `bun:"proposed"`
+	ID         int64   `bun:"id,pk,autoincrement"`
+	FileID     int64   `bun:"file_id"`
+	Kind       string  `bun:"kind"`
+	Type       string  `bun:"type"`
+	Candidates string  `bun:"candidates"`
+	Raw        string  `bun:"raw"`
+	Proposed   string  `bun:"proposed"`
+	Key        string  `bun:"key"`
+	Score      float32 `bun:"score"`
 }
 
 func (r reviewRow) item() c.ReviewItem {
@@ -441,6 +445,8 @@ func (r reviewRow) item() c.ReviewItem {
 		Candidates: fromJSON[[]c.TagAssignment](r.Candidates),
 		Raw:        fromJSON[[]c.RawTag](r.Raw),
 		Proposed:   fromJSON[*c.Tag](r.Proposed),
+		Key:        r.Key,
+		Score:      r.Score,
 	}
 }
 
@@ -452,6 +458,8 @@ func newReviewRow(file c.FileID, item c.ReviewItem) reviewRow {
 		Candidates: toJSON(item.Candidates),
 		Raw:        toJSON(item.Raw),
 		Proposed:   toJSON(item.Proposed),
+		Key:        item.Key,
+		Score:      item.Score,
 	}
 }
 

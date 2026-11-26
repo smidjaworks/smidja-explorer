@@ -12,6 +12,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
+
+	"reflib/internal/tagkey"
 )
 
 // Version names the columns, the tokenizer and the way the text of a file
@@ -19,10 +21,9 @@ import (
 const Version = "1:name,note,tags,source,meta,sidecar,caption;unicode61 remove_diacritics 2;nfkc-lower"
 
 // Fold is text as the index stores it: NFKC (full-width Latin and digits
-// to their usual form, half-width katakana to full-width), then lower case.
-func Fold(s string) string {
-	return strings.ToLower(norm.NFKC.String(s))
-}
+// to their usual form, half-width katakana to full-width), then lower case. It is
+// tagkey.Fold, so search and tags fold alike.
+func Fold(s string) string { return tagkey.Fold(s) }
 
 // Token is one word of a text: where it is, in bytes, and the form it is
 // compared in.

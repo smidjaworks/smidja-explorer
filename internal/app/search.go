@@ -8,6 +8,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/search"
+	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
 )
@@ -113,8 +114,8 @@ func (k *Core) applyTags(ctx context.Context, q *c.Query, terms []search.TagTerm
 // aliases, normalised.
 type tagKeys map[string][]c.Tag
 
-// tagKey is the form a tag is looked up in: NormalAlias of the folded text.
-func tagKey(text string) string { return c.NormalAlias(search.Fold(text)) }
+// tagKey is the form a tag is looked up in: its alias key.
+func tagKey(text string) string { return tagkey.Alias(text) }
 
 func (k *Core) tagsByKey(ctx context.Context) (tagKeys, error) {
 	byID, err := k.vocabulary(ctx)

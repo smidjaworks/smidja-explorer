@@ -104,7 +104,9 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `aliases` | Raw spelling to tag | Normalised text |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
 | `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
-| `review_items` | Conflicts, unsure picks, unresolved raw tags, proposed new tags | Replaced per file by each merge |
+| `review_items` | Unsure picks, conflicts, new names; a key groups them across files, with the item's confidence | Replaced per file by each merge; new names kept apart for the owner's answer ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
+| `merge_due` | Library files whose evidence, vocabulary or rules changed since their last merge | Marked with each write of evidence, in its transaction; the files an answer or a vocabulary change touches at the front |
+| `ignored_names` | The owner's "Not a tag" names by key, and the built-in ones the owner stopped ignoring | The built-in list is in Go |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
 | `search` (FTS5, contentless), `search_due` | Index over names, notes, tag names and aliases, sources, metadata, sidecars and captions; the files whose row is due | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags`. Triggers mark a file due when its text changes ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
 | `jobs` | Pending and failed work, one row per file, kind, producer and model | Small; done jobs are deleted |
@@ -443,15 +445,17 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
 
 - [ ] Typed tags, aliases, tag states.
   - [x] The tables, tags by hand, the first tag manager ([0034](adr/0034-tags-added-by-hand.md)).
-  - [ ] Keys folded with NFKC as well; existing aliases and names keyed again by a migration (0045 §3).
+  - [x] Keys folded with NFKC as well; existing aliases and names keyed again by a migration (0045 §3).
   - [ ] Ignored names: a table, a built-in seed list, "Stop ignoring" in the tag manager (0045 §3).
-- [ ] Merge step: normalise and merge by trust (no model resolver yet).
-  - [ ] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on artist and medium; never a confirmed or rejected row (0045 §1, §2).
-  - [ ] The evidence it reads: sidecar raw tags, keywords and creator from the probe, artists from source claims, a Danbooru name's tag part; prompts not merged (0045 §5).
-  - [ ] The job `merge`: `merge_due` marked with each evidence write, the files a vocabulary change touches at the front, the whole library on a new version of the rules; held by the pause and the governor; `tags.changed` and `review.count` (0045 §6).
-  - [ ] One store call per file replaces its suggestions and review items (`memlib`, `sqlitelib`, `libtest`).
+    - [x] The table `ignored_names`, the built-in list in Go (`merge.Housekeeping`), `ReviewAPI.NotATag`, `StopIgnoring` and `Ignored`.
+    - [ ] "Stop ignoring" in the tag manager.
+- [x] Merge step: normalise and merge by trust (no model resolver yet).
+  - [x] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on artist and medium; never a confirmed or rejected row (0045 §1, §2).
+  - [x] The evidence it reads: sidecar raw tags, keywords and creator from the probe, artists from source claims, a Danbooru name's tag part; prompts not merged (0045 §5).
+  - [x] The job `merge`: `merge_due` marked with each evidence write, the files a vocabulary change touches at the front, the whole library on a new version of the rules; held by the pause and the governor; `tags.changed` and `review.count` (0045 §6).
+  - [x] One store call per chunk of files replaces their suggestions and review items, each file as a whole (`SaveMerges`; `memlib`, `sqlitelib`, `libtest`).
 - [ ] Review screen (board 4).
-  - [ ] Suggestions, unsure items, conflicts and new names, grouped across files; confirm and reject one at a time and in bulk, one transaction per call; more than 100 files asks first until undo (0045 §7).
+  - [x] The Go side: `ReviewAPI` (counts, groups, a group's files, a file's items with their evidence, confirm, reject, pick, map a name, make tags, not a tag) and `review.count`; the "done when" of the merge and review on 500 files (`internal/app/merge_done_test.go`).  - [ ] Suggestions, unsure items, conflicts and new names, grouped across files; confirm and reject one at a time and in bulk, one transaction per call; more than 100 files asks first until undo (0045 §7).
   - [ ] The evidence of each item; the items of one file; suggestions in the viewer's panel.
   - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
 - [ ] Full-text search (board 37).

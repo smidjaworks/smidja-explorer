@@ -28,6 +28,7 @@ type SourceClaim struct {
 	PostURL     string  `json:"postUrl,omitempty"`
 	MediaURL    string  `json:"mediaUrl,omitempty"`
 	Artist      string  `json:"artist,omitempty"`
+	Tags        string  `json:"tags,omitempty"`        // the tags a name carries, as it spells them (ADR 0045 §5)
 	MD5         string  `json:"md5,omitempty"`         // the hash a name carries
 	HostURL     string  `json:"hostUrl,omitempty"`     // the recorded origin, as recorded
 	ReferrerURL string  `json:"referrerUrl,omitempty"` // the recorded origin, as recorded

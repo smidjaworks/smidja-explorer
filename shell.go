@@ -214,6 +214,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
 	core.UseSources(app.NewSources(core.Lib, plat))
+	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib), sh.emit)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
@@ -261,6 +262,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewFileOpsService(core)),
 		application.NewService(app.NewPinService(core)),
 		application.NewService(app.NewSourceService(core)),
+		application.NewService(app.NewReviewService(core)),
 	}
 }
 
@@ -283,6 +285,7 @@ func (sh *shell) start() {
 	sh.purge.Start()
 	sh.backlog.Start()
 	sh.core.Sources.Start()
+	sh.core.Merge.Start()
 	sh.core.Index.Start()
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
@@ -347,10 +350,12 @@ func (sh *shell) stop() {
 	sh.gov.Stop()
 	sh.core.Transfers.Close() // what it copies stops at a whole file
 	sh.core.Open.Stop()       // the watches before the library closes under them
-	// The sources, the hasher and the search indexer before the scans and
-	// the hubs: what they read is told on through sources.changed and the
-	// scans' events, and what the scans find wakes them.
+	// The sources, the merge, the hasher and the search indexer before the
+	// scans and the hubs: what they read is told on through sources.changed,
+	// tags.changed, review.count and the scans' events, and what the scans
+	// find wakes them. The merge before the indexer: it changes indexed tags.
 	sh.core.Sources.Stop() // between two files; it needs only the library
+	sh.core.Merge.Stop()   // between two chunks; it needs only the library
 	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
 	sh.core.Index.Stop()   // between two chunks; it needs only the library
 	sh.core.Scans.Stop()

@@ -28,6 +28,13 @@ func testTakingATagOff(t *testing.T, l Store) {
 		{Tag: seen, Confidence: 0.8, Producers: []string{c.ProducerTagger}},
 	}}))
 	must(t, l.SetState(ctx, []c.FileID{a}, seen, c.TagConfirmed))
+	on, err := l.Assignments(ctx, a)
+	must(t, err)
+	for _, x := range on {
+		if x.Tag == seen && !reflect.DeepEqual(x.Producers, []string{c.ProducerTagger, c.ProducerManual}) {
+			t.Errorf("a suggestion confirmed by hand has producers %v, want the tagger and manual", x.Producers)
+		}
+	}
 
 	must(t, l.TakeOff(ctx, []c.FileID{a, cc}, mine))
 	must(t, l.TakeOff(ctx, []c.FileID{a}, seen))
