@@ -28,6 +28,14 @@ import (
 // and at Stop: a file of many gigabytes stops within a chunk.
 const hashChunk = 4 << 20
 
+// preHashLimit is the largest library file hashed ahead of a move. A
+// larger one is hashed only on demand: when it is new and a missing file
+// with an MD5 has its size. The trade-off (ADR 0043): a file over 1 GiB
+// moved outside the app before it was ever hashed shows as one missing
+// file and one new one, and exact duplicates leave it out unless it was
+// hashed.
+const preHashLimit = 1 << 30
+
 // errUnread says a file could not be read now: it is away, locked, or
 // changed since its listing. A later pass reads it again.
 var errUnread = errors.New("the file could not be read now")
@@ -36,6 +44,9 @@ var errUnread = errors.New("the file could not be read now")
 type Hasher struct {
 	lib  c.Library
 	skip []string // the extensions the worker's probe reads
+	// limit is the largest library file hashed ahead of a move:
+	// preHashLimit, smaller in tests.
+	limit int64
 	// Held says whether background work is held; nil holds never. Set it before Start.
 	Held func() bool
 	// Hashed is told of each file whose MD5 was stored; nil tells no one.
@@ -47,7 +58,7 @@ type Hasher struct {
 }
 
 func NewHasher(lib c.Library) *Hasher {
-	return &Hasher{lib: lib, wake: make(chan struct{}, 1)}
+	return &Hasher{lib: lib, limit: preHashLimit, wake: make(chan struct{}, 1)}
 }
 
 // UseHasher has the files the probe never reads hashed in the background:
@@ -120,7 +131,7 @@ func (h *Hasher) loop(ctx context.Context) {
 // after the file under way, and the next pass lists the files again, so a
 // new file found meanwhile does not wait behind the library's backlog.
 func (h *Hasher) pass(ctx context.Context) error {
-	files, err := h.lib.Unhashed(ctx, h.skip)
+	files, err := h.lib.Unhashed(ctx, h.skip, h.limit)
 	if err != nil {
 		return err
 	}

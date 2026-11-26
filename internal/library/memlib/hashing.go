@@ -11,7 +11,7 @@ import (
 // Hashing in Go (ADR 0043): the MD5 of the files the worker's probe never
 // reads, for file identity and the exact duplicates.
 
-func (l *Library) Unhashed(ctx context.Context, skip []string) ([]c.File, error) {
+func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64) ([]c.File, error) {
 	inLib, err := l.libraryFiles(ctx)
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func (l *Library) Unhashed(ctx context.Context, skip []string) ([]c.File, error)
 			continue
 		}
 		urgent[id] = l.fresh[id] && l.hasMissingTwin(f)
-		if urgent[id] || inLib[id] {
+		if urgent[id] || (inLib[id] && (maxSize <= 0 || f.Size <= maxSize)) {
 			out = append(out, *f)
 		}
 	}

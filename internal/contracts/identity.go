@@ -59,9 +59,11 @@ type IdentityStore interface {
 	// not deleted, with an extension (FileExt) not in skip, the ones the
 	// worker's probe reads; and either in a library folder (as a recursive
 	// Query with InLibrary and ShowHidden) or new with the size of a missing
-	// file, not deleted, that has an MD5. Those new ones come first, then
-	// the rest by size, smallest first, then by ID.
-	Unhashed(ctx context.Context, skip []string) ([]File, error)
+	// file, not deleted, that has an MD5. A library file larger than
+	// maxSize is left out unless it is such a new one; maxSize 0 leaves
+	// out none. Those new ones come first, then the rest by size, smallest
+	// first, then by ID.
+	Unhashed(ctx context.Context, skip []string, maxSize int64) ([]File, error)
 	// SetMD5 stores the MD5 Go read from a file, where the probe stores
 	// its own; Probed stays as it is. It writes only while the row has no
 	// MD5 and still has the size and modification time of f, the listing
