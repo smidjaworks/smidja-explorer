@@ -181,7 +181,7 @@ func testQuery(t *testing.T, l Store) {
 	same(t, "one folder", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Order: oldestFirst}), []c.FileID{a, b})
 	same(t, "expanded", query(t, l, c.Query{Dirs: []c.DirID{dirA.ID}, Recursive: true, Order: oldestFirst}), []c.FileID{a, b, cc})
 	same(t, "by size", query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
-	same(t, "by text", query(t, l, c.Query{Text: "B.PN"}), []c.FileID{b})
+	same(t, "by text", query(t, l, c.Query{Words: words("B.PN")}), []c.FileID{b})
 	same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
 
 	tag, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "tree"})

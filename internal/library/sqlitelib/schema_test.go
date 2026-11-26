@@ -8,7 +8,7 @@ var plannedTables = []string{
 	"dirs", "files", "origins", "sources", "file_sources", "batches", "batch_files",
 	"tags", "aliases", "file_tags", "review_items", "evidence", "search", "jobs",
 	"sent_log", "models", "model_roles", "settings", "saved_views", "collections",
-	"collection_files",
+	"collection_files", "search_due",
 }
 
 func TestEveryPlannedTableExists(t *testing.T) {

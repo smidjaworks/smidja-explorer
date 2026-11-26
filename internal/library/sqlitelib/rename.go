@@ -105,6 +105,11 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 			Where("id = ?", row.ID).Exec(ctx); err != nil {
 			return err
 		}
+		if up.ID != row.ParentID { // it may come into the library or go out of it
+			if err := markSubtree(ctx, tx, row.ID); err != nil {
+				return err
+			}
+		}
 		if err := movePaths(ctx, tx, row.Path, newPath); err != nil {
 			return err
 		}

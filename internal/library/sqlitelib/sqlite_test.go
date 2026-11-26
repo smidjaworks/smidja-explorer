@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"reflib/internal/search"
+
 	c "reflib/internal/contracts"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbtest"
@@ -167,7 +169,7 @@ func TestALargeFolder(t *testing.T) {
 		must(t, err)
 	})
 	timed("text search", func() {
-		got, err := lib.QueryIDs(ctx, c.Query{Text: "pic-14999"})
+		got, err := lib.QueryIDs(ctx, c.Query{Words: search.Parse("pic-14999").Words})
 		must(t, err)
 		if len(got) != 10 {
 			t.Errorf("text search found %d, want 10", len(got))

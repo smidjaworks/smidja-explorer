@@ -2,7 +2,6 @@ package sqlitelib
 
 import (
 	"context"
-	"strings"
 
 	"github.com/uptrace/bun"
 
@@ -14,10 +13,9 @@ import (
 // QueryIDs returns every matching ID in order: the grid holds the whole list
 // and asks for rows only as they come on screen.
 //
-// Text is matched as a plain substring of the file name, the note and the
-// names of the file's tags. The full-text index over captions and source
-// text comes with search (phase 3); so do Semantic and SimilarTo, which give
-// ErrNotSupported until then.
+// Words are matched in the file's name, as any part of it, and in the
+// full-text index (ADR 0045). Semantic and SimilarTo come with phase 4 and
+// give ErrNotSupported until then.
 func (l *Library) QueryIDs(ctx context.Context, q c.Query) ([]c.FileID, error) {
 	sel, err := l.matching(q)
 	if err != nil {
@@ -64,7 +62,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 		return nil, c.ErrNotSupported
 	}
 	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing).Where("f.deleted_at = 0")
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byText} {
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byWords} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -73,6 +71,8 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 // byPlace: which folders, and which kinds of file.
 func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	switch {
+	case q.WholeLibrary:
+		sel = sel.Where("f.dir_id IN " + inLibraries)
 	case len(q.Dirs) == 0:
 	case q.Recursive && q.InLibrary:
 		sel = sel.Where("f.dir_id IN "+inLibrarySubtree, bun.List(sqlitedb.IDs(q.Dirs)), q.ShowHidden)
@@ -108,6 +108,9 @@ func byTags(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if len(q.AnyTags) > 0 {
 		sel = sel.Where(tagged, bun.List(sqlitedb.IDs(q.AnyTags)), bun.List(states))
 	}
+	for _, set := range q.TagSets {
+		sel = sel.Where(tagged, bun.List(sqlitedb.IDs(set)), bun.List(states))
+	}
 	if len(q.NoTags) > 0 {
 		sel = sel.Where("NOT "+tagged, bun.List(sqlitedb.IDs(q.NoTags)), bun.List(states))
 	}
@@ -136,15 +139,28 @@ func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	return sel
 }
 
-func byText(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
-	text := key(strings.TrimSpace(q.Text))
-	if text == "" {
-		return sel
+// inName tests a word as any part of the file's name; inNameOrIndex also
+// in the file's row of the index. The MATCH value is one bound FTS5 string
+// (SearchWord.Match): no input is joined into the SQL.
+const (
+	inName        = `instr(f.name_key, ?) > 0`
+	inNameOrIndex = `(instr(f.name_key, ?) > 0 OR f.id IN (SELECT rowid FROM search WHERE search MATCH ?))`
+)
+
+// byWords: every word not negated in the name or the index, no negated
+// one in either.
+func byWords(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
+	for _, w := range q.Words {
+		cond, args := inNameOrIndex, []any{w.Text, w.Match()}
+		if w.Match() == "" {
+			cond, args = inName, []any{w.Text}
+		}
+		if w.Negated {
+			cond = "NOT " + cond
+		}
+		sel = sel.Where(cond, args...)
 	}
-	return sel.Where(`(instr(f.name_key, ?0) > 0
-		OR instr(fold(f.note), ?0) > 0
-		OR EXISTS (SELECT 1 FROM file_tags AS a JOIN tags AS t ON t.id = a.tag_id
-			WHERE a.file_id = f.id AND a.state <> ?1 AND instr(t.name_key, ?0) > 0))`, text, c.TagRejected)
+	return sel
 }
 
 // sortColumns maps a sort key to its column. They are constants: no input
@@ -170,7 +186,25 @@ func direction(ascending bool) string {
 func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	order := q.Ordered()
 	for _, by := range order {
+		if by.Key == c.SortMatch {
+			sel = byRank(sel, q, by.Ascending)
+			continue
+		}
 		sel = sel.OrderExpr(sortColumns[by.Key] + direction(by.Ascending))
 	}
 	return sel.OrderExpr("f.id" + direction(order[len(order)-1].Ascending))
+}
+
+// rankJoin gives each file its bm25 score for the words searched, the
+// lower the better; a file matched by its name alone has none.
+const rankJoin = `LEFT JOIN (SELECT rowid AS rid, bm25(search) AS score FROM search WHERE search MATCH ?) AS m ON m.rid = f.id`
+
+// byRank sorts by the best match (ADR 0045): best first, the files without
+// a score last; Ascending turns it round.
+func byRank(sel *bun.SelectQuery, q c.Query, ascending bool) *bun.SelectQuery {
+	sel = sel.Join(rankJoin, c.RankMatch(q.Words))
+	if ascending {
+		return sel.OrderExpr("m.score IS NULL DESC, m.score DESC")
+	}
+	return sel.OrderExpr("m.score IS NULL ASC, m.score ASC")
 }

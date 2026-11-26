@@ -1,0 +1,87 @@
+package search
+
+import (
+	"reflect"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+func word(text string) c.SearchWord { return c.SearchWord{Text: text} }
+
+func TestParse(t *testing.T) {
+	cases := []struct {
+		in   string
+		want Parsed
+	}{
+		{"", Parsed{}},
+		{"   ", Parsed{}},
+		{"golden armor", Parsed{Words: []c.SearchWord{word("golden"), word("armor")}}},
+		{"Golden  ARMOR", Parsed{Words: []c.SearchWord{word("golden"), word("armor")}}},
+		{"arm*", Parsed{Words: []c.SearchWord{{Text: "arm", Prefix: true}}}},
+		{`"golden armor"`, Parsed{Words: []c.SearchWord{word("golden armor")}}},
+		{`"golden   armor"*`, Parsed{Words: []c.SearchWord{{Text: "golden armor", Prefix: true}}}},
+		{`"golden armor`, Parsed{Words: []c.SearchWord{word("golden armor")}}},
+		{"-sketch", Parsed{Words: []c.SearchWord{{Text: "sketch", Negated: true}}}},
+		{`-"rough sketch"`, Parsed{Words: []c.SearchWord{{Text: "rough sketch", Negated: true}}}},
+		{"- sketch", Parsed{Words: []c.SearchWord{word("sketch")}}},
+		{"!!! ...", Parsed{}},
+		{"ＡＲＭＯＲ", Parsed{Words: []c.SearchWord{word("armor")}}},
+		{"tag:rim_light", Parsed{Tags: []TagTerm{{Name: "rim_light"}}}},
+		{`tag:"rim light"`, Parsed{Tags: []TagTerm{{Name: "rim light"}}}},
+		{"TAG:Rim", Parsed{Tags: []TagTerm{{Name: "Rim"}}}},
+		{"-tag:wip", Parsed{Tags: []TagTerm{{Name: "wip", Negated: true}}}},
+		{"tag:", Parsed{}},
+		{"artist:alpha character:miku series:vocaloid", Parsed{Tags: []TagTerm{
+			{Name: "alpha", Type: c.TagArtist}, {Name: "miku", Type: c.TagCharacter}, {Name: "vocaloid", Type: c.TagSeries},
+		}}},
+		{"site:Pixiv", Parsed{Site: "pixiv"}},
+		{"site:-", Parsed{Site: "-"}},
+		{"site:pixiv site:x", Parsed{Site: "x"}},
+		{`batch:"armor references"`, Parsed{Batch: "armor references"}},
+		{"kind:video", Parsed{Kinds: []c.MediaKind{c.KindVideo}}},
+		{"kind:media kind:image", Parsed{Kinds: []c.MediaKind{c.KindImage, c.KindVideo}}},
+		{"kind:other", Parsed{Kinds: []c.MediaKind{c.KindDocument, c.KindText, c.KindOther}}},
+		{"kind:sculpture", Parsed{BadKind: []string{"sculpture"}}},
+		{"http://example.com", Parsed{Words: []c.SearchWord{word("http://example.com")}}},
+		{`golden tag:"rim light" -wip* kind:image`, Parsed{
+			Words: []c.SearchWord{word("golden"), {Text: "wip", Prefix: true, Negated: true}},
+			Tags:  []TagTerm{{Name: "rim light"}},
+			Kinds: []c.MediaKind{c.KindImage},
+		}},
+	}
+	for _, tc := range cases {
+		if got := Parse(tc.in); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("Parse(%q) = %+v, want %+v", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestMatchQuotesEachTerm(t *testing.T) {
+	cases := []struct {
+		w    c.SearchWord
+		want string
+	}{
+		{word("armor"), `"armor"`},
+		{c.SearchWord{Text: "arm", Prefix: true}, `"arm"*`},
+		{word("golden armor"), `"golden armor"`},
+		{word(`say "hi"`), `"say ""hi"""`},
+		{word("NEAR(a b)"), `"NEAR(a b)"`},
+		{word("..."), ""},
+	}
+	for _, tc := range cases {
+		if got := tc.w.Match(); got != tc.want {
+			t.Errorf("%+v: Match = %q, want %q", tc.w, got, tc.want)
+		}
+	}
+	words := []c.SearchWord{word("golden"), {Text: "wip", Negated: true}, {Text: "arm", Prefix: true}}
+	if got := c.RankMatch(words); got != `"golden" OR "arm"*` {
+		t.Errorf("RankMatch = %q", got)
+	}
+}
+
+func TestEmpty(t *testing.T) {
+	if !Parse("  ").Empty() || Parse("kind:x").Empty() || Parse("a").Empty() {
+		t.Error("Empty is wrong")
+	}
+}

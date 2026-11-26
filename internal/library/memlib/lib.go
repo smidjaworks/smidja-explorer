@@ -3,8 +3,9 @@
 // SQLite library is written, and stays afterwards as the fake for unit tests.
 //
 // It follows the rules written on the interfaces, so a test that passes
-// against it should pass against the real store. It does not do full-text or
-// similarity search: a Query that asks for either returns ErrUnsupported.
+// against it should pass against the real store. Its full-text search
+// finds what FTS5 finds (search.go); it does no similarity search: a Query
+// that asks for it returns ErrUnsupported.
 package memlib
 
 import (
@@ -83,6 +84,8 @@ type Library struct {
 	choices map[c.FileID][]c.FileID // new file -> the missing files it could be
 
 	answers map[c.DuplicatePair]c.DuplicateAnswer // what the owner said of duplicates (ADR 0043)
+
+	search searchIndex // the full-text index (ADR 0045); its maps are made on first use
 }
 
 var _ c.Library = (*Library)(nil)

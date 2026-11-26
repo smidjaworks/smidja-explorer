@@ -106,7 +106,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
 | `review_items` | Conflicts, unsure picks, unresolved raw tags, proposed new tags | Replaced per file by each merge |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
-| `search` (FTS5, contentless) | Index over captions, source captions, notes and tag names | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags` |
+| `search` (FTS5, contentless), `search_due` | Index over names, notes, tag names and aliases, sources, metadata, sidecars and captions; the files whose row is due | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags`. Triggers mark a file due when its text changes ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
 | `jobs` | Pending and failed work, one row per file, kind, producer and model | Small; done jobs are deleted |
 | `sent_log` | What left the machine: file, producer, host, what, when | |
 | `models`, `model_roles` | Installed models with their manifest; the active and the pending model per role | |
@@ -114,7 +114,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `saved_views` | A stored filter under a name | Phase 3b |
 | `collections`, `collection_files` | Hand-picked sets of files | Phase 3b |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `search`, `models`, `model_roles`, `saved_views` and the collections have no store methods yet. Not in the schema, because their shape is not decided: undo (phase 3b), clusters (phase 4), favourites (phase 3b) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models`, `model_roles`, `saved_views` and the collections have no store methods yet. Not in the schema, because their shape is not decided: undo (phase 3b), clusters (phase 4), favourites (phase 3b) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
 
 ### `thumbs.db`
 
@@ -455,9 +455,11 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [ ] The evidence of each item; the items of one file; suggestions in the viewer's panel.
   - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
 - [ ] Full-text search (board 37).
-  - [ ] The syntax parsed in Go: words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:`; chips in the field (0045 §8).
-  - [ ] The `search` table made again with its columns, `search_due` and the background indexer.
-  - [ ] The scope strip (this folder, and below, whole library), "Best match", and where each row matched.
+  - [x] The syntax parsed in Go (`internal/search`): words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:` (0045 §8).
+  - [ ] Chips in the field (UI).
+  - [x] The `search` table made again with its columns, `search_due` kept by triggers, and the background indexer with its progress (`search.index`).
+  - [x] The Go side of the scope (this folder, and below, whole library), "Best match", and where each row matched (`LibraryAPI.Matches`).
+  - [ ] The scope strip, "Best match" in the sort picker and the marked excerpts (UI).
 - [ ] Tag manager: rename, merge, retype, aliases. A first version for tags made by hand (board 32) comes before this phase, under phase 1c; this phase adds suggested counts, possible duplicates and site-tag mapping ("Names from sites" opens the review screen's new names, 0045 §4).
 
 To settle first: the items under "Open for the owner" in [0045](adr/0045-phase-3-merge-review-and-search.md).
