@@ -1,5 +1,6 @@
 // The panel beside the stage: what the file is, what can be done with it,
-// the metadata it carries, its tags and its note (boards 5 and 31).
+// the metadata it carries, where it came from, its tags and its note
+// (boards 5, 31 and 36).
 
 import type { JSX } from "preact";
 import { copyFile } from "../actions";
@@ -13,6 +14,7 @@ import { changes } from "../transform";
 import { kindText } from "./kind";
 import { changesText } from "./look";
 import { ViewerMetadata } from "./ViewerMetadata";
+import { ViewerSource } from "./ViewerSource";
 import { ViewerTags } from "./TagEditor";
 
 export interface ViewerInfoProps {
@@ -41,13 +43,19 @@ function dimensions(): string {
   return t("viewer.dimensions", { width: formatNumber(size.width), height: formatNumber(size.height) });
 }
 
+/** The folder of the file: from its path once read, since a site or a batch shows files of other folders; the open folder's until then. */
+function folderOf(id: number): string | undefined {
+  const known = v.filePath.value;
+  return known?.file === id ? s.parentPath(known.path) : s.location.value?.dir.path;
+}
+
 const time = (ms: number): string => (ms > 0 ? formatDateTime(ms) : "");
 
 /** The rows of the facts: what is known of the file. */
 function facts(row: FileRow): PropertyItem[] {
   const items: PropertyItem[] = [
     { label: t("viewer.fact.name"), value: row.name },
-    { label: t("viewer.fact.folder"), value: s.location.value?.dir.path, mono: true },
+    { label: t("viewer.fact.folder"), value: folderOf(row.id), mono: true },
     { label: t("details.kind"), value: kindText(row) },
     { label: t("details.size"), value: formatSize(row.size) },
   ];
@@ -129,6 +137,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       </div>
       {row?.kind === "image" ? <ViewPart /> : null}
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
+      <ViewerSource id={id} />
       <ViewerTags />
       <NoteField id={id} />
       <div class="viewer__keys">

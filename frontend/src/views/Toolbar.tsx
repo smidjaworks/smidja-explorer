@@ -13,6 +13,7 @@ import * as ord from "../order";
 import { openSettings } from "../tabs";
 import * as missing from "../missing";
 import * as pins from "../pins";
+import * as src from "../sources";
 import * as s from "../state";
 import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
@@ -86,7 +87,7 @@ function History(): JSX.Element {
  * Puts the cursor into the field inside the element the ref is on, its text
  * selected, each time `asked` goes up (a key asked for it); 0 is never asked.
  */
-function useFocusWhenAsked<T extends HTMLElement>(asked: number): RefObject<T | null> {
+export function useFocusWhenAsked<T extends HTMLElement>(asked: number): RefObject<T | null> {
   const box = useRef<T>(null);
   useEffect(() => {
     if (asked === 0) return;
@@ -161,6 +162,7 @@ function NameFilter(): JSX.Element {
         onChange={s.setFilterText}
       >
         <MissingChip />
+        <SourceFilterChips />
         <TagFilterChips />
       </Field>
     </div>
@@ -174,6 +176,36 @@ function MissingChip(): JSX.Element | null {
     <Chip variant="filter" onRemove={missing.hide} removeLabel={t("missing.hide")}>
       {t("missing.label")}
     </Chip>
+  );
+}
+
+/** The site and the batch the view is filtered by, each with the cross that takes it out of the filter (board 36). */
+function SourceFilterChips(): JSX.Element | null {
+  const { site, batch } = s.filter.value;
+  const siteLabel = src.siteNamed(site);
+  const shown = src.shown.value;
+  const batchLabel = shown ? src.batchName(shown) : "";
+  return (
+    <>
+      {site === "" ? null : (
+        <Chip
+          variant="filter"
+          onRemove={() => src.toggleSite(site)}
+          removeLabel={t("sources.filter.removeSite", { name: siteLabel })}
+        >
+          {siteLabel}
+        </Chip>
+      )}
+      {batch === 0 ? null : (
+        <Chip
+          variant="filter"
+          onRemove={() => s.toggleBatchFilter(batch)}
+          removeLabel={t("sources.filter.removeBatch", { name: batchLabel })}
+        >
+          {batchLabel}
+        </Chip>
+      )}
+    </>
   );
 }
 

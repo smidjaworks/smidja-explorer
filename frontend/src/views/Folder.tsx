@@ -1,5 +1,5 @@
-// The open folder: its path, the banner of its state, then its entries or the state it is in, then
-// the bar of the selection, and at the foot what stops the background work.
+// The open folder: its path, the banner of its state, the batch it is filtered by, then its entries
+// or the state it is in, then the bar of the selection, and at the foot what stops the background work.
 
 import type { JSX } from "preact";
 import { count } from "../actions";
@@ -10,6 +10,7 @@ import * as drag from "../dragging";
 import * as missing from "../missing";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
+import { BatchHeader } from "./BatchHeader";
 import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
@@ -49,6 +50,7 @@ export function Folder(): JSX.Element {
       <RenameBanner />
       <TransferBanner />
       <FolderBanner />
+      {missing.shown.value ? null : <BatchHeader />}
       <Content />
       <WalkProgress />
       <ListingProgress />

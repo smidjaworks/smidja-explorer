@@ -326,10 +326,10 @@ describe("the filter of a folder", () => {
     await vi.waitFor(() => expect(s.ids.value).toEqual([102]));
     expect(api.setShows).toHaveBeenLastCalledWith(4, "media");
     await s.openDir(5);
-    expect(s.filter.value).toEqual({ text: "", kind: "all", tags: [] });
+    expect(s.filter.value).toEqual({ text: "", kind: "all", tags: [], site: "", batch: 0 });
     expect(s.ids.value.length).toBe(60);
     await s.openDir(4);
-    expect(s.filter.value).toEqual({ text: "", kind: "media", tags: [] });
+    expect(s.filter.value).toEqual({ text: "", kind: "media", tags: [], site: "", batch: 0 });
     expect(s.ids.value.length).toBe(3);
     s.setFilterKind("all");
     expect(api.setShows).toHaveBeenLastCalledWith(4, "");
@@ -349,6 +349,25 @@ describe("the filter of a folder", () => {
     await s.openDir(5);
     expect(s.filter.value.tags).toEqual([]);
     expect(s.ids.value.length).toBe(60);
+  });
+
+  it("lists a site or a batch across the library, without subfolders, and drops it when another folder is opened", async () => {
+    const { s, api } = await started();
+    s.toggleBatchFilter(7);
+    await vi.waitFor(() => expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ batch: 7 })));
+    expect(s.dirs()).toEqual([]);
+    s.toggleSiteFilter("-");
+    await vi.waitFor(() =>
+      expect(api.filesIn).toHaveBeenLastCalledWith(4, expect.objectContaining({ batch: 0, site: "-" })),
+    );
+    s.showBatch(7);
+    expect(s.filter.value.site).toBe("");
+    expect(s.filter.value.batch).toBe(7);
+    s.toggleBatchFilter(7);
+    expect(s.filter.value.batch).toBe(0);
+    await s.openDir(5);
+    expect(s.filter.value.site).toBe("");
+    expect(s.dirs().map((d) => d.name)).toEqual(["Poses"]);
   });
 
   it("keeps the name through a refresh, and shows everything when cleared", async () => {

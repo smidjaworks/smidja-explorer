@@ -17,6 +17,10 @@ const dates = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "m
 const months = cached((locale) => new Intl.DateTimeFormat(locale, { month: "long" }));
 const years = cached((locale) => new Intl.DateTimeFormat(locale, { year: "numeric" }));
 const dateTimes = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }));
+const shortDateTimes = cached(
+  (locale) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+);
+const percents = cached((locale) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }));
 
 /** Units of `Intl`, each 1024 of the one before, as Windows counts them. */
 const SIZE_UNITS: readonly string[] = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
@@ -56,6 +60,16 @@ export const yearIn = (locale: string, ms: number): string => years(locale).form
 
 /** A day and the time of day, from a time in Unix milliseconds. */
 export const dateTimeIn = (locale: string, ms: number): string => dateTimes(locale).format(ms);
+
+/** A span of time from one moment to another, the day written once when both fall on it. */
+export const spanIn = (locale: string, from: number, to: number): string =>
+  to > from ? dateTimes(locale).formatRange(from, to) : dateTimes(locale).format(from);
+
+/** A day of the year and a time of day, without the year: short, for a row of a list. */
+export const shortDateTimeIn = (locale: string, ms: number): string => shortDateTimes(locale).format(ms);
+
+/** A share from 0 to 1 as a whole percentage. */
+export const percentIn = (locale: string, share: number): string => percents(locale).format(share);
 
 const coordinates = cached(
   (locale) => new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false }),

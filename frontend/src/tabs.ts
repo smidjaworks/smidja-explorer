@@ -9,6 +9,7 @@
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as set from "./settings";
+import * as sources from "./sources";
 import * as s from "./state";
 import * as tagman from "./tagmanager";
 import * as viewer from "./viewer";
@@ -171,6 +172,14 @@ export async function showTagged(tag: number): Promise<void> {
   await openFolder(home.path, home.name);
   s.setExpanded(true);
   if (!s.filter.value.tags.includes(tag)) s.toggleTagFilter(tag);
+}
+
+/** Opens a new tab on the open folder, a library folder, showing the files of a batch (board 36). */
+export async function showBatch(batch: api.Batch): Promise<void> {
+  const here = s.location.value?.dir;
+  if (!here) return;
+  await openFolder(here.path, here.name);
+  sources.open(batch);
 }
 
 /** Closes the settings' tab, or only the screen when the settings were shown without one. */

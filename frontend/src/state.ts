@@ -132,9 +132,11 @@ export const LISTING_RELIST_MS = 500;
 /** The folder is listed with everything below it. */
 const expands = (loc: api.Location | null): boolean => expanded.value && canExpand(loc);
 
-/** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list. */
+/** The subfolders the name filter leaves; the files are filtered by the query. The expanded view has none: their files are in the list; nor has a site or a batch, whose files come from across the library. */
 const shownDirs = computed<readonly api.DirNode[]>(() =>
-  expands(location.value) ? [] : flt.byName(location.value?.dirs ?? [], filter.value.text),
+  expands(location.value) || flt.acrossLibrary(filter.value)
+    ? []
+    : flt.byName(location.value?.dirs ?? [], filter.value.text),
 );
 
 /** The open folder is shown with everything below it. */
@@ -162,6 +164,8 @@ const listing = (f: flt.Filter, by: readonly api.SortBy[], recursive: boolean): 
   kinds: flt.kindsOf(f.kind),
   allTags: [...f.tags],
   recursive,
+  site: f.site,
+  batch: f.batch,
 });
 
 /** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
@@ -618,6 +622,23 @@ export function setFilterKind(kind: flt.KindFilter): void {
 export function toggleTagFilter(tag: number): void {
   filter.value = flt.toggleTag(filter.value, tag);
   relist();
+}
+
+/** Shows only the files of this site, across the library, or takes it out of the filter (board 36). */
+export function toggleSiteFilter(site: string): void {
+  filter.value = flt.toggleSite(filter.value, site);
+  relist();
+}
+
+/** Shows only the files of this batch, across the library, or takes it out of the filter (board 36). */
+export function toggleBatchFilter(batch: number): void {
+  filter.value = flt.toggleBatch(filter.value, batch);
+  relist();
+}
+
+/** Shows the files of this batch, whatever the filter showed before by site or batch. */
+export function showBatch(batch: number): void {
+  if (filter.value.batch !== batch) toggleBatchFilter(batch);
 }
 
 /** Lists the open folder alone, or with everything below it; the tab keeps the choice as it goes to other folders. */

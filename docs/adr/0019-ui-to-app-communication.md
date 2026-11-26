@@ -24,8 +24,8 @@ Use all three, each for one job.
 ### 2. Events say what changed, not carry it
 
 - The event list is in [wails.md](../wails.md#event-hub). Payloads are IDs and counters; the UI refetches through a call, so a lost event costs a stale row, not wrong data. The UI does not send events.
-- Each part of the app counts the revisions of its own events. `thumbs.ready` (every thumbnail put in `thumbs.db`) and `tags.changed` (every file a tag was put on or taken off) go through `IDHub` (`internal/app/hub.go`): at most one event per 100 ms, `reset: true` instead of a list past 2,000 IDs.
-- `api.onMissedEvent` checks the revisions of `files.changed`, `dirs.changed`, `thumbs.ready` and `tags.changed`; a gap rereads the open folder, its rows, the tree, the tags and the missing files. Events carrying a whole state (`jobs.progress`, `worker.state`, `background.state`, `library.scan`, `transfer.progress`) are not checked.
+- Each part of the app counts the revisions of its own events. `thumbs.ready` (every thumbnail put in `thumbs.db`), `tags.changed` (every file a tag was put on or taken off) and `sources.changed` (always a reset: a pass of the reading of sources, a batch's label) go through `IDHub` (`internal/app/hub.go`): at most one event per 100 ms, `reset: true` instead of a list past 2,000 IDs.
+- `api.onMissedEvent` checks the revisions of `files.changed`, `dirs.changed`, `thumbs.ready`, `tags.changed`, `pins.changed` and `sources.changed`; a gap rereads the open folder, its rows, the tree, the tags, the pins, the missing files, the sites and batches. Events carrying a whole state (`jobs.progress`, `worker.state`, `background.state`, `library.scan`, `transfer.progress`) are not checked.
 
 ### 3. HTTP routes for bytes
 

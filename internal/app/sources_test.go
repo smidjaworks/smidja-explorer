@@ -351,3 +351,40 @@ func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
 		t.Errorf("after a re-read of the file outside: unread %v", got)
 	}
 }
+
+// The panel says what named each file's site, and a pass that read files
+// sends sources.changed, as does a label.
+func TestSourcesSayWhatFoundTheSite(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := NewCore(memlib.New(), platform.New())
+	ev := &events{}
+	k.UseEvents(ev.add)
+	t.Cleanup(k.SourcesChanged.Close)
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(context.Background()))
+	eventually(t, "sources.changed after a pass", func() bool { return ev.count(api.EvSourcesChanged) == 1 })
+
+	svc := NewSourceService(k)
+	want := map[string][]string{
+		"a.png":            {api.FoundOrigin},
+		"123456789_p0.png": {api.FoundFilename},
+		"photo.jpg":        {api.FoundSidecar},
+		"x.png":            {},
+	}
+	for name, found := range want {
+		got, err := svc.FileSource(int64(ids[name]))
+		must(t, err)
+		if !slices.Equal(got.Found, found) {
+			t.Errorf("%s: found from %v, want %v", name, got.Found, found)
+		}
+	}
+	got, err := svc.FileSource(int64(ids["a.png"]))
+	must(t, err)
+	must(t, svc.SetBatchLabel(got.Batch.ID, "armor"))
+	eventually(t, "sources.changed after a label", func() bool { return ev.count(api.EvSourcesChanged) == 2 })
+}

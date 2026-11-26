@@ -73,10 +73,12 @@ type Core struct {
 	Problems *Problems
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
-	// ThumbsReady sends thumbs.ready and TagsChanged tags.changed. Set them
-	// with UseEvents; nil sends nothing.
-	ThumbsReady *IDHub
-	TagsChanged *IDHub
+	// ThumbsReady sends thumbs.ready, TagsChanged tags.changed and
+	// SourcesChanged sources.changed. Set them with UseEvents; nil sends
+	// nothing.
+	ThumbsReady    *IDHub
+	TagsChanged    *IDHub
+	SourcesChanged *IDHub
 	// Gate holds the events back until the UI calls Boot, which opens it.
 	// main.go sets it; nil means the events are not held back.
 	Gate *Gate
@@ -139,6 +141,7 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 func (k *Core) UseEvents(emit Emit) {
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
+	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.pins.emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }

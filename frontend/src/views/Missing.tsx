@@ -1,12 +1,14 @@
 // The missing files (design board 18, ADR 0024): in place of the open
 // folder's entries, the files a listing no longer found, with when each was
 // last seen. A click chooses a file; the bar under the list looks again or
-// removes the chosen files from the library.
+// removes the chosen files from the library. Above them, the files that came
+// back matching more than one (board 36).
 
 import type { JSX } from "preact";
 import type { MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as missing from "../missing";
+import { IdentityChoices } from "./IdentityChoice";
 import { Banner, Button, ListRow, SelectionBar, Status, VirtualGrid, type GridSection, type ListCell } from "../ui";
 
 /** The tick, name, folder, last seen and size. The header and every row share them. */
@@ -101,6 +103,7 @@ export function MissingFiles(): JSX.Element {
   if (files.length === 0) return <Banner>{t("missing.none")}</Banner>;
   return (
     <div class="missing">
+      <IdentityChoices />
       <Banner tone="warn" title={t("missing.title", { count: files.length })}>
         {t("missing.body")}
       </Banner>

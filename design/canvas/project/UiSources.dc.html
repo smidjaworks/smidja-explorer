@@ -35,7 +35,7 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A labelled batch in the sidebar</span>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="download" label="Armor references" count="37" current="{{yes}}" title="26 Nov 2026, 14:02 to 14:12 · Pixiv · Refs\Armor" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{batchMenu}}"></x-import>
-<span style="color: var(--mute)">A batch without a label is named by its start, its site and its folder. Its menu renames the label or clears it. A labelled batch is never split or merged again.</span>
+<span style="color: var(--mute)">A batch without a label is named by its start and its site; its tooltip adds its span and folder. Its menu renames the label or clears it; Clear is greyed for a batch with no label. A labelled batch is never split or merged again.</span>
 </div>
 
 <div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -44,7 +44,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{source}}"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Batch"></x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{batch}}"></x-import>
-<span style="color: var(--mute)">"Found from" says why the app thinks so: the download record Windows kept, or the file's name. A file with no known site shows "Not known" and no post.</span>
+<span style="color: var(--mute)">"How sure" is the confidence of the site; "Found from" says why the app thinks so: the download record Windows kept, the file's name, or a sidecar file beside it. A file with no known site shows "Not known" and no post. A file not read yet says it is read in the background. Label shows only for a labelled batch.</span>
 </div>
 
 <div style="flex: 1 1 560px; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -63,6 +63,8 @@ body{margin:0}
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2</span> A batch ends after 10 minutes without a new file, or when the site or the folder changes. A file with no known site joins the batch around it.</span>
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">3</span> Sites and batches filter the open view like tags; a click opens them across the library.</span>
 <span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">4</span> "Not known" collects files with no site, last in the list.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5</span> Sites and Batches show only while a library folder, or a folder in one, is open; a folder outside the library has neither, and its files have no Source in the viewer.</span>
+<span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">6</span> The site or batch shown is a chip in the filter field, like a tag; its cross shows the folder again. A site and a batch take each other's place; tags, kind and name still narrow them. The newest six batches are listed; "Show all" lists every one, then "Show fewer batches".</span>
 </div>
 
 </div>
@@ -93,10 +95,12 @@ const source = [
   { label: 'Site', value: 'Pixiv' },
   { label: 'Post', value: 'pixiv.net/artworks/128450000', mono: true },
   { label: 'Artist', value: 'Not known' },
-  { label: 'Found from', value: 'The download record and the file name' },
+  { label: 'How sure', value: '96%' },
+  { label: 'Found from', value: 'Download record, File name' },
 ];
 const batch = [
   { label: 'Batch', value: '26 Nov 2026, 14:02 to 14:12 · 37 files' },
+  { label: 'Label', value: 'Armor references' },
 ];
 const batchMenu = ['Open', 'Open in a new tab', '-', 'Rename the label', 'Clear the label'];
 const cols = 'minmax(0, 2fr) minmax(0, 3fr) minmax(0, 1.4fr)';

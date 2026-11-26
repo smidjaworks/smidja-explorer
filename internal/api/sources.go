@@ -46,12 +46,35 @@ type FileSource struct {
 	Sources     []SourceDTO `json:"sources"`
 	HostURL     string      `json:"hostUrl"`     // what Windows recorded at download
 	ReferrerURL string      `json:"referrerUrl"` // the page it was saved from, when recorded
-	Batch       *BatchDTO   `json:"batch"`       // nil when in none
+	// Found is what named the site, Found constants in this order: the
+	// "Found from" of the panel. Empty when no site is known.
+	Found []string  `json:"found"`
+	Batch *BatchDTO `json:"batch"` // nil when in none
 }
+
+// What named a file's site (FileSource.Found): the producers of the
+// reading whose claim is the site settled on.
+const (
+	FoundOrigin   = "origin"   // the download record Windows kept
+	FoundFilename = "filename" // the file's name
+	FoundSidecar  = "sidecar"  // a file beside it with the same name
+)
+
+// EvSourcesChanged says the sites, the batches or a file's source may have
+// changed: a pass of the reading stored what it read and grouped it, or a
+// batch was labelled. Always a reset; the UI reads its sites, batches and
+// the viewer's source again.
+const EvSourcesChanged = "sources.changed" // IDsChanged
 
 // ReasonBatchUnknown is a batch the library no longer has: a grouping
 // replaced it. Beside the reasons in doc.go, with the sources.
 const ReasonBatchUnknown = "batch_unknown"
+
+// Why a choice of file identity could not be made (ADR 0043, board 36).
+const (
+	ReasonChoiceUnknown = "choice_unknown" // the choice was made already, or the candidate is no longer listed
+	ReasonNotMissing    = "not_missing"    // the candidate came back meanwhile
+)
 
 // SourceAPI is the sites and batches of the library.
 type SourceAPI interface {

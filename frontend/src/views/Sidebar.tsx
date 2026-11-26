@@ -1,6 +1,7 @@
 // The panel at the left: the pins (board 34), the folder tree under a heading
-// per group of roots, and the tags of the open folder with the way to the tag
-// manager. Every heading folds, and the folds are kept.
+// per group of roots with the sites and batches of the library below its
+// library folders (board 36), and the tags of the open folder with the way
+// to the tag manager. Every heading folds, and the folds are kept.
 
 import type { JSX } from "preact";
 import type { DirNode } from "../api";
@@ -14,6 +15,7 @@ import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
 import { Pins } from "./Pins";
 import { SidebarHeading } from "./SidebarHeading";
+import { SourcesGroups } from "./Sources";
 import { onTagContextMenu } from "./TagMenu";
 
 export interface TreeGroupProps {
@@ -22,7 +24,7 @@ export interface TreeGroupProps {
   roots: readonly DirNode[];
 }
 
-/** The pins, then the folder tree: the library folders once there are any, then the standard folders and the drives. */
+/** The pins, then the folder tree: the library folders once there are any, their sites and batches while one is open, then the standard folders and the drives. */
 export function Sidebar(): JSX.Element {
   const p = s.places.value;
   return (
@@ -32,6 +34,7 @@ export function Sidebar(): JSX.Element {
           <Pins />
           <MissingRow />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
+          <SourcesGroups />
           <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
           <TagsInView />
         </>

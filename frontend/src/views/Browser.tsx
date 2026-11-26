@@ -10,6 +10,7 @@ import { open as settingsOpen } from "../settings";
 import { queueShown, tagsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
+import { BatchMenu } from "./BatchMenu";
 import { ContextMenu } from "./ContextMenu";
 import { PinMenu } from "./PinMenu";
 import { Folder } from "./Folder";
@@ -57,6 +58,7 @@ export function Browser(): JSX.Element {
       <ContextMenu />
       <TreeMenu />
       <PinMenu />
+      <BatchMenu />
       <Notice />
     </div>
   );

@@ -1,5 +1,7 @@
-// The filter of the open folder: a part of a name, a kind of file, and tags.
-// Pure. The files are filtered by the library (all of it goes into the
+// The filter of the open folder: a part of a name, a kind of file, tags,
+// and a site or a batch (board 36). Pure. A site or a batch lists its files
+// across the library, not the open folder's alone; one takes the other's
+// place. The files are filtered by the library (all of it goes into the
 // query); the subfolders, which are not in a query, are filtered here by
 // name only. The kind is the folder's own: it is stored with the folder and
 // comes back when the folder is opened again (ADR 0020).
@@ -14,9 +16,13 @@ export interface Filter {
   readonly kind: KindFilter;
   /** Tags every file shown must carry. */
   readonly tags: readonly number[];
+  /** The site the files came from, `-` for not known; "" for any. */
+  readonly site: string;
+  /** The batch the files were saved in; 0 for any. */
+  readonly batch: number;
 }
 
-export const none: Filter = { text: "", kind: "all", tags: [] };
+export const none: Filter = { text: "", kind: "all", tags: [], site: "", batch: 0 };
 
 /** The kind a folder stored, as the toolbar names it; every kind for none, or for one this UI does not know. */
 export function kindOf(shows: string | undefined): KindFilter {
@@ -44,6 +50,23 @@ const kinds: Readonly<Record<KindFilter, readonly string[]>> = {
   other: ["document", "text", "other"],
 };
 
+/** The site as the filter, in place of the site or batch there; none when it is there already. */
+export const toggleSite = (filter: Filter, site: string): Filter => ({
+  ...filter,
+  site: filter.site === site ? "" : site,
+  batch: 0,
+});
+
+/** The batch as the filter, in place of the site or batch there; none when it is there already. */
+export const toggleBatch = (filter: Filter, batch: number): Filter => ({
+  ...filter,
+  site: "",
+  batch: filter.batch === batch ? 0 : batch,
+});
+
+/** A site or a batch is chosen: the files are listed across the library, and the folder's subfolders are not shown. */
+export const acrossLibrary = (filter: Filter): boolean => filter.site !== "" || filter.batch !== 0;
+
 /** The kinds of file a query asks for; none means every kind. */
 export const kindsOf = (kind: KindFilter): string[] => [...kinds[kind]];
 
@@ -52,7 +75,7 @@ export const wanted = (text: string): string => text.trim();
 
 /** True while the folder shows less than it holds. */
 export const isActive = (filter: Filter): boolean =>
-  wanted(filter.text) !== "" || filter.kind !== "all" || filter.tags.length > 0;
+  wanted(filter.text) !== "" || filter.kind !== "all" || filter.tags.length > 0 || acrossLibrary(filter);
 
 /** The folders whose name holds the text, whatever its case. The same list when there is no text. */
 export function byName<D extends { readonly name: string }>(dirs: readonly D[], text: string): readonly D[] {

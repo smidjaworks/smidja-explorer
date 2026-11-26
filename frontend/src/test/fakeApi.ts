@@ -54,6 +54,7 @@ import type {
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakePins } from "./fakePins";
+import { fakeSources, type SourceData } from "./fakeSources";
 
 interface Folder {
   id: number;
@@ -133,6 +134,10 @@ export interface Controls {
   askAtBoot: (kinds: string[]) => void;
   /** Marks a pin's folder or file as gone ("folder") or its drive as away ("drive"). */
   pinAway: (pin: number, why: string) => void;
+  /** The sites, batches, file sources and identity choices the fake answers with (board 36). */
+  sources: SourceData;
+  /** Sends sources.changed to whoever listens. */
+  sourcesChanged: () => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1046,7 +1051,7 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
       row: rowWithTags(id),
-      path: `${id}`,
+      path: fileAt(id).path,
       note: notes.get(id) ?? "",
       md5: "",
       originUrl: "",
@@ -1255,7 +1260,8 @@ export function fakeApi() {
   const cleanup = fakeCleanup();
   const tray = fakeTray();
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
-  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins];
+  const sources = fakeSources(refused.act);
+  const parts = [refused, dirs, tags, files, settings, library, events, renames, moves, cleanup, tray, pins, sources];
   const spies = {
     ...dirs.spies,
     ...tags.spies,
@@ -1268,6 +1274,7 @@ export function fakeApi() {
     ...cleanup.spies,
     ...tray.spies,
     ...pins.spies,
+    ...sources.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1302,6 +1309,8 @@ export function fakeApi() {
     askAtBoot: settings.askAtBoot,
     libraryFolder: (dir) => libraryRoots.add(dir),
     pinAway: pins.pinAway,
+    sources: sources.data,
+    sourcesChanged: sources.changed,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());
@@ -1310,6 +1319,7 @@ export function fakeApi() {
   };
   return {
     ...spies,
+    SITE_UNKNOWN: "-",
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",
     REASON_BATTERY: "battery",

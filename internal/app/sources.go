@@ -47,6 +47,9 @@ type Sources struct {
 	Held func() bool
 	// Fault says whether an error is a failed write; nil says none is.
 	Fault func(error) string
+	// Changed is called after a pass that read files or grouped the whole
+	// library: the sites and batches may differ. nil calls nothing.
+	Changed func()
 
 	wake chan struct{}
 	life group
@@ -138,7 +141,11 @@ func (s *Sources) pass(ctx context.Context) error {
 	if err := s.read(ctx, todo); err != nil {
 		return err
 	}
-	return s.group(ctx, todo)
+	regrouped, err := s.group(ctx, todo)
+	if err == nil && (len(todo) > 0 || regrouped) && s.Changed != nil {
+		s.Changed()
+	}
+	return err
 }
 
 // toLook is the files to look at: the whole library's, or those of the
@@ -185,26 +192,26 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 
 // group groups the files just read into batches: the whole library when
 // many were read or it was never grouped with this version, otherwise the
-// time around them.
-func (s *Sources) group(ctx context.Context, read []c.FileID) error {
+// time around them. It says whether it grouped the whole library.
+func (s *Sources) group(ctx context.Context, read []c.FileID) (bool, error) {
 	if !s.turn(ctx) {
-		return ctx.Err()
+		return false, ctx.Err()
 	}
 	if len(read) > sourcesWholeAbove || !s.groupedWith(ctx, sources.Version()) {
 		if err := sources.Group(ctx, s.lib, time.Time{}, time.Time{}); err != nil {
-			return err
+			return false, err
 		}
 		value, _ := json.Marshal(sources.Version())
-		return s.lib.PutSetting(ctx, settingGrouped, string(value))
+		return true, s.lib.PutSetting(ctx, settingGrouped, string(value))
 	}
 	if len(read) == 0 {
-		return nil
+		return false, nil
 	}
 	from, to, err := s.span(ctx, read)
 	if err != nil {
-		return err
+		return false, err
 	}
-	return sources.Group(ctx, s.lib, from, to)
+	return false, sources.Group(ctx, s.lib, from, to)
 }
 
 // groupedWith says whether the whole library was grouped with version.
@@ -266,10 +273,12 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 }
 
 // UseSources has the sources read in the background: held with the
-// backlog, kicked by what the scans find. Call it after UseBacklog.
+// backlog, kicked by what the scans find, and saying through
+// sources.changed what a pass changed. Call it after UseBacklog.
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
+	s.Changed = func() { k.SourcesChanged.Reset() }
 	if k.Backlog != nil {
 		s.Held = k.Backlog.Held
 	}

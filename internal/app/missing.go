@@ -28,19 +28,25 @@ func (s *LibraryService) Missing() ([]api.MissingFile, error) {
 	folders := map[c.DirID]string{}
 	out := make([]api.MissingFile, 0, len(files))
 	for _, f := range files {
-		dir, ok := folders[f.Dir]
-		if !ok {
-			if d, err := s.core.Lib.Dir(ctx, f.Dir); err == nil {
-				dir = d.Path
-			}
-			folders[f.Dir] = dir
-		}
-		out = append(out, api.MissingFile{ID: int64(f.ID), Name: f.Name, Dir: dir, Size: f.Size, SeenMs: ms(f.SeenAt)})
+		out = append(out, s.core.missingFile(ctx, f, folders))
 	}
 	slices.SortStableFunc(out, func(a, b api.MissingFile) int {
 		return cmp.Or(cmp.Compare(b.SeenMs, a.SeenMs), cmp.Compare(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
 	})
 	return out, nil
+}
+
+// missingFile is a file as the lists of missing files show it; folders
+// keeps the folders' paths of one answer.
+func (k *Core) missingFile(ctx context.Context, f c.File, folders map[c.DirID]string) api.MissingFile {
+	dir, ok := folders[f.Dir]
+	if !ok {
+		if d, err := k.Lib.Dir(ctx, f.Dir); err == nil {
+			dir = d.Path
+		}
+		folders[f.Dir] = dir
+	}
+	return api.MissingFile{ID: int64(f.ID), Name: f.Name, Dir: dir, Size: f.Size, SeenMs: ms(f.SeenAt)}
 }
 
 // MissingCount is how many files are missing.
