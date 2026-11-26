@@ -50,8 +50,31 @@ func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 	if err != nil {
 		return out, err
 	}
+	err = l.itemKeys(c.ReviewUnresolved, c.ReviewFilter{FromSites: true}).
+		ColumnExpr("COUNT(DISTINCT r.key)").Scan(ctx, &out.NewNamesFromSites)
+	if err != nil {
+		return out, err
+	}
 	out.Files, err = l.waitingFiles(ctx)
 	return out, err
+}
+
+// itemKeys selects the review items of one kind on the library's files on
+// disk, as r, kept by the filter.
+func (l *Library) itemKeys(kind c.ReviewKind, f c.ReviewFilter) *bun.SelectQuery {
+	q := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").Where("r.kind = ?", kind)
+	if f.FromSites {
+		q = q.Where("r.key IN (?)", l.sitedKeys(kind))
+	}
+	return q
+}
+
+// sitedKeys selects the keys of the items of one kind that have a file on
+// disk in the library with a known site: the groups that get a site.
+func (l *Library) sitedKeys(kind c.ReviewKind) *bun.SelectQuery {
+	return onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS s"), "s.file_id").
+		Join("JOIN source_reads AS sr ON sr.file_id = s.file_id").ColumnExpr("s.key").
+		Where("s.kind = ?", kind).Where("sr.site NOT IN (?)", bun.List([]string{"", c.SiteUnknown}))
 }
 
 // waitingFiles counts the files with a suggestion or a review item, each once.
@@ -75,7 +98,7 @@ type groupRow struct {
 	Score    float64 `bun:"score"`
 }
 
-func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, limit int) ([]c.ReviewGroup, int, error) {
+func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.ReviewFilter, offset, limit int) ([]c.ReviewGroup, int, error) {
 	var (
 		rows  []groupRow
 		total int
@@ -84,7 +107,7 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, l
 	if kind == c.ReviewSuggested {
 		rows, total, err = l.suggestedGroups(ctx, offset, limit)
 	} else {
-		rows, total, err = l.itemGroups(ctx, kind, offset, limit)
+		rows, total, err = l.itemGroups(ctx, kind, f, offset, limit)
 	}
 	out := mapSlice(rows, func(r groupRow) c.ReviewGroup {
 		g := c.ReviewGroup{Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files, Score: float32(r.Score)}
@@ -151,11 +174,9 @@ func (l *Library) suggestedGroups(ctx context.Context, offset, limit int) ([]gro
 	return rows, total, err
 }
 
-// itemGroups counts the review items of one kind by key.
-func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, offset, limit int) ([]groupRow, int, error) {
-	base := func() *bun.SelectQuery {
-		return onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").Where("r.kind = ?", kind)
-	}
+// itemGroups counts the review items of one kind by key, kept by the filter.
+func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, f c.ReviewFilter, offset, limit int) ([]groupRow, int, error) {
+	base := func() *bun.SelectQuery { return l.itemKeys(kind, f) }
 	var total int
 	if err := base().ColumnExpr("COUNT(DISTINCT r.key)").Scan(ctx, &total); err != nil {
 		return nil, 0, err

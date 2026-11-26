@@ -3,12 +3,15 @@ package api
 // Tags and review
 
 type TagDTO struct {
-	ID      int64    `json:"id"`
-	Name    string   `json:"name"`
-	Type    string   `json:"type"`
-	Parent  int64    `json:"parent"` // a character's series; 0 = none
-	Count   int      `json:"count"`  // files in the library that carry it, confirmed
-	Aliases []string `json:"aliases"`
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Parent int64  `json:"parent"` // a character's series; 0 = none
+	Count  int    `json:"count"`  // files in the library that carry it, confirmed
+	// Suggested is, in Managed only, the library files that have it only
+	// suggested, as the review screen counts them (ADR 0045 §9).
+	Suggested int      `json:"suggested"`
+	Aliases   []string `json:"aliases"`
 	// Description says what an image with the tag shows (ADR 0036).
 	Description string `json:"description"`
 }
@@ -17,6 +20,15 @@ type TagDTO struct {
 type TagCount struct {
 	Tag   int64 `json:"tag"`
 	Count int   `json:"count"`
+}
+
+// TagPairDTO is two tags that may be the same (ADR 0045 §9), with why:
+// "alike" (names alike), "kind" (the same name in two kinds) or "alias"
+// (A's name is an other name of B). Otherwise A has the lower ID.
+type TagPairDTO struct {
+	A      int64  `json:"a"`
+	B      int64  `json:"b"`
+	Reason string `json:"reason"`
 }
 
 // TagAPI is tagging by hand (phase 1c) and the first tag manager (board 32),
@@ -65,6 +77,13 @@ type TagAPI interface {
 	Merge(from, into int64) error
 	// Delete removes a tag from every file, with its aliases. Files stay.
 	Delete(tag int64) error
-	// DeleteEmpty deletes every tag no file carries and says how many went.
+	// DeleteEmpty deletes every tag no file carries, confirmed or
+	// suggested, and says how many went: a tag with suggestions alone stays.
 	DeleteEmpty() (int, error)
+	// Duplicates lists the possible duplicates, by reason, leaving out the
+	// pairs answered "Not the same".
+	Duplicates() ([]TagPairDTO, error)
+	// NotDuplicates keeps the answer "Not the same" for two tags, until
+	// either is deleted or merged.
+	NotDuplicates(a, b int64) error
 }

@@ -12,7 +12,7 @@ import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { closeReview, reviewShown, showFile } from "../tabs";
-import { Dialog, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { Chip, Dialog, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
@@ -88,6 +88,11 @@ function Bar(): JSX.Element {
           onChange={(k) => void review.setKind(k)}
         />
       </span>
+      {review.fromSites.value ? (
+        <Chip variant="filter" removeLabel={t("review.fromSites.off")} onRemove={() => void review.setFromSites(false)}>
+          {t("review.fromSites")}
+        </Chip>
+      ) : null}
     </div>
   );
 }

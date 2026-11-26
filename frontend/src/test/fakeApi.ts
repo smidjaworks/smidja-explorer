@@ -42,6 +42,7 @@ import type {
   SortBy,
   SortKey,
   Tag,
+  TagPair,
   TagKind,
   TagCount,
   TagOnFile,
@@ -151,6 +152,8 @@ export interface Controls {
   review: ReviewData;
   /** Sends review.count with the counts of what the review holds now. */
   reviewCount: () => void;
+  /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
+  suggest: (tag: number, count: number) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -471,11 +474,15 @@ function fakeFolders({ act }: Refusals) {
 function tagStore() {
   const vocabulary = new Map<number, Tag>();
   const carried = new Map<number, Set<number>>();
+  const suggested = new Map<number, number>(); // the library files a tag is only suggested on
+  const notSame = new Set<string>(); // pairs answered "Not the same", "a:b" with a < b
   const uses = (id: number): number => carried.get(id)?.size ?? 0;
   const idsOn = (id: number): number[] => [...carried.entries()].filter(([, on]) => on.has(id)).map(([tag]) => tag);
   return {
     vocabulary,
     carried,
+    suggested,
+    notSame,
     uses,
     idsOn,
     known: (id: number): Tag => {
@@ -503,6 +510,8 @@ function tagStore() {
     reset: (): void => {
       vocabulary.clear();
       carried.clear();
+      suggested.clear();
+      notSame.clear();
     },
   };
 }
@@ -513,6 +522,7 @@ const newTag = (id: number, name: string): Tag => ({
   type: "general",
   parent: 0,
   count: 0,
+  suggested: 0,
   aliases: [],
   description: "",
 });
@@ -556,7 +566,8 @@ function fakeTags({ act }: Refusals) {
     }),
   };
   return {
-    spies: { ...spies, ...fakeTagManager(store, act) },
+    spies: { ...spies, ...fakeTagManager(store, act), ...fakeTagPairs(store, act) },
+    suggest: (tag: number, count: number) => store.suggested.set(tag, count),
     idsOn: store.idsOn,
     on: store.on,
     carriesAll: store.carriesAll,
@@ -630,17 +641,58 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
   };
 }
 
+/** A name as the fake compares tags: lower case, without spaces, _ and -. */
+const squashed = (name: string): string => name.toLowerCase().replace(/[\s_-]/g, "");
+
+/** Forgets the pairs answered "Not the same" of a tag, as Go does on a delete or a merge. */
+function forgetPairs(store: TagStore, tag: number): void {
+  for (const key of [...store.notSame]) if (key.split(":").map(Number).includes(tag)) store.notSame.delete(key);
+}
+
+/** The possible duplicates, as Go finds them but the one-edit rule: names alike once squashed, the same name in two kinds, a name another tag's alias. */
+function fakeTagPairs(store: TagStore, act: () => Promise<void>) {
+  const pairsOf = (): TagPair[] => {
+    const list = [...store.vocabulary.values()].sort((a, b) => a.id - b.id);
+    const out: TagPair[] = [];
+    for (const [i, a] of list.entries()) {
+      for (const b of list.slice(i + 1)) {
+        if (store.notSame.has(`${a.id}:${b.id}`)) continue;
+        if ((b.aliases ?? []).includes(normalAlias(a.name))) out.push({ a: a.id, b: b.id, reason: "alias" });
+        else if ((a.aliases ?? []).includes(normalAlias(b.name))) out.push({ a: b.id, b: a.id, reason: "alias" });
+        else if (squashed(a.name) === squashed(b.name)) {
+          const kind = a.type !== b.type && normalAlias(a.name) === normalAlias(b.name);
+          out.push({ a: a.id, b: b.id, reason: kind ? "kind" : "alike" });
+        }
+      }
+    }
+    const order = ["alike", "kind", "alias"];
+    return out.sort((x, y) => order.indexOf(x.reason) - order.indexOf(y.reason));
+  };
+  return {
+    tagDuplicates: vi.fn(async (): Promise<TagPair[]> => pairsOf()),
+    notDuplicates: vi.fn(async (a: number, b: number): Promise<void> => {
+      await act();
+      store.known(a);
+      store.known(b);
+      store.notSame.add(a < b ? `${a}:${b}` : `${b}:${a}`);
+    }),
+  };
+}
+
 /** Merging and deleting, as the tag manager does them. */
 function fakeTagManager(store: TagStore, act: () => Promise<void>) {
   const { vocabulary, carried, uses, known } = store;
   const drop = (tag: number): void => {
     vocabulary.delete(tag);
     carried.delete(tag);
+    forgetPairs(store, tag);
   };
   return {
     ...fakeTagEdits(store, act),
     managedTags: vi.fn(async (): Promise<Tag[]> =>
-      [...vocabulary.values()].map((t) => ({ ...t, count: uses(t.id) })).sort((a, b) => b.count - a.count),
+      [...vocabulary.values()]
+        .map((t) => ({ ...t, count: uses(t.id), suggested: store.suggested.get(t.id) ?? 0 }))
+        .sort((a, b) => b.count - a.count),
     ),
     mergeTags: vi.fn(async (from: number, into: number): Promise<void> => {
       await act();
@@ -658,6 +710,7 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>) {
         description: dst.description || src.description,
       });
       drop(from);
+      forgetPairs(store, into);
     }),
     deleteTag: vi.fn(async (tag: number): Promise<void> => {
       await act();
@@ -666,7 +719,7 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>) {
     }),
     deleteEmptyTags: vi.fn(async (): Promise<number> => {
       await act();
-      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0);
+      const empty = [...vocabulary.keys()].filter((id) => uses(id) === 0 && !store.suggested.get(id));
       empty.forEach(drop);
       return empty.length;
     }),
@@ -1360,6 +1413,7 @@ export function fakeApi() {
     searchIndex: search.send,
     review: review.data,
     reviewCount: review.send,
+    suggest: tags.suggest,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());
@@ -1372,6 +1426,7 @@ export function fakeApi() {
     REASON_BATCH_UNKNOWN: "batch_unknown",
     notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved"],
+    PAIR_REASONS: ["alike", "kind", "alias"],
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",
     REASON_BATTERY: "battery",

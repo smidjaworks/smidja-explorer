@@ -7,6 +7,7 @@
 import { vi } from "vitest";
 import type {
   FileReview,
+  IgnoredName,
   NewTag,
   ReviewCounts,
   ReviewFile,
@@ -23,6 +24,8 @@ export interface ReviewData {
   files: Map<string, ReviewFile[]>;
   /** What waits on a file. */
   onFile: Map<number, FileReview>;
+  /** The ignored names, as Ignored lists them. */
+  ignored: IgnoredName[];
 }
 
 /** A group as Go sends it, with what a test does not give. */
@@ -46,7 +49,7 @@ export const reviewFiles = (
   producers: readonly string[] = ["sidecar"],
 ): ReviewFile[] => ids.map((file) => ({ file, item: 0, score, producers }));
 
-const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map() });
+const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map(), ignored: [] });
 
 export function fakeReview(act: () => Promise<void>) {
   const data = empty();
@@ -58,6 +61,7 @@ export function fakeReview(act: () => Promise<void>) {
       unsure: countOf("unsure"),
       conflicts: countOf("conflict"),
       newNames: (data.groups.get("unresolved") ?? []).length,
+      newNamesFromSites: (data.groups.get("unresolved") ?? []).filter((g) => g.site !== "").length,
     };
     const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
     return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files };
@@ -82,10 +86,12 @@ export function fakeReview(act: () => Promise<void>) {
   };
   const spies = {
     reviewCounts: vi.fn(async (): Promise<ReviewCounts> => tally()),
-    reviewGroups: vi.fn(async (kind: ReviewKind, offset: number, limit: number): Promise<ReviewGroupPage> => {
-      const all = data.groups.get(kind) ?? [];
-      return { groups: all.slice(offset, offset + limit), total: all.length };
-    }),
+    reviewGroups: vi.fn(
+      async (kind: ReviewKind, offset: number, limit: number, fromSites = false): Promise<ReviewGroupPage> => {
+        const all = (data.groups.get(kind) ?? []).filter((g) => !fromSites || g.site !== "");
+        return { groups: all.slice(offset, offset + limit), total: all.length };
+      },
+    ),
     reviewGroupFiles: vi.fn(async (kind: ReviewKind, key: string): Promise<ReviewFile[]> => [
       ...(data.files.get(`${kind}:${key}`) ?? []),
     ]),
@@ -115,6 +121,7 @@ export function fakeReview(act: () => Promise<void>) {
         type: n.kind,
         parent: 0,
         count: 0,
+        suggested: 0,
         aliases: [],
         description: "",
       }));
@@ -122,9 +129,14 @@ export function fakeReview(act: () => Promise<void>) {
     notATag: vi.fn(async (keys: readonly string[]): Promise<void> => {
       await act();
       dropNames(keys);
+      const fresh = keys.filter((k) => !data.ignored.some((n) => n.key === k));
+      data.ignored = [...fresh.map((key) => ({ key, builtIn: false })), ...data.ignored];
     }),
-    stopIgnoring: vi.fn(async (_key: string): Promise<void> => act()),
-    ignoredNames: vi.fn(async (): Promise<string[]> => []),
+    stopIgnoring: vi.fn(async (key: string): Promise<void> => {
+      await act();
+      data.ignored = data.ignored.filter((n) => n.key !== key);
+    }),
+    ignoredNames: vi.fn(async (): Promise<IgnoredName[]> => [...data.ignored]),
     onReviewCount: vi.fn((fn: (c: ReviewCounts) => void): (() => void) => {
       counts.add(fn);
       return () => counts.delete(fn);

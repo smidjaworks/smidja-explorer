@@ -24,12 +24,22 @@ export const PAGE = 100;
 /** The most groups one call returns. */
 const CALL_MAX = 500;
 
-const none: api.ReviewCounts = { suggested: 0, unsure: 0, conflicts: 0, newNames: 0, total: 0, files: 0 };
+const none: api.ReviewCounts = {
+  suggested: 0,
+  unsure: 0,
+  conflicts: 0,
+  newNames: 0,
+  newNamesFromSites: 0,
+  total: 0,
+  files: 0,
+};
 
 /** How much waits, for the sidebar and the kinds. */
 export const counts = signal<api.ReviewCounts>(none);
 /** The kind shown. */
 export const kind = signal<api.ReviewKind>("suggested");
+/** New names are filtered to those that came with a site (the tag manager's "Names from sites", board 38). */
+export const fromSites = signal(false);
 /** The groups of the kind read so far; null while they are read. */
 export const groups = signal<readonly api.ReviewGroup[] | null>(null);
 /** How many groups of the kind there are. */
@@ -55,7 +65,8 @@ let shown = false; // the tab is on screen
 export function countOf(k: api.ReviewKind, c: api.ReviewCounts = counts.value): number {
   if (k === "suggested") return c.suggested;
   if (k === "unsure") return c.unsure;
-  return k === "conflict" ? c.conflicts : c.newNames;
+  if (k === "conflict") return c.conflicts;
+  return fromSites.value ? c.newNamesFromSites : c.newNames;
 }
 
 /** The group shown. */
@@ -109,15 +120,29 @@ const groupReads = latest();
 const fileReads = latest();
 const reviewReads = latest();
 
-/** Reads groups from offset until there are want of them or none is left. */
-async function readGroups(k: api.ReviewKind, offset: number, want: number): Promise<api.ReviewGroupPage> {
+/** Reads groups from offset until there are want of them, and the group of `seek` among them when it is given, or none is left. */
+async function readGroups(
+  k: api.ReviewKind,
+  offset: number,
+  want: number,
+  sites: boolean,
+  seek = "",
+): Promise<api.ReviewGroupPage> {
   const out: api.ReviewGroup[] = [];
   let all = 0;
+  const found = (): boolean => seek === "" || out.some((g) => g.key === seek);
   for (;;) {
-    const page = await api.reviewGroups(k, offset + out.length, Math.min(CALL_MAX, want - out.length));
+    const page = await api.reviewGroups(
+      k,
+      offset + out.length,
+      Math.max(1, Math.min(CALL_MAX, want - out.length)),
+      sites,
+    );
     out.push(...page.groups);
     all = page.total;
-    if (page.groups.length === 0 || out.length >= want || offset + out.length >= all) break;
+    if (page.groups.length === 0 || offset + out.length >= all) break;
+    if (out.length >= want && found()) break;
+    if (out.length >= want) want = out.length + CALL_MAX; // the group sought is further on
   }
   return { groups: out, total: all };
 }
@@ -130,7 +155,7 @@ function follow(before: string, at: number, list: readonly api.ReviewGroup[]): s
 
 /** Takes a read of the groups from their start; the group shown stays while it is there. */
 function tookGroups(page: api.ReviewGroupPage): void {
-  const before = current()?.key ?? "";
+  const before = current()?.key ?? chosen.value; // before the first read, the group asked for
   const at = Math.max(
     0,
     (groups.value ?? []).findIndex((g) => g.key === before),
@@ -151,7 +176,9 @@ function tookGroups(page: api.ReviewGroupPage): void {
 export async function load(): Promise<void> {
   const k = kind.value;
   const want = Math.max(PAGE, groups.value?.length ?? 0);
-  await groupReads.read(() => readGroups(k, 0, want), tookGroups, s.complain);
+  const sites = fromSites.value;
+  const seek = chosen.value;
+  await groupReads.read(() => readGroups(k, 0, want, sites, seek), tookGroups, s.complain);
   await loadFiles();
 }
 
@@ -160,7 +187,7 @@ export function more(): Promise<void> {
   const shownGroups = groups.value ?? [];
   const k = kind.value;
   return groupReads.read(
-    () => readGroups(k, shownGroups.length, PAGE),
+    () => readGroups(k, shownGroups.length, PAGE, fromSites.value),
     (page) => {
       groups.value = inKindOrder([...shownGroups, ...page.groups]);
       total.value = page.total;
@@ -271,13 +298,33 @@ export function hide(): void {
 
 /** Shows another kind, from its first group. */
 export function setKind(k: api.ReviewKind): Promise<void> {
+  aim(k, "", false);
+  return load();
+}
+
+/** The key of a tag's group of suggestions, as Go writes it (contracts.ReviewKey). */
+export const tagKey = (tag: number): string => `,${tag},`;
+
+/** Puts the screen on a kind and a group, with or without the filter "From sites", before it is read. */
+function aim(k: api.ReviewKind, key: string, sites: boolean): void {
   batch(() => {
     kind.value = k;
+    fromSites.value = sites && k === "unresolved";
     groups.value = null;
-    chosen.value = "";
+    chosen.value = key;
     picked.value = new Set();
     forgetGroup();
   });
+}
+
+/** Where the tab opens next (board 38): a tag's suggestions, or New names from sites. The tab's opening reads it. */
+export function openOn(k: api.ReviewKind, key = "", sites = false): void {
+  aim(k, key, sites);
+}
+
+/** Takes the filter "From sites" off New names, or puts it on (the chip). */
+export function setFromSites(on: boolean): Promise<void> {
+  aim(kind.value, "", on);
   return load();
 }
 

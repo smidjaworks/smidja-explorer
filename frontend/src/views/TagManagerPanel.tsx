@@ -1,13 +1,13 @@
-// The chosen tag in the tag manager (design board 32): its name, kind and
-// series, its other names, its description, and what can be done with it.
+// The chosen tag in the tag manager (design boards 32 and 38): its name,
+// its files and suggested files, kind and series, its other names, its description, and what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
 // description on leaving it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
-import { errorText, t } from "../i18n";
-import { showTagged } from "../tabs";
+import { errorText, formatNumber, t } from "../i18n";
+import { reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import { Button, Chip, Field, Menu, Picker, type MenuEntry } from "../ui";
 import { kindName, TagField } from "./TagField";
@@ -21,7 +21,7 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   return (
     <div class="tagman__tag">
       <NameField key={tag.name} tag={tag} />
-      <span class="tagman__note">{onFiles(tag.count)}</span>
+      <Counts tag={tag} />
       <KindPicker tag={tag} />
       {tag.type === "character" ? <SeriesPicker tag={tag} /> : null}
       <Aliases tag={tag} />
@@ -31,7 +31,26 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
   );
 }
 
-const onFiles = (count: number): string => (count === 0 ? t("tagman.onNoFile") : t("tagman.onFiles", { count }));
+/** On how many files the tag is, confirmed and only suggested. */
+function onFiles({ count, suggested }: Tag): string {
+  if (suggested === 0) return count === 0 ? t("tagman.onNoFile") : t("tagman.onFiles", { count });
+  if (count === 0) return t("tagman.onNoFileSuggested", { count: suggested });
+  return t("tagman.onFilesSuggested", { count, suggested: formatNumber(suggested) });
+}
+
+/** The counts, and "Review N suggested", which opens the review tab on the tag. */
+function Counts({ tag }: TagPanelProps): JSX.Element {
+  return (
+    <div class="tagman__counts">
+      <span class="tagman__note">{onFiles(tag)}</span>
+      {tag.suggested > 0 ? (
+        <Button size="sm" variant="plain" onClick={() => reviewTag(tag.id)}>
+          {t("tagman.reviewSuggested", { count: tag.suggested })}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 /** What leaving a part of the panel does: called once the focus has left it altogether. */
 const onLeave =

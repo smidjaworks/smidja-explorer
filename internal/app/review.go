@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"reflib/internal/api"
+	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -51,7 +52,7 @@ func (e *reviewEvents) send(counts api.ReviewCount) {
 func reviewCount(r c.ReviewCounts) api.ReviewCount {
 	return api.ReviewCount{
 		Suggested: r.Suggested, Unsure: r.Unsure, Conflicts: r.Conflicts, NewNames: r.NewNames,
-		Total: r.Total(), Files: r.Files,
+		NewNamesFromSites: r.NewNamesFromSites, Total: r.Total(), Files: r.Files,
 	}
 }
 
@@ -85,12 +86,13 @@ func (s *ReviewService) Counts() (api.ReviewCount, error) {
 	return out, nil
 }
 
-func (s *ReviewService) Groups(kind string, offset, limit int) (api.ReviewGroupPage, error) {
+func (s *ReviewService) Groups(kind string, fromSites bool, offset, limit int) (api.ReviewGroupPage, error) {
 	k := c.ReviewKind(kind)
 	if !slices.Contains(reviewKinds, k) {
 		return api.ReviewGroupPage{}, errReviewKind(kind)
 	}
-	groups, total, err := s.core.Lib.ReviewGroups(context.Background(), k, max(offset, 0), min(max(limit, 1), reviewPageMax))
+	f := c.ReviewFilter{FromSites: fromSites && k == c.ReviewUnresolved}
+	groups, total, err := s.core.Lib.ReviewGroups(context.Background(), k, f, max(offset, 0), min(max(limit, 1), reviewPageMax))
 	if err != nil {
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}
@@ -243,12 +245,28 @@ func (s *ReviewService) StopIgnoring(key string) error {
 	return s.core.vocabularyChanged(ctx, nil, nil)
 }
 
-func (s *ReviewService) Ignored() ([]string, error) {
+func (s *ReviewService) Ignored() ([]api.IgnoredNameDTO, error) {
 	v, err := readVocabulary(context.Background(), s.core.Lib)
 	if err != nil {
 		return nil, tagError(err)
 	}
-	return v.IgnoredKeys(), nil
+	out := mapSlice(v.IgnoredKeys(), func(key string) api.IgnoredNameDTO {
+		return api.IgnoredNameDTO{Key: key, BuiltIn: merge.BuiltIn(key)}
+	})
+	// The owner's first, then the built-in ones; each stays by key.
+	slices.SortStableFunc(out, func(a, b api.IgnoredNameDTO) int { return cmpBool(a.BuiltIn, b.BuiltIn) })
+	return out, nil
+}
+
+// cmpBool orders false before true.
+func cmpBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
 }
 
 // vocabularyChanged has the files a change of the vocabulary touches

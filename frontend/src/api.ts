@@ -51,6 +51,7 @@ import type {
   FileSource as FileSourceDTO,
   Filter,
   IdentityChoice as IdentityChoiceDTO,
+  IgnoredNameDTO,
   JobFailure,
   JobStatus,
   EvidenceDTO,
@@ -757,8 +758,26 @@ export const removeTagAlias = (tag: number, alias: string): Promise<void> => Tag
 export const mergeTags = (from: number, into: number): Promise<void> => TagService.Merge(from, into);
 /** Deletes a tag from every file, with its other names; the files stay. */
 export const deleteTag = (tag: number): Promise<void> => TagService.Delete(tag);
-/** Deletes every tag on no file and gives how many went. */
+/** Deletes every tag on no file, confirmed or suggested, and gives how many went. */
 export const deleteEmptyTags = (): Promise<number> => TagService.DeleteEmpty();
+
+// ---- the tag manager's second half (board 38, ADR 0045 §9) ----
+
+/** Why two tags may be the same: names alike, the same name in two kinds, or A's name is an other name of B. */
+export type PairReason = "alike" | "kind" | "alias";
+export const PAIR_REASONS: readonly PairReason[] = ["alike", "kind", "alias"];
+/** Two tags that may be the same, and why. */
+export interface TagPair {
+  a: number;
+  b: number;
+  reason: PairReason;
+}
+const pairReasonOf = (code: string): PairReason => PAIR_REASONS.find((r) => r === code) ?? "alike";
+/** The possible duplicates, by reason, without the pairs answered "Not the same". */
+export const tagDuplicates = (): Promise<TagPair[]> =>
+  TagService.Duplicates().then((list) => (list ?? []).map((p) => ({ ...p, reason: pairReasonOf(p.reason) })));
+/** Keeps "Not the same" for two tags, until either is deleted or merged. */
+export const notDuplicates = (a: number, b: number): Promise<void> => TagService.NotDuplicates(a, b);
 
 // ---- the review screen (ADR 0045 §7, board 4) ----
 // Every answer is one call over all its files; Go sends tags.changed and review.count after it.
@@ -810,11 +829,20 @@ export interface NewTag {
 }
 
 const reviewKindOf = (code: string): ReviewKind => REVIEW_KINDS.find((k) => k === code) ?? "suggested";
-const countsOf = ({ suggested, unsure, conflicts, newNames, total, files }: ReviewCountDTO): ReviewCounts => ({
+const countsOf = ({
   suggested,
   unsure,
   conflicts,
   newNames,
+  newNamesFromSites,
+  total,
+  files,
+}: ReviewCountDTO): ReviewCounts => ({
+  suggested,
+  unsure,
+  conflicts,
+  newNames,
+  newNamesFromSites,
   total,
   files,
 });
@@ -829,9 +857,14 @@ const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
 
 /** How much waits in the review screen. */
 export const reviewCounts = (): Promise<ReviewCounts> => ReviewService.Counts().then(countsOf);
-/** The groups of one kind, the most files first, from offset, at most limit (500 at most). */
-export async function reviewGroups(kind: ReviewKind, offset: number, limit: number): Promise<ReviewGroupPage> {
-  const page = await ReviewService.Groups(kind, offset, limit);
+/** The groups of one kind, the most files first, from offset, at most limit (500 at most); with fromSites, only new names that came with a site. */
+export async function reviewGroups(
+  kind: ReviewKind,
+  offset: number,
+  limit: number,
+  fromSites = false,
+): Promise<ReviewGroupPage> {
+  const page = await ReviewService.Groups(kind, fromSites, offset, limit);
   const groups = (page.groups ?? []).map((g) => ({ ...g, kind: reviewKindOf(g.kind), tags: g.tags ?? [] }));
   return { groups, total: page.total };
 }
@@ -861,8 +894,10 @@ export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
 export const notATag = (keys: readonly string[]): Promise<void> => ReviewService.NotATag([...keys]);
 /** Takes a name off the ignored names. */
 export const stopIgnoring = (key: string): Promise<void> => ReviewService.StopIgnoring(key);
-/** The ignored names, the built-in ones among them. */
-export const ignoredNames = (): Promise<string[]> => ReviewService.Ignored().then((k) => k ?? []);
+/** A name the merge drops, by key, and whether it came with the app or from the owner. */
+export type IgnoredName = IgnoredNameDTO;
+/** The ignored names: the owner's, then the built-in ones. */
+export const ignoredNames = (): Promise<IgnoredName[]> => ReviewService.Ignored().then((k) => k ?? []);
 /** Calls back with the counts whenever they change (review.count). Returns the function that stops it. */
 export const onReviewCount = (fn: (counts: ReviewCounts) => void): (() => void) =>
   on(ReviewCountEvent, (d) => fn(countsOf(d)));

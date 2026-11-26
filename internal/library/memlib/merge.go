@@ -296,13 +296,21 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 		}
 	}
 	out.NewNames, out.Files = len(names), len(waiting)
+	for _, g := range l.groups(c.ReviewUnresolved) {
+		if g.Site != "" {
+			out.NewNamesFromSites++
+		}
+	}
 	return out, nil
 }
 
-func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, offset, limit int) ([]c.ReviewGroup, int, error) {
+func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, f c.ReviewFilter, offset, limit int) ([]c.ReviewGroup, int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	groups := l.groups(kind)
+	if f.FromSites {
+		groups = slices.DeleteFunc(groups, func(g c.ReviewGroup) bool { return g.Site == "" })
+	}
 	slices.SortFunc(groups, func(a, b c.ReviewGroup) int {
 		if a.Files != b.Files {
 			return cmp.Compare(b.Files, a.Files)

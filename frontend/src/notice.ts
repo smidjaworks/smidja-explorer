@@ -39,7 +39,13 @@ export interface Reviewed {
   count: number;
 }
 
-export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed;
+/** A name no longer ignored (board 38): the library is merged again. */
+export interface Unignored {
+  kind: "unignored";
+  name: string;
+}
+
+export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed | Unignored;
 
 export const notice = signal<Notice | null>(null);
 

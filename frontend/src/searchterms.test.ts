@@ -8,6 +8,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   type,
   parent: 0,
   count,
+  suggested: 0,
   aliases,
   description: "",
 });

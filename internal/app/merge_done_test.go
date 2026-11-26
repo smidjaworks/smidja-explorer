@@ -237,7 +237,7 @@ func (r *mergeRig) state(t *testing.T) string {
 // groupFiles is how many files each group of a kind has, by key.
 func (r *mergeRig) groupFiles(t *testing.T, kind string) map[string]int {
 	t.Helper()
-	page, err := r.review.Groups(kind, 0, 100)
+	page, err := r.review.Groups(kind, false, 0, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 // its files.
 func (r *mergeRig) checkGroupValues(t *testing.T) {
 	t.Helper()
-	page, err := r.review.Groups("conflict", 0, 10)
+	page, err := r.review.Groups("conflict", false, 0, 10)
 	if err != nil || len(page.Groups) != 1 || page.Groups[0].Score != 0.8 || page.Groups[0].Site != "" {
 		t.Errorf("the conflict group %+v, %v", page, err)
 	}

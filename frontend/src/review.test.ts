@@ -134,7 +134,7 @@ describe("reading again on events", () => {
     fake.reviewCount();
     expect(review.counts.value.suggested).toBe(5);
     await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
-    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100);
+    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100, false);
   });
 
   it("only counts while the tab is closed", async () => {
@@ -168,5 +168,45 @@ describe("reading again on events", () => {
     fake.missedEvent();
     await vi.waitFor(() => expect(api.reviewGroups).toHaveBeenCalled());
     expect(api.reviewCounts).toHaveBeenCalled();
+  });
+});
+
+describe("opened from the tag manager (board 38)", () => {
+  it("opens on a tag's group, reading on past the first page until it is there", async () => {
+    const { review, fake } = await started();
+    const many = Array.from({ length: 150 }, (_, i) => suggested(100 + i, `tag ${i}`, 200 - i));
+    fake.review.files.set("suggested:,240,", reviewFiles([1, 2]));
+    const wanted = { ...suggested(240, "far", 1), key: ",240," };
+    fake.review.groups.set("suggested", [...many, wanted]);
+    review.openOn("suggested", review.tagKey(240));
+    await review.open();
+    expect(review.current()?.key).toBe(",240,");
+    expect(review.fileIds()).toEqual([1, 2]);
+  });
+
+  it("filters New names to those from sites, counts them, and the chip takes the filter off", async () => {
+    const { review, fake } = await started();
+    fake.review.groups.set("unresolved", [
+      reviewGroup("unresolved", "初音ミク", { name: "初音ミク", files: 64, site: "pixiv", siteName: "Pixiv" }),
+      reviewGroup("unresolved", "sitting", { name: "sitting", files: 3 }),
+    ]);
+    review.openOn("unresolved", "", true);
+    await review.recount();
+    await review.open();
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["初音ミク"]);
+    expect(review.countOf("unresolved")).toBe(1);
+    await review.setFromSites(false);
+    expect(review.fromSites.value).toBe(false);
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["初音ミク", "sitting"]);
+    expect(review.countOf("unresolved")).toBe(2);
+  });
+
+  it("drops the filter when another kind is chosen", async () => {
+    const { review } = await started();
+    review.openOn("unresolved", "", true);
+    await review.setKind("suggested");
+    expect(review.fromSites.value).toBe(false);
+    review.openOn("suggested", "", true);
+    expect(review.fromSites.value).toBe(false); // the filter is for new names only
   });
 });

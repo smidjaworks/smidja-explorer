@@ -137,7 +137,16 @@ describe("new names", () => {
   it("maps the name to an existing tag, or says it is not a tag", async () => {
     const { review, answers, api } = await started();
     await review.setKind("unresolved");
-    const tag = { id: 7, name: "hatsune miku", type: "character", parent: 0, count: 3, aliases: [], description: "" };
+    const tag = {
+      id: 7,
+      name: "hatsune miku",
+      type: "character",
+      parent: 0,
+      count: 3,
+      suggested: 0,
+      aliases: [],
+      description: "",
+    };
     await answers.mapTo(tag);
     expect(api.mapName).toHaveBeenCalledWith("初音ミク", 7);
     await answers.notATag();

@@ -123,7 +123,17 @@ type ReviewCounts struct {
 	Unsure    int
 	Conflicts int
 	NewNames  int
-	Files     int
+	// NewNamesFromSites are the new names that came with a site: those
+	// whose group has a site (ReviewGroup.Site).
+	NewNamesFromSites int
+	Files             int
+}
+
+// ReviewFilter narrows the groups ReviewGroups lists. FromSites keeps the
+// groups of review items whose files came from a known site, as
+// ReviewGroup.Site says: the tag manager's "Names from sites" (ADR 0045 §4).
+type ReviewFilter struct {
+	FromSites bool
 }
 
 // Total is everything that waits.
@@ -221,7 +231,8 @@ type MergeStore interface {
 	// ReviewGroups lists the groups of one kind, the most files first, then
 	// by key, from offset, at most limit, with how many there are. Only the
 	// library folders' files on disk count, as in ReviewCounts.
-	ReviewGroups(ctx context.Context, kind ReviewKind, offset, limit int) ([]ReviewGroup, int, error)
+	// The filter keeps, for new names, the groups that came with a site.
+	ReviewGroups(ctx context.Context, kind ReviewKind, f ReviewFilter, offset, limit int) ([]ReviewGroup, int, error)
 	// ReviewGroupFiles lists the files of one group, as ReviewGroups counts
 	// them, the most confident first, then by ID.
 	ReviewGroupFiles(ctx context.Context, kind ReviewKind, key string) ([]ReviewEntry, error)

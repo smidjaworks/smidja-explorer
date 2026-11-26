@@ -14,8 +14,18 @@ type ReviewCount struct {
 	Unsure    int `json:"unsure"`
 	Conflicts int `json:"conflicts"`
 	NewNames  int `json:"newNames"`
-	Total     int `json:"total"`
-	Files     int `json:"files"`
+	// NewNamesFromSites are the new names that came with a site: the tag
+	// manager's "Names from sites".
+	NewNamesFromSites int `json:"newNamesFromSites"`
+	Total             int `json:"total"`
+	Files             int `json:"files"`
+}
+
+// IgnoredNameDTO is a name the merge drops, by key, and whether it is one
+// of the built-in housekeeping names or the owner's.
+type IgnoredNameDTO struct {
+	Key     string `json:"key"`
+	BuiltIn bool   `json:"builtIn"`
 }
 
 // ReviewGroupDTO is one line of the review screen: the files of one kind
@@ -116,8 +126,9 @@ type ReviewAPI interface {
 	// Counts says how much waits.
 	Counts() (ReviewCount, error)
 	// Groups lists the groups of one kind, the most files first, from
-	// offset, at most limit.
-	Groups(kind string, offset, limit int) (ReviewGroupPage, error)
+	// offset, at most limit. With fromSites, only the groups of new names
+	// that came with a site.
+	Groups(kind string, fromSites bool, offset, limit int) (ReviewGroupPage, error)
 	// GroupFiles lists the files of one group, the most confident first.
 	GroupFiles(kind, key string) ([]ReviewFileDTO, error)
 	// FileReview lists everything waiting on one file, with its evidence.
@@ -141,6 +152,7 @@ type ReviewAPI interface {
 	// StopIgnoring takes a name off the ignored names; every library file
 	// is merged again.
 	StopIgnoring(key string) error
-	// Ignored lists the ignored names, the built-in ones among them, by key.
-	Ignored() ([]string, error)
+	// Ignored lists the ignored names: the owner's, then the built-in
+	// ones, each by key. A name is ignored by hand with NotATag.
+	Ignored() ([]IgnoredNameDTO, error)
 }
