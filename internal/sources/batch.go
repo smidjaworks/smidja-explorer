@@ -1,6 +1,8 @@
 package sources
 
 import (
+	"cmp"
+	"slices"
 	"time"
 
 	c "reflib/internal/contracts"
@@ -10,21 +12,50 @@ import (
 const Gap = 10 * time.Minute
 
 // Split groups files into batches. The items come in order of creation
-// time; a new batch starts after a gap of more than gap, when the site
-// changes from one known site to another, or when the folder changes. A
-// file with no known site joins the batch it falls in. A file of a
-// labelled batch stays where it is: it is in no group and ends the run
-// around it, so a labelled batch is never split or merged.
+// time. The files of each folder are grouped apart, so files of other
+// folders saved in between never split a batch; within a folder a new
+// batch starts after a gap of more than gap, or when the site changes from
+// one known site to another. A file with no known site joins the batch it
+// falls in. A file of a labelled batch stays where it is: it is in no group
+// and ends the run around it, so a labelled batch is never split or merged.
+// The groups come in order of their first file.
 func Split(items []c.BatchItem, gap time.Duration) []c.BatchGroup {
 	var groups []c.BatchGroup
+	for _, run := range byFolder(items) {
+		groups = append(groups, splitFolder(run, gap)...)
+	}
+	slices.SortStableFunc(groups, func(a, b c.BatchGroup) int {
+		return cmp.Or(a.StartedAt.Compare(b.StartedAt), cmp.Compare(a.Files[0], b.Files[0]))
+	})
+	return groups
+}
+
+// byFolder parts the items by folder, keeping their order within each.
+func byFolder(items []c.BatchItem) [][]c.BatchItem {
+	index := map[c.DirID]int{}
+	var out [][]c.BatchItem
+	for _, it := range items {
+		i, ok := index[it.Dir]
+		if !ok {
+			i = len(out)
+			index[it.Dir] = i
+			out = append(out, nil)
+		}
+		out[i] = append(out[i], it)
+	}
+	return out
+}
+
+// splitFolder groups the files of one folder, in order of creation time.
+func splitFolder(items []c.BatchItem, gap time.Duration) []c.BatchGroup {
+	var groups []c.BatchGroup
 	var cur *c.BatchGroup
-	var last time.Time
 	for _, it := range items {
 		if it.Labelled {
 			cur = nil
 			continue
 		}
-		if cur == nil || breaks(cur, it, last, gap) {
+		if cur == nil || breaks(cur, it, gap) {
 			groups = append(groups, c.BatchGroup{Dir: it.Dir, StartedAt: it.Created})
 			cur = &groups[len(groups)-1]
 		}
@@ -33,16 +64,14 @@ func Split(items []c.BatchItem, gap time.Duration) []c.BatchGroup {
 		if cur.Site == "" {
 			cur.Site = it.Site
 		}
-		last = it.Created
 	}
 	return groups
 }
 
-// breaks says whether it starts a new batch after the group cur, whose
-// last file was created at last.
-func breaks(cur *c.BatchGroup, it c.BatchItem, last time.Time, gap time.Duration) bool {
-	return it.Created.Sub(last) > gap || it.Dir != cur.Dir ||
-		(it.Site != "" && cur.Site != "" && it.Site != cur.Site)
+// breaks says whether it starts a new batch after the group cur of the
+// same folder: after a gap, or at a change from one known site to another.
+func breaks(cur *c.BatchGroup, it c.BatchItem, gap time.Duration) bool {
+	return it.Created.Sub(cur.EndedAt) > gap || (it.Site != "" && cur.Site != "" && it.Site != cur.Site)
 }
 
 // Assign gives each group the batch most of its files were in before, so

@@ -52,11 +52,10 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 
 ### Batches
 
-**A batch is a run of files saved close together, from one site, into one folder.** Files are taken in order of their creation time, which Windows sets when a download is written. A new batch starts when:
+**A batch is a run of files saved close together, from one site, into one folder.** Each folder's files are taken apart from the other folders', in order of their creation time, which Windows sets when a download is written; files saved into another folder in between never split a batch. Within a folder a new batch starts when:
 
-- more than 10 minutes passed since the previous file;
-- the site changes from one known site to another; or
-- the folder changes.
+- more than 10 minutes passed since the folder's previous file; or
+- the site changes from one known site to another.
 
 A file with no known site does not break a batch; within the gap it joins the batch around it.
 

@@ -61,7 +61,7 @@ text{fill:#e7ebf3}
 <text x="445" y="198" class="t" text-anchor="middle">Library watch</text>
 <text x="445" y="218" class="s" text-anchor="middle">one per library folder</text>
 <text x="445" y="236" class="s" text-anchor="middle">dirs.changed, files.changed</text>
-<text x="552" y="186" class="s" text-anchor="end">stop 4</text>
+<text x="552" y="186" class="s" text-anchor="end">stop 6</text>
 <rect x="610" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="198" class="t" text-anchor="middle">Open-folder watch</text>
 <text x="725" y="218" class="s" text-anchor="middle">the open folder, if outside</text>
@@ -71,49 +71,49 @@ text{fill:#e7ebf3}
 <text x="1005" y="198" class="t" text-anchor="middle">Walks</text>
 <text x="1005" y="218" class="s" text-anchor="middle">the expanded view, with Stop</text>
 <text x="1005" y="236" class="s" text-anchor="middle">walk.progress</text>
-<text x="1112" y="186" class="s" text-anchor="end">stop 5</text>
+<text x="1112" y="186" class="s" text-anchor="end">stop 7</text>
 <rect x="1170" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="198" class="t" text-anchor="middle">Refills</text>
 <text x="1285" y="218" class="s" text-anchor="middle">after a thumbnail setting</text>
 <text x="1285" y="236" class="s" text-anchor="middle">every image queued again</text>
-<text x="1392" y="186" class="s" text-anchor="end">stop 7</text>
+<text x="1392" y="186" class="s" text-anchor="end">stop 9</text>
 
 <!-- row B -->
 <rect x="50" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
 <text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
 <text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
-<text x="272" y="356" class="s" text-anchor="end">stop 8</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 10</text>
 <rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
 <text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
 <text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
-<text x="552" y="356" class="s" text-anchor="end">stop 10</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 12</text>
 <rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
 <text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
-<text x="832" y="356" class="s" text-anchor="end">stop 9</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 11</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="368" class="t" text-anchor="middle">Pruner and purge</text>
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days</text>
 <text x="1005" y="406" class="s" text-anchor="middle">rows only, never files</text>
-<text x="1112" y="356" class="s" text-anchor="end">stop 6</text>
+<text x="1112" y="356" class="s" text-anchor="end">stop 8</text>
 <rect x="1170" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="368" class="t" text-anchor="middle">Sources</text>
 <text x="1285" y="388" class="s" text-anchor="middle">origin, name, sidecars; sites</text>
 <text x="1285" y="406" class="s" text-anchor="middle">then batches; held as the backlog</text>
-<text x="1392" y="356" class="s" text-anchor="end">stop 13</text>
+<text x="1392" y="356" class="s" text-anchor="end">stop 4</text>
 <rect x="1450" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1565" y="368" class="t" text-anchor="middle">MD5 hasher</text>
 <text x="1565" y="388" class="s" text-anchor="middle">files the worker does not read</text>
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
-<text x="1672" y="356" class="s" text-anchor="end">stop 14</text>
+<text x="1672" y="356" class="s" text-anchor="end">stop 5</text>
 
 <!-- worker and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
 <text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
-<text x="165" y="604" class="s" text-anchor="middle">decodes on 20 threads; stop 12</text>
+<text x="165" y="604" class="s" text-anchor="middle">decodes on 20 threads; stop 14</text>
 <path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
 <path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
 <text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
