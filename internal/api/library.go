@@ -180,13 +180,16 @@ type MissingFile struct {
 	Dir    string `json:"dir"` // the folder it was in
 	Size   int64  `json:"size"`
 	SeenMs int64  `json:"seenMs"` // when a listing last found it; 0 when not known
+	// MissingMs is when it was marked missing; SeenMs when that is not known
+	// (missing since before it was kept), 0 when neither is.
+	MissingMs int64 `json:"missingMs"`
 }
 
 // IdentityChoice is a file that came back matching several missing files
 // the tie rules could not tell apart (ADR 0043, board 36): the owner
 // chooses which row it takes, or none.
 type IdentityChoice struct {
-	File       MissingFile   `json:"file"`       // the file found, where it is now; SeenMs is 0
+	File       MissingFile   `json:"file"`       // the file found, where it is now; SeenMs and MissingMs are 0
 	Candidates []MissingFile `json:"candidates"` // still missing, by ID
 }
 

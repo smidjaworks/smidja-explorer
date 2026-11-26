@@ -267,3 +267,41 @@ func checkChoices(t *testing.T, l Store, want []c.IdentityChoice) {
 		}
 	}
 }
+
+// Every row one marking finds gone gets the same missing time, a later
+// marking a later one; a row already missing keeps its time, and a listing
+// that finds the file again clears it (ADR 0043).
+func testMissingAtIsOneTimePerMarking(t *testing.T, l Store) {
+	now := t0
+	l.SetClock(func() time.Time { now = now.Add(time.Millisecond); return now }) // later on every reading
+	a, b := scanOne(t, l, "/lib/x", "a.png", 10, ""), scanOne(t, l, "/lib/x", "b.png", 11, "")
+	inSub, other := scanOne(t, l, "/lib/x/sub", "c.png", 12, ""), scanOne(t, l, "/lib/y", "d.png", 13, "")
+	sub, err := l.DirByPath(ctx, p("/lib/x/sub"))
+	must(t, err)
+	missingAt := func(id c.FileID) time.Time { return fileOf(t, l, id).MissingAt }
+	if !missingAt(a).IsZero() {
+		t.Fatalf("a file on disk is missing since %v", missingAt(a))
+	}
+	must(t, l.MarkGone(ctx, []c.DirID{sub.ID}, []c.FileID{a, b}))
+	first := missingAt(a)
+	if first.IsZero() || !missingAt(b).Equal(first) || !missingAt(inSub).Equal(first) {
+		t.Errorf("one marking: %v, %v, %v", first, missingAt(b), missingAt(inSub))
+	}
+	gone(t, l, other)
+	if !missingAt(other).After(first) {
+		t.Errorf("a later marking: %v, not after %v", missingAt(other), first)
+	}
+	gone(t, l, a)
+	must(t, l.MarkDirsMissing(ctx, []c.DirID{sub.ID}))
+	if !missingAt(a).Equal(first) || !missingAt(inSub).Equal(first) {
+		t.Errorf("marked again: %v, %v, want %v", missingAt(a), missingAt(inSub), first)
+	}
+	must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("a.png", 10, t0)}))
+	if f := fileOf(t, l, a); f.Missing || !f.MissingAt.IsZero() {
+		t.Errorf("found again: missing %v since %v", f.Missing, f.MissingAt)
+	}
+	gone(t, l, a)
+	if !missingAt(a).After(missingAt(other)) {
+		t.Errorf("gone again: %v, not after %v", missingAt(a), missingAt(other))
+	}
+}

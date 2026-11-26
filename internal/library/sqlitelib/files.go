@@ -113,18 +113,32 @@ func upsertFiles(ctx context.Context, tx bun.Tx, rows []fileRow) error {
 		Set("seen_at = EXCLUDED.seen_at").
 		Set("hidden = EXCLUDED.hidden").
 		Set("missing = ?", false).
+		Set("missing_at = 0").
 		Set("deleted_at = 0"). // back at its path: restored from the recycle bin
 		Exec(ctx)
 	return err
 }
 
 func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
-	if len(ids) == 0 {
+	return l.MarkGone(ctx, nil, ids)
+}
+
+func (l *Library) MarkGone(ctx context.Context, dirs []c.DirID, files []c.FileID) error {
+	if len(dirs) == 0 && len(files) == 0 {
 		return nil
 	}
-	_, err := l.db.NewUpdate().Model((*fileRow)(nil)).
-		Set("missing = ?", true).Where("id IN (?)", bun.List(sqlitedb.IDs(ids))).Exec(ctx)
-	return err
+	at := nanos(l.clock())
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := markDirsGone(ctx, tx, dirs, at); err != nil {
+			return err
+		}
+		if len(files) == 0 {
+			return nil
+		}
+		_, err := tx.NewUpdate().Model((*fileRow)(nil)).Set("missing = ?", true).Set("missing_at = ?", at).
+			Where("id IN (?)", bun.List(sqlitedb.IDs(files))).Where("NOT missing").Exec(ctx)
+		return err
+	})
 }
 
 func (l *Library) RemoveMissing(ctx context.Context, ids []c.FileID) ([]c.FileID, error) {

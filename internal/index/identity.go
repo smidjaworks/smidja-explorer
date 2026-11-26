@@ -55,8 +55,10 @@ func (m Identity) Match(ctx context.Context, id c.FileID) (Matched, error) {
 
 // narrow applies the tie rules in order, each to what the one before left:
 // the same file name, the same name of the parent folder, the one that went
-// missing most recently (it was last seen latest). A rule no candidate
-// passes changes nothing; the first that leaves one ends it.
+// missing most recently (the latest MissingAt: the rows one marking found
+// gone share it and stay tied; a zero time, missing since before the time
+// was kept, is older than any known, and several zeros tie). A rule no
+// candidate passes changes nothing; the first that leaves one ends it.
 func (m Identity) narrow(ctx context.Context, found c.File, twins []c.File) ([]c.File, error) {
 	folders, err := m.folderNames(ctx, append([]c.File{found}, twins...))
 	if err != nil {
@@ -70,8 +72,8 @@ func (m Identity) narrow(ctx context.Context, found c.File, twins []c.File) ([]c
 			return func(f c.File) bool { return strings.EqualFold(folders[f.Dir], folders[found.Dir]) }
 		},
 		func(left []c.File) func(c.File) bool {
-			last := latestSeen(left)
-			return func(f c.File) bool { return f.SeenAt.Equal(last) }
+			last := latestMissing(left)
+			return func(f c.File) bool { return f.MissingAt.Equal(last) }
 		},
 	}
 	left := twins
@@ -114,11 +116,12 @@ func keepIfAny(files []c.File, pass func(c.File) bool) []c.File {
 	return kept
 }
 
-// latestSeen is the latest time a listing found one of the files.
-func latestSeen(files []c.File) (last time.Time) {
+// latestMissing is the latest time one of the files was marked missing;
+// zero when none is known.
+func latestMissing(files []c.File) (last time.Time) {
 	for _, f := range files {
-		if f.SeenAt.After(last) {
-			last = f.SeenAt
+		if f.MissingAt.After(last) {
+			last = f.MissingAt
 		}
 	}
 	return last

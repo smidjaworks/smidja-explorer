@@ -57,7 +57,11 @@ type File struct {
 	// SeenAt is when a listing last found the file on disk: for a missing
 	// file, when it was last seen (ADR 0024).
 	SeenAt time.Time
-	Note   string // the owner's free-text note; searchable
+	// MissingAt is when the file was marked missing, the same for every
+	// row one marking found gone; zero while it is on disk, and for a file
+	// missing since before the time was kept (ADR 0043).
+	MissingAt time.Time
+	Note      string // the owner's free-text note; searchable
 	// Turn is how many quarter turns clockwise the owner gave the file in
 	// the viewer, 0 to 3, on top of its own orientation (ADR 0042). Only a
 	// view: the file on disk is never written.

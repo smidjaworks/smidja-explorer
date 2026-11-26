@@ -234,10 +234,18 @@ func (l *Library) HasChildren(_ context.Context, ids []c.DirID, showHidden bool)
 	return out, nil
 }
 
-func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
+func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
+	return l.MarkGone(ctx, ids, nil)
+}
+
+func (l *Library) MarkGone(_ context.Context, dirs []c.DirID, files []c.FileID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	gone := l.dirSet(c.Query{Dirs: ids, Recursive: true, ShowHidden: true})
+	if len(dirs) == 0 && len(files) == 0 {
+		return nil
+	}
+	at := l.Clock()
+	gone := l.dirSet(c.Query{Dirs: dirs, Recursive: true, ShowHidden: true}) // nil without folders
 	for id := range gone {
 		if d := l.dirs[id]; d != nil {
 			d.Missing = true
@@ -245,10 +253,22 @@ func (l *Library) MarkDirsMissing(_ context.Context, ids []c.DirID) error {
 	}
 	for _, f := range l.files {
 		if gone[f.Dir] {
-			f.Missing = true
+			markGone(f, at)
+		}
+	}
+	for _, id := range files {
+		if f := l.files[id]; f != nil {
+			markGone(f, at)
 		}
 	}
 	return nil
+}
+
+// markGone marks a file missing since at, unless it is missing already.
+func markGone(f *c.File, at time.Time) {
+	if !f.Missing {
+		f.Missing, f.MissingAt = true, at
+	}
 }
 
 func (l *Library) Dir(_ context.Context, id c.DirID) (c.Dir, error) {
@@ -478,7 +498,7 @@ func (l *Library) UpsertScan(_ context.Context, dirPath string, entries []c.Scan
 				l.contentChanged(f)
 			}
 			f.ScanEntry = e
-			f.Missing = false
+			f.Missing, f.MissingAt = false, time.Time{}
 			f.DeletedAt = time.Time{}
 			f.SeenAt = d.ListedAt
 			continue
@@ -500,15 +520,8 @@ func (l *Library) contentChanged(f *c.File) {
 	})
 }
 
-func (l *Library) MarkMissing(_ context.Context, ids []c.FileID) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for _, id := range ids {
-		if f := l.files[id]; f != nil {
-			f.Missing = true
-		}
-	}
-	return nil
+func (l *Library) MarkMissing(ctx context.Context, ids []c.FileID) error {
+	return l.MarkGone(ctx, nil, ids)
 }
 
 func (l *Library) RemoveMissing(_ context.Context, ids []c.FileID) ([]c.FileID, error) {

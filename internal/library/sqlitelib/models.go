@@ -136,6 +136,7 @@ type fileRow struct {
 	Turn       int    `bun:"turn"`
 	DeletedAt  int64  `bun:"deleted_at"`
 	SeenAt     int64  `bun:"seen_at"`
+	MissingAt  int64  `bun:"missing_at"` // when it was marked missing; 0 on disk or not known (ADR 0043)
 	Hidden     bool   `bun:"hidden"`
 	Fresh      bool   `bun:"fresh"` // new to the scan, not yet matched against the missing files (ADR 0043)
 }
@@ -166,6 +167,7 @@ func (r fileRow) file() c.File {
 		Turn:      r.Turn,
 		DeletedAt: fromNanos(r.DeletedAt),
 		SeenAt:    fromNanos(r.SeenAt),
+		MissingAt: fromNanos(r.MissingAt),
 	}
 }
 

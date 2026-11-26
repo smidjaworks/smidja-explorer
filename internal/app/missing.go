@@ -46,7 +46,8 @@ func (k *Core) missingFile(ctx context.Context, f c.File, folders map[c.DirID]st
 		}
 		folders[f.Dir] = dir
 	}
-	return api.MissingFile{ID: int64(f.ID), Name: f.Name, Dir: dir, Size: f.Size, SeenMs: ms(f.SeenAt)}
+	seen := ms(f.SeenAt)
+	return api.MissingFile{ID: int64(f.ID), Name: f.Name, Dir: dir, Size: f.Size, SeenMs: seen, MissingMs: cmp.Or(ms(f.MissingAt), seen)}
 }
 
 // MissingCount is how many files are missing.

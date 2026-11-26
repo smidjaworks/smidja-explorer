@@ -13,13 +13,23 @@ vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 layoutEachTest();
 
 const DAY = 24 * 3600 * 1000;
-const front = (id: number, dir: string): MissingFile => ({ id, name: "armor-front.png", dir, size: 2048, seenMs: DAY });
+const front = (id: number, dir: string): MissingFile => ({
+  id,
+  name: "armor-front.png",
+  dir,
+  size: 2048,
+  seenMs: DAY,
+  missingMs: DAY,
+});
 const choices: IdentityChoice[] = [
   {
-    file: { id: 700, name: "armor-front.png", dir: "D:\\Refs\\Armor\\2026", size: 2516582, seenMs: 0 },
+    file: { id: 700, name: "armor-front.png", dir: "D:\\Refs\\Armor\\2026", size: 2516582, seenMs: 0, missingMs: 0 },
     candidates: [front(501, "D:\\Refs\\Armor"), front(502, "D:\\Refs\\Old\\Armor")],
   },
-  { file: { id: 701, name: "back.png", dir: "D:\\Refs", size: 10, seenMs: 0 }, candidates: [front(503, "D:\\X")] },
+  {
+    file: { id: 701, name: "back.png", dir: "D:\\Refs", size: 10, seenMs: 0, missingMs: 0 },
+    candidates: [front(503, "D:\\X")],
+  },
 ];
 
 /** The missing files shown, with two files waiting for a choice. */

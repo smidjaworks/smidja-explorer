@@ -206,18 +206,18 @@ func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 }
 
 // The rules in turn: the same name of the parent folder when no name
-// matches, then the file last seen latest.
+// matches, then the file that went missing last.
 func TestTheTieRulesInTurn(t *testing.T) {
 	ctx := context.Background()
 	day := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
 	cases := []struct {
 		name string
-		was  []string // the missing files, each listed an hour after the one before
+		was  []string // the missing files, each listed and marked missing an hour after the one before
 		back string
 		want int // index in was
 	}{
 		{"parent folder", []string{"/a/pics/x.png", "/b/other/y.png"}, "/c/pics/n.png", 0},
-		{"last seen", []string{"/a/p/x.png", "/b/q/x.png", "/d/r/z.png"}, "/c/s/x.png", 1},
+		{"missing last", []string{"/a/p/x.png", "/b/q/x.png", "/d/r/z.png"}, "/c/s/x.png", 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -226,8 +226,8 @@ func TestTheTieRulesInTurn(t *testing.T) {
 			for i, p := range tc.was {
 				lib.SetClock(func() time.Time { return day.Add(time.Duration(i) * time.Hour) })
 				rows = append(rows, readFile(t, lib, p))
+				must(t, lib.MarkMissing(ctx, rows[i:]))
 			}
-			must(t, lib.MarkMissing(ctx, rows))
 			back := readFile(t, lib, tc.back)
 			got, err := Identity{Store: lib}.Match(ctx, back)
 			must(t, err)

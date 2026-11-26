@@ -15,8 +15,8 @@ const DAY = 24 * 3600 * 1000;
 const PICTURES = "C:\\Users\\me\\Pictures";
 const DOWNLOADS = "C:\\Users\\me\\Downloads";
 const lost: MissingFile[] = [
-  { id: 501, name: "old.png", dir: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY },
-  { id: 502, name: "gone.jpg", dir: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY },
+  { id: 501, name: "old.png", dir: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY, missingMs: 10 * DAY },
+  { id: 502, name: "gone.jpg", dir: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY, missingMs: 9 * DAY },
 ];
 
 /** The app with two missing files, the sidebar, the folder, the status line and the toast drawn. */
