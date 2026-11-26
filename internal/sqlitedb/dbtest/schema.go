@@ -6,7 +6,6 @@ package dbtest
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -48,8 +47,8 @@ func countTables(t *testing.T, db *bun.DB, tables []string) int {
 }
 
 func hasCopy(path string) bool {
-	_, err := os.Stat(path + sqlitedb.BackupSuffix)
-	return err == nil
+	backup, err := sqlitedb.NewestBackup(path)
+	return err == nil && backup != ""
 }
 
 func testUpAndDown(t *testing.T, schema sqlitedb.Schema, tables []string) {

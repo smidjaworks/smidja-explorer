@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -62,12 +63,11 @@ func run(lock string, client *http.Client) error {
 	}
 	root := filepath.Dir(lock)
 	for _, d := range file.Deps {
-		// The folder is emptied before it is filled: it must be one inside
-		// the repository.
-		if !filepath.IsLocal(filepath.FromSlash(d.Dir)) {
-			return fmt.Errorf("%s: dir must be a folder inside the repository, not %q", d.Name, d.Dir)
+		rel, err := depDir(d.Dir)
+		if err != nil {
+			return fmt.Errorf("%s: %w", d.Name, err)
 		}
-		dir := filepath.Join(root, filepath.FromSlash(d.Dir))
+		dir := filepath.Join(root, rel)
 		if upToDate(dir, d) {
 			continue
 		}
@@ -77,6 +77,31 @@ func run(lock string, client *http.Client) error {
 		}
 	}
 	return nil
+}
+
+// depsRoot is the folder every dep is unpacked below, from the lock file's
+// folder. Nothing else is ever emptied.
+const depsRoot = "worker/deps"
+
+// depDir checks the lock file's dir and returns it as a path from the lock
+// file's folder. The folder is emptied before it is filled, so it must be
+// strictly below depsRoot: not depsRoot itself, not absolute, not reaching
+// out with "..".
+func depDir(dir string) (string, error) {
+	bad := fmt.Errorf("dir must be a folder below %s/, not %q", depsRoot, dir)
+	if dir == "" || strings.Contains(dir, "\\") || filepath.IsAbs(filepath.FromSlash(dir)) {
+		return "", bad
+	}
+	clean := path.Clean(dir)
+	rest, ok := strings.CutPrefix(clean, depsRoot+"/")
+	if !ok || rest == "" || rest == "." || rest == ".." || strings.HasPrefix(rest, "../") {
+		return "", bad
+	}
+	rel := filepath.FromSlash(clean)
+	if !filepath.IsLocal(rel) {
+		return "", bad
+	}
+	return rel, nil
 }
 
 // lockFile is deps.lock.json: the Zig release the worker is written for and

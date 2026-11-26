@@ -10,13 +10,13 @@ Status: Accepted. Adds to [0004](0004-thumbnail-cache-and-asset-handler.md), [00
 
 ### One package opens and migrates every file
 
-`internal/sqlitedb` holds the connection (WAL, `synchronous=NORMAL`, foreign keys on, busy timeout 10 s, transactions that take the write lock at once) and the migration steps. A store gives it a `Schema`: its embedded `migrations/` folder, that folder's place in the repository, and one option. `sqlitelib`, `sqlitethumbs` and `sqlitevec` each export `Schema`, `FileName` and `Open(ctx, path)`; `sqlitelib` also keeps `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema`, `BackupSuffix` and `MigrationsDir`. `cmd/dbtool` takes `-store library|thumbs|vectors`; a new pair of scripts is made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
+`internal/sqlitedb` holds the connection (WAL, `synchronous=NORMAL`, foreign keys on, busy timeout 10 s, transactions that take the write lock at once) and the migration steps. A store gives it a `Schema`: its embedded `migrations/` folder, that folder's place in the repository, and one option. `sqlitelib`, `sqlitethumbs` and `sqlitevec` each export `Schema`, `FileName` and `Open(ctx, path)`; `sqlitelib` also keeps `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema` and `MigrationsDir`; the names of the copies are `sqlitedb.BackupName`, `Backups` and `NewestBackup`. `cmd/dbtool` takes `-store library|thumbs|vectors`; its `status` opens the file read only, refuses one that is not there and creates no table; a new pair of scripts is made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
 
 Each file has its own `bun_migrations` table. The file form (`<timestamp>_<name>.tx.up.sql`, `.tx.down.sql`, `--bun:split`) is 0029's.
 
 ### A file that can be made again is not copied before a migration
 
-Every file: a migration is recorded only when it ran to the end, and a file holding a migration this build does not know is not opened (`sqlitedb.ErrNewerSchema`, "the file"). The copy to `<file>.before-migration.bak` is the option `Schema.CopyBeforeChange`: on for `library.db`, off for `thumbs.db` and `vectors.db`, which hold nothing that cannot be made again and would double gigabytes on the system drive at each schema change. Each migration runs in a transaction anyway.
+Every file: a migration is recorded only when it ran to the end, and a file holding a migration this build does not know is not opened (`sqlitedb.ErrNewerSchema`, "the file"). The copy to `<file>.before-migration-<UTC time>.bak` (the last three kept) is the option `Schema.CopyBeforeChange`: on for `library.db`, off for `thumbs.db` and `vectors.db`, which hold nothing that cannot be made again and would double gigabytes on the system drive at each schema change. Each migration runs in a transaction anyway.
 
 So a migration of these two files may drop and recreate a table instead of converting rows; the app refills it (thumbnails on a miss, vectors by the repair at start of 0027).
 

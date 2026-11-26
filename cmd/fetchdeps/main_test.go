@@ -41,7 +41,7 @@ func serve(t *testing.T, raw []byte, sum string) (lock string, hits *int) {
 		_, _ = w.Write(raw)
 	}))
 	t.Cleanup(srv.Close)
-	d := dep{Name: "lib", Version: "1", URL: srv.URL, SHA256: sum, Size: int64(len(raw)), Dir: "out/lib", Strip: 1}
+	d := dep{Name: "lib", Version: "1", URL: srv.URL, SHA256: sum, Size: int64(len(raw)), Dir: "worker/deps/lib", Strip: 1}
 	text, err := json.Marshal(map[string][]dep{"deps": {d}})
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestFetchUnpacksOnceAndStripsTheTopFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := os.ReadFile(filepath.Join(filepath.Dir(lock), "out", "lib", "bin", "a.dll"))
+	got, err := os.ReadFile(filepath.Join(filepath.Dir(lock), "worker", "deps", "lib", "bin", "a.dll"))
 	if err != nil || string(got) != "dll" {
 		t.Fatalf("a.dll = %q, %v", got, err)
 	}
@@ -81,7 +81,7 @@ func TestFetchRefusesAnotherChecksum(t *testing.T) {
 	if err := run(lock, http.DefaultClient); err == nil {
 		t.Fatal("a wrong checksum was accepted")
 	}
-	if _, err := os.Stat(filepath.Join(filepath.Dir(lock), "out", "lib")); err == nil {
+	if _, err := os.Stat(filepath.Join(filepath.Dir(lock), "worker", "deps", "lib")); err == nil {
 		t.Fatal("something was unpacked")
 	}
 }
@@ -94,6 +94,62 @@ func TestFetchRefusesAFolderOutsideTheRepository(t *testing.T) {
 	}
 	if err := run(lock, http.DefaultClient); err == nil {
 		t.Fatal("a folder outside the repository was accepted")
+	}
+}
+
+func TestDepDirMustBeStrictlyBelowTheDepsFolder(t *testing.T) {
+	cases := map[string]bool{
+		"worker/deps/vips":    true,
+		"worker/deps/vips/":   true,
+		"worker/deps/a/b":     true,
+		"worker/deps/a/../b":  true,
+		"./worker/deps/vips":  true,
+		"worker/./deps/vips":  true,
+		"":                    false,
+		".":                   false,
+		"a/..":                false,
+		"worker":              false,
+		"worker/deps":         false,
+		"worker/deps/":        false,
+		"worker/deps/.":       false,
+		"worker/deps/a/..":    false,
+		"worker/deps/..":      false,
+		"worker/deps/../src":  false,
+		"worker/deps/../../x": false,
+		"..":                  false,
+		"../worker/deps/x":    false,
+		"/worker/deps/x":      false,
+		"C:/worker/deps/x":    false,
+		`worker\deps\x`:       false,
+		"worker/depsx/y":      false,
+	}
+	for dir, ok := range cases {
+		got, err := depDir(dir)
+		if (err == nil) != ok {
+			t.Errorf("%q: %q, %v; want accepted %v", dir, got, err, ok)
+		}
+	}
+}
+
+func TestFetchRefusesTheWorkerFolderAndEmptiesNothing(t *testing.T) {
+	root := t.TempDir()
+	keep := filepath.Join(root, "worker", "src", "main.zig")
+	if err := os.MkdirAll(filepath.Dir(keep), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(keep, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lock := filepath.Join(root, "deps.lock.json")
+	text := `{"deps":[{"name":"lib","url":"http://127.0.0.1:1/x","dir":"worker"}]}`
+	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(lock, http.DefaultClient); err == nil {
+		t.Fatal("the worker folder was accepted")
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatalf("the worker's sources are gone: %v", err)
 	}
 }
 

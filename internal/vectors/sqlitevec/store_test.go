@@ -53,7 +53,7 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	if calls != 1 {
 		t.Errorf("%d vectors after reopening, want 1", calls)
 	}
-	if _, err := os.Stat(path + sqlitedb.BackupSuffix); err == nil {
+	if b, _ := sqlitedb.NewestBackup(path); b != "" {
 		t.Errorf("vectors.db was copied; it can be made again and is not to be")
 	}
 }

@@ -102,6 +102,9 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 	}
+	if o.command == "status" {
+		return status(ctx, o.store, st.schema, o.path)
+	}
 	db, err := sqlitedb.Connect(o.path)
 	if err != nil {
 		return err
@@ -120,17 +123,14 @@ func defaultPath(st store) (string, error) {
 	return filepath.Join(dir, st.fileName), nil
 }
 
-// change runs one of the commands that need the file.
+// change runs migrate or rollback, the commands that change the file.
 func change(ctx context.Context, command string, schema sqlitedb.Schema, db *bun.DB, path string) error {
-	switch command {
-	case "migrate":
-		ran, err := schema.Migrate(ctx, db, path)
-		return report("applied", ran, err)
-	case "rollback":
+	if command == "rollback" {
 		ran, err := schema.Rollback(ctx, db, path)
 		return report("rolled back", ran, err)
 	}
-	return status(ctx, schema, db)
+	ran, err := schema.Migrate(ctx, db, path)
+	return report("applied", ran, err)
 }
 
 func report(what string, names []string, err error) error {
@@ -143,17 +143,24 @@ func report(what string, names []string, err error) error {
 	return err
 }
 
-func status(ctx context.Context, schema sqlitedb.Schema, db *bun.DB) error {
-	m, err := schema.Migrator(db)
+// status lists what the file holds. It only reads: a file that is not
+// there is refused, not created, and the table of migrations is not made.
+func status(ctx context.Context, name string, schema sqlitedb.Schema, path string) error {
+	if _, err := os.Stat(path); err != nil {
+		return fmt.Errorf("status reads an existing file and creates none; %s is not there (%w)", path, err)
+	}
+	db, err := sqlitedb.ConnectReadOnly(path)
 	if err != nil {
 		return err
 	}
-	if err := m.Init(ctx); err != nil {
-		return err
-	}
-	all, err := m.MigrationsWithStatus(ctx)
+	defer db.Close()
+	fmt.Println(name+":", path)
+	all, newer, err := schema.Read(ctx, db)
 	if err != nil {
 		return err
+	}
+	if newer != "" {
+		fmt.Println("written by a newer build: it holds migration", newer)
 	}
 	for _, mig := range all {
 		state := "pending"

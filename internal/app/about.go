@@ -121,7 +121,7 @@ func databaseSizes(dir string) []api.AboutFile {
 // lastCopyMs is when the newest copy made before a migration was written; 0
 // when there is none.
 func lastCopyMs(dir string) int64 {
-	copies, err := filepath.Glob(filepath.Join(dir, "*"+sqlitedb.BackupSuffix))
+	copies, err := filepath.Glob(filepath.Join(dir, sqlitedb.BackupGlob))
 	if err != nil {
 		return 0
 	}

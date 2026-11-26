@@ -52,7 +52,7 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	if err := os.WriteFile(lib, []byte("before"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(lib+sqlitedb.BackupSuffix, []byte("before"), 0o644); err != nil {
+	if err := os.WriteFile(sqlitedb.BackupName(lib, time.Now()), []byte("before"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	broken := func(context.Context) error {

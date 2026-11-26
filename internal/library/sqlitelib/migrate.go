@@ -30,10 +30,6 @@ var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, CopyBefo
 // it holds migrations this build does not know.
 var ErrNewerSchema = sqlitedb.ErrNewerSchema
 
-// BackupSuffix is added to the library's file name for the copy made before
-// its schema is changed.
-const BackupSuffix = sqlitedb.BackupSuffix
-
 // Migrator returns the migrator over the migrations compiled into the app.
 func Migrator(db *bun.DB) (*migrate.Migrator, error) { return Schema.Migrator(db) }
 

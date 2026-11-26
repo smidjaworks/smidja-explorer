@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/sqlitedb"
 	"reflib/internal/sqlitedb/dbtest"
 )
 
@@ -77,7 +77,7 @@ func TestMigrationsGoUpAndDown(t *testing.T) {
 	if again, err := Migrate(ctx, db, path); err != nil || len(again) != 0 {
 		t.Errorf("migrating twice: %v, %v", again, err)
 	}
-	if _, err := os.Stat(path + BackupSuffix); err == nil {
+	if b, _ := sqlitedb.NewestBackup(path); b != "" {
 		t.Errorf("an empty library was copied")
 	}
 
@@ -86,7 +86,7 @@ func TestMigrationsGoUpAndDown(t *testing.T) {
 	if len(undone) != len(ran) {
 		t.Errorf("rolled back %v, applied %v", undone, ran)
 	}
-	if _, err := os.Stat(path + BackupSuffix); err != nil {
+	if b, err := sqlitedb.NewestBackup(path); b == "" {
 		t.Errorf("no copy was made before the rollback: %v", err)
 	}
 	var tables int

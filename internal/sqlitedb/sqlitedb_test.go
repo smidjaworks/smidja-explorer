@@ -2,7 +2,6 @@ package sqlitedb_test
 
 import (
 	"context"
-	"os"
 	"path/filepath"
 	"testing"
 	"testing/fstest"
@@ -54,8 +53,8 @@ func upgrade(t *testing.T, copyFirst bool) (copied bool) {
 			t.Fatal(err)
 		}
 	}
-	_, err := os.Stat(path + sqlitedb.BackupSuffix)
-	return err == nil
+	backup, err := sqlitedb.NewestBackup(path)
+	return err == nil && backup != ""
 }
 
 func TestAFileWithASchemaIsCopiedBeforeAMigrationOnlyWhenAsked(t *testing.T) {
