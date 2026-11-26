@@ -61,7 +61,8 @@ func testClaimNewFindsTheMissingTwins(t *testing.T, l Store) {
 	unread := scanOne(t, l, "/lib/new", "u.png", 10, "")
 	same(t, "a file without an MD5", claim(t, l, unread), nil)
 	must(t, l.SetProbe(ctx, unread, c.ProbeInfo{MD5: "m1"}))
-	same(t, "its mark went with the first claim", claim(t, l, unread), nil)
+	same(t, "the claim once its MD5 is read", claim(t, l, unread), []c.FileID{old})
+	same(t, "its mark went with that claim", claim(t, l, unread), nil)
 
 	// A file whose content changed at its path is not new.
 	must(t, l.UpsertScan(ctx, p("/lib/old"), []c.ScanEntry{entry("c.png", 10, t0.Add(time.Hour))}))

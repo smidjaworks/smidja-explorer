@@ -27,10 +27,11 @@ type IdentityChoice struct {
 // until ClaimNew takes the mark off; a file whose content changed at its
 // path is not new.
 type IdentityStore interface {
-	// ClaimNew takes the new mark off a file and returns the missing files
-	// with its size and MD5 that were not deleted in the app, by ID: the
-	// rows it may be. A file that was not new, or has no MD5, has none. An
-	// unknown file is ErrNoRow.
+	// ClaimNew takes the new mark off a file whose MD5 is known and returns
+	// the missing files with its size and MD5 that were not deleted in the
+	// app, by ID: the rows it may be. A file that was not new has none; one
+	// with no MD5 yet has none and stays new, for the claim once its MD5 is
+	// read. An unknown file is ErrNoRow.
 	ClaimNew(ctx context.Context, id FileID) ([]File, error)
 	// AttachFile gives the row of a missing file to the file found: the row
 	// takes the found file's folder, name, listing and probe, and its state
@@ -38,12 +39,16 @@ type IdentityStore interface {
 	// evidence, origin, batch, pins, review items, jobs) is folded into the
 	// row, which keeps its own where both have one: the stronger state of a
 	// tag, the two notes one after the other; the found file's jobs replace
-	// the row's. The found file's row is then deleted. ErrNoRow when either
+	// the row's. The found file's duplicate answers go to the row, whose
+	// own answer for a pair wins; an answer between the two goes. The
+	// found file's row is then deleted, and the row leaves an unlabelled
+	// batch of a folder other than its new one. ErrNoRow when either
 	// is unknown or they are the same; ErrNotMissing when missing is not
 	// marked missing, or was deleted in the app.
 	AttachFile(ctx context.Context, found, missing FileID) error
 	// AddIdentityChoice records that found could be any of the candidates,
-	// replacing what was recorded for it. ErrNoRow when found is unknown.
+	// replacing what was recorded for it. ErrNoRow when found or a
+	// candidate is unknown.
 	AddIdentityChoice(ctx context.Context, found FileID, candidates []FileID) error
 	// IdentityChoices lists the choices left to the owner, by file, with the
 	// candidates that are still missing and not deleted in the app; a

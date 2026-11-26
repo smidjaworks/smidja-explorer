@@ -69,6 +69,10 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 		if err := clearLibraryMembers(ctx, tx, keys(open)); err != nil {
 			return err
 		}
+		others, err := batchesOf(ctx, tx, groups)
+		if err != nil {
+			return err
+		}
 		kept := []int64{}
 		for _, g := range groups {
 			id, err := saveGroup(ctx, tx, g, open)
@@ -80,10 +84,44 @@ func (l *Library) SaveBatches(ctx context.Context, scope []c.BatchID, groups []c
 				delete(open, id)
 			}
 		}
-		if err := recount(ctx, tx, append(kept, keys(open)...)); err != nil || len(open) == 0 {
+		if err := recount(ctx, tx, kept); err != nil {
 			return err
 		}
-		_, err = tx.NewDelete().Table("batches").Where("id IN (?)", bun.List(keys(open))).
+		return dropEmptied(ctx, tx, append(keys(open), others...))
+	})
+}
+
+// batchesOf are the unlabelled batches the files of the groups are in
+// still: batches outside the scope, which the groups take files from.
+func batchesOf(ctx context.Context, tx bun.Tx, groups []c.BatchGroup) ([]int64, error) {
+	var files []c.FileID
+	for _, g := range groups {
+		files = append(files, g.Files...)
+	}
+	set := map[int64]bool{}
+	err := eachChunk(files, func(part []int64) error {
+		var ids []int64
+		err := tx.NewSelect().TableExpr("batch_files AS bf").ColumnExpr("DISTINCT bf.batch_id").
+			Join("JOIN batches AS b ON b.id = bf.batch_id").
+			Where("bf.file_id IN (?)", bun.List(part)).Where("b.label = ''").Scan(ctx, &ids)
+		for _, id := range ids {
+			set[id] = true
+		}
+		return err
+	})
+	return keys(set), err
+}
+
+// dropEmptied recounts the batches and deletes those left with no file.
+func dropEmptied(ctx context.Context, tx bun.Tx, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	if err := recount(ctx, tx, ids); err != nil {
+		return err
+	}
+	return eachChunk(sqlitedb.Typed[c.BatchID](ids), func(part []int64) error {
+		_, err := tx.NewDelete().Table("batches").Where("id IN (?)", bun.List(part)).
 			Where("NOT EXISTS (SELECT 1 FROM batch_files AS bf WHERE bf.batch_id = batches.id)").Exec(ctx)
 		return err
 	})

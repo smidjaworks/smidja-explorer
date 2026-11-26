@@ -41,7 +41,7 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	gone(t, l, scanOne(t, l, "/lib", "was.png", 7, "m7"))
 	same(t, "a new file with a missing twin's size", unhashedIDs(t, l), []c.FileID{away, psd, video})
 	claim(t, l, away)
-	same(t, "once it is not new", unhashedIDs(t, l), []c.FileID{psd, video})
+	same(t, "a claim before its MD5 leaves it new", unhashedIDs(t, l), []c.FileID{away, psd, video})
 }
 
 // A library file over the size limit is listed only once it is new with a

@@ -109,7 +109,9 @@ type SourceReadStore interface {
 	// SaveBatches replaces the batches of scope by groups, in one
 	// transaction: a group with the ID of a batch of scope becomes that
 	// batch, one with ID 0 a new one, and a batch of scope no group keeps is
-	// deleted. A labelled batch is never changed, nor a file in one moved.
+	// deleted. A batch outside scope a group takes files from is recounted,
+	// and deleted once it has none. A labelled batch is never changed, nor
+	// a file in one moved.
 	SaveBatches(ctx context.Context, scope []BatchID, groups []BatchGroup) error
 	// BatchPage returns batches newest first, from offset, at most limit,
 	// with how many there are in all.

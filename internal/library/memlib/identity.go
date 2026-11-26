@@ -19,13 +19,10 @@ func (l *Library) ClaimNew(_ context.Context, id c.FileID) ([]c.File, error) {
 		return nil, ErrNotFound
 	}
 	twins := []c.File{}
-	if !l.fresh[id] {
+	if !l.fresh[id] || f.MD5 == "" { // a file with no MD5 stays new until it has one
 		return twins, nil
 	}
 	delete(l.fresh, id)
-	if f.MD5 == "" {
-		return twins, nil
-	}
 	for _, o := range l.files {
 		if o.ID != id && o.Missing && o.DeletedAt.IsZero() && o.MD5 == f.MD5 && o.Size == f.Size {
 			twins = append(twins, *o)
@@ -53,11 +50,58 @@ func (l *Library) attach(found, missing c.FileID) error {
 	}
 	l.foldOwned(found, missing)
 	l.foldJobs(found, missing)
+	l.moveAnswers(found, missing)
 	was := *from
 	l.dropFile(found)
 	l.takePlace(was, into)
+	l.leaveForeignBatch(missing)
 	l.syncPins()
 	return nil
+}
+
+// moveAnswers gives into the duplicate answers of from; a pair into has
+// an answer for already keeps it, and a pair of into with itself is
+// dropped. The lock is held.
+func (l *Library) moveAnswers(from, into c.FileID) {
+	for p, a := range l.answers {
+		other := p.A
+		if other == from {
+			other = p.B
+		} else if p.B != from {
+			continue
+		}
+		if moved := c.PairOf(into, other); other != into {
+			if _, has := l.answers[moved]; !has {
+				l.answers[moved] = a
+			}
+		}
+	}
+}
+
+// leaveForeignBatch takes a file out of an unlabelled batch of a folder
+// other than its own (ADR 0043); a batch left with no file goes. A
+// labelled batch keeps it. The lock is held.
+func (l *Library) leaveForeignBatch(id c.FileID) {
+	b, in := l.inBatch[id]
+	batch := l.batches[b]
+	if !in || batch.Label != "" || batch.Dir == 0 || batch.Dir == l.files[id].Dir {
+		return
+	}
+	delete(l.inBatch, id)
+	l.dropEmptied(b)
+}
+
+// dropEmptied recounts a batch and deletes it when it has no file left.
+// The lock is held.
+func (l *Library) dropEmptied(id c.BatchID) {
+	n := l.members(id)
+	if n == 0 {
+		delete(l.batches, id)
+		return
+	}
+	b := l.batches[id]
+	b.FileCount = n
+	l.batches[id] = b
 }
 
 // foldOwned gives into what is stored for from, but for its jobs; into's
@@ -191,6 +235,11 @@ func (l *Library) AddIdentityChoice(_ context.Context, found c.FileID, candidate
 	defer l.mu.Unlock()
 	if l.files[found] == nil {
 		return ErrNotFound
+	}
+	for _, id := range candidates {
+		if l.files[id] == nil {
+			return ErrNotFound
+		}
 	}
 	l.choices[found] = slices.Clone(candidates)
 	return nil

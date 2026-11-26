@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -142,23 +143,44 @@ func (l *Library) MergeDuplicate(ctx context.Context, removed, kept c.FileID) er
 		if err := setColumn[fileRow](ctx, tx, "note", "", from.ID); err != nil {
 			return err
 		}
+		if err := mergeReads(ctx, tx, from.ID, into.ID); err != nil {
+			return err
+		}
 		return syncPinPaths(ctx, tx)
 	})
+}
+
+// mergeReads has the kept file's sources read again, now that it holds
+// the removed copy's, and drops the removed copy's read; the kept file
+// leaves a batch of another folder it took from the copy.
+func mergeReads(ctx context.Context, tx bun.Tx, removed, kept int64) error {
+	if _, err := tx.NewUpdate().Model((*sourceReadRow)(nil)).Set("version = ''").Where("file_id = ?", kept).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.NewDelete().Model((*sourceReadRow)(nil)).Where("file_id = ?", removed).Exec(ctx); err != nil {
+		return err
+	}
+	return leaveForeignBatch(ctx, tx, kept)
 }
 
 func (l *Library) PurgeDeleted(ctx context.Context, before time.Time) ([]c.FileID, error) {
 	gone := []int64{}
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").
-			Where("f.deleted_at <> 0").Where("f.deleted_at < ?", nanos(before)).
-			Order("f.id").Scan(ctx, &gone)
+		err := deletedBefore(tx.NewSelect(), before).Scan(ctx, &gone)
 		if err != nil || len(gone) == 0 {
 			return err
 		}
+		slices.Sort(gone) // in Go: an ORDER BY f.id would pass over files_deleted
 		return dropFileRows(ctx, tx, gone)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return sqlitedb.Typed[c.FileID](gone), nil
+}
+
+// deletedBefore selects the IDs of the files deleted in the app before
+// the time, through files_deleted.
+func deletedBefore(q *bun.SelectQuery, before time.Time) *bun.SelectQuery {
+	return q.Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at <> 0").Where("f.deleted_at < ?", nanos(before))
 }

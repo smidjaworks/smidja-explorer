@@ -85,7 +85,8 @@ func (h *hashLib) row(t *testing.T, path string) (c.File, bool) {
 
 // A video and a PSD, which the worker's probe never reads, are hashed by
 // Go; tagged and moved outside the app, each takes its row back with its
-// tags once the scan found it and the hasher read it.
+// tags once the scan found it and the hasher read it, even when its row
+// was looked at before it had an MD5.
 func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	ctx := context.Background()
 	h := newHashLib(t)
@@ -109,7 +110,14 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	for was, now := range moved {
 		must(t, os.Rename(was, now))
 	}
-	h.scanAndHash(t)
+	// A look at the new rows before their MD5 is read leaves them new.
+	_, err = h.core.Scan.ScanTree(ctx, h.root, nil)
+	must(t, err)
+	for _, now := range moved {
+		f, _ := h.row(t, now)
+		h.core.probed(ctx, f.ID)
+	}
+	must(t, h.hash.pass(ctx))
 
 	for was, now := range moved {
 		f, ok := h.row(t, now)

@@ -61,6 +61,7 @@ A file with no known site does not break a batch; within the gap it joins the ba
 
 - New files are grouped as the scan and the watch find them; the existing library once, as a background job that can be paused.
 - A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping, and a new file saved next to it starts a batch of its own.
+- A file that takes a missing file's row, or the copy kept of a duplicate, leaves an unlabelled batch of a folder other than its own, which goes once empty. A labelled batch keeps it: the owner made that batch, and only the owner changes it.
 - Files are grouped once their site is read. A grouping keeps a batch's ID for the group that holds most of its files.
 - A file copied from another drive gets a new creation time and lands in a batch of the copy's day; a move on the same drive keeps it.
 
