@@ -455,9 +455,12 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "
   - [x] The job `merge`: `merge_due` marked with each evidence write, the files a vocabulary change touches at the front, the whole library on a new version of the rules; held by the pause and the governor; `tags.changed` and `review.count` (0045 §6).
   - [x] One store call per chunk of files replaces their suggestions and review items, each file as a whole (`SaveMerges`; `memlib`, `sqlitelib`, `libtest`).
 - [ ] Review screen (board 4).
-  - [x] The Go side: `ReviewAPI` (counts, groups, a group's files, a file's items with their evidence, confirm, reject, pick, map a name, make tags, not a tag) and `review.count`; the "done when" of the merge and review on 500 files (`internal/app/merge_done_test.go`).  - [ ] Suggestions, unsure items, conflicts and new names, grouped across files; confirm and reject one at a time and in bulk, one transaction per call; more than 100 files asks first until undo (0045 §7).
-  - [ ] The evidence of each item; the items of one file; suggestions in the viewer's panel.
-  - [ ] The sidebar row "To review", and the entries from a file and from the tag manager.
+  - [x] The Go side: `ReviewAPI` (counts, groups, a group's files, a file's items with their evidence, confirm, reject, pick, map a name, make tags, not a tag) and `review.count`; the "done when" of the merge and review on 500 files (`internal/app/merge_done_test.go`).
+  - [x] The review tab (`review.ts`, `reviewTicks.ts`, `reviewAnswers.ts`, `views/Review*.tsx`): suggestions, unsure items, conflicts and new names, grouped across files; the files with ticks and "All N"; confirm and reject of the ticked files, one call each; a conflict answered for its group; a new name made a tag, mapped to one, or not a tag; more than 100 files asks first until undo (0045 §7); the keys of the board's hints; read again on `review.count` and `tags.changed`.
+  - [x] The evidence of each item ("Why"); the items of one file.
+  - [ ] Suggestions in the viewer's panel.
+  - [x] The sidebar row "To review" with its count.
+  - [ ] The entries from a file ("Review this file") and from the tag manager (suggested counts, "Names from sites").
 - [x] Full-text search (board 37).
   - [x] The syntax parsed in Go (`internal/search`): words, `arm*`, phrases, `-word`, `tag:`, `-tag:`, `artist:`, `character:`, `series:`, `site:`, `batch:`, `kind:` (0045 §8).
   - [x] Chips in the field (UI): a finished `tag:`, `artist:`, `character:`, `series:` (a name the library has), `site:` or `batch:`, or one picked from the list of tags under the field; a crossed-out chip for `-tag:`; the error under the field for a name the library lacks (`searchterms.ts`, `searchfield.ts`).

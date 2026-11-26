@@ -12,6 +12,7 @@ import * as TagService from "../bindings/reflib/internal/app/tagservice";
 import * as FileOpsService from "../bindings/reflib/internal/app/fileopsservice";
 import * as PinService from "../bindings/reflib/internal/app/pinservice";
 import * as SourceService from "../bindings/reflib/internal/app/sourceservice";
+import * as ReviewService from "../bindings/reflib/internal/app/reviewservice";
 import {
   AppRequest as AppRequestEvent,
   BackgroundState as BackgroundStateEvent,
@@ -40,6 +41,7 @@ import type {
   BackgroundState,
   BatchDTO,
   BootInfo,
+  CandidateDTO,
   Diagnostics,
   DirNode,
   DuplicateCopy as DuplicateCopyDTO,
@@ -51,6 +53,7 @@ import type {
   IdentityChoice as IdentityChoiceDTO,
   JobFailure,
   JobStatus,
+  EvidenceDTO,
   ExcludedDir,
   DataFolderInfo,
   MoveProgress,
@@ -70,6 +73,10 @@ import type {
   PinDTO,
   PinList as PinListDTO,
   Problem,
+  ReviewCount as ReviewCountDTO,
+  ReviewEntryDTO,
+  ReviewFileDTO,
+  ReviewGroupDTO,
   Roots,
   ScanStatus,
   StartupChoice,
@@ -752,6 +759,113 @@ export const mergeTags = (from: number, into: number): Promise<void> => TagServi
 export const deleteTag = (tag: number): Promise<void> => TagService.Delete(tag);
 /** Deletes every tag on no file and gives how many went. */
 export const deleteEmptyTags = (): Promise<number> => TagService.DeleteEmpty();
+
+// ---- the review screen (ADR 0045 §7, board 4) ----
+// Every answer is one call over all its files; Go sends tags.changed and review.count after it.
+
+/** What waits: a suggestion (60% and up), an unsure item (30% to 60%), a conflict, or a new name. */
+export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved";
+export const REVIEW_KINDS: readonly ReviewKind[] = ["suggested", "unsure", "conflict", "unresolved"];
+/** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
+export type EntryKind = ReviewKind | "ignored";
+/** How much waits of each kind, in all, and on how many files. */
+export type ReviewCounts = Omit<ReviewCountDTO, "rev">;
+/** The files of one kind that share a key: a tag, a set of candidates, or a new name. */
+export interface ReviewGroup extends Omit<ReviewGroupDTO, "kind" | "tags"> {
+  kind: ReviewKind;
+  /** The tag of a suggestion or an unsure item; the candidates of a conflict; empty for a new name. */
+  tags: readonly number[];
+}
+/** Part of the groups of a kind, the most files first, with how many there are. */
+export interface ReviewGroupPage {
+  groups: ReviewGroup[];
+  total: number;
+}
+/** One file of a group, with the item that put it there, its confidence, 0 to 1, and the producers behind it. */
+export interface ReviewFile extends Omit<ReviewFileDTO, "producers"> {
+  producers: readonly string[];
+}
+/** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives. */
+export type Evidence = EvidenceDTO;
+/** A tag an item proposes (0 for a new name), with its confidence and evidence. */
+export interface Candidate extends Omit<CandidateDTO, "evidence"> {
+  evidence: readonly Evidence[];
+}
+/** One thing waiting on a file, with its candidates and those of its kind that disagreed. */
+export interface ReviewEntry extends Omit<ReviewEntryDTO, "kind" | "candidates" | "disagreed"> {
+  kind: EntryKind;
+  candidates: readonly Candidate[];
+  disagreed: readonly Candidate[];
+}
+/** Everything waiting on one file. */
+export interface FileReview {
+  file: number;
+  entries: readonly ReviewEntry[];
+}
+/** A tag to make of a new name: its key, and the name and kind settled on. */
+export interface NewTag {
+  key: string;
+  name: string;
+  kind: TagKind;
+}
+
+const reviewKindOf = (code: string): ReviewKind => REVIEW_KINDS.find((k) => k === code) ?? "suggested";
+const countsOf = ({ suggested, unsure, conflicts, newNames, total, files }: ReviewCountDTO): ReviewCounts => ({
+  suggested,
+  unsure,
+  conflicts,
+  newNames,
+  total,
+  files,
+});
+const entryKindOf = (code: string): EntryKind => (code === "ignored" ? code : reviewKindOf(code));
+const candidateOf = (c: CandidateDTO): Candidate => ({ ...c, evidence: c.evidence ?? [] });
+const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
+  ...e,
+  kind: entryKindOf(e.kind),
+  candidates: (e.candidates ?? []).map(candidateOf),
+  disagreed: (e.disagreed ?? []).map(candidateOf),
+});
+
+/** How much waits in the review screen. */
+export const reviewCounts = (): Promise<ReviewCounts> => ReviewService.Counts().then(countsOf);
+/** The groups of one kind, the most files first, from offset, at most limit (500 at most). */
+export async function reviewGroups(kind: ReviewKind, offset: number, limit: number): Promise<ReviewGroupPage> {
+  const page = await ReviewService.Groups(kind, offset, limit);
+  const groups = (page.groups ?? []).map((g) => ({ ...g, kind: reviewKindOf(g.kind), tags: g.tags ?? [] }));
+  return { groups, total: page.total };
+}
+/** The files of one group, the most confident first. */
+export const reviewGroupFiles = (kind: ReviewKind, key: string): Promise<ReviewFile[]> =>
+  ReviewService.GroupFiles(kind, key).then((f) => (f ?? []).map((r) => ({ ...r, producers: r.producers ?? [] })));
+/** Everything waiting on one file, with its evidence. */
+export async function fileReview(file: number): Promise<FileReview> {
+  const got = await ReviewService.FileReview(file);
+  return { file: got.file, entries: (got.entries ?? []).map(entryOf) };
+}
+/** Confirms a tag on files, in one call. */
+export const confirmTag = (files: readonly number[], tag: number): Promise<void> =>
+  ReviewService.Confirm([...files], tag);
+/** Rejects a tag on files, in one call: it is never suggested on them again. */
+export const rejectTag = (files: readonly number[], tag: number): Promise<void> =>
+  ReviewService.Reject([...files], tag);
+/** Answers a conflict on files: the tag chosen is confirmed and the other candidates rejected; 0 rejects them all. */
+export const pickTag = (files: readonly number[], key: string, chosen: number): Promise<void> =>
+  ReviewService.Pick([...files], key, chosen);
+/** Makes a new name another name of a tag; every file with it then gets the tag suggested. */
+export const mapName = (key: string, tag: number): Promise<void> => ReviewService.MapName(key, tag);
+/** Makes a tag of each new name, of its kind. */
+export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
+  ReviewService.CreateTags([...names]).then((t) => t ?? []);
+/** Ignores names: they are not offered again. */
+export const notATag = (keys: readonly string[]): Promise<void> => ReviewService.NotATag([...keys]);
+/** Takes a name off the ignored names. */
+export const stopIgnoring = (key: string): Promise<void> => ReviewService.StopIgnoring(key);
+/** The ignored names, the built-in ones among them. */
+export const ignoredNames = (): Promise<string[]> => ReviewService.Ignored().then((k) => k ?? []);
+/** Calls back with the counts whenever they change (review.count). Returns the function that stops it. */
+export const onReviewCount = (fn: (counts: ReviewCounts) => void): (() => void) =>
+  on(ReviewCountEvent, (d) => fn(countsOf(d)));
 
 // ---- renaming and new folders (board 15) ----
 

@@ -32,7 +32,14 @@ export interface DataNotMoved {
   kind: "dataNotMoved";
 }
 
-export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved;
+/** A tag answered in the review screen (board 4): its name and on how many files. */
+export interface Reviewed {
+  kind: "confirmedTag" | "rejectedTag";
+  name: string;
+  count: number;
+}
+
+export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed;
 
 export const notice = signal<Notice | null>(null);
 

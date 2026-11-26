@@ -2,6 +2,7 @@ package contracts
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -115,12 +116,14 @@ type MergeOutput struct {
 
 // ReviewCounts is how much waits in the review screen, in the library
 // folders' files that are on disk: suggestions (rows), unsure items,
-// conflicts, and new names (keys, each counted once).
+// conflicts, and new names (keys, each counted once). Files is how many
+// files have anything waiting, each once.
 type ReviewCounts struct {
 	Suggested int
 	Unsure    int
 	Conflicts int
 	NewNames  int
+	Files     int
 }
 
 // Total is everything that waits.
@@ -134,14 +137,37 @@ type ReviewGroup struct {
 	Type  TagType // the kind of tag; for a new name, the one proposed
 	Name  string  // a new name, as it was found
 	Files int
+	// Score is the group's typical confidence: the mean of its files'.
+	Score float32
+	// Site is, for a review item's group, the site most of its files came
+	// from (their last read of sources), the first by ID on a tie; empty
+	// when none of them has a known site, and for suggestions.
+	Site string
 }
 
 // ReviewEntry is one file of a group, with the item that put it there (0
-// for a suggestion) and its confidence.
+// for a suggestion), its confidence, and the producers behind it: the
+// suggestion's, or those of every candidate of the item, each once, sorted.
 type ReviewEntry struct {
-	File  FileID
-	Item  ReviewID
-	Score float32
+	File      FileID
+	Item      ReviewID
+	Score     float32
+	Producers []string
+}
+
+// ItemProducers are the producers behind a review item: those of every
+// candidate, each once, sorted.
+func ItemProducers(candidates []TagAssignment) []string {
+	out := []string{}
+	for _, cand := range candidates {
+		for _, p := range cand.Producers {
+			if !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // TagDecision is the owner's answer for one tag: confirmed or rejected.

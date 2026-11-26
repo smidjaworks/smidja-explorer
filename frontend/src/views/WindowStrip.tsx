@@ -84,6 +84,7 @@ function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "queue") return t("queue.title");
   if (tab.kind === "tags") return t("tagman.title");
   if (tab.kind === "duplicates") return t("dupes.title");
+  if (tab.kind === "review") return t("review.title");
   const loc = tab.id === tabs.active.value ? s.location.value : null;
   const name = loc ? loc.dir.name || loc.dir.path : tab.name || tab.path;
   return name || t("tabs.starting");

@@ -1,0 +1,143 @@
+// The review screen of the fake API (board 4), kept in memory as a test sets
+// it: groups by kind, the files of each group, and what waits on a file. An
+// answer takes the files it answers out of their group, as the Go side
+// does once it merged them again; the calls are spies, so a test sees that
+// a bulk answer is one call.
+
+import { vi } from "vitest";
+import type {
+  FileReview,
+  NewTag,
+  ReviewCounts,
+  ReviewFile,
+  ReviewGroup,
+  ReviewGroupPage,
+  ReviewKind,
+  Tag,
+} from "../api";
+
+/** What the fake answers, set by a test. */
+export interface ReviewData {
+  groups: Map<ReviewKind, ReviewGroup[]>;
+  /** The files of a group, by its kind and key: `${kind}:${key}`. */
+  files: Map<string, ReviewFile[]>;
+  /** What waits on a file. */
+  onFile: Map<number, FileReview>;
+}
+
+/** A group as Go sends it, with what a test does not give. */
+export const reviewGroup = (kind: ReviewKind, key: string, more: Partial<ReviewGroup> = {}): ReviewGroup => ({
+  kind,
+  key,
+  tags: [],
+  name: "",
+  type: "general",
+  files: 0,
+  score: 0.8,
+  site: "",
+  siteName: "",
+  ...more,
+});
+
+/** Files of a group, each as sure as given, in order. */
+export const reviewFiles = (
+  ids: readonly number[],
+  score = 0.8,
+  producers: readonly string[] = ["sidecar"],
+): ReviewFile[] => ids.map((file) => ({ file, item: 0, score, producers }));
+
+const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map() });
+
+export function fakeReview(act: () => Promise<void>) {
+  const data = empty();
+  const counts = new Set<(c: ReviewCounts) => void>();
+  const countOf = (kind: ReviewKind): number => (data.groups.get(kind) ?? []).reduce((n, g) => n + g.files, 0);
+  const tally = (): ReviewCounts => {
+    const c = {
+      suggested: countOf("suggested"),
+      unsure: countOf("unsure"),
+      conflicts: countOf("conflict"),
+      newNames: (data.groups.get("unresolved") ?? []).length,
+    };
+    const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
+    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files };
+  };
+  /** Takes answered files out of every group of a kind with that key; a group left empty goes. */
+  const answered = (kinds: readonly ReviewKind[], key: string, files: readonly number[]): void => {
+    for (const kind of kinds) {
+      const left = (data.files.get(`${kind}:${key}`) ?? []).filter((f) => !files.includes(f.file));
+      data.files.set(`${kind}:${key}`, left);
+      const groups = (data.groups.get(kind) ?? []).map((g) => (g.key === key ? { ...g, files: left.length } : g));
+      data.groups.set(
+        kind,
+        groups.filter((g) => g.files > 0),
+      );
+    }
+  };
+  const dropNames = (keys: readonly string[]): void => {
+    data.groups.set(
+      "unresolved",
+      (data.groups.get("unresolved") ?? []).filter((g) => !keys.includes(g.key)),
+    );
+  };
+  const spies = {
+    reviewCounts: vi.fn(async (): Promise<ReviewCounts> => tally()),
+    reviewGroups: vi.fn(async (kind: ReviewKind, offset: number, limit: number): Promise<ReviewGroupPage> => {
+      const all = data.groups.get(kind) ?? [];
+      return { groups: all.slice(offset, offset + limit), total: all.length };
+    }),
+    reviewGroupFiles: vi.fn(async (kind: ReviewKind, key: string): Promise<ReviewFile[]> => [
+      ...(data.files.get(`${kind}:${key}`) ?? []),
+    ]),
+    fileReview: vi.fn(async (file: number): Promise<FileReview> => data.onFile.get(file) ?? { file, entries: [] }),
+    confirmTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+      await act();
+      answered(["suggested", "unsure"], String(tag), files);
+    }),
+    rejectTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+      await act();
+      answered(["suggested", "unsure"], String(tag), files);
+    }),
+    pickTag: vi.fn(async (files: readonly number[], key: string, _chosen: number): Promise<void> => {
+      await act();
+      answered(["conflict"], key, files);
+    }),
+    mapName: vi.fn(async (key: string, _tag: number): Promise<void> => {
+      await act();
+      dropNames([key]);
+    }),
+    createTags: vi.fn(async (names: readonly NewTag[]): Promise<Tag[]> => {
+      await act();
+      dropNames(names.map((n) => n.key));
+      return names.map((n, i) => ({
+        id: 900 + i,
+        name: n.name,
+        type: n.kind,
+        parent: 0,
+        count: 0,
+        aliases: [],
+        description: "",
+      }));
+    }),
+    notATag: vi.fn(async (keys: readonly string[]): Promise<void> => {
+      await act();
+      dropNames(keys);
+    }),
+    stopIgnoring: vi.fn(async (_key: string): Promise<void> => act()),
+    ignoredNames: vi.fn(async (): Promise<string[]> => []),
+    onReviewCount: vi.fn((fn: (c: ReviewCounts) => void): (() => void) => {
+      counts.add(fn);
+      return () => counts.delete(fn);
+    }),
+  };
+  /** Sends review.count with the counts of what the fake holds now. */
+  const send = (): void => {
+    const c = tally();
+    counts.forEach((fn) => fn(c));
+  };
+  const reset = (): void => {
+    Object.assign(data, empty());
+    counts.clear();
+  };
+  return { spies, data, send, reset };
+}

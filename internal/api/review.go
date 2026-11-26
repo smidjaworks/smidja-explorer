@@ -5,8 +5,9 @@ package api
 // "suggested", "unsure", "conflict" and "unresolved" (a new name).
 
 // ReviewCount is how much waits in the review screen: suggestions, unsure
-// items, conflicts, and new names (each name once). It is the payload of
-// review.count, sent when it changes, and what Counts returns.
+// items, conflicts, and new names (each name once), and Files, how many
+// files have any of them, each once. It is the payload of review.count,
+// sent when it changes, and what Counts returns.
 type ReviewCount struct {
 	Rev
 	Suggested int `json:"suggested"`
@@ -14,6 +15,7 @@ type ReviewCount struct {
 	Conflicts int `json:"conflicts"`
 	NewNames  int `json:"newNames"`
 	Total     int `json:"total"`
+	Files     int `json:"files"`
 }
 
 // ReviewGroupDTO is one line of the review screen: the files of one kind
@@ -29,6 +31,14 @@ type ReviewGroupDTO struct {
 	Name  string `json:"name"`
 	Type  string `json:"type"`
 	Files int    `json:"files"`
+	// Score is the group's typical confidence, the mean of its files', 0
+	// to 1.
+	Score float64 `json:"score"`
+	// Site and SiteName are, for an item's group, the site most of its
+	// files came from: its ID in the list and its own name. Empty when
+	// none is known, and for suggestions.
+	Site     string `json:"site"`
+	SiteName string `json:"siteName"`
 }
 
 // ReviewGroupPage is a page of groups with how many there are.
@@ -38,11 +48,13 @@ type ReviewGroupPage struct {
 }
 
 // ReviewFileDTO is one file of a group: the item that put it there (0 for
-// a suggestion) and its confidence, 0 to 1.
+// a suggestion), its confidence, 0 to 1, and the producers behind it,
+// sorted (the codes of EvidenceDTO).
 type ReviewFileDTO struct {
-	File  int64   `json:"file"`
-	Item  int64   `json:"item"`
-	Score float64 `json:"score"`
+	File      int64    `json:"file"`
+	Item      int64    `json:"item"`
+	Score     float64  `json:"score"`
+	Producers []string `json:"producers"`
 }
 
 // EvidenceDTO is one piece of evidence behind a candidate ("Why"): its
@@ -67,7 +79,9 @@ type CandidateDTO struct {
 }
 
 // ReviewEntryDTO is one thing waiting on a file: a suggestion, an unsure
-// item, a conflict or a new name. Disagreed are the candidates of the same
+// item, a conflict or a new name; or, of kind "ignored", a name of its
+// evidence the merge drops as ignored, with Item and Score 0 and one
+// candidate holding its evidence. Disagreed are the candidates of the same
 // single-valued kind that lost to a suggestion or an unsure item.
 type ReviewEntryDTO struct {
 	Kind       string         `json:"kind"`

@@ -1,0 +1,230 @@
+// The group chosen on the review screen (board 4): a tag with its files
+// ticked, Confirm and Reject of the ticked ones; a conflict with its
+// candidates and one answer for every file; or a new name (ReviewNames.tsx).
+// The files are a grid that draws only the rows on screen, with the
+// confidence on each tile; the arrow keys move the cursor in it.
+
+import type { JSX } from "preact";
+import type { ReviewFile, ReviewGroup as Group } from "../api";
+import { formatPercent, t } from "../i18n";
+import { failedPictures, pictureFailed, pictureUrl } from "../picture";
+import * as review from "../review";
+import * as answers from "../reviewAnswers";
+import { allState } from "../reviewTicks";
+import { openTags } from "../tabs";
+import { Badge, Button, Checkbox, GridTile, Heading, ListRow, VirtualGrid, type DrawnRange } from "../ui";
+import { ReviewName } from "./ReviewNames";
+import { conflictTitle, foundFrom, groupBody, groupMeta, tagName } from "./reviewText";
+import { kindName } from "./TagField";
+
+/** The height of a tile's picture, and the cell it sits in with the gap beside and under it. */
+const TILE = 136;
+const CELL = 102 + 8;
+const ROW = TILE + 8;
+
+export interface ReviewGroupProps {
+  group: Group;
+}
+
+/** The group chosen, by its kind. */
+export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
+  return (
+    <section class="panel review__group" aria-label={review.groupName(group)}>
+      {group.kind === "conflict" ? <Conflict group={group} /> : null}
+      {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
+      {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}
+      <Files group={group} ticks={group.kind === "suggested" || group.kind === "unsure"} />
+      <KeyHints group={group} />
+    </section>
+  );
+}
+
+/** The tag, how sure, Confirm and Reject of the ticked files, and the box that ticks them all. */
+function TagHead({ group }: ReviewGroupProps): JSX.Element {
+  const list = review.files.value ?? [];
+  const ids = list.map((f) => f.file);
+  const count = review.tickedFiles().length;
+  const unticked = ids.length - count;
+  const tag = group.tags[0] ?? 0;
+  return (
+    <>
+      <div class="review__head">
+        <span class="review__heading">
+          <Heading title={review.groupName(group)} meta={groupMeta(group)}>
+            {groupBody(group, list)}
+          </Heading>
+        </span>
+        <Button variant="primary" icon="check" disabled={count === 0} onClick={() => void answers.onTicked("confirm")}>
+          {t("review.confirmTicked", { count })}
+        </Button>
+        <Button disabled={count === 0} onClick={() => void answers.onTicked("reject")}>
+          {t("review.rejectTicked", { count })}
+        </Button>
+      </div>
+      <div class="review__ticks">
+        <Checkbox
+          label={t("review.all", { count: ids.length })}
+          checked={allState(review.ticked.value, ids)}
+          onChange={review.tickAll}
+        />
+        {unticked > 0 && ids.length > 0 ? <span class="hint">{untickedText(group, unticked)}</span> : null}
+        <span class="dupes__push">
+          <Button variant="plain" size="sm" onClick={() => openTags(tag)}>
+            {t("review.manageTag")}
+          </Button>
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** "2 unticked stay suggested", or "stay not sure". */
+const untickedText = (group: Group, count: number): string =>
+  t(group.kind === "unsure" ? "review.unticked.unsure" : "review.unticked.suggested", { count });
+
+/** The candidates of a conflict, what each was found from on the file under the cursor, and the one answer. */
+function Conflict({ group }: ReviewGroupProps): JSX.Element {
+  const entry = review.fileReview.value?.entries.find((e) => e.key === group.key);
+  const head = [kindName(group.type), t("review.conflict.found"), t("review.conflict.sure")];
+  return (
+    <div class="review__conflict">
+      <Heading title={conflictTitle(group)}>{t("review.conflict.body", { count: group.files })}</Heading>
+      <div role="table" aria-label={t("review.conflict.table")}>
+        <ListRow header columns={CONFLICT_COLUMNS} cells={head} />
+        {group.tags.map((tag) => {
+          const c = entry?.candidates.find((x) => x.tag === tag);
+          const sure = c ? formatPercent(c.score) : "";
+          return (
+            <ListRow
+              key={tag}
+              columns={CONFLICT_COLUMNS}
+              cells={[tagName(tag), foundFrom(c), { text: sure, mono: true }]}
+            />
+          );
+        })}
+      </div>
+      <div class="review__actions">
+        {group.tags.map((tag) => (
+          <Button key={tag} size="sm" onClick={() => void answers.pick(tag, tagName(tag))}>
+            {t("review.conflict.pick", { name: tagName(tag) })}
+          </Button>
+        ))}
+        <Button size="sm" variant="quiet" onClick={() => void answers.pick(0, review.groupName(group))}>
+          {t("review.conflict.neither")}
+        </Button>
+        <Button size="sm" variant="plain" onClick={() => void review.step(1)}>
+          {t("review.later")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The candidate, where it was found, how sure. */
+const CONFLICT_COLUMNS = "minmax(0, 1fr) minmax(0, 1.4fr) 72px";
+
+export interface FilesProps {
+  group: Group;
+  /** Each tile has its tick. */
+  ticks: boolean;
+}
+
+/** The rows of the files drawn are read as they come on screen. */
+function onRange(list: readonly ReviewFile[]): (drawn: readonly DrawnRange[]) => void {
+  return (drawn) => void review.needRows(drawn.flatMap((d) => list.slice(d.start, d.end).map((f) => f.file)));
+}
+
+/** The files of the group, the most confident first; the cursor follows the arrow keys and a click. */
+function Files({ group, ticks }: FilesProps): JSX.Element | null {
+  const list = review.files.value;
+  if (list === null) return <div class="review__files" />;
+  return (
+    <div class="review__files">
+      <VirtualGrid
+        sections={[{ key: group.key, items: list, cellWidth: CELL, rowHeight: ROW }]}
+        listKey={group.key}
+        itemKey={(f) => f.file}
+        cursor={review.cursor.value}
+        onMove={(i) => void review.moveTo(i)}
+        onRange={onRange(list)}
+        aria-label={t("review.grid", { name: review.groupName(group) })}
+        renderItem={(f, i) => <FileTile file={f} index={i} ticks={ticks} />}
+      />
+    </div>
+  );
+}
+
+export interface FileTileProps {
+  file: ReviewFile;
+  index: number;
+  ticks: boolean;
+}
+
+/** One file: its picture, its tick, how sure. A click puts the cursor on it. */
+function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
+  const row = review.rows.value.get(file.file);
+  const src = row ? pictureUrl(row, failedPictures.value) : undefined;
+  const name = row?.name ?? "";
+  const state = !row ? "loading" : index === review.cursor.value ? "focus" : "default";
+  return (
+    <div class="review__tile" onClick={() => void review.moveTo(index)}>
+      <GridTile
+        state={state}
+        height={TILE}
+        title={name}
+        {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
+      >
+        <div class="review__over">
+          {ticks ? (
+            <Checkbox
+              checked={review.ticked.value.has(file.file)}
+              aria-label={name}
+              onChange={() => review.toggleTick(file.file)}
+            />
+          ) : (
+            <span />
+          )}
+          <span class="review__score">
+            <Badge>{formatPercent(file.score)}</Badge>
+          </span>
+        </div>
+      </GridTile>
+    </div>
+  );
+}
+
+/** The keys of the screen, as the board's hints say; Space, A and R only where files are ticked. */
+function KeyHints({ group }: ReviewGroupProps): JSX.Element {
+  const tags = group.kind === "suggested" || group.kind === "unsure";
+  return (
+    <div class="review__keys" aria-label={t("review.keys")}>
+      {tags ? <KeyHint keys={[t("review.key.space")]} text={t("review.keys.tick")} /> : null}
+      {tags ? <KeyHint keys={[t("review.key.a")]} text={t("review.keys.confirm")} /> : null}
+      {tags ? <KeyHint keys={[t("review.key.r")]} text={t("review.keys.reject")} /> : null}
+      <KeyHint
+        keys={[t("review.key.j"), t("review.key.k")]}
+        text={tags ? t("review.keys.stepTag") : t("review.keys.stepGroup")}
+      />
+      <KeyHint keys={[t("review.key.enter")]} text={t("review.keys.open")} />
+    </div>
+  );
+}
+
+export interface KeyHintProps {
+  keys: readonly string[];
+  text: string;
+}
+
+/** Keys and what they do. */
+function KeyHint({ keys, text }: KeyHintProps): JSX.Element {
+  return (
+    <span class="review__key">
+      {keys.map((k) => (
+        <Badge key={k} variant="key">
+          {k}
+        </Badge>
+      ))}
+      {text}
+    </span>
+  );
+}
