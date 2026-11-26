@@ -62,8 +62,10 @@ describe("the strip, the order and the results", () => {
     expect(screen.queryByRole("group", { name: "Which files" })).toBeNull(); // the expanded view's choice gives way
     expect(within(strip).getByRole("button", { name: "And below" }).getAttribute("aria-pressed")).toBe("true");
     expect(await screen.findByText("64 files match in Pictures and the folders below it")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Search the whole library/ })).toBeNull(); // it would find no more
     fireEvent.click(within(strip).getByRole("button", { name: "This folder" }));
     await vi.waitFor(() => expect(s.ids.value).toEqual([103, 102, 101]));
+    expect(await screen.findByRole("button", { name: "Search the whole library: 64" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Best match" }));
     expect(s.filter.value.bestMatch).toBe(true);
   });

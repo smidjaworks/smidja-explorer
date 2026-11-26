@@ -185,10 +185,21 @@ textarea {
   margin-left: auto;
 }
 
+/* The search takes the room its chips need (board 37); past it the chips
+   and the text are cut at the well's edge rather than drawn over the
+   controls beside it. */
 .toolbar__filter {
-  flex: 1 1 160px;
+  flex: 3 1 240px;
   min-width: 160px;
-  max-width: 320px;
+  max-width: 480px;
+}
+
+.toolbar__filter .ap-field__well {
+  overflow: hidden;
+}
+
+.toolbar__filter .ap-chip {
+  flex: none;
 }
 
 .notice {

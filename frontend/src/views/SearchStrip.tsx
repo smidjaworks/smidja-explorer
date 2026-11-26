@@ -17,10 +17,10 @@ const scopeOptions = (): SegmentOption<scope.Scope>[] =>
 /** The place of the open folder, for the scope rules. */
 const place = (): scope.Place => ({ inLibrary: field.inLibrary(), expanded: s.isExpanded() });
 
-/** "Search the whole library: N", while the search looks narrower and the count is known. */
+/** "Search the whole library: N", while the search looks narrower and the whole library finds more. */
 function WholeLibraryButton(): JSX.Element | null {
   const found = libraryCount.value;
-  if (found === null || s.searched.value.search.scope === "library") return null;
+  if (found === null || found <= s.ids.value.length || s.searched.value.search.scope === "library") return null;
   return (
     <Button variant="plain" size="sm" onClick={field.searchWholeLibrary}>
       {t("search.wholeLibrary", { found })}
