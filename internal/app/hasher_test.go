@@ -125,6 +125,34 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	}
 }
 
+// A library file over the pre-hash limit waits until a missing file with
+// an MD5 has its size; one at the limit is hashed ahead of a move.
+func TestALargeFileIsHashedOnlyOnDemand(t *testing.T) {
+	ctx := context.Background()
+	h := newHashLib(t)
+	h.hash.limit = 1000
+	at := h.write(t, "lib/at.mp4", 1000)
+	over := h.write(t, "lib/over.mp4", 1001)
+	h.scanAndHash(t)
+	if f, _ := h.row(t, at); f.MD5 == "" {
+		t.Errorf("the file at the limit was not hashed")
+	}
+	if f, _ := h.row(t, over); f.MD5 != "" {
+		t.Errorf("the file over the limit was hashed ahead of a move")
+	}
+
+	twin := h.write(t, "lib/old/twin.mp4", 1001)
+	_, err := h.core.Scan.ScanTree(ctx, h.root, nil)
+	must(t, err)
+	f, _ := h.row(t, twin)
+	must(t, h.core.Lib.SetProbe(ctx, f.ID, c.ProbeInfo{MD5: "0123456789abcdef0123456789abcdef"}))
+	must(t, h.core.Lib.MarkMissing(ctx, []c.FileID{f.ID}))
+	must(t, h.hash.pass(ctx))
+	if f, _ := h.row(t, over); f.MD5 == "" {
+		t.Errorf("the file over the limit was not hashed for a missing file of its size")
+	}
+}
+
 // A new file outside the library folders is hashed only once a missing
 // file has its size; an image the probe reads is left to the probe.
 func TestAFreshFileIsHashedOnlyForAMissingTwin(t *testing.T) {

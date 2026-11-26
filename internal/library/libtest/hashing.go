@@ -11,7 +11,7 @@ import (
 // unhashedIDs lists what Go is to hash, skipping what the probe reads.
 func unhashedIDs(t *testing.T, l Store) []c.FileID {
 	t.Helper()
-	files, err := l.Unhashed(ctx, []string{"png"})
+	files, err := l.Unhashed(ctx, []string{"png"}, 0)
 	must(t, err)
 	out := []c.FileID{}
 	for _, f := range files {
@@ -42,6 +42,26 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	same(t, "a new file with a missing twin's size", unhashedIDs(t, l), []c.FileID{away, psd, video})
 	claim(t, l, away)
 	same(t, "once it is not new", unhashedIDs(t, l), []c.FileID{psd, video})
+}
+
+// A library file over the size limit is listed only once it is new with a
+// missing file's size; one at the limit is listed as any other.
+func testUnhashedKeepsTheSizeLimit(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	at := scanOne(t, l, "/lib", "at.mp4", 200, "")
+	over := scanOne(t, l, "/lib", "over.mp4", 201, "")
+	limited := func() []c.FileID {
+		files, err := l.Unhashed(ctx, nil, 200)
+		must(t, err)
+		out := []c.FileID{}
+		for _, f := range files {
+			out = append(out, f.ID)
+		}
+		return out
+	}
+	same(t, "under the limit", limited(), []c.FileID{at})
+	gone(t, l, scanOne(t, l, "/lib/old", "was.mp4", 201, "m1"))
+	same(t, "with a missing twin", limited(), []c.FileID{over, at})
 }
 
 // SetMD5 stores the MD5 once, only under the listing it was read with, and

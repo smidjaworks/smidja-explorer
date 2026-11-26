@@ -15,6 +15,7 @@ var duplicateTests = map[string]func(*testing.T, Store){
 	"MergeDuplicateFoldsIntoTheKept":         testMergeDuplicateFoldsIntoTheKept,
 	"PurgeDeletedTakesOnlyOldDeletedRows":    testPurgeDeletedTakesOnlyOldDeletedRows,
 	"UnhashedListsWhatGoReads":               testUnhashedListsWhatGoReads,
+	"UnhashedKeepsTheSizeLimit":              testUnhashedKeepsTheSizeLimit,
 	"SetMD5StoresUnderTheListing":            testSetMD5StoresUnderTheListing,
 	"DeletedRowsAreNotTaken":                 testDeletedRowsAreNotTaken,
 }
