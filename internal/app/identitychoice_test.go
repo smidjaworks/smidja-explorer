@@ -47,7 +47,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "Armor"), "armor-front.png")
 	b := scanTwin(t, k, filepath.Join(root, "Old", "Armor"), "armor-front.png")
-	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b}))
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b})) // one marking: they went missing at the same time
 	found := scanTwin(t, k, filepath.Join(root, "2026", "Armor"), "armor-front.png")
 	k.matchNew(ctx, found)
 	if ev.count(api.EvDirsChanged) == 0 {
@@ -59,6 +59,9 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	if len(got) != 1 || got[0].File.ID != int64(found) || got[0].File.Dir != filepath.Join(root, "2026", "Armor") ||
 		len(got[0].Candidates) != 2 || got[0].Candidates[0].Dir == "" {
 		t.Fatalf("choices %+v", got)
+	}
+	if since := got[0].Candidates[0].MissingMs; since == 0 || got[0].Candidates[1].MissingMs != since {
+		t.Errorf("missing since %+v", got[0].Candidates)
 	}
 	must(t, lib.ResolveIdentityChoice(int64(found), int64(a)))
 	path, err := k.Lib.Path(ctx, a)
@@ -86,7 +89,7 @@ func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "one"), "x.png")
 	b := scanTwin(t, k, filepath.Join(root, "two"), "x.png")
-	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b}))
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a, b})) // one marking: they went missing at the same time
 	found := scanTwin(t, k, filepath.Join(root, "three"), "x.png")
 	k.matchNew(ctx, found)
 	must(t, lib.ResolveIdentityChoice(int64(found), 0))
@@ -95,5 +98,32 @@ func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	}
 	if left, _ := lib.IdentityChoices(); len(left) != 0 {
 		t.Errorf("choices left: %+v", left)
+	}
+}
+
+// Of two candidates alike in name and folder name, the one that went
+// missing later takes the file, and the owner is not asked.
+func TestIdentityTakesTheFileMissingLast(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	mem := memlib.New()
+	now := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
+	mem.SetClock(func() time.Time { return now })
+	k := NewCore(mem, platform.NewFake())
+	lib := NewLibraryService(k)
+	a := scanTwin(t, k, filepath.Join(root, "one", "pics"), "x.png")
+	b := scanTwin(t, k, filepath.Join(root, "two", "pics"), "x.png")
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{b}))
+	now = now.Add(time.Microsecond)
+	must(t, k.Lib.MarkMissing(ctx, []c.FileID{a}))
+	found := scanTwin(t, k, filepath.Join(root, "three", "pics"), "x.png")
+	k.matchNew(ctx, found)
+	path, err := k.Lib.Path(ctx, a)
+	must(t, err)
+	if path != filepath.Join(root, "three", "pics", "x.png") {
+		t.Errorf("the row missing last is at %s", path)
+	}
+	if left, _ := lib.IdentityChoices(); len(left) != 0 {
+		t.Errorf("choices: %+v", left)
 	}
 }

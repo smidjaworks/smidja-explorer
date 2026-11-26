@@ -134,6 +134,7 @@ type FileStore interface {
 	// ProbeInfo zero) and the evidence of ContentProducers is dropped, in
 	// the same transaction. The backlog then reads the file again.
 	UpsertScan(ctx context.Context, dir string, entries []ScanEntry) error
+	// MarkMissing marks files missing, as MarkGone does.
 	MarkMissing(ctx context.Context, ids []FileID) error
 	// RemoveMissing deletes the rows of missing files with everything stored
 	// for them: evidence, tags, sources, the note, jobs (ADR 0024). A file
@@ -220,6 +221,12 @@ type FileStore interface {
 	// tags and notes (ADR 0024). EnsureDir clears the mark on the folder it
 	// is asked for, and UpsertScan on the folder it lists.
 	MarkDirsMissing(ctx context.Context, ids []DirID) error
+	// MarkGone marks the folders, with everything below them, and the files
+	// missing in one step: every row it marks gets the same MissingAt, so
+	// the rows one listing found gone tie (ADR 0043). A row already missing
+	// keeps its time. MarkMissing and MarkDirsMissing are MarkGone with
+	// only files or only folders; UpsertScan clears the time with the mark.
+	MarkGone(ctx context.Context, dirs []DirID, files []FileID) error
 	// PruneVisited removes folders not visited since the cutoff, with their
 	// files and everything stored for them, and returns the files removed.
 	// It keeps a library folder and every folder below it, excluded or not;

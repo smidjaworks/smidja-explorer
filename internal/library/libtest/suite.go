@@ -93,6 +93,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"ClaimNewFindsTheMissingTwins":                 testClaimNewFindsTheMissingTwins,
 		"AttachFileKeepsEverything":                    testAttachFileKeepsEverything,
 		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
+		"MissingAtIsOneTimePerMarking":                 testMissingAtIsOneTimePerMarking,
 	}
 	maps.Copy(tests, sourceTests)
 	maps.Copy(tests, duplicateTests)

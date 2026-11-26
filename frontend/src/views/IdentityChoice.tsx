@@ -42,7 +42,7 @@ function CandidateRow({ file, selected }: CandidateRowProps): JSX.Element {
   const cells: ListCell[] = [
     { text: file.name },
     { text: file.dir, mono: true },
-    { text: file.seenMs > 0 ? formatDate(file.seenMs) : "" },
+    { text: file.missingMs > 0 ? formatDate(file.missingMs) : "" },
   ];
   return (
     <div

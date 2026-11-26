@@ -77,19 +77,34 @@ func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry,
 	if err != nil {
 		return listed{}, err
 	}
-	if err := s.markGoneDirs(ctx, dir.ID, onDisk); err != nil {
-		return listed{}, err
-	}
 	if err := ctx.Err(); err != nil {
 		return listed{}, err
 	}
 	if err := s.upsert(ctx, path, files, tell); err != nil {
 		return listed{}, err
 	}
-	if err := s.markGone(ctx, dir.ID, files); err != nil {
+	if err := s.markGone(ctx, dir.ID, files, onDisk); err != nil {
 		return listed{}, err
 	}
 	return listed{dir: dir.ID, files: len(files), subdirs: walk}, nil
+}
+
+// markGone marks as missing, in one step, the subfolders and the files the
+// store knows in the folder that the disk no longer has: the rows one
+// listing found gone went missing at the same time (ADR 0043).
+func (s *Scanner) markGone(ctx context.Context, dir c.DirID, files []c.ScanEntry, onDisk map[string]bool) error {
+	dirs, err := s.goneDirs(ctx, dir, onDisk)
+	if err != nil {
+		return err
+	}
+	gone, err := s.goneFiles(ctx, dir, files)
+	if err != nil {
+		return err
+	}
+	if len(dirs) == 0 && len(gone) == 0 {
+		return nil
+	}
+	return s.Store.MarkGone(ctx, dirs, gone)
 }
 
 // upsert writes a folder's files: at once, or for a long listing that
@@ -280,12 +295,11 @@ func sortListing(listing []os.DirEntry) (files []c.ScanEntry, subdirs []subfolde
 	return files, subdirs, onDisk
 }
 
-// markGoneDirs marks as missing the subfolders the store knows that the disk
-// no longer has.
-func (s *Scanner) markGoneDirs(ctx context.Context, dir c.DirID, onDisk map[string]bool) error {
+// goneDirs are the subfolders the store knows that the disk no longer has.
+func (s *Scanner) goneDirs(ctx context.Context, dir c.DirID, onDisk map[string]bool) ([]c.DirID, error) {
 	known, err := s.Store.ChildDirs(ctx, dir)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var gone []c.DirID
 	for _, d := range known {
@@ -293,26 +307,23 @@ func (s *Scanner) markGoneDirs(ctx context.Context, dir c.DirID, onDisk map[stri
 			gone = append(gone, d.ID)
 		}
 	}
-	if len(gone) == 0 {
-		return nil
-	}
-	return s.Store.MarkDirsMissing(ctx, gone)
+	return gone, nil
 }
 
-// markGone marks as missing whatever the store lists in the folder that the
-// disk no longer has.
-func (s *Scanner) markGone(ctx context.Context, dir c.DirID, onDisk []c.ScanEntry) error {
+// goneFiles are the files the store lists in the folder that the disk no
+// longer has.
+func (s *Scanner) goneFiles(ctx context.Context, dir c.DirID, onDisk []c.ScanEntry) ([]c.FileID, error) {
 	seen := make(map[string]bool, len(onDisk))
 	for _, e := range onDisk {
 		seen[strings.ToLower(e.Name)] = true
 	}
 	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, ShowHidden: true})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	known, err := s.Store.Files(ctx, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var gone []c.FileID
 	for _, f := range known {
@@ -320,10 +331,7 @@ func (s *Scanner) markGone(ctx context.Context, dir c.DirID, onDisk []c.ScanEntr
 			gone = append(gone, f.ID)
 		}
 	}
-	if len(gone) == 0 {
-		return nil
-	}
-	return s.Store.MarkMissing(ctx, gone)
+	return gone, nil
 }
 
 var kinds = map[string]c.MediaKind{}

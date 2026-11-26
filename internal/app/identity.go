@@ -51,7 +51,7 @@ func (s *LibraryService) IdentityChoices() ([]api.IdentityChoice, error) {
 			continue // the file went meanwhile
 		}
 		dto := api.IdentityChoice{File: s.core.missingFile(ctx, files[0], folders)}
-		dto.File.SeenMs = 0
+		dto.File.SeenMs, dto.File.MissingMs = 0, 0
 		dto.Candidates = mapSlice(files[1:], func(f c.File) api.MissingFile { return s.core.missingFile(ctx, f, folders) })
 		out = append(out, dto)
 	}

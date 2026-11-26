@@ -18,8 +18,8 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 - Several candidates (identical copies that went missing together): the first rule that leaves one wins.
   1. the same file name;
   2. the same name of the parent folder;
-  3. the one that went missing most recently.
-- Still more than one: nothing is attached. The new file is listed with its candidates under the missing files, and the owner chooses which row it takes, or none.
+  3. the one that went missing most recently, by `files.missing_at`: the time of the marking that found it gone, the same for every row one marking found gone (a listing marks its vanished files and folders in one step), and cleared when the file is found again. Rows that went missing in the same marking stay tied. A file missing since before the time was kept has 0, which counts as unknown and older than any time known; several of them tie. The time a listing last saw the file (`seen_at`) is not used: it differs between any two folders listed apart, so it would almost never leave a tie for the owner.
+- Still more than one: nothing is attached. The new file is listed with its candidates under the missing files, each with the time it went missing (`missing_at`, or the time it was last seen when that is 0), and the owner chooses which row it takes, or none.
 - Comparing bytes cannot break the tie: a missing file is gone, and files with the same MD5 are the same bytes.
 
 ### Recorded origin and the site list

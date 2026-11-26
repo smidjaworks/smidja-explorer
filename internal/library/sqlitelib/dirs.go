@@ -332,19 +332,23 @@ func (l *Library) LibraryDirs(ctx context.Context) ([]c.Dir, error) {
 }
 
 func (l *Library) MarkDirsMissing(ctx context.Context, ids []c.DirID) error {
+	return l.MarkGone(ctx, ids, nil)
+}
+
+// markDirsGone marks the folders and everything below them missing; the
+// files not missing yet went missing at.
+func markDirsGone(ctx context.Context, tx bun.Tx, ids []c.DirID, at int64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		gone := bun.List(sqlitedb.IDs(ids))
-		if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
-			Set("missing = ?", true).Where("id IN "+inSubtree, gone, true).Exec(ctx); err != nil {
-			return err
-		}
-		_, err := tx.NewUpdate().Model((*fileRow)(nil)).
-			Set("missing = ?", true).Where("dir_id IN "+inSubtree, gone, true).Exec(ctx)
+	gone := bun.List(sqlitedb.IDs(ids))
+	if _, err := tx.NewUpdate().Model((*dirRow)(nil)).
+		Set("missing = ?", true).Where("id IN "+inSubtree, gone, true).Exec(ctx); err != nil {
 		return err
-	})
+	}
+	_, err := tx.NewUpdate().Model((*fileRow)(nil)).Set("missing = ?", true).Set("missing_at = ?", at).
+		Where("dir_id IN "+inSubtree, gone, true).Where("NOT missing").Exec(ctx)
+	return err
 }
 
 // pruneChunk is how many folders one transaction of PruneVisited deletes.
