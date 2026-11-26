@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'})));
+ReactDOM.createRoot(document.getElementById('root')).render(col(h(A.Checkbox,{defaultChecked:true,label:'Keep tags from removed copies'}),h(A.Checkbox,{label:'Also search file names'}),h(A.Checkbox,{defaultChecked:'mixed',label:'All 38'})));
 })();
 </script>
 </body>

@@ -22,6 +22,7 @@ The look of a desktop file explorer and reference-image library. The interface i
 | `text` / `mute` | Primary and secondary text |
 | `accent` / `on-accent` | Primary button, selection ring, active marker |
 | `warn`, `ok`, `danger` | Paused or conflict; ready or confirmed; failed or delete |
+| `mark` | Behind the words a search matched (Marked); the words take `text` |
 | `thumb-cool`, `thumb-warm` | Image placeholders; the slate and clay an owner may give a pin's icon |
 
 There are two themes with the same token names: Paper (light, the default) and Graphite (dark).
@@ -44,14 +45,14 @@ Sentence case everywhere.
 
 ## Components
 
-Twenty-nine coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.

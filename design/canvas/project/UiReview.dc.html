@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: a tool tab of its own, like Duplicates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -43,10 +43,7 @@ body{margin:0}
 <!-- The group: the tag and its files -->
 <div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px">
-<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 15px; font-weight: 600">hatsune miku</span><span style="color: var(--mute)">Character · vocaloid</span></div>
-<span style="color: var(--mute)">Suggested for 38 files, 80% to 94%. Found from: sidecar .txt on 30, XMP keyword on 12, file name on 21.</span>
-</div>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" style="flex: 1 1 320px; display: block">Suggested for 38 files, 80% to 94%. Found from: sidecar .txt on 30, XMP keyword on 12, file name on 21.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary" icon="check">Confirm 36 ticked</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Reject 36 ticked</x-import>
 </div>
@@ -204,7 +201,7 @@ const rules = [
   { n: '6', text: 'Every item says where it was found. A file shows everything to review on it at the right.' },
   { n: '7', text: 'Only files in the library folders are reviewed.' },
 ];
-return { yes: true, mixed: true, gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules };
+return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules };
 }
 }
 </script>

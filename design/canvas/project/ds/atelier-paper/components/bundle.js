@@ -1,0 +1,460 @@
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+(function () {
+  'use strict';
+  var React = window.React;
+  var h = React.createElement;
+  var useState = React.useState;
+
+  function cx() {
+    var out = [];
+    for (var i = 0; i < arguments.length; i++) if (arguments[i]) out.push(arguments[i]);
+    return out.join(' ');
+  }
+  function list(v) {
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'string') return v.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    return [];
+  }
+  function has(v) { return v !== undefined && v !== null && v !== ''; }
+  function useValue(value, defaultValue, onChange) {
+    var s = useState(defaultValue);
+    var controlled = value !== undefined;
+    var current = controlled ? value : s[0];
+    function set(v) { if (!controlled) s[1](v); if (onChange) onChange(v); }
+    return [current, set];
+  }
+
+  var ICONS = {
+    search: [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14' }]],
+    close: [['path', { d: 'M4 4l8 8M12 4l-8 8' }]],
+    folder: [['path', { d: 'M2 4.5h4l1.5 1.5H14v6.5H2z' }]],
+    check: [['path', { d: 'M3.5 8.5 6.5 11.5 12.5 4.5' }]],
+    'chevron-down': [['path', { d: 'M4 6l4 4 4-4' }]],
+    'chevron-right': [['path', { d: 'M6 4l4 4-4 4' }]],
+    'chevron-left': [['path', { d: 'M10 4 6 8l4 4' }]],
+    'arrow-left': [['path', { d: 'M13 8H3M7 4 3 8l4 4' }]],
+    'arrow-right': [['path', { d: 'M3 8h10M9 4l4 4-4 4' }]],
+    'arrow-up': [['path', { d: 'M8 13V3M4 7l4-4 4 4' }]],
+    plus: [['path', { d: 'M8 3v10M3 8h10' }]],
+    pause: [['path', { d: 'M5.5 3.5v9M10.5 3.5v9' }]],
+    lock: [['rect', { x: 3.5, y: 7.5, width: 9, height: 6, rx: 1.5 }], ['path', { d: 'M5.5 7.5V5.5a2.5 2.5 0 0 1 5 0v2' }]],
+    tag: [['path', { d: 'M2.5 2.5h5l6 6-5 5-6-6z' }], ['circle', { cx: 5.5, cy: 5.5, r: 0.8 }]],
+    image: [['rect', { x: 2, y: 3, width: 12, height: 10, rx: 1.5 }], ['path', { d: 'M2 11l3.5-3.5L8.5 10.5l2-2L14 12' }]],
+    trash: [['path', { d: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5' }]],
+    // The icons a pin in the sidebar can take (with folder, image and tag above).
+    pin: [['path', { d: 'M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5' }]],
+    star: [['path', { d: 'M8 2l1.76 3.57 3.94.57-2.85 2.78.67 3.93L8 11l-3.52 1.85.67-3.93L2.3 6.14l3.94-.57z' }]],
+    heart: [['path', { d: 'M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z' }]],
+    bookmark: [['path', { d: 'M4.5 2.5h7v11L8 10.5l-3.5 3z' }]],
+    images: [['rect', { x: 2, y: 5.5, width: 9.5, height: 8, rx: 1.5 }], ['path', { d: 'M4.5 3h8a1.5 1.5 0 0 1 1.5 1.5V11M2 11.5l3-3 3.5 3.5' }]],
+    palette: [['path', { d: 'M8 2.5a5.5 5.5 0 0 0 0 11c1 0 1.5-.6 1.5-1.4 0-1 .7-1.6 1.6-1.6h1a1.9 1.9 0 0 0 1.4-1.9A5.8 5.8 0 0 0 8 2.5z' }], ['circle', { cx: 5.5, cy: 7.8, r: 0.5 }], ['circle', { cx: 7, cy: 5.4, r: 0.5 }], ['circle', { cx: 9.8, cy: 5.6, r: 0.5 }]],
+    brush: [['path', { d: 'M13.5 2.5 8.5 7.5M8.5 7.5c-1.5-.5-3 0-3.3 1.8-.3 1.7-1.2 3-2.7 4.2 2.5.3 5.3-.3 6.1-2.3.5-1.2.4-2.6-.1-3.7z' }]],
+    pencil: [['path', { d: 'M10.5 2.5l3 3L6 13H3v-3zM9 4l3 3' }]],
+    user: [['circle', { cx: 8, cy: 5.5, r: 2.5 }], ['path', { d: 'M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4' }]],
+    users: [['circle', { cx: 6, cy: 5.5, r: 2.2 }], ['path', { d: 'M2 13c.5-2.3 2.1-3.6 4-3.6s3.5 1.3 4 3.6M10.5 3.4a2.2 2.2 0 0 1 0 4.2M11.5 9.6c1.3.4 2.2 1.6 2.5 3.4' }]],
+    camera: [['path', { d: 'M2 5.5h3l1.2-2h3.6l1.2 2h3v7.5H2z' }], ['circle', { cx: 8, cy: 9, r: 2.3 }]],
+    film: [['rect', { x: 2.5, y: 2.5, width: 11, height: 11, rx: 1.5 }], ['path', { d: 'M5.5 2.5v11M10.5 2.5v11M2.5 6h3M2.5 10h3M10.5 6h3M10.5 10h3' }]],
+    book: [['path', { d: 'M8 4.5C6.8 3.5 5 3 2.5 3v9.5c2.5 0 4.3.5 5.5 1.5 1.2-1 3-1.5 5.5-1.5V3C11 3 9.2 3.5 8 4.5zM8 4.5V14' }]],
+    flag: [['path', { d: 'M3.5 14V2.5M3.5 3H12l-2 3 2 3H3.5' }]],
+    box: [['path', { d: 'M2.5 5 8 2.5 13.5 5v6.5L8 14l-5.5-2.5zM2.5 5 8 7.5 13.5 5M8 7.5V14' }]],
+    home: [['path', { d: 'M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3v-3.5h2V13h3V6.5' }]],
+    download: [['path', { d: 'M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10' }]],
+    cloud: [['path', { d: 'M4.5 12.5a3 3 0 0 1-.4-6 4 4 0 0 1 7.7-.9 3.4 3.4 0 0 1 .2 6.9z' }]],
+    sparkle: [['path', { d: 'M8 2.5c.4 3 1.5 4.6 5.5 5.5-4 .9-5.1 2.5-5.5 5.5-.4-3-1.5-4.6-5.5-5.5 4-.9 5.1-2.5 5.5-5.5z' }]],
+    eye: [['path', { d: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z' }], ['circle', { cx: 8, cy: 8, r: 2 }]],
+    layers: [['path', { d: 'M8 2.5l5.5 3L8 8.5l-5.5-3zM2.5 8.5 8 11.5l5.5-3M2.5 11 8 14l5.5-3' }]],
+    // The viewer's tools.
+    'rotate-left': [['path', { d: 'M2.5 8A5.5 5.5 0 1 0 4.1 4.1M3.5 1.5v3h3' }]],
+    'rotate-right': [['path', { d: 'M13.5 8A5.5 5.5 0 1 1 11.9 4.1M12.5 1.5v3h-3' }]],
+    'flip-horizontal': [['path', { d: 'M8 2.5v11M5.5 4.5v8H2zM10.5 4.5v8H14z' }]],
+    'flip-vertical': [['path', { d: 'M2.5 8h11M4.5 5.5h8V2zM4.5 10.5h8V14z' }]],
+    'zoom-in': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4M7 5v4' }]],
+    'zoom-out': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4' }]],
+    'full-screen': [['path', { d: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10' }]],
+    'exit-full-screen': [['path', { d: 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' }]]
+  };
+
+  function Icon(p) {
+    var size = parseFloat(p.size) || 16;
+    var parts = ICONS[p.name] || [];
+    return h('svg', {
+      className: cx('ap-icon', p.className), width: size, height: size, viewBox: '0 0 16 16', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round',
+      'aria-hidden': p.label ? undefined : true, role: p.label ? 'img' : undefined, 'aria-label': p.label
+    }, parts.map(function (s, i) { return h(s[0], Object.assign({ key: i }, s[1])); }));
+  }
+
+  function Button(p) {
+    var variant = p.variant || 'quiet';
+    return h('button', {
+      type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'], title: p.title,
+      className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
+        p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
+    }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children);
+  }
+
+  function SegmentedControl(p) {
+    var opts = list(p.options).map(function (o) { return typeof o === 'string' ? { value: o, label: o } : o; });
+    var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (opts[0] && opts[0].value), p.onChange);
+    return h('div', { className: cx('ap-seg', p.fill && 'ap-seg--fill', p.className), role: 'group', 'aria-label': p['aria-label'] },
+      opts.map(function (o) {
+        return h('button', { key: o.value, type: 'button', 'aria-pressed': o.value === st[0], onClick: function () { st[1](o.value); } }, o.label);
+      }));
+  }
+
+  function Switch(p) {
+    var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
+    return h('button', {
+      type: 'button', role: 'switch', 'aria-checked': !!st[0], 'aria-label': p['aria-label'], disabled: p.disabled,
+      className: cx('ap-switch', p.className), onClick: function () { st[1](!st[0]); }
+    }, h('span', { className: 'ap-switch__track' }, h('span', { className: 'ap-switch__knob' })), p.label || p.children ? h('span', null, p.label || p.children) : null);
+  }
+
+  // checked is true, false or 'mixed' (some of what it stands for are ticked). A click on a mixed box ticks it.
+  function Checkbox(p) {
+    var st = useValue(p.checked, p.defaultChecked === 'mixed' ? 'mixed' : !!p.defaultChecked, p.onChange);
+    var mixed = st[0] === 'mixed';
+    var on = !mixed && !!st[0];
+    return h('button', {
+      type: 'button', role: 'checkbox', 'aria-checked': mixed ? 'mixed' : on, 'aria-label': p['aria-label'], disabled: p.disabled,
+      className: cx('ap-check', p.className), onClick: function () { st[1](!on); }
+    }, h('span', { className: 'ap-check__box' }, mixed ? h('span', { className: 'ap-check__dash' }) : on ? h(Icon, { name: 'check', size: 12 }) : null), p.label || p.children ? h('span', null, p.label || p.children) : null);
+  }
+
+  function Slider(p) {
+    var input = { type: 'range', min: p.min || 0, max: p.max || 100, step: p.step, 'aria-label': p['aria-label'] || p.label };
+    if (p.onChange) { input.value = p.value; input.onChange = function (e) { p.onChange(Number(e.target.value)); }; }
+    else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
+    return h('label', { className: cx('ap-slider', p.className) }, p.label ? h('span', null, p.label) : null, h('input', input));
+  }
+
+  function Picker(p) {
+    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, 'aria-haspopup': 'listbox' },
+      p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
+      h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
+      h(Icon, { name: 'chevron-down', size: 12 }));
+  }
+
+  function Field(p) {
+    var input = { className: 'ap-field__input', placeholder: p.placeholder, spellCheck: p.spellcheck, 'aria-label': p.label ? undefined : (p['aria-label'] || p.placeholder), 'aria-invalid': p.error ? true : undefined };
+    if (!p.multiline) input.type = p.type || 'text';
+    if (p.onChange) { input.value = p.value || ''; input.onChange = function (e) { p.onChange(e.target.value); }; }
+    else input.defaultValue = p.value !== undefined ? p.value : p.defaultValue;
+    var icon = p.icon || (p.search ? 'search' : null);
+    return h('div', { className: cx('ap-field', p.className) }, h('label', { className: 'ap-field__main' },
+      p.label ? h('span', { className: 'ap-field__label' }, p.label) : null,
+      h('span', { className: cx('ap-field__well', (p.search || p.rounded) && 'ap-field__well--search', p.size === 'lg' && 'ap-field__well--lg', p.multiline && 'ap-field__well--multi', p.ground === 'panel' && 'ap-field__well--panel', p.error && 'is-error', p.focused && 'is-focus') },
+        icon ? h(Icon, { name: icon }) : null,
+        p.children,
+        h(p.multiline ? 'textarea' : 'input', input),
+        p.keyHint ? h('span', { className: 'ap-badge ap-badge--key' }, p.keyHint) : null)),
+      p.error ? h('span', { className: 'ap-field__error' }, p.error) : p.hint ? h('span', { className: 'ap-field__hint' }, p.hint) : null);
+  }
+
+  function Chip(p) {
+    var variant = p.variant || 'tag';
+    return h('span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', p.className) },
+      p.children,
+      has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
+      has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null,
+      p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': p.removeLabel || 'Remove tag', onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null);
+  }
+
+  function Badge(p) {
+    return h('span', { className: cx('ap-badge', 'ap-badge--' + (p.variant || 'count'), p.className) }, p.children);
+  }
+
+  function Status(p) {
+    return h('span', { className: cx('ap-status', 'ap-status--' + (p.tone || 'idle'), p.className) }, h('i', { 'aria-hidden': true }), p.children);
+  }
+
+  function StatusPill(p) {
+    return h('div', { className: cx('ap-pill', 'ap-pill--' + (p.tone || 'idle'), p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
+      p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
+      p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
+      p.action ? h('button', { type: 'button', className: 'ap-pill__action', onClick: p.onAction }, p.action) : null);
+  }
+
+  function Tabs(p) {
+    var items = list(p.items).map(function (t) { return typeof t === 'object' ? t : { value: t, label: t }; });
+    var st = useValue(p.value, p.defaultValue !== undefined ? p.defaultValue : (items[0] && items[0].value), p.onChange);
+    return h('div', { className: cx('ap-tabs', p.className), role: 'tablist', 'aria-label': p['aria-label'] },
+      items.map(function (t) {
+        var on = t.value === st[0];
+        return h('div', { key: t.value, className: cx('ap-tab', on && 'is-active'), role: 'presentation' },
+          h('button', { type: 'button', role: 'tab', 'aria-selected': on, className: 'ap-tab__label', onClick: function () { st[1](t.value); } }, t.label),
+          on ? h('button', { type: 'button', className: 'ap-tab__x', 'aria-label': p.closeLabel || 'Close tab', onClick: function () { if (p.onClose) p.onClose(t.value); } }, h(Icon, { name: 'close', size: 10 })) : null);
+      }),
+      h('button', { type: 'button', className: 'ap-tabs__new', 'aria-label': p.newLabel || 'New tab', onClick: p.onNew }, h(Icon, { name: 'plus' })));
+  }
+
+  function Breadcrumbs(p) {
+    var items = list(p.items);
+    var kids = [];
+    items.forEach(function (label, i) {
+      var last = i === items.length - 1;
+      kids.push(h('button', { key: 'c' + i, type: 'button', className: cx('ap-crumb', last && 'is-current'), 'aria-current': last ? 'page' : undefined, onClick: function () { if (p.onNavigate) p.onNavigate(i); } }, label));
+      if (!last) kids.push(h(Icon, { key: 's' + i, name: 'chevron-right', size: 12 }));
+    });
+    return h('nav', { className: cx('ap-crumbs', p.className), 'aria-label': p['aria-label'] || 'Folder path' }, kids,
+      p.badge ? h('span', { className: 'ap-crumbs__badge' }, p.badge) : null);
+  }
+
+  function SidebarRow(p) {
+    var level = parseFloat(p.level) || (p.nested ? 1 : 0);
+    return h('button', {
+      type: 'button', onClick: p.onClick, title: p.title, 'aria-current': p.current ? 'page' : undefined,
+      className: cx('ap-row', p.current && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, p.className),
+      style: level ? { paddingLeft: 10 + 16 * level } : undefined
+    }, p.icon ? h(Icon, { name: p.icon }) : null,
+      h('span', { className: 'ap-row__label' }, p.label || p.children),
+      p.note ? h('span', { className: 'ap-row__note' }, p.note) : null,
+      has(p.count) ? h('span', { className: p.alert ? 'ap-badge ap-badge--alert' : 'ap-row__count' }, p.count) : null);
+  }
+
+  function Menu(p) {
+    var items = list(p.items);
+    var ref = React.useRef(null);
+    React.useEffect(function () {
+      var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled)') : null;
+      if (first) first.focus();
+    }, []);
+    return h('div', { ref: ref, className: cx('ap-menu', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
+      items.map(function (it, i) {
+        if (it === '-' || (it && it.divider)) return h('hr', { key: i });
+        var o = typeof it === 'string' ? { label: it } : it;
+        return h('button', {
+          key: i, type: 'button', role: 'menuitem', disabled: o.disabled,
+          className: cx(o.active && 'is-active', o.danger && 'is-danger'),
+          onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
+        }, h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
+      }));
+  }
+
+  var PICKER_COLUMNS = 6;
+  function pickerStep(key, at, count) {
+    if (key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    var by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -PICKER_COLUMNS, ArrowDown: PICKER_COLUMNS }[key];
+    if (!by) return undefined;
+    return Math.max(0, Math.min(count - 1, at + by));
+  }
+
+  function IconPicker(p) {
+    var icons = list(p.icons);
+    var tints = Array.isArray(p.tints) ? p.tints : [];
+    var tint = p.tint || 'ink';
+    var reachable = icons.indexOf(p.value) >= 0 ? p.value : icons[0];
+    var ref = React.useRef(null);
+    React.useEffect(function () {
+      var chosen = p.autoFocus && ref.current ? ref.current.querySelector('[aria-pressed="true"]') : null;
+      if (chosen) chosen.focus();
+    }, []);
+    function onKeyDown(e) {
+      if (e.key === 'Escape') { if (p.onClose) p.onClose(); return; }
+      var stops = Array.prototype.slice.call(e.currentTarget.querySelectorAll('.ap-iconpick__grid button'));
+      var at = stops.indexOf(e.target);
+      var to = at < 0 ? undefined : pickerStep(e.key, at, stops.length);
+      if (to === undefined) return;
+      e.preventDefault();
+      stops[to].focus();
+    }
+    return h('div', { ref: ref, className: cx('ap-iconpick', tint !== 'ink' && 'ap-iconpick--' + tint, p.className), role: 'group', 'aria-label': p['aria-label'], onKeyDown: onKeyDown },
+      h('div', { className: 'ap-iconpick__grid' },
+        icons.map(function (n) {
+          return h('button', { key: n, type: 'button', title: n, 'aria-label': n, 'aria-pressed': n === p.value, tabIndex: n === reachable ? 0 : -1, onClick: function () { if (p.onChange) p.onChange(n); } }, h(Icon, { name: n }));
+        })),
+      tints.length ? h('div', { className: 'ap-iconpick__tints' }, tints.map(function (t) {
+        return h('button', { key: t.value, type: 'button', className: 'ap-iconpick__tint--' + t.value, title: t.label, 'aria-label': t.label, 'aria-pressed': t.value === tint, onClick: function () { if (p.onTint) p.onTint(t.value); } });
+      })) : null);
+  }
+
+  function GridTile(p) {
+    var state = p.state || 'default';
+    var kind = has(p.kind) || has(p.icon);
+    var flat = state === 'loading' || state === 'error' || kind;
+    var style = {};
+    if (has(p.height)) style.height = parseFloat(p.height); else style.aspectRatio = p.ratio || '3 / 4';
+    if (p.tone && !flat) style.background = p.tone;
+    return h('div', { className: cx('ap-tile', 'ap-tile--' + state, kind && 'ap-tile--kind', p.className), title: p.title, onDoubleClick: p.onDblClick },
+      h('div', { className: 'ap-tile__img', style: style },
+        p.src && !flat ? h('img', { src: p.src, alt: p.alt || '', onError: p.onPictureError }) : null,
+        flat ? null : p.children,
+        state === 'error' ? h('span', null, p.reason || 'No preview') : null,
+        state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
+        state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
+        p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null),
+      p.name ? h('span', { className: 'ap-tile__name' }, p.name) : null,
+      p.label ? h('span', { className: 'ap-tile__label' }, p.label) : null);
+  }
+
+  function FolderTile(p) {
+    var own = p.onClick ? { type: 'button', onClick: p.onClick } : {};
+    return h(p.onClick ? 'button' : 'div', Object.assign({ className: cx('ap-folder', p.selected && 'is-selected', p.className), title: p.title }, own),
+      h('svg', { width: 22, height: 18, viewBox: '0 0 22 18', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M1 3h7l2 2h11v12H1z' })),
+      h('span', { className: 'ap-folder__text' }, h('span', { className: 'ap-folder__name' }, p.name || p.children), has(p.count) ? h('span', { className: 'ap-mono ap-folder__count' }, p.count) : null));
+  }
+
+  function ListRow(p) {
+    var cells = list(p.cells);
+    return h('div', {
+      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', p.className),
+      style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
+    }, cells.map(function (c, i) {
+      var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : c;
+      if (!p.header) return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono') }, o.text);
+      return h('span', { key: i, role: 'columnheader', 'aria-sort': o.sort, className: cx(o.mono && 'ap-mono') },
+        o.onClick ? h('button', { type: 'button', className: 'ap-lrow__sort', onClick: o.onClick }, o.text) : o.text);
+    }));
+  }
+
+  // The ranges of text to mark: each cut to the text, empty ones dropped, in order, overlapping or touching ones joined.
+  function markRanges(marks, n) {
+    var cut = function (v) { return Math.max(0, Math.min(n, Math.floor(Number(v)))); };
+    var rs = (Array.isArray(marks) ? marks : []).map(function (m) { return [cut(m && m.start), cut(m && m.end)]; })
+      .filter(function (r) { return r[1] > r[0]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var out = [];
+    rs.forEach(function (r) { var last = out[out.length - 1]; if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else out.push(r); });
+    return out;
+  }
+
+  // Text with ranges marked. The text is only ever a text node, never markup.
+  function Marked(p) {
+    var text = has(p.text) ? String(p.text) : '';
+    var parts = [], at = 0;
+    markRanges(p.marks, text.length).forEach(function (r, i) {
+      if (r[0] > at) parts.push(text.slice(at, r[0]));
+      parts.push(h('mark', { key: i, className: 'ap-mark' }, text.slice(r[0], r[1])));
+      at = r[1];
+    });
+    if (at < text.length) parts.push(text.slice(at));
+    return h('span', { className: cx('ap-marked', p.className) }, parts);
+  }
+
+  function Progress(p) {
+    var max = parseFloat(p.max) || 100;
+    var val = parseFloat(p.value) || 0;
+    var pct = Math.max(0, Math.min(100, (val / max) * 100));
+    return h('div', { className: cx('ap-progress', p.tone === 'warn' && 'ap-progress--warn', p.className) },
+      h('div', { className: 'ap-progress__track', role: 'progressbar', 'aria-valuenow': val, 'aria-valuemin': 0, 'aria-valuemax': max, 'aria-label': p['aria-label'] || p.label || p.children },
+        h('i', { style: { width: pct + '%' } })),
+      p.label || p.children ? h('span', { className: 'ap-progress__label' }, p.label || p.children) : null);
+  }
+
+  function Banner(p) {
+    return h('div', { className: cx('ap-banner', p.tone && p.tone !== 'info' && 'ap-banner--' + p.tone, p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
+      h('span', { className: 'ap-banner__text' }, p.title ? h('strong', null, p.title + ' ') : null, p.children),
+      p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null);
+  }
+
+  function SelectionBar(p) {
+    return h('div', { className: cx('ap-selbar', p.className), role: 'toolbar', 'aria-label': p['aria-label'] || 'Selection' },
+      h('span', { className: 'ap-selbar__summary' }, p.summary),
+      p.detail ? h('span', { className: 'ap-mono' }, p.detail) : null,
+      h('span', { className: 'ap-selbar__actions' }, p.children));
+  }
+
+  function Toast(p) {
+    return h('div', { className: cx('ap-toast', p.className), role: 'status' },
+      h('span', null, p.children),
+      p.action ? h('button', { type: 'button', className: 'ap-toast__action', onClick: p.onAction }, p.action) : null);
+  }
+
+  function Dialog(p) {
+    return h('div', { className: cx('ap-dialog', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title, onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
+      h('span', { className: 'ap-dialog__title' }, p.title),
+      p.children ? h('div', { className: 'ap-dialog__body' }, p.children) : null,
+      h('div', { className: 'ap-dialog__actions' },
+        p.cancel === false || p.cancel === 'none' ? null : h(Button, { onClick: p.onCancel }, p.cancel || 'Cancel'),
+        p.confirm ? h(Button, { variant: 'primary', onClick: p.onConfirm }, p.confirm) : null));
+  }
+
+  function EmptyState(p) {
+    return h('div', { className: cx('ap-empty', p.plain && 'ap-empty--plain', p.className) },
+      p.icon ? h(Icon, { name: p.icon, size: 24 }) : null,
+      h('span', { className: 'ap-empty__title' }, p.title),
+      p.children ? h('span', { className: 'ap-empty__body' }, p.children) : null,
+      p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
+  }
+
+  function Disclosure(p) {
+    var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
+    var open = !!st[0];
+    var end = !open && has(p.summary) || p.action;
+    return h('section', { className: cx('ap-disclosure', open && 'is-open', p.className) },
+      h('div', { className: 'ap-disclosure__head' },
+        h('button', { type: 'button', className: 'ap-disclosure__toggle', 'aria-expanded': open, onClick: function () { st[1](!open); } },
+          h(Icon, { name: open ? 'chevron-down' : 'chevron-right' }),
+          h('span', { className: 'ap-disclosure__title' }, p.title)),
+        end ? h('span', { className: 'ap-disclosure__end' },
+          !open && has(p.summary) ? h('span', { className: 'ap-disclosure__summary' }, p.summary) : null,
+          p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null) : null),
+      open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
+  }
+
+  function GroupHeader(p) {
+    var cls = cx('ap-group', p.sticky && 'ap-group--sticky', p.onClick && 'ap-group--button', p.className);
+    var kids = [
+      h('span', { key: 'n', className: 'ap-group__name' }, p.name || p.children),
+      has(p.count) ? h('span', { key: 'c', className: 'ap-badge ap-badge--count' }, p.count) : null,
+      p.note ? h('span', { key: 'o', className: 'ap-group__note' }, p.note) : null
+    ];
+    if (p.onClick) return h('button', { type: 'button', className: cls, title: p.title, onClick: p.onClick }, kids);
+    return h('div', { className: cls, title: p.title }, kids);
+  }
+
+  // The heading of what a panel shows: the title, a few words and a count beside it, a line or two under it.
+  function Heading(p) {
+    return h('div', { className: cx('ap-heading', p.className) },
+      h('div', { className: 'ap-heading__line' },
+        h('h2', { className: 'ap-heading__title' }, p.title),
+        has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
+        has(p.count) ? h('span', { className: 'ap-heading__count' }, p.count) : null),
+      has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null);
+  }
+
+  // The label over a group of a sidebar or a panel. Given open, defaultOpen or onToggle, a chevron button folds the group.
+  function SectionLabel(p) {
+    var st = useValue(p.open, p.defaultOpen, p.onToggle);
+    var fold = st[0] !== undefined || !!p.onToggle;
+    var open = st[0] !== false;
+    var name = p.toggleLabel || (open ? 'Hide ' : 'Show ') + String(p.title || '').toLowerCase();
+    return h('div', { className: cx('ap-seclabel', fold && 'ap-seclabel--fold', p.className) },
+      fold ? h('button', {
+        type: 'button', className: 'ap-btn ap-btn--plain ap-btn--xs ap-btn--icon', 'aria-expanded': open, 'aria-label': name, title: name,
+        onClick: function () { st[1](!open); }
+      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right' })) : null,
+      h('h2', { className: 'ap-seclabel__title' }, p.title));
+  }
+
+  function PropertyValue(p) {
+    var ref = React.useRef(null);
+    var shown = useState(false);
+    var over = useState(false);
+    var clamped = has(p.clamp) && !shown[0];
+    React.useEffect(function () {
+      var el = ref.current;
+      over[1](!!(clamped && el && el.scrollHeight > el.clientHeight + 1));
+    }, [clamped, p.value]);
+    return h('dd', { className: cx(p.mono && 'ap-mono') },
+      h('span', { ref: ref, className: cx('ap-props__value', clamped && 'is-clamped'), style: clamped ? { WebkitLineClamp: parseFloat(p.clamp) } : undefined }, p.value),
+      over[0] && p.moreLabel ? h(Button, { variant: 'plain', size: 'xs', onClick: function () { shown[1](true); } }, p.moreLabel) : null);
+  }
+
+  function PropertyList(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    return h('dl', { className: cx('ap-props', p.className) }, items.map(function (it, i) {
+      return h('div', { key: i, className: 'ap-props__row' },
+        h('dt', null, it.label),
+        h(PropertyValue, { value: it.value, mono: it.mono, clamp: it.clamp, moreLabel: p.moreLabel || 'Show all' }));
+    }));
+  }
+
+  window.AtelierPaper = {
+    Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
+    Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
+    Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
+    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
+    Heading: Heading, SectionLabel: SectionLabel
+  };
+})();

@@ -15,7 +15,7 @@ One image or file in the grid.
 | `state` | `'default' \| 'hover' \| 'selected' \| 'focus' \| 'loading' \| 'error' \| 'cut'` |  |
 | `ratio` | `string` | CSS aspect ratio of the image. Default `3 / 4`. |
 | `badge` | `string` | Format badge, bottom left: GIF, a video length, a page count. |
-| `label` | `string` | Caption under the tile; off in the default grid. |
+| `label` | `string \| ReactNode` | Caption under the tile; off in the default grid. A Marked marks the words a search matched. |
 | `tone` | `string` | Placeholder colour for mockups. |
 | `height` | `number` | Fixed height in px, for justified rows; replaces `ratio`. |
 | `kind` | `string` | For a file that is not an image: its type, shown in place of a picture. |

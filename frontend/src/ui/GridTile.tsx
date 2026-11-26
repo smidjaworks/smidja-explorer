@@ -11,8 +11,8 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
-  /** Caption under the tile; off in the default grid. */
-  label?: string;
+  /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
+  label?: string | JSX.Element;
   /** Placeholder colour for mockups. */
   tone?: string;
   /** Fixed height in px, for rows of one height; replaces ratio. */

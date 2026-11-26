@@ -2,7 +2,8 @@ import type { JSX } from "preact";
 import { cx } from "./cx";
 
 export interface ListCell {
-  text: string | number;
+  /** What the cell shows; a Marked marks the words a search matched. */
+  text: string | number | JSX.Element;
   /** Set a number in count type. */
   mono?: boolean;
   /** In the header: the column sorts the table, and its cell is a button. The event tells whether Shift was held. */

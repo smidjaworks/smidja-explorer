@@ -12,7 +12,18 @@ import { pictureUrl } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
 import { tagById } from "../tagging";
-import { Banner, Button, Dialog, GridTile, GroupHeader, ListRow, PropertyList, Status, type PropertyItem } from "../ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  GridTile,
+  GroupHeader,
+  Heading,
+  ListRow,
+  PropertyList,
+  Status,
+  type PropertyItem,
+} from "../ui";
 
 /** Copy, result. The header and every row share them. */
 const RESULT_COLUMNS = "minmax(0, 1.2fr) minmax(0, 2fr)";
@@ -28,10 +39,7 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   const kept = dupes.keptOf(group);
   return (
     <section class="panel dupes__group" aria-label={heading(group)}>
-      <div class="dupes__head">
-        <span class="dupes__title">{heading(group)}</span>
-        <span class="hint">{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</span>
-      </div>
+      <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
       <Results />
       <div class="dupes__cards" aria-label={t("dupes.copies")}>

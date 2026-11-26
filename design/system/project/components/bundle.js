@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -110,12 +110,15 @@
     }, h('span', { className: 'ap-switch__track' }, h('span', { className: 'ap-switch__knob' })), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
 
+  // checked is true, false or 'mixed' (some of what it stands for are ticked). A click on a mixed box ticks it.
   function Checkbox(p) {
-    var st = useValue(p.checked, !!p.defaultChecked, p.onChange);
+    var st = useValue(p.checked, p.defaultChecked === 'mixed' ? 'mixed' : !!p.defaultChecked, p.onChange);
+    var mixed = st[0] === 'mixed';
+    var on = !mixed && !!st[0];
     return h('button', {
-      type: 'button', role: 'checkbox', 'aria-checked': !!st[0], 'aria-label': p['aria-label'], disabled: p.disabled,
-      className: cx('ap-check', p.className), onClick: function () { st[1](!st[0]); }
-    }, h('span', { className: 'ap-check__box' }, st[0] ? h(Icon, { name: 'check', size: 12 }) : null), p.label || p.children ? h('span', null, p.label || p.children) : null);
+      type: 'button', role: 'checkbox', 'aria-checked': mixed ? 'mixed' : on, 'aria-label': p['aria-label'], disabled: p.disabled,
+      className: cx('ap-check', p.className), onClick: function () { st[1](!on); }
+    }, h('span', { className: 'ap-check__box' }, mixed ? h('span', { className: 'ap-check__dash' }) : on ? h(Icon, { name: 'check', size: 12 }) : null), p.label || p.children ? h('span', null, p.label || p.children) : null);
   }
 
   function Slider(p) {
@@ -305,6 +308,29 @@
     }));
   }
 
+  // The ranges of text to mark: each cut to the text, empty ones dropped, in order, overlapping or touching ones joined.
+  function markRanges(marks, n) {
+    var cut = function (v) { return Math.max(0, Math.min(n, Math.floor(Number(v)))); };
+    var rs = (Array.isArray(marks) ? marks : []).map(function (m) { return [cut(m && m.start), cut(m && m.end)]; })
+      .filter(function (r) { return r[1] > r[0]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var out = [];
+    rs.forEach(function (r) { var last = out[out.length - 1]; if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else out.push(r); });
+    return out;
+  }
+
+  // Text with ranges marked. The text is only ever a text node, never markup.
+  function Marked(p) {
+    var text = has(p.text) ? String(p.text) : '';
+    var parts = [], at = 0;
+    markRanges(p.marks, text.length).forEach(function (r, i) {
+      if (r[0] > at) parts.push(text.slice(at, r[0]));
+      parts.push(h('mark', { key: i, className: 'ap-mark' }, text.slice(r[0], r[1])));
+      at = r[1];
+    });
+    if (at < text.length) parts.push(text.slice(at));
+    return h('span', { className: cx('ap-marked', p.className) }, parts);
+  }
+
   function Progress(p) {
     var max = parseFloat(p.max) || 100;
     var val = parseFloat(p.value) || 0;
@@ -377,6 +403,30 @@
     return h('div', { className: cls, title: p.title }, kids);
   }
 
+  // The heading of what a panel shows: the title, a few words and a count beside it, a line or two under it.
+  function Heading(p) {
+    return h('div', { className: cx('ap-heading', p.className) },
+      h('div', { className: 'ap-heading__line' },
+        h('h2', { className: 'ap-heading__title' }, p.title),
+        has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
+        has(p.count) ? h('span', { className: 'ap-heading__count' }, p.count) : null),
+      has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null);
+  }
+
+  // The label over a group of a sidebar or a panel. Given open, defaultOpen or onToggle, a chevron button folds the group.
+  function SectionLabel(p) {
+    var st = useValue(p.open, p.defaultOpen, p.onToggle);
+    var fold = st[0] !== undefined || !!p.onToggle;
+    var open = st[0] !== false;
+    var name = p.toggleLabel || (open ? 'Hide ' : 'Show ') + String(p.title || '').toLowerCase();
+    return h('div', { className: cx('ap-seclabel', fold && 'ap-seclabel--fold', p.className) },
+      fold ? h('button', {
+        type: 'button', className: 'ap-btn ap-btn--plain ap-btn--xs ap-btn--icon', 'aria-expanded': open, 'aria-label': name, title: name,
+        onClick: function () { st[1](!open); }
+      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right' })) : null,
+      h('h2', { className: 'ap-seclabel__title' }, p.title));
+  }
+
   function PropertyValue(p) {
     var ref = React.useRef(null);
     var shown = useState(false);
@@ -402,8 +452,9 @@
 
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
-    Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow,
+    Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
-    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList
+    Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
+    Heading: Heading, SectionLabel: SectionLabel
   };
 })();
