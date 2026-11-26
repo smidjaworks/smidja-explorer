@@ -159,6 +159,7 @@ reflib/
     transfer/                copy and move
     notices/                 licences.json
     phash/                   the perceptual hash
+    sites/                   the site list (sites.json) and file-name patterns
     worker/                  worker supervision and protocol client
     platform/                contracts.Platform: *_windows.go, other.go, fake.go
   frontend/

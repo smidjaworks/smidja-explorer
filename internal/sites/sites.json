@@ -1,0 +1,102 @@
+{
+  "sites": [
+    {
+      "id": "pixiv",
+      "name": "Pixiv",
+      "hosts": ["pixiv.net", "i.pximg.net"],
+      "patterns": [
+        {
+          "name": "^(?P<id>[0-9]{1,12})_p(?P<page>[0-9]{1,4})(?:_(?:master|square|custom)1200)?$",
+          "post": "https://www.pixiv.net/artworks/{id}",
+          "weight": 0.7,
+          "tests": [
+            { "name": "123456789_p0.png", "post": "https://www.pixiv.net/artworks/123456789" },
+            { "name": "123456789_p12_master1200.jpg", "post": "https://www.pixiv.net/artworks/123456789" },
+            { "name": "98765_P3.JPG", "post": "https://www.pixiv.net/artworks/98765" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twitter",
+      "name": "Twitter/X",
+      "hosts": ["x.com", "twitter.com", "twimg.com"]
+    },
+    {
+      "id": "danbooru",
+      "name": "Danbooru",
+      "hosts": ["danbooru.donmai.us", "cdn.donmai.us"],
+      "patterns": [
+        {
+          "name": "^__(?P<tags>.+)_drawn_by_(?P<artist>.+?)__(?P<md5>[0-9a-f]{32})$",
+          "post": "https://danbooru.donmai.us/posts?md5={md5}",
+          "decode": { "md5": "lower" },
+          "weight": 0.7,
+          "tests": [
+            {
+              "name": "__hatsune_miku_vocaloid_drawn_by_some_artist__0123456789abcdef0123456789abcdef.png",
+              "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef",
+              "artist": "some_artist"
+            }
+          ]
+        },
+        {
+          "name": "^__(?P<tags>.+?)__(?P<md5>[0-9a-f]{32})$",
+          "post": "https://danbooru.donmai.us/posts?md5={md5}",
+          "decode": { "md5": "lower" },
+          "weight": 0.7,
+          "tests": [
+            {
+              "name": "__original__fedcba9876543210fedcba9876543210.jpg",
+              "post": "https://danbooru.donmai.us/posts?md5=fedcba9876543210fedcba9876543210"
+            }
+          ]
+        },
+        {
+          "name": "^(?:sample-)?(?P<md5>[0-9a-f]{32})$",
+          "post": "https://danbooru.donmai.us/posts?md5={md5}",
+          "decode": { "md5": "lower" },
+          "weight": 0.3,
+          "tests": [
+            { "name": "0123456789abcdef0123456789abcdef.jpg", "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef" },
+            { "name": "sample-0123456789ABCDEF0123456789ABCDEF.jpg", "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "artstation",
+      "name": "ArtStation",
+      "hosts": ["artstation.com", "cdna.artstation.com"]
+    },
+    {
+      "id": "deviantart",
+      "name": "DeviantArt",
+      "hosts": ["deviantart.com", "wixmp.com"],
+      "patterns": [
+        {
+          "name": "^(?P<title>.+)_by_(?P<artist>[a-z0-9-]+)_d(?P<id>[0-9a-z]{1,12})(?:-(?:fullview|pre|[0-9]+[wt](?:-2x)?))?$",
+          "post": "https://www.deviantart.com/{artist}/art/{id}",
+          "decode": { "id": "base36" },
+          "weight": 0.7,
+          "tests": [
+            { "name": "evening_light_by_some-artist_d9ab0f8.png", "post": "https://www.deviantart.com/some-artist/art/561505508", "artist": "some-artist" },
+            { "name": "evening_light_by_some-artist_d9ab0f8-fullview.jpg", "post": "https://www.deviantart.com/some-artist/art/561505508", "artist": "some-artist" },
+            { "name": "a_study_by_night_by_Painter_dz-pre.jpg", "post": "https://www.deviantart.com/Painter/art/35", "artist": "Painter" },
+            { "name": "sketch_by_painter_d1-375w-2x.jpg", "post": "https://www.deviantart.com/painter/art/1", "artist": "painter" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pinterest",
+      "name": "Pinterest",
+      "hosts": ["pinterest.com", "pinimg.com"]
+    },
+    {
+      "id": "35photo",
+      "name": "35photo",
+      "hosts": ["35photo.pro"]
+    }
+  ]
+}

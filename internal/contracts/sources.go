@@ -8,6 +8,7 @@ import "time"
 // comes from the Zone.Identifier stream. It is read by a background job after
 // the scan, because it means opening a stream per file.
 type Origin struct {
+	Zone        int    // the security zone: 0 this computer, 1 intranet, 2 trusted, 3 internet, 4 restricted
 	HostURL     string // the URL the bytes came from
 	ReferrerURL string // the page it was downloaded from, when recorded
 }

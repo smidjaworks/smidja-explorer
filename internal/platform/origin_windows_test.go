@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"reflib/internal/contracts"
 )
 
 func TestReadOriginFromZoneIdentifier(t *testing.T) {
@@ -18,7 +20,18 @@ func TestReadOriginFromZoneIdentifier(t *testing.T) {
 		t.Skipf("this volume has no alternate data streams: %v", err)
 	}
 	o, ok, err := New().ReadOrigin(file)
-	if err != nil || !ok || o.HostURL != "https://cdn.example.test/pic.png" || o.ReferrerURL != "https://example.test/post/1" {
+	if err != nil || !ok || o.Zone != 3 || o.HostURL != "https://cdn.example.test/pic.png" || o.ReferrerURL != "https://example.test/post/1" {
+		t.Errorf("got %+v ok=%v err=%v", o, ok, err)
+	}
+}
+
+func TestReadOriginWithoutStream(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "plain.png")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	o, ok, err := New().ReadOrigin(file)
+	if err != nil || ok || o != (contracts.Origin{}) {
 		t.Errorf("got %+v ok=%v err=%v", o, ok, err)
 	}
 }
