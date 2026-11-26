@@ -15,7 +15,7 @@ The owner wants to find all art of one character across many artists, including 
 **Character identification**, by expected share of the work (conflicts follow the trust order in [0012](0012-evidence-and-merge-pipeline.md)):
 
 1. **Hashtags and captions** from the source post, through the alias table.
-2. **Learning from examples.** The owner tags 10 to 20 images; the app suggests matches by embedding similarity; the owner confirms or rejects. No retraining, so it works on release day.
+2. **Learning from examples** ([0044](0044-the-classifier-learns-rules-not-models.md)). The images the owner confirmed for a character are its positives, those rejected its negatives; from their stored embeddings Go fits a small rule for the tag (a centroid, then a linear classifier), stored in `library.db`, and scores every image's embedding against it. The embedding model is never trained, so it works on release day; each answer in review refits the rule.
 3. **WD tagger** character and series tags, for established characters.
 4. **Clustering** of the untagged backlog: name a cluster once, tag all of it.
 
@@ -25,10 +25,11 @@ Suggestions never become confirmed tags without the owner's action. There is no 
 
 ## Alternatives considered
 
-A flat tag list (no series, artists mixed with characters), the VLM for names (does not know recent characters), reverse lookup (dropped, [0032](0032-no-reverse-lookup.md)), a classifier per character (retraining each time).
+A flat tag list (no series, artists mixed with characters), the VLM for names (does not know recent characters), reverse lookup (dropped, [0032](0032-no-reverse-lookup.md)), fine-tuning the embedding model per character (labelled data up front, GPU hours per change; [0044](0044-the-classifier-learns-rules-not-models.md)).
 
 ## Consequences
 
 - A review screen for confirming and rejecting suggestions is a core part of the UI.
-- Embedding choice matters: an anime-specific model may separate characters better than general CLIP; to be compared on real data.
+- Embedding choice matters: an anime-specific model may separate characters better than general SigLIP; to be compared on real data in phase 4.
+- A character drawn in very different styles needs more examples, and similar-looking characters are told apart by the owner's rejections ([0044](0044-the-classifier-learns-rules-not-models.md)).
 - The alias table needs seeding and upkeep.

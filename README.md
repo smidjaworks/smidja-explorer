@@ -27,7 +27,8 @@ Browse any folder like in Explorer, and keep 150,000 images within reach: newest
 | 1a, 1b, 1c | Built: see [What works today](#what-works-today) |
 | 2 | Where each image came from, duplicates, safe renames |
 | 3 | Suggested tags, a review screen, search, the tag manager |
-| 4 | Automatic tags, "find similar", groups |
+| 3b | Saved views and collections, undo, export and restore |
+| 4 | Automatic tags, suggestions learned from your examples, "find similar", groups |
 | 5 | Saving from a web address, captions from a vision model |
 | 6 | Video, documents, a browser extension, Linux, other interface languages |
 | 7 | A command line and an MCP server |

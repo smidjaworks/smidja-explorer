@@ -20,7 +20,7 @@ The owner wants broad categories such as photo versus art, and within them cospl
 **How files get categorised:**
 
 1. **Zero-shot from embeddings.** Each category has describing phrases (its description, [0036](0036-tags-with-a-description-matched-on-demand.md)), embedded once with the text half of the image embedding model; each image goes to the nearest. No extra model run per image.
-2. **The owner's examples.** About 20 marked images per category train a simple boundary on the embeddings, replacing the text-only guess for that category.
+2. **The owner's examples** ([0044](0044-the-classifier-learns-rules-not-models.md)). Images confirmed for a category are positives, those rejected negatives. From 5 positives on, a small rule fitted in Go on their stored embeddings (a centroid, then a linear classifier once there are enough negatives) replaces the text-only guess for that category. The embedding model itself is never trained.
 3. **Other evidence.** Tagger tags such as `photo (medium)`, `cosplay`, `3d`; hashtags; the source site.
 4. **The caption model for close calls only**, choosing from the list when the top two score close.
 5. **An "unsure" state** below a confidence threshold, shown in review.
@@ -29,13 +29,13 @@ Scores are evidence, merged like everything else ([0012](0012-evidence-and-merge
 
 ## Alternatives considered
 
-One category tree (cosplay needs duplicated branches), the caption model on every image (days of GPU time), a dedicated trained classifier (labelled data up front).
+One category tree (cosplay needs duplicated branches), the caption model on every image (days of GPU time), fine-tuning the embedding model on categories (labelled data up front, GPU hours per change; [0044](0044-the-classifier-learns-rules-not-models.md)).
 
 ## Consequences
 
 - Adding, renaming or splitting a category re-scores stored vectors in milliseconds.
 - Needs the embedding model's text tokenizer ([0007](0007-ml-runtime-without-python.md)); until then, phrase vectors are precomputed and shipped in the model manifest.
-- Categories are tied to the embedding model; switching it recomputes them ([0014](0014-model-management.md)).
+- Categories are tied to the embedding model; switching it re-embeds the library and refits every rule from the confirmed and rejected tags ([0014](0014-model-management.md), [0044](0044-the-classifier-learns-rules-not-models.md)).
 - Close calls (photorealistic renders, cosplay versus portraits) will sometimes be wrong without examples.
 - Clusters that fit no category point at a missing one.
 - The mechanism extends to video and documents once they have embeddings ([0015](0015-extractors-and-describers.md)).
