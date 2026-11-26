@@ -116,6 +116,72 @@ func TestAWorkerThatCannotBeFoundHasFailed(t *testing.T) {
 	}
 }
 
+// resting is a supervisor of the fake worker that rests after idle.
+func resting(t *testing.T, idle time.Duration) *watched {
+	t.Helper()
+	w := &watched{}
+	w.Supervisor = NewSupervisor(fake(t, "1"), io.Discard, func(st State) {
+		w.mu.Lock()
+		w.states = append(w.states, st)
+		w.mu.Unlock()
+	})
+	w.delay, w.IdleAfter = 10*time.Millisecond, idle
+	go w.Run()
+	t.Cleanup(w.Stop)
+	return w
+}
+
+func TestAnIdleWorkerExitsAndTheNextRequestStartsIt(t *testing.T) {
+	w := resting(t, 100*time.Millisecond)
+	waitFor(t, func() bool { return w.State().State == StateReady })
+	first := w.PID()
+	waitFor(t, func() bool { return w.State().State == StateResting })
+	if w.PID() != 0 {
+		t.Fatal("a resting supervisor still hands out a worker")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"})
+	var werr *c.WorkerError
+	if !errors.As(err, &werr) || werr.Code != c.ErrUnsupported {
+		t.Fatalf("the request after rest: got %v, want the new worker's answer", err)
+	}
+	if st := w.State(); st.Restarts != 0 || st.Stop != "" {
+		t.Errorf("a rest counted as a stop: %+v", st)
+	}
+	if w.PID() == first {
+		t.Error("the request was answered by the worker that rested")
+	}
+	want := []string{StateStarting, StateReady, StateResting, StateStarting, StateReady}
+	if got := w.seen(); !equal(got, want) {
+		t.Errorf("states %v, want %v", got, want)
+	}
+}
+
+func TestAWorkerAnsweringARequestDoesNotRest(t *testing.T) {
+	w := resting(t, 50*time.Millisecond)
+	waitFor(t, func() bool { return w.State().State == StateReady })
+	cl, err := w.hold(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if got := w.State().State; got != StateReady || cl.ended() {
+		t.Fatalf("a held worker rested: %q", got)
+	}
+	w.letGo()
+	waitFor(t, func() bool { return w.State().State == StateResting })
+}
+
+func TestStopWhileRestingEndsRun(t *testing.T) {
+	w := resting(t, 20*time.Millisecond)
+	waitFor(t, func() bool { return w.State().State == StateResting })
+	w.Stop()
+	if _, err := w.Client(context.Background()); !errors.Is(err, ErrStopped) {
+		t.Errorf("after Stop: got %v, want ErrStopped", err)
+	}
+}
+
 func equal(a, b []string) bool {
 	if len(a) != len(b) {
 		return false
