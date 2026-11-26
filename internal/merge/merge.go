@@ -51,6 +51,32 @@ func Candidates(evidence []c.Evidence, v *Vocabulary) []Candidate {
 	return out
 }
 
+// Ignored lists the names of a file's evidence the merge drops as
+// ignored, each once, by key, spelled as the strongest piece has it, with
+// their pieces; their confidence is 0. The tags a Danbooru name carries are
+// left out: only known ones are read of it.
+func Ignored(evidence []c.Evidence, v *Vocabulary) []Candidate {
+	byKey := map[string]*Candidate{}
+	for _, o := range observations(evidence) {
+		key := tagkey.Alias(o.Text)
+		if o.split || key == "" || !v.ignored[key] {
+			continue
+		}
+		cand := byKey[key]
+		if cand == nil {
+			cand = &Candidate{Key: key}
+			byKey[key] = cand
+		}
+		cand.add(o)
+	}
+	out := make([]Candidate, 0, len(byKey))
+	for _, cand := range byKey {
+		out = append(out, *cand)
+	}
+	slices.SortFunc(out, func(a, b Candidate) int { return cmp.Compare(a.Key, b.Key) })
+	return out
+}
+
 // id tells candidates apart: a known tag by ID, a new name by key.
 func (cand Candidate) id() string {
 	if cand.Tag != 0 {

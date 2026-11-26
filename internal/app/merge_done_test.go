@@ -299,9 +299,12 @@ func (r *mergeRig) checkFirstRun(t *testing.T) {
 		t.Errorf("new names %v, want %v", got, want)
 	}
 	counts, err := r.review.Counts()
-	if err != nil || counts.Suggested != 600 || counts.Unsure != 100 || counts.Conflicts != 50 || counts.NewNames != 2 {
+	if err != nil || counts.Suggested != 600 || counts.Unsure != 100 || counts.Conflicts != 50 || counts.NewNames != 2 ||
+		counts.Files != doneFiles {
 		t.Errorf("counts %+v, %v", counts, err)
 	}
+	r.checkGroupValues(t)
+	r.checkIgnored(t, r.files[4][0], "highres")
 	r.checkConfidence(t, r.files[5][0], "gamma", 0.85) // the origin's 0.9, capped for rank 3
 	r.checkConfidence(t, r.files[1][0], "portrait", 0.94)
 	r.checkConfidence(t, r.files[0][0], "Hatsune Miku", 0.8)
@@ -395,4 +398,42 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 	if count, ok := r.ev.last(api.EvReviewCount).(api.ReviewCount); !ok || count.NewNames != 1 {
 		t.Errorf("review.count %+v", r.ev.last(api.EvReviewCount))
 	}
+}
+
+// checkGroupValues checks a group's mean confidence and the producers of
+// its files.
+func (r *mergeRig) checkGroupValues(t *testing.T) {
+	t.Helper()
+	page, err := r.review.Groups("conflict", 0, 10)
+	if err != nil || len(page.Groups) != 1 || page.Groups[0].Score != 0.8 || page.Groups[0].Site != "" {
+		t.Errorf("the conflict group %+v, %v", page, err)
+	}
+	files, err := r.review.GroupFiles("suggested", r.key("rim light"))
+	if err != nil || len(files) != 100 {
+		t.Fatalf("rim light: %d files, %v", len(files), err)
+	}
+	by := map[string]int{}
+	for _, f := range files {
+		for _, p := range f.Producers {
+			by[p]++
+		}
+	}
+	if want := map[string]int{c.ProducerSidecar: 50, c.ProducerMetadata: 50}; !reflect.DeepEqual(by, want) {
+		t.Errorf("the producers of rim light %v, want %v", by, want)
+	}
+}
+
+// checkIgnored checks that a file lists an ignored name of its evidence.
+func (r *mergeRig) checkIgnored(t *testing.T, file c.FileID, name string) {
+	t.Helper()
+	fr, err := r.review.FileReview(int64(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range fr.Entries {
+		if e.Kind == reviewIgnored && e.Name == name && e.Score == 0 && len(e.Candidates[0].Evidence) == 1 {
+			return
+		}
+	}
+	t.Errorf("%s is not listed ignored on file %d: %+v", name, file, fr.Entries)
 }

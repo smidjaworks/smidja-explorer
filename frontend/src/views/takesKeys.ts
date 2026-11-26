@@ -9,6 +9,7 @@ import { asking as closingAsks } from "../closing";
 import { asking } from "../deleting";
 import { asking as removingCopies } from "../duplicates";
 import { ending } from "../renaming";
+import { asking as reviewAsks } from "../reviewAnswers";
 import * as tagging from "../tagging";
 import * as tagman from "../tagmanager";
 import * as transfers from "../transfers";
@@ -20,10 +21,11 @@ const transferOpen = (): boolean =>
   transfers.asking.value !== undefined ||
   (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
 
-/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate, the tag editor, a tag's description, the tag manager's, a transfer's dialog, or closing's and quitting's. */
+/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate, before a review answer of many files, the tag editor, a tag's description, the tag manager's, a transfer's dialog, or closing's and quitting's. */
 export const questionAsked = (): boolean =>
   asking.value !== null ||
   removingCopies.value ||
+  reviewAsks.value !== null ||
   closingAsks.value !== null ||
   ending.value !== null ||
   tagging.editing.value !== null ||

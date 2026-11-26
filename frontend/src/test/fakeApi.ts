@@ -55,6 +55,7 @@ import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakePins } from "./fakePins";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
+import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
 
 interface Folder {
@@ -141,6 +142,10 @@ export interface Controls {
   sourcesChanged: () => void;
   /** The duplicate groups the fake answers with, and what the recycle bin refuses (board 12). */
   duplicates: DuplicateData;
+  /** The groups, files and items the review screen is answered with (board 4). */
+  review: ReviewData;
+  /** Sends review.count with the counts of what the review holds now. */
+  reviewCount: () => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1265,6 +1270,7 @@ export function fakeApi() {
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
+  const review = fakeReview(refused.act);
   const parts = [
     refused,
     dirs,
@@ -1280,6 +1286,7 @@ export function fakeApi() {
     pins,
     sources,
     duplicates,
+    review,
   ];
   const spies = {
     ...dirs.spies,
@@ -1295,6 +1302,7 @@ export function fakeApi() {
     ...pins.spies,
     ...sources.spies,
     ...duplicates.spies,
+    ...review.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1332,6 +1340,8 @@ export function fakeApi() {
     sources: sources.data,
     sourcesChanged: sources.changed,
     duplicates: duplicates.data,
+    review: review.data,
+    reviewCount: review.send,
     unlisted,
     reset: () => {
       parts.forEach((part) => part.reset());
@@ -1342,6 +1352,7 @@ export function fakeApi() {
     ...spies,
     SITE_UNKNOWN: "-",
     REASON_BATCH_UNKNOWN: "batch_unknown",
+    REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved"],
     REASON_USER_PAUSE: "user_pause",
     REASON_GAME: "game",
     REASON_BATTERY: "battery",

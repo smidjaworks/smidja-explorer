@@ -1,0 +1,149 @@
+// The review screen's state (board 4) over a fake API: the kinds and their
+// groups, the files of a group with their ticks and "All N", the cursor, and
+// reading again on review.count, tags.changed and a missed event.
+
+import { describe, expect, it, vi } from "vitest";
+import type { ReviewGroup } from "./api";
+import { reviewFiles, reviewGroup } from "./test/fakeReview";
+import { startedApp } from "./test/app";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
+
+/** A suggested tag on these files. */
+const suggested = (tag: number, name: string, files: number): ReviewGroup =>
+  reviewGroup("suggested", String(tag), { tags: [tag], name, type: "character", files });
+
+/** The app started with a tag "miku" suggested on files 1 to 5 and "rin" on 6 and 7, one unsure item, and the review module. */
+async function started() {
+  const app = await startedApp();
+  const r = app.fake.review;
+  r.groups.set("suggested", [suggested(10, "miku", 5), suggested(11, "rin", 2)]);
+  r.groups.set("unsure", [reviewGroup("unsure", "12", { tags: [12], name: "night", files: 2 })]);
+  r.files.set("suggested:10", reviewFiles([1, 2, 3, 4, 5], 0.9));
+  r.files.set("suggested:11", reviewFiles([6, 7]));
+  r.files.set("unsure:12", reviewFiles([8, 9], 0.5));
+  const review = await import("./review");
+  const ticks = await import("./reviewTicks");
+  return { ...app, review, ticks };
+}
+
+describe("the groups", () => {
+  it("reads the counts and the first kind's groups when the tab opens, with the first group's files", async () => {
+    const { review, api } = await started();
+    await review.open();
+    await vi.waitFor(() => expect(review.counts.value.total).toBe(9));
+    expect(review.groups.value?.map((g) => g.key)).toEqual(["10", "11"]);
+    expect(review.current()?.key).toBe("10");
+    expect(review.fileIds()).toEqual([1, 2, 3, 4, 5]);
+    expect(api.fileReview).toHaveBeenLastCalledWith(1);
+  });
+
+  it("shows another kind from its first group", async () => {
+    const { review } = await started();
+    await review.open();
+    await review.setKind("unsure");
+    expect(review.current()?.key).toBe("12");
+    expect(review.fileIds()).toEqual([8, 9]);
+  });
+
+  it("steps to the next and the previous group, stopping at the ends (J and K)", async () => {
+    const { review } = await started();
+    await review.open();
+    await review.step(1);
+    expect(review.current()?.key).toBe("11");
+    await review.step(1);
+    expect(review.current()?.key).toBe("11");
+    await review.step(-1);
+    expect(review.current()?.key).toBe("10");
+  });
+});
+
+describe("the ticks", () => {
+  it("ticks every file of a suggestion at first, and none of an unsure item", async () => {
+    const { review, ticks } = await started();
+    await review.open();
+    expect(ticks.allState(review.ticked.value, review.fileIds())).toBe(true);
+    await review.setKind("unsure");
+    expect(ticks.allState(review.ticked.value, review.fileIds())).toBe(false);
+  });
+
+  it("makes All N mixed when one is unticked, and ticks all again from it", async () => {
+    const { review, ticks } = await started();
+    await review.open();
+    review.toggleTick(2);
+    expect(ticks.allState(review.ticked.value, review.fileIds())).toBe("mixed");
+    expect(review.tickedFiles()).toEqual([1, 3, 4, 5]);
+    review.tickAll(true);
+    expect(review.tickedFiles()).toEqual([1, 2, 3, 4, 5]);
+    review.tickAll(false);
+    expect(review.tickedFiles()).toEqual([]);
+  });
+
+  it("ticks the file under the cursor with Space, and moves the cursor to read what waits on another file", async () => {
+    const { review, api } = await started();
+    await review.open();
+    await review.moveTo(3);
+    expect(review.cursorFile()).toBe(4);
+    expect(api.fileReview).toHaveBeenLastCalledWith(4);
+    review.tickCursor();
+    expect(review.tickedFiles()).toEqual([1, 2, 3, 5]);
+  });
+
+  it("keeps the owner's ticks and the cursor's file when the group is read again", async () => {
+    const { review, fake } = await started();
+    await review.open();
+    review.toggleTick(2);
+    await review.moveTo(2);
+    fake.review.files.set("suggested:10", reviewFiles([1, 2, 3, 4, 5, 20]));
+    await review.load();
+    expect(review.tickedFiles()).toEqual([1, 3, 4, 5, 20]);
+    expect(review.cursorFile()).toBe(3);
+  });
+});
+
+describe("reading again on events", () => {
+  it("takes the counts of review.count, and reads the groups again while the tab is open", async () => {
+    const { review, fake, api } = await started();
+    review.listen();
+    await review.open();
+    api.reviewGroups.mockClear();
+    fake.review.groups.set("suggested", [suggested(10, "miku", 5)]);
+    fake.reviewCount();
+    expect(review.counts.value.suggested).toBe(5);
+    await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
+    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100);
+  });
+
+  it("only counts while the tab is closed", async () => {
+    const { review, fake, api } = await started();
+    review.listen();
+    await review.open();
+    review.hide();
+    api.reviewGroups.mockClear();
+    fake.reviewCount();
+    await vi.waitFor(() => expect(review.counts.value.total).toBe(9));
+    expect(api.reviewGroups).not.toHaveBeenCalled();
+  });
+
+  it("reads the group again on tags.changed of a file it shows, and not for another file", async () => {
+    const { review, fake, api } = await started();
+    (await import("./app")).listenToChanges();
+    await review.open();
+    api.reviewGroupFiles.mockClear();
+    fake.tagsChanged([99]);
+    expect(api.reviewGroupFiles).not.toHaveBeenCalled();
+    fake.tagsChanged([3]);
+    await vi.waitFor(() => expect(api.reviewGroupFiles).toHaveBeenCalledWith("suggested", "10"));
+  });
+
+  it("reads the counts and the groups again after a missed event", async () => {
+    const { review, fake, api } = await started();
+    (await import("./app")).listenToChanges();
+    await review.open();
+    api.reviewCounts.mockClear();
+    api.reviewGroups.mockClear();
+    fake.missedEvent();
+    await vi.waitFor(() => expect(api.reviewGroups).toHaveBeenCalled());
+    expect(api.reviewCounts).toHaveBeenCalled();
+  });
+});

@@ -20,6 +20,10 @@ function sentence(told: Told): string {
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "dataMoved") return t("toast.dataMoved");
   if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
+  if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
+    const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
+    return t(key, { name: told.name, count: told.count });
+  }
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     return t(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }

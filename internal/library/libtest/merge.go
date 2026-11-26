@@ -2,6 +2,7 @@ package libtest
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"slices"
 	"testing"
@@ -22,6 +23,7 @@ var mergeTests = map[string]func(*testing.T, Store){
 	"AVocabularyChangeMarksWhatItTouches": testAVocabularyChangeMarksWhatItTouches,
 	"IgnoredNamesAreKept":                 testIgnoredNamesAreKept,
 	"AConfirmInReviewIsFoundByTag":        testAConfirmInReviewIsFoundByTag,
+	"ReviewGroupsCarryScoreSiteProducers": testReviewGroupsCarryScoreSiteProducers,
 }
 
 // libFiles makes n files in the library folder /lib, a.png, b.png, ...
@@ -201,14 +203,17 @@ func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 	ids, tags := reviewFixture(t, l)
 	counts, err := l.ReviewCounts(ctx)
 	must(t, err)
-	if want := (c.ReviewCounts{Suggested: 2, Unsure: 1, Conflicts: 2, NewNames: 2}); counts != want {
+	if want := (c.ReviewCounts{Suggested: 2, Unsure: 1, Conflicts: 2, NewNames: 2, Files: 3}); counts != want {
 		t.Errorf("counts %+v, want %+v", counts, want)
 	}
 	groups, total, err := l.ReviewGroups(ctx, c.ReviewUnresolved, 0, 10)
 	must(t, err)
 	want := []c.ReviewGroup{
-		{Kind: c.ReviewUnresolved, Key: "neko", Type: c.TagGeneral, Name: "neko", Files: 2},
-		{Kind: c.ReviewUnresolved, Key: "inu", Type: c.TagGeneral, Name: "inu", Files: 1},
+		{Kind: c.ReviewUnresolved, Key: "neko", Type: c.TagGeneral, Name: "neko", Files: 2, Score: 0.7},
+		{Kind: c.ReviewUnresolved, Key: "inu", Type: c.TagGeneral, Name: "inu", Files: 1, Score: 0.8},
+	}
+	for i := range groups {
+		groups[i].Score = float32(math.Round(float64(groups[i].Score)*1000) / 1000)
 	}
 	if total != 2 || !reflect.DeepEqual(groups, want) {
 		t.Errorf("new names %+v (%d), want %+v", groups, total, want)
@@ -261,7 +266,7 @@ func testSettleTagsAnswersEveryFileAtOnce(t *testing.T, l Store) {
 	}
 	counts, err := l.ReviewCounts(ctx)
 	must(t, err)
-	if want := (c.ReviewCounts{NewNames: 2}); counts != want {
+	if want := (c.ReviewCounts{NewNames: 2, Files: 3}); counts != want {
 		t.Errorf("counts after the answers %+v, want %+v", counts, want)
 	}
 	same(t, "answered files are due at once", slices.Sorted(slices.Values(mergeDueFiles(t, l))), ids)
@@ -344,4 +349,36 @@ func testAConfirmInReviewIsFoundByTag(t *testing.T, l Store) {
 	indexAll(t, l)
 	same(t, "tag:", query(t, l, c.Query{TagSets: [][]c.TagID{{rim}}, WholeLibrary: true}), []c.FileID{a})
 	same(t, "the tag's name", found(t, l, "rim"), []c.FileID{a})
+}
+
+func testReviewGroupsCarryScoreSiteProducers(t *testing.T, l Store) {
+	ids, tags := reviewFixture(t, l)
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[0], Version: "v1", Site: "danbooru"}))
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[1], Version: "v1", Site: c.SiteUnknown}))
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{File: ids[2], Version: "v1", Site: "pixiv"}))
+	groups, _, err := l.ReviewGroups(ctx, c.ReviewUnresolved, 0, 10)
+	must(t, err)
+	if len(groups) != 2 || groups[0].Site != "danbooru" || groups[1].Site != "pixiv" {
+		t.Errorf("the sites of new names %+v", groups)
+	}
+	groups, _, err = l.ReviewGroups(ctx, c.ReviewConflict, 0, 10)
+	must(t, err)
+	if len(groups) != 1 || groups[0].Site != "danbooru" || groups[0].Score != 0.8 {
+		t.Errorf("a tie of sites takes the first by ID: %+v", groups)
+	}
+	groups, _, err = l.ReviewGroups(ctx, c.ReviewSuggested, 0, 10)
+	must(t, err)
+	if len(groups) != 1 || groups[0].Site != "" || math.Abs(float64(groups[0].Score)-0.8) > 1e-6 {
+		t.Errorf("a suggestion's mean and no site: %+v", groups)
+	}
+	files, err := l.ReviewGroupFiles(ctx, c.ReviewSuggested, c.ReviewKey(tags[:1]))
+	must(t, err)
+	if len(files) != 2 || !slices.Equal(files[0].Producers, []string{c.ProducerSidecar}) {
+		t.Errorf("a suggestion's producers %+v", files)
+	}
+	files, err = l.ReviewGroupFiles(ctx, c.ReviewConflict, c.ReviewKey(tags[2:4]))
+	must(t, err)
+	if len(files) != 2 || !slices.Equal(files[0].Producers, []string{c.ProducerSidecar}) {
+		t.Errorf("an item's producers %+v", files)
+	}
 }

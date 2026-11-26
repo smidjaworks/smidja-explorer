@@ -108,7 +108,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="初音ミク" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
-<span style="color: var(--mute)">Once a name is mapped it is matched on every file without asking again. Several selected: "Create 3 tags as their kinds", "Not tags".</span>
+<span style="color: var(--mute)">Ctrl and a click picks several. Once a name is mapped it is matched on every file without asking again. Several selected: "Create 3 tags as their kinds", "Not tags".</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -169,7 +169,7 @@ const fileItems = [
 const why = [
   { label: 'Sidecar .txt', value: 'hatsune_miku · 80%' },
   { label: 'File name', value: 'hatsune_miku, from the Danbooru name · 50%' },
-  { label: 'Together', value: '90%: two sources agree' },
+  { label: 'Together', value: '90%: 2 sources agree' },
 ];
 const ccols = 'minmax(0, 1fr) minmax(0, 1.4fr) 44px';
 const cHead = ['Artist', 'Found from', 'How sure'];

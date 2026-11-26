@@ -1,5 +1,5 @@
 // The panel at the left: the pins (board 34), the missing files (board 18)
-// and the duplicates (board 12), the folder tree under a heading
+// the duplicates (board 12) and what waits for review (board 4), the folder tree under a heading
 // per group of roots with the sites and batches of the library below its
 // library folders (board 36), and the tags of the open folder with the way
 // to the tag manager. Every heading folds, and the folds are kept.
@@ -10,8 +10,9 @@ import * as dupes from "../duplicates";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as missing from "../missing";
+import * as review from "../review";
 import * as s from "../state";
-import { duplicatesShown, openDuplicates, openTags } from "../tabs";
+import { duplicatesShown, openDuplicates, openReview, openTags, reviewShown } from "../tabs";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { FolderTree } from "./FolderTree";
@@ -36,6 +37,7 @@ export function Sidebar(): JSX.Element {
           <Pins />
           <MissingRow />
           <DuplicatesRow />
+          <ReviewRow />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
           <SourcesGroups />
           <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
@@ -78,6 +80,23 @@ function DuplicatesRow(): JSX.Element | null {
         count={formatNumber(count)}
         current={duplicatesShown()}
         onClick={openDuplicates}
+      />
+    </section>
+  );
+}
+
+/** What waits for review (board 4): a click opens its tab. Nothing while nothing waits; the count is every item, no alert. */
+function ReviewRow(): JSX.Element | null {
+  const count = review.counts.value.total;
+  if (count === 0) return null;
+  return (
+    <section class="sidebar__group">
+      <SidebarRow
+        icon="tag"
+        label={t("review.sidebar")}
+        count={formatNumber(count)}
+        current={reviewShown()}
+        onClick={openReview}
       />
     </section>
   );

@@ -268,6 +268,7 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var out c.ReviewCounts
+	waiting := map[c.FileID]bool{}
 	for f, on := range l.assigned {
 		if !l.mergedNow(f) {
 			continue
@@ -275,14 +276,16 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 		for _, a := range on {
 			if a.State == c.TagSuggested {
 				out.Suggested++
+				waiting[f] = true
 			}
 		}
 	}
 	names := map[string]bool{}
 	for _, item := range l.reviews {
-		if !l.mergedNow(item.File) {
+		if !l.mergedNow(item.File) || item.Kind == c.ReviewNewTag {
 			continue
 		}
+		waiting[item.File] = true
 		switch item.Kind {
 		case c.ReviewUnsure:
 			out.Unsure++
@@ -292,7 +295,7 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 			names[item.Key] = true
 		}
 	}
-	out.NewNames = len(names)
+	out.NewNames, out.Files = len(names), len(waiting)
 	return out, nil
 }
 
@@ -317,13 +320,21 @@ func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, offset, lim
 // groups is every group of one kind, unsorted. The lock is held.
 func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 	byKey := map[string]*c.ReviewGroup{}
-	add := func(key string, t c.TagType, name string) {
+	sums := map[string]float64{}
+	sites := map[string]map[string]int{}
+	add := func(e keyedEntry, t c.TagType, name string) {
+		key := e.key
 		g := byKey[key]
 		if g == nil {
 			g = &c.ReviewGroup{Kind: kind, Key: key, Type: t, Name: name}
 			byKey[key] = g
+			sites[key] = map[string]int{}
 		}
 		g.Files++
+		sums[key] += float64(e.Score)
+		if r, ok := l.reads[e.File]; ok && kind != c.ReviewSuggested {
+			sites[key][r.Site]++
+		}
 		if t < g.Type {
 			g.Type = t
 		}
@@ -333,7 +344,7 @@ func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 	}
 	for _, e := range l.entries(kind, "") {
 		if kind == c.ReviewSuggested {
-			add(e.key, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "")
+			add(e, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "")
 			continue
 		}
 		item := l.reviews[e.Item]
@@ -341,13 +352,30 @@ func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 		if item.Proposed != nil {
 			name = item.Proposed.Name
 		}
-		add(item.Key, item.Type, name)
+		add(e, item.Type, name)
 	}
 	out := make([]c.ReviewGroup, 0, len(byKey))
-	for _, g := range byKey {
+	for key, g := range byKey {
+		g.Score = float32(sums[key] / float64(g.Files))
+		g.Site = commonSite(sites[key])
 		out = append(out, *g)
 	}
 	return out
+}
+
+// commonSite is the known site most files came from, the first by ID on a
+// tie; empty when none is known.
+func commonSite(counts map[string]int) string {
+	best, most := "", 0
+	for site, n := range counts {
+		if site == "" || site == c.SiteUnknown {
+			continue
+		}
+		if n > most || (n == most && site < best) {
+			best, most = site, n
+		}
+	}
+	return best
 }
 
 // keyedEntry is an entry with the key of its group.
@@ -365,7 +393,8 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 			for _, a := range on {
 				k := c.ReviewKey([]c.TagID{a.Tag})
 				if a.State == c.TagSuggested && l.mergedNow(f) && (key == "" || key == k) {
-					out = append(out, keyedEntry{c.ReviewEntry{File: f, Score: a.Confidence}, k})
+					e := c.ReviewEntry{File: f, Score: a.Confidence, Producers: sortedProducers(a.Producers)}
+					out = append(out, keyedEntry{e, k})
 				}
 			}
 		}
@@ -373,7 +402,8 @@ func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
 	}
 	for _, item := range l.reviews {
 		if item.Kind == kind && l.mergedNow(item.File) && (key == "" || key == item.Key) {
-			out = append(out, keyedEntry{c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score}, item.Key})
+			e := c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score, Producers: c.ItemProducers(item.Candidates)}
+			out = append(out, keyedEntry{e, item.Key})
 		}
 	}
 	return out
@@ -478,4 +508,9 @@ func (l *Library) SetIgnored(_ context.Context, key string, ignored bool) error 
 	}
 	l.ignored[key] = c.IgnoredName{Key: key, Ignored: ignored, At: l.Clock()}
 	return nil
+}
+
+// sortedProducers is a suggestion's producers, each once, sorted.
+func sortedProducers(producers []string) []string {
+	return c.ItemProducers([]c.TagAssignment{{Producers: producers}})
 }

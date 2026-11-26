@@ -247,3 +247,19 @@ func TestRulesVersionHasTheThresholds(t *testing.T) {
 		t.Errorf("version %q", got)
 	}
 }
+
+func TestIgnoredNamesAreListed(t *testing.T) {
+	ev := []c.Evidence{
+		sidecar(t, "txt", raw("Neko_Mimi"), raw("highres"), raw("#watermark")),
+		sidecar(t, "json", raw("HighRes")),
+	}
+	v := NewVocabulary(nil, nil, []c.IgnoredName{{Key: "watermark", Ignored: true}})
+	got := Ignored(ev, v)
+	if len(got) != 2 || got[0].Key != "highres" || got[0].Name != "highres" || len(got[0].Pieces) != 2 ||
+		got[1].Key != "watermark" || got[1].Name != "watermark" || got[0].Confidence != 0 {
+		t.Errorf("ignored %+v", got)
+	}
+	if got := Ignored(ev, NewVocabulary(nil, nil, []c.IgnoredName{{Key: "highres"}})); len(got) != 0 {
+		t.Errorf("with none ignored %+v", got)
+	}
+}

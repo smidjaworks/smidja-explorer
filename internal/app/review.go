@@ -49,7 +49,10 @@ func (e *reviewEvents) send(counts api.ReviewCount) {
 
 // reviewCount is the counts as the UI gets them, without a revision.
 func reviewCount(r c.ReviewCounts) api.ReviewCount {
-	return api.ReviewCount{Suggested: r.Suggested, Unsure: r.Unsure, Conflicts: r.Conflicts, NewNames: r.NewNames, Total: r.Total()}
+	return api.ReviewCount{
+		Suggested: r.Suggested, Unsure: r.Unsure, Conflicts: r.Conflicts, NewNames: r.NewNames,
+		Total: r.Total(), Files: r.Files,
+	}
 }
 
 // sendReviewCount reads the counts and sends review.count if they changed.
@@ -97,7 +100,8 @@ func (s *ReviewService) Groups(kind string, offset, limit int) (api.ReviewGroupP
 func groupDTO(g c.ReviewGroup) api.ReviewGroupDTO {
 	return api.ReviewGroupDTO{
 		Kind: string(g.Kind), Key: g.Key, Tags: plain(c.ReviewKeyTags(g.Key)),
-		Name: g.Name, Type: string(g.Type), Files: g.Files,
+		Name: g.Name, Type: string(g.Type), Files: g.Files, Score: share(float64(g.Score)),
+		Site: g.Site, SiteName: siteName(g.Site),
 	}
 }
 
@@ -111,7 +115,9 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 		return nil, storeError(err, errTagUnknown())
 	}
 	return mapSlice(entries, func(e c.ReviewEntry) api.ReviewFileDTO {
-		return api.ReviewFileDTO{File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score))}
+		return api.ReviewFileDTO{
+			File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score)), Producers: orEmpty(e.Producers),
+		}
 	}), nil
 }
 
@@ -284,6 +290,9 @@ func (s *ReviewService) FileReview(file int64) (api.FileReviewDTO, error) {
 	}
 	for _, item := range items {
 		out.Entries = append(out.Entries, why.item(item))
+	}
+	for _, cand := range why.ignored {
+		out.Entries = append(out.Entries, ignoredEntry(cand))
 	}
 	return out, nil
 }

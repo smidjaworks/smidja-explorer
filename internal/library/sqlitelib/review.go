@@ -47,16 +47,32 @@ func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 			out.NewNames = k.Keys
 		}
 	}
+	if err != nil {
+		return out, err
+	}
+	out.Files, err = l.waitingFiles(ctx)
 	return out, err
+}
+
+// waitingFiles counts the files with a suggestion or a review item, each once.
+func (l *Library) waitingFiles(ctx context.Context) (int, error) {
+	suggested := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.file_id"), "a.file_id").
+		Where("a.state = ?", c.TagSuggested)
+	items := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").ColumnExpr("r.file_id"), "r.file_id").
+		Where("r.kind != ?", c.ReviewNewTag)
+	var n int
+	err := l.db.NewSelect().TableExpr("(?) AS w", suggested.Union(items)).ColumnExpr("COUNT(*)").Scan(ctx, &n)
+	return n, err
 }
 
 // groupRow is one group as the store counts it.
 type groupRow struct {
-	Key      string `bun:"key"`
-	Tag      int64  `bun:"tag"`
-	Type     string `bun:"type"`
-	Proposed string `bun:"proposed"`
-	Files    int    `bun:"files"`
+	Key      string  `bun:"key"`
+	Tag      int64   `bun:"tag"`
+	Type     string  `bun:"type"`
+	Proposed string  `bun:"proposed"`
+	Files    int     `bun:"files"`
+	Score    float64 `bun:"score"`
 }
 
 func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, limit int) ([]c.ReviewGroup, int, error) {
@@ -71,7 +87,7 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, l
 		rows, total, err = l.itemGroups(ctx, kind, offset, limit)
 	}
 	out := mapSlice(rows, func(r groupRow) c.ReviewGroup {
-		g := c.ReviewGroup{Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files}
+		g := c.ReviewGroup{Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files, Score: float32(r.Score)}
 		if r.Tag != 0 {
 			g.Key = c.ReviewKey([]c.TagID{c.TagID(r.Tag)})
 		}
@@ -80,7 +96,43 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, offset, l
 		}
 		return g
 	})
-	return out, total, err
+	if err != nil || kind == c.ReviewSuggested {
+		return out, total, err
+	}
+	return out, total, l.groupSites(ctx, kind, out)
+}
+
+// siteRow is how many files of a group came from one site.
+type siteRow struct {
+	Key   string `bun:"key"`
+	Site  string `bun:"site"`
+	Files int    `bun:"files"`
+}
+
+// groupSites gives each group of review items the known site most of its
+// files came from, the first by ID on a tie.
+func (l *Library) groupSites(ctx context.Context, kind c.ReviewKind, groups []c.ReviewGroup) error {
+	if len(groups) == 0 {
+		return nil
+	}
+	keys := mapSlice(groups, func(g c.ReviewGroup) string { return g.Key })
+	var rows []siteRow
+	err := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r"), "r.file_id").
+		Join("JOIN source_reads AS sr ON sr.file_id = r.file_id").
+		ColumnExpr("r.key, sr.site, COUNT(*) AS files").
+		Where("r.kind = ?", kind).Where("r.key IN (?)", bun.List(keys)).
+		Where("sr.site NOT IN (?)", bun.List([]string{"", c.SiteUnknown})).
+		Group("r.key", "sr.site").OrderExpr("r.key, files DESC, sr.site").Scan(ctx, &rows)
+	best := map[string]string{}
+	for _, r := range rows {
+		if _, ok := best[r.Key]; !ok {
+			best[r.Key] = r.Site
+		}
+	}
+	for i := range groups {
+		groups[i].Site = best[groups[i].Key]
+	}
+	return err
 }
 
 // suggestedGroups counts the suggestions by tag.
@@ -93,7 +145,7 @@ func (l *Library) suggestedGroups(ctx context.Context, offset, limit int) ([]gro
 		return nil, 0, err
 	}
 	var rows []groupRow
-	err := base().ColumnExpr("a.tag_id AS tag, t.type, COUNT(*) AS files").
+	err := base().ColumnExpr("a.tag_id AS tag, t.type, COUNT(*) AS files, AVG(a.confidence) AS score").
 		Join("JOIN tags AS t ON t.id = a.tag_id").Group("a.tag_id").
 		OrderExpr("files DESC, a.tag_id").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
 	return rows, total, err
@@ -109,7 +161,7 @@ func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, offset, lim
 		return nil, 0, err
 	}
 	var rows []groupRow
-	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, COUNT(*) AS files").
+	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, COUNT(*) AS files, AVG(r.score) AS score").
 		Group("r.key").OrderExpr("files DESC, r.key").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
 	return rows, total, err
 }
@@ -119,6 +171,18 @@ type entryRow struct {
 	File  int64   `bun:"file"`
 	Item  int64   `bun:"item"`
 	Score float32 `bun:"score"`
+	// Producers is a suggestion's producers; Candidates an item's candidates.
+	Producers  string `bun:"producers"`
+	Candidates string `bun:"candidates"`
+}
+
+// entry is the row as the store gives it, with the producers behind it.
+func (r entryRow) entry() c.ReviewEntry {
+	cands := fromJSON[[]c.TagAssignment](r.Candidates)
+	if r.Producers != "" {
+		cands = append(cands, c.TagAssignment{Producers: fromJSON[[]string](r.Producers)})
+	}
+	return c.ReviewEntry{File: c.FileID(r.File), Item: c.ReviewID(r.Item), Score: r.Score, Producers: c.ItemProducers(cands)}
 }
 
 func (l *Library) ReviewGroupFiles(ctx context.Context, kind c.ReviewKind, key string) ([]c.ReviewEntry, error) {
@@ -132,18 +196,16 @@ func (l *Library) ReviewGroupFiles(ctx context.Context, kind c.ReviewKind, key s
 			return []c.ReviewEntry{}, nil
 		}
 		err = onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).
-			ColumnExpr("a.file_id AS file, 0 AS item, a.confidence AS score"), "a.file_id").
+			ColumnExpr("a.file_id AS file, 0 AS item, a.confidence AS score, a.producers"), "a.file_id").
 			Where("a.state = ?", c.TagSuggested).Where("a.tag_id = ?", int64(tags[0])).
 			OrderExpr("a.confidence DESC, a.file_id").Scan(ctx, &rows)
 	} else {
 		err = onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
-			ColumnExpr("r.file_id AS file, r.id AS item, r.score"), "r.file_id").
+			ColumnExpr("r.file_id AS file, r.id AS item, r.score, r.candidates"), "r.file_id").
 			Where("r.kind = ?", kind).Where("r.key = ?", key).
 			OrderExpr("r.score DESC, r.file_id").Scan(ctx, &rows)
 	}
-	return mapSlice(rows, func(r entryRow) c.ReviewEntry {
-		return c.ReviewEntry{File: c.FileID(r.File), Item: c.ReviewID(r.Item), Score: r.Score}
-	}), err
+	return mapSlice(rows, entryRow.entry), err
 }
 
 func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, error) {
