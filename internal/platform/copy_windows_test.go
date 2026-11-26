@@ -10,8 +10,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"reflib/internal/contracts"
+
+	"golang.org/x/sys/windows"
 )
 
 func putFile(t *testing.T, path string, data []byte) {
@@ -107,6 +110,92 @@ func TestMoveFileToAnotherDrive(t *testing.T) {
 	}
 	if _, err := os.Stat(from); !os.IsNotExist(err) || seen != 3<<20 {
 		t.Fatalf("after the move: source %v, progress %d", err, seen)
+	}
+}
+
+// A move to another drive that could not take the source away is a
+// failure, and leaves both files.
+func TestAMoveThatLeftTheSourceFails(t *testing.T) {
+	dir := t.TempDir()
+	from, to := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
+	putFile(t, from, []byte("a"))
+	putFile(t, to, []byte("a"))
+	if err := sourceTaken(from, to); !errors.Is(err, contracts.ErrInUse) {
+		t.Errorf("the source stayed: %v, want ErrInUse", err)
+	}
+	if err := os.Chmod(from, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(from, 0o644)
+	if err := sourceTaken(from, to); !errors.Is(err, contracts.ErrDenied) {
+		t.Errorf("a read-only source stayed: %v, want ErrDenied", err)
+	}
+	if err := sourceTaken(from, strings.ToUpper(from)); err != nil {
+		t.Errorf("a change of case: %v", err)
+	}
+	if err := sourceTaken(filepath.Join(dir, "gone.png"), to); err != nil {
+		t.Errorf("the source is gone: %v", err)
+	}
+	for _, f := range []string{from, to} {
+		if _, err := os.Stat(f); err != nil {
+			t.Errorf("%s went: %v", f, err)
+		}
+	}
+}
+
+// TestMoveFileToAnotherDriveOfAHeldFile runs where the test's folder and
+// the temporary folder are on different drives. The source is held open by
+// a program that lets others read it but not delete it: the system copies
+// it and cannot take it away.
+func TestMoveFileToAnotherDriveOfAHeldFile(t *testing.T) {
+	here, err := os.MkdirTemp(".", "move-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(here)
+	there := t.TempDir()
+	abs, _ := filepath.Abs(here)
+	if strings.EqualFold(filepath.VolumeName(abs), filepath.VolumeName(there)) {
+		t.Skip("the temporary folder is on the same drive")
+	}
+	from, to := filepath.Join(abs, "a.bin"), filepath.Join(there, "a.bin")
+	putFile(t, from, []byte("held"))
+	name, _ := windows.UTF16PtrFromString(from)
+	h, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = (native{}).MoveFile(from, to, nil)
+	windows.CloseHandle(h)
+	t.Logf("moving a held file to another drive: %v", err)
+	_, serr := os.Stat(from)
+	if serr == nil && err == nil {
+		t.Fatalf("the move succeeded and the source stayed")
+	}
+	if err != nil && serr != nil {
+		t.Errorf("a failed move took the source: %v", serr)
+	}
+}
+
+func TestTheProgressRoutineReadsBothLayouts(t *testing.T) {
+	var got int64
+	big := int64(5)<<32 | 7
+	err := withReporter(func(done int64) bool { got = done; return done < 100 }, func(_, data uintptr) error {
+		if unsafe.Sizeof(uintptr(0)) == 8 {
+			if r := progressRoutine64(0, uintptr(big), 0, 0, 0, 0, 0, 0, data); r != progressCancel || got != big {
+				t.Errorf("64-bit: returned %d, saw %d, want %d", r, got, big)
+			}
+		}
+		if r := progressRoutine32(0, 0, 7, 5, 0, 0, 0, 0, 0, 0, 0, 0, data); r != progressCancel || got != big {
+			t.Errorf("32-bit: returned %d, saw %d, want %d", r, got, big)
+		}
+		if r := progressRoutine32(0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, data); r != progressContinue || got != 9 {
+			t.Errorf("32-bit small: returned %d, saw %d", r, got)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

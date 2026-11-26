@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"reflib/internal/app"
+	"reflib/internal/platform"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -57,6 +58,10 @@ func (sh *shell) openWindow() {
 	sh.guardClose(win)
 	// The clean-up of the thumbnails looks a while after the first screen.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { sh.startCleanup() })
+	// The system's questions while files go to the recycle bin open in front of it.
+	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		platform.SetOwnerWindow(uintptr(win.NativeWindow()))
+	})
 	win.OnWindowEvent(events.Common.WindowFilesDropped, sh.dropped)
 	if ok {
 		// When the page first runs, the window and the screens are known.
@@ -190,6 +195,7 @@ func (sh *shell) closeWebview() {
 	sh.gate.Shut()
 	sh.window = nil
 	win.letGo.Store(true)
+	platform.SetOwnerWindow(0)
 	win.Close()
 	log.Print("window: hidden for ", webviewIdle, "; its webview is closed")
 }
