@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: suggestions in the panel</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The screen: the viewer (boards 3, 20, 35) with the tags part of phase 3 -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Inbox</x-import>
+<span style="font-weight: 600">__hatsune_miku_vocaloid_drawn_by_x__0a1b.png</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 of 318</span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,100%" default-value="Fit" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Show in Explorer</x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<!-- The stage -->
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="flex: 1; min-height: 560px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 640px; aspect-ratio: 0.707; border-radius: 4px; overflow: hidden; background: #6b7f93"><div style="position: absolute; left: 32%; right: 32%; bottom: 0; height: 60%; border-radius: 999px 999px 0 0; background: #c9d4de"></div>
+<div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 {{t.w}}"></x-import></sc-for></div>
+</div>
+
+<!-- The panel -->
+<div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="PNG · 3.1 MB · 2048 × 2896" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="XMP, PNG text" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Danbooru · post 7104412" style="display: block"></x-import>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Suggested" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="check">Confirm all 3</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">vocaloid</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="80" removable="{{yes}}">long hair</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Not sure" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="50" muted="{{yes}}" removable="{{yes}}">twintails</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Why" default-open="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}" style="display: block"></x-import>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Conflict" style="display: block"></x-import>
+<span style="font-weight: 600">Artist: some-artist or painter?</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{cands}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is some-artist</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is painter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="New names" style="display: block"></x-import>
+<sc-for list="{{names}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}" style="display: block"></x-import></sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+</div>
+
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Ignored (2)" default-open="{{no}}" style="display: block"></x-import>
+
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" icon="tag">Review this file</x-import></div>
+
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="Stage pose; good for the sleeve folds." style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys</span>
+<span style="color: var(--mute)">Left and Right: previous and next · T: add a tag · A: confirm all suggested · Esc: back to the folder</span></div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">One click: confirm or reject</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><span style="color: var(--mute)">a click on the name</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku</x-import></div>
+<span style="color: var(--mute)">The name confirms: the chip becomes a filled tag at the end of the confirmed ones. The cross rejects: the chip goes, and the tag is never suggested on this file again. Both act at once, with no question and no toast: the change is in front of you.</span>
+<span style="color: var(--mute)">Missing in the design system: Chip has no press of its own, only the cross (onRemove). It gets one in the design system before the UI code (Q1).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Why, on demand</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{chipMenu}}"></x-import></div>
+<span style="color: var(--mute)">"Why" under the suggestions folds, closed at first; the panel remembers it, like File and Metadata. Open, it has one row per item: where it was found and how sure, as the review screen says it. A right-click on a suggested chip gives the menu above; its "Why" opens the fold.</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{whyOne}}" style="display: block"></x-import>
+<span style="color: var(--mute)">A tag found more than once shows each source, then "Together"; the rows that disagreed follow it.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review this file: the review tab, on this file</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Inbox,Review" default-value="Review"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid" style="display: block">Suggested for 38 files. This file is under the cursor.</x-import>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="On this file" count="7"></x-import>
+<div style="display: flex; flex-direction: column"><sc-for list="{{fileItems}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{fcols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">It opens the review tab, or goes to it, on the group of the file's first item in the screen's order (Suggested, Not sure, Conflicts, New names; by kind within each), with this file under the cursor, so the pane at the right lists all on it. Shown only while something waits on the file.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys in the viewer</span>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">A</x-import> Confirm all suggested on the file</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Tab</x-import> To a suggested chip, then from one to the next</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Enter</x-import> On a suggested chip: confirm it</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Backspace</x-import> On a suggested chip: reject it</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">T</x-import> Add a tag, as now</span>
+</div>
+<span style="color: var(--mute)">A is free in the viewer and confirms in the review screen too. R is the viewer's turn, so rejecting has no key of its own; Delete never rejects, since in the viewer it deletes the file. "Not sure" items are left out of A, as they are unticked in review. "Review this file" has no key (Q6).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After an answer in the panel</span>
+<span style="font-weight: 600">"Create the tag" on x</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="90" removable="{{yes}}">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="85" removable="{{yes}}">x</x-import></div>
+<span style="color: var(--mute)">The tag is made as found, of the kind proposed (Artist); its files are merged again at once, and here it comes back as a suggestion. Its name and kind are changed in the tag manager.</span>
+<span style="font-weight: 600">"It is some-artist"</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">concert</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">stage lights</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">some-artist</x-import></div>
+<span style="color: var(--mute)">The one chosen is confirmed and the other taken off this file. The conflict part goes. Other files with the same conflict wait in the review tab.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file with nothing suggested</span>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">rim light</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+<span style="color: var(--mute)">Nothing waits on this file.</span>
+<span style="color: var(--mute)">The tags part is as in phase 1c, with one muted line under the field. No "Review this file".</span>
+<span style="font-weight: 600">Not read yet</span>
+<span style="color: var(--mute)">Tags are suggested once the background work has read this file.</span>
+<span style="color: var(--mute)">For a library file the merge has still to read; the line changes to the suggestions when tags.changed names the file.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A file outside the library</span>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hands</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a tag" key-hint="T" style="display: block"></x-import>
+<span style="color: var(--mute)">Tags are suggested only for files in the library folders.</span>
+<span style="color: var(--mute)">Tags by hand work as on board 26. No suggestions, no Why, no "Review this file", and A does nothing; FileReview is not called. A folder excluded from the library counts as outside.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0045 §7, ADR 0034, ADR 0043)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const strip = [
+  { w: '50px', bg: '#6b7f93', state: 'default' }, { w: '54px', bg: '#7d6a85', state: 'default' }, { w: '108px', bg: '#85665c', state: 'default' },
+  { w: '48px', bg: '#8c7767', state: 'default' }, { w: '72px', bg: '#6b7f93', state: 'selected' }, { w: '54px', bg: '#5f7c80', state: 'default' },
+  { w: '128px', bg: '#5d7568', state: 'default' }, { w: '50px', bg: '#4f5d72', state: 'default' }, { w: '58px', bg: '#9a8d7b', state: 'default' },
+  { w: '96px', bg: '#7d6a85', state: 'default' }, { w: '50px', bg: '#85665c', state: 'default' }, { w: '54px', bg: '#8c7767', state: 'default' },
+];
+const why = [
+  { label: 'hatsune miku', value: 'Sidecar .txt, file name · 90%' },
+  { label: 'vocaloid', value: 'Sidecar .txt, file name · 90%' },
+  { label: 'long hair', value: 'Sidecar .txt · 80%' },
+  { label: 'twintails', value: 'File name, from the Danbooru name · 50%' },
+];
+const whyOne = [
+  { label: 'Sidecar .txt', value: 'hatsune_miku · 80%' },
+  { label: 'File name', value: 'hatsune_miku, from the Danbooru name · 50%' },
+  { label: 'Together', value: '90%: 2 sources agree' },
+];
+const cands = [
+  { label: 'some-artist', value: 'Sidecar .json · 80%' },
+  { label: 'painter', value: 'Sidecar .txt · 80%' },
+];
+const ncols = 'minmax(0, 1fr) 72px minmax(0, 1fr)';
+const names = [
+  { selected: true, cells: ['x', 'Artist', 'File name'] },
+  { cells: ['stage_microphone', 'General', 'Sidecar .txt'] },
+];
+const chipMenu = [
+  { label: 'Confirm', hint: 'Enter', active: true },
+  { label: 'Reject', hint: 'Backspace' },
+  '-',
+  'Why',
+  'Manage this tag',
+  'Review this file',
+];
+const fcols = 'minmax(0, 1fr) 72px 44px';
+const fileItems = [
+  ['hatsune miku', 'Suggested', n('90%')],
+  ['vocaloid', 'Suggested', n('90%')],
+  ['long hair', 'Suggested', n('80%')],
+  ['twintails', 'Not sure', n('50%')],
+  ['Artist: some-artist or painter', 'Conflict', n('80%')],
+  ['Artist: x', 'New name', n('85%')],
+  ['stage_microphone', 'New name', n('80%')],
+];
+const goCalls = [
+  { label: 'Ready', value: 'FileReview (items and evidence of one file), Confirm, Reject, Pick, MapName, CreateTags, NotATag; the events tags.changed and review.count' },
+  { label: 'Confirm all', value: 'New: ReviewAPI.ConfirmFile(file, tags), one call and one transaction for every suggestion on one file, as ADR 0045 asks of bulk. The review pane\'s "Confirm 3 suggested" makes one call per tag today and would use it too' },
+  { label: 'Not read yet', value: 'New: FileReviewDTO.Due, true while the file waits for the merge (merge_due), so the panel can say "not read yet" rather than "nothing waits"' },
+  { label: 'Not needed', value: 'Whether a file is in the library: the UI has it from the folder (inLibrary). Opening the review tab on a file: the UI, from FileReview\'s first item and GroupFiles' },
+];
+const rules = [
+  { n: '1', text: 'The tags part keeps the confirmed tags and the field as in phase 1c; under them, in this order and each only when it has something: Suggested, Not sure, Why, Conflict, New names, Ignored, then "Review this file".' },
+  { n: '2', text: 'A suggested chip is dashed with its confidence; "Not sure" (30% to 60%) is the same, muted. Filled means you confirmed it; dashed means the app proposed it.' },
+  { n: '3', text: 'A click on a suggested chip confirms it; its cross rejects it. A rejected tag is never suggested on this file again. Neither asks first: one file, one tag.' },
+  { n: '4', text: '"Confirm all 3" confirms every suggestion on the file in one step; "Not sure" items are left out. Nothing here acts on other files.' },
+  { n: '5', text: '"Why" folds and says, per item, where it was found and how sure, in the words of the review screen (board 4): Sidecar .txt, XMP keyword, File name, Download record.' },
+  { n: '6', text: 'A conflict (an artist or a medium the sources disagree on) gets "It is …" for each candidate and "Neither". No "Later": leaving it is later.' },
+  { n: '7', text: 'New names list the name as found, the kind proposed and where it was found; the buttons act on the row chosen: "Create the tag" (as found, of that kind), "Same as an existing tag" (opens the review tab on that name, where the tag is chosen) and "Not a tag".' },
+  { n: '8', text: '"Ignored" lists, folded, the names of this file\'s evidence the merge drops, such as highres. Nothing to answer; "Stop ignoring" is in the tag manager.' },
+  { n: '9', text: 'Every answer sends tags.changed; the panel reads FileReview again for the file shown, and the sidebar count follows review.count.' },
+  { n: '10', text: 'Only files in the library folders get suggestions (ADR 0043). Outside them, and in an excluded folder, the part says so in one line; tags by hand still work.' },
+];
+const questions = [
+  { n: 'Q1', text: 'A click on a suggested chip\'s name confirms it, the cross rejects it. Chip gets a press (onClick) in the design system first.' },
+  { n: 'Q2', text: '"Why" is one fold under the suggestions, closed at first and remembered, and "Why" is in the chip\'s right-click menu. No tooltip.' },
+  { n: 'Q3', text: '"Not sure" items show in the viewer, muted, with the same click and cross.' },
+  { n: 'Q4', text: 'New names: "Create the tag" and "Not a tag" in place; "Same as an existing tag" opens the review tab on the name.' },
+  { n: 'Q5', text: '"Ignored" shows in the viewer, folded and closed.' },
+  { n: 'Q6', text: 'Keys: A confirms all suggested; Enter and Backspace on a focused chip; no key to reject all, none for "Review this file".' },
+  { n: 'Q7', text: 'The review tab opens on the file\'s first item in the screen\'s order, with the file under the cursor.' },
+  { n: 'Q8', text: 'Outside the library, one muted line says tags are suggested only in the library folders.' },
+  { n: 'Q9', text: 'No "Review this file" in the browser\'s context menu for now.' },
+];
+return { yes: true, no: false, strip, why, whyOne, cands, ncols, names, chipMenu, fcols, fileItems, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
