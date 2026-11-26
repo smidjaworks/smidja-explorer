@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"time"
 
 	"reflib/internal/app"
 	"reflib/internal/library/sqlitelib"
@@ -19,7 +20,7 @@ func startupFirst(folder app.DataFolder) bool {
 	err := folder.Check(sqlitelib.FileName)
 	switch {
 	case errors.Is(err, app.ErrDataUnreachable):
-		runStartup(func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(folder.Path, func(pick func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewStartupService(folder.Default, folder.Path, sqlitelib.FileName, pick, restart, quit)
 		})
 		return true
@@ -29,7 +30,7 @@ func startupFirst(folder app.DataFolder) bool {
 		sh := &shell{dataDir: folder.Path} // the move is written in the old folder's log
 		sh.startLog()
 		defer sh.closeLog()
-		runStartup(func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
+		runStartup(folder.Path, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewMovingService(folder, sqlitelib.FileName, restart, quit)
 		})
 		return true
@@ -41,10 +42,13 @@ func startupFirst(folder app.DataFolder) bool {
 // dialog and the ways to end the window.
 type newStartup func(pick func(title string) (string, error), restart, quit func()) *app.StartupService
 
-// runStartup shows the start-up window in place of the app. It returns when
-// the window closes, after the owner quit or after the app was started
-// again.
-func runStartup(newService newStartup) {
+// runStartup shows the start-up window of the data folder dataDir in place
+// of the app. It returns when the window closes, after the owner quit or
+// after the app was started again. One start-up window per data folder:
+// Wails keeps the lock until the process ends, and under `wails3 dev` a copy
+// that started itself again stays (waitForNewCopy), so a lock shared by every
+// folder would keep any other start-up window from opening.
+func runStartup(dataDir string, newService newStartup) {
 	var wails *application.App
 	pick := func(title string) (string, error) { return pickFolder(wails, title) }
 	quit := func() { wails.Quit() }
@@ -52,6 +56,7 @@ func runStartup(newService newStartup) {
 		if err := startAgain(); err != nil {
 			log.Printf("start-up: start the app again: %v", err)
 		}
+		closeBeforeWaiting(wails)
 		wails.Quit()
 	}
 	svc := newService(pick, restart, quit)
@@ -60,7 +65,7 @@ func runStartup(newService newStartup) {
 		Assets:   application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Services: []application.Service{application.NewService(svc)},
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "reflib-startup",
+			UniqueID: instanceID(dataDir) + "-startup",
 		},
 	})
 	wails.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -139,4 +144,39 @@ func waitForNewCopy() {
 	if err := newCopy.Wait(); err != nil {
 		log.Printf("the new copy of the app ended: %v", err)
 	}
+}
+
+// closeLimit is how long closeBeforeWaiting waits for the windows to go.
+const closeLimit = 5 * time.Second
+
+// closeBeforeWaiting closes every window of the app and waits until Wails
+// has destroyed them, under `wails3 dev` only, where this process stays for
+// waitForNewCopy. Wails' Quit closes the windows only by an event whose
+// handler needs the message loop that Quit ends, so a window left to it
+// stays on screen with no loop: "Not Responding". The tray icon goes within
+// Quit itself. Called with the loop running and off its thread, before
+// Quit; a built app exits right after Quit and needs none of this.
+func closeBeforeWaiting(wails *application.App) {
+	if !underDev() {
+		return
+	}
+	if !closeAll(wails.Window.GetAll, closeLimit) {
+		log.Printf("a window was still open after %s", closeLimit)
+	}
+}
+
+// closeAll closes each window that all lists and waits, at most limit,
+// until all lists none; false when one stayed.
+func closeAll[W interface{ Close() }](all func() []W, limit time.Duration) bool {
+	for _, w := range all() {
+		w.Close()
+	}
+	deadline := time.Now().Add(limit)
+	for len(all()) > 0 {
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	return true
 }
