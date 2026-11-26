@@ -147,10 +147,17 @@ export function cancel(): void {
   if (tr) void api.cancelTransfer(tr.id).catch(s.report);
 }
 
-/** Answers the question about a taken name. */
+/** The clash last answered, as "transfer:seq": a second click on the question sends nothing. */
+let answered = "";
+
+/** Answers the question about a taken name: that clash, and only once. */
 export function answer(choice: api.ClashChoice, forAll: boolean): void {
   const tr = asking.value;
-  if (tr) void api.answerClash(tr.id, choice, forAll).catch(s.report);
+  if (!tr?.clash) return;
+  const key = `${tr.id}:${tr.clash.seq}`;
+  if (key === answered) return;
+  answered = key;
+  void api.answerClash(tr.id, tr.clash.seq, choice, forAll).catch(s.report);
 }
 
 /** Starts the failed files again and closes the banner. */

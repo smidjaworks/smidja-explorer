@@ -55,7 +55,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 	}
 	if cl := s.Clash; cl != nil {
 		t.Clash = &api.TransferClash{
-			Name: cl.Name, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
+			Seq: cl.Seq, Name: cl.Name, HereSize: cl.Here.Size, HereMs: ms(cl.Here.Mod),
 			ArrivingSize: cl.Arriving.Size, ArrivingMs: ms(cl.Arriving.Mod), KeepName: cl.KeepName,
 		}
 		t.MayReplace = mayReplace(ctx, k.Lib)
@@ -313,8 +313,8 @@ func (s *FileOpsService) Transfers() ([]api.Transfer, error) {
 	return mapSlice(states, func(t transfer.State) api.Transfer { return s.core.transferOut(ctx, t) }), nil
 }
 
-func (s *FileOpsService) AnswerClash(id int64, choice string, all bool) error {
-	err := s.core.Transfers.Answer(context.Background(), id, transfer.Choice(choice), all)
+func (s *FileOpsService) AnswerClash(id int64, clash int, choice string, all bool) error {
+	err := s.core.Transfers.Answer(context.Background(), id, clash, transfer.Choice(choice), all)
 	if errors.Is(err, transfer.ErrBadChoice) {
 		return errBadChoice(choice)
 	}

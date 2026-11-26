@@ -242,8 +242,8 @@ func (r *opsRig) transfer(t *testing.T, move bool, files, dirs []int64, dest int
 		t.Fatal(err)
 	}
 	if choice != "" {
-		r.waitFor(t, id, "asking")
-		if err := r.ops.AnswerClash(id, choice, false); err != nil {
+		asked := r.waitFor(t, id, "asking")
+		if err := r.ops.AnswerClash(id, asked.Clash.Seq, choice, false); err != nil {
 			t.Fatal(err)
 		}
 	}

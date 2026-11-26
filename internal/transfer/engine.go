@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	c "reflib/internal/contracts"
 )
 
 var (
@@ -48,9 +50,14 @@ type job struct {
 	all     Choice // the answer for every clash after, once "do the same" was ticked
 	clashes int    // counted when planned
 	asked   int
+	// asking is the Seq of the clash that waits for its answer, 0 when none
+	// does: an answer is taken once, and only for the clash it was given
+	// for. Guarded by e.mu.
+	asking  int
 	emitted time.Time
 	below   []string        // the folders below Dest the run made or put files in, parents first
 	seen    map[string]bool // below, by c.PathKey
+	made    map[string]bool // the source folders whose folder at the destination was made, by c.PathKey
 }
 
 // New starts the engine's goroutine; Close ends it.
@@ -103,8 +110,11 @@ func (e *Engine) States() []State {
 	return out
 }
 
-// Answer goes on after a clash. all applies it to every clash after.
-func (e *Engine) Answer(ctx context.Context, id int64, choice Choice, all bool) error {
+// Answer goes on after the clash numbered seq (Clash.Seq). all applies it
+// to every clash after. A second answer to the same clash, or one to a
+// clash that was already answered, is ErrNotAsking: it never reaches the
+// clash after it.
+func (e *Engine) Answer(ctx context.Context, id int64, seq int, choice Choice, all bool) error {
 	if choice != Skip && choice != KeepBoth && choice != Replace {
 		return ErrBadChoice
 	}
@@ -117,9 +127,10 @@ func (e *Engine) Answer(ctx context.Context, id int64, choice Choice, all bool) 
 	if j == nil {
 		return ErrUnknown
 	}
-	if j.Phase != Asking {
+	if j.Phase != Asking || j.asking == 0 || j.asking != seq {
 		return ErrNotAsking
 	}
+	j.asking = 0
 	if all {
 		j.all = choice
 	}
@@ -151,17 +162,37 @@ func (e *Engine) Retry(id int64) (int64, error) {
 		e.mu.Unlock()
 		return 0, ErrUnknown
 	}
-	r := Request{Op: j.Op, Dest: j.Dest}
-	for _, f := range j.Failed {
-		if f.Code != CodeIntoItself {
-			r.Sources = append(r.Sources, f.Path)
-		}
-	}
+	r := retryOf(j.Op, j.Dest, j.Failed)
 	e.mu.Unlock()
 	if len(r.Sources) == 0 {
 		return 0, errNothingLeft
 	}
 	return e.Start(r), nil
+}
+
+// retryOf is the request that tries again what failed: each file or folder
+// to where it was to go. One below a folder that failed too goes with it.
+func retryOf(op Op, dest string, failed []Failure) Request {
+	r := Request{Op: op, Dest: dest}
+	for i, f := range failed {
+		if f.Code == CodeIntoItself || belowAnother(i, failed) {
+			continue
+		}
+		r.Sources = append(r.Sources, f.Path)
+		r.To = append(r.To, f.To)
+	}
+	return r
+}
+
+// belowAnother says whether failed[i] lies below another that failed.
+func belowAnother(i int, failed []Failure) bool {
+	key := c.PathKey(failed[i].Path)
+	for k, g := range failed {
+		if k != i && g.Code != CodeIntoItself && c.PathKey(g.Path) != key && c.Within(failed[i].Path, g.Path) {
+			return true
+		}
+	}
+	return false
 }
 
 func (e *Engine) find(id int64) *job {
@@ -188,6 +219,7 @@ func (j *job) stopped() bool {
 func (j *job) snapshot() State {
 	s := j.State
 	s.Sources = slices.Clone(s.Sources)
+	s.To = slices.Clone(s.To)
 	s.Failed = slices.Clone(s.Failed)
 	if s.Clash != nil {
 		cl := *s.Clash
