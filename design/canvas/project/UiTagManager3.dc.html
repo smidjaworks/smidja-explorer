@@ -75,7 +75,7 @@ body{margin:0}
 </sc-for>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into rim lite</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not the same</x-import></div>
-<span style="color: var(--mute)">The row chosen shows its pair; the buttons act on it. The first button keeps the tag on more files. "Not the same" drops the pair from the list for good.</span>
+<span style="color: var(--mute)">The row chosen shows its pair; the buttons act on it. The first button keeps the tag on more files. "Not the same" is kept as the pair, until either tag is deleted or merged.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -97,14 +97,15 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Ignored names</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{iHead}}" columns="{{icols}}"></x-import><sc-for list="{{ignored}}" as="r" hint-placeholder-count="7"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{icols}}"></x-import></sc-for></div>
-<span style="color: var(--mute)">In the middle panel while "Ignored names" is chosen; the panel at the right says what ignoring does. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag".</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Ignore a name" style="display: block"></x-import>
+<span style="color: var(--mute)">In the middle panel while "Ignored names" is chosen; the panel at the right says what ignoring does. Built-in names are site housekeeping and come with the app; "You" are the names answered "Not a tag" or added here. "Stop ignoring" is not asked first, for either.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">"オリジナル" is no longer ignored. The library is merged again in the background.</x-import></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggested beside confirmed</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}"></x-import><sc-for list="{{sugg}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" muted="{{r.muted}}" columns="{{cols}}"></x-import></sc-for></div>
-<span style="color: var(--mute)">"Files" counts the files that have the tag confirmed; "Suggested" those that have it only suggested, not yet answered. A click on a suggested count opens the review tab on that tag's group. A tag made from a site name starts with suggestions alone, like "kagamine rin".</span>
+<span style="color: var(--mute)">"Files" counts the files that have the tag confirmed; "Suggested" those that have it only suggested, not yet answered. A click on a suggested count opens the review tab on that tag's group. A tag made from a site name starts with suggestions alone, like "kagamine rin"; "On no file" and "Delete them all" spare it.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -128,12 +129,12 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0045, ADR 0034, ADR 0010)</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0045 §9, ADR 0034, ADR 0010)</span>
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open questions for the owner</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -217,27 +218,28 @@ const ignored = [
 const goCalls = [
   { label: 'Ready', value: 'Managed, Rename, SetKind, SetSeries, AddAlias, RemoveAlias, Merge, Delete, DeleteEmpty; review: MapName, CreateTags, NotATag, StopIgnoring, Ignored', mono: false },
   { label: 'Suggested counts', value: 'New: a suggested count per tag in Managed (TagDTO.Suggested), from a store method in sqlitelib and memlib', mono: false },
-  { label: 'Possible duplicates', value: 'New: TagAPI.Duplicates, pairs with a reason code; and NotDuplicates with a table of its own, if "Not the same" is kept', mono: false },
+  { label: 'Possible duplicates', value: 'New: TagAPI.Duplicates, pairs with a reason code; NotDuplicates with a table of the answered pairs', mono: false },
+  { label: 'On no file', value: 'Changed: DeleteEmpty and the empty count spare a tag that is suggested', mono: false },
   { label: 'Names from sites', value: 'New: a site filter on ReviewAPI.Groups for new names, and that count in ReviewCount for the sidebar row', mono: false },
   { label: 'Ignored names', value: 'Changed: Ignored returns each key with whether it is built in', mono: false },
 ];
 const rules = [
   { n: '1', text: 'Every tag shows two counts: files with it confirmed, and files with it only suggested. Suggested counts the library folders only, like the review screen.' },
   { n: '2', text: 'A suggested count opens the review tab on that tag\'s group; "Review 38 suggested" on the chosen tag does the same.' },
-  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name. The app only points them out; nothing merges without the owner.' },
+  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name. The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
   { n: '4', text: 'A merge is asked first, says how many files and suggestions move, and turns the name merged away into another name of the tag kept.' },
   { n: '5', text: '"Names from sites" opens the review screen\'s New names with the filter "From sites". A name mapped there becomes another name of the tag and is matched on every file from then on.' },
-  { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again.' },
-  { n: '7', text: '"Ignored names" lists built-in housekeeping names and the owner\'s "Not a tag" answers. "Stop ignoring" merges every library file again in the background; it is not asked first.' },
+  { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again. Their site is not shown (A4).' },
+  { n: '7', text: '"Ignored names" lists built-in housekeeping names and the owner\'s "Not a tag" answers. "Stop ignoring" merges every library file again in the background; it is not asked first. A name can be added by hand (A5).' },
   { n: '8', text: 'Every change sends tags.changed, so every view reads its tags again. There is no undo before phase 3b.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'What counts as names alike: one letter apart, with a space or hyphen dropped, from five letters up? And are two kinds with the same name always listed?' },
-  { n: 'Q2', text: 'Is "Not the same" remembered (a new table), or does the pair come back after a restart?' },
-  { n: 'Q3', text: 'Should "On no file" and "Delete them all" spare a tag that is only suggested, such as "kagamine rin"? Today they count confirmed files alone.' },
-  { n: 'Q4', text: 'Should the chosen tag say which other names came from a site (needs the site stored with the alias), or are all other names alike?' },
-  { n: 'Q5', text: 'Should the ignored list let the owner add a name by hand, and should "Stop ignoring" a built-in name be asked first?' },
-  { n: 'Q6', text: 'Is "Names from sites" a row here that opens the review tab (as drawn), or a view of its own inside the tag manager?' },
+  { n: 'A1', text: 'Alike means any of: the same name once folded, with spaces, _ and - left out; one tag\'s other name is another tag\'s name; one edit apart, both names of 6 or more letters. The same name in two kinds is always listed.' },
+  { n: 'A2', text: '"Not the same" is remembered as the pair, until either tag is deleted or merged.' },
+  { n: 'A3', text: '"On no file" and "Delete them all" spare a tag that is only suggested, such as "kagamine rin".' },
+  { n: 'A4', text: 'Other names do not show their site, for now; showing it is a later option (it needs the site stored with the alias).' },
+  { n: 'A5', text: 'The owner can add a name to ignore by hand. "Stop ignoring" is not asked first, for a built-in name either.' },
+  { n: 'A6', text: '"Names from sites" opens the review tab on New names, filtered to sites, as drawn.' },
 ];
 return { yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions };
 }
