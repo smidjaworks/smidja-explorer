@@ -2,10 +2,11 @@
 // numbers Go sends (board 4).
 
 import { describe, expect, it } from "vitest";
-import type { ReviewEntry } from "../api";
+import type { ReviewEntry, Tag } from "../api";
+import { vocabulary } from "../tagging";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { groupCells } from "./ReviewGroups";
-import { entryKind, entryScore, evidenceLabel, evidenceValue, foundOn, groupBody } from "./reviewText";
+import { entryKind, entryName, entryScore, evidenceLabel, evidenceValue, foundOn, groupBody } from "./reviewText";
 
 const ignored: ReviewEntry = {
   kind: "ignored",
@@ -59,5 +60,33 @@ describe("the evidence of an item", () => {
     expect(evidenceLabel(piece)).toBe("File name");
     expect(evidenceValue(piece)).toBe("hatsune_miku, from the Danbooru name · 50%");
     expect(evidenceValue({ ...piece, producer: "sidecar", from: "tag", score: 0.8 })).toBe("hatsune_miku · 80%");
+  });
+});
+
+describe("a conflict on a file", () => {
+  it("names its candidates in the group's order, not by how sure each is", () => {
+    const tag = (id: number, name: string): Tag => ({
+      id,
+      name,
+      type: "artist",
+      parent: 0,
+      count: 0,
+      aliases: [],
+      description: "",
+    });
+    vocabulary.value = [tag(5, "alpha"), tag(6, "beta")];
+    const conflict: ReviewEntry = {
+      ...ignored,
+      kind: "conflict",
+      key: ",5,6,",
+      type: "artist",
+      name: "",
+      score: 0.8,
+      candidates: [
+        { tag: 6, score: 0.8, evidence: [] },
+        { tag: 5, score: 0.7, evidence: [] },
+      ],
+    };
+    expect(entryName(conflict)).toBe("Artist: alpha or beta");
   });
 });

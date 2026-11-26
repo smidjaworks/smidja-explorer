@@ -14,7 +14,7 @@ import { kindName } from "./TagField";
 /** The name, how sure, how many files. */
 const COLUMNS = "minmax(0, 1fr) 44px 44px";
 /** A new name: the name as found, its kind, its site, how many files. */
-const NAME_COLUMNS = "minmax(0, 1fr) 72px 56px 44px";
+const NAME_COLUMNS = "minmax(0, 1fr) 72px 72px 44px";
 
 export interface ReviewGroupsProps {
   groups: readonly ReviewGroup[];
@@ -34,7 +34,10 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
   const left = review.total.value - groups.length;
   const names = groups[0]?.kind === "unresolved";
   return (
-    <section class="panel dupes__list review__groups" aria-label={t("review.groups")}>
+    <section
+      class={`panel dupes__list review__groups${names ? " review__groups--names" : ""}`}
+      aria-label={t("review.groups")}
+    >
       {names ? (
         <NameRows groups={groups} chosen={chosen} />
       ) : (

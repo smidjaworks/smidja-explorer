@@ -160,7 +160,7 @@ export interface FileTileProps {
   ticks: boolean;
 }
 
-/** One file: its picture, its tick, how sure. A click puts the cursor on it. */
+/** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it. */
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const row = review.rows.value.get(file.file);
   const src = row ? pictureUrl(row, failedPictures.value) : undefined;
@@ -172,22 +172,18 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
         state={state}
         height={TILE}
         title={name}
+        badge={formatPercent(file.score)}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
       >
-        <div class="review__over">
-          {ticks ? (
+        {ticks ? (
+          <span class="review__over">
             <Checkbox
               checked={review.ticked.value.has(file.file)}
               aria-label={name}
               onChange={() => review.toggleTick(file.file)}
             />
-          ) : (
-            <span />
-          )}
-          <span class="review__score">
-            <Badge>{formatPercent(file.score)}</Badge>
           </span>
-        </div>
+        ) : null}
       </GridTile>
     </div>
   );
