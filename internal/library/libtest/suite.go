@@ -95,6 +95,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
 	}
 	maps.Copy(tests, sourceTests)
+	maps.Copy(tests, duplicateTests)
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
 	}

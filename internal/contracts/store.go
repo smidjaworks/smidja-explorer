@@ -362,6 +362,7 @@ type Library interface {
 	SentLog
 	SettingsStore
 	PinStore
+	DuplicateStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

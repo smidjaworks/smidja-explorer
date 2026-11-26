@@ -60,6 +60,7 @@ type shell struct {
 	backlog *app.Backlog
 	gov     *app.Governor
 	prune   *app.Pruner
+	purge   *app.Purger
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	down    sync.Once
@@ -158,6 +159,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
 	sh.prune = app.NewPruner(core)
+	sh.purge = app.NewPurger(core)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
@@ -263,6 +265,7 @@ func (sh *shell) start() {
 	sh.host.Start()
 	sh.gov.Start()
 	sh.prune.Start()
+	sh.purge.Start()
 	sh.backlog.Start()
 	sh.core.Sources.Start()
 	sh.startTray()
@@ -331,6 +334,7 @@ func (sh *shell) stop() {
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
+	sh.purge.Stop()
 	sh.core.Stop()    // the refills it queues, before the backlog they feed
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()

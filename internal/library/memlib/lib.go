@@ -81,6 +81,8 @@ type Library struct {
 
 	fresh   map[c.FileID]bool       // new to the scan, not yet matched (ADR 0043)
 	choices map[c.FileID][]c.FileID // new file -> the missing files it could be
+
+	answers map[c.DuplicatePair]c.DuplicateAnswer // what the owner said of duplicates (ADR 0043)
 }
 
 var _ c.Library = (*Library)(nil)
@@ -109,6 +111,7 @@ func New() *Library {
 		settings:  map[string]string{},
 		fresh:     map[c.FileID]bool{},
 		choices:   map[c.FileID][]c.FileID{},
+		answers:   map[c.DuplicatePair]c.DuplicateAnswer{},
 	}
 }
 
@@ -439,6 +442,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.visible, id)
 	delete(l.fresh, id)
 	delete(l.choices, id)
+	l.dropAnswers(id)
 	kept := l.evidence[:0]
 	for _, e := range l.evidence {
 		if e.File != id {

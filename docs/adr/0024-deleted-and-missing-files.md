@@ -20,7 +20,8 @@ Diagram: [the life of a file's row](../diagrams/lifecycle.svg).
 
 - Deleting is off until switched on in the settings, is only ever a move to the recycle bin, fails when the bin cannot take the file, and applies only to files ([0033](0033-deleting-is-an-option-with-guards.md)).
 - "Removed for good" deletes the row, its evidence, tags and thumbnail. The scheduled backup (last step of phase 7) holds it until rotated out.
-- The 30 days are fixed; a setting can follow if asked for. The delete question does not name them, because the purge does not exist before phase 2.
+- The 30 days are fixed; a setting can follow if asked for. The delete question does not name them.
+- **The purge** runs a few minutes after the start and then daily (`internal/app/purge.go`): rows marked deleted more than 30 days before go, with their thumbnails. A deleted row that is also marked missing (its folder went) is kept, as any missing row.
 - An unreachable library folder (an unplugged drive) marks nothing missing until it can be read again.
 - The toast after a delete names the recycle bin; undo comes in phase 3.
 - Files in visited folders that are not library folders hold no tags or notes; their rows are simply dropped.
@@ -39,7 +40,7 @@ A renamed file or folder keeps its row: the disk is renamed first, the row at on
 ### Phases
 
 - 1a: the deleted and missing marks, the missing-files list, removal by hand.
-- 2: the purge after 30 days, on its own schedule; re-attachment through file identity.
+- 2: the purge after 30 days, on its own daily schedule; re-attachment through file identity.
 
 ## Consequences
 

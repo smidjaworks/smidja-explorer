@@ -36,6 +36,7 @@ type Fake struct {
 	RenameErr  error                       // returned by Rename when set, as when a file is in use
 	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
 	BinDir     string                      // when set, Trash moves the files here, as the recycle bin takes them
+	FailTrash  map[string]error            // returned by Trash for a path of this name; nothing of that call moves
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -153,6 +154,11 @@ func (f *Fake) Trash(paths []string) error {
 	defer f.mu.Unlock()
 	if f.Err != nil {
 		return f.Err
+	}
+	for _, p := range paths {
+		if err := f.FailTrash[filepath.Base(p)]; err != nil {
+			return err
+		}
 	}
 	f.Trashed = append(f.Trashed, paths...)
 	if f.BinDir == "" {
