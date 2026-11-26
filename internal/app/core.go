@@ -52,6 +52,9 @@ type Core struct {
 	// Sources reads where the library's files came from, in the
 	// background. nil means it is not read: set it with UseSources.
 	Sources *Sources
+	// Index keeps the search index in step, in the background. nil means
+	// it is not kept: set it with UseSearchIndex.
+	Index *SearchIndexer
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
