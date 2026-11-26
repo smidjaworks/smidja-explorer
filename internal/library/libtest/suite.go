@@ -98,6 +98,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 	maps.Copy(tests, sourceTests)
 	maps.Copy(tests, duplicateTests)
 	maps.Copy(tests, foldingTests)
+	maps.Copy(tests, mergeTests)
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
 	}

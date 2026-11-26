@@ -144,3 +144,12 @@ func errThumbSetting(s ThumbSettings) error {
 	return fail(api.APIInvalid, api.ReasonThumbSetting, "The settings do not offer this thumbnail size or quality",
 		map[string]string{"size": strconv.Itoa(s.Size), "quality": strconv.Itoa(s.Quality)})
 }
+
+func errReviewKind(kind string) error {
+	return fail(api.APIInvalid, api.ReasonReviewKind, "There is nothing to review of the kind "+kind, map[string]string{"kind": kind})
+}
+
+func errReviewPick(key string, tag int64) error {
+	return fail(api.APIInvalid, api.ReasonReviewPick, "The tag is not one of the conflict's candidates",
+		map[string]string{"key": key, "tag": strconv.FormatInt(tag, 10)})
+}

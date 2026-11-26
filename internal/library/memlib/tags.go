@@ -3,7 +3,8 @@ package memlib
 import (
 	"context"
 	"sort"
-	"strings"
+
+	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
 )
@@ -56,7 +57,7 @@ func (l *Library) PutTag(_ context.Context, t c.Tag) (c.TagID, error) {
 // named finds the tag of a type with a name, in any case. The lock is held.
 func (l *Library) named(t c.TagType, name string) (c.TagID, bool) {
 	for id, old := range l.tags {
-		if old.Type == t && strings.EqualFold(old.Name, name) {
+		if old.Type == t && tagkey.Fold(old.Name) == tagkey.Fold(name) {
 			return id, true
 		}
 	}
@@ -78,12 +79,12 @@ func (l *Library) PutAlias(_ context.Context, a c.Alias) error {
 func (l *Library) Resolve(raw c.RawTag) (c.Tag, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	text := c.NormalAlias(raw.Text)
+	text := tagkey.Alias(raw.Text)
 	if id, ok := l.aliases[text]; ok {
 		return l.tags[id], true
 	}
 	for _, t := range l.tags {
-		if strings.ToLower(t.Name) == text {
+		if tagkey.Alias(t.Name) == text {
 			return t, true
 		}
 	}
@@ -108,37 +109,7 @@ func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.Merge
 	if l.files[file] == nil {
 		return ErrNotFound
 	}
-	on := l.assigned[file]
-	if on == nil {
-		on = map[c.TagID]c.TagAssignment{}
-		l.assigned[file] = on
-	}
-	for id, a := range on {
-		if a.State == c.TagSuggested {
-			delete(on, id)
-		}
-	}
-	for id, item := range l.reviews {
-		if item.File == file {
-			delete(l.reviews, id)
-		}
-	}
-	now := l.Clock()
-	for _, a := range r.Assignments {
-		if _, decided := on[a.Tag]; decided {
-			continue // confirmed or rejected by the owner: never changed here
-		}
-		a.File, a.State = file, c.TagSuggested
-		if a.UpdatedAt.IsZero() {
-			a.UpdatedAt = now
-		}
-		on[a.Tag] = a
-	}
-	for _, item := range r.Review {
-		l.nextRev++
-		item.ID, item.File = l.nextRev, file
-		l.reviews[item.ID] = item
-	}
+	l.replaceMerge(file, r)
 	return nil
 }
 

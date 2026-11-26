@@ -1,0 +1,481 @@
+package memlib
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+
+	c "reflib/internal/contracts"
+)
+
+// The merge of phase 3 (ADR 0045 §6, §7): due files, inputs, results, the
+// review screen's groups and answers, and the ignored names.
+
+// dueMark is a file's mark for the merge.
+type dueMark struct {
+	seq   int64
+	front bool
+}
+
+// markDue marks the files due; unknown ones are left out. The lock is held.
+func (l *Library) markDue(front bool, ids ...c.FileID) {
+	if l.due == nil {
+		l.due = map[c.FileID]dueMark{}
+	}
+	for _, id := range ids {
+		if l.files[id] == nil {
+			continue
+		}
+		l.nextDue++
+		l.due[id] = dueMark{seq: l.nextDue, front: front || l.due[id].front}
+	}
+}
+
+func (l *Library) MarkMergeDue(_ context.Context, files []c.FileID, front bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.markDue(front, files...)
+	return nil
+}
+
+func (l *Library) MarkAllMergeDue(_ context.Context) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, id := range l.sortedFiles() {
+		if l.mergedNow(id) {
+			l.markDue(false, id)
+		}
+	}
+	return nil
+}
+
+// sortedFiles is every file's ID, in order. The lock is held.
+func (l *Library) sortedFiles() []c.FileID {
+	ids := make([]c.FileID, 0, len(l.files))
+	for id := range l.files {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
+// mergedNow says whether the merge reads a file: on disk, not deleted, in
+// a library folder. The lock is held.
+func (l *Library) mergedNow(id c.FileID) bool {
+	f := l.files[id]
+	return f != nil && !f.Missing && f.DeletedAt.IsZero() && l.inLibrary(id)
+}
+
+func (l *Library) MarkMergeDueFor(_ context.Context, tags []c.TagID, keys []string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	touched := map[c.FileID]bool{}
+	for f, on := range l.assigned {
+		for _, t := range tags {
+			if a, ok := on[t]; ok && a.State == c.TagSuggested {
+				touched[f] = true
+			}
+		}
+	}
+	for _, item := range l.reviews {
+		if namesTag(item, tags) || (item.Kind == c.ReviewUnresolved && slices.Contains(keys, item.Key)) {
+			touched[item.File] = true
+		}
+	}
+	for _, id := range l.sortedFiles() {
+		if touched[id] {
+			l.markDue(true, id)
+		}
+	}
+	return nil
+}
+
+// namesTag says whether an unsure or conflict item names one of the tags.
+func namesTag(item c.ReviewItem, tags []c.TagID) bool {
+	if item.Kind != c.ReviewUnsure && item.Kind != c.ReviewConflict {
+		return false
+	}
+	for _, t := range tags {
+		if strings.Contains(item.Key, c.ReviewKey([]c.TagID{t})) {
+			return true
+		}
+	}
+	return false
+}
+
+func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	all := make([]c.MergeTicket, 0, len(l.due))
+	for id, m := range l.due {
+		if !l.mergedNow(id) {
+			delete(l.due, id)
+			continue
+		}
+		all = append(all, c.MergeTicket{File: id, Mark: m.seq})
+	}
+	slices.SortFunc(all, func(a, b c.MergeTicket) int {
+		fa, fb := l.due[a.File].front, l.due[b.File].front
+		if fa != fb {
+			if fa {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(a.Mark, b.Mark)
+	})
+	return all[:min(limit, len(all))], nil
+}
+
+func (l *Library) MergeInputs(_ context.Context, files []c.FileID) ([]c.MergeInput, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.MergeInput{}
+	for _, id := range files {
+		if l.files[id] == nil {
+			continue
+		}
+		in := c.MergeInput{File: id, Evidence: []c.Evidence{}, Decided: []c.TagAssignment{}}
+		for _, e := range l.evidence {
+			if e.File == id {
+				in.Evidence = append(in.Evidence, e)
+			}
+		}
+		for _, a := range l.sortedAssigned(id) {
+			if a.State != c.TagSuggested {
+				in.Decided = append(in.Decided, a)
+			}
+		}
+		out = append(out, in)
+	}
+	return out, nil
+}
+
+// sortedAssigned is a file's tags in every state, by tag. The lock is held.
+func (l *Library) sortedAssigned(file c.FileID) []c.TagAssignment {
+	out := make([]c.TagAssignment, 0, len(l.assigned[file]))
+	for _, a := range l.assigned[file] {
+		out = append(out, a)
+	}
+	slices.SortFunc(out, func(a, b c.TagAssignment) int { return cmp.Compare(a.Tag, b.Tag) })
+	return out
+}
+
+func (l *Library) SaveMerges(_ context.Context, out []c.MergeOutput) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	changed := []c.FileID{}
+	for _, o := range out {
+		if l.files[o.File] == nil {
+			continue
+		}
+		before := l.shapeOf(o.File)
+		l.replaceMerge(o.File, o.Result)
+		if l.shapeOf(o.File) != before {
+			changed = append(changed, o.File)
+		}
+		if m, ok := l.due[o.File]; ok && m.seq == o.Mark {
+			delete(l.due, o.File)
+		}
+	}
+	slices.Sort(changed)
+	return slices.Compact(changed), nil
+}
+
+// shapeOf is what the merge left on a file, to compare two merges by. The
+// lock is held.
+func (l *Library) shapeOf(file c.FileID) string {
+	type shaped struct {
+		Tag        c.TagID
+		Confidence float32
+		Producers  []string
+	}
+	var s struct {
+		Suggested []shaped
+		Items     []c.ReviewItem
+	}
+	for _, a := range l.sortedAssigned(file) {
+		if a.State == c.TagSuggested {
+			s.Suggested = append(s.Suggested, shaped{a.Tag, a.Confidence, a.Producers})
+		}
+	}
+	for _, item := range l.itemsOf(file) {
+		if item.Kind != c.ReviewNewTag {
+			item.ID = 0
+			s.Items = append(s.Items, item)
+		}
+	}
+	slices.SortFunc(s.Items, func(a, b c.ReviewItem) int {
+		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Key, b.Key))
+	})
+	b, _ := json.Marshal(s)
+	return string(b)
+}
+
+// itemsOf is a file's review items, by ID. The lock is held.
+func (l *Library) itemsOf(file c.FileID) []c.ReviewItem {
+	out := []c.ReviewItem{}
+	for _, item := range l.reviews {
+		if item.File == file {
+			out = append(out, item)
+		}
+	}
+	slices.SortFunc(out, func(a, b c.ReviewItem) int { return cmp.Compare(a.ID, b.ID) })
+	return out
+}
+
+// replaceMerge swaps a file's suggested rows and review items (but the
+// resolver's new_tag ones) for the result's. The lock is held.
+func (l *Library) replaceMerge(file c.FileID, r c.MergeResult) {
+	on := l.assigned[file]
+	if on == nil {
+		on = map[c.TagID]c.TagAssignment{}
+		l.assigned[file] = on
+	}
+	for id, a := range on {
+		if a.State == c.TagSuggested {
+			delete(on, id)
+		}
+	}
+	for id, item := range l.reviews {
+		if item.File == file && item.Kind != c.ReviewNewTag {
+			delete(l.reviews, id)
+		}
+	}
+	now := l.Clock()
+	for _, a := range r.Assignments {
+		if _, decided := on[a.Tag]; decided {
+			continue // confirmed or rejected by the owner: never changed here
+		}
+		a.File, a.State = file, c.TagSuggested
+		if a.UpdatedAt.IsZero() {
+			a.UpdatedAt = now
+		}
+		on[a.Tag] = a
+	}
+	for _, item := range r.Review {
+		l.nextRev++
+		item.ID, item.File = l.nextRev, file
+		l.reviews[item.ID] = item
+	}
+}
+
+// ---- the review screen ----
+
+func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	var out c.ReviewCounts
+	for f, on := range l.assigned {
+		if !l.mergedNow(f) {
+			continue
+		}
+		for _, a := range on {
+			if a.State == c.TagSuggested {
+				out.Suggested++
+			}
+		}
+	}
+	names := map[string]bool{}
+	for _, item := range l.reviews {
+		if !l.mergedNow(item.File) {
+			continue
+		}
+		switch item.Kind {
+		case c.ReviewUnsure:
+			out.Unsure++
+		case c.ReviewConflict:
+			out.Conflicts++
+		case c.ReviewUnresolved:
+			names[item.Key] = true
+		}
+	}
+	out.NewNames = len(names)
+	return out, nil
+}
+
+func (l *Library) ReviewGroups(_ context.Context, kind c.ReviewKind, offset, limit int) ([]c.ReviewGroup, int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	groups := l.groups(kind)
+	slices.SortFunc(groups, func(a, b c.ReviewGroup) int {
+		if a.Files != b.Files {
+			return cmp.Compare(b.Files, a.Files)
+		}
+		if kind == c.ReviewSuggested {
+			return cmp.Compare(c.ReviewKeyTags(a.Key)[0], c.ReviewKeyTags(b.Key)[0])
+		}
+		return cmp.Compare(a.Key, b.Key)
+	})
+	total := len(groups)
+	offset = min(max(offset, 0), total)
+	return groups[offset:min(offset+max(limit, 0), total)], total, nil
+}
+
+// groups is every group of one kind, unsorted. The lock is held.
+func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
+	byKey := map[string]*c.ReviewGroup{}
+	add := func(key string, t c.TagType, name string) {
+		g := byKey[key]
+		if g == nil {
+			g = &c.ReviewGroup{Kind: kind, Key: key, Type: t, Name: name}
+			byKey[key] = g
+		}
+		g.Files++
+		if t < g.Type {
+			g.Type = t
+		}
+		if name != "" && (g.Name == "" || name < g.Name) {
+			g.Name = name
+		}
+	}
+	for _, e := range l.entries(kind, "") {
+		if kind == c.ReviewSuggested {
+			add(e.key, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "")
+			continue
+		}
+		item := l.reviews[e.Item]
+		name := ""
+		if item.Proposed != nil {
+			name = item.Proposed.Name
+		}
+		add(item.Key, item.Type, name)
+	}
+	out := make([]c.ReviewGroup, 0, len(byKey))
+	for _, g := range byKey {
+		out = append(out, *g)
+	}
+	return out
+}
+
+// keyedEntry is an entry with the key of its group.
+type keyedEntry struct {
+	c.ReviewEntry
+	key string
+}
+
+// entries is every entry of one kind on the files the review counts, of
+// one key or, with key empty, of all. The lock is held.
+func (l *Library) entries(kind c.ReviewKind, key string) []keyedEntry {
+	out := []keyedEntry{}
+	if kind == c.ReviewSuggested {
+		for f, on := range l.assigned {
+			for _, a := range on {
+				k := c.ReviewKey([]c.TagID{a.Tag})
+				if a.State == c.TagSuggested && l.mergedNow(f) && (key == "" || key == k) {
+					out = append(out, keyedEntry{c.ReviewEntry{File: f, Score: a.Confidence}, k})
+				}
+			}
+		}
+		return out
+	}
+	for _, item := range l.reviews {
+		if item.Kind == kind && l.mergedNow(item.File) && (key == "" || key == item.Key) {
+			out = append(out, keyedEntry{c.ReviewEntry{File: item.File, Item: item.ID, Score: item.Score}, item.Key})
+		}
+	}
+	return out
+}
+
+func (l *Library) ReviewGroupFiles(_ context.Context, kind c.ReviewKind, key string) ([]c.ReviewEntry, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	keyed := l.entries(kind, key)
+	slices.SortFunc(keyed, func(a, b keyedEntry) int {
+		return cmp.Or(cmp.Compare(b.Score, a.Score), cmp.Compare(a.File, b.File))
+	})
+	out := make([]c.ReviewEntry, len(keyed))
+	for i, e := range keyed {
+		out[i] = e.ReviewEntry
+	}
+	return out, nil
+}
+
+func (l *Library) ReviewOf(_ context.Context, file c.FileID) ([]c.ReviewItem, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.itemsOf(file), nil
+}
+
+func (l *Library) SettleTags(_ context.Context, files []c.FileID, decisions []c.TagDecision) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, d := range decisions {
+		if _, ok := l.tags[d.Tag]; !ok {
+			return ErrNotFound
+		}
+	}
+	if len(decisions) == 0 {
+		return nil
+	}
+	for _, f := range files {
+		if l.files[f] != nil {
+			l.settle(f, decisions)
+		}
+	}
+	return nil
+}
+
+// settle answers for one file: its rows of the tags, from its review
+// items' candidates where it had none, and the items that named a tag go.
+// The lock is held.
+func (l *Library) settle(f c.FileID, decisions []c.TagDecision) {
+	tags := make([]c.TagID, len(decisions))
+	for i, d := range decisions {
+		tags[i] = d.Tag
+	}
+	candidates := map[c.TagID]c.TagAssignment{}
+	for _, item := range l.itemsOf(f) {
+		if item.Kind != c.ReviewUnsure && item.Kind != c.ReviewConflict {
+			continue
+		}
+		for _, cand := range item.Candidates {
+			candidates[cand.Tag] = cand
+		}
+		if namesTag(item, tags) {
+			delete(l.reviews, item.ID)
+		}
+	}
+	if l.assigned[f] == nil {
+		l.assigned[f] = map[c.TagID]c.TagAssignment{}
+	}
+	now := l.Clock()
+	for _, d := range decisions {
+		a, ok := l.assigned[f][d.Tag]
+		if !ok {
+			a, ok = candidates[d.Tag]
+		}
+		if !ok {
+			a = c.TagAssignment{Confidence: 1, Producers: []string{c.ProducerManual}}
+		}
+		a.File, a.Tag, a.State, a.UpdatedAt = f, d.Tag, d.State, now
+		a.Producers = c.Answered(a.Producers, d.State)
+		l.assigned[f][d.Tag] = a
+	}
+	l.markDue(true, f)
+}
+
+// ---- ignored names ----
+
+func (l *Library) IgnoredNames(_ context.Context) ([]c.IgnoredName, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]c.IgnoredName, 0, len(l.ignored))
+	for _, n := range l.ignored {
+		out = append(out, n)
+	}
+	slices.SortFunc(out, func(a, b c.IgnoredName) int { return cmp.Compare(a.Key, b.Key) })
+	return out, nil
+}
+
+func (l *Library) SetIgnored(_ context.Context, key string, ignored bool) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.ignored == nil {
+		l.ignored = map[string]c.IgnoredName{}
+	}
+	l.ignored[key] = c.IgnoredName{Key: key, Ignored: ignored, At: l.Clock()}
+	return nil
+}

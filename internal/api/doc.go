@@ -99,6 +99,8 @@ const (
 	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
 	ReasonPinUnknown         = "pin_unknown"           // a pin that was removed
 	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer
+	ReasonReviewKind         = "review_kind"           // values: kind; not one of suggested, unsure, conflict, unresolved
+	ReasonReviewPick         = "review_pick"           // values: key, tag; a pick that is not one of the conflict's candidates
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

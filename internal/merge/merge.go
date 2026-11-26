@@ -1,0 +1,153 @@
+package merge
+
+import (
+	"cmp"
+	"maps"
+	"slices"
+	"strings"
+
+	"reflib/internal/tagkey"
+
+	c "reflib/internal/contracts"
+)
+
+// Candidate is a tag, or a new name, the evidence of a file points at,
+// with its confidence and the pieces that support it.
+type Candidate struct {
+	Tag        c.TagID   // 0 for a new name
+	Type       c.TagType // the tag's kind, or the one proposed for a new name
+	Key        string    // the name's key (tagkey.Alias)
+	Name       string    // a new name as it was found
+	Confidence float64
+	Pieces     []Piece
+	Raw        []c.RawTag // the raw tags of a new name
+}
+
+// Candidates lists every candidate of a file's evidence with its
+// confidence, the most confident first, then known tags by ID and new
+// names by key. It leaves nothing out: the review screen explains an item
+// with it ("Why").
+func Candidates(evidence []c.Evidence, v *Vocabulary) []Candidate {
+	byKey := map[string]*Candidate{}
+	for _, o := range observations(evidence) {
+		for _, cand := range v.resolve(o) {
+			id := cand.id()
+			if have := byKey[id]; have != nil {
+				have.add(o)
+				continue
+			}
+			cand.add(o)
+			byKey[id] = &cand
+		}
+	}
+	out := make([]Candidate, 0, len(byKey))
+	for _, cand := range byKey {
+		cand.Confidence = combine(cand.Pieces)
+		out = append(out, *cand)
+	}
+	slices.SortFunc(out, func(a, b Candidate) int {
+		return cmp.Or(cmp.Compare(b.Confidence, a.Confidence), cmp.Compare(a.id(), b.id()))
+	})
+	return out
+}
+
+// id tells candidates apart: a known tag by ID, a new name by key.
+func (cand Candidate) id() string {
+	if cand.Tag != 0 {
+		return c.ReviewKey([]c.TagID{cand.Tag})
+	}
+	return "n:" + cand.Key
+}
+
+// add takes a piece in, and a new name's raw tag and spelling: the one
+// of the strongest piece.
+func (cand *Candidate) add(o observation) {
+	if cand.Tag == 0 && (len(cand.Pieces) == 0 || o.P > strongest(cand.Pieces)) {
+		cand.Name = spelled(o.Text)
+	}
+	cand.Pieces = append(cand.Pieces, o.Piece)
+	if cand.Tag == 0 && !slices.Contains(cand.Raw, o.raw) {
+		cand.Raw = append(cand.Raw, o.raw)
+	}
+}
+
+// strongest is the most a piece gives.
+func strongest(pieces []Piece) float64 {
+	best := 0.0
+	for _, p := range pieces {
+		best = max(best, p.P)
+	}
+	return best
+}
+
+// spelled is a name as found, for a tag made of it: without a leading
+// '#', '_' as a space, one space between words.
+func spelled(text string) string {
+	text = strings.TrimPrefix(strings.TrimSpace(text), "#")
+	return strings.Join(strings.Fields(strings.ReplaceAll(text, "_", " ")), " ")
+}
+
+// resolve turns an observation into its candidates: the known tag of its
+// key, a new name, or, for a Danbooru name's tag part, the known keys in
+// it. An ignored or empty key gives none.
+func (v *Vocabulary) resolve(o observation) []Candidate {
+	if o.split {
+		var out []Candidate
+		for _, t := range v.split(o.Text) {
+			out = append(out, Candidate{Tag: t.ID, Type: t.Type, Key: tagkey.Alias(t.Name)})
+		}
+		return out
+	}
+	key := tagkey.Alias(o.Text)
+	if key == "" || v.ignored[key] {
+		return nil
+	}
+	if t, ok := v.Lookup(key, o.kind); ok {
+		return []Candidate{{Tag: t.ID, Type: t.Type, Key: key}}
+	}
+	kind := o.kind
+	if kind == "" {
+		kind = c.TagGeneral
+	}
+	return []Candidate{{Type: kind, Key: key}}
+}
+
+// combine is a candidate's confidence: each producer's strongest piece;
+// noisy-OR within a rank, capped; noisy-OR across the ranks, at most
+// maxConfidence (ADR 0045 §2).
+func combine(pieces []Piece) float64 {
+	best := map[string]float64{}
+	for _, p := range pieces {
+		best[p.Producer] = max(best[p.Producer], p.P)
+	}
+	miss := map[int]float64{}
+	for _, producer := range slices.Sorted(maps.Keys(best)) {
+		rank := trusts[producer].rank
+		if _, ok := miss[rank]; !ok {
+			miss[rank] = 1
+		}
+		miss[rank] *= 1 - best[producer]
+	}
+	all := 1.0
+	for _, rank := range slices.Sorted(maps.Keys(miss)) {
+		all *= 1 - min(caps[rank], 1-miss[rank])
+	}
+	return min(maxConfidence, 1-all)
+}
+
+// producers are the producers of a candidate's pieces, sorted, each once.
+func (cand Candidate) producers() []string {
+	out := make([]string, 0, len(cand.Pieces))
+	for _, p := range cand.Pieces {
+		out = append(out, p.Producer)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// assignment is a candidate as a suggested tag.
+func (cand Candidate) assignment() c.TagAssignment {
+	return c.TagAssignment{
+		Tag: cand.Tag, State: c.TagSuggested, Confidence: float32(cand.Confidence), Producers: cand.producers(),
+	}
+}

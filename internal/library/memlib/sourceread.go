@@ -37,6 +37,7 @@ func (l *Library) SaveSourceRead(_ context.Context, r c.SourceRead) error {
 		l.reads = map[c.FileID]c.FileSite{}
 	}
 	l.reads[r.File] = c.FileSite{Site: r.Site, Confidence: r.Confidence, Version: r.Version, ReadAt: l.Clock()}
+	l.markDue(false, r.File)
 	return nil
 }
 

@@ -183,7 +183,7 @@ func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
 				return err
 			}
 		}
-		return nil
+		return markDue(ctx, tx, mapSlice(rows, func(e c.Evidence) c.FileID { return e.File }), false)
 	})
 }
 

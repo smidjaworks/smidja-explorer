@@ -162,6 +162,9 @@ next:
 		e.ID = l.nextEv
 		l.evidence = append(l.evidence, e)
 	}
+	for _, e := range rows {
+		l.markDue(false, e.File)
+	}
 	return nil
 }
 

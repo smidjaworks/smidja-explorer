@@ -68,6 +68,9 @@ func attachFile(ctx context.Context, tx bun.Tx, found, missing int64) error {
 	if err := leaveForeignBatch(ctx, tx, into.ID); err != nil {
 		return err
 	}
+	if err := markDue(ctx, tx, []int64{into.ID}, false); err != nil {
+		return err
+	}
 	return syncPinPaths(ctx, tx)
 }
 

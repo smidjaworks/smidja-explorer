@@ -21,6 +21,7 @@ import {
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
   PinsChanged as PinsChangedEvent,
+  ReviewCount as ReviewCountEvent,
   SourcesChanged as SourcesChangedEvent,
   TagsChanged as TagsChangedEvent,
   ThumbsCleanup as ThumbsCleanupEvent,
@@ -333,6 +334,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(TagsChangedEvent, (d) => check(TagsChangedEvent, d.rev)),
     on(PinsChangedEvent, (d) => check(PinsChangedEvent, d.rev)),
     on(SourcesChangedEvent, (d) => check(SourcesChangedEvent, d.rev)),
+    on(ReviewCountEvent, (d) => check(ReviewCountEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }

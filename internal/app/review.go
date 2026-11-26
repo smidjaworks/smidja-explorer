@@ -1,0 +1,289 @@
+package app
+
+import (
+	"context"
+	"log"
+	"math"
+	"slices"
+	"sync"
+
+	"reflib/internal/api"
+	"reflib/internal/tagkey"
+
+	c "reflib/internal/contracts"
+)
+
+// The review screen (ADR 0045 §7, board 4): what the merge proposed,
+// grouped across files, with its evidence, and the owner's answers. Each
+// answer is one store call in one transaction; its files are merged again
+// at once, and tags.changed and review.count say what changed.
+
+// reviewPageMax is the most groups one page lists.
+const reviewPageMax = 500
+
+// reviewKinds are the kinds the review screen lists.
+var reviewKinds = []c.ReviewKind{c.ReviewSuggested, c.ReviewUnsure, c.ReviewConflict, c.ReviewUnresolved}
+
+// reviewEvents sends review.count when the counts change.
+type reviewEvents struct {
+	emit Emit
+	revs sequence
+
+	mu   sync.Mutex
+	last *api.ReviewCount // what was sent last; nil before the first
+}
+
+// send sends the counts unless they are the ones sent last.
+func (e *reviewEvents) send(counts api.ReviewCount) {
+	e.revs.send(e.emit, api.EvReviewCount, func(rev api.Rev) (any, bool) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		if e.last != nil && *e.last == counts {
+			return nil, false
+		}
+		e.last = &counts
+		counts.Rev = rev
+		return counts, true
+	})
+}
+
+// reviewCount is the counts as the UI gets them, without a revision.
+func reviewCount(r c.ReviewCounts) api.ReviewCount {
+	return api.ReviewCount{Suggested: r.Suggested, Unsure: r.Unsure, Conflicts: r.Conflicts, NewNames: r.NewNames, Total: r.Total()}
+}
+
+// sendReviewCount reads the counts and sends review.count if they changed.
+func (k *Core) sendReviewCount(ctx context.Context) {
+	counts, err := k.Lib.ReviewCounts(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			log.Printf("review counts: %v", err)
+		}
+		return
+	}
+	k.review.send(reviewCount(counts))
+}
+
+// ReviewService is api.ReviewAPI. Every exported method is callable from
+// the UI.
+type ReviewService struct{ core *Core }
+
+var _ api.ReviewAPI = (*ReviewService)(nil)
+
+func NewReviewService(core *Core) *ReviewService { return &ReviewService{core: core} }
+
+func (s *ReviewService) Counts() (api.ReviewCount, error) {
+	counts, err := s.core.Lib.ReviewCounts(context.Background())
+	if err != nil {
+		return api.ReviewCount{}, storeError(err, errFileUnknown())
+	}
+	out := reviewCount(counts)
+	out.Rev = s.core.review.revs.last()
+	return out, nil
+}
+
+func (s *ReviewService) Groups(kind string, offset, limit int) (api.ReviewGroupPage, error) {
+	k := c.ReviewKind(kind)
+	if !slices.Contains(reviewKinds, k) {
+		return api.ReviewGroupPage{}, errReviewKind(kind)
+	}
+	groups, total, err := s.core.Lib.ReviewGroups(context.Background(), k, max(offset, 0), min(max(limit, 1), reviewPageMax))
+	if err != nil {
+		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
+	}
+	return api.ReviewGroupPage{Groups: mapSlice(groups, groupDTO), Total: total}, nil
+}
+
+func groupDTO(g c.ReviewGroup) api.ReviewGroupDTO {
+	return api.ReviewGroupDTO{
+		Kind: string(g.Kind), Key: g.Key, Tags: plain(c.ReviewKeyTags(g.Key)),
+		Name: g.Name, Type: string(g.Type), Files: g.Files,
+	}
+}
+
+func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error) {
+	k := c.ReviewKind(kind)
+	if !slices.Contains(reviewKinds, k) {
+		return nil, errReviewKind(kind)
+	}
+	entries, err := s.core.Lib.ReviewGroupFiles(context.Background(), k, key)
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	return mapSlice(entries, func(e c.ReviewEntry) api.ReviewFileDTO {
+		return api.ReviewFileDTO{File: int64(e.File), Item: int64(e.Item), Score: share(float64(e.Score))}
+	}), nil
+}
+
+// share is a confidence as the UI gets it: to three places.
+func share(p float64) float64 { return math.Round(p*1000) / 1000 }
+
+func (s *ReviewService) Confirm(files []int64, tag int64) error {
+	return s.answer(files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
+}
+
+func (s *ReviewService) Reject(files []int64, tag int64) error {
+	return s.answer(files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
+}
+
+func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
+	tags := c.ReviewKeyTags(key)
+	if len(tags) < 2 || (chosen != 0 && !slices.Contains(tags, c.TagID(chosen))) {
+		return errReviewPick(key, chosen)
+	}
+	decisions := mapSlice(tags, func(t c.TagID) c.TagDecision {
+		if t == c.TagID(chosen) {
+			return c.TagDecision{Tag: t, State: c.TagConfirmed}
+		}
+		return c.TagDecision{Tag: t, State: c.TagRejected}
+	})
+	return s.answer(files, decisions)
+}
+
+// answer stores the owner's answers for the files in one call, then says
+// what changed and has the files merged again.
+func (s *ReviewService) answer(files []int64, decisions []c.TagDecision) error {
+	ctx := context.Background()
+	if err := s.core.Lib.SettleTags(ctx, ids[c.FileID](files), decisions); err != nil {
+		return tagError(err)
+	}
+	s.core.TagsChanged.Add(files...)
+	s.core.mergeDue()
+	s.core.sendReviewCount(ctx)
+	return nil
+}
+
+func (s *ReviewService) MapName(key string, tag int64) error {
+	key = tagkey.Alias(key)
+	if key == "" {
+		return errAliasEmpty()
+	}
+	// The alias has the files of the name merged again.
+	return NewTagService(s.core).AddAlias(tag, key)
+}
+
+func (s *ReviewService) CreateTags(names []api.NewTagDTO) ([]api.TagDTO, error) {
+	ctx := context.Background()
+	made := make([]c.Tag, 0, len(names))
+	for _, n := range names {
+		t, err := s.create(ctx, n)
+		if err != nil {
+			return nil, err
+		}
+		made = append(made, t)
+	}
+	keys := mapSlice(names, func(n api.NewTagDTO) string { return tagkey.Alias(n.Key) })
+	err := s.core.vocabularyChanged(ctx, mapSlice(made, func(t c.Tag) c.TagID { return t.ID }), keys)
+	return mapSlice(made, func(t c.Tag) api.TagDTO { return tagDTO(t, 0) }), err
+}
+
+// create makes the tag of one new name, and the name an alias of it when
+// the tag's own name does not give its key.
+func (s *ReviewService) create(ctx context.Context, n api.NewTagDTO) (c.Tag, error) {
+	kind, name, key := c.TagType(n.Kind), tagName(n.Name), tagkey.Alias(n.Key)
+	switch {
+	case !knownKind(kind):
+		return c.Tag{}, errTagKindUnknown(n.Kind)
+	case name == "":
+		return c.Tag{}, errTagNameEmpty()
+	case key == "":
+		return c.Tag{}, errAliasEmpty()
+	}
+	id, err := s.core.Lib.PutTag(ctx, c.Tag{Type: kind, Name: name})
+	if err != nil {
+		return c.Tag{}, tagError(err)
+	}
+	if tagkey.Alias(name) != key {
+		if err := NewTagService(s.core).AddAlias(int64(id), key); err != nil {
+			return c.Tag{}, err
+		}
+	}
+	return c.Tag{ID: id, Type: kind, Name: name}, nil
+}
+
+func (s *ReviewService) NotATag(keys []string) error {
+	ctx := context.Background()
+	v, err := readVocabulary(ctx, s.core.Lib)
+	if err != nil {
+		return tagError(err)
+	}
+	var tags []c.TagID
+	normal := []string{}
+	for _, raw := range keys {
+		key := tagkey.Alias(raw)
+		if key == "" {
+			continue
+		}
+		if err := s.core.Lib.SetIgnored(ctx, key, true); err != nil {
+			return tagError(err)
+		}
+		if t, ok := v.Lookup(key, ""); ok {
+			tags = append(tags, t.ID)
+		}
+		normal = append(normal, key)
+	}
+	return s.core.vocabularyChanged(ctx, tags, normal)
+}
+
+func (s *ReviewService) StopIgnoring(key string) error {
+	ctx := context.Background()
+	if err := s.core.Lib.SetIgnored(ctx, tagkey.Alias(key), false); err != nil {
+		return tagError(err)
+	}
+	// Which files carry the name is not kept while it is ignored.
+	if err := s.core.Lib.MarkAllMergeDue(ctx); err != nil {
+		return tagError(err)
+	}
+	return s.core.vocabularyChanged(ctx, nil, nil)
+}
+
+func (s *ReviewService) Ignored() ([]string, error) {
+	v, err := readVocabulary(context.Background(), s.core.Lib)
+	if err != nil {
+		return nil, tagError(err)
+	}
+	return v.IgnoredKeys(), nil
+}
+
+// vocabularyChanged has the files a change of the vocabulary touches
+// merged again first (ADR 0045 §6), with the vocabulary read again.
+func (k *Core) vocabularyChanged(ctx context.Context, tags []c.TagID, keys []string) error {
+	if len(tags) > 0 || len(keys) > 0 {
+		if err := k.Lib.MarkMergeDueFor(ctx, tags, keys); err != nil {
+			return tagError(err)
+		}
+	}
+	if k.Merge != nil {
+		k.Merge.VocabularyChanged()
+	}
+	return nil
+}
+
+// FileReview lists everything waiting on one file, with its evidence
+// worked out again from what is stored.
+func (s *ReviewService) FileReview(file int64) (api.FileReviewDTO, error) {
+	ctx := context.Background()
+	id := c.FileID(file)
+	assigned, err := s.core.Lib.Assignments(ctx, id)
+	if err != nil {
+		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+	}
+	items, err := s.core.Lib.ReviewOf(ctx, id)
+	if err != nil {
+		return api.FileReviewDTO{}, storeError(err, errFileUnknown())
+	}
+	why, err := s.explain(ctx, id)
+	if err != nil {
+		return api.FileReviewDTO{}, err
+	}
+	out := api.FileReviewDTO{File: file, Entries: []api.ReviewEntryDTO{}}
+	for _, a := range assigned {
+		if a.State == c.TagSuggested {
+			out.Entries = append(out.Entries, why.suggestion(a))
+		}
+	}
+	for _, item := range items {
+		out.Entries = append(out.Entries, why.item(item))
+	}
+	return out, nil
+}

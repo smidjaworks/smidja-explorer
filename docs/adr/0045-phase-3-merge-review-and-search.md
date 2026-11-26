@@ -48,7 +48,7 @@ The cap keeps any number of weak producers of one rank under what one strong ran
 
 **Thresholds.** At 0.6 or more a candidate is a **suggestion** (a `file_tags` row, state suggested). From 0.3 to 0.6 it is an **unsure** review item. Under 0.3 it is dropped; no phase 3 producer gives so little alone, so the floor is for the models of phase 4. Both numbers are settings of the merge, changed once the owner has seen the suggestions.
 
-**Single-valued types.** When an artist or a medium has several candidates and the runner-up has 0.5 or more, the type is a **conflict**: no suggestion for it, one review item with every candidate and its evidence. With a weaker runner-up the best candidate goes on as above and the others are shown only as "disagreed" in its evidence.
+**Single-valued types.** When an artist or a medium has several candidates and the runner-up has 0.5 or more, the type is a **conflict**: no suggestion for it, one review item with every candidate and its evidence. With a weaker runner-up the best candidate goes on as above and the others are shown only as "disagreed" in its evidence. Conflicts are among known tags only: a new name is never a candidate of one, it goes to New names.
 
 **Worked examples** (threshold 0.6):
 
@@ -62,11 +62,11 @@ The cap keeps any number of weak producers of one rank under what one strong ran
 
 ### 3. Normalisation
 
-- **A raw tag's key**: Unicode NFKC (full-width Latin and digits to their usual form, half-width katakana to full-width), then lower case as Go writes it, a leading `#` off, `_` read as a space, one space between words. `contracts.NormalAlias` gains the NFKC step; existing aliases and `name_key`s are keyed again by a migration. Hiragana and katakana stay apart: they are different words.
+- **A raw tag's key**: Unicode NFKC (full-width Latin and digits to their usual form, half-width katakana to full-width), then lower case as Go writes it, a leading `#` off, `_` read as a space, one space between words. `tagkey.Alias` (`internal/tagkey`, since `contracts` uses the standard library only) writes it, and a tag's `name_key` is the same NFKC and lower case (`tagkey.Fold`); existing aliases and `name_key`s are keyed again by a migration. Hiragana and katakana stay apart: they are different words.
 - **A namespaced raw tag** (`artist`, `character`, `copyright`, `general`, `meta`) proposes its kind; `copyright` is a series. A text sidecar's `artist:name` is read the same way.
 - **The key is looked up** in the tags' own names (by kind when the namespace gives one, else any kind with a single match) and in the alias table. A match is the canonical typed tag.
 - **An unknown key is a proposed tag**, a review item of kind `unresolved` ("New names"), never a tag made silently. Its items are grouped across files by key, so one answer settles every file that carries it.
-- **Ignored names**: "Not a tag" stores the key in a new table, and the merge drops it from then on. A short built-in list seeds it with sites' housekeeping tags (`highres`, `absurdres`, `commentary request`, `translated`, `bad id`, ...). The tag manager lists the ignored names with "Stop ignoring".
+- **Ignored names**: "Not a tag" stores the key in a new table, and the merge drops it from then on. A short built-in list of sites' housekeeping tags (`highres`, `absurdres`, `commentary request`, `translated`, `bad id`, ...) is ignored as well; it lives in Go (`merge.Housekeeping`), so a new version of it needs no migration, and the table holds only the owner's answers: a name ignored, or a built-in name the owner stopped ignoring. The tag manager lists the ignored names with "Stop ignoring"; since which files carry an ignored name is not kept, "Stop ignoring" makes every library file due.
 - **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess.
 
 ### 4. Site tag names go through review first
@@ -82,7 +82,8 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 | The site of a file | No tag: it is the file's source, filtered by the sidebar and by `site:` |
 | XMP subjects and IPTC keywords | Raw tags without a namespace |
 | XMP, IPTC or EXIF creator | An artist candidate, trust 0.7 |
-| A Danbooru name's tag part | Raw tags, trust 0.5, known names only |
+| A Danbooru name's tag part | Raw tags, trust 0.5, known names only; it travels in the name claim's `tags` (the reading of sources, version 2, reads every file again for it) |
+| What the review screen shows as "Why" | Worked out again from the stored evidence by the same code (`merge.Candidates`), so nothing about the evidence is stored twice |
 | PNG text: an AI image's prompt | **Not merged in phase 3.** It is indexed for text search. A prompt says what was asked for, not what the picture shows; split into tags it would bring dozens of unsure items per image. It comes back as supporting evidence with the tagger in phase 4: A1111 `parameters` up to "Negative prompt:", split at commas, weights `(word:1.2)`, brackets and `<lora:...>` taken off. ComfyUI's `prompt` is a graph and stays text only |
 | Titles, descriptions, notes | Text search only |
 
@@ -92,7 +93,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 - **When the vocabulary changes** (an alias, a rename, a change of kind, a merge or a delete of a tag, a new or forgotten ignored name), the files it touches are due at once, at the front: those with suggestions or review items of the tag, or with New-name items of the key. An answer in the review screen sees its effect at once.
 - **The whole library** when the rules change: the trust table, the thresholds or the normalisation have a version in the settings; a different version makes every library file due. That takes minutes at 150,000 files.
 - **Events**: `tags.changed` with the files whose suggestions changed, after each chunk, and `review.count` with the new counts.
-- The merge is pure Go over the file's evidence, the vocabulary and the rules (`internal/merge`, like `sources.Derive`); one store call per file replaces its suggested rows and review items in one transaction (`memlib`, `sqlitelib` and a shared test). It is deterministic: the tests run it twice.
+- The merge is pure Go over the file's evidence, the vocabulary and the rules (`internal/merge`, like `sources.Derive`); one store call per chunk of files (`SaveMerges`) replaces each file's suggested rows and review items as a whole in one transaction, and clears its mark only when no write marked it again meanwhile (`memlib`, `sqlitelib` and a shared test). A mark of a file outside the library folders is dropped when taken. It is deterministic: the tests run it twice.
 
 ### 7. Review items, and what the owner does with them
 

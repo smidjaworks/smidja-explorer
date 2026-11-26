@@ -49,6 +49,7 @@ func init() {
 	application.RegisterEvent[api.WalkStatus](api.EvWalkProgress)
 	application.RegisterEvent[api.AppRequest](api.EvAppRequest)
 	application.RegisterEvent[api.Rev](api.EvPinsChanged)
+	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
 }
 
 func main() {

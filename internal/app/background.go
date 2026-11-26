@@ -173,3 +173,27 @@ func (s *sequence) last() api.Rev {
 	defer s.mu.Unlock()
 	return api.Rev{Rev: s.rev}
 }
+
+// turn waits while held says the work is held, nil holding never; false
+// once ctx ends. The light background jobs (sources, merge) take a turn
+// before each chunk.
+func turn(ctx context.Context, held func() bool) bool {
+	for held != nil && held() {
+		if !sleep(ctx, backlogIdle) {
+			return false
+		}
+	}
+	return ctx.Err() == nil
+}
+
+// sleep waits for d or for ctx to end; false when it ended.
+func sleep(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}

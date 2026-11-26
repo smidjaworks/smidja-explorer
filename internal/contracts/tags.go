@@ -1,7 +1,7 @@
 package contracts
 
 import (
-	"strings"
+	"slices"
 	"time"
 )
 
@@ -34,15 +34,8 @@ type Tag struct {
 // Alias maps a raw spelling (another language, a hashtag, a booru tag, a typo)
 // to a canonical tag.
 type Alias struct {
-	Text string // normalised: lower case, no leading '#', spaces for underscores
+	Text string // normalised by tagkey.Alias: NFKC, lower case, no leading '#', spaces for underscores
 	Tag  TagID
-}
-
-// NormalAlias is the form an alias is stored and looked up in: lower case,
-// without a leading '#', spaces for underscores, one space between words.
-func NormalAlias(text string) string {
-	text = strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(text), "#"), "_", " ")
-	return strings.ToLower(strings.Join(strings.Fields(text), " "))
 }
 
 // TagState is where a tag on a file stands. Only the owner can confirm or
@@ -74,4 +67,18 @@ type TagAssignment struct {
 	Confidence float32  // 0..1; 1 for manual tags
 	Producers  []string // which evidence producers support it
 	UpdatedAt  time.Time
+}
+
+// Answered is the producers of a tag the owner answered for in review: a
+// confirmed tag gains ProducerManual beside the evidence that suggested
+// it (ADR 0045 §7); a rejected one keeps its producers.
+func Answered(producers []string, s TagState) []string {
+	out := append([]string{}, producers...)
+	if s == TagConfirmed && !slices.Contains(out, ProducerManual) {
+		out = append(out, ProducerManual)
+	}
+	if len(out) == 0 {
+		out = append(out, ProducerManual)
+	}
+	return out
 }

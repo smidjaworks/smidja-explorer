@@ -7,6 +7,8 @@ import (
 
 	"reflib/internal/api"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
@@ -79,7 +81,7 @@ func (s *TagService) SetSeries(tag, series int64) error {
 
 // AddAlias gives a tag another name, normalised.
 func (s *TagService) AddAlias(tag int64, alias string) error {
-	text := c.NormalAlias(alias)
+	text := tagkey.Alias(alias)
 	if text == "" {
 		return errAliasEmpty()
 	}
@@ -99,17 +101,17 @@ func (s *TagService) AddAlias(tag int64, alias string) error {
 	case owner != 0:
 		return errAliasTaken(text, vocab[owner])
 	}
-	return s.vocabularyChanged(s.core.Lib.PutAlias(context.Background(), c.Alias{Text: text, Tag: c.TagID(tag)}))
+	return s.vocabularyChanged(s.core.Lib.PutAlias(context.Background(), c.Alias{Text: text, Tag: c.TagID(tag)}), c.TagID(tag), text)
 }
 
 // RemoveAlias takes an alias off a tag; one the tag does not have is left.
 func (s *TagService) RemoveAlias(tag int64, alias string) error {
-	text := c.NormalAlias(alias)
+	text := tagkey.Alias(alias)
 	owner, err := s.aliasOwner(text)
 	if err != nil || owner != c.TagID(tag) {
 		return err
 	}
-	return s.vocabularyChanged(s.core.Lib.DeleteAlias(context.Background(), text))
+	return s.vocabularyChanged(s.core.Lib.DeleteAlias(context.Background(), text), c.TagID(tag), text)
 }
 
 // Merge folds one tag into another.
@@ -117,12 +119,29 @@ func (s *TagService) Merge(from, into int64) error {
 	if from == into {
 		return errTagMergeSelf()
 	}
-	return s.vocabularyChanged(s.core.Lib.MergeTags(context.Background(), c.TagID(from), c.TagID(into)))
+	vocab, err := s.vocabulary()
+	if err != nil {
+		return err
+	}
+	key := tagkey.Alias(vocab[c.TagID(from)].Name)
+	// The files of from are found while it is there; the merge then reads the new vocabulary.
+	if err := s.core.vocabularyChanged(context.Background(), []c.TagID{c.TagID(from)}, nil); err != nil {
+		return err
+	}
+	return s.vocabularyChanged(s.core.Lib.MergeTags(context.Background(), c.TagID(from), c.TagID(into)), c.TagID(into), key)
 }
 
 // Delete removes a tag from every file, with its aliases.
 func (s *TagService) Delete(tag int64) error {
-	return s.vocabularyChanged(s.core.Lib.DeleteTag(context.Background(), c.TagID(tag)))
+	vocab, err := s.vocabulary()
+	if err != nil {
+		return err
+	}
+	// The files of the tag are found while it is there; its name may be a new name after.
+	if err := s.core.vocabularyChanged(context.Background(), []c.TagID{c.TagID(tag)}, nil); err != nil {
+		return err
+	}
+	return s.vocabularyChanged(s.core.Lib.DeleteTag(context.Background(), c.TagID(tag)), 0, tagkey.Alias(vocab[c.TagID(tag)].Name))
 }
 
 // DeleteEmpty deletes every tag no file carries and says how many went.
@@ -131,10 +150,12 @@ func (s *TagService) DeleteEmpty() (int, error) {
 	if err != nil {
 		return 0, tagError(err)
 	}
-	if len(gone) > 0 {
-		s.core.TagsChanged.Reset()
+	if len(gone) == 0 {
+		return 0, nil
 	}
-	return len(gone), nil
+	s.core.TagsChanged.Reset()
+	// Their suggestions went with them; the items that named them are merged again.
+	return len(gone), s.core.vocabularyChanged(context.Background(), gone, nil)
 }
 
 // change applies edit to a tag and stores it, unless another tag of its kind
@@ -159,7 +180,7 @@ func (s *TagService) change(tag int64, edit func(t *c.Tag) error) (c.Tag, error)
 	if errors.Is(err, c.ErrTagTaken) {
 		return was, s.takenNow(t)
 	}
-	return was, s.vocabularyChanged(err)
+	return was, s.vocabularyChanged(err, t.ID, tagkey.Alias(was.Name), tagkey.Alias(t.Name))
 }
 
 // takenNow is the refusal of a name another tag took since it was checked.
@@ -230,12 +251,18 @@ func (s *TagService) aliasOwner(text string) (c.TagID, error) {
 }
 
 // vocabularyChanged tells every view to read its tags again after a change
-// that went through.
-func (s *TagService) vocabularyChanged(err error) error {
-	if err == nil {
-		s.core.TagsChanged.Reset()
+// that went through, and has the files it touches merged again: those with
+// a suggestion or an item of the tag, or a new name of one of the keys.
+func (s *TagService) vocabularyChanged(err error, tag c.TagID, keys ...string) error {
+	if err != nil {
+		return tagError(err)
 	}
-	return tagError(err)
+	s.core.TagsChanged.Reset()
+	var tags []c.TagID
+	if tag != 0 {
+		tags = []c.TagID{tag}
+	}
+	return s.core.vocabularyChanged(context.Background(), tags, keys)
 }
 
 // knownKind reports whether a tag can be of this kind.

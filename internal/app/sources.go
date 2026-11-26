@@ -236,26 +236,10 @@ func (s *Sources) span(ctx context.Context, ids []c.FileID) (from, to time.Time,
 }
 
 // turn waits while the work is held; false once Stop was called.
-func (s *Sources) turn(ctx context.Context) bool {
-	for s.Held != nil && s.Held() {
-		if !s.wait(ctx, backlogIdle) {
-			return false
-		}
-	}
-	return ctx.Err() == nil
-}
+func (s *Sources) turn(ctx context.Context) bool { return turn(ctx, s.Held) }
 
 // wait waits for d or for Stop; false for Stop.
-func (s *Sources) wait(ctx context.Context, d time.Duration) bool {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
-}
+func (s *Sources) wait(ctx context.Context, d time.Duration) bool { return sleep(ctx, d) }
 
 // Reread has files read again: one moved here outside the app, one whose
 // name carries an MD5 now that the file's own is known.
@@ -347,6 +331,7 @@ func (k *Core) libraryFilesIn(ctx context.Context, dirs []c.DirID) ([]c.FileID, 
 // against the missing files, then a new read of the sources of a file
 // whose name carries an MD5, which the file's own now confirms or not.
 func (k *Core) probed(ctx context.Context, id c.FileID) {
+	k.mergeDue() // the probe wrote the file's metadata
 	k.matchNew(ctx, id)
 	if k.Sources == nil {
 		return

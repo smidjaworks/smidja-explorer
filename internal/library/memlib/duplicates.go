@@ -86,6 +86,7 @@ func (l *Library) MergeDuplicate(_ context.Context, removed, kept c.FileID) erro
 	into.Note = c.JoinNotes(into.Note, from.Note)
 	from.Note = ""
 	l.mergeReads(removed, kept)
+	l.markDue(false, kept)
 	l.syncPins()
 	return nil
 }

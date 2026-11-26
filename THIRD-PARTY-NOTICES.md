@@ -12,7 +12,7 @@ It is a summary, not legal advice. The full list, with the version and the licen
 | [Bun](https://github.com/uptrace/bun) and its SQLite dialect | Reading and writing the library | BSD-2-Clause |
 | [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) | SQLite, translated to Go | BSD-3-Clause; SQLite itself is in the public domain |
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | BSD-3-Clause |
-| [golang.org/x/text](https://pkg.go.dev/golang.org/x/text) | The plural form and the digits of the count in the tray's state line | BSD-3-Clause |
+| [golang.org/x/text](https://pkg.go.dev/golang.org/x/text) | The plural form and the digits of the count in the tray's state line; NFKC, which folds tag names and the names the merge reads | BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |

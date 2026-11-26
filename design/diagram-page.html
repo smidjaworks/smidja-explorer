@@ -330,7 +330,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Background work</h2>
 <figure>
-<svg viewBox="0 0 1720 680" role="img" aria-label="Eleven parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, and clear out what is no longer needed. Each has a number in the order the shell stops it.">
+<svg viewBox="0 0 1720 680" role="img" aria-label="Twelve parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, read the MD5 of the files the worker does not read, merge the evidence into tag suggestions and review items, and clear out what is no longer needed. Each has a number in the order the shell stops it.">
 <defs><marker id="arr-background" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1720" height="680"/>
 
@@ -359,7 +359,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="445" y="198" class="t" text-anchor="middle">Library watch</text>
 <text x="445" y="218" class="s" text-anchor="middle">one per library folder</text>
 <text x="445" y="236" class="s" text-anchor="middle">dirs.changed, files.changed</text>
-<text x="552" y="186" class="s" text-anchor="end">stop 6</text>
+<text x="552" y="186" class="s" text-anchor="end">stop 7</text>
 <rect x="610" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="198" class="t" text-anchor="middle">Open-folder watch</text>
 <text x="725" y="218" class="s" text-anchor="middle">the open folder, if outside</text>
@@ -369,34 +369,39 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1005" y="198" class="t" text-anchor="middle">Walks</text>
 <text x="1005" y="218" class="s" text-anchor="middle">the expanded view, with Stop</text>
 <text x="1005" y="236" class="s" text-anchor="middle">walk.progress</text>
-<text x="1112" y="186" class="s" text-anchor="end">stop 7</text>
+<text x="1112" y="186" class="s" text-anchor="end">stop 8</text>
 <rect x="1170" y="170" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="198" class="t" text-anchor="middle">Refills</text>
 <text x="1285" y="218" class="s" text-anchor="middle">after a thumbnail setting</text>
 <text x="1285" y="236" class="s" text-anchor="middle">every image queued again</text>
-<text x="1392" y="186" class="s" text-anchor="end">stop 9</text>
+<text x="1392" y="186" class="s" text-anchor="end">stop 10</text>
+<rect x="1450" y="170" width="230" height="80" rx="6" class="node inner"/>
+<text x="1565" y="198" class="t" text-anchor="middle">Merge</text>
+<text x="1565" y="218" class="s" text-anchor="middle">evidence into suggestions</text>
+<text x="1565" y="236" class="s" text-anchor="middle">tags.changed, review.count</text>
+<text x="1672" y="186" class="s" text-anchor="end">stop 5</text>
 
 <!-- row B -->
 <rect x="50" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="165" y="368" class="t" text-anchor="middle">Thumbnail backlog</text>
 <text x="165" y="388" class="s" text-anchor="middle">16 jobs taken, 5 with the worker</text>
 <text x="165" y="406" class="s" text-anchor="middle">jobs.progress</text>
-<text x="272" y="356" class="s" text-anchor="end">stop 10</text>
+<text x="272" y="356" class="s" text-anchor="end">stop 11</text>
 <rect x="330" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="445" y="368" class="t" text-anchor="middle">Thumbnails</text>
 <text x="445" y="388" class="s" text-anchor="middle">the screen first; previews apart</text>
 <text x="445" y="406" class="s" text-anchor="middle">thumbs.ready</text>
-<text x="552" y="356" class="s" text-anchor="end">stop 12</text>
+<text x="552" y="356" class="s" text-anchor="end">stop 13</text>
 <rect x="610" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="725" y="368" class="t" text-anchor="middle">Thumbnail clean-up</text>
 <text x="725" y="388" class="s" text-anchor="middle">every day, week or month</text>
 <text x="725" y="406" class="s" text-anchor="middle">thumbs.cleanup</text>
-<text x="832" y="356" class="s" text-anchor="end">stop 11</text>
+<text x="832" y="356" class="s" text-anchor="end">stop 12</text>
 <rect x="890" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1005" y="368" class="t" text-anchor="middle">Pruner and purge</text>
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened, deleted 30 days</text>
 <text x="1005" y="406" class="s" text-anchor="middle">rows only, never files</text>
-<text x="1112" y="356" class="s" text-anchor="end">stop 8</text>
+<text x="1112" y="356" class="s" text-anchor="end">stop 9</text>
 <rect x="1170" y="340" width="230" height="80" rx="6" class="node inner"/>
 <text x="1285" y="368" class="t" text-anchor="middle">Sources</text>
 <text x="1285" y="388" class="s" text-anchor="middle">origin, name, sidecars; sites</text>
@@ -406,12 +411,12 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1565" y="368" class="t" text-anchor="middle">MD5 hasher</text>
 <text x="1565" y="388" class="s" text-anchor="middle">files the worker does not read</text>
 <text x="1565" y="406" class="s" text-anchor="middle">read only; held as the backlog</text>
-<text x="1672" y="356" class="s" text-anchor="end">stop 5</text>
+<text x="1672" y="356" class="s" text-anchor="end">stop 6</text>
 
 <!-- worker and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
 <text x="165" y="586" class="t" text-anchor="middle">rlworker.exe</text>
-<text x="165" y="604" class="s" text-anchor="middle">decodes on 20 threads; stop 14</text>
+<text x="165" y="604" class="s" text-anchor="middle">decodes on 20 threads; stop 15</text>
 <path class="store" d="M470 566 A115 6 0 0 1 700 566 V634 A115 6 0 0 1 470 634 Z"/>
 <path class="lip" d="M470 566 A115 6 0 0 0 700 566"/>
 <text x="585" y="600" class="s strong" text-anchor="middle">thumbs.db</text>
@@ -464,8 +469,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1293" y="486" class="l">evidence, batches</text>
 <path d="M1565 420 V650 H1060 V641" class="edge" marker-end="url(#arr-background)"/>
 <text x="1573" y="470" class="l">MD5, then the match</text>
+<path d="M1680 210 H1696 V666 H1030 V641" class="edge" marker-end="url(#arr-background)"/>
+<text x="1688" y="300" class="l" text-anchor="end">suggestions,</text>
+<text x="1688" y="316" class="l" text-anchor="end">review items</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The sources part reads, for each library image and video not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches; what the scans find wakes it, and it stops for the same pause and governor as the backlog. The MD5 hasher reads, only reading, each library file up to 1 GiB the worker does not read (videos, documents, the images it does not draw) once, smallest first, and before them a new file with the size of a missing one, then runs the match of file identity; what the scans find wakes it, and it stops for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code>, sent after each pass of the sources part and each batch label, through one that always says reset. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers; 4 and 5, the sources and the hasher, stop before the scans and the hubs their work would wake; 13 is the hubs, 14 the worker, and the databases close last.</figcaption>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The sources part reads, for each library image and video not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches; what the scans find wakes it, and it stops for the same pause and governor as the backlog. The MD5 hasher reads, only reading, each library file up to 1 GiB the worker does not read (videos, documents, the images it does not draw) once, smallest first, and before them a new file with the size of a missing one, then runs the match of file identity; what the scans find wakes it, and it stops for the same pause and governor as the backlog. The merge takes the library files whose evidence, vocabulary or rules changed (a write of evidence marks its file due in the same transaction), 64 at a time, and replaces the suggestions and review items it wrote before, never a tag the owner confirmed or rejected; a read of sources and a probe wake it, an answer in review puts its files first, and it stops for the same pause and governor as the backlog. The clean-up, the pruner and the purge only remove rows, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs; <code>sources.changed</code>, sent after each pass of the sources part and each batch label, through one that always says reset. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers; 4, 5 and 6, the sources, the merge and the hasher, stop before the scans and the hubs their work would wake; 14 is the hubs, 15 the worker, and the databases close last.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>

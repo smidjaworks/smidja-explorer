@@ -4,6 +4,8 @@ import (
 	"context"
 	"slices"
 
+	"reflib/internal/tagkey"
+
 	c "reflib/internal/contracts"
 )
 
@@ -119,8 +121,8 @@ func (l *Library) mergeAliases(src, dst c.Tag) {
 			l.aliases[text] = dst.ID
 		}
 	}
-	text := c.NormalAlias(src.Name)
-	if _, taken := l.aliases[text]; text != "" && !taken && text != c.NormalAlias(dst.Name) {
+	text := tagkey.Alias(src.Name)
+	if _, taken := l.aliases[text]; text != "" && !taken && text != tagkey.Alias(dst.Name) {
 		l.aliases[text] = dst.ID
 	}
 }

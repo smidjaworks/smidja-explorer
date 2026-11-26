@@ -15,7 +15,7 @@ const (
 	EvFilesChanged    = "files.changed"     // FilesChanged
 	EvThumbsReady     = "thumbs.ready"      // IDsChanged
 	EvTagsChanged     = "tags.changed"      // IDsChanged: files whose tags changed
-	EvReviewCount     = "review.count"      // CountChanged
+	EvReviewCount     = "review.count"      // ReviewCount
 	EvJobsProgress    = "jobs.progress"     // JobsProgress
 	EvModelsProgress  = "models.progress"   // []DownloadStatus
 	EvWorkerState     = "worker.state"      // WorkerState
@@ -48,11 +48,6 @@ type FilesChanged struct {
 	Removed []int64 `json:"removed"`
 	Changed []int64 `json:"changed"`
 	Reset   bool    `json:"reset"`
-}
-
-type CountChanged struct {
-	Rev
-	Count int `json:"count"`
 }
 
 type WorkerState struct {

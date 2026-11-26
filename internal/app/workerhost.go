@@ -34,12 +34,12 @@ type WorkerHost struct {
 	// long with nothing to do; the next request starts it again (ADR 0040).
 	IdleAfter time.Duration
 
-	revs   sequence // of worker.state
+	revs    sequence // of worker.state
 	mu      sync.Mutex
 	super   *worker.Supervisor
-	before  int  // restarts counted by the supervisors before this one
-	lowered bool // a worker runs below normal priority
-	closed  bool // Stop was called: no worker starts after it
+	before  int        // restarts counted by the supervisors before this one
+	lowered bool       // a worker runs below normal priority
+	closed  bool       // Stop was called: no worker starts after it
 	restart sync.Mutex // one Restart at a time
 }
 

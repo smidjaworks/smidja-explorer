@@ -90,6 +90,9 @@ func (l *Library) SaveSourceRead(ctx context.Context, r c.SourceRead) error {
 		if err := relinkSources(ctx, tx, r); err != nil {
 			return err
 		}
+		if err := markDue(ctx, tx, []c.FileID{r.File}, false); err != nil {
+			return err
+		}
 		row := sourceReadRow{FileID: int64(r.File), Version: r.Version, Site: r.Site, Confidence: r.Confidence, ReadAt: nanos(now)}
 		_, err := tx.NewInsert().Model(&row).On("CONFLICT (file_id) DO UPDATE").
 			Set("version = EXCLUDED.version").Set("site = EXCLUDED.site").

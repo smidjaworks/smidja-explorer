@@ -55,7 +55,10 @@ func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	if taken {
 		return c.ErrTagTaken
 	}
-	return changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx))
+	if err := changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx)); err != nil {
+		return err
+	}
+	return tagTextChanged(ctx, tx, c.TagID(row.ID))
 }
 
 func (l *Library) PutAlias(ctx context.Context, a c.Alias) error {
@@ -66,7 +69,10 @@ func (l *Library) PutAlias(ctx context.Context, a c.Alias) error {
 		row := aliasRow{Text: a.Text, TagID: int64(a.Tag)}
 		_, err := tx.NewInsert().Model(&row).
 			On("CONFLICT (text) DO UPDATE").Set("tag_id = EXCLUDED.tag_id").Exec(ctx)
-		return err
+		if err != nil {
+			return err
+		}
+		return tagTextChanged(ctx, tx, a.Tag)
 	})
 }
 
@@ -80,21 +86,7 @@ func (l *Library) ReplaceSuggestions(ctx context.Context, file c.FileID, r c.Mer
 		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
 			return err
 		}
-		if _, err := tx.NewDelete().Model((*assignmentRow)(nil)).
-			Where("file_id = ?", int64(file)).Where("state = ?", c.TagSuggested).Exec(ctx); err != nil {
-			return err
-		}
-		if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("file_id = ?", int64(file)).Exec(ctx); err != nil {
-			return err
-		}
-		if err := l.suggest(ctx, tx, file, r.Assignments); err != nil {
-			return err
-		}
-		if len(r.Review) == 0 {
-			return nil
-		}
-		items := mapSlice(r.Review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
-		_, err := tx.NewInsert().Model(&items).Exec(ctx)
+		_, err := l.replaceMerge(ctx, tx, file, r)
 		return err
 	})
 }
@@ -141,7 +133,10 @@ func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s
 			Set("state = EXCLUDED.state").
 			Set("updated_at = EXCLUDED.updated_at").
 			Exec(ctx)
-		return err
+		if err != nil {
+			return err
+		}
+		return indexedTextChanged(ctx, tx, known)
 	})
 }
 
@@ -193,7 +188,10 @@ func (l *Library) TakeOff(ctx context.Context, files []c.FileID, tag c.TagID) er
 		if err := dropAssignments(ctx, tx, tag, drop); err != nil {
 			return err
 		}
-		return l.rejectAssignments(ctx, tx, tag, reject)
+		if err := l.rejectAssignments(ctx, tx, tag, reject); err != nil {
+			return err
+		}
+		return indexedTextChanged(ctx, tx, append(drop, reject...))
 	})
 }
 
