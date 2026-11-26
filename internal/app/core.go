@@ -130,13 +130,18 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 }
 
 // UseEvents makes the hubs of the events that name files, gives the pins
-// their event, and has the thumbnails say when one is stored. Call it after Thumbs is set.
+// their event, has the thumbnails say when one is stored, and matches each
+// new file against the missing ones once it is read. Call it after Thumbs
+// is set.
 func (k *Core) UseEvents(emit Emit) {
 	k.ThumbsReady = NewIDHub(api.EvThumbsReady, emit)
 	k.TagsChanged = NewIDHub(api.EvTagsChanged, emit)
 	k.pins.emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
+	}
+	if k.Thumbs != nil {
+		k.Thumbs.Probed = k.matchNew
 	}
 }
 

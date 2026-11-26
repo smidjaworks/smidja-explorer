@@ -89,6 +89,9 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"PinFollowsItsTarget":                          testPinFollowsItsTarget,
 		"PinOutlivesItsRow":                            testPinOutlivesItsRow,
 		"PruneKeepsPinnedFolders":                      testPruneKeepsPinnedFolders,
+		"ClaimNewFindsTheMissingTwins":                 testClaimNewFindsTheMissingTwins,
+		"AttachFileKeepsEverything":                    testAttachFileKeepsEverything,
+		"IdentityChoicesAreListedAndResolved":          testIdentityChoicesAreListedAndResolved,
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })

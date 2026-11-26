@@ -65,8 +65,8 @@ text{fill:#e7ebf3}
 <text x="430" y="214" class="l" text-anchor="middle">a listing misses it</text>
 <path d="M520 252 H340" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="430" y="244" class="l" text-anchor="middle">found at its path</text>
-<path d="M650 200 V150 H300 V200" class="edge dash" marker-end="url(#arr-lifecycle)"/>
-<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: file identity, phase 2</text>
+<path d="M650 200 V150 H300 V200" class="edge" marker-end="url(#arr-lifecycle)"/>
+<text x="475" y="142" class="l" text-anchor="middle">found elsewhere: same size and MD5</text>
 <path d="M180 270 V400" class="edge" marker-end="url(#arr-lifecycle)"/>
 <text x="172" y="340" class="l" text-anchor="end">Delete</text>
 <path d="M260 400 V270" class="edge" marker-end="url(#arr-lifecycle)"/>

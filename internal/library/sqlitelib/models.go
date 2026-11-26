@@ -137,6 +137,7 @@ type fileRow struct {
 	DeletedAt  int64  `bun:"deleted_at"`
 	SeenAt     int64  `bun:"seen_at"`
 	Hidden     bool   `bun:"hidden"`
+	Fresh      bool   `bun:"fresh"` // new to the scan, not yet matched against the missing files (ADR 0043)
 }
 
 func (r fileRow) file() c.File {
@@ -179,7 +180,17 @@ func scanRow(dir int64, e c.ScanEntry) fileRow {
 		CreatedAt:  nanos(e.CreatedAt),
 		ModifiedAt: nanos(e.ModifiedAt),
 		Hidden:     e.Hidden,
+		Fresh:      true, // kept only by a row the listing inserts
 	}
+}
+
+// identityChoiceRow is one candidate of a new file the tie rules could not
+// settle (ADR 0043).
+type identityChoiceRow struct {
+	bun.BaseModel `bun:"table:identity_choices,alias:ic"`
+
+	FileID      int64 `bun:"file_id,pk"`
+	CandidateID int64 `bun:"candidate_id,pk"`
 }
 
 // ---- origins, sources, batches ----

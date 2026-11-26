@@ -10,7 +10,7 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 
 ### File identity
 
-**A new file is a missing file that came back when both have the same size and the same MD5.** The scan already stores both for every file.
+**A new file is a missing file that came back when both have the same size and the same MD5.** The scan stores the size; the MD5 comes with the worker's first read of the file, so the match runs then, once for each new file, and not when the folder is listed.
 
 - Only files marked missing are candidates; a file still at its path is never matched.
 - One candidate: the new file takes its row, with tags, note, sources, evidence and batch, at the new path.
@@ -84,6 +84,8 @@ Both checks are automated tests on synthetic files, like the Done-when tests of 
 ## Consequences
 
 - A file moved in Explorer keeps its tags from phase 2 on, unless an identical missing copy leaves the choice to the owner.
+- Only files the worker reads get an MD5, so only they are matched: a moved video or document still shows as one missing row and one new file.
+- Until its thumbnail is made, a moved file shows as a new file without tags, and its old row as missing.
 - Twitter/X, Pinterest, ArtStation and 35photo files get a site only from a recorded origin.
 - Files copied between drives lose their batch time.
 - Each new site is a change to the list with tests.

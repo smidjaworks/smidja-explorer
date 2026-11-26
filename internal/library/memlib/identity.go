@@ -1,0 +1,225 @@
+package memlib
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	c "reflib/internal/contracts"
+)
+
+// File identity (ADR 0043): a file moved outside the app takes the row it
+// had when it went missing.
+
+func (l *Library) ClaimNew(_ context.Context, id c.FileID) ([]c.File, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	f := l.files[id]
+	if f == nil {
+		return nil, ErrNotFound
+	}
+	twins := []c.File{}
+	if !l.fresh[id] {
+		return twins, nil
+	}
+	delete(l.fresh, id)
+	if f.MD5 == "" {
+		return twins, nil
+	}
+	for _, o := range l.files {
+		if o.ID != id && o.Missing && o.MD5 == f.MD5 && o.Size == f.Size {
+			twins = append(twins, *o)
+		}
+	}
+	slices.SortFunc(twins, func(a, b c.File) int { return int(a.ID - b.ID) })
+	return twins, nil
+}
+
+func (l *Library) AttachFile(_ context.Context, found, missing c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.attach(found, missing)
+}
+
+// attach folds the found file's row into the missing one's, which then
+// stands where the found file is. The lock is held.
+func (l *Library) attach(found, missing c.FileID) error {
+	from, into := l.files[found], l.files[missing]
+	if from == nil || into == nil || found == missing {
+		return ErrNotFound
+	}
+	if !into.Missing {
+		return c.ErrNotMissing
+	}
+	l.foldTags(found, missing)
+	l.foldEvidence(found, missing)
+	l.foldSources(found, missing)
+	l.foldJobs(found, missing)
+	l.moveRest(found, missing)
+	was := *from
+	l.dropFile(found)
+	l.takePlace(was, into)
+	l.syncPins()
+	return nil
+}
+
+// foldTags moves the tags of from to into; where both have a tag, the
+// stronger state stays, into's on a tie.
+func (l *Library) foldTags(from, into c.FileID) {
+	moved := l.assigned[from]
+	delete(l.assigned, from)
+	if len(moved) == 0 {
+		return
+	}
+	kept := l.assigned[into]
+	if kept == nil {
+		kept = map[c.TagID]c.TagAssignment{}
+		l.assigned[into] = kept
+	}
+	for tag, a := range moved {
+		if b, both := kept[tag]; both && rank(a.State) <= rank(b.State) {
+			continue
+		}
+		a.File = into
+		kept[tag] = a
+	}
+}
+
+// foldEvidence moves the evidence of from to into, but for rows into has
+// already.
+func (l *Library) foldEvidence(from, into c.FileID) {
+	var have []c.Evidence
+	for _, e := range l.evidence {
+		if e.File == into {
+			have = append(have, e)
+		}
+	}
+	for i, e := range l.evidence {
+		if e.File != from {
+			continue
+		}
+		e.File = into
+		if !slices.ContainsFunc(have, func(h c.Evidence) bool { return sameIdentity(h, e) }) {
+			l.evidence[i] = e
+		}
+	}
+}
+
+// foldSources gives into the sources of from it lacks, and from's origin
+// and batch when it has none.
+func (l *Library) foldSources(from, into c.FileID) {
+	for _, s := range l.links[from] {
+		if !slices.Contains(l.links[into], s) {
+			l.links[into] = append(l.links[into], s)
+		}
+	}
+	if o, ok := l.origins[from]; ok {
+		if _, has := l.origins[into]; !has {
+			l.origins[into] = o
+		}
+	}
+	if b, ok := l.inBatch[from]; ok {
+		if _, has := l.inBatch[into]; !has {
+			l.inBatch[into] = b
+		}
+	}
+}
+
+// foldJobs gives the jobs of from to into: they are the ones that run now,
+// so a job of into for the same work goes.
+func (l *Library) foldJobs(from, into c.FileID) {
+	same := func(a, b *c.Job) bool {
+		return a.Kind == b.Kind && a.Producer == b.Producer && a.Model == b.Model && a.Arg == b.Arg
+	}
+	for _, j := range l.jobs {
+		if j.File != from {
+			continue
+		}
+		for id, k := range l.jobs {
+			if k.File == into && same(j, k) {
+				delete(l.jobs, id)
+			}
+		}
+		j.File = into
+	}
+}
+
+// moveRest gives into the review items, sent records and pins of from.
+func (l *Library) moveRest(from, into c.FileID) {
+	for id, r := range l.reviews {
+		if r.File == from {
+			r.File = into
+			l.reviews[id] = r
+		}
+	}
+	for i := range l.sent {
+		if l.sent[i].File == from {
+			l.sent[i].File = into
+		}
+	}
+	for i := range l.pins {
+		if l.pins[i].File == from {
+			l.pins[i].File = into
+		}
+	}
+}
+
+// takePlace gives the row into the place, the listing and the probe of the
+// file was, whose row is gone, and the note and turn of both.
+func (l *Library) takePlace(was c.File, into *c.File) {
+	if k := (fileKey{into.Dir, strings.ToLower(into.Name)}); l.fileByKey[k] == into.ID {
+		delete(l.fileByKey, k)
+	}
+	id, note, turn := into.ID, c.JoinNotes(into.Note, was.Note), into.Turn
+	if turn == 0 {
+		turn = was.Turn
+	}
+	*into = was
+	into.ID, into.Note, into.Turn = id, note, turn
+	l.fileByKey[fileKey{was.Dir, strings.ToLower(was.Name)}] = id
+	delete(l.fresh, id)
+}
+
+func (l *Library) AddIdentityChoice(_ context.Context, found c.FileID, candidates []c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.files[found] == nil {
+		return ErrNotFound
+	}
+	l.choices[found] = slices.Clone(candidates)
+	return nil
+}
+
+func (l *Library) IdentityChoices(context.Context) ([]c.IdentityChoice, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.IdentityChoice{}
+	for file, all := range l.choices {
+		left := filter(all, func(id c.FileID) bool { return l.files[id] != nil && l.files[id].Missing })
+		if len(left) == 0 {
+			continue
+		}
+		slices.Sort(left)
+		out = append(out, c.IdentityChoice{File: file, Candidates: slices.Compact(left)})
+	}
+	slices.SortFunc(out, func(a, b c.IdentityChoice) int { return int(a.File - b.File) })
+	return out, nil
+}
+
+func (l *Library) ResolveIdentityChoice(_ context.Context, found, chosen c.FileID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	all, ok := l.choices[found]
+	if !ok || (chosen != 0 && (!slices.Contains(all, chosen) || l.files[chosen] == nil)) {
+		return ErrNotFound
+	}
+	if chosen == 0 {
+		delete(l.choices, found)
+		return nil
+	}
+	if err := l.attach(found, chosen); err != nil {
+		return err
+	}
+	delete(l.choices, found)
+	return nil
+}

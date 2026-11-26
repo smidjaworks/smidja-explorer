@@ -83,6 +83,10 @@ type Thumbs struct {
 	// Stored is told of each thumbnail put in the store, for thumbs.ready.
 	// nil tells no one. Set it before the first thumbnail is made.
 	Stored func(id c.FileID)
+	// Probed is told of each file whose probe and metadata were stored,
+	// after Stored: the match of a new file against the missing files runs
+	// there (ADR 0043). nil tells no one.
+	Probed func(ctx context.Context, id c.FileID)
 
 	turns    *turns // how many thumbnails are with the worker at once
 	previews *turns // the previews' own lane
@@ -314,6 +318,9 @@ func (t *Thumbs) make(life context.Context, key thumbKey, path string, probe boo
 	}
 	if t.Stored != nil {
 		t.Stored(key.id)
+	}
+	if probe && kept == nil && t.Probed != nil {
+		t.Probed(ctx, key.id)
 	}
 	return res.Data, kept
 }
