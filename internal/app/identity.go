@@ -20,6 +20,9 @@ func (k *Core) matchNew(ctx context.Context, id c.FileID) {
 		log.Printf("identity of file %d: %v", id, err)
 		return
 	}
+	if got.Kept != 0 {
+		k.movedHere(ctx, got.Kept)
+	}
 	if got.Kept != 0 && k.Scans != nil {
 		k.Scans.changed([]c.DirID{got.Dir}, false)
 	}

@@ -201,6 +201,10 @@ func cutOff(d *dir, q c.Query) bool {
 }
 
 func (l *Library) fromSite(f c.FileID, site string) bool {
+	if site == c.SiteUnknown {
+		r, ok := l.reads[f]
+		return ok && r.Site == ""
+	}
 	for _, sid := range l.links[f] {
 		if strings.EqualFold(l.sources[sid].Site, site) {
 			return true

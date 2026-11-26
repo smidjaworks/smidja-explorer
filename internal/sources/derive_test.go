@@ -1,0 +1,110 @@
+package sources
+
+import (
+	"encoding/json"
+	"math"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+const md5 = "0123456789abcdef0123456789abcdef"
+
+// claimOf is the claim a producer made in a read, and whether there is one.
+func claimOf(t *testing.T, r c.SourceRead, producer string) (c.SourceClaim, bool) {
+	t.Helper()
+	for _, e := range r.Evidence {
+		if e.Producer == producer && e.Kind == c.EvidenceSource {
+			var cl c.SourceClaim
+			if err := json.Unmarshal(e.Payload, &cl); err != nil {
+				t.Fatal(err)
+			}
+			return cl, true
+		}
+	}
+	return c.SourceClaim{}, false
+}
+
+func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+
+func TestDeriveOriginAndName(t *testing.T) {
+	o := c.Origin{Zone: 3, ReferrerURL: "https://www.pixiv.net/artworks/5", HostURL: "https://i.pximg.net/img-original/5_p0.png"}
+	r := Derive(Input{File: 1, Name: "5_p0.png", Origin: o, HasOrigin: true})
+	if r.Site != "pixiv" || !near(r.Confidence, 1-0.1*0.2*0.3) || r.Version != Version() || !r.HasOrigin {
+		t.Fatalf("read %+v", r)
+	}
+	if len(r.Sources) != 1 || r.Sources[0].PostURL != "https://www.pixiv.net/artworks/5" || r.Sources[0].MediaURL != o.HostURL {
+		t.Errorf("sources %+v", r.Sources)
+	}
+	origin, _ := claimOf(t, r, c.ProducerOrigin)
+	if origin.Site != "pixiv" || origin.Zone != 3 || origin.ReferrerURL != o.ReferrerURL || !near(origin.Confidence, 1-0.1*0.2) {
+		t.Errorf("origin claim %+v", origin)
+	}
+	name, _ := claimOf(t, r, c.ProducerFilename)
+	if name.Site != "pixiv" || !near(name.Confidence, 0.7) {
+		t.Errorf("name claim %+v", name)
+	}
+}
+
+func TestDeriveOriginOffTheList(t *testing.T) {
+	o := c.Origin{Zone: 3, HostURL: "https://example.test/a.png"}
+	r := Derive(Input{File: 1, Name: "a.png", Origin: o, HasOrigin: true})
+	cl, ok := claimOf(t, r, c.ProducerOrigin)
+	if r.Site != "" || len(r.Sources) != 0 || !ok || cl.Site != "" || cl.HostURL != o.HostURL || cl.Confidence != 0 {
+		t.Errorf("read %+v, claim %+v", r, cl)
+	}
+	if r := Derive(Input{File: 1, Name: "a.png"}); r.Site != "" || len(r.Evidence) != 0 || r.HasOrigin {
+		t.Errorf("nothing known: %+v", r)
+	}
+}
+
+// The file's own MD5 confirms a name that is its hash and weakens one that is not.
+func TestDeriveWeighsTheMD5(t *testing.T) {
+	name := "__miku_drawn_by_painter__" + md5 + ".png"
+	unknown := Derive(Input{File: 1, Name: name})
+	same := Derive(Input{File: 1, Name: name, MD5: md5})
+	other := Derive(Input{File: 1, Name: name, MD5: "ffffffffffffffffffffffffffffffff"})
+	if unknown.Site != "danbooru" || !near(unknown.Confidence, 0.7) {
+		t.Errorf("not known: %+v", unknown)
+	}
+	if !near(same.Confidence, 0.95) || !near(other.Confidence, 0.35) {
+		t.Errorf("same %v, other %v", same.Confidence, other.Confidence)
+	}
+	if same.Sources[0].Author != "painter" || same.Sources[0].PostURL != "https://danbooru.donmai.us/posts?md5="+md5 {
+		t.Errorf("source %+v", same.Sources[0])
+	}
+	if cl, _ := claimOf(t, same, c.ProducerFilename); cl.MD5 != md5 {
+		t.Errorf("claim %+v", cl)
+	}
+}
+
+func TestDeriveSidecars(t *testing.T) {
+	side := []Sidecar{
+		{Format: FormatText, Tags: tags("", "sky")},
+		{Format: FormatJSON, Site: "ArtStation", Artist: "someone", PostURL: "https://www.artstation.com/artwork/x", Tags: tags("", "cloud")},
+	}
+	r := Derive(Input{File: 1, Name: "x.jpg", Sidecars: side})
+	if r.Site != "artstation" || !near(r.Confidence, weightSidecar) || len(r.Sources) != 1 || r.Sources[0].Author != "someone" {
+		t.Fatalf("read %+v", r)
+	}
+	raw := 0
+	for _, e := range r.Evidence {
+		if e.Kind == c.EvidenceRawTags && e.Producer == c.ProducerSidecar {
+			raw++
+		}
+	}
+	if raw != 2 || len(r.Evidence) != 3 {
+		t.Errorf("evidence %+v", r.Evidence)
+	}
+	// A sidecar's site from its post address; a recorded origin wins a tie-free contest.
+	r = Derive(Input{
+		File: 1, Name: "x.jpg", Origin: c.Origin{ReferrerURL: "https://x.com/a/status/1"}, HasOrigin: true,
+		Sidecars: []Sidecar{{Format: FormatYAML, PostURL: "https://www.pinterest.com/pin/1/"}},
+	})
+	if r.Site != "twitter" || len(r.Sources) != 1 || r.Sources[0].PostURL != "https://x.com/a/status/1" {
+		t.Errorf("read %+v", r)
+	}
+	if cl, _ := claimOf(t, r, c.ProducerSidecar); cl.Site != "pinterest" {
+		t.Errorf("sidecar claim %+v", cl)
+	}
+}

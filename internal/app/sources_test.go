@@ -1,0 +1,313 @@
+package app
+
+import (
+	"cmp"
+	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
+	"reflib/internal/sources"
+
+	c "reflib/internal/contracts"
+)
+
+// synthFile is one file of the Done-when library: where it is, when it was
+// saved, what Windows recorded, and what its sources should come out as.
+type synthFile struct {
+	dir, name  string
+	minute     int
+	referrer   string
+	host       string
+	body       string
+	site, post string
+	artist     string
+}
+
+var s0 = time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+
+// danbooruBody is a file named by its own MD5, as Danbooru names them.
+const danbooruBody = "danbooru-bytes"
+
+func danbooruMD5() string {
+	sum := md5.Sum([]byte(danbooruBody))
+	return hex.EncodeToString(sum[:])
+}
+
+func synthFiles() []synthFile {
+	sum := danbooruMD5()
+	pixivPost, tweet := "https://www.pixiv.net/artworks/111", "https://x.com/someone/status/5"
+	return []synthFile{
+		{dir: "pixiv", name: "a.png", minute: 0, referrer: pixivPost, host: "https://i.pximg.net/img-original/111_p0.png", site: "pixiv", post: pixivPost},
+		{dir: "pixiv", name: "b.png", minute: 1, referrer: pixivPost, host: "https://i.pximg.net/img-original/111_p1.png", site: "pixiv", post: pixivPost},
+		{dir: "twitter", name: "t1.jpg", minute: 2, referrer: tweet, host: "https://pbs.twimg.com/media/A.jpg", site: "twitter", post: tweet},
+		{dir: "twitter", name: "t2.jpg", minute: 3, referrer: tweet, host: "https://pbs.twimg.com/media/B.jpg", site: "twitter", post: tweet},
+		{
+			dir: "danbooru", name: sum + ".jpg", minute: 5, body: danbooruBody,
+			referrer: "https://danbooru.donmai.us/posts/7", host: "https://cdn.donmai.us/original/" + sum + ".jpg",
+			site: "danbooru", post: "https://danbooru.donmai.us/posts?md5=" + sum,
+		},
+		{dir: "names", name: "123456789_p0.png", minute: 10, site: "pixiv", post: "https://www.pixiv.net/artworks/123456789"},
+		{dir: "names", name: "x.png", minute: 11},
+		{
+			dir: "names", name: "evening_light_by_some-artist_d9ab0f8.png", minute: 12,
+			site: "deviantart", post: "https://www.deviantart.com/some-artist/art/561505508", artist: "some-artist",
+		},
+		{dir: "names", name: "photo.jpg", minute: 13, site: "artstation", post: "https://www.artstation.com/artwork/abc", artist: "Painter"},
+		{dir: "pixiv", name: "c.png", minute: 30, referrer: pixivPost, host: "https://i.pximg.net/img-original/111_p2.png", site: "pixiv", post: pixivPost},
+	}
+}
+
+// writeSynth writes the files with their Zone.Identifier streams, and the
+// sidecar of photo.jpg. It skips the test where the disk keeps no streams.
+func writeSynth(t *testing.T, root string, files []synthFile) {
+	t.Helper()
+	for _, f := range files {
+		path := filepath.Join(root, f.dir, f.name)
+		writeFile(t, path, cmp.Or(f.body, f.name))
+		if f.host != "" {
+			zone := "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=" + f.referrer + "\r\nHostUrl=" + f.host + "\r\n"
+			writeFile(t, path+":Zone.Identifier", zone)
+		}
+	}
+	writeFile(t, filepath.Join(root, "names", "photo.json"),
+		`{"category":"artstation","user":{"name":"Painter"},"post_url":"https://www.artstation.com/artwork/abc","tags":["sky"]}`)
+	first := filepath.Join(root, files[0].dir, files[0].name)
+	if _, ok, err := platform.New().ReadOrigin(first); !ok || err != nil {
+		t.Skipf("this disk keeps no Zone.Identifier streams (ok=%v err=%v)", ok, err)
+	}
+}
+
+func writeFile(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// synthLibrary lists the files into a library folder at root, with the
+// creation times of the table, and the probe of the Danbooru file.
+func synthLibrary(t *testing.T, k *Core, root string, files []synthFile) map[string]c.FileID {
+	t.Helper()
+	ctx := context.Background()
+	d, err := k.Lib.EnsureDir(ctx, root)
+	must(t, err)
+	must(t, k.Lib.SetLibrary(ctx, d.ID, true))
+	byDir := map[string][]c.ScanEntry{}
+	for _, f := range files {
+		at := s0.Add(time.Duration(f.minute) * time.Minute)
+		byDir[f.dir] = append(byDir[f.dir], c.ScanEntry{Name: f.name, Kind: c.KindImage, Size: 1, CreatedAt: at, ModifiedAt: at})
+	}
+	ids := map[string]c.FileID{}
+	for dir, entries := range byDir {
+		must(t, k.Lib.UpsertScan(ctx, filepath.Join(root, dir), entries))
+		sub, err := k.Lib.DirByPath(ctx, filepath.Join(root, dir))
+		must(t, err)
+		found, err := k.Lib.QueryIDs(ctx, c.Query{Dirs: []c.DirID{sub.ID}})
+		must(t, err)
+		rows, err := k.Lib.Files(ctx, found)
+		must(t, err)
+		for _, f := range rows {
+			ids[f.Name] = f.ID
+		}
+	}
+	must(t, k.Lib.SetProbe(ctx, ids[danbooruMD5()+".jpg"], c.ProbeInfo{Width: 1, Height: 1, MD5: danbooruMD5()}))
+	return ids
+}
+
+// Done when (ADR 0043): files with recorded origins and known names come
+// out as the right sites and posts, and fall into the expected batches.
+func TestSourcesDoneWhen(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := NewCore(memlib.New(), platform.New())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	ctx := context.Background()
+	src.Found(nil)
+	must(t, src.pass(ctx))
+
+	svc := NewSourceService(k)
+	for _, f := range files {
+		got, err := svc.FileSource(int64(ids[f.name]))
+		must(t, err)
+		checkSource(t, f, got)
+	}
+	sitesGot, err := svc.Sites()
+	must(t, err)
+	wantSites := []api.SiteCount{
+		{Site: "pixiv", Name: "Pixiv", Files: 4},
+		{Site: "twitter", Name: "Twitter/X", Files: 2},
+		{Site: "danbooru", Name: "Danbooru", Files: 1},
+		{Site: "artstation", Name: "ArtStation", Files: 1},
+		{Site: "deviantart", Name: "DeviantArt", Files: 1},
+		{Site: api.SiteUnknown, Files: 1},
+	}
+	if !slices.Equal(sitesGot, wantSites) {
+		t.Errorf("sites %+v", sitesGot)
+	}
+	checkBatches(t, svc, ids, [][]string{
+		{"c.png"},
+		{"photo.jpg"},
+		{"evening_light_by_some-artist_d9ab0f8.png"},
+		{"123456789_p0.png", "x.png"},
+		{danbooruMD5() + ".jpg"},
+		{"t1.jpg", "t2.jpg"},
+		{"a.png", "b.png"},
+	})
+	if read, _ := k.Lib.SourcesUnread(ctx, "x", []c.FileID{ids["a.png"]}); len(read) != 1 {
+		t.Error("another version reads again")
+	}
+}
+
+// checkSource compares what was read of a file with the table.
+func checkSource(t *testing.T, f synthFile, got api.FileSource) {
+	t.Helper()
+	if !got.Read || got.Site != f.site || got.Batch == nil {
+		t.Errorf("%s: read %v site %q batch %v, want site %q", f.name, got.Read, got.Site, got.Batch, f.site)
+		return
+	}
+	if f.site == "" {
+		if len(got.Sources) != 0 {
+			t.Errorf("%s: sources %+v", f.name, got.Sources)
+		}
+		return
+	}
+	if len(got.Sources) != 1 || got.Sources[0].PostURL != f.post || got.Sources[0].Artist != f.artist {
+		t.Errorf("%s: sources %+v, want post %s artist %q", f.name, got.Sources, f.post, f.artist)
+	}
+	if f.host != "" && (got.HostURL != f.host || got.ReferrerURL != f.referrer) {
+		t.Errorf("%s: origin %s %s", f.name, got.HostURL, got.ReferrerURL)
+	}
+	if f.body == danbooruBody && got.Confidence < 0.95 {
+		t.Errorf("%s: the MD5 did not confirm the name: %v", f.name, got.Confidence)
+	}
+}
+
+// checkBatches compares the batches, newest first, with the names of
+// their files.
+func checkBatches(t *testing.T, svc *SourceService, ids map[string]c.FileID, want [][]string) {
+	t.Helper()
+	page, err := svc.Batches(0, 100)
+	must(t, err)
+	if page.Total != len(want) || len(page.Batches) != len(want) {
+		t.Fatalf("%d batches, want %d: %+v", page.Total, len(want), page.Batches)
+	}
+	for i, names := range want {
+		b := page.Batches[i]
+		if b.Files != len(names) {
+			t.Errorf("batch %d: %d files, want %v", i, b.Files, names)
+		}
+		for _, n := range names {
+			got, err := svc.FileSource(int64(ids[n]))
+			must(t, err)
+			if got.Batch == nil || got.Batch.ID != b.ID {
+				t.Errorf("%s: not in batch %d (%+v)", n, i, b)
+			}
+		}
+	}
+}
+
+// New files are grouped around their time; a labelled batch takes none.
+func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := NewCore(memlib.New(), platform.New())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	ctx := context.Background()
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	svc := NewSourceService(k)
+	tw, err := svc.FileSource(int64(ids["t1.jpg"]))
+	must(t, err)
+	must(t, svc.SetBatchLabel(tw.Batch.ID, "  someone's thread "))
+	before, err := svc.FileSource(int64(ids["c.png"]))
+	must(t, err)
+
+	more := []synthFile{
+		{dir: "twitter", name: "t3.jpg", minute: 4, referrer: "https://x.com/someone/status/6", host: "https://pbs.twimg.com/media/C.jpg", site: "twitter"},
+		{dir: "pixiv", name: "d.png", minute: 31, referrer: "https://www.pixiv.net/artworks/111", host: "https://i.pximg.net/img-original/111_p3.png", site: "pixiv"},
+	}
+	writeSynth(t, root, more)
+	added := synthLibrary(t, k, root, append(files, more...))
+	src.Found(dirsOf(t, k, root, "twitter", "pixiv"))
+	must(t, src.pass(ctx))
+
+	t3, err := svc.FileSource(int64(added["t3.jpg"]))
+	must(t, err)
+	if t3.Batch == nil || t3.Batch.ID == tw.Batch.ID || t3.Batch.Files != 1 {
+		t.Errorf("a file next to a labelled batch: %+v", t3.Batch)
+	}
+	labelled, err := svc.FileSource(int64(ids["t2.jpg"]))
+	must(t, err)
+	if labelled.Batch.Label != "someone's thread" || labelled.Batch.Files != 2 {
+		t.Errorf("the labelled batch %+v", labelled.Batch)
+	}
+	d, err := svc.FileSource(int64(added["d.png"]))
+	must(t, err)
+	if d.Batch == nil || d.Batch.ID != before.Batch.ID || d.Batch.Files != 2 {
+		t.Errorf("a file within the gap joins and the batch keeps its ID: %+v, was %+v", d.Batch, before.Batch)
+	}
+	if err := svc.SetBatchLabel(99999, "x"); err == nil {
+		t.Error("an unknown batch was labelled")
+	}
+}
+
+// A file's first read by the worker, when its name carries an MD5, has
+// its sources read again.
+func TestProbedNameWithMD5IsReadAgain(t *testing.T) {
+	k, _, root := newCore(t)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	ctx := context.Background()
+	d, err := k.Lib.EnsureDir(ctx, root)
+	must(t, err)
+	must(t, k.Lib.SetLibrary(ctx, d.ID, true))
+	name := danbooruMD5() + ".jpg"
+	must(t, k.Lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: name, Kind: c.KindImage, Size: 1, CreatedAt: s0}, {Name: "a.png", Kind: c.KindImage, Size: 1, CreatedAt: s0}}))
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	all, err := src.Files(ctx, nil)
+	must(t, err)
+	rows, err := k.Lib.Files(ctx, all)
+	must(t, err)
+	for _, f := range rows {
+		k.probed(ctx, f.ID)
+	}
+	unread, err := k.Lib.SourcesUnread(ctx, sources.Version(), all)
+	must(t, err)
+	if len(unread) != 1 {
+		t.Errorf("read again: %v", unread)
+	}
+	must(t, src.pass(ctx))
+	if unread, _ = k.Lib.SourcesUnread(ctx, sources.Version(), all); len(unread) != 0 {
+		t.Errorf("the next pass reads it: %v", unread)
+	}
+}
+
+// dirsOf are the folders below root with these names.
+func dirsOf(t *testing.T, k *Core, root string, names ...string) []c.DirID {
+	t.Helper()
+	out := []c.DirID{}
+	for _, n := range names {
+		d, err := k.Lib.DirByPath(context.Background(), filepath.Join(root, n))
+		must(t, err)
+		out = append(out, d.ID)
+	}
+	return out
+}

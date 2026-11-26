@@ -49,6 +49,11 @@ type Result struct {
 	MD5        string // the hash the name carries, lower case; equal to the file's MD5 it confirms the name
 	From       Evidence
 	Confidence float64 // 0..1: the agreeing evidence combined, 1-(1-w1)(1-w2)...
+	// The parts of Confidence: what the recorded origin says (referrer and
+	// host combined) and what the name says. Each producer's evidence
+	// carries its own (ADR 0012).
+	OriginConfidence float64
+	NameConfidence   float64
 }
 
 // All returns the list, in its order.
@@ -102,8 +107,16 @@ func Match(o contracts.Origin, fileName string) Result {
 
 func (r *Result) add(e Evidence, weight float64) {
 	r.From |= e
-	r.Confidence = 1 - (1-r.Confidence)*(1-weight)
+	if e == FromName {
+		r.NameConfidence = weight
+	} else {
+		r.OriginConfidence = combine(r.OriginConfidence, weight)
+	}
+	r.Confidence = combine(r.OriginConfidence, r.NameConfidence)
 }
+
+// combine is the confidence of two agreeing pieces of evidence.
+func combine(a, b float64) float64 { return 1 - (1-a)*(1-b) }
 
 // addName adds what the first matching pattern of s reads from the name.
 func (r *Result) addName(s site, stem string) {

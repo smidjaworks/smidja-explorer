@@ -131,6 +131,7 @@ func TestMatch(t *testing.T) {
 			got := Match(tt.origin, tt.file)
 			conf := got.Confidence
 			got.Confidence, tt.want.Confidence = 0, roundTo(tt.want.Confidence)
+			got.OriginConfidence, got.NameConfidence = 0, 0
 			if got != (Result{Site: tt.want.Site, PostURL: tt.want.PostURL, Artist: tt.want.Artist, MediaURL: tt.want.MediaURL, MD5: tt.want.MD5, From: tt.want.From}) || roundTo(conf) != tt.want.Confidence {
 				t.Errorf("got %+v (confidence %v), want %+v", got, conf, tt.want)
 			}

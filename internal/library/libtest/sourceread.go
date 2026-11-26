@@ -1,0 +1,270 @@
+package libtest
+
+import (
+	"encoding/json"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// sourceTests are the tests of the reading of sources and the batches
+// (ADR 0043); Run runs them with the rest.
+var sourceTests = map[string]func(*testing.T, Store){
+	"SourceReadReplacesWhatItFound":   testSourceReadReplacesWhatItFound,
+	"SourceReadsAreVersionedAndReset": testSourceReadsAreVersionedAndReset,
+	"SitesAreCounted":                 testSitesAreCounted,
+	"DerivedSourcesAreShared":         testDerivedSourcesAreShared,
+	"BatchesAreSavedAndPaged":         testBatchesAreSavedAndPaged,
+	"BatchItemsReachWholeBatches":     testBatchItemsReachWholeBatches,
+	"LabelledBatchesAreKept":          testLabelledBatchesAreKept,
+}
+
+// claimRow is one evidence row of a source producer.
+func claimRow(producer string, site string) c.Evidence {
+	payload, _ := json.Marshal(c.SourceClaim{Site: site, Confidence: 0.5})
+	return c.Evidence{Producer: producer, Kind: c.EvidenceSource, Payload: payload}
+}
+
+// read saves a read of a file that settled on site, with one source when
+// post is not empty.
+func read(t *testing.T, l Store, file c.FileID, version, site, post string) {
+	t.Helper()
+	r := c.SourceRead{File: file, Version: version, Site: site, Confidence: 0.9}
+	if post != "" {
+		r.Sources = []c.Source{{Site: site, PostURL: post}}
+	}
+	must(t, l.SaveSourceRead(ctx, r))
+}
+
+// producersOf are the producers of a file's evidence, sorted.
+func producersOf(t *testing.T, l Store, file c.FileID) []string {
+	t.Helper()
+	ev, err := l.EvidenceFor(ctx, file)
+	must(t, err)
+	out := []string{}
+	for _, e := range ev {
+		out = append(out, e.Producer)
+	}
+	slices.Sort(out)
+	return out
+}
+
+func testSourceReadReplacesWhatItFound(t *testing.T, l Store) {
+	a, _, _ := fill(t, l)
+	must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, Producer: c.ProducerManual, Kind: c.EvidenceRawTags, Payload: []byte("[]")}}))
+	fetched, err := l.PutSource(ctx, c.Source{Site: "pixiv", PostURL: "https://p.test/1", FetchedAt: t0})
+	must(t, err)
+	must(t, l.LinkSource(ctx, a, fetched))
+	o := c.Origin{Zone: 3, HostURL: "https://i.pximg.net/1_p0.png", ReferrerURL: "https://www.pixiv.net/artworks/1"}
+	must(t, l.SaveSourceRead(ctx, c.SourceRead{
+		File: a, Version: "v1", Origin: o, HasOrigin: true, Site: "pixiv", Confidence: 0.97,
+		Sources:  []c.Source{{Site: "pixiv", PostURL: "https://www.pixiv.net/artworks/1", Author: "x"}},
+		Evidence: []c.Evidence{claimRow(c.ProducerOrigin, "pixiv"), claimRow(c.ProducerFilename, "pixiv")},
+	}))
+	if got, ok, _ := l.OriginOf(ctx, a); !ok || got != o {
+		t.Errorf("origin %+v %v", got, ok)
+	}
+	if s, ok, _ := l.SiteOf(ctx, a); !ok || s.Site != "pixiv" || s.Confidence != 0.97 || s.Version != "v1" || s.ReadAt.IsZero() {
+		t.Errorf("site %+v %v", s, ok)
+	}
+	if got := producersOf(t, l, a); !slices.Equal(got, []string{c.ProducerFilename, c.ProducerManual, c.ProducerOrigin}) {
+		t.Errorf("evidence %v", got)
+	}
+	if src, _ := l.SourcesOf(ctx, a); len(src) != 2 || src[1].Author != "x" {
+		t.Errorf("sources %+v", src)
+	}
+	same(t, "by site", query(t, l, c.Query{Site: "pixiv"}), []c.FileID{a})
+
+	// Read again with nothing found: the origin, the derived source and the
+	// read's evidence go; the owner's evidence and the fetched source stay.
+	read(t, l, a, "v1", "", "")
+	if _, ok, _ := l.OriginOf(ctx, a); ok {
+		t.Error("the origin stayed")
+	}
+	if got := producersOf(t, l, a); !slices.Equal(got, []string{c.ProducerManual}) {
+		t.Errorf("evidence %v", got)
+	}
+	if src, _ := l.SourcesOf(ctx, a); len(src) != 1 || src[0].ID != fetched {
+		t.Errorf("sources %+v", src)
+	}
+	same(t, "not known", query(t, l, c.Query{Site: c.SiteUnknown}), []c.FileID{a})
+	if err := l.SaveSourceRead(ctx, c.SourceRead{File: 9999, Version: "v1"}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown file: %v", err)
+	}
+}
+
+func testSourceReadsAreVersionedAndReset(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	all := []c.FileID{a, b, cc}
+	unread := func(version string) []c.FileID {
+		got, err := l.SourcesUnread(ctx, version, all)
+		must(t, err)
+		return got
+	}
+	same(t, "none read", unread("v1"), all)
+	read(t, l, a, "v1", "pixiv", "")
+	read(t, l, cc, "v1", "", "")
+	same(t, "two read", unread("v1"), []c.FileID{b})
+	same(t, "another version", unread("v2"), all)
+	must(t, l.ResetSourceReads(ctx, []c.FileID{a, b}))
+	same(t, "after a reset", unread("v1"), []c.FileID{a, b})
+	if s, ok, _ := l.SiteOf(ctx, a); !ok || s.Site != "pixiv" || s.Version != "" {
+		t.Errorf("a reset keeps the site: %+v %v", s, ok)
+	}
+	if _, ok, _ := l.SiteOf(ctx, b); ok {
+		t.Error("a file never read has a site")
+	}
+}
+
+func testSitesAreCounted(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	read(t, l, a, "v1", "pixiv", "https://www.pixiv.net/artworks/1")
+	read(t, l, b, "v1", "pixiv", "https://www.pixiv.net/artworks/2")
+	read(t, l, cc, "v1", "", "")
+	counts, err := l.SiteCounts(ctx)
+	must(t, err)
+	if want := []c.SiteCount{{Site: "", Files: 1}, {Site: "pixiv", Files: 2}}; !slices.Equal(counts, want) {
+		t.Errorf("counts %+v", counts)
+	}
+	gone(t, l, b)
+	must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
+	counts, err = l.SiteCounts(ctx)
+	must(t, err)
+	if want := []c.SiteCount{{Site: "pixiv", Files: 1}}; !slices.Equal(counts, want) {
+		t.Errorf("counts without the missing and deleted %+v", counts)
+	}
+}
+
+func testDerivedSourcesAreShared(t *testing.T, l Store) {
+	a, b, _ := fill(t, l)
+	post := "https://www.pixiv.net/artworks/9"
+	read(t, l, a, "v1", "pixiv", post)
+	read(t, l, b, "v1", "pixiv", post)
+	sa, _ := l.SourcesOf(ctx, a)
+	sb, _ := l.SourcesOf(ctx, b)
+	if len(sa) != 1 || len(sb) != 1 || sa[0].ID != sb[0].ID {
+		t.Fatalf("a post is stored once: %+v %+v", sa, sb)
+	}
+	read(t, l, a, "v1", "", "")
+	if sb, _ = l.SourcesOf(ctx, b); len(sb) != 1 || sb[0].PostURL != post {
+		t.Errorf("a source another file links stays: %+v", sb)
+	}
+	same(t, "by site", query(t, l, c.Query{Site: "pixiv"}), []c.FileID{b})
+}
+
+// timed lists files in /lib/t created at the given minutes after t0, reads
+// them with site, and returns their IDs and the folder.
+func timed(t *testing.T, l Store, site string, minutes ...int) ([]c.FileID, c.DirID) {
+	t.Helper()
+	entries := []c.ScanEntry{}
+	for i, m := range minutes {
+		entries = append(entries, entry(string(rune('a'+i))+".png", 1, t0.Add(time.Duration(m)*time.Minute)))
+	}
+	must(t, l.UpsertScan(ctx, p("/lib/t"), entries))
+	d, err := l.DirByPath(ctx, p("/lib/t"))
+	must(t, err)
+	ids := query(t, l, c.Query{Dirs: []c.DirID{d.ID}, Order: oldestFirst})
+	for _, id := range ids {
+		read(t, l, id, "v1", site, "")
+	}
+	return ids, d.ID
+}
+
+// group is a batch group of files from the first to the last.
+func group(id c.BatchID, dir c.DirID, files ...c.FileID) c.BatchGroup {
+	return c.BatchGroup{ID: id, Site: "pixiv", Dir: dir, StartedAt: t0, EndedAt: t0.Add(time.Minute), Files: files}
+}
+
+// batchOf is the batch a file is in, 0 for none.
+func batchOf(t *testing.T, l Store, f c.FileID) c.Batch {
+	t.Helper()
+	b, ok, err := l.BatchOf(ctx, f)
+	must(t, err)
+	if !ok {
+		return c.Batch{}
+	}
+	return b
+}
+
+func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
+	f, d := timed(t, l, "pixiv", 0, 1, 30)
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), {Site: "pixiv", Dir: d, StartedAt: t0.Add(30 * time.Minute), Files: []c.FileID{f[2]}}}))
+	page, total, err := l.BatchPage(ctx, 0, 10)
+	must(t, err)
+	if total != 2 || len(page) != 2 || page[0].FileCount != 1 || page[1].FileCount != 2 || page[1].Dir != d || page[1].Site != "pixiv" {
+		t.Fatalf("page %+v, total %d", page, total)
+	}
+	if !page[1].StartedAt.Equal(t0) || !page[1].EndedAt.Equal(t0.Add(time.Minute)) {
+		t.Errorf("times %+v", page[1])
+	}
+	if part, total, _ := l.BatchPage(ctx, 1, 1); total != 2 || len(part) != 1 || part[0].ID != page[1].ID {
+		t.Errorf("second page %+v", part)
+	}
+	if b := batchOf(t, l, f[0]); b.ID != page[1].ID {
+		t.Errorf("batch of the first %+v", b)
+	}
+	same(t, "by batch", query(t, l, c.Query{Batch: page[1].ID, Order: oldestFirst}), f[:2])
+	a := scanOne(t, l, "/lib/other", "a.png", 1, "")
+	if b := batchOf(t, l, a); b.ID != 0 {
+		t.Errorf("a file in none: %+v", b)
+	}
+	if err := l.LabelBatch(ctx, 9999, "x"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown batch: %v", err)
+	}
+}
+
+func testBatchItemsReachWholeBatches(t *testing.T, l Store) {
+	f, d := timed(t, l, "pixiv", 0, 5, 40)
+	items, err := l.BatchItems(ctx, time.Time{}, time.Time{})
+	must(t, err)
+	if len(items) != 3 || items[0].File != f[0] || items[2].File != f[2] || items[0].Site != "pixiv" || items[0].Dir != d || items[0].Batch != 0 {
+		t.Fatalf("items %+v", items)
+	}
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
+	items, err = l.BatchItems(ctx, t0.Add(4*time.Minute), t0.Add(6*time.Minute))
+	must(t, err)
+	if len(items) != 2 || items[0].File != f[0] || items[1].File != f[1] || items[0].Batch == 0 {
+		t.Errorf("a window reaches its whole batch: %+v", items)
+	}
+	must(t, l.MarkDeleted(ctx, []c.FileID{f[1]}, t0))
+	if items, _ = l.BatchItems(ctx, time.Time{}, time.Time{}); len(items) != 2 {
+		t.Errorf("a deleted file: %+v", items)
+	}
+}
+
+func testLabelledBatchesAreKept(t *testing.T, l Store) {
+	f, d := timed(t, l, "pixiv", 0, 1, 2)
+	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
+	one, two := batchOf(t, l, f[0]).ID, batchOf(t, l, f[2]).ID
+	must(t, l.LabelBatch(ctx, one, "trip"))
+	items, _ := l.BatchItems(ctx, time.Time{}, time.Time{})
+	if !items[0].Labelled || items[2].Labelled {
+		t.Errorf("items %+v", items)
+	}
+	// A grouping that would merge them leaves the labelled batch as it is.
+	must(t, l.SaveBatches(ctx, []c.BatchID{one, two}, []c.BatchGroup{group(one, d, f...)}))
+	if b := batchOf(t, l, f[0]); b.ID != one || b.FileCount != 2 || b.Label != "trip" {
+		t.Errorf("the labelled batch %+v", b)
+	}
+	moved := batchOf(t, l, f[2])
+	if moved.ID == 0 || moved.ID == one || moved.FileCount != 1 {
+		t.Errorf("the other file %+v", moved)
+	}
+	if _, total, _ := l.BatchPage(ctx, 0, -1); total != 2 {
+		t.Errorf("%d batches", total)
+	}
+	// A batch the grouping keeps keeps its ID; one it does not is deleted.
+	must(t, l.SaveBatches(ctx, []c.BatchID{moved.ID}, []c.BatchGroup{group(moved.ID, d, f[2])}))
+	if b := batchOf(t, l, f[2]); b.ID != moved.ID {
+		t.Errorf("kept %+v", b)
+	}
+	must(t, l.LabelBatch(ctx, one, ""))
+	must(t, l.SaveBatches(ctx, []c.BatchID{one, moved.ID}, []c.BatchGroup{group(one, d, f...)}))
+	page, total, _ := l.BatchPage(ctx, 0, -1)
+	if total != 1 || page[0].ID != one || page[0].FileCount != 3 {
+		t.Errorf("merged once the label went: %+v", page)
+	}
+}

@@ -271,7 +271,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- shell -->
 <rect x="810" y="80" width="280" height="70" rx="6" class="node inner"/>
 <text x="950" y="111" class="t" text-anchor="middle">Services</text>
-<text x="950" y="129" class="s" text-anchor="middle">eight structs; DTOs in and out</text>
+<text x="950" y="129" class="s" text-anchor="middle">nine structs; DTOs in and out</text>
 <rect x="810" y="200" width="280" height="70" rx="6" class="node inner"/>
 <text x="950" y="231" class="t" text-anchor="middle">Event hub</text>
 <text x="950" y="249" class="s" text-anchor="middle">coalesces, numbers each event</text>
@@ -330,7 +330,7 @@ svg .l{font-size:12px;fill:var(--link)}
 
 <h2>Background work</h2>
 <figure>
-<svg viewBox="0 0 1440 660" role="img" aria-label="Nine parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, and clear out what is no longer needed. Each has a number in the order the shell stops it.">
+<svg viewBox="0 0 1440 660" role="img" aria-label="Ten parts of the Go core run in the background. Change notices, the owner and the state of the machine wake them; they list folders into library.db, make thumbnails through the worker into thumbs.db, read where files came from and group them into batches, and clear out what is no longer needed. Each has a number in the order the shell stops it.">
 <defs><marker id="arr-background" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
 <rect class="bg" width="1440" height="660"/>
 
@@ -397,6 +397,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1005" y="388" class="s" text-anchor="middle">daily: unopened 30 days</text>
 <text x="1005" y="406" class="s" text-anchor="middle">outside the library only</text>
 <text x="1112" y="356" class="s" text-anchor="end">stop 6</text>
+<rect x="1170" y="340" width="230" height="80" rx="6" class="node inner"/>
+<text x="1285" y="368" class="t" text-anchor="middle">Sources</text>
+<text x="1285" y="388" class="s" text-anchor="middle">origin, name, sidecars; sites</text>
+<text x="1285" y="406" class="s" text-anchor="middle">then batches; held as the backlog</text>
+<text x="1392" y="356" class="s" text-anchor="end">stop 13</text>
 
 <!-- worker and stores -->
 <rect x="50" y="560" width="230" height="60" rx="6" class="node"/>
@@ -449,8 +454,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="800" y="502" class="l" text-anchor="middle">their thumbnails</text>
 <path d="M1005 420 V560" class="edge" marker-end="url(#arr-background)"/>
 <text x="1013" y="470" class="l">drop folders</text>
+<path d="M1285 420 V620 H1122" class="edge" marker-end="url(#arr-background)"/>
+<text x="1293" y="470" class="l">origins, sources,</text>
+<text x="1293" y="486" class="l">evidence, batches</text>
 </svg>
-<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The clean-up and the pruner only remove rows the app made, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers, 11 the two hubs, then the worker, and the databases close last.</figcaption>
+<figcaption>Everything the app does on its own, what wakes each part and what it writes. The library watch lists a changed folder and queues its new images; the backlog hands the worker five jobs at a time, the governor holds it while a game is full screen or the machine runs on battery, and what is on screen is made first all the same. The sources part reads, for each library image and video not read with this version of the site list, the origin Windows recorded, the name and the sidecar files, stores the site, the post and the evidence, and groups the files read into batches; what the scans find wakes it, and it stops for the same pause and governor as the backlog. The clean-up and the pruner only remove rows the app made, never a file of the owner's. <code>thumbs.ready</code> and <code>tags.changed</code> go through a hub that gathers file IDs. At shutdown the shell stops the parts in the numbered order, each cancelling what it runs and waiting for it; 2 is the transfers, 11 the two hubs, then the worker and the sources, and the databases close last.</figcaption>
 </figure>
 
 <h2>Inside the worker</h2>

@@ -123,6 +123,9 @@ func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	if q.Batch != 0 {
 		sel = sel.Where(`EXISTS (SELECT 1 FROM batch_files AS b WHERE b.file_id = f.id AND b.batch_id = ?)`, int64(q.Batch))
 	}
+	if q.Site == c.SiteUnknown {
+		return sel.Where(`EXISTS (SELECT 1 FROM source_reads AS sr WHERE sr.file_id = f.id AND sr.site = '')`)
+	}
 	if q.Site != "" {
 		sel = sel.Where(`EXISTS (SELECT 1 FROM file_sources AS fs JOIN sources AS s ON s.id = fs.source_id
 			WHERE fs.file_id = f.id AND s.site_key = ?)`, key(q.Site))

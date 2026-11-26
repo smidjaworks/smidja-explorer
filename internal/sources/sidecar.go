@@ -1,0 +1,214 @@
+// Package sources reads where library files came from (ADR 0009, 0043):
+// the origin Windows recorded, the name and the same-named sidecar files,
+// matched against the site list, as evidence (ADR 0012), and groups the
+// files into the batches they were saved in. Parsing, deriving and grouping
+// are pure; Reader does the reading.
+package sources
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+
+	c "reflib/internal/contracts"
+)
+
+// The formats of sidecar files, by what follows the image's name.
+const (
+	FormatText = "txt"
+	FormatJSON = "json"
+	FormatYAML = "yaml"
+)
+
+// Sidecar is what a sidecar file says about the image beside it. Fields it
+// does not give are empty.
+type Sidecar struct {
+	Format  string
+	Tags    []c.RawTag // as written, with the namespace a key gives ("artist" for tag_string_artist)
+	PostURL string
+	Artist  string
+	Site    string // as written: a site's ID or name, or an address
+}
+
+// Empty says whether the file gave nothing.
+func (s Sidecar) Empty() bool {
+	return len(s.Tags) == 0 && s.PostURL == "" && s.Artist == "" && s.Site == ""
+}
+
+// Parse reads a sidecar file's text. A text file is tags, separated by
+// commas or, with no comma, by white space; JSON and YAML are objects whose
+// well-known keys are read and the rest left out. Text that does not parse
+// gives an empty Sidecar.
+func Parse(format, text string) Sidecar {
+	text = strings.TrimPrefix(text, "\uFEFF")
+	switch format {
+	case FormatText:
+		return Sidecar{Format: format, Tags: textTags(text)}
+	case FormatJSON:
+		var v any
+		if json.Unmarshal([]byte(text), &v) != nil {
+			return Sidecar{Format: format}
+		}
+		return fromObject(format, v)
+	case FormatYAML:
+		return fromObject(format, parseYAML(text))
+	}
+	return Sidecar{Format: format}
+}
+
+// textTags splits a tag file: by commas and line ends when it has a comma,
+// otherwise by any white space, as booru exports write them.
+func textTags(text string) []c.RawTag {
+	var parts []string
+	if strings.Contains(text, ",") {
+		parts = strings.FieldsFunc(text, func(r rune) bool { return r == ',' || r == '\n' || r == '\r' })
+	} else {
+		parts = strings.Fields(text)
+	}
+	return tagList(parts, "")
+}
+
+// tagList makes raw tags of the words, trimmed, each once, in order.
+func tagList(words []string, ns string) []c.RawTag {
+	out := []c.RawTag{}
+	seen := map[string]bool{}
+	for _, w := range words {
+		w = strings.TrimSpace(w)
+		if w == "" || seen[ns+"\x00"+w] {
+			continue
+		}
+		seen[ns+"\x00"+w] = true
+		out = append(out, c.RawTag{Text: w, Namespace: ns, Score: 1})
+	}
+	return out
+}
+
+// The keys read from an object, any case; the first one present wins.
+var (
+	postKeys   = []string{"post_url", "posturl", "page_url", "pageurl", "permalink", "post", "link"}
+	artistKeys = []string{"artist", "author", "creator", "user", "uploader", "owner"}
+	siteKeys   = []string{"site", "category", "website", "source_site"}
+	tagKeys    = []string{"tags", "tag_string", "keywords", "hashtags"}
+	// tagStringPrefix starts Danbooru's tag lists by kind: tag_string_artist.
+	tagStringPrefix = "tag_string_"
+)
+
+// fromObject reads the well-known keys of a decoded object.
+func fromObject(format string, v any) Sidecar {
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return Sidecar{Format: format}
+	}
+	low := map[string]any{}
+	for k, val := range obj {
+		low[strings.ToLower(k)] = val
+	}
+	s := Sidecar{
+		Format:  format,
+		PostURL: firstText(low, postKeys),
+		Artist:  firstText(low, artistKeys),
+		Site:    firstText(low, siteKeys),
+	}
+	s.Tags = objectTags(low)
+	return s
+}
+
+// firstText is the text of the first key present that holds one; an object
+// gives its name.
+func firstText(obj map[string]any, keys []string) string {
+	for _, k := range keys {
+		if t := text(obj[k]); t != "" {
+			return t
+		}
+	}
+	return ""
+}
+
+// text is a value as text: a string, a number, or an object's name.
+func text(v any) string {
+	switch v := v.(type) {
+	case string:
+		return strings.TrimSpace(v)
+	case json.Number:
+		return v.String()
+	case float64:
+		b, _ := json.Marshal(v)
+		return string(b)
+	case map[string]any:
+		for _, k := range []string{"name", "nick", "username", "account"} {
+			if t := text(v[k]); t != "" {
+				return t
+			}
+		}
+	}
+	return ""
+}
+
+// objectTags gathers the tags of every tag key, in a fixed order.
+func objectTags(obj map[string]any) []c.RawTag {
+	out := []c.RawTag{}
+	for _, k := range tagKeys {
+		out = append(out, valueTags(obj[k], "")...)
+	}
+	keys := make([]string, 0, len(obj))
+	for k := range obj {
+		if strings.HasPrefix(k, tagStringPrefix) {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		out = append(out, valueTags(obj[k], strings.TrimPrefix(k, tagStringPrefix))...)
+	}
+	return dedupe(out)
+}
+
+// valueTags reads a tag value: a string of words, a list, or an object of
+// lists by namespace.
+func valueTags(v any, ns string) []c.RawTag {
+	switch v := v.(type) {
+	case string:
+		return textTagsNS(v, ns)
+	case []any:
+		words := []string{}
+		for _, x := range v {
+			if t := text(x); t != "" {
+				words = append(words, t)
+			}
+		}
+		return tagList(words, ns)
+	case map[string]any:
+		keys := make([]string, 0, len(v))
+		for k := range v {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+		out := []c.RawTag{}
+		for _, k := range keys {
+			out = append(out, valueTags(v[k], k)...)
+		}
+		return out
+	}
+	return nil
+}
+
+// textTagsNS is textTags with a namespace.
+func textTagsNS(text, ns string) []c.RawTag {
+	tags := textTags(text)
+	for i := range tags {
+		tags[i].Namespace = ns
+	}
+	return tags
+}
+
+// dedupe keeps the first of tags with the same text and namespace.
+func dedupe(tags []c.RawTag) []c.RawTag {
+	seen := map[c.RawTag]bool{}
+	return slices.DeleteFunc(tags, func(t c.RawTag) bool {
+		if seen[t] {
+			return true
+		}
+		seen[t] = true
+		return false
+	})
+}

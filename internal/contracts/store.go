@@ -355,6 +355,7 @@ type Library interface {
 	FileStore
 	IdentityStore
 	SourceStore
+	SourceReadStore
 	EvidenceStore
 	TagStore
 	JobQueue

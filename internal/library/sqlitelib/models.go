@@ -199,6 +199,7 @@ type originRow struct {
 	bun.BaseModel `bun:"table:origins,alias:o"`
 
 	FileID      int64  `bun:"file_id,pk"`
+	Zone        int    `bun:"zone"`
 	HostURL     string `bun:"host_url"`
 	ReferrerURL string `bun:"referrer_url"`
 }
@@ -265,6 +266,7 @@ type batchRow struct {
 
 	ID        int64  `bun:"id,pk,autoincrement"`
 	Site      string `bun:"site"`
+	DirID     int64  `bun:"dir_id"`
 	Label     string `bun:"label"`
 	StartedAt int64  `bun:"started_at"`
 	EndedAt   int64  `bun:"ended_at"`
@@ -275,6 +277,7 @@ func (r batchRow) batch() c.Batch {
 	return c.Batch{
 		ID:        c.BatchID(r.ID),
 		Site:      r.Site,
+		Dir:       c.DirID(r.DirID),
 		Label:     r.Label,
 		StartedAt: fromNanos(r.StartedAt),
 		EndedAt:   fromNanos(r.EndedAt),

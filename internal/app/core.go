@@ -49,6 +49,9 @@ type Core struct {
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog
+	// Sources reads where the library's files came from, in the
+	// background. nil means it is not read: set it with UseSources.
+	Sources *Sources
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string
@@ -141,7 +144,7 @@ func (k *Core) UseEvents(emit Emit) {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
 	if k.Thumbs != nil {
-		k.Thumbs.Probed = k.matchNew
+		k.Thumbs.Probed = k.probed
 	}
 }
 

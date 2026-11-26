@@ -42,7 +42,9 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 | Pinterest | `pinterest.com`, `pinimg.com` | nothing: hashed names |
 | 35photo | `35photo.pro` | nothing reliable |
 
-- A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background.
+- A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background: each file keeps the version of the list (a hash of the file) it was read with.
+- Each producer's claim carries its own confidence: a referrer 0.9, a host 0.8, a name pattern its weight in the list, a sidecar 0.8; agreeing claims combine as 1 − (1 − a)(1 − b). The site of a file is the one with the highest combined confidence. A name carrying an MD5 rises to 0.95 when the file's own MD5 is the same and loses half its weight when it differs; the file is read again once the worker gives its MD5.
+- Images and videos are read; sidecar files and other files are not.
 - A match gives a `sources` row (site, and the post address and artist where known) and evidence ([0012](0012-evidence-and-merge-pipeline.md)).
 - Same-named sidecar files (`.txt`, `.json`, `.yaml`) are evidence as [0009](0009-source-capture.md) says.
 
@@ -57,7 +59,8 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 A file with no known site does not break a batch; within the gap it joins the batch around it.
 
 - New files are grouped as the scan and the watch find them; the existing library once, as a background job that can be paused.
-- A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping.
+- A file is in one batch at most. The owner labels a batch; a labelled batch is never split or merged by a later grouping, and a new file saved next to it starts a batch of its own.
+- Files are grouped once their site is read. A grouping keeps a batch's ID for the group that holds most of its files.
 - A file copied from another drive gets a new creation time and lands in a batch of the copy's day; a move on the same drive keeps it.
 
 ### Duplicates
