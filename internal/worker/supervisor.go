@@ -22,6 +22,16 @@ const (
 	StateResting = "resting"
 )
 
+// The states of the model runtime in State.Runtime.
+const (
+	RuntimeOff    = "off"    // not loaded: none was asked for, or the card was freed
+	RuntimeLoaded = "loaded" // loaded into each worker started, with the models
+	// RuntimeFailed: the worker kept stopping while the runtime was loaded,
+	// so it runs without it; thumbnails go on, model work is held until
+	// RetryRuntime ("The model runtime keeps stopping").
+	RuntimeFailed = "failed"
+)
+
 // State is what a Supervisor reports after each change: its state, how many
 // times the worker was started again, and what ended the last one, as a code
 // for the queue screen (Stop) and as the error's text for the log (Message).
@@ -34,6 +44,12 @@ type State struct {
 	// version and the image formats it decodes. Empty until one has.
 	Version string
 	Formats []string
+	// Runtime is one of the Runtime states; Models the models loaded, in
+	// the order they were; Disabled those that stopped the worker three
+	// times, until RetryModel.
+	Runtime  string
+	Models   []string
+	Disabled []string
 }
 
 // The codes of State.Stop: why the last worker went away.
@@ -53,7 +69,7 @@ func stopCode(why error) string {
 	switch {
 	case errors.Is(why, ErrHung):
 		return StopHung
-	case errors.Is(why, ErrExited):
+	case errors.Is(why, ErrExited), errors.Is(why, ErrStopped):
 		return StopExited
 	case errors.Is(why, ErrProtocol):
 		return StopProtocol
@@ -63,9 +79,12 @@ func stopCode(why error) string {
 }
 
 // Restart policy: a worker that went away is started again after
-// restartDelay, unless giveUpAfter of them went away within quickWindow.
-// Then the supervisor stops and reports StateFailed, since a worker that
-// cannot stay up would only take the queue's jobs down with it.
+// restartDelay. An exit while a model was being loaded or had requests with
+// the worker counts against that model; one while the runtime was loaded
+// counts against the runtime; only giveUpAfter other exits within
+// quickWindow stop the supervisor, which then reports StateFailed, since a
+// worker that cannot stay up without the runtime would only take the
+// queue's jobs down with it (ADR 0047 §13).
 const (
 	restartDelay = time.Second
 	giveUpAfter  = 3
@@ -75,9 +94,11 @@ const (
 // ErrProtocol is the reason for a worker that speaks another protocol.
 var ErrProtocol = errors.New("worker: the worker speaks another protocol version")
 
-// Supervisor keeps one worker running: it starts it, says hello, and starts
-// it again when it goes away, until Stop or until it went away too often.
-// Requests made while a worker is starting wait for it.
+// Supervisor keeps one worker running: it starts it, says hello, replays
+// the runtime and the models into it, and starts it again when it goes
+// away, until Stop or until it went away too often. Requests made while a
+// worker is starting wait for it: thumbnails until its hello, model work
+// until its replay.
 type Supervisor struct {
 	exe     string
 	logs    io.Writer
@@ -91,32 +112,57 @@ type Supervisor struct {
 	// it starts (see Start).
 	Prepare func(*exec.Cmd)
 	// IdleAfter, when set before Run, closes the worker after that long
-	// with no request; the next request starts it again. 0 keeps it running.
+	// with no request and no model loaded; the next request starts it
+	// again. 0 keeps it running.
 	IdleAfter time.Duration
+
+	ctrl chan struct{} // held by one control call at a time (models.go)
 
 	mu       sync.Mutex
 	state    State
 	client   *Client
-	up       chan struct{} // closed when a worker is ready, or when none will be
-	upOpen   bool
-	exits    []time.Time // when recent workers went away, for the policy
+	up       gate        // thumbnails: lifted once a worker said hello
+	ready    gate        // model work: lifted once the replay is done
+	exits    []time.Time // when recent workers without the runtime went away
 	stopped  bool
 	finished bool // gave up or stopped: no worker will come
 	quit     chan struct{}
 	busy     int           // requests the running worker is answering
 	lastUse  time.Time     // when the last request ended, or the worker became ready
-	resting  bool          // closed for having nothing to do
+	resting  bool          // closed for having had nothing to do
 	wake     chan struct{} // a request came while resting
+	models   modelState
+}
+
+// gate is where requests wait for a worker: shut while none can take them,
+// lifted when one can.
+type gate struct {
+	ch     chan struct{}
+	isShut bool
+}
+
+func (g *gate) shut() {
+	if !g.isShut {
+		g.ch, g.isShut = make(chan struct{}), true
+	}
+}
+
+func (g *gate) lift() {
+	if g.isShut {
+		close(g.ch)
+		g.isShut = false
+	}
 }
 
 // NewSupervisor makes a supervisor for the worker at exe. It reports each
 // change of state to onState, which may be nil. Run starts it.
 func NewSupervisor(exe string, logs io.Writer, onState func(State)) *Supervisor {
 	s := &Supervisor{
-		exe: exe, logs: logs, onState: onState, delay: restartDelay,
+		exe: exe, logs: logs, onState: onState, delay: restartDelay, ctrl: make(chan struct{}, 1),
 		state: State{State: StateStarting}, quit: make(chan struct{}), wake: make(chan struct{}, 1),
+		models: newModelState(),
 	}
-	s.reopen()
+	s.shutGates()
 	return s
 }
 
@@ -127,17 +173,17 @@ func Failed(why error, onState func(State)) *Supervisor {
 	s.mu.Lock()
 	s.finished = true
 	s.state.Stop = StopNotFound
-	s.release()
+	s.liftGates()
 	s.mu.Unlock()
 	s.report(StateFailed, why.Error())
 	return s
 }
 
-// State returns the last reported state.
+// State returns the last reported state, with the models as they are now.
 func (s *Supervisor) State() State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.state
+	return s.snapshot()
 }
 
 // Run starts the worker and starts it again each time it goes away, or
@@ -146,11 +192,8 @@ func (s *Supervisor) State() State {
 func (s *Supervisor) Run() {
 	s.report(StateStarting, "")
 	for {
-		cl, hello, err := s.launch()
+		cl, err := s.begin()
 		if err == nil {
-			if !s.use(cl, hello) {
-				return
-			}
 			if err = s.serve(cl); err == nil {
 				if !s.rest() {
 					return
@@ -158,10 +201,33 @@ func (s *Supervisor) Run() {
 				continue
 			}
 		}
-		if !s.lost(err) {
+		if !s.lost(cl, err) {
 			return
 		}
 	}
+}
+
+// begin starts a worker, hands it out for thumbnails once it said hello,
+// and replays the runtime and the models into it before it hands it out
+// for model work. It returns the worker it started, if any, and what went
+// wrong.
+func (s *Supervisor) begin() (*Client, error) {
+	cl, hello, err := s.launch()
+	if err != nil {
+		return nil, err
+	}
+	if !s.use(cl, hello) {
+		return nil, ErrStopped
+	}
+	if err := s.replay(cl); err != nil {
+		return cl, err
+	}
+	s.mu.Lock()
+	if s.client == cl {
+		s.ready.lift()
+	}
+	s.mu.Unlock()
+	return cl, nil
 }
 
 // launch starts a worker and says hello to it.
@@ -186,7 +252,7 @@ func (s *Supervisor) launch() (*Client, c.HelloResult, error) {
 	return cl, hello, nil
 }
 
-// use makes cl the worker that answers requests, unless Stop came first.
+// use makes cl the worker that answers thumbnails, unless Stop came first.
 func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 	s.mu.Lock()
 	if s.stopped {
@@ -196,28 +262,34 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 	}
 	s.client, s.lastUse = cl, time.Now()
 	s.state.Version, s.state.Formats = hello.Version, hello.Formats
-	s.release()
+	s.up.lift()
 	s.mu.Unlock()
 	s.report(StateReady, hello.Version)
 	return true
 }
 
-// lost answers a worker that went away, or one that did not start: it waits
-// and returns true to start another, or gives up and returns false.
-func (s *Supervisor) lost(why error) bool {
+// lost answers a worker that went away, or one that did not start (cl
+// nil): it waits and returns true to start another, or gives up and
+// returns false. A worker the app asked to restart is started again at
+// once and counted nowhere.
+func (s *Supervisor) lost(cl *Client, why error) bool {
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
 		return false
 	}
 	s.client = nil
+	s.shutGates()
+	if cl != nil && cl == s.models.retired {
+		s.models.retired = nil
+		s.mu.Unlock()
+		s.report(StateStarting, "")
+		return true
+	}
 	s.state.Stop = stopCode(why)
-	s.reopen()
-	now := time.Now()
-	s.exits = append(recent(s.exits, now), now)
-	if len(s.exits) >= giveUpAfter {
+	if s.count(cl, time.Now()) {
 		s.finished = true
-		s.release()
+		s.liftGates()
 		s.mu.Unlock()
 		s.report(StateFailed, why.Error())
 		return false
@@ -231,6 +303,29 @@ func (s *Supervisor) lost(why error) bool {
 	case <-time.After(s.delay):
 		return true
 	}
+}
+
+// count counts an exit against what was with the worker (ADR 0047 §13):
+// the models whose load or requests were in flight, else the runtime when
+// it was loaded, else the worker. It reports whether the worker has gone
+// away too often to start again. Called with mu held.
+func (s *Supervisor) count(cl *Client, now time.Time) bool {
+	var lost Lost
+	if cl != nil {
+		lost = cl.Lost()
+	}
+	if len(lost.Models) > 0 {
+		for _, m := range lost.Models {
+			s.models.crashed(m)
+		}
+		return false
+	}
+	if lost.Runtime || s.models.runtimeOn {
+		s.models.runtimeExited(now)
+		return false
+	}
+	s.exits = append(recent(s.exits, now), now)
+	return len(s.exits) >= giveUpAfter
 }
 
 // recent keeps the times within quickWindow of now.
@@ -248,23 +343,31 @@ func recent(times []time.Time, now time.Time) []time.Time {
 // with ErrStopped when there is none and none will come. It does not keep
 // the worker from resting; Thumbnail does.
 func (s *Supervisor) Client(ctx context.Context) (*Client, error) {
-	cl, err := s.hold(ctx)
+	cl, err := s.hold(ctx, lane{})
 	if err == nil {
-		s.letGo()
+		s.letGo(lane{})
 	}
 	return cl, err
 }
 
+// lane is what a request waits for: thumbnails for a worker that said
+// hello, model work (forModels) for one whose replay is done, and a
+// model's requests for that model not to be disabled.
+type lane struct {
+	forModels bool
+	model     string
+}
+
 // hold returns the running worker and keeps it from resting until letGo,
 // waiting while one starts, and waking one that rests.
-func (s *Supervisor) hold(ctx context.Context) (*Client, error) {
+func (s *Supervisor) hold(ctx context.Context, l lane) (*Client, error) {
 	for {
-		cl, up, err := s.take()
+		cl, wait, err := s.take(l)
 		if cl != nil || err != nil {
 			return cl, err
 		}
 		select {
-		case <-up:
+		case <-wait:
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
@@ -272,16 +375,28 @@ func (s *Supervisor) hold(ctx context.Context) (*Client, error) {
 }
 
 // take hands out the running worker, held, or the gate to wait at.
-func (s *Supervisor) take() (*Client, <-chan struct{}, error) {
+func (s *Supervisor) take(l lane) (*Client, <-chan struct{}, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if cl := s.client; cl != nil && !cl.ended() {
+	if l.forModels {
+		if err := s.models.refuse(l.model); err != nil {
+			return nil, nil, err
+		}
+	}
+	g := &s.up
+	if l.forModels {
+		g = &s.ready
+	}
+	if cl := s.client; cl != nil && !cl.ended() && !g.isShut {
 		s.busy++
+		if l.forModels {
+			s.models.busy++
+		}
 		return cl, nil, nil
 	}
-	if s.client != nil { // it went away; Run has not seen it yet
+	if s.client != nil && s.client.ended() { // it went away; Run has not seen it yet
 		s.client = nil
-		s.reopen()
+		s.shutGates()
 	}
 	if s.finished {
 		return nil, nil, ErrStopped
@@ -292,13 +407,16 @@ func (s *Supervisor) take() (*Client, <-chan struct{}, error) {
 		default: // already woken
 		}
 	}
-	return nil, s.up, nil
+	return nil, g.ch, nil
 }
 
 // letGo ends a request that hold began.
-func (s *Supervisor) letGo() {
+func (s *Supervisor) letGo(l lane) {
 	s.mu.Lock()
 	s.busy--
+	if l.forModels {
+		s.models.idle()
+	}
 	s.lastUse = time.Now()
 	s.mu.Unlock()
 }
@@ -315,11 +433,11 @@ func (s *Supervisor) PID() int {
 
 // Thumbnail asks the running worker for a preview, waiting while one starts.
 func (s *Supervisor) Thumbnail(ctx context.Context, p c.ThumbnailParams) (c.ThumbnailResult, error) {
-	cl, err := s.hold(ctx)
+	cl, err := s.hold(ctx, lane{})
 	if err != nil {
 		return c.ThumbnailResult{}, err
 	}
-	defer s.letGo()
+	defer s.letGo(lane{})
 	return cl.Thumbnail(ctx, p)
 }
 
@@ -332,7 +450,7 @@ func (s *Supervisor) Stop() {
 	}
 	cl := s.client
 	s.client, s.stopped, s.finished = nil, true, true
-	s.release()
+	s.liftGates()
 	close(s.quit)
 	s.mu.Unlock()
 	if cl != nil {
@@ -340,27 +458,32 @@ func (s *Supervisor) Stop() {
 	}
 }
 
-// reopen and release open and close the gate requests wait at. Both are
-// called with mu held.
-func (s *Supervisor) reopen() {
-	if !s.upOpen {
-		s.up, s.upOpen = make(chan struct{}), true
-	}
+// shutGates and liftGates make requests of both kinds wait, or let them
+// go. Both are called with mu held.
+func (s *Supervisor) shutGates() {
+	s.up.shut()
+	s.ready.shut()
 }
 
-func (s *Supervisor) release() {
-	if s.upOpen {
-		close(s.up)
-		s.upOpen = false
-	}
+func (s *Supervisor) liftGates() {
+	s.up.lift()
+	s.ready.lift()
 }
 
 func (s *Supervisor) report(state, message string) {
 	s.mu.Lock()
 	s.state.State, s.state.Message = state, message
-	snapshot := s.state
+	snapshot := s.snapshot()
 	s.mu.Unlock()
 	if s.onState != nil {
 		s.onState(snapshot)
 	}
+}
+
+// snapshot is the state with the models as they are now. Called with mu
+// held.
+func (s *Supervisor) snapshot() State {
+	st := s.state
+	st.Runtime, st.Models, st.Disabled = s.models.report()
+	return st
 }

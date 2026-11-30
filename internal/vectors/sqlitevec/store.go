@@ -110,11 +110,6 @@ func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, 
 	return rows.Err()
 }
 
-func (s *Store) DeleteVectors(ctx context.Context, model string) error {
-	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).Where("model_id = ?", model).Exec(ctx)
-	return err
-}
-
 func (s *Store) CountVectors(ctx context.Context, model string) (int, error) {
 	n, err := s.db.NewSelect().Model((*vectorRow)(nil)).Where("model_id = ?", model).Count(ctx)
 	return int(n), err
@@ -139,12 +134,19 @@ func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) 
 	return out, nil
 }
 
+// DeleteFileVectors deletes the files' rows of every table, in one
+// transaction.
 func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 	if len(files) == 0 {
 		return nil
 	}
-	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
-		Exec(ctx)
-	return err
+	ids := bun.List(sqlitedb.IDs(files))
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for _, model := range []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
+			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
