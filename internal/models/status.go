@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/classify"
 	c "reflib/internal/contracts"
 )
 
@@ -235,6 +236,15 @@ func (m *Manager) CheckForUpdates(ctx context.Context) error {
 	m.mu.Unlock()
 	m.changed("")
 	return nil
+}
+
+// Scale is an installed embedder's calibration, for the classifier.
+func (m *Manager) Scale(ctx context.Context, id string) (classify.Scale, error) {
+	_, e, err := m.installed(ctx, id)
+	if err != nil {
+		return classify.Scale{}, err
+	}
+	return e.Scale(), nil
 }
 
 // Runner is what the registry needs of an installed, ready model: its

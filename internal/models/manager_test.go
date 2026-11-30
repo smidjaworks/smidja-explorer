@@ -175,6 +175,12 @@ func TestTheBuiltInCatalogueIsWhole(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("entries %v, want %v", got, want)
 	}
+	for id, want := range map[string]float64{"siglip2-so400m-16-384-v1": -15.932409286499023, "siglip2-base-16-384-v1": -16.77224349975586} {
+		e, _ := cat.Entry(id)
+		if s := e.Scale(); s.Bias != want || s.Logit < 100 || s.Logit > 120 {
+			t.Errorf("%s: scale %+v", id, s)
+		}
+	}
 	pack, ok := cat.Pack()
 	if !ok || len(pack.Licences) != 3 || pack.LicenceKey() == pack.Licences[0].SHA256 {
 		t.Fatalf("the pack's licences: %+v", pack.Licences)

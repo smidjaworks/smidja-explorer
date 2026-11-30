@@ -270,11 +270,8 @@ func (m *Manager) roomFor(e CatalogueEntry, dir string) error {
 	if need == 0 {
 		return nil
 	}
-	free, err := m.plat.FreeSpace(existing(dir))
-	if err != nil {
-		return nil // not known: the download finds out
-	}
-	if free < need {
+	// Free space not known: the download finds out.
+	if free, err := m.plat.FreeSpace(existing(dir)); err == nil && free < need {
 		return errDiskFull(dir, need, free)
 	}
 	return nil

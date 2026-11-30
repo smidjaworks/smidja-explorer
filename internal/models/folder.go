@@ -79,11 +79,17 @@ func (m *Manager) chosenFolder(ctx context.Context) (string, error) {
 	if err != nil || !ok {
 		return "", err
 	}
+	return decodePath(text), nil
+}
+
+// decodePath is the folder a setting holds; "" for a damaged one, which
+// is the default.
+func decodePath(text string) string {
 	var path string
-	if err := json.Unmarshal([]byte(text), &path); err != nil {
-		return "", nil // a damaged setting is the default
+	if json.Unmarshal([]byte(text), &path) != nil {
+		return ""
 	}
-	return path, nil
+	return path
 }
 
 func (m *Manager) setFolder(ctx context.Context, path string) error {

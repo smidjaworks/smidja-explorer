@@ -50,7 +50,9 @@ func (s *Service) Remove(id string) (api.ModelRemoval, error) { return s.m.Remov
 func (s *Service) Select(role, id string) error { return s.m.Select(s.ctx(), c.ModelRole(role), id) }
 
 // MoveFolder makes path the models folder, taking the models along.
-func (s *Service) MoveFolder(path string) (api.ModelsMove, error) { return s.m.MoveFolder(s.ctx(), path) }
+func (s *Service) MoveFolder(path string) (api.ModelsMove, error) {
+	return s.m.MoveFolder(s.ctx(), path)
+}
 
 // CheckForUpdates looks for a newer catalogue; off until the owner decides
 // where it comes from.

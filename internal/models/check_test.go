@@ -23,8 +23,9 @@ type answering struct {
 	mu       sync.Mutex
 	images   map[string]map[string]json.RawMessage // by file name
 	phrases  []knownPhrase
-	skew     float32 // added to every tag's score
-	turn     bool    // gives each vector reversed
+	drop     bool // leaves out the reference's first tag
+	extra    bool // adds a tag the reference does not list
+	turn     bool // gives each vector reversed
 	runtime  string
 	loaded   []string
 	unloaded []string
@@ -77,8 +78,16 @@ func (a *answering) Tag(_ context.Context, p c.TagParams) (c.TagReply, error) {
 	var ref []knownTag
 	_ = json.Unmarshal(a.images[filepath.Base(p.Input.Path)][p.Model], &ref)
 	out := c.TagReply{Model: p.Model}
+	if a.drop && len(ref) > 0 {
+		ref = ref[1:]
+	}
 	for _, t := range ref {
-		out.Tags = append(out.Tags, c.RawTag{Text: t.Name, Score: float32(t.Score) + a.skew})
+		if float32(t.Score) >= p.Threshold {
+			out.Tags = append(out.Tags, c.RawTag{Text: t.Name, Score: float32(t.Score)})
+		}
+	}
+	if a.extra {
+		out.Tags = append(out.Tags, c.RawTag{Text: "not_in_the_reference", Score: 0.99})
 	}
 	return out, nil
 }
@@ -167,13 +176,15 @@ func TestAModelGivingTheKnownAnswersIsReady(t *testing.T) {
 }
 
 func TestAModelGivingOtherAnswersFailsItsCheck(t *testing.T) {
-	a := newAnswering(t)
-	tagRef(a, "pixai-tagger-v0.9", "pixai_tagger_v0_9")
-	a.skew = 0.2
-	d, _ := checkTest(t, "pixai-tagger-v0.9", a)
-	_ = d.m.check(context.Background(), "pixai-tagger-v0.9")
-	if row := rowOf(t, d.lib, "pixai-tagger-v0.9"); row.State != c.ModelFailedCheck || row.StateDetail == "" {
-		t.Fatalf("tags off by 0.2: %s %q", row.State, row.StateDetail)
+	for _, off := range []func(*answering){func(a *answering) { a.drop = true }, func(a *answering) { a.extra = true }} {
+		a := newAnswering(t)
+		tagRef(a, "pixai-tagger-v0.9", "pixai_tagger_v0_9")
+		off(a)
+		d, _ := checkTest(t, "pixai-tagger-v0.9", a)
+		_ = d.m.check(context.Background(), "pixai-tagger-v0.9")
+		if row := rowOf(t, d.lib, "pixai-tagger-v0.9"); row.State != c.ModelFailedCheck || row.StateDetail == "" {
+			t.Fatalf("other tags: %s %q", row.State, row.StateDetail)
+		}
 	}
 	b := newAnswering(t)
 	b.turn = true
@@ -228,4 +239,3 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 		}
 	}
 }
-

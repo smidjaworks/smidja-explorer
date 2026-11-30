@@ -60,8 +60,8 @@ type proxySettings struct {
 // Proxy asks the automatic script first, when one is set or is to be
 // found, then the fixed proxy.
 func (native) Proxy(target *url.URL) (*url.URL, error) {
-	if procIEProxyConfig.Find() != nil {
-		return nil, nil
+	if !hasProc(procIEProxyConfig) {
+		return nil, nil // no WinHTTP: direct
 	}
 	var cfg ieProxyConfig
 	if r, _, err := procIEProxyConfig.Call(uintptr(unsafe.Pointer(&cfg))); r == 0 {
@@ -142,3 +142,6 @@ func takeWinHTTPText(p *uint16) string {
 	_, _, _ = procGlobalFree.Call(uintptr(unsafe.Pointer(p)))
 	return text
 }
+
+// hasProc says whether a system function is there to call.
+func hasProc(p *windows.LazyProc) bool { return p.Find() == nil }

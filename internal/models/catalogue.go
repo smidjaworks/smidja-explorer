@@ -33,8 +33,8 @@ const (
 
 // Catalogue is the list of what can be downloaded.
 type Catalogue struct {
-	Format  int     `json:"format"`
-	Version int     `json:"version"` // goes up with every change
+	Format  int              `json:"format"`
+	Version int              `json:"version"` // goes up with every change
 	Entries []CatalogueEntry `json:"entries"`
 }
 

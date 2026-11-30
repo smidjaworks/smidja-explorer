@@ -219,7 +219,7 @@ func checkEmbedder(ctx context.Context, rt Runtime, e CatalogueEntry, runner Ent
 // vectorDiffers is "" for a vector close enough to the image's reference,
 // or one that passes the sanity check when there is no reference.
 func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
-	if r.Err != nil {
+	if failed(r.Err) {
 		return "error:" + img.name
 	}
 	if e.Check.Kind == CheckSanity || len(img.answer) == 0 {
@@ -258,7 +258,7 @@ func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokeni
 		return "", err
 	}
 	for i, r := range res {
-		if r.Err != nil {
+		if failed(r.Err) {
 			return "error:phrase:" + strconv.Itoa(i), nil
 		}
 		if cos := cosine(r.Vector, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
@@ -268,9 +268,13 @@ func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokeni
 	return "", nil
 }
 
-// checkTagger compares each image's tags with the reference's: every tag
-// the reference scores at MinScore or more is there within the tolerance,
-// and no tag the reference does not list scores above its lowest.
+// checkTagger compares each image's tags with the reference's, by top
+// tags rather than number for number, since the worker resizes with
+// libvips and the reference with Pillow (a checkerboard moves PixAI's
+// scores by up to 0.18): every tag the reference scores at MinScore or
+// more is there, at MinScore less the tolerance or more, and no tag the
+// reference does not list scores above its lowest by more than the
+// tolerance.
 func checkTagger(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry, images []knownImage) (string, error) {
 	if e.Check.Kind == CheckTags {
 		floor := float32(max(e.Check.MinScore-e.Check.ScoreTol, 0.01))
@@ -281,7 +285,7 @@ func checkTagger(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry
 		return "", err
 	}
 	for i, r := range res {
-		if r.Err != nil {
+		if failed(r.Err) {
 			return "error:" + images[i].name, nil
 		}
 		if e.Check.Kind != CheckTags {
@@ -311,8 +315,7 @@ func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 	listed := map[string]bool{}
 	for _, w := range want {
 		listed[w.Name] = true
-		have, ok := scores[w.Name]
-		if w.Score >= spec.MinScore && (!ok || math.Abs(have-w.Score) > spec.ScoreTol) {
+		if _, ok := scores[w.Name]; w.Score >= spec.MinScore && !ok {
 			return "tag:" + w.Name + ":" + img.name
 		}
 	}
@@ -323,6 +326,9 @@ func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
 	}
 	return ""
 }
+
+// failed says whether an input failed: the check's answer, not its error.
+func failed(err error) bool { return err != nil }
 
 func norm(v []float32) float64 {
 	var s float64

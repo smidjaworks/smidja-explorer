@@ -63,8 +63,8 @@ type Manager struct {
 
 	clock      func() time.Time
 	sameDrive  func(a, b string) bool // whether a rename moves a folder between a and b
-	saveEvery  time.Duration // how often a download's progress is stored
-	emitEvery  time.Duration // and sent
+	saveEvery  time.Duration          // how often a download's progress is stored
+	emitEvery  time.Duration          // and sent
 	mu         sync.Mutex
 	jobs       map[string]*job // downloads and checks running, by model ID
 	moving     bool
@@ -136,12 +136,12 @@ func (m *Manager) Stop() {
 }
 
 // begin runs work for a model in the background, unless something runs
-// for it already. It reports whether it started.
-func (m *Manager) begin(id string, work func(ctx context.Context, id string) error) bool {
+// for it already.
+func (m *Manager) begin(id string, work func(ctx context.Context, id string) error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.stopped || m.jobs[id] != nil {
-		return false
+		return
 	}
 	ctx, cancel := context.WithCancel(m.baseCtx)
 	j := &job{cancel: cancel, done: make(chan struct{})}
@@ -160,7 +160,6 @@ func (m *Manager) begin(id string, work func(ctx context.Context, id string) err
 		}
 		m.changed(id)
 	}()
-	return true
 }
 
 // halt cancels a model's work and waits for it. It reports whether any

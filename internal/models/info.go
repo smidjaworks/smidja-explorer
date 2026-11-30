@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"reflib/internal/classify"
 	c "reflib/internal/contracts"
 )
 
@@ -80,4 +81,12 @@ func (e CatalogueEntry) LicenceKey() string {
 		h.Write([]byte(l.SHA256 + "\n"))
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// Scale is an embedder's calibration of an image's cosine to a text, for
+// the classifier's phrase rules (app.ClassifierModel.Scale): SigLIP's
+// logit_scale, already exponentiated, and logit_bias; zero for a model
+// that has none.
+func (e CatalogueEntry) Scale() classify.Scale {
+	return classify.Scale{Logit: e.LogitScale, Bias: e.LogitBias}
 }

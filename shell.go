@@ -180,13 +180,17 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
 	sh.core = core
+	return sh.useServices(plat, core)
+}
+
+// useServices makes the model manager and registers every service.
+func (sh *shell) useServices(plat contracts.Platform, core *app.Core) error {
 	if err := sh.useModels(plat); err != nil {
 		return err
 	}
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)
 	}
-	sh.wails.RegisterService(application.NewService(models.NewService(sh.models)))
 	return nil
 }
 
@@ -213,6 +217,7 @@ func (sh *shell) useModels(plat contracts.Platform) error {
 	}
 	sh.host.CheckPack = mgr.VerifyPack
 	sh.models = mgr
+	sh.wails.RegisterService(application.NewService(models.NewService(mgr)))
 	return nil
 }
 

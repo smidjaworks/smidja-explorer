@@ -81,7 +81,7 @@ func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*exchange
 // whole says whether path is the file already. One with other bytes is
 // not ours to replace.
 func whole(f File, path string) (bool, error) {
-	if _, err := os.Stat(path); err != nil {
+	if !fileExists(path) {
 		return false, nil
 	}
 	sum, size, err := hashFile(path)
