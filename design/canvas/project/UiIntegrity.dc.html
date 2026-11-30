@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start-up: the library check</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+.mono{font-family: 'Geist Mono', monospace; font-size: 12px}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- 1 Checking -->
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 After an update or an unclean end: checking first</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="Checking the library" cancel="none" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 12px"><span>The app was updated to version 0.4.0, so it checks library.db before opening it. Nothing is changed.</span><x-import component-from-global-scope="AtelierPaper.Progress" value="44" label="library.db · 180 MB of 412 MB" style="display: block"></x-import></span></x-import></div>
+<span style="color: var(--mute)">The start-up window of board 16. Then the update of board 16 runs, if one is due, and after it the check of the links between rows. At other starts the check runs a minute after start, in the background.</span>
+</div>
+
+<!-- 2 Damaged, a copy exists -->
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 The check failed, and a copy from before an update exists</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The library file is damaged" confirm="Use the copy from 26 Nov" cancel="Quit" style="display: block; width: 560px"><span style="display: flex; flex-direction: column; gap: 10px"><span>library.db failed its check, so the app did not open or update it. Nothing was changed or deleted.</span><span class="mono">D:\RefLibrary\library.db</span><span>First problem found:</span><span class="mono">Tree 41 page 18832 cell 3: invalid page number 991021</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{choices}}" style="display: block"></x-import>
+<span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Start a new library and import an export</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open it anyway</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></span></span></x-import></div>
+</div>
+
+<!-- 3 Damaged, no copy -->
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Damaged, with no copy</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The library file is damaged" confirm="Start a new library and import" cancel="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 10px"><span>There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.</span><span class="mono">Last export: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open it anyway</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></span></span></x-import></div>
+<span style="color: var(--mute)">With no export either, the first button is "Start a new library", and the window says the damaged file stays in the data folder.</span>
+</div>
+
+<!-- 4 Set aside -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 After "Use the copy": what the data folder holds</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{folder}}" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show history">Started from the copy of 26 Nov. Changes since then are not in it</x-import></div>
+<span style="color: var(--mute)">Nothing is deleted. The damaged file keeps its -wal and -shm beside it, for a repair by hand or a later tool.</span>
+</div>
+
+<!-- 5 Open anyway -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Opened anyway, or failed in the background</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The library file is damaged." action="Export now" style="display: block">Background work is paused. Export your work, then restart to choose what to do.</x-import>
+<div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="danger" icon="pause">Paused: library damaged</x-import></div>
+<span style="color: var(--mute)">The banner has no close button and stays in every tab. The next start opens the window of 2 or 3.</span>
+</div>
+
+<!-- 6 Thumbnails -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 thumbs.db or vectors.db damaged</span>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Toast">The thumbnails were damaged. They are being made again</x-import><x-import component-from-global-scope="AtelierPaper.Toast">The image search data was damaged. It is being made again</x-import></div>
+<span style="color: var(--mute)">Not checked at start: both can be made again. A read SQLite reports as corrupt sets the file aside and starts an empty one; the queue refills it.</span>
+</div>
+
+<!-- 7 On request -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Settings › About and diagnostics</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Check the library</span><span style="color: var(--mute)">A full check of every page and index. It takes a few minutes.</span><span style="display: flex; gap: 6px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">No problems</x-import><span class="mono" style="color: var(--mute)">Quick check today, 09:12</span></span></div><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check now</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="31" label="Checking library.db · 31%" style="display: block"></x-import>
+</div>
+
+<!-- 8 Phase 7 -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 Once backups exist (phase 7)</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="The library file is damaged" confirm="Restore the backup of 30 Nov, 03:00" cancel="Quit" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>The newest backup passed its check. Changes since 03:00 are not in it.</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Choose another backup</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open it anyway</x-import></span></span></x-import>
+<span style="color: var(--mute)">The same window; the backup comes first, then the copy before an update, then the export.</span>
+</div>
+
+<!-- Rules and questions -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 3">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0046 §6, ADR 0029)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open for the owner (ADR 0046)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="1"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const choices = [
+  { label: 'Use the copy', value: 'Saved before the update of 26 Nov 2026, 21:14; it passed its check. Changes made since then are not in it' },
+  { label: 'Import an export', value: 'A new library filled from your export of 12 Nov 2026' },
+  { label: 'Open it anyway', value: 'Not advised: some tags or notes may read wrong or be lost; background work stays paused' },
+];
+const folder = [
+  { label: 'library.db', value: 'The copy of 26 Nov, now in use', mono: true },
+  { label: 'library.db.damaged-20261130T091204Z', value: 'The damaged file, with its -wal and -shm', mono: true },
+  { label: 'library.db.before-migration-…bak', value: 'The other copies, kept as they were', mono: true },
+];
+const rules = [
+  { n: '1', text: 'library.db gets SQLite\'s quick check in the start-up window after an app update (another version than the one last started) and after an unclean end (the running marker left in the data folder). Otherwise a minute after start, in the background, on a read connection.' },
+  { n: '2', text: 'A damaged file is never migrated. After a migration the links between rows (foreign_key_check) and the quick check run before the app starts.' },
+  { n: '3', text: 'On a failure the window names the file and the first problem found, and offers: the copy from before the last update, when there is one; a new library filled from an export; open it anyway (never the default); quit.' },
+  { n: '4', text: 'Nothing is deleted: the damaged file is set aside as library.db.damaged-<time> with its -wal and -shm, the copies are kept.' },
+  { n: '5', text: 'Opened anyway or failed in the background: a danger banner that stays, with Export now; background work paused; the pill says why.' },
+  { n: '6', text: 'thumbs.db and vectors.db are not checked at start; a corrupt read sets the file aside and an empty one is filled again by the queue, with a toast.' },
+  { n: '7', text: 'The full integrity check runs only on request, from Settings › About and diagnostics, as a job with progress.' },
+  { n: '8', text: 'Until backups (phase 7), the safety nets are the copies before each update (the last three) and the export; Settings › Data says how old the last export is.' },
+  { n: '9', text: 'In phase 7 the newest backup that passes the check is offered first, in the same window.' },
+];
+const questions = [
+  { n: 'Q12', text: 'The quick check in the start-up window after an update or an unclean end, otherwise in the background. Its time on your library is measured only when you ask.' },
+];
+return { yes: true, no: false, choices, folder, rules, questions };
+}
+}
+</script>
+</body>
+</html>

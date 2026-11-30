@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Undo and redo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The History tab -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="History" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok">Up to date</x-import>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="History" count="37 steps" style="flex: 1 1 400px; display: block">What you changed, newest first. Ctrl+Z undoes the top step that is done; Ctrl+Y does it again. Kept for 30 days, the last 100 steps, also after the app restarts.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Undo to here</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Redo</x-import>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{hh}}" columns="{{hcols}}" style="display: block"></x-import>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{s.cells}}" selected="{{s.selected}}" muted="{{s.muted}}" columns="{{hcols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The row chosen is "Undo to here": it and the three done steps above it are undone, newest first, as one go. Undone steps stay greyed at the top until a new change drops them. A step that can't be undone says why and is passed over.</span>
+</div>
+</div>
+
+<!-- Menus and toasts -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The grid's menu, naming the step</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{gridMenu}}" aria-label="Folder"></x-import></div>
+<span style="color: var(--mute)">At the top of the menu on the empty grid and on a file, and in the viewer's and tag manager's menus. The label is the step's, cut at 48 characters.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Nothing to undo</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{emptyMenu}}" aria-label="Folder"></x-import></div>
+<span style="color: var(--mute)">Greyed entries keep their place, so the menu does not jump. Ctrl+Z does nothing and says nothing.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Toasts: done, undone, done again</span>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added "rim light" to 500 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Redo">Undid: added "rim light" to 500 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Redid: added "rim light" to 500 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Confirmed "portrait" on 1,204 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged "rim lite" into "rim light": 41 files</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Moved 3 files to the recycle bin</x-import>
+</div>
+<span style="color: var(--mute)">Every step's toast has Undo; the bulk confirm and the merge no longer ask first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">File steps, undone file by file</span>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Redo">Put 3 files back from the recycle bin</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">Moved 480 of 500 files back. 20 had changed since</x-import>
+<x-import component-from-global-scope="AtelierPaper.Toast" action="Show them">Renamed back 11 of 12 files. 1 name is taken</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="1 file is no longer in the recycle bin." action="Show it" style="display: block">The bin was emptied or the file was restored by hand. The other 2 are back.</x-import>
+<span style="color: var(--mute)">A file that changed on disk, moved again outside the app, or left the bin is left as it is and counted; the rest are undone.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What can't be undone</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove 12 files from the library?" confirm="Remove from the library" cancel="Cancel" style="display: block">This can't be undone. Their tags, notes and sources go with them; the files on disk are not touched.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Removed 12 missing files from the library</x-import></div>
+<span style="color: var(--mute)">Such an action still asks first, says "This can't be undone" in the question, and its toast has no Undo.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">When the library changed since</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show the history">Couldn't undo: the tags changed since</x-import></div>
+<span style="color: var(--mute)">A step of tags, notes or collections is undone whole or not at all. Only a change outside the log can cause this; the step is marked in the history and nothing changes.</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys</span>
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 120px; display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Z</x-import></span><span>Undo the last step</span></div>
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 0 0 120px; display: flex; flex-wrap: wrap; gap: 4px"><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Ctrl</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Y</x-import></span><span>Do it again; also Ctrl+Shift+Z</span></div>
+<span style="color: var(--mute)">Everywhere but in a text field, where they are the field's own.</span></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0046 §3)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open for the owner (ADR 0046)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const tabs = ['Coats', 'Review', 'History'];
+const hcols = '96px minmax(0, 1fr) 80px 200px';
+const hh = ['When', 'What', 'Files', 'State'];
+const steps = [
+  { cells: [n('14:31'), 'Moved 3 files to the recycle bin', n('3'), 'Undone'], muted: true },
+  { cells: [n('14:22'), 'Added "rim light" to 500 files', n('500'), 'Done'] },
+  { cells: [n('14:20'), 'Confirmed "portrait" on 1,204 files', n('1,204'), 'Done'] },
+  { cells: [n('14:12'), 'Added 38 files to Coat project', n('38'), 'Done'] },
+  { cells: [n('14:05'), 'Merged "rim lite" into "rim light"', n('41'), 'Done'], selected: true },
+  { cells: [n('13:58'), 'Removed 12 missing files from the library', n('12'), 'Can\'t be undone: removed for good'], muted: true },
+  { cells: [n('13:40'), 'Moved 140 files to Refs\\Clothing\\Coats', n('140'), 'Done'] },
+  { cells: [n('13:12'), 'Renamed "coat ref.jpg" to "coat_folds.jpg"', n('1'), 'Done'] },
+  { cells: [n('11:47'), 'Note on wool_texture.png', n('1'), 'Done'] },
+  { cells: [n('Yesterday'), 'Imported tags and notes for 148,210 files', n('148,210'), 'Done'] },
+  { cells: [n('Yesterday'), 'Saved the view "Backlit armour"', n(''), 'Done'] },
+  { cells: [n('26 Nov'), 'Made "Not a tag": highres', n('3,410'), 'Done'] },
+];
+const gridMenu = [
+  { label: 'Undo: added "rim light" to 500 files', hint: 'Ctrl Z', active: true },
+  { label: 'Redo: moved 3 files to the recycle bin', hint: 'Ctrl Y' },
+  'Show history',
+  '-',
+  { label: 'Paste', hint: 'Ctrl V' },
+  { label: 'New folder', hint: 'Ctrl Shift N' },
+  '-',
+  { label: 'Select all', hint: 'Ctrl A' },
+];
+const emptyMenu = [
+  { label: 'Nothing to undo', hint: 'Ctrl Z', disabled: true },
+  { label: 'Nothing to redo', hint: 'Ctrl Y', disabled: true },
+  'Show history',
+  '-',
+  { label: 'Paste', hint: 'Ctrl V' },
+  { label: 'New folder', hint: 'Ctrl Shift N' },
+];
+const rules = [
+  { n: '1', text: 'One step is one action of yours, however many files: a tagging of 500 files, a bulk answer over "All 1,204", a merge, an import.' },
+  { n: '2', text: 'Covered: tags by hand, answers in review and the viewer, new names and ignored names, the tag manager, notes, batch labels, duplicate answers, collections and views, and in-app renames, moves, copies, new folders and moves to the recycle bin.' },
+  { n: '3', text: 'Not covered, asked first with "This can\'t be undone": removing missing files from the library, removing the copies of a duplicate, a copy or move that replaced a file. Settings, pins and the app\'s own background work are not steps.' },
+  { n: '4', text: 'One line: Ctrl+Z undoes the newest done step, Ctrl+Y does the newest undone one again. A new change drops the undone steps. Nothing is undone out of order; "Undo to here" undoes every step above it first.' },
+  { n: '5', text: 'Kept in library.db: the last 100 steps, none older than 30 days, the time a deleted file\'s row is kept. After a restart the history is there; the toast is not.' },
+  { n: '6', text: 'Tags, notes, collections and views are undone whole or not at all; files one by one, the rest counted with "Show them".' },
+  { n: '7', text: 'A move to the recycle bin is undone by the shell\'s own Restore; a copy is undone by sending the copies to the bin, only while deleting is allowed.' },
+  { n: '8', text: 'Answers undone make their files due for the merge, which brings back their suggestions and review items.' },
+  { n: '9', text: 'The toast names the step and has Undo; after an undo it has Redo. The menu entries name the step with their keys, greyed when there is none.' },
+  { n: '10', text: 'History is a tab of its own, from "Show history" in the menus and from Settings › Data.' },
+];
+const questions = [
+  { n: 'Q5', text: '100 steps or 30 days, kept across a restart.' },
+  { n: 'Q6', text: 'Linear with "Undo to here", not any step out of order (board 24\'s sketch).' },
+  { n: 'Q9', text: 'The bulk questions of review (over 100 files) and the tag manager go; Undo in the toast instead.' },
+  { n: 'Q10', text: 'Undoing a copy sends the copies to the bin, only while deleting is allowed.' },
+  { n: 'Q11', text: 'Out of the bin through the shell\'s own Restore (a new Platform.Restore).' },
+  { n: 'Q14', text: 'History as a tab of its own, not a section of Settings.' },
+];
+return { yes: true, no: false, tabs, hcols, hh, steps, gridMenu, emptyMenu, rules, questions };
+}
+}
+</script>
+</body>
+</html>

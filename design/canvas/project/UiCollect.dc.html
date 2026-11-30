@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adding to favourites and collections</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- From the grid: the file's menu and its list of collections -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-up" icon-only="{{yes}}" aria-label="Up one folder"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs,Clothing,Coats" badge="Library" style="flex: 3 1 300px; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search Coats and below" key-hint="Ctrl K" style="flex: 2 1 200px; min-width: 0"></x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="412 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="star">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<div style="flex: 1; position: relative; min-height: 600px; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel)">
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="position: absolute; left: 380px; top: 150px; z-index: 2; display: flex; gap: 4px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import><div style="margin-top: 132px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="Add to a collection"></x-import></div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added 38 files to Coat project</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added 35 files to Coat project. 3 were in it already</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added to favourites</x-import></div>
+</div>
+
+<!-- From the viewer -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Coats</x-import>
+<span style="font-weight: 600">coat_folds.jpg</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7 of 212</span>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="star" style="margin-left: auto" title="Take it out of favourites (S)">In favourites</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="images" title="Add to a collection">Add to a collection</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,100%" default-value="Fit"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 999 1 560px; min-height: 600px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous image"></x-import>
+<div style="position: relative; height: 560px; aspect-ratio: 0.75; border-radius: 4px; overflow: hidden; background: #7d6a85"><div style="position: absolute; left: 26%; right: 26%; top: 18%; bottom: 0; border-radius: 40% 40% 0 0; background: #b9a9be"></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next image"></x-import>
+</div>
+<div style="flex: 1 1 400px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" summary="JPEG · 1.8 MB · 1600 × 2133" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Tags" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">coat</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">cloth folds</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">winter</x-import></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Collections" style="display: block; flex: 1"></x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Favourites">Favourites</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Coat project">Coat project</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" remove-label="Take it out of Armor sheets">Armor sheets</x-import></div>
+<span style="color: var(--mute)">A click on a name opens the collection at this file; the cross takes the file out of that one only.</span>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Note" value="Fold direction for the back panel." style="display: block"></x-import>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Keys</span>
+<span style="color: var(--mute)">S: add to favourites, again to take it out · T: add a tag · Left and Right: previous and next · Esc: back</span></div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 2900px; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The star, both states</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="star" title="Add to favourites (S)">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="star" title="Take it out of favourites (S)">In favourites</x-import></div>
+<span style="color: var(--mute)">Plain when out, quiet (chip fill) with "In favourites" when in: the label says the state, as Button has no pressed state. A filled star would need a new icon.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">New collection</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="New collection" confirm="Make it and add 38 files" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Winter scenes" style="display: block"></x-import></span></x-import>
+<span style="color: var(--mute)">From "New collection…" in the list, the cursor in the name. From the sidebar's "New collection" the button is "Make it".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Dragging onto a collection</span>
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 6px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="star" label="Favourites" count="318" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="Coat project" count="64" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="Armor sheets" count="212" style="display: block"></x-import></div>
+<span style="color: var(--mute)">Files dragged from the grid onto a collection's row are added; the row under the pointer is drawn as the current one. Nothing moves on disk. A drop on Pinned pins (board 34).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Inside a collection</span>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{inMenu}}" aria-label="File in a collection"></x-import>
+<span style="color: var(--mute)">In a collection's tab Delete takes the file out of the collection, never the file; the menu and the key help say so. Moving the file to the bin stays in the menu while deleting is allowed.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Missing from the design system</span>
+<sc-for list="{{missing}}" as="m" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{m.n}}</span> {{m.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 4">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0046 §2)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open for the owner (ADR 0046)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="2"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const bgs = ['#6b7f93', '#7d6a85', '#85665c', '#8c7767', '#9a8d7b', '#5f7c80', '#5d7568', '#4f5d72'];
+const names = ['coat_back_01.jpg', 'coat_folds.jpg', 'wool_texture.png', 'collar_ref.jpg', 'buttons_brass.jpg', 'snow_light.jpg', 'lining_red.png', '98765432_p0.png',
+  'sleeve_cuff.jpg', 'pocket_flap.jpg', 'hood_fur.jpg', 'belt_detail.jpg', 'parka_side.jpg', 'trench_walk.jpg', 'duffle_toggle.jpg', 'cape_wind.jpg'];
+const sel = new Set([1, 2, 3, 9, 10]);
+const tiles = names.map((name, i) => ({ name, bg: bgs[i % 8], state: i === 1 ? 'focus' : sel.has(i) ? 'selected' : 'default' }));
+const fileMenu = [
+  { label: 'Open', hint: 'Enter' },
+  'Show in Explorer',
+  { label: 'Copy path', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Tags', hint: 'T' },
+  { label: 'Add to favourites', hint: 'S' },
+  { label: 'Add to a collection', active: true },
+  { label: 'Pin to sidebar', hint: 'Ctrl D' },
+  '-',
+  { label: 'Cut', hint: 'Ctrl X' },
+  { label: 'Copy', hint: 'Ctrl C' },
+  { label: 'Rename', hint: 'F2' },
+];
+const pickMenu = [
+  { label: 'Coat project', hint: '64', active: true },
+  { label: 'Armor sheets', hint: '212' },
+  '-',
+  { label: 'Favourites', hint: '318' },
+  { label: 'Hands, warm light', hint: '41' },
+  { label: 'Poses, standing', hint: '96' },
+  '-',
+  'New collection…',
+];
+const inMenu = [
+  { label: 'Open', hint: 'Enter' },
+  'Show in its folder',
+  '-',
+  { label: 'Add to favourites', hint: 'S' },
+  'Add to a collection',
+  '-',
+  { label: 'Move to the start' },
+  { label: 'Move to the end' },
+  '-',
+  { label: 'Remove from this collection', hint: 'Delete', active: true },
+  { label: 'Move to the recycle bin', danger: true },
+];
+const missing = [
+  { n: 'M1', text: 'Menu has no submenu: "Add to a collection" opens a second Menu beside the first, as drawn. A submenu in Menu would be cleaner.' },
+  { n: 'M2', text: 'Button has no pressed (toggle) state, and there is no filled star icon: the favourite button says its state in words.' },
+  { n: 'M3', text: 'Toast has one action; a second ("Show them") would need a second action or a Banner.' },
+];
+const rules = [
+  { n: '1', text: '"Add to favourites" (S) and "Add to a collection" are in a file\'s menu, on the selection bar and in the viewer\'s bar; S again takes the file out of favourites. On a selection S adds all, or takes all out when all are in.' },
+  { n: '2', text: '"Add to a collection" lists the last two used first, then every collection with its count, then "New collection…", which names a new one and adds the files to it.' },
+  { n: '3', text: 'A file already in the collection stays where it is in its order; the toast counts it apart. Added files go to the end.' },
+  { n: '4', text: 'The viewer\'s panel has a part "Collections", under Tags: a chip per collection the file is in, its cross taking it out of that one; "Add" opens the same list.' },
+  { n: '5', text: 'Each add or removal is one step of undo, however many files, and its toast has Undo (board 42).' },
+  { n: '6', text: 'Any file can be added, in the library or not, as tags can; a folder holding a file of a collection is not pruned.' },
+  { n: '7', text: 'Inside a collection Delete removes from the collection; the file itself goes to the bin only through "Move to the recycle bin", with the switch of ADR 0033.' },
+  { n: '8', text: 'A pin and a favourite are separate: Ctrl+D pins the file\'s place, S marks the picture. Both can hold.' },
+];
+const questions = [
+  { n: 'Q13', text: 'S adds to favourites in the browser and the viewer (free in both maps today); Ctrl+S saves a view.' },
+  { n: 'Q4', text: 'Collections take any file, as tags do.' },
+];
+return { yes: true, no: false, tiles, fileMenu, pickMenu, inMenu, missing, rules, questions };
+}
+}
+</script>
+</body>
+</html>

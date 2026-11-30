@@ -26,7 +26,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Chip" count="9" removable="{{yes}}">portrait</x-import>
 <x-import component-from-global-scope="AtelierPaper.Chip" count="4" removable="{{yes}}">rim light</x-import></div></div>
 <span style="color: var(--mute)">Clicking a tag under "On some" puts it on all 38. The cross removes it from every file that has it. It opens as a dialog over the folder, titled "Tags of 38 files", with the cursor in the field; "Done" or Esc closes it.</span></div></div>
-<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Saved views and collections (phase 3)</span>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Saved views and collections (phase 3b; drawn on boards 40 and 41)</span>
 <div style="display: flex; flex-wrap: wrap; gap: 12px"><div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 8px; background: var(--raised)"><div style="padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--mute)">Saved views</div>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Backlit armour" icon="search" count="212" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Untagged this month" icon="search" count="1,930" current="{{yes}}" style="display: block"></x-import>
@@ -46,14 +46,14 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#5d7568" state="default" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#4f5d72" state="default" style="display: block"></x-import></div>
 <span style="color: var(--mute)">A saved view is a stored search and fills itself. A collection holds the files you put in it, in your order.</span></div></div></div>
-<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Undo (phase 3)</span>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Undo (phase 3b; drawn on board 42)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added "rim light" to 500 files</x-import></div>
 <div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{uh}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u1}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u2}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{u3}}" columns="110px minmax(0, 1fr) 90px" style="display: block"></x-import></div>
-<span style="color: var(--mute)">Ctrl+Z undoes the last change to tags, notes or collections. The list under Settings shows the last 50 and undoes any of them.</span></div>
-<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Backup and restore (phase 2)</span>
+<span style="color: var(--mute)">An early sketch. Board 42 replaces it: Ctrl+Z and Ctrl+Y over one line of steps, and a History tab with "Undo to here".</span></div>
+<div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Backup and restore (phase 7)</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Backups of what you typed</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">D:\Backups\reflib · 14 kept · 38 MB</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change folder</x-import>

@@ -105,7 +105,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 | From | What |
 |---|---|
 | Phase 3 | Tags, the merge and search, which views and the export are made of |
-| A design note | What undo covers and for how long; the shape of favourites and the export |
+| A design note | What undo covers and for how long; the shape of favourites and the export: [ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md), proposed, boards 40 to 44 |
 
 **Done when:** a tagging of 500 files is undone in one step, and the library is restored on another machine from the export.
 

@@ -116,7 +116,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `saved_views` | A stored filter under a name | Phase 3b |
 | `collections`, `collection_files` | Hand-picked sets of files | Phase 3b |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models`, `model_roles`, `saved_views` and the collections have no store methods yet. Not in the schema, because their shape is not decided: undo (phase 3b), clusters (phase 4), favourites (phase 3b) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models`, `model_roles`, `saved_views` and the collections have no store methods yet; phase 3b adds the undo log and changes views and collections as [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md) proposes. Not in the schema, because their shape is not decided: clusters (phase 4) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
 
 ### `thumbs.db`
 
@@ -202,7 +202,9 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
 | Tag manager | Rename, merge and retype tags; edit aliases; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3 | 1c, 3 |
-| Saved views and collections | A stored filter; a hand-picked set | 3b |
+| Saved views and collections | A stored search; a hand-picked set, Favourites among them (boards 40 and 41) | 3b |
+| Undo and history | Ctrl+Z and Ctrl+Y, the toast's Undo, the History tab (board 42) | 3b |
+| Export and import | One file of the owner's work; import on another machine (board 43) | 3b |
 | Models | Catalogue per role, download progress, the GPU pack (4); the caption server's address and model, and whether it answers (5) | 4 |
 | Clusters | Visually similar groups in the untagged backlog; name once to tag all | 4 |
 | Capture | Paste URL, progress, results | 5 |
@@ -243,6 +245,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Every 1a, 1b and 1c screen (boards 1 to 3, 6 to 8, 13 to 23, 26 to 29), and the date groups (board 30); the tray (board 33, 1d, built); pins in the sidebar and the viewer's turns, zoom and full screen (boards 34 and 35, 1d), to be agreed | Nothing for phase 1. Minimise and maximise icons are missing from the design system, so the window buttons use plain characters |
 | Duplicates (board 12, 2, built); sites, batches, labelling a batch, the file's source in the viewer and a file that came back (board 36, 2, built) | The file's metadata in the viewer (2) |
 | Review, tags, saved views and collections (board 24; views and collections are 3b), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
+| Saved views, favourites and collections, undo, export and import, the start-up check (boards 40 to 44, 3b), to be agreed | |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
@@ -482,16 +485,23 @@ Done when 500 files get suggestions from their evidence, can be reviewed, and ar
 
 ### Phase 3b: views, undo and export
 
-Split from phase 3 by the owner; it follows it and needs its tags, merge and search.
+Split from phase 3 by the owner; it follows it and needs its tags, merge and search. Designed in [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md), proposed; its "Open for the owner" list is to be agreed first. Boards 40 (views and collections), 41 (adding to favourites and collections), 42 (undo and redo), 43 (export and import) and 44 (the start-up check); board 24's sketch is replaced by them.
 
-- [ ] Saved views, favourites and collections.
-- [ ] Undo for tag and file operations.
-- [ ] Sidecar JSON export.
-- [ ] Update path: an integrity check at start, and a repair path that rebuilds from the backup once it exists (phase 7).
+- [ ] Saved views, favourites and collections (0046 §1, §2; boards 40 and 41).
+  - [ ] A view keeps the search line with tags by name, its scope and folder (`dir_id` and `path`, as a pin), kinds, sort and view mode; the sidebar section "Saved views"; Save as a view, Save changes, Ctrl+S.
+  - [ ] Favourites as a built-in collection (`collections.builtin`); collections in the owner's order (`collection_files.position`, "Your order"); any number per file; missing files kept in place, muted.
+  - [ ] Adding from the grid, the selection bar and the viewer (S, the star, "Add to a collection", a drag onto the sidebar); the viewer's "Collections" part.
+- [ ] Undo for tag and file operations (0046 §3; board 42).
+  - [ ] `undo_steps` and `undo_rows` by migration: one step per action, the rows before and after written in the change's transaction; 100 steps or 30 days, kept across a restart.
+  - [ ] Undo and redo of library rows whole; of renames, moves, copies, new folders and moves to the bin file by file (`Platform.Restore`, new).
+  - [ ] Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z in the tabs' key map; the toasts, the menu entries naming the step, the History tab with "Undo to here"; what can't be undone said in its question.
+  - [ ] The bulk questions of review and the tag manager replaced by Undo (0045 §7, 0034).
+- [ ] Sidecar JSON export (0046 §4, §5; board 43): one JSON Lines file per library, written where the owner picks, not beside the images; import as a merge, matched by size and MD5 with the roots chosen anew; a job held by the governor; one step of undo.
+- [ ] Update path (0046 §6; board 44): `quick_check` of `library.db` in the start-up window after an update or an unclean end, otherwise in the background; no migration of a damaged file; `foreign_key_check` after a migration; the copy before an update, a new library from an export, open anyway or quit; `thumbs.db` and `vectors.db` set aside and made again. The repair from the backup once it exists (phase 7).
 
-To settle first: what undo covers and for how long; the shape of favourites and of the export.
+To settle first: the items under "Open for the owner" in [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md).
 
-Done when a tagging of 500 files is undone in one step, and the library is restored on another machine from the export.
+Done when a tagging of 500 files is undone in one step, and the library is restored on another machine from the export: both as automated tests on synthetic files (0046).
 
 ### Phase 4: fast models
 
