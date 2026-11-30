@@ -237,7 +237,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 32 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 34 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -534,7 +534,7 @@ Settled in [ADR 0047](adr/0047-phase-4-fast-models.md).
 - [ ] The colour palette of an image in the viewer. Search by colour is not planned.
 - [ ] Describers for kinds other than images stay out until phase 6.
 
-Boards, to be drawn and agreed before the UI: the model manager (board 9); the models folder in Settings; the GPU pack and its licences; find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers; the photo tagger's folder rule.
+Boards, drawn and waiting for the owner's agreement before the UI: the model manager (board 9); the models folder in Settings (board 45); the GPU pack and its licences (board 46); find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers (board 47); the photo tagger's folder rule (board 48). New design-system components for them: DownloadRow and LicenceBlock.
 
 Not in phase 4: text search by description, which comes in phase 5 as natural-language search.
 

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: a tool tab of its own, like Duplicates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -141,9 +141,52 @@ body{margin:0}
 </div>
 
 </div>
+
+<!-- Phase 4 (ADR 0047) -->
+<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Phase 4: suggestions from the taggers and the classifier" style="display: block; padding: 8px 4px 0"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Found from: the models, by name</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4found}}"></x-import>
+<span style="color: var(--mute)">The model's name comes from its catalogue entry, with its own score. Your examples say how many you confirmed and rejected; a description says so.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A group, with the tagger beside a sidecar</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="raiden shogun" meta="Character · genshin impact" count="62 files">Suggested on 62 files, 77 % to 96 %.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{p4tiles}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" state="selected" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4why}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">New names from the tagger</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4nh}}" columns="{{p4ncols}}"></x-import><sc-for list="{{p4names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{p4ncols}}"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag and its series</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+<span style="color: var(--mute)">A character comes with its series proposed, from the tagger's map; creating the character creates the series too, unless it exists.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">General names wait for 20 files</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="1,912 general names are waiting." style="display: block">Each shows here once the tagger gives it on 20 files. Characters and series show at once.</x-import>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4gh}}" columns="{{p4gcols}}"></x-import><sc-for list="{{p4gen}}" as="r" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{p4gcols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">So 9,741 general names do not bury the characters. Several selected: "Create 3 tags as their kinds".</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Suggestions from your examples</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="81">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="55" muted="{{yes}}">backlighting</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="68">photo</x-import></div>
+<span style="color: var(--mute)">The classifier's rule per tag, fitted on what you confirmed and rejected, scores every image. A description alone gives at most "Not sure"; 5 confirmed make a rule that can suggest. Each answer here fits the rule again within seconds.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Photo or drawing: a conflict for the medium</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4mh}}" columns="{{p4mcols}}"></x-import><sc-for list="{{p4med}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{p4mcols}}"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration</x-import></div>
+<span style="color: var(--mute)">Your answer also decides whether the photo tagger reads the file (board 48).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3, §8)</span>
+<sc-for list="{{p4rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
+<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner (phase 4)</span>
+<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
 class Component extends DCLogic {
 renderVals() {
 const gcols = 'minmax(0, 1fr) 44px 44px';
@@ -202,7 +245,46 @@ const rules = [
   { n: '8', text: 'Groups are listed by the kind of their tag (character, series, artist, medium, subject, general), the most files first within a kind; J and K follow that order. The tab opens on the first kind that has something when the one shown has nothing. A tile shows how sure on its badge; the tick has the panel behind it, so both read on any picture.' },
   { n: '7', text: 'Only files in the library folders are reviewed.' },
 ];
-return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules };
+const p4found = [
+  { label: 'tagger', value: 'PixAI tagger, 92 % · JoyTag, 71 %' },
+  { label: 'classifier', value: 'Your examples: 12 confirmed, 3 rejected · 81 %' },
+  { label: 'classifier', value: 'Description · 55 %' },
+  { label: 'embedded_metadata', value: 'AI prompt: counted only beside another source' },
+];
+const p4tiles = [96, 94, 91, 88, 84, 77].map((v, i) => ({ tone: ['#7d6a85', '#705e78', '#8a7792', '#77647f', '#6b7f93', '#5f7386'][i], badge: v + ' %' }));
+const p4why = [
+  { label: 'Together', value: '96 % on raiden_shogun_042.png' },
+  { label: 'Sidecar', value: '.txt: raiden_shogun · 80 %' },
+  { label: 'Tagger', value: 'PixAI tagger, 89 % · 80 %' },
+];
+const p4ncols = 'minmax(0, 1fr) 96px minmax(0, 1fr) 64px';
+const p4nh = ['Name', 'Kind', 'Series proposed', 'Files'];
+const p4names = [
+  { cells: ['cartethyia', 'Character', 'wuthering waves', { text: '38', mono: true }], selected: true },
+  { cells: ['castorice', 'Character', 'honkai: star rail', { text: '21', mono: true }] },
+  { cells: ['wuthering waves', 'Series', '', { text: '412', mono: true }] },
+  { cells: ['phoebe (wuthering waves)', 'Character', 'wuthering waves', { text: '9', mono: true }] },
+];
+const p4gcols = 'minmax(0, 1fr) 80px';
+const p4gh = ['Name', 'Files'];
+const p4gen = [['see-through sleeves', { text: '41', mono: true }], ['hair intakes', { text: '27', mono: true }], ['tassel earrings', { text: '20', mono: true }]];
+const p4mcols = 'minmax(0, 1fr) minmax(0, 1fr)';
+const p4mh = ['Medium', 'Found from'];
+const p4med = [['photo', 'Description · 64 %; JoyTag: photo_(medium) 88 %'], ['illustration', 'PixAI tagger, 58 %']];
+const p4rules = [
+  { n: '9', text: 'The tagger is a source of rank 4, the classifier of rank 5; their scores join the others\' as before (ADR 0045). Trust per model comes from its catalogue entry.' },
+  { n: '10', text: '"Found from" names the model ("PixAI tagger, 92 %"), your examples ("12 confirmed, 3 rejected") or the description.' },
+  { n: '11', text: 'A character or series the library does not know is a New name at once, with its series proposed.' },
+  { n: '12', text: 'A general name waits until it is on 20 files at 50 % or more; then it is a New name.' },
+  { n: '13', text: 'An AI prompt\'s words count only for a tag another source also gives.' },
+  { n: '14', text: 'Switching the tagger keeps your answers; its old suggestions go once the new one has read the file.' },
+];
+const p4questions = [
+  { n: 'Q1', text: 'Show the 20-file waiting count as a banner in New names (as drawn), or not at all?' },
+  { n: 'Q2', text: 'Create the series with the character in one press (as drawn), or ask for each?' },
+  { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s short names: "PixAI tagger", "JoyTag". Agreed?' },
+];
+return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }
 }
 </script>

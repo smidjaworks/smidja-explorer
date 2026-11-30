@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The photo tagger's rule</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- A folder with a rule, its menu, and a file's panel -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="cosplay" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Photo tagger 412 of 1,204</x-import>
+</div>
+<div style="flex: 1; display: flex; gap: 8px; min-height: 0">
+<div style="flex: 0 0 248px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Library"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="anime" level="1" count="96,410" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="cosplay" level="1" count="1,204" note="Photos" current="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="2024" level="2" count="610" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="poses" level="1" count="8,300" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="scans" level="1" count="2,048" note="No photos" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="reddit" level="1" count="28,640" style="display: block"></x-import>
+<span style="color: var(--mute); padding: 8px 10px">The note shows only on the folder that holds the rule; the ones below it follow it.</span>
+</div>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="{{crumbs}}" badge="Library"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="Photo tagger: always." action="Change" style="display: block">Set on this folder, so JoyTag reads every file here and in the folders below, whatever the photo score.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The folder's menu</span><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{menu}}" aria-label="Folder"></x-import></div></div>
+<span style="flex: 1; color: var(--mute); padding-top: 22px">On a library folder in the sidebar and in the grid. The choice ticked is the rule in force; "As found" removes this folder's rule, so the nearest folder above it counts again. The menu is the same for a selection of folders.</span>
+</div>
+</div>
+<div style="flex: 0 0 380px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="cos_raiden_014.jpg" meta="JPEG · 4.1 MB"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Medium"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="84">photo</x-import></div>
+<span style="color: var(--mute)">Confirm "photo" and JoyTag always reads this file; reject it and JoyTag never does. Your answer also teaches the photo rule.</span>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Taggers on this file" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ran}}"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Other files"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{others}}"></x-import>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">How a file is marked a photo</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{order}}"></x-import>
+<span style="color: var(--mute)">The first that applies decides. The score comes free: every embedded image has it (board 9's image similarity model).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After a change</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Photo tagger set to always on cosplay: 1,204 files are due</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Photo tagger set to never on scans: JoyTag's tags taken off 212 files</x-import></div>
+<span style="color: var(--mute)">A file that stops matching loses JoyTag's suggestions; your answers stay. A file that starts matching is due, after the files on screen.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without JoyTag</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">The photo tagger is not installed. Photos are tagged by PixAI alone, which knows drawings far better.</x-import>
+<span style="color: var(--mute)">In the file's panel, under Taggers on this file. The folder menu still offers the rule; it waits for the model.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several folders, several rules</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{rh}}" columns="{{rcols}}" style="display: block"></x-import><sc-for list="{{rrows}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{rcols}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The nearest folder with a rule counts.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3, §10, §15)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
+<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = ['anime', 'cosplay', 'Review'];
+const crumbs = ['D:', 'Refs', 'cosplay'];
+const tones = ['#8c7767', '#85665c', '#9a8d7b', '#7f6b5c', '#998473', '#86705f'];
+const tiles = Array.from({ length: 12 }, (_, i) => ({ tone: tones[i % 6], state: i === 1 ? 'selected' : 'default' }));
+const menu = [
+  { label: 'Open', hint: 'Enter' },
+  'Show in Explorer',
+  '-',
+  { label: 'Photo tagger', open: true, items: [
+    { label: 'As found: by the photo score', value: 'found' },
+    { label: 'Always', value: 'always', active: true },
+    { label: 'Never', value: 'never' },
+  ] },
+  '-',
+  { label: 'Rename', hint: 'F2' },
+];
+const ran = [
+  { label: 'PixAI tagger v0.9', value: 'Read 30 Nov, 14:02 · 31 tags' },
+  { label: 'JoyTag', value: 'Read 30 Nov, 14:02 · 18 tags · the folder cosplay says always' },
+];
+const others = [
+  { label: 'A score of 84 %', value: 'JoyTag reads it: photo is scored 84 % (from 50 %)' },
+  { label: 'A score of 12 %', value: 'JoyTag did not read it: not a photo (12 %)' },
+  { label: 'Rejected', value: 'JoyTag did not read it: you said it is not a photo' },
+  { label: 'Folder rule', value: 'JoyTag did not read it: the folder scans says never' },
+  { label: 'Not scored', value: 'Waiting: the photo score comes with the image\'s embedding' },
+];
+const order = [
+  { label: '1. Your answer', value: '"photo" confirmed on the file: always. Rejected: never.' },
+  { label: '2. Folder rule', value: 'Always or never, from the nearest folder that has one.' },
+  { label: '3. Score', value: 'As found: the photo score is 50 % or more.' },
+];
+const rcols = 'minmax(0, 1.6fr) 72px minmax(0, 1fr)';
+const rh = ['Folder', 'Rule', 'From'];
+const rrows = [
+  ['Refs', 'As found', 'No rule'],
+  ['Refs\\cosplay', 'Always', 'This folder'],
+  ['Refs\\cosplay\\2024', 'Always', 'cosplay'],
+  ['Refs\\scans', 'Never', 'This folder'],
+];
+const rules = [
+  { n: '1', text: 'JoyTag runs only on photos. A file is a photo when you confirmed "photo" on it, else when its folder says always, else when its photo score is 50 % or more and you did not reject it.' },
+  { n: '2', text: 'A folder\'s menu has "Photo tagger: as found, always, never". The rule holds for the folder and every folder below, until one below has its own.' },
+  { n: '3', text: 'Your answer on a file beats any folder rule, and teaches the photo score (ADR 0044).' },
+  { n: '4', text: 'The rule belongs to the role, not to JoyTag: a later photo tagger keeps it.' },
+  { n: '5', text: 'When the answer changes, the file is due again; a file that no longer matches loses JoyTag\'s suggestions. Your answers never move.' },
+  { n: '6', text: 'The file\'s panel lists which taggers read it, and why one did not.' },
+  { n: '7', text: 'Only library folders have the rule; a folder outside the library is not tagged.' },
+  { n: '8', text: 'The menu names the role, "Photo tagger", not the model.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Is a folder rule a step of undo (as drawn, Undo in the toast)? ADR 0046 lists answers and folders, not role rules.' },
+  { n: 'Q2', text: 'The folder\'s note in the sidebar ("Photos", "No photos") as drawn, or no note?' },
+  { n: 'Q3', text: 'Taggers on this file: a section of the panel open at first (as drawn), or folded with its summary?' },
+  { n: 'Q4', text: 'The threshold of 50 % stays fixed (as drawn), or a setting?' },
+];
+return { yes: true, tabs, crumbs, tiles, menu, ran, others, order, rcols, rh, rrows, rules, questions };
+}
+}
+</script>
+</body>
+</html>

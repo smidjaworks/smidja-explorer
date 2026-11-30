@@ -29,6 +29,7 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" current="true" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Files" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Downloader" style="display: block"></x-import>
@@ -93,13 +94,26 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Keep running in the tray,Quit" default-value="Keep running in the tray"></x-import></div>
 <label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox"></x-import><span>Start with Windows, in the tray</span></label>
 <span style="color: var(--mute)">Kept running, the app waits by the clock with the work going on; Quit in the tray icon's menu ends it. Starting with Windows is off until you turn it on (board 33).</span>
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Phase 4: with tagging and similarity</span>
-<span style="color: var(--mute)">Tagging and similarity use the GPU. They wait when you are busy with something else.</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">When to work</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" default-value="Automatic"></x-import></div>
-<label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause while another program is using the GPU</span></label>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 240px">Always pause while these are running</span><x-import component-from-global-scope="AtelierPaper.Chip">blender.exe</x-import><x-import component-from-global-scope="AtelierPaper.Chip">[GAME].exe</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" icon="plus">Add a program</x-import></div>
-<span style="font-size: 12px; color: var(--mute)">Phase 1a builds the two switches: the governor holds the thumbnail backlog and the clean-up while their signal is there (ADR 0021). Both are on until the owner turns one off; turning one off ends its hold at the next look, within two seconds. The modes, the GPU of other programs and the program list come in phase 4 and are left out until then.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The graphics card (phase 4): tagging and image similarity</span>
+<span style="color: var(--mute)">Models read your images on the graphics card. They step aside when something else needs it.</span>
+<label style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="true"></x-import><span>Pause while another program is using the graphics card</span></label>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
+<x-import component-from-global-scope="AtelierPaper.Progress" value="34" label="Other programs: 34 % of the graphics card now · video encoder 0 %" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="9.9" max="12" label="Memory in use: 9.9 GB of 12 GB · 2.1 GB free" style="display: block"></x-import>
+<span style="color: var(--mute)">Read every 2 seconds from NVIDIA's driver. Held at 15 % or more over 10 seconds; goes on after 2 minutes under 5 %.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="flex: 1 1 240px">Also pause while these programs run <span style="color: var(--mute)">For a program that needs the card but is not full screen.</span></span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="plus">Add a program</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" title="No programs yet" plain="true" style="display: block">The list starts empty: a launcher that sits in the tray all day would hold the work for ever.</x-import>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Add a program: the ones running now, or a name</span>
+<div style="display: flex; gap: 16px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{programs}}" aria-label="Programs running now"></x-import>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Once added</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">blender.exe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="true">Photoshop.exe</x-import></div><span style="color: var(--mute)">By program name, as Task Manager shows it. The cross takes one off.</span></div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Work on the graphics card only at set hours <span style="color: var(--mute)">Off: whenever the card is free.</span></span><x-import component-from-global-scope="AtelierPaper.Switch" aria-label="Only at set hours"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-left: 16px"><x-import component-from-global-scope="AtelierPaper.Field" label="From" value="01:00" style="flex: 0 0 120px"></x-import><x-import component-from-global-scope="AtelierPaper.Field" label="To" value="07:00" style="flex: 0 0 120px"></x-import><span style="color: var(--mute)">Shown once the switch is on, with these hours to begin with. A full-screen program still holds the work inside them.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Run now <span style="color: var(--mute)">Ignores the graphics card, the list and the hours until the queue is empty, for up to 2 hours. Not a full-screen program or battery.</span></span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Run now</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px; color: var(--mute)">Running now: 1 h 52 min left</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Stop</x-import></div>
+<span style="font-size: 12px; color: var(--mute)">Phase 1a builds the two switches above it (ADR 0021). Phase 4 adds this part (ADR 0047 §12): the readings come from nvml.dll, installed with the driver; without an NVIDIA card the part shows "The graphics card can't be read" and only the program list and the hours apply. "Pause for an hour" is in the pill (board 6). The 15 % and 5 % are starting values, measured on your machine only when you ask. Open: is a mode "Only when I say" (no work until Run now) wanted? ADR 0047 has none, so it is left out.</span>
 </div>
 
 <div id="appearance" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
@@ -146,10 +160,11 @@ button{font:inherit;cursor:pointer}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3560}}'>
 class Component extends DCLogic {
 renderVals() {
-return {};
+const programs = [{ label: 'blender.exe', active: true }, 'obs64.exe', 'Photoshop.exe', 'steam.exe', 'Discord.exe', '-', 'Type a program name'];
+return { programs };
 }
 }
 </script>

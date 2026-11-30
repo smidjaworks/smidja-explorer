@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: board 32 with what phase 3 adds -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -138,9 +138,44 @@ body{margin:0}
 </div>
 
 </div>
+
+<!-- Phase 4 (ADR 0047) -->
+<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Phase 4: how each tag is scored" style="display: block; padding: 8px 4px 0"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How a tag is scored, in the table</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4sh}}" columns="{{p4scols}}"></x-import><sc-for list="{{p4srows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{p4scols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">A column of the table, sortable like the others. "Not scored" says what it lacks.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The chosen tag: how it is scored</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4scored}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images for this tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Review 38 suggested</x-import></div>
+<span style="color: var(--mute)">Under the description in the panel. "Find images for this tag" opens the tab of board 27, from the rule when there is one, else the description.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not scored yet</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4none}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="align-self: flex-start">Add a description</x-import>
+<span style="color: var(--mute)">Without the image similarity model the column and the button are not shown.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">After an answer</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Confirmed "hatsune miku" on 36 files</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{p4after}}"></x-import>
+<span style="color: var(--mute)">Fitted again in the background within seconds; the column updates when it is done.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §8, ADR 0044)</span>
+<sc-for list="{{p4rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
+<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner (phase 4)</span>
+<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2270}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -240,7 +275,42 @@ const questions = [
   { n: 'A5', text: 'The owner can add a name to ignore by hand. "Stop ignoring" is not asked first, for a built-in name either.' },
   { n: 'A6', text: '"Names from sites" opens the review tab on New names, filtered to sites, as drawn.' },
 ];
-return { yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions };
+const p4scols = 'minmax(0, 1fr) 120px 200px';
+const p4sh = ['Tag', 'Files', 'Scored'];
+const p4srows = [
+  { cells: ['hatsune miku', { text: '412', mono: true }, 'From 412 examples'], selected: true },
+  { cells: ['rim light', { text: '214', mono: true }, 'From 12 examples'] },
+  { cells: ['backlighting', { text: '3', mono: true }, 'From its description'] },
+  { cells: ['coat folds', { text: '2', mono: true }, 'Not scored: 2 of 5 examples'] },
+  { cells: ['portrait', { text: '1,204', mono: true }, 'From 1,204 examples'] },
+];
+const p4scored = [
+  { label: 'Scored', value: 'From 412 examples: 412 confirmed, 19 rejected' },
+  { label: 'Fitted', value: '30 Nov, 14:02, for SigLIP 2 so400m' },
+  { label: 'Suggests', value: 'From 67 %; 38 files now' },
+];
+const p4none = [
+  { label: 'coat folds', value: 'Not scored: 2 examples of 5, and no description' },
+  { label: 'backlighting', value: 'From its description: at most "Not sure" until 5 examples' },
+];
+const p4after = [
+  { label: 'Before', value: 'From 376 examples' },
+  { label: 'After', value: 'From 412 examples · fitting again' },
+];
+const p4rules = [
+  { n: '1', text: 'Each tag says how it is scored: not scored, from its description, or from N examples.' },
+  { n: '2', text: '5 confirmed files make a rule; rejections sharpen it. A description alone scores, but only as "Not sure".' },
+  { n: '3', text: 'Any confirm or reject fits the tag again in the background; the column follows.' },
+  { n: '4', text: '"Find images for this tag" is on demand, from the panel and the tag\'s menu.' },
+  { n: '5', text: 'A rule belongs to the active image similarity model; after a switch, rules are fitted again.' },
+  { n: '6', text: 'Merging several tags at once is not in phase 4.' },
+];
+const p4questions = [
+  { n: 'Q1', text: 'The "Scored" column shown at first (as drawn), or only on request from the columns menu?' },
+  { n: 'Q2', text: 'Show the rule\'s threshold ("Suggests from 67 %") to the owner, or keep it inside?' },
+  { n: 'Q3', text: 'Sort by "Scored" puts "Not scored" first, as the tags that need examples?' },
+];
+return { yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions, p4scols, p4sh, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
 }
 }
 </script>

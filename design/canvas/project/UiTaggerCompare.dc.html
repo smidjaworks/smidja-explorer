@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comparing the taggers</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The report -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Compare taggers" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok">Up to date</x-import>
+</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="PixAI tagger v0.9 against WD EVA02-Large v3" meta="30 Nov 2026, 15:12" count="2,000 files" style="flex: 1 1 480px; display: block">Both read the same 2,000 of your files, and their tags were checked against the 9,412 tags you confirmed or rejected on them. Nothing was written to the library.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Keep PixAI as default</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Make WD the default</x-import>
+</div>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="PixAI named more of your characters; WD was right more often on general tags." style="display: block">Right means a tag you confirmed; wrong, one you rejected. Found means how many of your confirmed tags it gave.</x-import>
+<div style="display: flex; flex-direction: column">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">Each tagger at its own floors (general 0.25, character 0.5) through the same merge, so a tag counts as given when it would be suggested (60 % or more). WD has no series; its column says so rather than zero.</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Characters only PixAI found" count="212" note="Open them"></x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{tilesA}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="General tags PixAI gave and you rejected" count="1,418" note="Open them"></x-import>
+<div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px"><sc-for list="{{tilesB}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asked first: it runs only when you allow it</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Compare the taggers on your answers?" confirm="Compare" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 8px"><span>PixAI and WD each read 2,000 files you answered tags on. Nothing is written to the library; the report stays on this computer.</span><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{ask}}"></x-import></span></x-import>
+<span style="color: var(--mute)">From "Compare taggers" on the tagging role in Models (board 9). WD must be installed; the dialog offers to download it first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it runs</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="1240" max="4000" label="Comparing · PixAI 2,000 of 2,000 · WD 1,240 of 2,000 · about 1 min left" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Stop" ground="raised">Comparing taggers 3,240 of 4,000</x-import>
+<span style="color: var(--mute)">A job ahead of the backlog, held by the pause rules like any other (board 7). Stop drops it; nothing to undo.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not enough answers yet</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="tag" title="Not enough answers to compare" plain="{{yes}}" style="display: block">Confirm or reject tags on at least 200 files first: in Review or the viewer. 64 files have answers now.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">After "Make WD the default"</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">WD EVA02-Large v3 is the tagger now. Files are tagged again in the background.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">PixAI tagger v0.9 stays the tagger.</x-import></div>
+<span style="color: var(--mute)">The same switch as in Models: PixAI's suggestions stay until WD has read a file; your answers are untouched. The last report stays under Compare taggers.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
+<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const tabs = ['References', 'Models', 'Compare taggers'];
+const cols = 'minmax(0, 1fr) 140px 120px 120px 120px 120px';
+const head = ['Kind', 'Your answers', 'PixAI right', 'PixAI found', 'WD right', 'WD found'];
+const rows = [
+  ['Characters', n('1,860'), n('91 %'), n('84 %'), n('93 %'), n('61 %')],
+  ['Series', n('1,212'), n('88 %'), n('79 %'), 'Not given', 'Not given'],
+  ['General', n('6,340'), n('58 %'), n('74 %'), n('71 %'), n('62 %')],
+  [{ text: 'All', mono: false }, n('9,412'), n('68 %'), n('76 %'), n('76 %'), n('58 %')],
+];
+const tones = ['#6b7f93', '#8c7767', '#5d7568', '#7d6a85', '#9a8d7b', '#4f5d72', '#5f7c80', '#85665c'];
+const tilesA = ['raiden shogun', 'furina', 'aemeath', 'cartethyia', 'acheron', 'firefly', 'phoebe', 'castorice'].map((label, i) => ({ label, tone: tones[i] }));
+const tilesB = ['sky', 'outdoors', 'jewelry', 'blush', 'sky', 'smile', 'cloud', 'day'].map((label, i) => ({ label, tone: tones[(i + 3) % 8] }));
+const ask = [
+  { label: 'Sample', value: '2,000 files with confirmed or rejected tags, picked at random' },
+  { label: 'Takes', value: 'About 3 minutes of GPU' },
+  { label: 'Needs', value: 'WD EVA02-Large v3, installed' },
+];
+const rules = [
+  { n: '1', text: 'Runs only when you start it; never by itself, never on files without your answers.' },
+  { n: '2', text: 'Read only: no evidence, suggestion or tag is written. The report is kept in the data folder until the next one.' },
+  { n: '3', text: 'Right and found per kind, character, series and general, against your confirmed (right) and rejected (wrong) tags.' },
+  { n: '4', text: 'Both taggers at their own floors and trust, through the same merge, so the report shows what each would have suggested.' },
+  { n: '5', text: 'Until you choose, PixAI stays the default. "Keep" changes nothing; "Make the default" is the switch of Models, one step of undo.' },
+  { n: '6', text: 'The sample groups open as ordinary file views, to see where they differ.' },
+  { n: '7', text: 'The pause rules hold it like any GPU work.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Sample size: 2,000 files (as drawn), or every file with answers?' },
+  { n: 'Q2', text: 'At least 200 answered files before it is offered (as drawn)?' },
+  { n: 'Q3', text: 'Words "right" and "found" for precision and recall (as drawn), or the terms themselves?' },
+  { n: 'Q4', text: 'If WD is downloaded only for the comparison, offer to remove it afterwards?' },
+  { n: 'Q5', text: 'Is switching the default an undo step (as drawn, Undo in the toast), or only a setting?' },
+];
+return { yes: true, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
+}
+}
+</script>
+</body>
+</html>

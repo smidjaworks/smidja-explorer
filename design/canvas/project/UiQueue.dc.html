@@ -13,72 +13,117 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-a{color:inherit}a:hover{opacity:.8}
-button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
-<div style="padding: 8px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Settings" default-value="Queue"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" action="Run now">Held: another program is using the graphics card</x-import>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
-<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px">
-<span style="font-size: 20px; font-weight: 600; color: var(--warn)">Paused: a game is running</span>
-<span style="color: var(--mute)">A full-screen program is in front, and another program is using 87% of the GPU. Work resumes by itself 2 minutes after it closes.</span>
-</div>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Automatic,Only at set hours,Only when I say" default-value="Automatic"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now anyway</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Pause for 1 hour</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Held: another program is using the graphics card" style="flex: 1 1 420px; display: block">obs64.exe has used 34 % of it for the last 10 seconds. The work goes on 2 minutes after it stays under 5 %. Thumbnails of what is on screen are still made.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button">Pause for an hour</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
 </div>
 
-<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
-
-<div style="flex: 2 1 420px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
-<span style="font-size: 15px; font-weight: 600">Work</span>
-<sc-for list="{{jobs}}" as="j" hint-placeholder-count="5">
-<div style="display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; align-items: baseline; gap: 10px"><span style="font-weight: 600">{{j.name}}</span><span style="color: var(--mute)">{{j.note}}</span><span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 12px">{{j.count}}</span></div>
-<x-import component-from-global-scope="AtelierPaper.Progress" value="{{j.pct}}" style="display: block"></x-import>
-</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 2 1 520px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The backlog" count="150,000 files">Each file is read once by each model. About 2 hours of GPU left, an estimate.</x-import>
+<sc-for list="{{jobs}}" as="j" hint-placeholder-count="7">
+<x-import component-from-global-scope="AtelierPaper.Progress" value="{{j.value}}" max="{{j.max}}" tone="{{j.tone}}" label="{{j.label}}" style="display: block"></x-import>
 </sc-for>
-<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">Worker</span><span style="color: var(--ok)">Ready</span></div>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; color: var(--mute)">
-<span>Restarted today</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--text)">1 time</span>
-<span>Models in memory</span><span style="color: var(--text)">None, unloaded while paused</span>
-<span>GPU pack</span><span style="color: var(--text)">Installed</span>
-</div>
+<div style="margin-top: auto; padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Worker <x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{worker}}"></x-import>
 </div>
 </div>
 
-<div style="flex: 3 1 560px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 600">Could not be processed</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--danger)">23</span><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm" style="margin-left: auto">Retry all</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Open the log folder</x-import></div>
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--mute)"><span>File</span><span>Step</span><span>Reason</span><span style="text-align: right">Tries</span></div>
-<sc-for list="{{fails}}" as="f" hint-placeholder-count="9">
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 6px; background: {{f.bg}}">
-<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.file}}</span><span style="color: var(--mute)">{{f.step}}</span><span>{{f.reason}}</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; text-align: right">{{f.tries}}</span>
-</div>
+<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The pill, by the tabs">What the background work is doing, and why it waits. One button.</x-import>
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="10">
+<div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="{{p.tone}}" icon="{{p.icon}}" action="{{p.action}}" ground="raised">{{p.text}}</x-import><span style="color: var(--mute); padding-left: 4px">{{p.note}}</span></div>
 </sc-for>
 </div>
-
 </div>
+
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 600">Could not be processed</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="alert">23</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Retry all</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open the log folder</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{fh}}" columns="{{fcols}}" style="display: block"></x-import>
+<sc-for list="{{fails}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f}}" columns="{{fcols}}" style="display: block"></x-import></sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §12, §13; ADR 0021)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
+<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
 class Component extends DCLogic {
 renderVals() {
+const n = (text) => ({ text, mono: true });
+const tabs = ['References', 'Queue', 'Settings'];
 const jobs = [
-{ name: 'Thumbnails', note: 'Done', count: '148,212 of 148,212', pct: '100%' },
-{ name: 'Download origin', note: 'Done', count: '148,212 of 148,212', pct: '100%' },
-{ name: 'Tagging', note: 'Paused', count: '31,960 of 148,212', pct: '22%' },
-{ name: 'Similarity', note: 'Paused', count: '40,112 of 148,212', pct: '27%' },
-{ name: 'Captions', note: 'Off: no caption server set', count: '0', pct: '0%' }
+  { label: 'Thumbnails · done · 150,000 of 150,000', value: 150000, max: 150000, tone: 'accent' },
+  { label: 'Image similarity with SigLIP 2 so400m · held · 41,208 of 150,000', value: 41208, max: 150000, tone: 'warn' },
+  { label: 'Tags with PixAI tagger v0.9 · held · 31,960 of 150,000', value: 31960, max: 150000, tone: 'warn' },
+  { label: 'Photo tags with JoyTag · held · 2,140 of 8,412 photos so far', value: 2140, max: 8412, tone: 'warn' },
+  { label: 'Tags from your examples · 12 tags due · waits for image similarity', value: 0, max: 12, tone: 'warn' },
+  { label: 'Look-alike groups · made when image similarity is done', value: 0, max: 100, tone: 'warn' },
 ];
-const reasons = ['The file is damaged', 'This format is not supported', 'The file is damaged', 'Out of GPU memory, will retry', 'The file is damaged', 'The file is too large (310 MB)', 'This format is not supported', 'The file is damaged', 'The file could not be opened'];
-const fails = reasons.map((r, i) => ({ file: i % 4 === 1 ? 'layers_' + (i + 3) + '.psd' : 'ref_' + (4100 + i * 37) + '.jpg', step: i === 3 ? 'Tagging' : 'Thumbnail', reason: r, tries: i === 3 ? '1 of 3' : '3 of 3', bg: i % 2 === 0 ? '#f2f2f2' : 'transparent' }));
-return { jobs, fails };
+const worker = [
+  { label: 'Models loaded', value: 'None: unloaded after 10 minutes held' },
+  { label: 'GPU memory', value: '2.1 GB free of 12 GB' },
+  { label: 'Restarts today', value: '1, models loaded again after it' },
+];
+const pills = [
+  { tone: 'ok', icon: '', action: 'Pause', text: 'Tags 31,960 of 150,000', note: 'Working.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: another program is using the graphics card', note: 'Others 15 % or more for 10 s, or recording with the video encoder.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: a full-screen program is in front', note: 'A game. Run now does not override it.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: blender.exe is running', note: 'A program from your list (board 7).' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for 01:00', note: 'Set hours are on: 01:00 to 07:00.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for GPU memory: PixAI needs 4 GB', note: 'The model\'s memory and 1 GB more must be free.' },
+  { tone: 'idle', icon: 'pause', action: 'Run now', text: 'Models unloaded while held', note: 'After 10 minutes held, to give the memory back.' },
+  { tone: 'ok', icon: '', action: 'Stop', text: 'Running now · 1 h 52 min left', note: 'Until the queue is empty or 2 hours pass.' },
+  { tone: 'warn', icon: 'pause', action: 'Resume', text: 'Paused until 15:40', note: 'Pause for an hour.' },
+  { tone: 'warn', icon: 'pause', action: 'Resume', text: 'Paused while on battery', note: 'As in phase 1a.' },
+];
+const fcols = 'minmax(0, 1fr) 160px minmax(0, 1.4fr) 80px';
+const fh = ['File', 'Step', 'Reason', 'Tries'];
+const fails = [
+  ['ref_4100.jpg', 'Thumbnail', 'The file is damaged', n('3 of 3')],
+  ['layers_4.psd', 'Thumbnail', 'This format is not supported', n('3 of 3')],
+  ['ref_4174.jpg', 'Tags with PixAI', 'Out of GPU memory, will retry', n('1 of 3')],
+  ['scan_0412.tif', 'Image similarity', 'The file could not be opened', n('3 of 3')],
+  ['pose_run.gif', 'Photo tags', 'The model could not be loaded', n('held')],
+  ['ref_4211.jpg', 'Thumbnail', 'The file is too large (310 MB)', n('3 of 3')],
+];
+const rules = [
+  { n: '1', text: 'Heavy work is held while others use the graphics card 15 % or more over 10 seconds, or the video encoder 10 %; it goes on after 2 minutes under 5 %.' },
+  { n: '2', text: 'A model loads only with its memory and 1 GB more free; otherwise its work waits and the pill says why.' },
+  { n: '3', text: 'Models are unloaded after 10 minutes held, and loaded again when the work goes on.' },
+  { n: '4', text: 'Run now ignores the graphics card, your program list and the hours, until the queue is empty or for 2 hours; a full-screen program and battery still hold.' },
+  { n: '5', text: 'Pause for an hour holds all background work for an hour; Resume ends it early.' },
+  { n: '6', text: 'Work stops between batches of 16; a batch in flight finishes.' },
+  { n: '7', text: 'The backlog shows each model\'s own line; the photo tagger counts only photos found so far.' },
+  { n: '8', text: 'The pill says one reason, the first that holds; the Queue tab says the rest.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Does the pill name the other program ("obs64.exe is using the graphics card") when the driver says which, or always the general words (as drawn in the pill)?' },
+  { n: 'Q2', text: 'Show "about 2 hours of GPU left" for the backlog (as drawn), knowing it is an estimate until measured?' },
+  { n: 'Q3', text: 'Run now while a full-screen program is in front: still held (as drawn), as ADR 0047 says?' },
+];
+return { yes: true, tabs, jobs, worker, pills, fcols, fh, fails, rules, questions };
 }
 }
 </script>
