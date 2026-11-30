@@ -16,6 +16,20 @@ type TagDTO struct {
 	Description string `json:"description"`
 }
 
+// TagCompletion is what the tag field's list shows for the text typed
+// (ADR 0049 §6).
+type TagCompletion struct {
+	Kind string `json:"kind"` // the kind the prefix names; "" for none
+	Name string `json:"name"` // the name after the prefix, one space between words
+	// Tags are the tags found, of Kind if given: an exact name first, then
+	// names starting with the text, holding it, other names holding it; at
+	// most 50. A kind with no name lists that kind's tags.
+	Tags []int64 `json:"tags"`
+	// Match is the tag AddNew would put on; 0 for a new one, of Kind or
+	// else General.
+	Match int64 `json:"match"`
+}
+
 // TagCount is how many files of a set carry a tag, confirmed.
 type TagCount struct {
 	Tag   int64 `json:"tag"`
@@ -94,9 +108,15 @@ type TagAPI interface {
 	Counts(files []int64) ([]TagCount, error)
 	// Add puts a tag on files by hand: confirmed at once.
 	Add(files []int64, tag int64) error
-	// AddNew puts a tag of the given name on files, making it, of the kind
-	// General, when there is none of that name.
-	AddNew(files []int64, name string) (TagDTO, error)
+	// AddNew puts the tag typed in the tag field on files. A kind prefix
+	// (artist:Name, ADR 0049 §6) finds the tag of that kind by name, then by
+	// an other name, else makes one of that kind; without one, the tag of
+	// the name in any kind, else a new General tag. An unknown prefix is
+	// part of the name.
+	AddNew(files []int64, text string) (TagDTO, error)
+	// Complete reads what is typed in the tag field: the kind its prefix
+	// names, the tags found, and the one AddNew would put on.
+	Complete(text string) (TagCompletion, error)
 	// TakeOff takes a tag off files by hand. It is not suggested for them again.
 	TakeOff(files []int64, tag int64) error
 	// InView counts the tags of the files a filter matches, its own tag
