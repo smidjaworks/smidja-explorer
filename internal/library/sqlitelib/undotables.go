@@ -62,6 +62,11 @@ func init() {
 		{name: "files", keys: []string{"id"}, files: []string{"id"}, cols: []string{"note"}, partial: true},
 		{name: "batches", keys: []string{"id"}, cols: []string{"label"}, partial: true},
 		{name: "batch_files", keys: []string{"file_id"}, files: []string{"file_id"}, cols: []string{"file_id", "batch_id"}},
+		{name: "role_rules", keys: []string{"dir_id", "role"}, cols: []string{"dir_id", "role", "mode"}},
+		{
+			name: "lookalike_dismissed", keys: []string{"file_id", "anchor_id"}, files: []string{"file_id", "anchor_id"},
+			cols: []string{"file_id", "anchor_id"},
+		},
 	} {
 		undoTables[t.name] = t
 	}

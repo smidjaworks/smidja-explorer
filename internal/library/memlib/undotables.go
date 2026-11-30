@@ -113,6 +113,15 @@ var undoTables = []undoTable{
 	table[c.ViewID, memView]{tbl: "saved_views", rows: func(l *Library) map[c.ViewID]memView { return maps.Clone(l.views) }, set: setIn(func(l *Library) map[c.ViewID]memView { return l.views })},
 	table[c.FileID, string]{tbl: "files", rows: noteRows, set: setNote, fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} }},
 	table[c.BatchID, string]{tbl: "batches", rows: labelRows, set: setLabel},
+	table[roleKey, c.RoleMode]{
+		tbl: "role_rules", rows: func(l *Library) map[roleKey]c.RoleMode { return maps.Clone(l.roleRules) },
+		set: setIn(func(l *Library) map[roleKey]c.RoleMode { return l.roleRules }),
+	},
+	table[c.LookalikePair, bool]{
+		tbl: "lookalike_dismissed", rows: func(l *Library) map[c.LookalikePair]bool { return maps.Clone(l.lookalikes) },
+		set:    setIn(func(l *Library) map[c.LookalikePair]bool { return l.lookalikes }),
+		fileOf: func(k c.LookalikePair) []c.FileID { return []c.FileID{k.File, k.Anchor} },
+	},
 	table[c.FileID, c.BatchID]{
 		tbl: "batch_files", rows: func(l *Library) map[c.FileID]c.BatchID { return maps.Clone(l.inBatch) },
 		set:    setIn(func(l *Library) map[c.FileID]c.BatchID { return l.inBatch }),

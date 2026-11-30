@@ -262,7 +262,7 @@ func (l *Library) replaceMerge(file c.FileID, r c.MergeResult) {
 		}
 		on[a.Tag] = a
 	}
-	for _, item := range r.Review {
+	for _, item := range l.gated(r.Review) {
 		l.nextRev++
 		item.ID, item.File = l.nextRev, file
 		l.reviews[item.ID] = item

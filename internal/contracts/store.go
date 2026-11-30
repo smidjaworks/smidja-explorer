@@ -295,9 +295,15 @@ type SourceStore interface {
 
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
-	// PutEvidence replaces rows with the same identity (see Evidence).
+	// PutEvidence replaces rows with the same identity (see Evidence), and
+	// marks their files for the merge, except for an embedding's marker
+	// (EvidenceEmbedding), which changes no tag (ADR 0047 §10).
 	PutEvidence(ctx context.Context, e []Evidence) error
 	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
+	// DeleteEvidence removes one model's evidence of a file, every view and
+	// kind, and marks the file for the merge: a file that no longer matches
+	// a role's condition loses that tagger's evidence (ADR 0047 §3).
+	DeleteEvidence(ctx context.Context, file FileID, producer, model string) error
 }
 
 // TagStore holds the tag vocabulary, assignments and review items.
@@ -413,6 +419,12 @@ type Library interface {
 	CollectionStore
 	ViewStore
 	ExchangeStore
+	ModelStore
+	BacklogStore
+	RoutingStore
+	ClassifierStore
+	CensusStore
+	LookalikeStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

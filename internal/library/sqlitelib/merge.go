@@ -249,8 +249,12 @@ func (l *Library) replaceMerge(ctx context.Context, tx bun.Tx, file c.FileID, r 
 	if err := l.suggest(ctx, tx, file, r.Assignments); err != nil {
 		return false, err
 	}
-	if len(r.Review) > 0 {
-		items := mapSlice(r.Review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
+	review, err := gated(ctx, tx, r.Review)
+	if err != nil {
+		return false, err
+	}
+	if len(review) > 0 {
+		items := mapSlice(review, func(item c.ReviewItem) reviewRow { return newReviewRow(file, item) })
 		if _, err := tx.NewInsert().Model(&items).Exec(ctx); err != nil {
 			return false, err
 		}
