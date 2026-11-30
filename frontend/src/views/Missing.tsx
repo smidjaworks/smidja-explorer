@@ -10,7 +10,17 @@ import type { MissingFile } from "../api";
 import { formatDate, formatSize, t } from "../i18n";
 import * as missing from "../missing";
 import { IdentityChoices } from "./IdentityChoice";
-import { Banner, Button, ListRow, SelectionBar, Status, VirtualGrid, type GridSection, type ListCell } from "../ui";
+import {
+  Banner,
+  Button,
+  Dialog,
+  ListRow,
+  SelectionBar,
+  Status,
+  VirtualGrid,
+  type GridSection,
+  type ListCell,
+} from "../ui";
 
 /** The tick, name, folder, last seen and size. The header and every row share them. */
 const COLUMNS = "20px minmax(0, 2fr) minmax(0, 3fr) 110px 90px";
@@ -87,13 +97,30 @@ function MissingActions({ total }: MissingActionsProps): JSX.Element {
       <Button size="sm" disabled={missing.looking.value} onClick={() => void missing.lookAgain()}>
         {t(missing.looking.value ? "missing.looking" : "missing.lookAgain")}
       </Button>
-      <Button size="sm" disabled={chosen === 0} onClick={() => void missing.remove()}>
+      <Button size="sm" disabled={chosen === 0} onClick={missing.askRemove}>
         {t("missing.removeChosen")}
       </Button>
       <Button size="sm" variant="primary" onClick={missing.clear}>
         {t("selection.clear")}
       </Button>
     </SelectionBar>
+  );
+}
+
+/** The question before the chosen files are removed: it can't be undone (board 42); Cancel has the focus. */
+function RemoveQuestion(): JSX.Element | null {
+  if (!missing.asked.value) return null;
+  const count = missing.chosen.value.size;
+  return (
+    <Dialog
+      title={t("missing.ask.title", { count })}
+      cancel={t("missing.ask.cancel")}
+      confirm={t("missing.removeChosen")}
+      onCancel={missing.cancelRemove}
+      onConfirm={() => void missing.remove()}
+    >
+      {t("missing.ask.body", { count })}
+    </Dialog>
   );
 }
 
@@ -111,6 +138,7 @@ export function MissingFiles(): JSX.Element {
       </Banner>
       <MissingTable files={files} />
       <MissingActions total={files.length} />
+      <RemoveQuestion />
     </div>
   );
 }

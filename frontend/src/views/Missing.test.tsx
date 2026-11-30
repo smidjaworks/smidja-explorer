@@ -1,7 +1,7 @@
 // The missing files as they are drawn (design board 18), over a fake API:
 // the row in the sidebar, the list over the open folder, choosing, removing.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { MissingFile } from "../api";
 import { startedApp } from "../test/app";
@@ -18,6 +18,13 @@ const lost: MissingFile[] = [
   { id: 501, name: "old.png", dir: "D:\\Refs\\Lighting", size: 2048, seenMs: 10 * DAY, missingMs: 10 * DAY },
   { id: 502, name: "gone.jpg", dir: "D:\\Refs\\Lighting", size: 4096, seenMs: 9 * DAY, missingMs: 9 * DAY },
 ];
+
+/** Answers the question before removing: it can't be undone, so it is asked (board 42). */
+async function confirmRemove(count: number): Promise<void> {
+  const title = count === 1 ? "Remove 1 file from the library?" : `Remove ${count} files from the library?`;
+  const question = await screen.findByRole("dialog", { name: title });
+  fireEvent.click(within(question).getByRole("button", { name: "Remove from the library" }));
+}
 
 /** The app with two missing files, the sidebar, the folder, the status line and the toast drawn. */
 async function started() {
@@ -58,14 +65,33 @@ describe("missing files", () => {
     fireEvent.click(await screen.findByLabelText("Select old.png"));
     expect(screen.getByText("2 missing files, 1 selected")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    await confirmRemove(1);
     await vi.waitFor(() => expect(missing.list.value?.map((f) => f.id)).toEqual([502]));
     expect(api.removeMissing).toHaveBeenCalledWith([501]);
     expect(await screen.findByText("1 missing file removed from the library")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Select all 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    await confirmRemove(1);
     expect(await screen.findByText(/1 file is on disk again, so it was kept/)).toBeTruthy();
     expect(missing.list.value?.map((f) => f.id)).toEqual([502]);
+  });
+
+  it("asks first, saying it can't be undone, with Cancel first; Cancel removes nothing", async () => {
+    const { api, missing } = await started();
+    fireEvent.click(await screen.findByRole("button", { name: /Missing files/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Select all 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from the library" }));
+    const question = await screen.findByRole("dialog", { name: "Remove 2 files from the library?" });
+    expect(
+      within(question).getByText(/^This can't be undone\. Their tags, notes and sources go with them/),
+    ).toBeTruthy();
+    // A modal dialog focuses its first button: Cancel comes before the removal.
+    expect(within(question).getAllByRole("button")[0]?.textContent).toBe("Cancel");
+    fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.removeMissing).not.toHaveBeenCalled();
+    expect(missing.list.value?.length).toBe(2);
   });
 
   it("look again walks the library folders and reads the list when the last walk ends", async () => {

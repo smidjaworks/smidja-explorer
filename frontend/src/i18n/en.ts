@@ -337,6 +337,16 @@ export const en = defineMessages({
   "missing.lookAgain": "Look again",
   "missing.looking": "Looking again",
   "missing.removeChosen": "Remove from the library",
+  // The question before missing files are removed (board 42): it can't be undone
+  "missing.ask.title": {
+    one: "Remove {count} file from the library?",
+    other: "Remove {count} files from the library?",
+  },
+  "missing.ask.body": {
+    one: "This can't be undone. Its tags, note and sources go with it; the file on disk is not touched.",
+    other: "This can't be undone. Their tags, notes and sources go with them; the files on disk are not touched.",
+  },
+  "missing.ask.cancel": "Cancel",
   "missing.status": {
     one: "{count} missing file, {chosen} selected",
     other: "{count} missing files, {chosen} selected",
@@ -1205,6 +1215,7 @@ export const en = defineMessages({
   "transfer.clash.skip": "Skip",
   "transfer.clash.keepBoth": "Keep both",
   "transfer.clash.replace": "Replace",
+  "transfer.clash.replaceNote": "Replace sends the one in the folder to the recycle bin. This can't be undone.",
   "transfer.failed.copy": {
     one: "{failed} of {count} file could not be copied.",
     other: "{failed} of {count} files could not be copied.",

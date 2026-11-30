@@ -102,6 +102,7 @@ export function ClashQuestion({ now }: ClashQuestionProps): JSX.Element {
       onConfirm={() => tr.answer("keep_both", forAll)}
     >
       <p>{clashBody(now)}</p>
+      {now.mayReplace ? <p>{t("transfer.clash.replaceNote")}</p> : null}
       <div class="clash-more">
         {now.clashesLeft > 0 ? (
           <Checkbox checked={same} label={t("transfer.clash.all", { count: now.clashesLeft })} onChange={setSame} />

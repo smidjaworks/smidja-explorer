@@ -196,6 +196,9 @@ describe("a name that is taken", () => {
     const { fake, api } = await started();
     fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 2, mayReplace: true }));
     await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    expect(
+      screen.getByText("Replace sends the one in the folder to the recycle bin. This can't be undone."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
     fireEvent.click(button("Replace"));
     await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "replace", false));

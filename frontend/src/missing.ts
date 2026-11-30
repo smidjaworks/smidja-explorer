@@ -15,6 +15,8 @@ export const count = signal(0);
 export const list = signal<readonly api.MissingFile[] | null>(null);
 /** The files chosen in the list. */
 export const chosen = signal<ReadonlySet<number>>(new Set());
+/** The question before the chosen files are removed is open (board 42: it can't be undone). */
+export const asked = signal(false);
 /** "Look again" is walking the library folders. */
 export const looking = signal(false);
 
@@ -150,8 +152,19 @@ export async function lookAgain(): Promise<void> {
   settle();
 }
 
-/** Removes the chosen files from the library. A file on disk again is kept, and the toast says so. */
+/** "Remove from the library": asks first, as it can't be undone. */
+export function askRemove(): void {
+  if (chosen.value.size > 0) asked.value = true;
+}
+
+/** The question was turned down: nothing is removed. */
+export function cancelRemove(): void {
+  asked.value = false;
+}
+
+/** Removes the chosen files from the library once asked. A file on disk again is kept, and the toast says so. */
 export async function remove(): Promise<void> {
+  asked.value = false;
   const ids = [...chosen.value];
   if (ids.length === 0) return;
   try {
