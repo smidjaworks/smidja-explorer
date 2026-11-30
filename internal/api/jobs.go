@@ -99,6 +99,9 @@ const (
 	NowFromModel = "fromModel" // the merge writes suggestions in Path from new tags of a model
 	NowFitting   = "fitting"   // the classifier fits Count tags again
 	NowBatch     = "batch"     // a model reads a batch of Count files
+	NowFile      = "file"      // an export or import writes or reads the file Path
+	NowCopying   = "copying"   // a transfer copies Count files to the folder Path
+	NowMoving    = "moving"    // a transfer moves Count files to the folder Path
 )
 
 // JobsProgress is the jobs.progress event: every line, at most once a

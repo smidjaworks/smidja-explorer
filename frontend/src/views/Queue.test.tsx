@@ -1,14 +1,14 @@
-// The queue (design board 29) over a fake API: opened from the pill, its
+// The queue (design board 6) over a fake API: opened from the pill, its
 // heading in each state, the worker, and the files that could not be
 // processed.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
-import { controlsOf, pathOf } from "../test/fakeApi";
+import { activityOf, controlsOf, pathOf } from "../test/fakeApi";
 
 vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
 
-const busy = { pending: 30, running: 2, failed: 0, done: 380, paused: false };
+const busy = { pending: 30, running: 2, failed: 0, done: 380, total: 412, paused: false, state: "working" };
 
 /** The strip and the queue, with the tabs, the state and the background work started. */
 async function drawn() {
@@ -21,6 +21,7 @@ async function drawn() {
   const jobs = await import("../jobs");
   s.start(tabs.start);
   jobs.start();
+  (await import("../queuelines")).start();
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   const { WindowStrip } = await import("./WindowStrip");
   const { Queue } = await import("./Queue");
@@ -46,8 +47,9 @@ describe("the queue", () => {
     await openFromPill(fake);
     expect(screen.getByRole("tab", { name: "Queue" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Making thumbnails");
+    expect(screen.getByText("Thumbnails and embedded metadata")).toBeTruthy();
     expect(screen.getByText("380 of 412")).toBeTruthy();
-    expect(screen.getByText("Running")).toBeTruthy();
+    expect(screen.getByText("Working")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Thumbnails 380 of 412" }));
     expect(tabs.tabs.value.filter((t) => t.kind === "queue")).toHaveLength(1);
   });
@@ -85,7 +87,9 @@ describe("the queue", () => {
     const { fake } = await drawn();
     await openFromPill(fake);
     fake.jobs(2, { pending: 0, running: 0, failed: 0, done: 412, paused: false });
-    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Nothing to do"));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Everything is up to date"),
+    );
     expect(screen.getByText("Every file was processed.")).toBeTruthy();
   });
 
@@ -112,7 +116,7 @@ describe("the files that could not be processed", () => {
     expect(screen.getByText("The file is damaged")).toBeTruthy();
     expect(screen.getByText("It took too long over this file")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
-    expect(api.retryFailed).toHaveBeenCalled();
+    expect(api.retryFailedOf).toHaveBeenCalledWith("all");
     expect(await screen.findByText("Every file was processed.")).toBeTruthy();
   });
 
@@ -134,5 +138,59 @@ describe("the files that could not be processed", () => {
     expect(tabs.activeTab()?.kind).toBe("folder");
     expect(s.selection.value.cursor).toBe(s.ids.value.indexOf(401));
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+});
+
+describe("every line of background work (board 6)", () => {
+  const upkeep = [
+    { kind: "search", lastMs: 1 },
+    { kind: "cleanup", lastMs: 1 },
+    { kind: "check", lastMs: 1, reason: "passed" },
+    { kind: "prune", lastMs: 1 },
+  ];
+  const rows = [
+    { file: 401, name: "pose.jpg", dir: pathOf(8), dirId: 8, kind: "thumbnail", code: "decode_failed", attempts: 0 },
+    { file: 302, name: "sheet.png", dir: pathOf(7), dirId: 7, kind: "sources", code: "timeout", attempts: 1 },
+  ];
+
+  it("folds Upkeep to one line while it is up to date, and unfolds it while a line of it runs", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    fake.lines(2, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep]);
+    expect(await screen.findByText("Upkeep")).toBeTruthy();
+    expect(screen.queryByText("Search index")).toBeNull();
+    fake.lines(3, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep.slice(1), { kind: "search", state: "working" }]);
+    expect(await screen.findByText("Search index")).toBeTruthy();
+    expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
+  });
+
+  it("opens the failures of one line from its N failed, with the choice of line above the list", async () => {
+    const { api, fake } = await drawn();
+    fake.fail(rows);
+    await openFromPill(fake);
+    fake.lines(2, [
+      { kind: "thumbnail", state: "working", done: 1, total: 2, failed: 1 },
+      { kind: "sources", failed: 1 },
+    ]);
+    expect(await screen.findByText("sheet.png")).toBeTruthy(); // All shows both
+    const panel = screen.getByRole("region", { name: "Background work" });
+    const sources = within(panel).getByText("Download sources and sidecar files").parentElement;
+    if (!sources) throw new Error("no line");
+    fireEvent.click(within(sources).getByRole("button", { name: "1 failed" }));
+    await vi.waitFor(() => expect(screen.queryByText("pose.jpg")).toBeNull());
+    expect(api.failuresOf).toHaveBeenLastCalledWith("sources", expect.any(Number));
+    const choice = screen.getByRole("group", { name: "Which step's failures" });
+    expect(within(choice).getByRole("button", { name: "Download sources and sidecar files 1" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
+    expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
+  });
+
+  it("lists the passes that ended in this run", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    expect(screen.getByText("Nothing has finished since the app started.")).toBeTruthy();
+    fake.activity(activityOf({ kind: "lookalike", made: 4 }));
+    expect(await screen.findByText("Made again: 4 groups")).toBeTruthy();
+    expect(screen.getByText("Look-alike groups")).toBeTruthy();
   });
 });

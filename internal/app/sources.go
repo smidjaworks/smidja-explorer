@@ -50,6 +50,8 @@ type Sources struct {
 	// Changed is called after a pass that read files or grouped the whole
 	// library: the sites and batches may differ. nil calls nothing.
 	Changed func()
+	// Line is the sources' line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	wake chan struct{}
 	life group
@@ -116,7 +118,9 @@ func (s *Sources) loop(ctx context.Context) {
 			return
 		case <-s.wake:
 		}
-		if err := s.pass(ctx); err != nil && ctx.Err() == nil {
+		err := s.pass(ctx)
+		s.Line.End(err)
+		if err != nil && ctx.Err() == nil {
 			log.Printf("sources: %v", err)
 			if !s.wait(ctx, backlogRetry) {
 				return
@@ -138,6 +142,7 @@ func (s *Sources) pass(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	s.Line.Begin(len(todo))
 	if err := s.read(ctx, todo); err != nil {
 		return err
 	}
@@ -183,7 +188,9 @@ func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 			return err
 		}
 		skipped += n
+		s.Line.Add(min(sourcesChunk, len(todo)-start))
 	}
+	s.Line.Later(skipped)
 	if skipped > 0 {
 		log.Printf("sources: %d files could not be read now; they are read again later", skipped)
 	}
@@ -262,6 +269,7 @@ func (s *Sources) Reread(ctx context.Context, ids []c.FileID) {
 func (k *Core) UseSources(s *Sources) {
 	k.Sources = s
 	s.Files = k.sourceFiles
+	s.Line = k.sourcesLine()
 	s.Changed = func() { k.SourcesChanged.Reset() }
 	if k.Backlog != nil {
 		s.Held = k.Backlog.Held

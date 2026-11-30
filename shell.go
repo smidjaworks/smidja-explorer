@@ -251,7 +251,8 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 
 // useModels makes the scheduler of model work and the census, has the
 // governor free the card through the worker when it holds heavy work, and
-// builds the registry of the models in their roles (ADR 0047 §12, §15).
+// builds the registry of the models in their roles (ADR 0047 §12, §15);
+// then the Queue's lines, every part being made.
 func (sh *shell) useModels(core *app.Core) {
 	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry)
 	d.Held = sh.backlog.Held
@@ -274,6 +275,17 @@ func (sh *shell) useModels(core *app.Core) {
 	look := app.NewLookalikes(core, sh.emit)
 	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
 	core.UseLookalikes(look)
+	sh.useLines(core)
+}
+
+// useLines gives the Queue its lines (board 6): a download's from the
+// model manager's events, the clean-up's and the library check's, and
+// when each last finished.
+func (sh *shell) useLines(core *app.Core) {
+	sh.manager.Emit = core.Jobs.Note(sh.emit)
+	if err := core.UseLines(context.Background()); err != nil {
+		log.Print("the last finish of the background work: ", err)
+	}
 }
 
 // useDialogs hands the core the system's dialogs, and the version an
@@ -528,6 +540,7 @@ func (sh *shell) stop() {
 	sh.core.SourcesChanged.Close()
 	sh.host.Stop()
 	sh.core.Integrity.Stop() // a check on its read connection, before the library closes
+	sh.core.Jobs.Close()     // jobs.progress reads the library
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

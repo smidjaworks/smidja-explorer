@@ -9,13 +9,11 @@ import * as bg from "../bgrules";
 import { formatNumber, formatPercent, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
-import * as modelwork from "../modelwork";
-import * as queue from "../queue";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { Button, Progress } from "../ui";
-import { heldText, hourText, leftText, roleWork } from "./workText";
+import { Button } from "../ui";
+import { heldText, hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
   title: string;
@@ -116,49 +114,6 @@ export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element 
         </Button>
       )}
       <OverrideButtons />
-    </>
-  );
-}
-
-/** The word of a line's state. */
-const stateWord = (state: queue.LineState): string => t(`work.state.${state}`);
-
-export interface ModelLineProps {
-  line: modelwork.ModelLine;
-}
-
-/** One model's backlog: what it does, with which model, its state, how far; the photo tagger counts the photos found so far. */
-function ModelLine({ line }: ModelLineProps): JSX.Element {
-  const state = queue.modelState(line.left);
-  const values = { work: roleWork(line.role), model: nameOf(line.model), state: stateWord(state) };
-  const counted = { done: line.done, total: line.total };
-  const label =
-    line.role === "tagger:image:photo"
-      ? t("work.line.photos", { ...values, ...counted })
-      : t("work.line", { ...values, ...counted });
-  return (
-    <Progress
-      value={line.done}
-      max={line.total}
-      tone={state === "held" || state === "paused" ? "warn" : "accent"}
-      label={label}
-    />
-  );
-}
-
-/** Each model's backlog under the thumbnails, with the estimate of the time left on the card. */
-export function BacklogLines(): JSX.Element | null {
-  const lines = modelwork.lines();
-  if (lines.length === 0) return null;
-  const left = modelwork.estimate();
-  return (
-    <>
-      <span class="queue__mute">
-        {left === null ? t("work.backlog") : t("work.backlog.left", { left: leftText(Math.ceil(left / 60_000)) })}
-      </span>
-      {lines.map((l) => (
-        <ModelLine key={l.role} line={l} />
-      ))}
     </>
   );
 }

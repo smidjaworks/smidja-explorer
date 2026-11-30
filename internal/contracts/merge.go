@@ -219,6 +219,9 @@ type MergeStore interface {
 	// and is one the merge reads (in a library folder, on disk, not
 	// deleted). It drops no mark; an unknown file is not due.
 	IsMergeDue(ctx context.Context, file FileID) (bool, error)
+	// CountMergeDue says how many files wait for the merge, as IsMergeDue
+	// says of each: what the Queue's line counts as due (board 6).
+	CountMergeDue(ctx context.Context) (int, error)
 	// MergeInputs reads what the merge needs of each file, in the order
 	// given; an unknown file is left out.
 	MergeInputs(ctx context.Context, files []FileID) ([]MergeInput, error)

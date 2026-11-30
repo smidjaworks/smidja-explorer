@@ -1,0 +1,367 @@
+package app
+
+import (
+	"context"
+	"log"
+	"maps"
+	"sync"
+	"time"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// The Queue's board (board 6, ADR 0048): one line for each kind of
+// background work, which each job keeps through its JobLine; the board
+// adds what holds the work, sends every line with jobs.progress at most
+// once a second, and keeps the passes that ended for Recent activity.
+
+// jobsEvery is the shortest time between two jobs.progress events (rule 16).
+const jobsEvery = time.Second
+
+// keyJobsLast keeps when a pass of each line last finished, by line key,
+// so "Last finished" outlives a restart.
+const keyJobsLast = "jobs.last"
+
+// boardKinds are the lines in the order of the Queue.
+var boardKinds = []string{
+	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobDescribe,
+	api.JobClassify, api.JobMerge, api.JobCensus, api.JobLookalike,
+	api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
+	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer,
+}
+
+// startedElsewhere are the kinds sent only while they run.
+var startedElsewhere = map[string]bool{
+	api.JobExport: true, api.JobImport: true, api.JobDownload: true, api.JobTransfer: true,
+}
+
+// heavyKinds are the lines the governor's hold of heavy work holds.
+var heavyKinds = map[string]bool{api.JobDescribe: true, api.JobClassify: true, api.JobLookalike: true}
+
+// waitsForEmbedder are the lines that wait while image similarity has work.
+var waitsForEmbedder = map[string]bool{api.JobClassify: true, api.JobLookalike: true}
+
+// JobBoard is every line of the Queue. The zero value is not usable; call
+// NewJobBoard. Its methods may be called on nil, which does nothing.
+type JobBoard struct {
+	store c.SettingsStore
+	// Emit sends jobs.progress and jobs.activity; nil sends nothing.
+	Emit Emit
+	// State is what holds the background work: the owner's pause, the
+	// governor. nil holds nothing.
+	State func() api.BackgroundState
+	// Models are the describe lines, one per model in a role, in role
+	// order. nil has none.
+	Models func(ctx context.Context) ([]api.JobStatus, error)
+	// Every is the shortest time between two jobs.progress events.
+	Every time.Duration
+
+	revs   sequence   // of jobs.progress
+	saving sync.Mutex // one write of keyJobsLast at a time
+
+	mu       sync.Mutex
+	lines    []*JobLine
+	byKey    map[string]*JobLine
+	activity []api.Activity   // newest first, ActivityKept at most
+	last     map[string]int64 // keyJobsLast
+	sentAt   time.Time        // the last jobs.progress
+	timer    *time.Timer      // the next jobs.progress, while one waits
+	closed   bool
+}
+
+// NewJobBoard makes the board with a line for every kind that always has
+// one; store keeps when each last finished.
+func NewJobBoard(store c.SettingsStore) *JobBoard {
+	b := &JobBoard{store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{}}
+	for _, kind := range boardKinds {
+		if kind != api.JobDescribe && !startedElsewhere[kind] {
+			b.Line(kind, "")
+		}
+	}
+	return b
+}
+
+// jobKey names a line: its kind, and the model of a describe or download
+// line.
+func jobKey(kind, model string) string {
+	if model == "" {
+		return kind
+	}
+	return kind + ":" + model
+}
+
+// Line is the line of a kind, and of a model for describe and download
+// lines, made the first time it is asked for.
+func (b *JobBoard) Line(kind, model string) *JobLine {
+	if b == nil {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	key := jobKey(kind, model)
+	if l, ok := b.byKey[key]; ok {
+		return l
+	}
+	l := &JobLine{b: b, st: api.JobStatus{Kind: kind, Model: model, State: api.JobIdle}}
+	b.byKey[key] = l
+	b.lines = append(b.lines, l)
+	return l
+}
+
+// Load reads when each line last finished. Call it once at start.
+func (b *JobBoard) Load(ctx context.Context) error {
+	if b == nil {
+		return nil
+	}
+	last, err := readSettingOr(ctx, b.store, keyJobsLast, map[string]int64{})
+	if last == nil {
+		last = map[string]int64{}
+	}
+	b.mu.Lock()
+	b.last = last
+	b.mu.Unlock()
+	return err
+}
+
+// Close sends nothing more. Call it before the library closes.
+func (b *JobBoard) Close() {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.closed = true
+	if b.timer != nil {
+		b.timer.Stop()
+		b.timer = nil
+	}
+}
+
+// Changed says a line changed: jobs.progress goes at once if the last one
+// left a while ago, otherwise when Every has passed since it.
+func (b *JobBoard) Changed() {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.closed || b.Emit == nil || b.timer != nil {
+		return
+	}
+	b.timer = time.AfterFunc(max(b.Every-time.Since(b.sentAt), 0), b.fire)
+}
+
+// fire sends the jobs.progress Changed asked for.
+func (b *JobBoard) fire() {
+	b.mu.Lock()
+	b.timer, b.sentAt = nil, time.Now()
+	closed := b.closed
+	b.mu.Unlock()
+	if !closed {
+		b.send()
+	}
+}
+
+// send sends jobs.progress with every line, read under the sequence's
+// lock: the newest event always says the newest state.
+func (b *JobBoard) send() {
+	b.revs.send(b.Emit, api.EvJobsProgress, func(rev api.Rev) (any, bool) {
+		jobs, err := b.Status(context.Background())
+		if err != nil {
+			log.Printf("jobs: %v", err)
+			return nil, false
+		}
+		return api.JobsProgress{Rev: rev, Jobs: jobs}, true
+	})
+}
+
+// Status is every line of the Queue, in its order.
+func (b *JobBoard) Status(ctx context.Context) ([]api.JobStatus, error) {
+	out := []api.JobStatus{}
+	if b == nil {
+		return out, nil
+	}
+	for _, kind := range boardKinds {
+		lines, err := b.linesOf(ctx, kind)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, lines...)
+	}
+	var bg api.BackgroundState
+	if b.State != nil {
+		bg = b.State()
+	}
+	b.overlay(out, bg)
+	return out, nil
+}
+
+// linesOf are the lines of one kind; one started elsewhere only while it
+// runs.
+func (b *JobBoard) linesOf(ctx context.Context, kind string) ([]api.JobStatus, error) {
+	if kind == api.JobDescribe {
+		if b.Models == nil {
+			return nil, nil
+		}
+		return b.Models(ctx)
+	}
+	var out []api.JobStatus
+	for _, l := range b.ofKind(kind) {
+		st, err := l.read(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !startedElsewhere[kind] || st.State != api.JobIdle {
+			out = append(out, st)
+		}
+	}
+	return out, nil
+}
+
+// ofKind are the lines of a kind, in the order they were made.
+func (b *JobBoard) ofKind(kind string) []*JobLine {
+	if b == nil {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	var out []*JobLine
+	for _, l := range b.lines {
+		if l.st.Kind == kind {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// overlay adds to each line when it last finished, the wait for image
+// similarity, and what holds it.
+func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
+	busy := embedderBusy(lines)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for i := range lines {
+		st := &lines[i]
+		st.LastMs = b.last[jobKey(st.Kind, st.Model)]
+		st.Paused = bg.Light == "paused"
+		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
+			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
+		}
+		held(st, bg)
+	}
+}
+
+// embedderBusy says image similarity has files to read.
+func embedderBusy(lines []api.JobStatus) bool {
+	for _, st := range lines {
+		if st.Kind == api.JobDescribe && st.Role == string(c.RoleEmbedderImage) && st.Pending+st.Running > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// held turns a working line into a held or paused one when the work of
+// its class is held: by the owner's pause it is paused, by anything else
+// held, with the pill's reason.
+func held(st *api.JobStatus, bg api.BackgroundState) {
+	reason := ""
+	switch {
+	case bg.Light == "paused":
+		reason = bg.Reason
+	case heavyKinds[st.Kind]:
+		reason = bg.HeavyReason
+	}
+	if reason == "" || st.State != api.JobWorking {
+		return
+	}
+	st.State, st.Reason = api.JobHeld, reason
+	if reason == api.ReasonUserPause {
+		st.State = api.JobPaused
+	}
+}
+
+// HoldReason is why work of the class is held now, or "": what a pass
+// that stops for it says.
+func (b *JobBoard) HoldReason(heavy bool) string {
+	if b == nil || b.State == nil {
+		return ""
+	}
+	bg := b.State()
+	if bg.Light == "paused" {
+		return bg.Reason
+	}
+	if heavy {
+		return bg.HeavyReason
+	}
+	return ""
+}
+
+// Activity is the last passes that ended in this run, newest first, at
+// most limit, ActivityKept for 0 or less.
+func (b *JobBoard) Activity(limit int) []api.Activity {
+	if b == nil {
+		return []api.Activity{}
+	}
+	if limit <= 0 || limit > api.ActivityKept {
+		limit = api.ActivityKept
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := make([]api.Activity, 0, min(limit, len(b.activity)))
+	return append(out, b.activity[:min(limit, len(b.activity))]...)
+}
+
+// ended keeps a pass that ended: in Recent activity, in the log, through
+// jobs.activity, and as the line's last finish when it was done.
+func (b *JobBoard) ended(a api.Activity) {
+	finished := a.Result == api.ActivityDone
+	b.mu.Lock()
+	b.activity = append([]api.Activity{a}, b.activity[:min(len(b.activity), api.ActivityKept-1)]...)
+	if finished {
+		b.last[jobKey(a.Kind, a.Model)] = a.EndMs
+	}
+	emit := b.Emit
+	b.mu.Unlock()
+	logPass(a)
+	if finished {
+		b.persist()
+	}
+	if emit != nil {
+		emit(api.EvJobsActivity, a)
+	}
+	b.Changed()
+}
+
+// persist writes when each line last finished; a failure is logged.
+func (b *JobBoard) persist() {
+	if b.store == nil {
+		return
+	}
+	b.saving.Lock()
+	defer b.saving.Unlock()
+	b.mu.Lock()
+	last := maps.Clone(b.last)
+	b.mu.Unlock()
+	if err := writeSetting(context.Background(), b.store, keyJobsLast, last); err != nil {
+		log.Printf("jobs: keep the last finish: %v", err)
+	}
+}
+
+// logPass writes one line of the log for a pass.
+func logPass(a api.Activity) {
+	name := jobKey(a.Kind, a.Model)
+	took := time.Duration(a.EndMs-a.StartMs) * time.Millisecond
+	log.Printf("jobs: %s %s after %s: %d files, %d failed, %d later, %d made%s%s",
+		name, a.Result, took.Round(time.Millisecond), a.Files, a.Failed, a.Later, a.Made, suffix(" ", a.Reason), suffix(" in ", a.Path))
+}
+
+// suffix is s after its lead, or nothing when s is empty.
+func suffix(lead, s string) string {
+	if s == "" {
+		return ""
+	}
+	return lead + s
+}

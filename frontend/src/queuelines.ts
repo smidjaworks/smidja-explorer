@@ -1,0 +1,125 @@
+// The Queue's lines (board 6): every kind of background work, one line
+// each, in five groups in the order the work flows; Upkeep folded to one
+// line while it is idle; the passes that ended in this run. Read whole when
+// the app starts, then followed through jobs.progress and jobs.activity.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import { ROLES } from "./modelwork";
+
+/** The lines as Go last sent them; empty until read. */
+export const lines = signal<readonly api.JobStatus[]>([]);
+/** The passes that ended in this run, newest first. */
+export const passes = signal<readonly api.Activity[]>([]);
+
+/** The groups of lines, in the order the work flows. */
+export type GroupId = "files" | "models" | "found" | "upkeep" | "elsewhere";
+export const GROUPS: readonly GroupId[] = ["files", "models", "found", "upkeep", "elsewhere"];
+
+const KINDS: Readonly<Record<GroupId, readonly api.LineKind[]>> = {
+  files: ["scan", "thumbnail", "sources", "hash"],
+  models: ["describe"],
+  found: ["classify", "merge", "census", "lookalike"],
+  upkeep: ["search", "cleanup", "check", "prune"],
+  elsewhere: ["export", "import", "download", "transfer"],
+};
+
+/** A group with its lines; folded while it shows as one line (Upkeep, rule 2). */
+export interface Group {
+  id: GroupId;
+  lines: readonly api.JobStatus[];
+  folded: boolean;
+}
+
+let rev = 0;
+let stops: (() => void)[] = [];
+
+/** Follows jobs.progress and jobs.activity, and reads both whole. Returns the function that stops it. */
+export function start(): () => void {
+  stops.forEach((stop) => stop());
+  stops = [
+    api.onJobsProgress((at, jobs) => {
+      if (at < rev) return;
+      rev = at;
+      lines.value = jobs;
+    }),
+    api.onJobsActivity((a) => {
+      passes.value = [a, ...passes.value].slice(0, api.ACTIVITY_KEPT);
+    }),
+  ];
+  void load();
+  return () => stops.forEach((stop) => stop());
+}
+
+/** Reads the lines and the passes whole: when the Queue opens (rule 16), and after an event was missed. */
+export async function load(): Promise<void> {
+  const [now, ended] = await Promise.all([api.jobStatus(), api.activity()]).catch(() => [null, null]);
+  if (now && rev === 0) lines.value = now;
+  if (ended) passes.value = ended;
+}
+
+/** The order of a model's line: its role's place, then its name. */
+const roleAt = (l: api.JobStatus): number => {
+  const at = ROLES.findIndex((r) => r === l.role);
+  return at < 0 ? ROLES.length : at;
+};
+
+/** Whether a line started elsewhere runs: only then is it shown (rule 10). */
+const running = (l: api.JobStatus): boolean => l.state !== "idle";
+
+/** The lines of a group, in the order of its kinds. */
+function linesOf(id: GroupId): api.JobStatus[] {
+  const kinds = KINDS[id];
+  const mine = lines.value.filter((l) => kinds.some((k) => k === l.kind));
+  if (id === "models") return [...mine].sort((a, b) => roleAt(a) - roleAt(b) || a.model.localeCompare(b.model));
+  if (id === "elsewhere") return mine.filter(running);
+  return [...mine].sort((a, b) => kinds.indexOf(kindOf(a)) - kinds.indexOf(kindOf(b)));
+}
+
+/** A line's kind; one this screen does not know reads as the last of its order. */
+export function kindOf(l: api.JobStatus): api.LineKind {
+  return api.LINE_KINDS.find((k) => k === l.kind) ?? "transfer";
+}
+
+/** Upkeep folds while none of its lines runs or has failed (rule 2). */
+export const folds = (group: readonly api.JobStatus[]): boolean =>
+  group.length > 0 && group.every((l) => l.state === "idle" && l.failed === 0);
+
+/** The groups to show: every group with lines; Started elsewhere only while something in it runs. */
+export function groups(): Group[] {
+  return GROUPS.map((id) => {
+    const of = linesOf(id);
+    return { id, lines: of, folded: id === "upkeep" && folds(of) };
+  }).filter((g) => g.lines.length > 0);
+}
+
+/** When any line of a group last finished, 0 for never. */
+export const lastOf = (group: readonly api.JobStatus[]): number => Math.max(0, ...group.map((l) => l.lastMs));
+
+/** The key Failures takes for a line: its kind, or "describe:<model>" for a model's. */
+export const failKey = (l: api.JobStatus): string => (l.kind === "describe" ? `describe:${l.model}` : l.kind);
+
+/** The failed files of every line. */
+export const failedAll = (): number => lines.value.reduce((n, l) => n + l.failed, 0);
+
+/** A choice of the failures' list: all, or one line's. */
+export interface FailChoice {
+  key: string;
+  line: api.JobStatus | null;
+  count: number;
+}
+
+/** The choices of the failures' list: All, then each line with failures. */
+export function failChoices(): FailChoice[] {
+  const each = lines.value.filter((l) => l.failed > 0).map((l) => ({ key: failKey(l), line: l, count: l.failed }));
+  return [{ key: api.ALL_KINDS, line: null, count: failedAll() }, ...each];
+}
+
+/** Back to nothing read: for tests. */
+export function reset(): void {
+  stops.forEach((stop) => stop());
+  stops = [];
+  rev = 0;
+  lines.value = [];
+  passes.value = [];
+}

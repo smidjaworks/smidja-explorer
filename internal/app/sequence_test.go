@@ -39,14 +39,17 @@ func (l *heldCountLib) CountJobs(ctx context.Context, kind c.JobKind) (c.JobCoun
 func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 	lib := &heldCountLib{Library: memlib.New(), held: make(chan struct{}), release: make(chan struct{})}
 	b := NewBacklog(lib, NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib), func() bool { return true })
+	board := NewJobBoard(lib)
+	b.Line = board.Line(api.JobThumbnail, "")
+	b.Line.Fill(b.fillLine)
 	ev := &events{}
-	b.Emit = ev.add
+	board.Emit = ev.add
 
 	var wg sync.WaitGroup
-	wg.Go(func() { b.progress(true) }) // reads one job pending, and waits
+	wg.Go(board.send) // reads one job pending, and waits
 	<-lib.held
-	wg.Go(func() { b.progress(true) }) // reads the empty queue
-	time.Sleep(50 * time.Millisecond)  // let the second read go first, if it can
+	wg.Go(board.send)                 // reads the empty queue
+	time.Sleep(50 * time.Millisecond) // let the second read go first, if it can
 	close(lib.release)
 	wg.Wait()
 
@@ -56,7 +59,7 @@ func TestAProgressReadEarlierNeverCarriesALaterRevision(t *testing.T) {
 			newest = p
 		}
 	}
-	if len(newest.Jobs) != 1 || newest.Jobs[0].Pending != 0 {
+	if st, ok := lineIn(newest.Jobs, api.JobThumbnail); !ok || st.Pending != 0 {
 		t.Errorf("the newest jobs.progress is %+v, want the empty queue", newest)
 	}
 }

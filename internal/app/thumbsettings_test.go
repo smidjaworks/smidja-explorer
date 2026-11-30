@@ -178,9 +178,11 @@ func TestTheRefillRemakesEverySizeAFileHad(t *testing.T) {
 	if _, ok, _ := store.StoredVersion(ctx, cj.ID, c.ThumbLarge); ok {
 		t.Error("c.jpg never had a large thumbnail and was given one")
 	}
-	if on, _ := readSetting[bool](ctx, bt.lib, keyThumbRefill); on {
-		t.Error("the refill is still recorded after it ended")
-	}
+	// The board's read of the queue may be the one that ended it, a moment later.
+	eventually(t, "the refill is no longer recorded once it ended", func() bool {
+		on, _ := readSetting[bool](ctx, bt.lib, keyThumbRefill)
+		return !on
+	})
 }
 
 func TestSettingsThatDidNotChangeQueueNoRefill(t *testing.T) {

@@ -30,6 +30,8 @@ type Integrity struct {
 	Damaged func()
 	// Problems is told of a failed check. nil tells no one.
 	Problems *Problems
+	// Line is the library check's line of the Queue. nil reports to no one.
+	Line *JobLine
 	// After is how long after Start the background check runs.
 	After time.Duration
 	// quick and full are the checks; the tests replace them.
@@ -114,10 +116,13 @@ func (g *Integrity) CheckNow() {
 // of the app records nothing.
 func (g *Integrity) run(ctx context.Context, kind string, check func(context.Context) error) {
 	log.Printf("library check (%s): %s", kind, g.path)
+	g.Line.Start(0)
 	err := check(ctx)
 	if ctx.Err() != nil {
+		g.Line.End(ctx.Err())
 		return
 	}
+	checked(g.Line, err)
 	at := time.Now().UnixMilli()
 	g.set(func(h *api.LibraryHealth) { h.CheckedMs, h.CheckKind, h.CheckOK = at, kind, err == nil })
 	g.record(func(r *Session) { r.CheckedMs, r.CheckKind, r.CheckOK = at, kind, err == nil })

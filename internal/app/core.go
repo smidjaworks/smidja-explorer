@@ -57,6 +57,10 @@ type Core struct {
 	// battery, as the settings say. nil means there is none.
 	Governor *Governor
 
+	// Jobs is every line of the Queue (board 6): each job reports to its
+	// line, and the board sends them with jobs.progress.
+	Jobs *JobBoard
+
 	// Backlog makes the thumbnails of the library folders in the background.
 	// nil means there is none: set it with UseBacklog.
 	Backlog *Backlog
@@ -170,8 +174,9 @@ func NewCore(lib c.Library, plat c.Platform) *Core {
 	scans.Problems = problems
 	k := &Core{
 		Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans),
-		Problems: problems, About: About{Started: time.Now()},
+		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 	}
+	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips)
 	return k
 }
@@ -190,6 +195,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
 	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
+	k.Jobs.Emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
@@ -202,6 +208,9 @@ func (k *Core) UseEvents(emit Emit) {
 func (k *Core) UseBacklog(b *Backlog) {
 	k.Backlog = b
 	b.Problems = k.Problems
+	b.Line = k.Jobs.Line(api.JobThumbnail, "")
+	b.Line.Fill(b.fillLine)
+	k.Jobs.State = b.Background
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.showsHidden
 	b.RefillDone = k.refillDone

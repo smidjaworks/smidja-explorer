@@ -21,13 +21,14 @@ var _ api.JobAPI = (*JobService)(nil)
 
 func NewJobService(core *Core) *JobService { return &JobService{core} }
 
+// Status is every line of the Queue, as jobs.progress sends it.
 func (s *JobService) Status() ([]api.JobStatus, error) {
 	return s.core.jobStatus(context.Background())
 }
 
 // Activity is the last passes that ended in this run, newest first.
-func (s *JobService) Activity(int) ([]api.Activity, error) {
-	return []api.Activity{}, nil // the reporter comes next
+func (s *JobService) Activity(limit int) ([]api.Activity, error) {
+	return s.core.Jobs.Activity(limit), nil
 }
 
 func (s *JobService) Background() (api.BackgroundState, error) {
@@ -150,26 +151,32 @@ func (s *JobService) Describe() (api.DescribeProgress, error) {
 	return st, storeError(err, errNotBuilt())
 }
 
-// Failures lists the files a job could not be done for, the latest first.
+// Failures lists the files a job could not be done for, the latest first:
+// of the thumbnails for "", of every kind for "all", of one model for
+// "describe:<model>".
 func (s *JobService) Failures(kind string, limit int) ([]api.JobFailure, error) {
-	out, err := s.core.failures(context.Background(), jobKind(kind), limit)
+	out, err := s.core.failures(context.Background(), kind, limit)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
 	return out, nil
 }
 
-// RetryFailed puts every failed job of the kind back in the queue.
+// RetryFailed puts every failed job of the kind back in the queue, as
+// Failures names the kinds.
 func (s *JobService) RetryFailed(kind string) error {
-	n, err := s.core.Lib.RetryFailed(context.Background(), jobKind(kind))
+	n, err := s.core.retryFailed(context.Background(), kind)
 	if err != nil {
 		return storeError(err, errNotBuilt())
 	}
-	log.Printf("jobs: %d failed %s jobs put back by the owner", n, jobKind(kind))
+	log.Printf("jobs: %d failed %s jobs put back by the owner", n, kind)
 	if s.core.Backlog != nil {
 		s.core.Backlog.Kick()
-		s.core.Backlog.progress(true)
 	}
+	if s.core.Describe != nil {
+		s.core.Describe.Kick()
+	}
+	s.core.Jobs.Changed()
 	return nil
 }
 
@@ -181,13 +188,9 @@ func jobKind(kind string) c.JobKind {
 	return c.JobKind(kind)
 }
 
-// failures are the failed jobs of a kind with the file and folder of each.
-// A file that is no longer known is left out.
-func (k *Core) failures(ctx context.Context, kind c.JobKind, limit int) ([]api.JobFailure, error) {
-	jobs, err := k.Lib.FailedJobs(ctx, kind, limit)
-	if err != nil {
-		return nil, err
-	}
+// failureRows are failed jobs with the file and folder of each. A file
+// that is no longer known is left out.
+func (k *Core) failureRows(ctx context.Context, jobs []c.Job) ([]api.JobFailure, error) {
 	files, err := k.Lib.Files(ctx, mapSlice(jobs, func(j c.Job) c.FileID { return j.File }))
 	if err != nil {
 		return nil, err
@@ -205,7 +208,7 @@ func (k *Core) failures(ctx context.Context, kind c.JobKind, limit int) ([]api.J
 // failure is one row of the list; a folder whose path cannot be read shows none.
 func (k *Core) failure(ctx context.Context, j c.Job, f c.File) api.JobFailure {
 	row := api.JobFailure{
-		File: int64(f.ID), Name: f.Name, DirID: int64(f.Dir), Kind: string(j.Kind),
+		File: int64(f.ID), Name: f.Name, DirID: int64(f.Dir), Kind: failureKind(j),
 		Code: j.LastError, Attempts: j.Attempts,
 	}
 	if path, err := k.Lib.Path(ctx, f.ID); err == nil {
@@ -214,14 +217,11 @@ func (k *Core) failure(ctx context.Context, j c.Job, f c.File) api.JobFailure {
 	return row
 }
 
-// jobStatus is the status of each kind of job that runs: the thumbnails.
+// jobStatus is every line of the Queue.
 func (k *Core) jobStatus(ctx context.Context) ([]api.JobStatus, error) {
-	if k.Backlog == nil {
-		return []api.JobStatus{}, nil
-	}
-	st, err := k.Backlog.Status(ctx)
+	st, err := k.Jobs.Status(ctx)
 	if err != nil {
 		return nil, storeError(err, errNotBuilt())
 	}
-	return []api.JobStatus{st}, nil
+	return st, nil
 }
