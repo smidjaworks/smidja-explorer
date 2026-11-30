@@ -21,8 +21,12 @@ func NewService(m *Manager) *Service { return &Service{m: m} }
 
 func (s *Service) ctx() context.Context { return context.Background() }
 
-// Models is the manager's screen.
-func (s *Service) Models() (api.ModelsState, error) { return s.m.State(s.ctx()) }
+// Models is the manager's screen. Opening it looks for new models in the
+// background, at most once a day, when updates are on.
+func (s *Service) Models() (api.ModelsState, error) {
+	s.m.CheckIfDue()
+	return s.m.State(s.ctx())
+}
 
 // LicenceText is the full text of one part of an entry's licences.
 func (s *Service) LicenceText(id, part string) (api.LicenceText, error) {
@@ -54,9 +58,15 @@ func (s *Service) MoveFolder(path string) (api.ModelsMove, error) {
 	return s.m.MoveFolder(s.ctx(), path)
 }
 
-// CheckForUpdates looks for a newer catalogue; off until the owner decides
-// where it comes from.
-func (s *Service) CheckForUpdates() error { return s.m.CheckForUpdates(s.ctx()) }
+// CheckForModels is "Check for new models": the catalogue's updates,
+// fetched at most once a day; off while there is no address.
+func (s *Service) CheckForModels() (api.CatalogueCheck, error) { return s.m.CheckForModels(s.ctx()) }
+
+// SetCatalogueAddress is the advanced setting of where the catalogue's
+// updates come from; "" for the app's address.
+func (s *Service) SetCatalogueAddress(url string) error {
+	return s.m.SetCatalogueAddress(s.ctx(), url)
+}
 
 // DownloadedLicences are About › Licences' rows of what was downloaded.
 func (s *Service) DownloadedLicences() ([]api.DownloadedLicence, error) {

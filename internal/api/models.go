@@ -22,11 +22,53 @@ type ModelsChanged struct {
 // features can run on this machine, and the catalogue with what is
 // installed.
 type ModelsState struct {
-	Folder           ModelsFolder `json:"folder"`
-	Features         Features     `json:"features"`
-	CatalogueVersion int          `json:"catalogueVersion"`
-	Models           []ModelDTO   `json:"models"`
+	Folder           ModelsFolder     `json:"folder"`
+	Features         Features         `json:"features"`
+	CatalogueVersion int              `json:"catalogueVersion"`
+	Updates          CatalogueUpdates `json:"updates"`
+	Models           []ModelDTO       `json:"models"`
 }
+
+// CatalogueUpdates says where the catalogue's updates come from (ADR 0047
+// §16): nowhere until the project's repository is published, the address
+// built into the app, or the owner's advanced setting.
+type CatalogueUpdates struct {
+	On        bool   `json:"on"`
+	URL       string `json:"url"`       // the address in use; "" when off
+	Custom    bool   `json:"custom"`    // the owner's setting, not the app's address
+	CheckedMs int64  `json:"checkedMs"` // the last fetch that worked; 0 when none
+}
+
+// CatalogueCheck is how "Check for new models" ended.
+type CatalogueCheck struct {
+	// Status is CatalogueOff, CatalogueDone or CatalogueFailed.
+	Status string `json:"status"`
+	// Reason is a CatalogueFailed's: a Reason constant below.
+	Reason string `json:"reason"`
+	// Detail is for the log: the HTTP status, or what was wrong.
+	Detail string `json:"detail"`
+	// Fetched is false when the catalogue was fetched within the day and
+	// nothing was asked.
+	Fetched   bool  `json:"fetched"`
+	Version   int   `json:"version"`   // the catalogue's version in use
+	CheckedMs int64 `json:"checkedMs"` // the last fetch that worked
+}
+
+// The statuses of a check for new models.
+const (
+	CatalogueOff    = "off"    // no address: nothing was contacted
+	CatalogueDone   = "done"   // fetched, or fetched within the day
+	CatalogueFailed = "failed" // with a reason
+)
+
+// The reasons a check for new models failed.
+const (
+	ReasonCatalogueAddress  = "catalogue_address"   // the address is not an https address
+	ReasonCatalogueNetwork  = "catalogue_network"   // no answer: offline, the proxy, the name
+	ReasonCatalogueStatus   = "catalogue_status"    // an HTTP status other than 200, in Detail
+	ReasonCatalogueTooLarge = "catalogue_too_large" // larger than a catalogue can be
+	ReasonCatalogueFormat   = "catalogue_format"    // not a catalogue this app reads
+)
 
 // ModelsFolder is where the models and the runtime pack go.
 type ModelsFolder struct {
@@ -128,19 +170,18 @@ type ModelRemoval struct {
 
 // The reasons of the model manager's errors.
 const (
-	ReasonModelUnknown       = "model_unknown"         // values: id
-	ReasonModelUnsupported   = "model_unsupported"     // values: id; needs a newer version of the app
-	ReasonLicenceNotAccepted = "licence_not_accepted"  // values: id; the texts shown are not the ones accepted
-	ReasonModelFeaturesOff   = "model_features_off"    // values: reason, driver, missing
-	ReasonModelsFolder       = "models_folder"         // values: state ("missing", "read_only", "choose"), path
-	ReasonModelsDiskFull     = "models_disk_full"      // values: path, need, free (bytes)
-	ReasonModelBusy          = "model_busy"            // values: id; a download, a check or a move runs
-	ReasonModelState         = "model_state"           // values: id, state; not in a state for this
-	ReasonModelsMoveSame     = "models_move_same"      // values: path
-	ReasonModelsMoveTaken    = "models_move_taken"     // values: path; it holds models or a pack already
-	ReasonModelsMoveFailed   = "models_move_failed"    // values: file, detail; the old folder stays in use
-	ReasonCatalogueUpdates   = "catalogue_updates_off" // the catalogue is updated only with the app
-	ReasonModelRole          = "model_role"            // values: id, role; not a role this model takes
+	ReasonModelUnknown       = "model_unknown"        // values: id
+	ReasonModelUnsupported   = "model_unsupported"    // values: id; needs a newer version of the app
+	ReasonLicenceNotAccepted = "licence_not_accepted" // values: id; the texts shown are not the ones accepted
+	ReasonModelFeaturesOff   = "model_features_off"   // values: reason, driver, missing
+	ReasonModelsFolder       = "models_folder"        // values: state ("missing", "read_only", "choose"), path
+	ReasonModelsDiskFull     = "models_disk_full"     // values: path, need, free (bytes)
+	ReasonModelBusy          = "model_busy"           // values: id; a download, a check or a move runs
+	ReasonModelState         = "model_state"          // values: id, state; not in a state for this
+	ReasonModelsMoveSame     = "models_move_same"     // values: path
+	ReasonModelsMoveTaken    = "models_move_taken"    // values: path; it holds models or a pack already
+	ReasonModelsMoveFailed   = "models_move_failed"   // values: file, detail; the old folder stays in use
+	ReasonModelRole          = "model_role"           // values: id, role; not a role this model takes
 )
 
 // ModelAPI is the model manager's call surface.
@@ -157,7 +198,11 @@ type ModelAPI interface {
 	Remove(id string) (ModelRemoval, error)
 	Select(role, id string) error
 	MoveFolder(path string) (ModelsMove, error)
-	CheckForUpdates() error
+	// CheckForModels fetches the catalogue's updates, at most once a day.
+	CheckForModels() (CatalogueCheck, error)
+	// SetCatalogueAddress is the advanced setting: an https address the
+	// catalogue's updates come from instead of the app's; "" for the app's.
+	SetCatalogueAddress(url string) error
 	DownloadedLicences() ([]DownloadedLicence, error)
 }
 

@@ -1424,12 +1424,25 @@ export const en = defineMessages({
   "queue.reason.other": "The file could not be processed",
   "queue.reason.away": "Its drive or folder cannot be reached; it is tried again when it is back",
 
+  // "Check for new models", by the status and reason Go sends (api.CatalogueCheck)
+  "models.catalogue.off": "Checking for new models is off in this version of the app",
+  "models.catalogue.done": "The list of models is up to date",
+  "models.catalogue.failed": "Could not check for new models",
+  "models.catalogue.reason.catalogue_address": "The address of the list of models is not an https address",
+  "models.catalogue.reason.catalogue_network":
+    "The list of models could not be reached. Check the connection and the proxy.",
+  "models.catalogue.reason.catalogue_status": "The list of models could not be fetched: the server answered {detail}",
+  "models.catalogue.reason.catalogue_too_large": "The file at that address is too large to be a list of models",
+  "models.catalogue.reason.catalogue_format":
+    "The file at that address is not a list of models this version of the app reads",
+
   // Errors, by their reason (api.APIError.Reason) with the values the Go
   // side sends, then by their code (api.APIError.Code). An error the
   // catalogue knows neither way shows its own English message.
   "error.folder_missing": "This folder does not exist: {path}",
   "error.folder_unreadable": "This folder cannot be read: {path}",
   "error.read_failed": "Could not read {path}: {detail}",
+  "error.catalogue_address": "Type an https address, such as https://example.com/catalogue.json",
   "error.folder_unknown": "This folder is no longer known",
   "error.file_unknown": "This file is no longer known",
   "error.path_not_full": "Type a full path, such as C:\\Pictures",

@@ -86,6 +86,16 @@ There is no CI; the checks run on the owner's machine.
 
 Downloaded at run time from Hugging Face per the catalogue ([ADR 0014](adr/0014-model-management.md)), each with its licence shown. ONNX exports with separate image and text models exist for SigLIP, SigLIP 2 and CLIP; the WD taggers ship as `model.onnx` with `selected_tags.csv`.
 
+### The catalogue's address
+
+The catalogue (`internal/models/catalogue.json`) is built into the app and updates from **this project's repository for now**; a separate repository or service for it is planned later, and only the address will change. The address is `models.CatalogueURL`, **empty by default, which is off**: nothing is contacted. Once the repository is published, a build sets it to the raw address of `catalogue.json` on the branch `catalogue`:
+
+```
+go build -ldflags "-X reflib/internal/models.CatalogueURL=https://raw.githubusercontent.com/<owner>/<repo>/catalogue/internal/models/catalogue.json"
+```
+
+(in `wails3 build`, add the `-X` to `BUILD_FLAGS`' `-ldflags` in `build/windows/Taskfile.yml`). The owner's advanced setting `models.catalogueUrl` overrides it. Publishing a catalogue means raising its `version` above the app's; what a fetched catalogue may change is in [ADR 0047](adr/0047-phase-4-fast-models.md) §16.
+
 ## Pinning: one lock file
 
 `deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build), libvips and the CPU package of ONNX Runtime (its header and the test runtime); the GPU package, CUDA and cuDNN files and gallery-dl join it. An entry may name the folders of the archive to `keep`, so only those are unpacked. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.

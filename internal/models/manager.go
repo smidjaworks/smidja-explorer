@@ -43,8 +43,13 @@ var _ Runtime = (*worker.Supervisor)(nil)
 type Manager struct {
 	store Store
 	plat  c.Platform
-	cat   Catalogue
+	cat   Catalogue // the built-in one, or merged with a fetched one
 	http  *http.Client
+
+	builtIn Catalogue
+	upd     updateState
+	checkMu sync.Mutex // one fetch of the catalogue at a time
+	dataDir string     // where the fetched catalogue is kept; "" keeps none
 
 	// ProgramDir is the folder of reflib.exe, where the default models
 	// folder is.
@@ -60,24 +65,20 @@ type Manager struct {
 	// StateChanged is told after a model's state or a role changed: the
 	// registry is built again. nil tells nothing.
 	StateChanged func()
-	// Updates fetches a newer catalogue. nil: the catalogue is the
-	// built-in one only, until the owner decides where updates come from.
-	Updates Updates
-
-	clock      func() time.Time
-	sameDrive  func(a, b string) bool // whether a rename moves a folder between a and b
-	saveEvery  time.Duration          // how often a download's progress is stored
-	emitEvery  time.Duration          // and sent
-	mu         sync.Mutex
-	jobs       map[string]*job // downloads and checks running, by model ID
-	moving     bool
-	rev        int64
-	wg         sync.WaitGroup
-	packMu     sync.Mutex // one check of the pack's files at a time
-	stopped    bool
-	stopOnce   sync.Once
-	baseCtx    context.Context
-	cancelBase context.CancelFunc
+	clock        func() time.Time
+	sameDrive    func(a, b string) bool // whether a rename moves a folder between a and b
+	saveEvery    time.Duration          // how often a download's progress is stored
+	emitEvery    time.Duration          // and sent
+	mu           sync.Mutex
+	jobs         map[string]*job // downloads and checks running, by model ID
+	moving       bool
+	rev          int64
+	wg           sync.WaitGroup
+	packMu       sync.Mutex // one check of the pack's files at a time
+	stopped      bool
+	stopOnce     sync.Once
+	baseCtx      context.Context
+	cancelBase   context.CancelFunc
 }
 
 // job is a download or a check running in the background.
@@ -94,7 +95,7 @@ func NewManager(store Store, plat c.Platform, programDir string) (*Manager, erro
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, cat: cat, http: newClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil
