@@ -21,6 +21,9 @@ type Loaded struct {
 	Files  []c.FileID
 	Views  []c.ViewRef
 	Halves []uint16
+
+	once sync.Once // makes idx on first use, after the vectors are added
+	idx  fileIndex
 }
 
 // Len is how many vectors are held.
@@ -35,8 +38,9 @@ func (l *Loaded) Vector(i int) []float32 {
 	return out
 }
 
-// add appends one vector; every vector of a model has the same length.
-func (l *Loaded) add(file c.FileID, view c.ViewRef, vec []float32) error {
+// Add appends one vector; every vector of a model has the same length. The
+// Loader fills a Loaded this way; a test may fill one of its own.
+func (l *Loaded) Add(file c.FileID, view c.ViewRef, vec []float32) error {
 	if l.Len() == 0 {
 		l.Dim = len(vec)
 	}
@@ -73,7 +77,7 @@ func (l *Loader) Get(ctx context.Context, model string) (*Loaded, error) {
 	}
 	l.held = nil
 	loaded := &Loaded{Model: model}
-	if err := l.store.EachVector(ctx, model, loaded.add); err != nil {
+	if err := l.store.EachVector(ctx, model, loaded.Add); err != nil {
 		return nil, err
 	}
 	l.held = loaded

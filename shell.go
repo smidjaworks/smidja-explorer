@@ -192,6 +192,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 func (sh *shell) useVectors(core *app.Core) {
 	core.Vectors = sh.vectors
 	core.Held = vectors.NewLoader(sh.vectors)
+	core.Lookalikes = app.NewLookalikes(core, sh.emit)
 	core.Cleanup.UseVectors(sh.vectors, nil)
 	if marks, ok := any(sh.lib).(app.EmbeddingMarkers); ok {
 		sh.repair = app.NewVectorRepair(marks, sh.vectors, sh.backlog.Held)
@@ -319,6 +320,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
+		application.NewService(app.NewLookalikeService(core)),
 	}
 }
 

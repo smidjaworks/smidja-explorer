@@ -1,0 +1,258 @@
+package app
+
+import (
+	"context"
+	"math"
+	"slices"
+
+	"reflib/internal/api"
+	"reflib/internal/lookalike"
+	"reflib/internal/vectors"
+
+	c "reflib/internal/contracts"
+)
+
+// Find similar (ADR 0047 §5) and the look-alike groups (§7), as the UI
+// calls them. The groups are made by Lookalikes, in lookalike.go.
+
+// LookalikeService is find similar and the look-alike groups.
+type LookalikeService struct{ core *Core }
+
+var _ api.LookalikeAPI = (*LookalikeService)(nil)
+
+func NewLookalikeService(core *Core) *LookalikeService { return &LookalikeService{core: core} }
+
+// How many files find similar returns.
+const (
+	similarLimit = 200
+	similarMax   = 1000
+)
+
+func errNoEmbedder() error {
+	return fail(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
+}
+
+func errNotEmbedded() error {
+	return fail(api.APIUnavailable, api.ReasonNotEmbedded, "None of these files has been looked at by the model yet", nil)
+}
+
+func errLookalikeGroup() error {
+	return fail(api.APINotFound, api.ReasonLookalikeGroup, "This group is no longer there", nil)
+}
+
+// FindSimilar scans every vector of the model in use for the files most
+// like the query's, in its scope.
+func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, error) {
+	ctx := context.Background()
+	model, err := s.core.embedderOrFail(ctx)
+	if err != nil {
+		return api.SimilarResult{}, err
+	}
+	asked := ids[c.FileID](q.Files)
+	query, err := s.core.similarQuery(ctx, model, asked)
+	if err != nil {
+		return api.SimilarResult{}, err
+	}
+	keep, err := s.core.similarScope(ctx, q, asked)
+	if err != nil {
+		return api.SimilarResult{}, storeError(err, errFolderUnknown())
+	}
+	held, err := s.core.Held.Get(ctx, model)
+	if err != nil {
+		return api.SimilarResult{}, storeError(err, errNotBuilt())
+	}
+	limit := q.Limit
+	if limit <= 0 {
+		limit = similarLimit
+	}
+	hits, err := held.Similar(ctx, query, min(limit, similarMax), keep)
+	if err != nil {
+		return api.SimilarResult{}, err
+	}
+	return s.similarRows(hits)
+}
+
+// embedderOrFail is the model in use, or the error that there is none.
+func (k *Core) embedderOrFail(ctx context.Context) (string, error) {
+	if k.Vectors == nil || k.Held == nil {
+		return "", errNoEmbedder()
+	}
+	model, err := k.embedder(ctx)
+	if err != nil {
+		return "", storeError(err, errNoEmbedder())
+	}
+	if model == "" {
+		return "", errNoEmbedder()
+	}
+	return model, nil
+}
+
+// similarQuery is the mean of the asked files' vectors, every view of
+// each, made of length one.
+func (k *Core) similarQuery(ctx context.Context, model string, asked []c.FileID) ([]float32, error) {
+	got, err := k.Vectors.GetVectors(ctx, model, asked)
+	if err != nil {
+		return nil, storeError(err, errNotEmbedded())
+	}
+	var vecs [][]float32
+	for _, views := range got {
+		for _, v := range views {
+			vecs = append(vecs, v.Vec)
+		}
+	}
+	query, ok := vectors.Mean(vecs)
+	if !ok {
+		return nil, errNotEmbedded()
+	}
+	return query, nil
+}
+
+// similarScope is which files may be found: those of the scope (the
+// library, the folder, or it and below it, as search's scope), not hidden
+// unless hidden files are shown, and not the files asked about.
+func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, error) {
+	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
+	if q.Dir != 0 && (q.Scope == api.ScopeFolder || q.Scope == api.ScopeBelow) {
+		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(q.Dir)}
+		query.Recursive, query.InLibrary = q.Scope == api.ScopeBelow, q.Scope == api.ScopeBelow
+	}
+	in, err := k.Lib.QueryIDs(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	keep := make(map[c.FileID]bool, len(in))
+	for _, f := range in {
+		keep[f] = true
+	}
+	for _, f := range asked {
+		delete(keep, f)
+	}
+	return func(f c.FileID) bool { return keep[f] }, nil
+}
+
+// similarRows are the hits' rows, with their similarity beside them.
+func (s *LookalikeService) similarRows(hits []vectors.Hit) (api.SimilarResult, error) {
+	sims := make(map[int64]float64, len(hits))
+	for _, h := range hits {
+		sims[int64(h.File)] = float64(h.Similarity)
+	}
+	rows, err := NewLibraryService(s.core).Rows(mapSlice(hits, func(h vectors.Hit) int64 { return int64(h.File) }))
+	if err != nil {
+		return api.SimilarResult{}, err
+	}
+	out := api.SimilarResult{Files: rows, Similarity: make([]float64, len(rows))}
+	for i, r := range rows {
+		out.Similarity[i] = sims[r.ID]
+	}
+	return out, nil
+}
+
+// LookalikeGroups lists a page of the groups, largest first.
+func (s *LookalikeService) LookalikeGroups(offset, limit int) (api.LookalikePage, error) {
+	ctx := context.Background()
+	model, err := s.core.embedderOrFail(ctx)
+	if err != nil {
+		return api.LookalikePage{}, err
+	}
+	all, err := s.core.Vectors.Groups(ctx, model, 0, math.MaxInt32)
+	if err != nil {
+		return api.LookalikePage{}, storeError(err, errNotBuilt())
+	}
+	page := pageOf(all, offset, limit)
+	rows, err := NewLibraryService(s.core).Rows(mapSlice(page, func(g c.LookalikeGroup) int64 { return int64(g.Medoid) }))
+	if err != nil {
+		return api.LookalikePage{}, err
+	}
+	shown := keyed(rows, func(r api.FileRow) int64 { return r.ID })
+	out := api.LookalikePage{Groups: make([]api.LookalikeGroup, 0, len(page)), Total: len(all)}
+	for _, g := range page {
+		out.Groups = append(out.Groups, api.LookalikeGroup{ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)]})
+	}
+	tau, err := s.tau(ctx)
+	out.Tau = float64(tau)
+	return out, err
+}
+
+// tau is τ as it stands; DefaultTau before the job exists.
+func (s *LookalikeService) tau(ctx context.Context) (float32, error) {
+	if s.core.Lookalikes == nil {
+		return lookalike.DefaultTau, nil
+	}
+	tau, err := s.core.Lookalikes.Tau(ctx)
+	return tau, storeError(err, errNotBuilt())
+}
+
+// LookalikeGroupFiles lists the files of the group named by its medoid.
+func (s *LookalikeService) LookalikeGroupFiles(id int64) ([]api.FileRow, error) {
+	g, err := s.group(context.Background(), id)
+	if err != nil {
+		return nil, err
+	}
+	return NewLibraryService(s.core).Rows(plain(g.Members))
+}
+
+// group is the group named by its medoid, with its members.
+func (s *LookalikeService) group(ctx context.Context, id int64) (c.LookalikeGroup, error) {
+	model, err := s.core.embedderOrFail(ctx)
+	if err != nil {
+		return c.LookalikeGroup{}, err
+	}
+	g, ok, err := s.core.Vectors.GroupOf(ctx, model, c.FileID(id))
+	if err != nil {
+		return c.LookalikeGroup{}, storeError(err, errLookalikeGroup())
+	}
+	if !ok || g.Medoid != c.FileID(id) {
+		return c.LookalikeGroup{}, errLookalikeGroup()
+	}
+	return g, nil
+}
+
+// LookalikesTighter moves τ up a step and makes the groups again.
+func (s *LookalikeService) LookalikesTighter() (float64, error) { return s.moveTau(lookalike.Tighter) }
+
+// LookalikesLooser moves τ down a step and makes the groups again.
+func (s *LookalikeService) LookalikesLooser() (float64, error) { return s.moveTau(lookalike.Looser) }
+
+func (s *LookalikeService) moveTau(move func(float32) float32) (float64, error) {
+	if s.core.Lookalikes == nil {
+		return 0, errNotBuilt()
+	}
+	tau, err := s.core.Lookalikes.MoveTau(context.Background(), move)
+	return float64(tau), storeError(err, errNotBuilt())
+}
+
+// NotAlike keeps each of a group's files apart from its medoid.
+func (s *LookalikeService) NotAlike(id int64) error {
+	ctx := context.Background()
+	g, err := s.group(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.dismiss(ctx, stepOf("lookalike.not_alike", g.Size), g.Medoid, g.Members)
+}
+
+// TakeOutOfGroup keeps one file of a group apart from its medoid.
+func (s *LookalikeService) TakeOutOfGroup(id, file int64) error {
+	ctx := context.Background()
+	g, err := s.group(ctx, id)
+	if err != nil {
+		return err
+	}
+	f := c.FileID(file)
+	if f == g.Medoid || !slices.Contains(g.Members, f) {
+		return errLookalikeGroup()
+	}
+	return s.dismiss(ctx, stepOf("lookalike.take_out", 1), g.Medoid, []c.FileID{f})
+}
+
+// dismiss stores the answer as one step of undo and makes the groups
+// again, so the next list heeds it.
+func (s *LookalikeService) dismiss(ctx context.Context, info c.StepInfo, anchor c.FileID, files []c.FileID) error {
+	err := s.core.inStep(ctx, info, func(step c.StepID) error {
+		return storeError(s.core.Lib.DismissLookalikes(ctx, step, anchor, files), errFileUnknown())
+	})
+	if err != nil || s.core.Lookalikes == nil {
+		return err
+	}
+	return storeError(s.core.Lookalikes.Regroup(ctx), errNotBuilt())
+}

@@ -529,7 +529,7 @@ Work packages, in this order; after WP1, WP2 to WP10 run in parallel where their
 - [x] WP7 governor: holds per class of work, `GPUUsage` from NVML, Windows' GPU counters or the whole card, our WebView2 processes left out, the program list, set hours, run now, pause for an hour, the card freed at once (`FreeCard` and `ModelBusy` wait for the supervisor of WP3, the overrides for the pill of WP11).
 - [ ] WP8 scheduler and merge: the registry, the worker runners, the backlog's lazy jobs, order and progress, the new-file claim waited for; evidence as label indexes; the merge per model with trust from the catalogue and per rule kind, only models in a role counted, the version following the trust; the census and the 20-file gate before review items.
 - [ ] WP9 classifier: phrase, centroid and linear rules; the medium softmax; condition scores for the photo tagger; the starting numbers from generated data.
-- [ ] WP10 find similar and look-alike groups: the plain scan, the vectors loaded on first use, cells, neighbours, mutual pairs, Tighter and Looser, the owner's answers.
+- [x] WP10 find similar and look-alike groups: the plain scan, the vectors loaded on first use, cells, neighbours, mutual pairs, Tighter and Looser, the owner's answers.
 - [ ] WP11 UI per agreed board: the boards of ADR 0047 §14, each drawn and agreed first.
 - [ ] WP12 real integration: the real models through the real worker on the owner's card, the known-answer checks with `REFLIB_TEST_MODELS`, the done-when.
 

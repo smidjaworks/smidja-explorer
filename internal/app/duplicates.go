@@ -53,8 +53,9 @@ func (s *LibraryService) DuplicateCount() (int, error) {
 	return len(groups), nil
 }
 
-// pageOf is the groups from offset, at most limit of them.
-func pageOf(groups []dupes.Group, offset, limit int) []dupes.Group {
+// pageOf is the groups from offset, at most limit of them: 20 when limit
+// is 0 or less, 100 at most.
+func pageOf[T any](groups []T, offset, limit int) []T {
 	if limit <= 0 {
 		limit = duplicatePage
 	}
