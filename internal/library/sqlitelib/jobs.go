@@ -2,6 +2,7 @@ package sqlitelib
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 
@@ -29,6 +30,10 @@ func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) er
 		return nil
 	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		jobs, err := settledOnly(ctx, tx, jobs)
+		if err != nil {
+			return err
+		}
 		for start := 0; start < len(jobs); start += ensureChunk {
 			rows := mapSlice(jobs[start:min(start+ensureChunk, len(jobs))], newJobRow)
 			if err := ensureRows(ctx, tx, rows, retryFailed); err != nil {
@@ -40,6 +45,33 @@ func (l *Library) Ensure(ctx context.Context, jobs []c.Job, retryFailed bool) er
 		}
 		return nil
 	})
+}
+
+// settledOnly leaves out the describe jobs of files whose new-file claim
+// has not settled (ADR 0043, 0047 §17): they wait for it.
+func settledOnly(ctx context.Context, tx bun.Tx, jobs []c.Job) ([]c.Job, error) {
+	var files []c.FileID
+	for _, j := range jobs {
+		if j.Kind == c.JobDescribe {
+			files = append(files, j.File)
+		}
+	}
+	if len(files) == 0 {
+		return jobs, nil
+	}
+	waiting := map[c.FileID]bool{}
+	err := eachChunk(files, func(part []int64) error {
+		var ids []int64
+		err := tx.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.id IN (?)", bun.List(part)).
+			Where("NOT "+claimSettled).Scan(ctx, &ids)
+		for _, id := range ids {
+			waiting[c.FileID(id)] = true
+		}
+		return err
+	})
+	return slices.DeleteFunc(slices.Clone(jobs), func(j c.Job) bool {
+		return j.Kind == c.JobDescribe && waiting[j.File]
+	}), err
 }
 
 // copyFileCreated copies the created time of their files onto the jobs of
@@ -149,7 +181,7 @@ func (l *Library) candidates(ctx context.Context, db bun.IDB, kinds []c.JobKind,
 		return db.NewSelect().Model((*jobRow)(nil)).
 			Where("j.state = ?", c.JobPending).Where("j.kind IN (?)", bun.List(kinds)).
 			Where("j.not_before <= ?", now).
-			OrderExpr("j.priority DESC, j.file_created DESC, j.id ASC")
+			OrderExpr("j.priority DESC, j.file_created DESC, j.file_id DESC, j.rank_in_file ASC, j.id ASC")
 	}
 	reads := []*bun.SelectQuery{
 		ready().Where("j.suspect = ?", false).Limit(int64(n)),
@@ -194,6 +226,10 @@ func before(visible map[c.FileID]int, x, y jobRow) bool {
 		return x.Priority > y.Priority
 	case x.FileCreated != y.FileCreated:
 		return x.FileCreated > y.FileCreated
+	case x.FileID != y.FileID:
+		return x.FileID > y.FileID
+	case x.Rank != y.Rank:
+		return x.Rank < y.Rank
 	}
 	return x.ID < y.ID
 }

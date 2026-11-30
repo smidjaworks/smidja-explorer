@@ -185,7 +185,32 @@ func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
 				return err
 			}
 		}
-		return markDue(ctx, tx, mapSlice(rows, func(e c.Evidence) c.FileID { return e.File }), false)
+		return markDue(ctx, tx, mergeTouched(rows), false)
+	})
+}
+
+// mergeTouched are the files of the rows that change what the merge
+// reads: every row but an embedding's marker (ADR 0047 §10).
+func mergeTouched(rows []c.Evidence) []c.FileID {
+	var out []c.FileID
+	for _, e := range rows {
+		if e.Kind != c.EvidenceEmbedding {
+			out = append(out, e.File)
+		}
+	}
+	return out
+}
+
+func (l *Library) DeleteEvidence(ctx context.Context, file c.FileID, producer, model string) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		if err := mustExist(ctx, tx, "files", int64(file)); err != nil {
+			return err
+		}
+		if _, err := tx.NewDelete().Model((*evidenceRow)(nil)).Where("file_id = ?", int64(file)).
+			Where("producer = ?", producer).Where("model = ?", model).Exec(ctx); err != nil {
+			return err
+		}
+		return markDue(ctx, tx, []c.FileID{file}, false)
 	})
 }
 

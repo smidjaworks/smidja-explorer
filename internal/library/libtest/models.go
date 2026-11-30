@@ -1,0 +1,376 @@
+package libtest
+
+import (
+	"encoding/json"
+	"errors"
+	"reflect"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The models and their roles, the backlog's reads, and the evidence rules
+// of phase 4 (ADR 0047 §10, §17).
+var modelTests = map[string]func(*testing.T, Store){
+	"ModelsKeepStateProgressAndLicence":   testModelsKeepStateProgressAndLicence,
+	"RolesSwitchAndDropTheJobsLeft":       testRolesSwitchAndDropTheJobsLeft,
+	"DeleteModelTakesItsEvidenceAndJobs":  testDeleteModelTakesItsEvidenceAndJobs,
+	"EmbeddingMarkersAreNotMergeDue":      testEmbeddingMarkersAreNotMergeDue,
+	"DeleteEvidenceMarksTheFile":          testDeleteEvidenceMarksTheFile,
+	"DescribeJobsWaitForTheClaim":         testDescribeJobsWaitForTheClaim,
+	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
+	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
+	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
+}
+
+const (
+	pixai  = "pixai-tagger-v0.9"
+	joytag = "joytag-v1"
+	siglip = "siglip2-so400m-16-384-v1"
+)
+
+func installed(id string, role c.ModelRole) c.InstalledModel {
+	return c.InstalledModel{ID: id, Role: role, Manifest: json.RawMessage(`{"id":"` + id + `"}`)}
+}
+
+func modelOf(t *testing.T, l Store, id string) c.InstalledModel {
+	t.Helper()
+	m, err := l.Model(ctx, id)
+	must(t, err)
+	return m
+}
+
+func testModelsKeepStateProgressAndLicence(t *testing.T, l Store) {
+	l.SetClock(func() time.Time { return t0 })
+	m := installed(pixai, c.RoleTaggerImage)
+	m.Labels = []c.Label{{Name: "1girl", NS: "general"}, {Name: "hatsune_miku", NS: "character", Series: []string{"vocaloid"}}}
+	must(t, l.PutModel(ctx, m))
+	must(t, l.PutModel(ctx, installed("runtime-1.32", c.RoleRuntime)))
+
+	got := modelOf(t, l, pixai)
+	want := c.InstalledModel{
+		ID: pixai, Role: c.RoleTaggerImage, Manifest: m.Manifest, InstalledAt: t0, State: c.ModelDownloading,
+		Labels: []c.Label{{Name: "1girl", NS: "general", Series: []string{}}, {Name: "hatsune_miku", NS: "character", Series: []string{"vocaloid"}}},
+	}
+	if got.InstalledAt.Equal(t0) {
+		got.InstalledAt = t0
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("as written:\n got %+v\nwant %+v", got, want)
+	}
+
+	must(t, l.SetDownload(ctx, pixai, 512, 1024))
+	must(t, l.AcceptLicence(ctx, pixai, "abc", t0.Add(time.Minute)))
+	must(t, l.SetModelState(ctx, pixai, c.ModelFailedCheck, "cos:0.91"))
+	got = modelOf(t, l, pixai)
+	if got.BytesDone != 512 || got.BytesTotal != 1024 || got.LicenceSHA256 != "abc" ||
+		!got.LicenceAccepted.Equal(t0.Add(time.Minute)) || got.State != c.ModelFailedCheck || got.StateDetail != "cos:0.91" {
+		t.Errorf("after the download, the licence and the check: %+v", got)
+	}
+
+	checkCrashes(t, l)
+	all, err := l.Models(ctx)
+	must(t, err)
+	if len(all) != 2 || all[0].ID != pixai || all[1].ID != "runtime-1.32" {
+		t.Errorf("models %+v", all)
+	}
+	checkUnknownModel(t, l)
+}
+
+// checkCrashes counts crashes up to disabled; "Try again" starts again.
+func checkCrashes(t *testing.T, l Store) {
+	t.Helper()
+	for want := 1; want <= 3; want++ {
+		n, err := l.CountCrash(ctx, pixai)
+		must(t, err)
+		if n != want {
+			t.Errorf("crash %d counted as %d", want, n)
+		}
+	}
+	must(t, l.SetModelState(ctx, pixai, c.ModelDisabled, ""))
+	if m := modelOf(t, l, pixai); m.Crashes != 3 {
+		t.Errorf("disabled keeps its crashes: %d", m.Crashes)
+	}
+	must(t, l.SetModelState(ctx, pixai, c.ModelReady, ""))
+	if m := modelOf(t, l, pixai); m.Crashes != 0 || m.State != c.ModelReady {
+		t.Errorf("tried again: %+v", m)
+	}
+}
+
+func checkUnknownModel(t *testing.T, l Store) {
+	t.Helper()
+	for what, err := range map[string]error{
+		"read":    func() error { _, err := l.Model(ctx, "nope"); return err }(),
+		"state":   l.SetModelState(ctx, "nope", c.ModelReady, ""),
+		"bytes":   l.SetDownload(ctx, "nope", 1, 2),
+		"licence": l.AcceptLicence(ctx, "nope", "x", t0),
+		"crash":   func() error { _, err := l.CountCrash(ctx, "nope"); return err }(),
+		"delete":  l.DeleteModel(ctx, "nope"),
+		"role":    l.SetActive(ctx, c.RoleTaggerImage, "nope"),
+	} {
+		if !errors.Is(err, c.ErrNoRow) {
+			t.Errorf("%s of an unknown model: %v", what, err)
+		}
+	}
+}
+
+func roles(t *testing.T, l Store) []c.RoleSlot {
+	t.Helper()
+	out, err := l.Roles(ctx)
+	must(t, err)
+	return out
+}
+
+func testRolesSwitchAndDropTheJobsLeft(t *testing.T, l Store) {
+	files := settledFiles(t, l, 2)
+	for _, id := range []string{pixai, "pixai-tagger-v1.0", siglip} {
+		must(t, l.PutModel(ctx, installed(id, c.RoleTaggerImage)))
+	}
+	must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
+	must(t, l.SetActive(ctx, c.RoleEmbedderImage, siglip))
+	must(t, l.Ensure(ctx, []c.Job{
+		{File: files[0], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai},
+		{File: files[1], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai},
+		{File: files[0], Kind: c.JobDescribe, Producer: c.ProducerEmbedder, Model: siglip},
+	}, false))
+	running, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
+	must(t, err)
+
+	must(t, l.SetPending(ctx, c.RoleTaggerImage, "pixai-tagger-v1.0"))
+	if n := len(jobs(t, l)); n != 3 {
+		t.Errorf("a switch under way keeps the jobs: %d", n)
+	}
+	if err := l.PromotePending(ctx, c.RoleEmbedderImage); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("promote with none pending: %v", err)
+	}
+	must(t, l.PromotePending(ctx, c.RoleTaggerImage))
+	want := []c.RoleSlot{
+		{Role: c.RoleEmbedderImage, Active: siglip},
+		{Role: c.RoleTaggerImage, Active: "pixai-tagger-v1.0"},
+	}
+	if got := roles(t, l); !reflect.DeepEqual(got, want) {
+		t.Errorf("roles %+v", got)
+	}
+	left := jobs(t, l)
+	if len(running) != 1 || running[0].Model != pixai || len(left) != 2 {
+		t.Fatalf("taken %+v, left %+v", running, left)
+	}
+	for _, j := range left {
+		if j.Model == pixai && j.ID != running[0].ID {
+			t.Errorf("a pending job of the model that left: %+v", j)
+		}
+	}
+	must(t, l.SetActive(ctx, c.RoleTaggerImage, ""))
+	if got := roles(t, l); got[1].Active != "" {
+		t.Errorf("an emptied role: %+v", got)
+	}
+}
+
+func testDeleteModelTakesItsEvidenceAndJobs(t *testing.T, l Store) {
+	files := settledFiles(t, l, 2)
+	must(t, l.PutModel(ctx, installed(pixai, c.RoleTaggerImage)))
+	must(t, l.SetActive(ctx, c.RoleTaggerImage, pixai))
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		labelRow(files[0], pixai), labelRow(files[1], joytag), rawRow(files[1], c.ProducerSidecar),
+	}))
+	must(t, l.Ensure(ctx, []c.Job{{File: files[1], Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: pixai}}, false))
+	mergeAll(t, l)
+
+	must(t, l.DeleteModel(ctx, pixai))
+	if _, err := l.Model(ctx, pixai); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("the row is still there: %v", err)
+	}
+	ev, err := l.EvidenceFor(ctx, files[0])
+	must(t, err)
+	if len(ev) != 0 {
+		t.Errorf("the model's evidence stays: %+v", ev)
+	}
+	if ev, err := l.EvidenceFor(ctx, files[1]); err != nil || len(ev) != 2 {
+		t.Errorf("another model's and a sidecar's evidence go: %+v %v", ev, err)
+	}
+	same(t, "the files that lost evidence are due", mergeDueFiles(t, l), files[:1])
+	if n := len(jobs(t, l)); n != 0 {
+		t.Errorf("the model's jobs stay: %d", n)
+	}
+	if got := roles(t, l); len(got) != 1 || got[0].Active != "" {
+		t.Errorf("the role still names it: %+v", got)
+	}
+}
+
+// labelRow is a tagger's compact answer for a file.
+func labelRow(file c.FileID, model string) c.Evidence {
+	payload, _ := json.Marshal(c.LabelScores{Labels: []int32{0, 7}, Scores: []uint16{912, 431}})
+	return c.Evidence{File: file, Producer: c.ProducerTagger, Model: model, Kind: c.EvidenceLabelScores, Payload: payload}
+}
+
+func testEmbeddingMarkersAreNotMergeDue(t *testing.T, l Store) {
+	files := settledFiles(t, l, 2)
+	mergeAll(t, l)
+	marker := c.Evidence{File: files[0], Producer: c.ProducerEmbedder, Model: siglip, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`)}
+	must(t, l.PutEvidence(ctx, []c.Evidence{marker}))
+	if isDue(t, l, files[0]) {
+		t.Errorf("an embedding's marker marked its file for the merge")
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai)}))
+	same(t, "a tagger's evidence marks its file", mergeDueFiles(t, l), files[1:])
+
+	ev, err := l.EvidenceFor(ctx, files[1])
+	must(t, err)
+	var got c.LabelScores
+	if len(ev) != 1 || json.Unmarshal(ev[0].Payload, &got) != nil ||
+		!reflect.DeepEqual(got, c.LabelScores{Labels: []int32{0, 7}, Scores: []uint16{912, 431}}) {
+		t.Errorf("the compact payload read back: %+v", ev)
+	}
+}
+
+func testDeleteEvidenceMarksTheFile(t *testing.T, l Store) {
+	files := settledFiles(t, l, 1)
+	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[0], joytag), labelRow(files[0], pixai), rawRow(files[0], c.ProducerSidecar)}))
+	mergeAll(t, l)
+	must(t, l.DeleteEvidence(ctx, files[0], c.ProducerTagger, joytag))
+	ev, err := l.EvidenceFor(ctx, files[0])
+	must(t, err)
+	if len(ev) != 2 || ev[0].Model == joytag || ev[1].Model == joytag {
+		t.Errorf("after deleting joytag's evidence: %+v", ev)
+	}
+	same(t, "the file is due", mergeDueFiles(t, l), files)
+	if err := l.DeleteEvidence(ctx, 999, c.ProducerTagger, joytag); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an unknown file: %v", err)
+	}
+}
+
+// settledFiles makes n files in the library folder /lib, each read with an
+// MD5 of its own and claimed: no longer new.
+func settledFiles(t *testing.T, l Store, n int) []c.FileID {
+	t.Helper()
+	markLibrary(t, l, "/lib")
+	out := make([]c.FileID, n)
+	for i := range n {
+		name := string(rune('a' + i))
+		out[i] = scanOne(t, l, "/lib", name+".png", int64(i+1), "md5-"+name)
+		claim(t, l, out[i])
+	}
+	return out
+}
+
+func describe(file c.FileID, producer, model string, rank int) c.Job {
+	return c.Job{File: file, Kind: c.JobDescribe, Producer: producer, Model: model, Rank: rank}
+}
+
+func testDescribeJobsWaitForTheClaim(t *testing.T, l Store) {
+	markLibrary(t, l, "/lib")
+	fresh := scanOne(t, l, "/lib", "new.png", 5, "") // no MD5 yet: new until claimed
+	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Limit: 10}
+	must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0), {File: fresh, Kind: c.JobThumbnail}}, false))
+	if js := jobs(t, l); len(js) != 1 || js[0].Kind != c.JobThumbnail {
+		t.Errorf("a new file got a describe job before its claim: %+v", js)
+	}
+	same(t, "not due before its claim", dueFor(t, l, scan), nil)
+
+	must(t, l.SetProbe(ctx, fresh, c.ProbeInfo{Width: 4, Height: 3, MD5: "m-new"}))
+	claim(t, l, fresh)
+	same(t, "due once claimed", dueFor(t, l, scan), []c.FileID{fresh})
+	must(t, l.Ensure(ctx, []c.Job{describe(fresh, c.ProducerTagger, pixai, 0)}, false))
+	if js := jobs(t, l); len(js) != 2 {
+		t.Errorf("the describe job once claimed: %+v", js)
+	}
+
+	// A file with an identity choice open waits for the owner.
+	old := scanOne(t, l, "/lib", "old.png", 7, "twin")
+	claim(t, l, old)
+	gone(t, l, old)
+	moved := scanOne(t, l, "/lib/b", "old.png", 7, "twin")
+	claim(t, l, moved)
+	must(t, l.AddIdentityChoice(ctx, moved, []c.FileID{old}))
+	same(t, "a choice open", dueFor(t, l, scan), []c.FileID{fresh})
+}
+
+func dueFor(t *testing.T, l Store, s c.DescribeScan) []c.FileID {
+	t.Helper()
+	ids, err := l.DescribeDue(ctx, s)
+	must(t, err)
+	return ids
+}
+
+func testDescribeDueIsTheLazyBacklog(t *testing.T, l Store) {
+	files := settledFiles(t, l, 4)
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{{Name: "e.txt", Kind: c.KindText, Size: 9, CreatedAt: t0, ModifiedAt: t0}}))
+	outside := scanOne(t, l, "/elsewhere", "x.png", 3, "md5-x")
+	claim(t, l, outside)
+	must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(files[1], pixai), labelRow(files[2], joytag)}))
+
+	scan := c.DescribeScan{Producer: c.ProducerTagger, Model: pixai, Kinds: []c.MediaKind{c.KindImage}, Limit: 2}
+	same(t, "the first page", dueFor(t, l, scan), []c.FileID{files[0], files[2]})
+	scan.After = files[2]
+	same(t, "after the cursor", dueFor(t, l, scan), files[3:])
+	scan.After = files[3]
+	same(t, "the end", dueFor(t, l, scan), nil)
+
+	must(t, l.Ensure(ctx, []c.Job{describe(files[0], c.ProducerTagger, pixai, 0), describe(files[2], c.ProducerTagger, pixai, 0)}, false))
+	_, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 1)
+	must(t, err)
+	counts, err := l.CountModelJobs(ctx, c.ProducerTagger, pixai)
+	must(t, err)
+	if counts != (c.JobCounts{Pending: 1, Running: 1}) {
+		t.Errorf("the model's jobs: %+v", counts)
+	}
+	if counts, _ := l.CountModelJobs(ctx, c.ProducerTagger, joytag); counts != (c.JobCounts{}) {
+		t.Errorf("another model's jobs: %+v", counts)
+	}
+}
+
+// One file's jobs come together, the embedding first, then the taggers in
+// role order; across files, the newest first (ADR 0047 §17).
+func testBacklogOrderKeepsAFilesJobsTogether(t *testing.T, l Store) {
+	l.SetClock(func() time.Time { return t0 })
+	markLibrary(t, l, "/lib")
+	older := scanOne(t, l, "/lib", "older.png", 1, "m-older")
+	must(t, l.UpsertScan(ctx, p("/lib"), []c.ScanEntry{entry("newer.png", 2, t0.Add(time.Hour))}))
+	newer := scanOne(t, l, "/lib", "newer.png", 2, "m-newer")
+	claim(t, l, older)
+	claim(t, l, newer)
+	must(t, l.Ensure(ctx, []c.Job{
+		describe(older, c.ProducerTagger, joytag, 2),
+		describe(older, c.ProducerTagger, pixai, 1),
+		describe(newer, c.ProducerTagger, pixai, 1),
+		describe(older, c.ProducerEmbedder, siglip, 0),
+		describe(newer, c.ProducerEmbedder, siglip, 0),
+	}, false))
+	taken, err := l.Take(ctx, []c.JobKind{c.JobDescribe}, 10)
+	must(t, err)
+	type fileModel struct {
+		file  c.FileID
+		model string
+	}
+	got := make([]fileModel, len(taken))
+	for i, j := range taken {
+		got[i] = fileModel{j.File, j.Model}
+	}
+	want := []fileModel{{newer, siglip}, {newer, pixai}, {older, siglip}, {older, pixai}, {older, joytag}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the order:\n got %v\nwant %v", got, want)
+	}
+	if taken[0].Rank != 0 || taken[1].Rank != 1 {
+		t.Errorf("the rank is kept: %+v", taken[:2])
+	}
+}
+
+func testEvidenceAfterStreamsByFile(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		labelRow(files[2], pixai), labelRow(files[0], pixai), labelRow(files[0], joytag), rawRow(files[1], c.ProducerSidecar),
+	}))
+	page := func(after c.FileID) []c.FileID {
+		ev, err := l.EvidenceAfter(ctx, c.ProducerTagger, after, 1)
+		must(t, err)
+		out := []c.FileID{}
+		for _, e := range ev {
+			out = append(out, e.File)
+		}
+		return out
+	}
+	same(t, "the first file's rows", page(0), []c.FileID{files[0], files[0]})
+	same(t, "the next file with any", page(files[0]), files[2:])
+	same(t, "the end", page(files[2]), nil)
+}

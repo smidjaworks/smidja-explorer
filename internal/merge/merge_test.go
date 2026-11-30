@@ -283,3 +283,39 @@ func TestAZerochanNameIsOneTag(t *testing.T) {
 		t.Errorf("a new name, not portrait and vocaloid:\n got %+v\nwant %+v", got, want)
 	}
 }
+
+func TestTwoModelsOfOneProducerAreTwoProducers(t *testing.T) {
+	one := []Piece{{Producer: c.ProducerTagger, Model: "pixai", P: 0.5}, {Producer: c.ProducerTagger, Model: "pixai", P: 0.4}}
+	if got := combine(one); math.Abs(got-0.5) > 1e-9 {
+		t.Errorf("one model keeps its strongest piece: %v", got)
+	}
+	two := []Piece{{Producer: c.ProducerTagger, Model: "pixai", P: 0.5}, {Producer: c.ProducerTagger, Model: "joytag", P: 0.4}}
+	if got := combine(two); math.Abs(got-0.7) > 1e-9 {
+		t.Errorf("two taggers, noisy-OR within rank 4: %v", got)
+	}
+	strong := []Piece{{Producer: c.ProducerTagger, Model: "pixai", P: 0.8}, {Producer: c.ProducerTagger, Model: "joytag", P: 0.8}}
+	if got := combine(strong); math.Abs(got-0.8) > 1e-9 {
+		t.Errorf("rank 4 is capped at 0.8: %v", got)
+	}
+}
+
+func TestVersionFollowsTheModelsTrust(t *testing.T) {
+	r := DefaultRules()
+	r.Models = []ModelTrust{{Producer: c.ProducerTagger, Model: "pixai", Trust: 0.9}, {Producer: c.ProducerTagger, Model: "joytag", Trust: 0.8}}
+	swapped := r
+	swapped.Models = []ModelTrust{r.Models[1], r.Models[0]}
+	if r.Version() == DefaultRules().Version() || r.Version() != swapped.Version() {
+		t.Errorf("versions %q, %q, %q", DefaultRules().Version(), r.Version(), swapped.Version())
+	}
+	trusted := r
+	trusted.Models = []ModelTrust{{Producer: c.ProducerTagger, Model: "pixai", Trust: 0.85}, r.Models[1]}
+	if trusted.Version() == r.Version() {
+		t.Errorf("a changed trust keeps the version %q", r.Version())
+	}
+	if p, ok := r.Trust(c.ProducerTagger, "joytag"); !ok || p != 0.8 {
+		t.Errorf("joytag's trust %v %v", p, ok)
+	}
+	if _, ok := r.Trust(c.ProducerTagger, "wd-eva02"); ok {
+		t.Errorf("a model not counted has a trust")
+	}
+}

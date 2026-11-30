@@ -102,13 +102,16 @@ const MaxJobAttempts = 3
 // Job is one unit of work. (File, Kind, Producer, Model) identifies it; there
 // is at most one job per identity. Done jobs are deleted.
 type Job struct {
-	ID        JobID
-	File      FileID // 0 for JobCapture
-	Kind      JobKind
-	Producer  string // for JobDescribe: the model's producer
-	Model     string
-	Arg       string // for JobCapture: the URL
-	Priority  Priority
+	ID       JobID
+	File     FileID // 0 for JobCapture
+	Kind     JobKind
+	Producer string // for JobDescribe: the model's producer
+	Model    string
+	Arg      string // for JobCapture: the URL
+	Priority Priority
+	// Rank orders one file's jobs of a kind, lowest first: for describe,
+	// the embedding 0, then the taggers in role order (ADR 0047 §17).
+	Rank      int
 	State     JobState
 	Attempts  int
 	NotBefore time.Time // retry no earlier than this
@@ -120,7 +123,10 @@ type Job struct {
 // few jobs at a time, so reprioritising needs no cancel message.
 type JobQueue interface {
 	// Ensure creates each job if it does not exist and raises its priority
-	// if it does. A failed job is left alone unless retryFailed is set.
+	// if it does. A failed job is left alone unless retryFailed is set. A
+	// describe job of a file whose new-file claim has not settled (new, or
+	// with an identity choice open; ADR 0043) is not made: it waits for the
+	// claim, so a moved file is not described again (ADR 0047 §17).
 	Ensure(ctx context.Context, jobs []Job, retryFailed bool) error
 
 	// SetVisible replaces the set of files that are on screen. Their jobs run
@@ -129,8 +135,9 @@ type JobQueue interface {
 	SetVisible(files []FileID)
 
 	// Take marks up to n runnable jobs of the given kinds as running and
-	// returns them: visible files first, then priority, then newest file. A
-	// suspect job is only ever returned alone.
+	// returns them: visible files first, then priority, then newest file,
+	// one file's jobs together by Rank. A suspect job is only ever returned
+	// alone.
 	Take(ctx context.Context, kinds []JobKind, n int) ([]Job, error)
 
 	// Complete deletes the job.

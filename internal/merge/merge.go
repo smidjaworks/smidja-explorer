@@ -138,17 +138,27 @@ func (v *Vocabulary) resolve(o observation) []Candidate {
 	return []Candidate{{Type: kind, Key: key}}
 }
 
-// combine is a candidate's confidence: each producer's strongest piece;
-// noisy-OR within a rank, capped; noisy-OR across the ranks, at most
-// maxConfidence (ADR 0045 §2).
+// producerModel tells producers apart: a producer and, for a model's
+// evidence, its model. Two taggers are two producers (ADR 0047 §8).
+type producerModel struct {
+	producer string
+	model    string
+}
+
+// combine is a candidate's confidence: each producer's strongest piece,
+// a producer being a producer and model; noisy-OR within a rank, capped;
+// noisy-OR across the ranks, at most maxConfidence (ADR 0045 §2).
 func combine(pieces []Piece) float64 {
-	best := map[string]float64{}
+	best := map[producerModel]float64{}
 	for _, p := range pieces {
-		best[p.Producer] = max(best[p.Producer], p.P)
+		k := producerModel{p.Producer, p.Model}
+		best[k] = max(best[k], p.P)
 	}
 	miss := map[int]float64{}
-	for _, producer := range slices.Sorted(maps.Keys(best)) {
-		rank := trusts[producer].rank
+	for _, producer := range slices.SortedFunc(maps.Keys(best), func(a, b producerModel) int {
+		return cmp.Or(cmp.Compare(a.producer, b.producer), cmp.Compare(a.model, b.model))
+	}) {
+		rank := trusts[producer.producer].rank
 		if _, ok := miss[rank]; !ok {
 			miss[rank] = 1
 		}

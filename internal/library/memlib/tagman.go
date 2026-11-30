@@ -40,6 +40,7 @@ func (l *Library) dropTag(tag c.TagID) {
 		delete(on, tag)
 	}
 	l.dropPairs(tag)
+	l.dropPhase4Tag(tag)
 	for id, t := range l.tags {
 		if t.Parent == tag {
 			t.Parent = 0
