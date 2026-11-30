@@ -28,7 +28,7 @@ const (
 	similarMax   = 1000
 )
 
-func errNoEmbedder() error {
+func errEmbedderNotInUse() error {
 	return fail(api.APIUnavailable, api.ReasonNoEmbedder, "No embedding model is in use", nil)
 }
 
@@ -75,14 +75,14 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 // embedderOrFail is the model in use, or the error that there is none.
 func (k *Core) embedderOrFail(ctx context.Context) (string, error) {
 	if k.Vectors == nil || k.Held == nil {
-		return "", errNoEmbedder()
+		return "", errEmbedderNotInUse()
 	}
 	model, err := k.embedder(ctx)
 	if err != nil {
-		return "", storeError(err, errNoEmbedder())
+		return "", storeError(err, errEmbedderNotInUse())
 	}
 	if model == "" {
-		return "", errNoEmbedder()
+		return "", errEmbedderNotInUse()
 	}
 	return model, nil
 }
