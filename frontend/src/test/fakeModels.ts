@@ -131,8 +131,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
     data.state = { ...data.state, models: data.state.models.map((m) => (m.id === id ? { ...m, ...change } : m)) };
   };
   /** As Go's queue: a download waits while another runs. */
-  const queued = (): string =>
-    data.state.models.some((m) => m.state === "downloading") ? "queued" : "downloading";
+  const queued = (): string => (data.state.models.some((m) => m.state === "downloading") ? "queued" : "downloading");
   const each = (change: (m: Model) => Partial<Model>): void => {
     data.state = { ...data.state, models: data.state.models.map((m) => ({ ...m, ...change(m) })) };
   };
