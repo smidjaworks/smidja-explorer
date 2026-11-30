@@ -156,7 +156,7 @@ func (l *Loaded) best(scores []float32, n int, keep func(c.FileID) bool) []Hit {
 		perFile[i] = float32(math.Inf(-1))
 	}
 	for i, s := range scores {
-		if p := idx.slot[i]; s > perFile[p] {
+		if p := idx.slot[i]; p >= 0 && s > perFile[p] {
 			perFile[p] = s
 		}
 	}
@@ -201,7 +201,8 @@ func (h *hitHeap) Pop() any {
 }
 
 // fileIndex is where each file's vectors are: Files are the distinct
-// files by ID, slot the place in Files of each vector, and Pick the vector
+// current files by ID, slot the place in Files of each vector (-1 for one
+// no longer current), and pick the vector
 // that stands for each file where one is wanted (the look-alike groups):
 // its whole-file view when it has one, else its first.
 type fileIndex struct {
@@ -217,7 +218,12 @@ func (l *Loaded) index() *fileIndex {
 }
 
 func (l *Loaded) makeIndex() fileIndex {
-	files := slices.Clone(l.Files)
+	files := make([]c.FileID, 0, l.Len())
+	for i, f := range l.Files {
+		if l.Alive(i) {
+			files = append(files, f)
+		}
+	}
 	slices.Sort(files)
 	files = slices.Compact(files)
 	at := make(map[c.FileID]int32, len(files))
@@ -229,6 +235,10 @@ func (l *Loaded) makeIndex() fileIndex {
 		idx.pick[p] = -1
 	}
 	for i, f := range l.Files {
+		if !l.Alive(i) {
+			idx.slot[i] = -1
+			continue
+		}
 		p := at[f]
 		idx.slot[i] = p
 		if idx.pick[p] < 0 || (l.Views[i].Index == 0 && l.Views[idx.pick[p]].Index != 0) {

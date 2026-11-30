@@ -21,12 +21,20 @@ type Loaded struct {
 	Files  []c.FileID
 	Views  []c.ViewRef
 	Halves []uint16
+	// dead marks the vectors replaced or deleted since the load: they are
+	// still in the arrays, which are shared, but nothing finds them. A
+	// vector past its end is current.
+	dead []bool
 
 	once sync.Once // makes idx on first use, after the vectors are added
 	idx  fileIndex
 }
 
-// Len is how many vectors are held.
+// Alive reports whether vector i is still current: not replaced or
+// deleted since the load.
+func (l *Loaded) Alive(i int) bool { return i >= len(l.dead) || !l.dead[i] }
+
+// Len is how many vectors are held, those no longer current among them.
 func (l *Loaded) Len() int { return len(l.Files) }
 
 // Vector returns vector i as float32 numbers, in a new slice.

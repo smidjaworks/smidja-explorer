@@ -168,3 +168,61 @@ func TestPerFilePrefersTheWholeFileView(t *testing.T) {
 		t.Errorf("per file: %v at %v; want 3, 5 at 1, 2", files, at)
 	}
 }
+
+// A vector written after the load is found by the next scan; one replaced
+// or deleted is not, and what an earlier Get returned does not change.
+func TestTheHeldVectorsFollowTheWrites(t *testing.T) {
+	ctx := context.Background()
+	mem := vectors.NewMemory()
+	loader := vectors.NewLoader(mem)
+	store := loader.Watch(mem)
+	view := c.ViewRef{Kind: c.ViewImage}
+	for f, vec := range map[c.FileID][]float32{1: {1, 0}, 2: {0, 1}} {
+		if err := store.PutVector(ctx, "m", f, view, vec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := loader.Get(ctx, "m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := func(l *vectors.Loaded) []c.FileID {
+		hits, err := l.Similar(ctx, []float32{1, 0}, 10, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return hitFiles(hits)
+	}
+	if err := store.PutVector(ctx, "m", 3, view, []float32{0.8, 0.6}); err != nil { // a new file
+		t.Fatal(err)
+	}
+	if err := store.PutVector(ctx, "m", 2, view, []float32{0.6, 0.8}); err != nil { // replaced
+		t.Fatal(err)
+	}
+	if err := store.PutVector(ctx, "other", 9, view, []float32{1, 0}); err != nil { // another model
+		t.Fatal(err)
+	}
+	after, _ := loader.Get(ctx, "m")
+	if got := found(after); !slices.Equal(got, []c.FileID{1, 3, 2}) {
+		t.Errorf("after the writes: %v; want 1, 3, 2", got)
+	}
+	if hits, _ := after.Similar(ctx, []float32{1, 0}, 10, nil); hits[2].Similarity < 0.59 {
+		t.Errorf("file 2 is found by its old vector: %v", hits[2].Similarity)
+	}
+	if got := found(before); !slices.Equal(got, []c.FileID{1, 2}) {
+		t.Errorf("what the first Get returned changed: %v", got)
+	}
+	if err := store.DeleteFileVectors(ctx, []c.FileID{1}); err != nil {
+		t.Fatal(err)
+	}
+	gone, _ := loader.Get(ctx, "m")
+	if got := found(gone); !slices.Equal(got, []c.FileID{3, 2}) {
+		t.Errorf("after file 1 was deleted: %v; want 3, 2", got)
+	}
+	if files, _ := gone.PerFile(); !slices.Equal(files, []c.FileID{2, 3}) {
+		t.Errorf("per file after the delete: %v", files)
+	}
+	if err := store.DeleteModelData(ctx, "m"); err != nil || loader.Holds("m") {
+		t.Errorf("the model's data went and its vectors are still held: %v", err)
+	}
+}

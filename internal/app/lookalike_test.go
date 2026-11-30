@@ -66,7 +66,8 @@ func newLookalikeLib(t *testing.T) *lookalikeLib {
 	must(t, lib.SetActive(ctx, c.RoleEmbedderImage, "m"))
 	core := NewCore(lib, platform.NewFake())
 	store := vectors.NewMemory()
-	core.Vectors, core.Held = store, vectors.NewLoader(store)
+	core.Held = vectors.NewLoader(store)
+	core.Vectors = core.Held.Watch(store)
 	core.Lookalikes = NewLookalikes(core, nil)
 	l := &lookalikeLib{core: core, root: root.ID, sub: sub.ID, r: rand.New(rand.NewPCG(3, 4))}
 	l.fill(t, idsIn(t, core, sub.ID), idsIn(t, core, root.ID))
@@ -145,6 +146,26 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 	must(t, err)
 	if len(inRoot.Files) != 27 || len(below.Files) != 31 {
 		t.Errorf("%d in the folder and %d below it; want 27 and 31", len(inRoot.Files), len(below.Files))
+	}
+}
+
+// A file embedded after the vectors were loaded is found by the next find
+// similar, by its new vector.
+func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	asked := []int64{int64(l.clusters[1][0])}
+	first, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	must(t, err)
+	loner := idsIn(t, l.core, l.root)[20]
+	if slices.Contains(rowIDs(first.Files), loner) {
+		t.Fatalf("the loner %d is among the first found", loner)
+	}
+	l.put(t, loner, l.centres[1]) // embedded again: now the cluster's centre
+	again, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	must(t, err)
+	if !slices.Contains(rowIDs(again.Files), loner) {
+		t.Errorf("found %v after the new vector; want %d among them", rowIDs(again.Files), loner)
 	}
 }
 

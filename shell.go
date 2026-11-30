@@ -190,12 +190,12 @@ func (sh *shell) build(plat contracts.Platform) error {
 // library holds roles, the clean-up keeps every model's. The repair needs
 // the library to list the embeddings' markers, and runs once it can.
 func (sh *shell) useVectors(core *app.Core) {
-	core.Vectors = sh.vectors
 	core.Held = vectors.NewLoader(sh.vectors)
+	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	core.Lookalikes = app.NewLookalikes(core, sh.emit)
-	core.Cleanup.UseVectors(sh.vectors, nil)
+	core.Cleanup.UseVectors(core.Vectors, nil)
 	if marks, ok := any(sh.lib).(app.EmbeddingMarkers); ok {
-		sh.repair = app.NewVectorRepair(marks, sh.vectors, sh.backlog.Held)
+		sh.repair = app.NewVectorRepair(marks, core.Vectors, sh.backlog.Held)
 	}
 }
 
