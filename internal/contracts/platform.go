@@ -45,8 +45,6 @@ type SentLog interface {
 type Activity struct {
 	FullScreenBusy bool          // a full-screen game or presentation is in front
 	ListedProgram  string        // a program from Settings.PauseFor that is running; empty if none
-	GPUUtil        int           // percent, from other processes; -1 if unknown
-	GPUMemFreeMB   int           // -1 if unknown
 	CPUUtil        int           // percent, from other processes
 	IdleFor        time.Duration // since the last keyboard or mouse input
 	OnBattery      bool
@@ -81,6 +79,31 @@ type FolderChange struct {
 // ErrWatchNotSupported is returned by Platform.Watch on a system without an
 // implementation. The app then finds changes by its scans alone.
 var ErrWatchNotSupported = errors.New("watching folders is not supported on this system")
+
+// GPUUsage is one reading of the graphics card (ADR 0047 §12): what other
+// programs use of it, per process where the system tells, and the card as a
+// whole. A number not known is -1.
+type GPUUsage struct {
+	OthersPct    int    // use by every process not among the app's own, percent
+	OthersEncPct int    // their use of the video encoder, percent
+	OthersMemMB  int    // their dedicated memory
+	WholePct     int    // the whole card, the app's own use included
+	MemFreeMB    int    // the card's memory free
+	MemTotalMB   int    // the card's memory
+	Source       string // where the per-process numbers came from: GPUFromNVML, GPUFromCounters or GPUFromWhole
+}
+
+// Where GPUUsage's per-process numbers came from.
+const (
+	GPUFromNVML     = "nvml"     // the driver's library
+	GPUFromCounters = "counters" // the system's performance counters
+	GPUFromWhole    = "whole"    // neither: only the whole card is known
+)
+
+// ErrNoGPUReading is returned by Platform.GPUUsage where nothing tells what
+// the card does: no card, no driver library and no counters, or a system
+// without an implementation.
+var ErrNoGPUReading = errors.New("the graphics card cannot be read on this system")
 
 // ErrNoIcons is returned by Platform.FileIcon on a system without an
 // implementation. The UI then shows the file's type in place of an icon.
@@ -163,6 +186,16 @@ type Platform interface {
 	Places() ([]Place, error)
 	// Activity samples the machine. Called every few seconds by the governor.
 	Activity(ownPIDs []int) (Activity, error)
+	// GPUUsage reads the graphics card, counting the processes in own as
+	// the app's, not as other programs'. Called every few seconds by the
+	// governor. ErrNoGPUReading where nothing can be read.
+	GPUUsage(own []int) (GPUUsage, error)
+	// ChildProcesses lists the processes started by pid and, in turn, by
+	// them: the app's worker and its web view's processes.
+	ChildProcesses(pid int) ([]int, error)
+	// RunningPrograms lists the file names of the programs running now
+	// ("game.exe"), each once, for the program list of the background work.
+	RunningPrograms() ([]string, error)
 	// LowerPriority puts a child process below normal priority.
 	LowerPriority(pid int) error
 	// HideConsole prepares a console program the app starts, before it

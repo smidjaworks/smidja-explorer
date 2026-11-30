@@ -25,7 +25,7 @@ const (
 func (k *Core) Prune(ctx context.Context, now time.Time) (int, error) {
 	open := append(k.tabFolders(ctx), k.Walks.Paths()...)
 	removed, err := k.Lib.PruneVisited(ctx, now.Add(-pruneAfter), open)
-	k.dropThumbs(context.WithoutCancel(ctx), removed) // what went, also when it stopped early
+	k.dropStored(context.WithoutCancel(ctx), removed) // what went, also when it stopped early
 	return len(removed), err
 }
 

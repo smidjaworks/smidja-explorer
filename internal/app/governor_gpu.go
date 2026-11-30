@@ -1,0 +1,180 @@
+package app
+
+import (
+	"slices"
+	"sync"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// Other programs' use of the card, as ADR 0047 §12 starts it: to be
+// measured on the owner's machine only when the owner asks (ADR 0039).
+const (
+	gpuWindow     = 10 * time.Second // others' use is averaged over this
+	gpuHoldPct    = 15               // their mean use that holds heavy work
+	gpuHoldEncPct = 10               // their mean encoder use that holds it
+	gpuQuietPct   = 5                // under this for governorQuiet, it resumes
+	gpuCheckEvery = 2 * time.Minute  // a card read only as a whole is read idle this often
+	gpuCheckFor   = 10 * time.Second // for this long
+)
+
+// gpuSample is one reading of others' use.
+type gpuSample struct {
+	at       time.Time
+	pct, enc int
+}
+
+// gpuWatch follows other programs' use of the card from one reading to the
+// next. The zero value is ready.
+type gpuWatch struct {
+	samples   []gpuSample // the last gpuWindow
+	held      bool
+	quiet     time.Time // since when their use is under gpuQuietPct, while held
+	nextCheck time.Time // the next read of the whole card while the worker idles
+	checkEnd  time.Time
+}
+
+// step takes one reading. held says others' use holds heavy work;
+// checking that heavy work waits a moment for the whole card to be read
+// while the worker idles. A card that cannot be read holds nothing.
+func (w *gpuWatch) step(u c.GPUUsage, err error, busy bool, now time.Time) (held, checking bool) {
+	pct, enc, ok := others(u, err)
+	if !ok {
+		*w = gpuWatch{}
+		return false, false
+	}
+	if u.Source == c.GPUFromWhole {
+		if checking, wait := w.whole(busy, now); wait {
+			return w.held, checking
+		}
+	}
+	w.add(gpuSample{now, pct, enc})
+	w.decide(pct, enc, now)
+	return w.held, now.Before(w.checkEnd)
+}
+
+// others are others' use and their encoder's from a reading; ok is false
+// when nothing is known. Read as a whole, the card's use is theirs while
+// the worker idles, and the encoder is not known.
+func others(u c.GPUUsage, err error) (pct, enc int, ok bool) {
+	switch {
+	case err != nil:
+		return 0, 0, false
+	case u.Source == c.GPUFromWhole:
+		return u.WholePct, 0, u.WholePct >= 0
+	}
+	return u.OthersPct, max(u.OthersEncPct, 0), u.OthersPct >= 0
+}
+
+// whole handles a card read only as a whole: while the worker does model
+// work, the reading mixes its use with the others', so it is not taken
+// (wait), the last decision stands, and every gpuCheckEvery heavy work
+// waits gpuCheckFor between batches for the card to be read idle.
+func (w *gpuWatch) whole(busy bool, now time.Time) (checking, wait bool) {
+	if !busy {
+		return false, false
+	}
+	if w.nextCheck.IsZero() {
+		w.nextCheck = now.Add(gpuCheckEvery)
+	}
+	if !now.Before(w.nextCheck) {
+		w.checkEnd = now.Add(gpuCheckFor)
+		w.nextCheck = now.Add(gpuCheckEvery)
+	}
+	return now.Before(w.checkEnd), true
+}
+
+// add keeps a sample and drops those older than gpuWindow.
+func (w *gpuWatch) add(s gpuSample) {
+	w.samples = slices.DeleteFunc(append(w.samples, s), func(o gpuSample) bool {
+		return s.at.Sub(o.at) >= gpuWindow
+	})
+}
+
+// decide holds when the mean over a whole window reaches the thresholds,
+// and releases after governorQuiet under gpuQuietPct.
+func (w *gpuWatch) decide(pct, enc int, now time.Time) {
+	if !w.held {
+		meanPct, meanEnc, full := w.mean(now)
+		w.held = full && (meanPct >= gpuHoldPct || meanEnc >= gpuHoldEncPct)
+		w.quiet = time.Time{}
+		return
+	}
+	if pct >= gpuQuietPct || enc >= gpuQuietPct {
+		w.quiet = time.Time{}
+		return
+	}
+	if w.quiet.IsZero() {
+		w.quiet = now
+	}
+	if now.Sub(w.quiet) >= governorQuiet {
+		w.held, w.quiet = false, time.Time{}
+	}
+}
+
+// mean is the mean use over the samples; full says they span the window,
+// so one busy moment at the start does not hold the work.
+func (w *gpuWatch) mean(now time.Time) (pct, enc float64, full bool) {
+	if len(w.samples) == 0 {
+		return 0, 0, false
+	}
+	for _, s := range w.samples {
+		pct += float64(s.pct)
+		enc += float64(s.enc)
+	}
+	n := float64(len(w.samples))
+	return pct / n, enc / n, now.Sub(w.samples[0].at) >= gpuWindow-governorEvery
+}
+
+// ownEvery is how often the app's own processes are looked up again: the
+// web view starts and ends its processes as it likes.
+const ownEvery = time.Minute
+
+// OwnProcesses are the app's processes, left out of what the governor
+// measures: the app, the worker, and every process they started, the
+// web view's among them, so the window's own drawing does not hold the
+// work while the owner scrolls (ADR 0047 §12). The zero value is not
+// usable; call NewOwnProcesses.
+type OwnProcesses struct {
+	plat   c.Platform
+	self   int
+	worker func() int // the worker's process, 0 while none runs
+	clock  func() time.Time
+
+	mu       sync.Mutex
+	children []int
+	at       time.Time // when children were looked up
+}
+
+func NewOwnProcesses(plat c.Platform, self int, worker func() int) *OwnProcesses {
+	return &OwnProcesses{plat: plat, self: self, worker: worker, clock: time.Now}
+}
+
+// PIDs lists the processes, the children as last looked up.
+func (o *OwnProcesses) PIDs() []int {
+	pids := []int{o.self}
+	if pid := o.worker(); pid != 0 {
+		pids = append(pids, pid)
+	}
+	for _, pid := range o.descendants() {
+		if !slices.Contains(pids, pid) {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
+}
+
+// descendants are the processes below the app, looked up at most once
+// every ownEvery; a failed look keeps the last list.
+func (o *OwnProcesses) descendants() []int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if now := o.clock(); o.at.IsZero() || now.Sub(o.at) >= ownEvery {
+		o.at = now
+		if kids, err := o.plat.ChildProcesses(o.self); err == nil {
+			o.children = kids
+		}
+	}
+	return o.children
+}

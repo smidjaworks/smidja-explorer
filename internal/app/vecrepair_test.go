@@ -1,0 +1,147 @@
+package app
+
+import (
+	"context"
+	"slices"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
+)
+
+// fakeMarkers is the marker rows of library.db, by model and file.
+type fakeMarkers struct {
+	rows    map[string]map[c.FileID][]c.Evidence
+	deleted []c.FileID
+}
+
+func newFakeMarkers() *fakeMarkers {
+	return &fakeMarkers{rows: map[string]map[c.FileID][]c.Evidence{}}
+}
+
+func (f *fakeMarkers) MarkerModels(context.Context) ([]string, error) {
+	var out []string
+	for m, files := range f.rows {
+		if len(files) > 0 {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeMarkers) CountMarkers(_ context.Context, model string) (int, error) {
+	n := 0
+	for _, rows := range f.rows[model] {
+		n += len(rows)
+	}
+	return n, nil
+}
+
+func (f *fakeMarkers) MarkedFiles(_ context.Context, model string, after c.FileID, limit int) ([]c.FileID, error) {
+	var ids []c.FileID
+	for id := range f.rows[model] {
+		if id > after {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return ids[:min(limit, len(ids))], nil
+}
+
+func (f *fakeMarkers) DeleteEvidence(_ context.Context, file c.FileID, producer, model string) error {
+	if producer == c.ProducerEmbedder {
+		delete(f.rows[model], file)
+		f.deleted = append(f.deleted, file)
+	}
+	return nil
+}
+
+func (f *fakeMarkers) PutEvidence(_ context.Context, rows []c.Evidence) error {
+	for _, e := range rows {
+		if f.rows[e.Model] == nil {
+			f.rows[e.Model] = map[c.FileID][]c.Evidence{}
+		}
+		f.rows[e.Model][e.File] = append(f.rows[e.Model][e.File], e)
+	}
+	return nil
+}
+
+func (f *fakeMarkers) mark(model string, files ...c.FileID) {
+	for _, file := range files {
+		_ = f.PutEvidence(context.Background(), []c.Evidence{embeddingMarker(file, c.ViewRef{Kind: c.ViewImage}, model, time.Time{})})
+	}
+}
+
+func putVectors(t *testing.T, s c.VectorStore, model string, files ...c.FileID) {
+	t.Helper()
+	for _, f := range files {
+		if err := s.PutVector(context.Background(), model, f, c.ViewRef{Kind: c.ViewImage}, []float32{1, 0}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func markedFiles(f *fakeMarkers, model string) []c.FileID {
+	ids, _ := f.MarkedFiles(context.Background(), model, 0, 1<<30)
+	return ids
+}
+
+func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	marks.mark("m", 1, 2, 3, 5)        // 2 and 5 have no vector
+	putVectors(t, store, "m", 1, 3, 4) // 4 has no marker
+	marks.mark("only-markers", 7)      // vectors.db was made anew
+	putVectors(t, store, "only-vectors", 8)
+	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := markedFiles(marks, "m"); !slices.Equal(got, []c.FileID{1, 3, 4}) {
+		t.Errorf("files marked for m: %v; want 1, 3, 4", got)
+	}
+	if len(markedFiles(marks, "only-markers")) != 0 {
+		t.Errorf("a marker without a vector was kept")
+	}
+	if got := markedFiles(marks, "only-vectors"); !slices.Equal(got, []c.FileID{8}) {
+		t.Errorf("files marked for only-vectors: %v; want 8", got)
+	}
+	row := marks.rows["m"][4][0]
+	if row.Kind != c.EvidenceEmbedding || row.Producer != c.ProducerEmbedder || row.View.Kind != c.ViewImage {
+		t.Errorf("the marker written: %+v", row)
+	}
+	if n, _ := store.CountVectors(context.Background(), "m"); n != 3 {
+		t.Errorf("the repair changed the vectors: %d left", n)
+	}
+}
+
+func TestTheRepairLeavesEqualCountsAlone(t *testing.T) {
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	marks.mark("m", 1, 2)
+	putVectors(t, store, "m", 1, 3) // differ, but the counts agree (ADR 0027)
+	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(marks.deleted) != 0 || !slices.Equal(markedFiles(marks, "m"), []c.FileID{1, 2}) {
+		t.Errorf("equal counts were walked: deleted %v", marks.deleted)
+	}
+}
+
+// The walk crosses pages on both sides.
+func TestTheRepairWalksPageByPage(t *testing.T) {
+	marks, store := newFakeMarkers(), vectors.NewMemory()
+	var odd, all []c.FileID
+	for f := c.FileID(1); f <= repairPage+repairPage/2; f++ {
+		all = append(all, f)
+		if f%2 == 1 {
+			odd = append(odd, f)
+		}
+	}
+	marks.mark("m", odd...)
+	putVectors(t, store, "m", all...)
+	if err := NewVectorRepair(marks, store, nil).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := markedFiles(marks, "m"); !slices.Equal(got, all) {
+		t.Errorf("%d files marked; want %d", len(got), len(all))
+	}
+}

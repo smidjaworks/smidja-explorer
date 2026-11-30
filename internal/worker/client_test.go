@@ -1,12 +1,9 @@
 package worker
 
 import (
-	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -15,72 +12,41 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
+	"reflib/internal/worker/workertest"
 )
 
-// The test binary doubles as a stand-in worker: started with this variable
-// set, it speaks just enough of the protocol and never runs the tests.
-const fakeEnv = "REFLIB_TEST_FAKE_WORKER"
-
+// The test binary doubles as the scripted fake worker (workertest): started
+// with its variable set, it speaks enough of the protocol and never runs the
+// tests.
 func TestMain(m *testing.M) {
-	if os.Getenv(fakeEnv) != "" {
-		fakeWorker()
+	if workertest.Main() {
 		return
 	}
 	os.Exit(m.Run())
 }
 
-// The fake's modes: it exits at once with fakeDies; a thumbnail of
-// fakeCrash ends it as a crash would, and one of fakeHang is never answered.
+// The fake's scripts: a thumbnail of fakeCrash ends it as a crash would, and
+// one of fakeHang is never answered; in fakeDies mode it exits at once.
 const (
-	fakeDies  = "dies"
-	fakeCrash = "crash"
-	fakeHang  = "hang"
+	fakeDies  = workertest.ModeDies
+	fakeCrash = workertest.Crash
+	fakeHang  = workertest.Hang
+	scripted  = workertest.ModeScripted
 )
-
-func fakeWorker() {
-	if os.Getenv(fakeEnv) == fakeDies {
-		os.Exit(3)
-	}
-	in := bufio.NewReader(os.Stdin)
-	for {
-		line, err := in.ReadBytes('\n')
-		if err != nil {
-			return // stdin closed: exit, as the real worker does
-		}
-		var req c.Request
-		if json.Unmarshal(line, &req) != nil {
-			continue
-		}
-		var thumb c.ThumbnailParams
-		_ = json.Unmarshal(req.Params, &thumb)
-		switch {
-		case req.Method == c.MethodThumbnail && thumb.Path == fakeCrash:
-			os.Exit(3)
-		case req.Method == c.MethodThumbnail && thumb.Path == fakeHang:
-		case req.Method == c.MethodHello:
-			fmt.Printf(`{"id":%d,"result":{"protocol":%d,"version":"fake","formats":["jpeg"],"ort_version":""}}`+"\n", req.ID, c.ProtocolVersion)
-		case req.Method == c.MethodTag: // never answered, to test waiting
-		default:
-			fmt.Printf(`{"id":%d,"error":{"code":"unsupported","message":"not in the fake"}}`+"\n", req.ID)
-		}
-	}
-}
 
 // fake returns this test program, started as the fake worker in mode.
 func fake(t *testing.T, mode string) string {
 	t.Helper()
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv(fakeEnv, mode)
-	return self
+	return workertest.Exe(t, mode)
 }
+
+// hangingTag is a model request the fake never answers.
+var hangingTag = c.TagParams{Model: "m", Input: c.InputParams{Kind: c.InputImage, Path: fakeHang}}
 
 func start(t *testing.T) *Client {
 	t.Helper()
 	prepared := false
-	cl, err := Start(fake(t, "1"), io.Discard, func(*exec.Cmd) { prepared = true })
+	cl, err := Start(fake(t, scripted), io.Discard, func(*exec.Cmd) { prepared = true })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +74,7 @@ func TestHelloErrorAndClose(t *testing.T) {
 
 	short, cancelShort := context.WithTimeout(ctx, 50*time.Millisecond)
 	defer cancelShort()
-	if _, err := cl.Tag(short, c.TagParams{}); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := cl.Tag(short, hangingTag); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("a request with no reply: got %v, want a deadline error", err)
 	}
 
@@ -124,7 +90,7 @@ func TestWaitingRequestEndsWhenTheWorkerDies(t *testing.T) {
 	cl := start(t)
 	got := make(chan error, 1)
 	go func() {
-		_, err := cl.Tag(context.Background(), c.TagParams{})
+		_, err := cl.Tag(context.Background(), hangingTag)
 		got <- err
 	}()
 	time.Sleep(100 * time.Millisecond)
@@ -165,22 +131,33 @@ func TestARequestPastItsDeadlineKillsTheWorker(t *testing.T) {
 	}
 }
 
-func TestAtMostMaxInFlightRequestsAreWithTheWorker(t *testing.T) {
+func TestThumbnailsAndModelRequestsHaveTheirOwnLimits(t *testing.T) {
 	cl := start(t)
 	defer func() { _ = cl.Close() }()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	hanging := c.ThumbnailParams{Path: fakeHang}
 	for range MaxInFlight {
-		go func() { _, _ = cl.Tag(ctx, c.TagParams{}) }()
+		go func() { _, _ = cl.Thumbnail(ctx, hanging) }()
 	}
-	waitFor(t, func() bool { return cl.inFlight() == MaxInFlight })
+	for range MaxModelInFlight {
+		go func() { _, _ = cl.Tag(ctx, hangingTag) }()
+	}
+	waitFor(t, func() bool { return cl.inFlight() == MaxInFlight+MaxModelInFlight })
 	short, cancelShort := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancelShort()
-	if _, err := cl.Hello(short, c.HelloParams{Protocol: c.ProtocolVersion}); !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("a request over the cap: got %v, want it to wait", err)
+	if _, err := cl.Thumbnail(short, hanging); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a thumbnail over the cap: got %v, want it to wait", err)
 	}
-	if n := cl.inFlight(); n != MaxInFlight {
-		t.Errorf("%d requests with the worker, want %d", n, MaxInFlight)
+	if _, err := cl.Embed(short, c.EmbedParams{Model: "m", Input: hangingTag.Input}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a model request over the cap: got %v, want it to wait", err)
+	}
+	// Control methods take no slot: hello is answered beside them all.
+	if _, err := cl.Hello(ctx, c.HelloParams{Protocol: c.ProtocolVersion}); err != nil {
+		t.Errorf("a control method waited for a slot: %v", err)
+	}
+	if n := cl.inFlight(); n != MaxInFlight+MaxModelInFlight {
+		t.Errorf("%d requests with the worker, want %d", n, MaxInFlight+MaxModelInFlight)
 	}
 }
 

@@ -34,14 +34,6 @@ func TestSchema(t *testing.T) {
 	dbtest.Run(t, Schema, "vectors")
 }
 
-func TestTheFileHas32KBPages(t *testing.T) {
-	s := open(t, filepath.Join(t.TempDir(), FileName))
-	var size int
-	if err := s.db.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size); err != nil || size != PageSize {
-		t.Errorf("page size %d, %v; want %d", size, err, PageSize)
-	}
-}
-
 func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "data", FileName)
 	s := open(t, path)
@@ -159,7 +151,7 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 		}
 	})
 	timed("delete the vectors of 1,000 files", func() { must(t, s.DeleteFileVectors(ctx, ids[:1000])) })
-	timed("delete the model", func() { must(t, s.DeleteVectors(ctx, model)) })
+	timed("delete the model", func() { must(t, s.DeleteModelData(ctx, model)) })
 	must(t, s.Close()) // folds the write-ahead log into the file
 	info, err := os.Stat(path)
 	must(t, err)

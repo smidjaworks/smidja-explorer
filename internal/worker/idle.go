@@ -48,15 +48,17 @@ func stopTimer(t *time.Timer) {
 }
 
 // retireIdle stops handing out cl when it has had nothing to do for
-// IdleAfter, and reports StateResting. It reports whether it did.
+// IdleAfter and holds no model (ADR 0047 §13: the governor unloads them
+// first), and reports StateResting. It reports whether it did.
 func (s *Supervisor) retireIdle(cl *Client) bool {
 	s.mu.Lock()
-	if s.stopped || s.client != cl || s.busy > 0 || time.Since(s.lastUse) < s.IdleAfter {
+	if s.stopped || s.client != cl || s.busy > 0 || len(s.models.loaded) > 0 || time.Since(s.lastUse) < s.IdleAfter {
 		s.mu.Unlock()
 		return false
 	}
 	s.client, s.resting = nil, true
-	s.reopen()
+	s.models.runtimeOn = false // the next LoadModel loads it; a thumbnail does not need it
+	s.shutGates()
 	s.mu.Unlock()
 	s.report(StateResting, "")
 	return true

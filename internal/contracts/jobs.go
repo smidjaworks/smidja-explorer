@@ -59,8 +59,12 @@ type Governor interface {
 	RunNow(d time.Duration)
 	PauseFor(d time.Duration)
 	// OnChange is called when an allowance changes, so the scheduler can stop
-	// handing out work and unload models after a long pause.
+	// handing out work. Heavy work held frees the card at once (ADR 0047 §12).
 	OnChange(fn func(c WorkClass, a Allowance, reason string))
+	// CanLoad says whether a model needing needMB of the card's memory may
+	// load now: only with that and 1 GB more free. A card whose free memory
+	// is not known lets it load.
+	CanLoad(needMB int) (ok bool, reason string)
 }
 
 type JobState string

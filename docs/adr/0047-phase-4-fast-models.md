@@ -360,13 +360,13 @@ CREATE TABLE neighbours (
 CREATE TABLE lookalike_groups (
     model_id TEXT    NOT NULL,
     file_id  INTEGER NOT NULL,
-    group_id INTEGER NOT NULL,
+    group_id INTEGER NOT NULL,     -- the medoid's file ID: a group needs no table of its own
     PRIMARY KEY (model_id, file_id)
 ) STRICT;
 CREATE INDEX lookalike_groups_group ON lookalike_groups (model_id, group_id);
 ```
 
-New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rule's examples), `PutCells`, `Cells`, `PutNeighbours`, `EachNeighbours`, `ReplaceGroups`, `Groups` (paged, with size and medoid), `GroupOf(file)`, and `DeleteModelData(model)` with the vectors' sweep of deleted files reaching the new tables.
+New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rule's examples), `PutCells`, `Cells`, `PutNeighbours`, `EachNeighbours`, `ReplaceGroups`, `Groups` (paged, largest first, with size and medoid), `GroupOf(file)` (with its members), and `DeleteModelData(model)` (every table, 5,000 rows a step), which takes the place of `DeleteVectors`; `DeleteFileVectors` reaches the new tables. For the repair and the sweep: `Models`, `FilesOf(model, after, limit)`, and `FileIDs`, `Space` and `Compact` as `ThumbStore` has them. `vectors.Loader` holds the active model's vectors in memory as halves, read with `EachVector` on first use; the shell lets them go when it closes the hidden window's webview (section 5).
 
 ### 11. Licences shown in the app
 
@@ -442,9 +442,9 @@ So a game that uses the card but is not full screen holds the models and leaves 
 - **The card is freed at once.** When heavy work is held for a full-screen program, others' GPU use, a listed program or the hours, the app does not wait: once the batch in flight has finished (a second or two), it unloads every model and restarts the worker without the runtime, which ends the CUDA context and its memory too (an `unload_model` alone leaves the context, about 300 to 500 MB). Thumbnails pause for about a second. When the hold ends, the models load again on the first heavy job, a few seconds each. This is what "without a dropped frame in a game" needs; holding the memory for 10 minutes would leave a game short of it.
 - **A full-screen program and battery** stay as built in phase 1a, per class as above.
 
-**The program list** starts empty: launchers such as Steam run all day in the tray, so a list with them would hold the work for ever. Settings › Background work has "Add a program", which offers the programs running now by name, and a field for a name. A listed program holds heavy work while it runs.
+**The program list** starts empty: launchers such as Steam run all day in the tray, so a list with them would hold the work for ever. Settings › Background work has "Add a program", which offers the programs running now by name (`Platform.RunningPrograms`), and a field for a name, matched in any case with or without `.exe`. A listed program holds heavy work while it runs.
 
-**Set hours**: off by default; when on, 01:00 to 07:00 to begin with, the owner's to change. Outside them, heavy work waits; a full-screen program still holds it inside them.
+**Set hours**: off by default; when on, 01:00 to 07:00 to begin with, the owner's to change. They are the mode `scheduled` of the setting `backgroundRules` (`auto`, `scheduled`, `manual`: the values of `contracts.Settings.BackgroundMode`), which also holds the hours and the program list; `manual` is "Only when I say", heavy work only after "Run now", built behind the same setting until board 6 is agreed. Outside them, heavy work waits; a full-screen program still holds it inside them.
 
 **"Run now"** in the status pill ignores the GPU, the program list and the hours (not a full-screen program, not battery) until the queue is empty or for 2 hours, whichever is first. **"Pause for an hour"** holds all background work for an hour.
 
@@ -678,7 +678,7 @@ The check runs again after a new runtime pack is installed, since another ONNX R
 
 **Describe jobs wait for the new-file claim** ([0043](0043-sources-batches-and-file-identity.md)): a file the scanner just found may be a moved or renamed file whose evidence the claim carries over. Its describe jobs are made only once the claim has settled (the file matched an old row, and keeps its evidence, or it is new), so a moved folder is not tagged and embedded again.
 
-**`vectors.db` in the app.** The shell opens it at start, after `library.db`, as one of the data folder's databases (`databasesOf` in `databases.go`): its updates run in the start-up window like the others', a file SQLite calls damaged is set aside and made again (0046), and the page size of section 6 is applied on opening. At start, in the background, **the repair** of 0027 compares the embedding's marker rows in `library.db` with the rows of `vectors.db`, a page of 5,000 files at a time: a marker without a vector is deleted (`DeleteEvidence`) and the file is due again; a vector without a marker gets its marker. The sweep of deleted files (0031) reaches `vectors.db`, its new tables included, and gives room back after a model's rows are deleted (section 6).
+**`vectors.db` in the app.** The shell opens it at start, after `library.db`, as one of the data folder's databases (`databasesOf` in `databases.go`): its updates run in the start-up window like the others', a file SQLite calls damaged is set aside and made again (0046), and the page size of section 6 is applied on opening. At start, in the background, **the repair** of 0027 compares the embedding's marker rows in `library.db` with the rows of `vectors.db`, a page of 5,000 files at a time: a marker without a vector is deleted (`DeleteEvidence`) and the file is due again; a vector without a marker gets its marker (`app.VectorRepair`). It reads the markers through `app.EmbeddingMarkers` (`MarkerModels`, `CountMarkers`, `MarkedFiles`, `DeleteEvidence`, `PutEvidence`), and the shell starts it once the library has those methods. The sweep of deleted files (0031) reaches `vectors.db`, its new tables included, in the same run as `thumbs.db`'s; it deletes the data of any model the embedding role no longer holds (active or pending: `app.KeepModels`, so the old model's vectors stay until a switch ends) and gives the room back (section 6). Whatever drops file rows deletes their vectors at once, as their thumbnails.
 
 ### Done when
 
