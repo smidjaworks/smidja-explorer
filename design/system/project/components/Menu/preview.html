@@ -1,4 +1,4 @@
-<!-- @dsCard group="Navigation" height=220 -->
+<!-- @dsCard group="Navigation" height=250 -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -17,7 +17,7 @@ var A = window.AtelierPaper, h = React.createElement;
 function box(dir, gap, kids) { return h.apply(null, ['div', { style: { display: 'flex', flexDirection: dir, flexWrap: dir === 'row' ? 'wrap' : 'nowrap', alignItems: dir === 'row' ? 'center' : 'flex-start', gap: gap } }].concat(kids)); }
 function row() { return box('row', 8, [].slice.call(arguments)); }
 function col() { return box('column', 12, [].slice.call(arguments)); }
-ReactDOM.createRoot(document.getElementById('root')).render(h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}));
+ReactDOM.createRoot(document.getElementById('root')).render(h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]}));
 })();
 </script>
 </body>

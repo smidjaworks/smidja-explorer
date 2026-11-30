@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen';
 
 export interface ButtonProps {
   /** Default quiet. */
@@ -14,6 +14,8 @@ export interface ButtonProps {
   icon?: IconName;
   /** Square button; give it an aria-label. */
   iconOnly?: boolean;
+  /** Makes it a toggle, with aria-pressed: the chip fill and 600 weight while true. Leave out for a button that is not a toggle. */
+  pressed?: boolean;
   disabled?: boolean;
   /** Tooltip. */
   title?: string;
@@ -161,8 +163,8 @@ export interface SidebarRowProps {
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
 export interface MenuProps {
-  /** '-' is a divider. Put destructive items last. */
-  items?: (string | {label, value?, hint?, danger?, disabled?, active?} | '-')[];
+  /** '-' is a divider. Put destructive items last. An item with items opens a submenu of them; open draws its submenu open, for a still board. */
+  items?: (string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[];
   /** Gets the value of the item, or its label when it has none. */
   onSelect?: (value: string) => void;
   /** Called on Escape. */
@@ -207,6 +209,10 @@ export interface GridTileProps {
   onPictureError?: () => void;
   /** Overlay inside the image box. */
   children?: ReactNode;
+  /** One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with pressed. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file. */
+  corner?: ReactNode;
+  /** Keep the corner control shown without the pointer, such as the filled heart of a favourite. */
+  cornerShown?: boolean;
 }
 export declare function GridTile(props: GridTileProps): JSX.Element;
 
@@ -262,7 +268,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen. */
   name?: IconName;
   /** Default 16. */
   size?: number;

@@ -18,7 +18,7 @@ export { Icon, type IconName, type IconProps } from "./Icon";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
 export { ListRow, type ListCell, type ListRowProps } from "./ListRow";
 export { Marked, markParts, markRanges, type MarkedPart, type MarkedProps, type MarkRange } from "./Marked";
-export { Menu, type MenuEntry, type MenuItem, type MenuProps } from "./Menu";
+export { Menu, type MenuEntry, type MenuItem, type MenuProps, type MenuSubmenu } from "./Menu";
 export { Picker, type PickerProps } from "./Picker";
 export { Progress, type ProgressProps } from "./Progress";
 export { PropertyList, type PropertyItem, type PropertyListProps } from "./PropertyList";

@@ -23,6 +23,7 @@ const NAMES: readonly IconName[] = [
   "pin",
   "star",
   "heart",
+  "heart-filled",
   "bookmark",
   "images",
   "palette",
@@ -67,6 +68,14 @@ describe("Icon", () => {
     const svg = named.container.querySelector("svg");
     expect(svg?.getAttribute("role")).toBe("img");
     expect(svg?.getAttribute("aria-label")).toBe("Rotate right");
+  });
+
+  it("fills only heart-filled, the same outline as the heart", () => {
+    const outline = render(<Icon name="heart" />).container.querySelector("path");
+    const filled = render(<Icon name="heart-filled" />).container.querySelector("path");
+    expect(outline?.getAttribute("fill")).toBeNull();
+    expect(filled?.getAttribute("fill")).toBe("currentColor");
+    expect(filled?.getAttribute("d")).toBe(outline?.getAttribute("d"));
   });
 
   it("takes a size", () => {

@@ -15,6 +15,7 @@
 .ap-btn--icon.ap-btn--xs{width:24px}
 .ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4)}
 .ap-btn.is-muted{color:var(--mute, #5a5a5a)}
+.ap-btn[aria-pressed=true]{background:var(--chip, #e6e6e6);color:var(--text, #151515);font-weight:600}
 .ap-btn:disabled{background:var(--raised, #f2f2f2);color:var(--line, #c4c4c4);cursor:default}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
@@ -127,6 +128,11 @@
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:var(--danger, #b3261e)}
 .ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:var(--mute, #5a5a5a);opacity:.55;cursor:default}
 .ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:var(--line, #c4c4c4)}
+.ap-menu button>.ap-icon{color:var(--mute, #5a5a5a)}
+.ap-menu button[aria-expanded=true]{background:var(--chip, #e6e6e6)}
+.ap-menu__parent{position:relative;display:flex;flex-direction:column}
+.ap-menu--sub{position:absolute;top:-4px;left:calc(100% + 4px);z-index:1}
+.ap-menu--sub.is-flipped{left:auto;right:calc(100% + 4px)}
 
 .ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ap-tile__img{position:relative;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm, 6px);background:var(--thumb-cool, #6b7f93);color:var(--mute, #5a5a5a);overflow:hidden}
@@ -137,6 +143,10 @@
 .ap-tile--loading .ap-tile__img{background:var(--raised, #f2f2f2)}
 .ap-tile--error .ap-tile__img{background:var(--raised, #f2f2f2);box-shadow:inset 0 0 0 1px var(--line, #c4c4c4)}
 .ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
+.ap-tile--hover .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
+.ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:var(--panel, #ffffff);color:var(--text, #151515);box-shadow:0 0 0 1px var(--line, #c4c4c4)}
+.ap-tile__corner .ap-btn:focus-visible{box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px}
 .ap-tile__label{color:var(--mute, #5a5a5a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 

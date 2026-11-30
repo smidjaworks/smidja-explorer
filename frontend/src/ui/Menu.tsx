@@ -1,6 +1,8 @@
-import type { JSX } from "preact";
+import type { JSX, RefObject } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { cx } from "./cx";
 import { useTakeFocus } from "./focus";
+import { Icon } from "./Icon";
 import { moveFocus } from "./keys";
 
 export interface MenuItem<V extends string | number> {
@@ -16,8 +18,17 @@ export interface MenuItem<V extends string | number> {
   active?: boolean;
 }
 
-/** An item, or "-" for a divider. */
-export type MenuEntry<V extends string | number> = MenuItem<V> | "-";
+/** An item that opens a menu of its own beside it, such as "Add to a collection". */
+export interface MenuSubmenu<V extends string | number> {
+  label: string;
+  /** The entries of its menu; what is chosen there goes to the same onSelect. */
+  items: readonly MenuEntry<V>[];
+  disabled?: boolean;
+  active?: boolean;
+}
+
+/** An item, an item with a submenu, or "-" for a divider. */
+export type MenuEntry<V extends string | number> = MenuItem<V> | MenuSubmenu<V> | "-";
 
 export interface MenuProps<V extends string | number> {
   items: readonly MenuEntry<V>[];
@@ -30,14 +41,43 @@ export interface MenuProps<V extends string | number> {
   "aria-label"?: string;
 }
 
+export interface MenuListProps<V extends string | number> extends MenuProps<V> {
+  /** A submenu: Left closes it too, it keeps every key, and it opens to the left when the right has no room. */
+  onBack?: () => void;
+}
+
 export interface MenuRowProps<V extends string | number> {
   item: MenuItem<V>;
   /** The one item the Tab key stops at; the arrow keys reach the others. */
   reachable: boolean;
   onSelect: () => void;
+  /** The pointer came onto it: an open submenu of a sibling closes. */
+  onHover: () => void;
 }
 
-const ITEM = '[role="menuitem"]:not(:disabled)';
+export interface SubmenuRowProps<V extends string | number> {
+  item: MenuSubmenu<V>;
+  reachable: boolean;
+  /** Its submenu while open, else null. */
+  open: Opened | null;
+  /** Open the submenu; with focus true, move the focus into it. */
+  onOpen: (focus: boolean) => void;
+  onShut: () => void;
+  onSelect: (value: V) => void;
+}
+
+/** The open submenu of a menu: which entry, whether the focus went into it, and a count that redraws it. */
+export interface Opened {
+  at: number;
+  focus: boolean;
+  turn: number;
+}
+
+/** The menu's own items, not those of a submenu inside it. */
+const ITEM = ':scope > [role="menuitem"]:not(:disabled), :scope > [role="none"] > [role="menuitem"]:not(:disabled)';
+
+/** The keys that open a submenu and move the focus into it. */
+const OPENERS: ReadonlySet<string> = new Set(["ArrowRight", "Enter", " "]);
 
 const usable = <V extends string | number>(entry: MenuEntry<V>): boolean => entry !== "-" && !entry.disabled;
 
@@ -47,8 +87,24 @@ function startAt<V extends string | number>(items: readonly MenuEntry<V>[]): num
   return active >= 0 ? active : items.findIndex(usable);
 }
 
+/** The next open submenu: hovering an open one leaves it as it is; a key or a click draws it again with the focus in it. */
+function reopen(now: Opened | null, at: number, focus: boolean): Opened | null {
+  if (now?.at === at && !focus) return now;
+  return { at, focus, turn: (now?.turn ?? 0) + 1 };
+}
+
+/** Whether a submenu runs out of the window on the right, and so opens to the left. */
+function useFlip(menu: RefObject<HTMLElement | null>, sub: boolean): boolean {
+  const [flipped, setFlipped] = useState<boolean>(false);
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (sub && el && el.getBoundingClientRect().right > window.innerWidth) setFlipped(true);
+  }, []);
+  return flipped;
+}
+
 /** One command or choice of a menu. */
-function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuRowProps<V>): JSX.Element {
+function MenuRow<V extends string | number>({ item, reachable, onSelect, onHover }: MenuRowProps<V>): JSX.Element {
   return (
     <button
       type="button"
@@ -57,6 +113,7 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuR
       disabled={item.disabled}
       tabIndex={reachable ? 0 : -1}
       onClick={onSelect}
+      onMouseEnter={onHover}
     >
       <span>{item.label}</span>
       {item.hint ? <kbd>{item.hint}</kbd> : null}
@@ -64,42 +121,125 @@ function MenuRow<V extends string | number>({ item, reachable, onSelect }: MenuR
   );
 }
 
+/** An item with a chevron that opens its submenu beside it, on hover, Right, Enter, Space or a click. */
+function SubmenuRow<V extends string | number>({
+  item,
+  reachable,
+  open,
+  onOpen,
+  onShut,
+  onSelect,
+}: SubmenuRowProps<V>): JSX.Element {
+  const row = useRef<HTMLButtonElement>(null);
+  const back = (): void => {
+    onShut();
+    row.current?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!OPENERS.has(event.key)) return;
+    event.preventDefault();
+    onOpen(true);
+  };
+  return (
+    <div role="none" class="ap-menu__parent">
+      <button
+        ref={row}
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open !== null}
+        class={item.active ? "is-active" : undefined}
+        disabled={item.disabled}
+        tabIndex={reachable ? 0 : -1}
+        onClick={() => onOpen(true)}
+        onMouseEnter={() => (item.disabled ? undefined : onOpen(false))}
+        onKeyDown={onKeyDown}
+      >
+        <span>{item.label}</span>
+        <Icon name="chevron-right" />
+      </button>
+      {open ? (
+        <MenuList
+          key={open.turn}
+          items={item.items}
+          onSelect={onSelect}
+          onClose={back}
+          onBack={back}
+          autoFocus={open.focus}
+          aria-label={item.label}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * The keys of the menu. They are its own and go no further: the keys of the
  * window (Delete, letters, Ctrl+A) must not act on what lies under an open
- * menu. Escape goes on only when the menu has no onClose to call.
+ * menu. Escape goes on only when the menu has no onClose to call; in a
+ * submenu, Left closes it as Escape does.
  */
-function onKey(event: KeyboardEvent, onClose: (() => void) | undefined): void {
-  if (event.key !== "Escape") {
-    event.stopPropagation();
+function onKey(event: KeyboardEvent, onClose: (() => void) | undefined, onBack: (() => void) | undefined): void {
+  const close = event.key === "ArrowLeft" ? onBack : event.key === "Escape" ? onClose : undefined;
+  if (event.key !== "Escape" || close) event.stopPropagation();
+  if (!close) {
     moveFocus(event, ITEM, "vertical");
     return;
   }
-  if (!onClose) return;
-  event.stopPropagation();
   event.preventDefault();
-  onClose();
+  close();
 }
 
-/** A list of commands or choices. Arrow keys, Home and End move; Escape closes. Its keys stay in it. */
-export function Menu<V extends string | number>({
+/** A menu or a submenu: its entries, at most one submenu open among them. */
+function MenuList<V extends string | number>({
   items,
   onSelect,
   onClose,
+  onBack,
   autoFocus = false,
   "aria-label": ariaLabel,
-}: MenuProps<V>): JSX.Element {
+}: MenuListProps<V>): JSX.Element {
   const menu = useTakeFocus<HTMLDivElement>(autoFocus, (el) => el.querySelector<HTMLElement>('[tabindex="0"]'));
+  const flipped = useFlip(menu, onBack !== undefined);
+  const [open, setOpen] = useState<Opened | null>(null);
   const start = startAt(items);
+  const select = (value: V): void => onSelect?.(value);
+  const entry = (it: MenuEntry<V>, i: number): JSX.Element => {
+    if (it === "-") return <hr key={i} />;
+    if ("items" in it) {
+      return (
+        <SubmenuRow
+          key={i}
+          item={it}
+          reachable={i === start}
+          open={open?.at === i ? open : null}
+          onOpen={(focus) => setOpen((now) => reopen(now, i, focus))}
+          onShut={() => setOpen(null)}
+          onSelect={select}
+        />
+      );
+    }
+    const choose = (): void => select(it.value);
+    return <MenuRow key={i} item={it} reachable={i === start} onSelect={choose} onHover={() => setOpen(null)} />;
+  };
   return (
-    <div ref={menu} class="ap-menu" role="menu" aria-label={ariaLabel} onKeyDown={(e) => onKey(e, onClose)}>
-      {items.map((entry, i) =>
-        entry === "-" ? (
-          <hr key={i} />
-        ) : (
-          <MenuRow key={i} item={entry} reachable={i === start} onSelect={() => onSelect?.(entry.value)} />
-        ),
-      )}
+    <div
+      ref={menu}
+      class={cx("ap-menu", onBack && "ap-menu--sub", flipped && "is-flipped")}
+      role="menu"
+      aria-label={ariaLabel}
+      onKeyDown={(e) => onKey(e, onClose, onBack)}
+    >
+      {items.map(entry)}
     </div>
   );
+}
+
+/**
+ * A list of commands or choices. Arrow keys, Home and End move; Escape
+ * closes. An entry with items opens a submenu: Right, Enter or a click moves
+ * into it, Left or Escape comes back. Its keys stay in it.
+ */
+export function Menu<V extends string | number>(props: MenuProps<V>): JSX.Element {
+  return <MenuList {...props} />;
 }
