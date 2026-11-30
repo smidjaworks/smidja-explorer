@@ -5,12 +5,25 @@
 import type { Candidate, EntryKind, Evidence, ReviewEntry, ReviewFile, ReviewGroup } from "../api";
 import { formatChoices, formatList, formatPercent, t, textFor } from "../i18n";
 import type { PropertyItem } from "../ui";
+import { nameOf } from "../modelnames";
 import { groupName } from "../review";
 import { tagById } from "../tagging";
 import { kindName } from "./TagField";
 
-/** Where a piece of evidence was found: "Sidecar .txt", "Keyword in the file", "File name". */
+/** Whether a piece of evidence is a model's: a tagger's, or the classifier's rule (ADR 0047 §3, §8). */
+export const fromModel = (e: Evidence): boolean => e.producer === "tagger" || e.producer === "classifier";
+
+/** Where a model's evidence came from (board 4): "PixAI tagger v0.9, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description". */
+function modelLabel(e: Evidence): string {
+  if (e.producer === "tagger")
+    return t("review.from.tagger", { model: nameOf(e.model ?? ""), score: formatPercent(e.raw ?? e.score) });
+  if (e.rule === "phrase") return t("review.from.description");
+  return t("review.from.examples", { confirmed: e.positives ?? 0, rejected: e.negatives ?? 0 });
+}
+
+/** Where a piece of evidence was found: "Sidecar .txt", "Keyword in the file", "File name", a model by its name. */
 export function evidenceLabel(e: Evidence): string {
+  if (fromModel(e)) return modelLabel(e);
   if (e.producer === "sidecar")
     return e.format ? t("review.from.sidecar", { format: e.format }) : t("review.from.sidecar.plain");
   return (
@@ -108,10 +121,14 @@ export function whyRows(e: ReviewEntry): PropertyItem[] {
   if (e.kind === "conflict") return e.candidates.map(candidateRow);
   const c = e.candidates[0];
   if (!c) return [];
-  const pieces = c.evidence.map((p) => ({
-    label: evidenceLabel(p),
-    value: evidenceValue(p),
-  }));
+  const pieces = c.evidence.map((p) =>
+    fromModel(p)
+      ? {
+          label: t(`review.why.${p.producer === "tagger" ? "tagger" : "classifier"}`),
+          value: t("review.why.value", { text: evidenceLabel(p), score: formatPercent(p.score) }),
+        }
+      : { label: evidenceLabel(p), value: evidenceValue(p) },
+  );
   const sum = {
     label: t("review.why.together"),
     value: t("review.why.sum", { score: formatPercent(e.score), count: c.evidence.length }),

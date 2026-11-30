@@ -144,12 +144,14 @@ func (d *Describe) views(ctx context.Context, f c.File) ([]c.View, error) {
 	return got.Views, err
 }
 
-// batchFailed records an error of the whole batch: a cancelled context
-// puts the jobs back as they were; anything else (no runtime, the model
-// disabled, the card out of memory) is tried again later.
+// batchFailed records an error of the whole batch: a cancelled context,
+// or a hold that came while it ran (the card freed under it, so the worker
+// lost its runtime), puts the jobs back as they were, costing no attempt;
+// anything else (no runtime, the model disabled, the card out of memory)
+// is tried again later.
 func (d *Describe) batchFailed(ctx context.Context, files []batchFile, err error) {
 	jobs := mapSlice(files, func(f batchFile) c.Job { return f.job })
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || !d.mayRun() {
 		d.release([]modelBatch{{jobs: jobs}})
 		return
 	}

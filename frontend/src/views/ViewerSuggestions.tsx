@@ -1,7 +1,7 @@
 // The suggestions in the viewer's panel (design board 39, ADR 0045 §7
 // "Viewer panel"): under the confirmed tags and the field, each part only
-// when it has something: Suggested, Not sure, Why, Conflict, New names,
-// Ignored, then "Review this file". The only markup written here is layout.
+// when it has something: Suggested, Not sure, Why, the taggers on the file
+// (ViewerTaggers.tsx), Conflict, New names, Ignored, then "Review this file". The only markup written here is layout.
 
 import type { JSX } from "preact";
 import type { ReviewEntry } from "../api";
@@ -11,8 +11,9 @@ import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
 import { Button, Chip, GroupHeader, ListRow, Menu, PropertyList, SectionLabel, type MenuEntry } from "../ui";
 import { Popover } from "./Popover";
-import { candidateRow, foundFrom, tagName, whyRows } from "./reviewText";
+import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
 import { kindName } from "./TagField";
+import { TaggerName, ViewerTaggers } from "./ViewerTaggers";
 
 /** A new name: the name as found, the kind proposed, where it was found. */
 const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr)";
@@ -47,6 +48,7 @@ export function ViewerSuggestions({ id }: FileProps): JSX.Element | null {
   return (
     <>
       <SuggestedPart parts={parts} />
+      <ViewerTaggers id={id} />
       {parts.conflicts.length > 0 ? <ConflictPart entries={parts.conflicts} /> : null}
       {parts.names.length > 0 ? <NamesPart id={id} entries={parts.names} /> : null}
       {parts.ignored.length > 0 ? <IgnoredPart entries={parts.ignored} /> : null}
@@ -213,6 +215,7 @@ function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
           <NameRow key={e.key} entry={e} selected={e.key === chosen?.key} />
         ))}
       </div>
+      {chosen ? <TaggerName entry={chosen} /> : null}
       {chosen ? <NameActions id={id} entry={chosen} /> : null}
     </section>
   );
@@ -257,11 +260,14 @@ export interface NameActionsProps {
 
 /** Create the tag and Not a tag in place; Same as an existing tag opens the review tab on the name. */
 function NameActions({ id, entry }: NameActionsProps): JSX.Element {
+  const banner = entry.candidates[0]?.evidence.some(fromModel) ?? false; // the banner has "Create it"
   return (
     <div class="viewer__actions">
-      <Button size="sm" onClick={() => void sugg.createTag(entry)}>
-        {t("review.name.create")}
-      </Button>
+      {banner ? null : (
+        <Button size="sm" onClick={() => void sugg.createTag(entry)}>
+          {t("review.name.create")}
+        </Button>
+      )}
       <Button size="sm" onClick={() => reviewGroup("unresolved", entry.key, id)}>
         {t("review.name.same")}
       </Button>

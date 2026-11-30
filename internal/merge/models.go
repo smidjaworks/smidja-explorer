@@ -82,8 +82,11 @@ func (m ModelTrust) observe(out []observation, e c.Evidence, t c.RawTag, kind c.
 		kind = m.Vocabulary.Namespaces[ns]
 	}
 	return append(out, observation{
-		Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, Text: t.Text, P: m.Trust * float64(t.Score)},
-		kind:  kind, raw: t,
+		Piece: Piece{
+			Producer: e.Producer, Model: e.Model, From: FromTag, Text: t.Text,
+			P: m.Trust * float64(t.Score), Raw: float64(t.Score),
+		},
+		kind: kind, raw: t,
 	})
 }
 
@@ -98,7 +101,7 @@ func tagScores(e c.Evidence, m ModelTrust) []observation {
 	for i, tag := range ts.Tags {
 		score := float64(ts.Scores[i]) / 1000
 		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, P: m.Trust * score},
+			Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, P: m.Trust * score, Raw: score},
 			tag:   tag,
 		})
 	}

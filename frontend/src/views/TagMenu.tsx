@@ -7,13 +7,17 @@ import { useState } from "preact/hooks";
 import type { Tag } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
-import { openTags } from "../tabs";
+import { findImagesFor, openTags } from "../tabs";
 import * as tagging from "../tagging";
+import * as scoring from "../tagscoring";
 import { Dialog, Field, Menu, type MenuEntry } from "../ui";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 import { Popover } from "./Popover";
 
-type TagCommand = "filter" | "describe" | "manage" | UndoCommand;
+type TagCommand = "filter" | "find" | "describe" | "manage" | UndoCommand;
+
+/** "Find images for this tag" (board 27), while an image similarity model is in use. */
+const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
 
 /** The items: undo's three (board 42), the filter by the tag, on or off, the description, and the tag manager on the tag. */
 function items(tag: number): MenuEntry<TagCommand>[] {
@@ -21,6 +25,7 @@ function items(tag: number): MenuEntry<TagCommand>[] {
   return [
     ...undoItems(),
     { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
+    ...findItem(),
     "-",
     { value: "describe", label: t("tags.menu.describe") },
     { value: "manage", label: t("tags.menu.manage") },
@@ -32,6 +37,7 @@ function choose(tag: number, command: TagCommand): void {
   if (isUndoCommand(command)) runUndo(command);
   else if (command === "filter") s.toggleTagFilter(tag);
   else if (command === "manage") openTags(tag);
+  else if (command === "find") findImagesFor(tag);
   else {
     const known = tagging.tagById(tag);
     if (known) tagging.describe(known);

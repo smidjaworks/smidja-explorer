@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as modelwork from "./modelwork";
 
 /** The thumbnail backlog; null until it is known. */
 export const thumbnails = signal<api.JobStatus | null>(null);
@@ -44,23 +45,58 @@ export function stop(workerState: string | undefined): Stop | null {
 export type Pill =
   | { kind: "stopped"; stop: Stop }
   | { kind: "paused" }
+  | { kind: "pausedUntil"; untilMs: number }
   | { kind: "held"; reason: HoldReason }
   | { kind: "progress"; done: number; total: number }
+  | { kind: "runNow"; untilMs: number }
+  | { kind: "heavyHeld"; hold: HeavyHold; program: string }
+  | { kind: "models"; role: modelwork.Role; done: number; total: number }
   | { kind: "failed"; count: number }
   | null;
 
+/**
+ * The pill says one thing, the first that holds (board 6): a stop, the
+ * owner's pause, "Pause for an hour", the thumbnails, then the models'
+ * work: "Run now", why they are held, or how far they are.
+ */
 export function pill(workerState?: string): Pill {
   const stopped = stop(workerState);
   if (stopped) return { kind: "stopped", stop: stopped };
-  const reason = background.value?.reason;
-  if (reason === api.REASON_USER_PAUSE) return { kind: "paused" };
+  const bg = background.value;
+  if (bg?.override === api.OVERRIDE_PAUSE) return { kind: "pausedUntil", untilMs: bg.untilMs };
+  if (bg?.reason === api.REASON_USER_PAUSE) return { kind: "paused" };
   const t = thumbnails.value;
-  const left = t ? t.pending + t.running : 0;
   if (!t) return null;
-  if (left === 0) return t.failed > 0 ? { kind: "failed", count: t.failed } : null;
-  const held = holdReason(reason);
-  if (held) return { kind: "held", reason: held };
-  return { kind: "progress", done: t.done, total: t.done + left };
+  const left = t.pending + t.running;
+  if (left > 0) {
+    const held = holdReason(bg?.reason);
+    return held ? { kind: "held", reason: held } : { kind: "progress", done: t.done, total: t.done + left };
+  }
+  return modelPill(bg) ?? (t.failed > 0 ? { kind: "failed", count: t.failed } : null);
+}
+
+/** Why the models are held, as the pill says it (board 6). */
+export type HeavyHold = HoldReason | "gpu_busy" | "program" | "schedule" | "manual" | "gpu_memory";
+
+const heavyHolds: readonly HeavyHold[] = ["game", "battery", "gpu_busy", "schedule", "manual", "gpu_memory"];
+
+/** The hold of a heavy reason, with the program's name for a listed one; null while the models may run, or for the short check of the card. */
+export function heavyHold(reason: string | undefined): { hold: HeavyHold; program: string } | null {
+  if (!reason) return null;
+  if (reason.startsWith(api.REASON_PROGRAM))
+    return { hold: "program", program: reason.slice(api.REASON_PROGRAM.length) };
+  const hold = heavyHolds.find((h) => h === reason);
+  return hold ? { hold, program: "" } : null;
+}
+
+/** The models' part of the pill, while one of them has work: "Run now", a hold, or how far it is. */
+function modelPill(bg: api.BackgroundState | null): Pill {
+  const line = modelwork.working();
+  if (!line) return null;
+  const held = heavyHold(bg?.heavyReason);
+  if (bg?.override === api.OVERRIDE_RUN_NOW && !held) return { kind: "runNow", untilMs: bg.untilMs };
+  if (held) return { kind: "heavyHeld", ...held };
+  return { kind: "models", role: line.role, done: line.done, total: line.total };
 }
 
 function holdReason(reason: string | undefined): HoldReason | null {
@@ -71,13 +107,16 @@ function holdReason(reason: string | undefined): HoldReason | null {
 
 /** Listens to the progress and the pause, and asks for both once. */
 export function start(): void {
+  tick();
   api.onJobsProgress((rev, jobs) => {
     if (rev <= progressRev) return;
     progressRev = rev;
     thumbnails.value = thumbnailsOf(jobs);
   });
   api.onBackground((state) => {
-    if (!background.value || state.rev >= background.value.rev) background.value = state;
+    if (background.value && state.rev < background.value.rev) return;
+    clock.value = Date.now(); // a new override counts from now, not from the last tick
+    background.value = state;
   });
   api
     .jobStatus()
@@ -111,3 +150,41 @@ export async function tryAgain(): Promise<void> {
 export async function restartWorker(): Promise<void> {
   await api.restartWorker().catch(() => undefined);
 }
+
+// ---- the overrides of phase 4 (ADR 0047 §12, boards 6 and 7) ----
+
+/** "Run now": the models run for up to two hours whatever the card, the list and the hours say. */
+export async function runNow(): Promise<void> {
+  await api.runNow().catch(() => undefined);
+}
+
+/** Ends "Run now". */
+export async function stopRunNow(): Promise<void> {
+  await api.endRunNow().catch(() => undefined);
+}
+
+/** "Pause for an hour": all background work waits an hour. */
+export async function pauseForAnHour(): Promise<void> {
+  await api.pauseFor().catch(() => undefined);
+}
+
+/** Ends "Pause for an hour" early. */
+export async function endPause(): Promise<void> {
+  await api.endPause().catch(() => undefined);
+}
+
+/** The time the pill counts an override's minutes from; it moves every half minute. */
+export const clock = signal(Date.now());
+let ticking: ReturnType<typeof setInterval> | undefined;
+
+/** Moves the clock every half minute, once. */
+export function tick(): void {
+  ticking ??= setInterval(() => (clock.value = Date.now()), 30_000);
+}
+
+/** Whether "Run now" is in force. */
+export const runningNow = (): boolean => background.value?.override === api.OVERRIDE_RUN_NOW;
+
+/** Minutes left of an override that ends at untilMs, rounded up; 0 once it is over. */
+export const minutesLeft = (untilMs: number, now = clock.value): number =>
+  Math.max(0, Math.ceil((untilMs - now) / 60_000));

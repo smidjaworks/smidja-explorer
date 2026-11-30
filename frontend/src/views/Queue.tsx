@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { JobFailure } from "../api";
+import * as bg from "../bgrules";
 import { t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
@@ -12,6 +13,15 @@ import * as s from "../state";
 import { queueShown } from "../tabs";
 import { Button, Progress, Status, type Tone } from "../ui";
 import { Problem } from "./Problem";
+import {
+  BacklogLines,
+  HeadingText,
+  HeavyHeading,
+  OverrideButtons,
+  PausedUntilHeading,
+  RunNowHeading,
+  WorkerModels,
+} from "./QueueModels";
 import { stopText } from "./StopBanner";
 
 /** The queue over the browser while its tab is shown, or nothing. */
@@ -23,6 +33,7 @@ export function Queue(): JSX.Element | null {
 function OpenQueue(): JSX.Element {
   const failed = jobs.thumbnails.value?.failed ?? 0;
   useEffect(() => void queue.load(), [failed]);
+  useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
   return (
     <div class="queue">
       <Problem />
@@ -39,26 +50,19 @@ function OpenQueue(): JSX.Element {
   );
 }
 
-export interface HeadingTextProps {
-  title: string;
-  text: string;
-  /** Colours the title: warn while paused, danger while stopped. */
-  tone?: "warn" | "danger";
-}
-
-/** The heading's two lines. */
-function HeadingText({ title, text, tone }: HeadingTextProps): JSX.Element {
-  return (
-    <div class="queue__lead">
-      <h1 class={tone ? `queue__title queue__title--${tone}` : "queue__title"}>{title}</h1>
-      <span class="queue__text">{text}</span>
-    </div>
-  );
-}
-
 /** What the work is doing, in a sentence, with the one thing to do about it. */
 function Heading(): JSX.Element {
   return <div class="panel queue__heading">{headingParts(queue.heading())}</div>;
+}
+
+/** The running heading: the thumbnails while there are some to make, else the models' backlog. */
+function RunningText(): JSX.Element {
+  const { done, total } = queue.progress();
+  return done < total ? (
+    <HeadingText title={t("queue.heading.running")} text={t("queue.text.running")} />
+  ) : (
+    <HeadingText title={t("work.heading.models")} text={t("work.text.models")} />
+  );
 }
 
 function headingParts(h: queue.Heading): JSX.Element {
@@ -66,8 +70,9 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "running":
       return (
         <>
-          <HeadingText title={t("queue.heading.running")} text={t("queue.text.running")} />
+          <RunningText />
           <Button onClick={() => void jobs.pause()}>{t("jobs.pause")}</Button>
+          <OverrideButtons />
         </>
       );
     case "paused":
@@ -79,6 +84,12 @@ function headingParts(h: queue.Heading): JSX.Element {
       );
     case "held":
       return <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} tone="warn" />;
+    case "pausedUntil":
+      return <PausedUntilHeading untilMs={h.untilMs} />;
+    case "runNow":
+      return <RunNowHeading untilMs={h.untilMs} />;
+    case "heavyHeld":
+      return <HeavyHeading hold={h.hold} program={h.program} />;
     case "stopped":
       return <StoppedHeading stop={h.stop} />;
     default:
@@ -125,6 +136,7 @@ function Work(): JSX.Element {
         {total > 0 ? <span class="queue__count">{t("queue.work.count", { done, total })}</span> : null}
       </div>
       {total > 0 ? <Progress value={done} max={total} aria-label={t("queue.work.thumbnails")} /> : null}
+      <BacklogLines />
     </div>
   );
 }
@@ -158,6 +170,7 @@ function Worker(): JSX.Element {
         ) : null}
         <dt>{t("queue.worker.priority")}</dt>
         <dd>{w?.lowered ? t("queue.worker.priority.lowered") : t("queue.worker.priority.normal")}</dd>
+        <WorkerModels />
       </dl>
     </div>
   );

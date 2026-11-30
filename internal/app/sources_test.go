@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,6 +14,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/library/memlib"
+	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
 	"reflib/internal/sources"
 
@@ -96,7 +98,7 @@ func writeFile(t *testing.T, path, body string) {
 }
 
 // synthLibrary lists the files into a library folder at root, with the
-// creation times of the table, and the probe of the Danbooru file.
+// creation times of the table, and the probe of the Danbooru file if listed.
 func synthLibrary(t *testing.T, k *Core, root string, files []synthFile) map[string]c.FileID {
 	t.Helper()
 	ctx := context.Background()
@@ -121,7 +123,9 @@ func synthLibrary(t *testing.T, k *Core, root string, files []synthFile) map[str
 			ids[f.Name] = f.ID
 		}
 	}
-	must(t, k.Lib.SetProbe(ctx, ids[danbooruMD5()+".jpg"], c.ProbeInfo{Width: 1, Height: 1, MD5: danbooruMD5()}))
+	if id, ok := ids[danbooruMD5()+".jpg"]; ok {
+		must(t, k.Lib.SetProbe(ctx, id, c.ProbeInfo{Width: 1, Height: 1, MD5: danbooruMD5()}))
+	}
 	return ids
 }
 
@@ -418,5 +422,86 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 	must(t, k.Lib.SetLibrary(ctx, top.ID, true))
 	if got, err := svc.FileSource(id); err != nil || !got.Read || got.Site != "pixiv" {
 		t.Errorf("back in the library: %+v, %v", got, err)
+	}
+}
+
+// Files whose recorded origin or sidecar holds NUL characters are read on
+// the real store, which refuses a string holding one: a Zone.Identifier
+// padded with NULs, a JSON sidecar with "\u0000", a UTF-16 text sidecar.
+// Folder names with characters SQL quotes are read as any other.
+func TestSourcesReadTextWithNulCharacters(t *testing.T) {
+	ctx := context.Background()
+	root := filepath.Join(t.TempDir(), "not library", "lib! 'one' [x]")
+	host, post := "https://i.pximg.net/img-original/111_p0.png", "https://www.pixiv.net/artworks/111"
+	files := []synthFile{{dir: "a!", name: "zone.png", host: host, referrer: post}, {dir: "a!", name: "json.png", minute: 1}, {dir: "b", name: "text.png", minute: 2}}
+	for _, f := range files {
+		writeFile(t, filepath.Join(root, f.dir, f.name), f.name)
+	}
+	zone := filepath.Join(root, "a!", "zone.png")
+	writeFile(t, zone+":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl="+post+"\r\nHostUrl="+host+"\x00\x00\x00")
+	if _, ok, err := platform.New().ReadOrigin(zone); !ok || err != nil {
+		t.Skipf("this disk keeps no Zone.Identifier streams (ok=%v err=%v)", ok, err)
+	}
+	writeFile(t, filepath.Join(root, "a!", "json.json"), `{"category":"pixiv","user":{"name":"some\u0000one"},"post_url":"`+post+`\u0000","tags":["sky\u0000"]}`)
+	writeFile(t, filepath.Join(root, "b", "text.txt"), "\xff\xfes\x00k\x00y\x00,\x00 \x00c\x00l\x00o\x00u\x00d\x00")
+	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
+	must(t, err)
+	t.Cleanup(func() { _ = lib.Close() })
+	k := NewCore(lib, platform.New())
+	ids := synthLibrary(t, k, root, files)
+	src := NewSources(k.Lib, k.Plat)
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	svc := NewSourceService(k)
+	for name, id := range ids {
+		got, err := svc.FileSource(int64(id))
+		must(t, err)
+		if !got.Read || got.Site != "pixiv" && name != "text.png" {
+			t.Errorf("%s: read %v site %q", name, got.Read, got.Site)
+		}
+		if name == "zone.png" && got.HostURL != host {
+			t.Errorf("%s: host %q", name, got.HostURL)
+		}
+	}
+}
+
+// failingSaves is a library whose saves of one file's read fail.
+type failingSaves struct {
+	c.Library
+	fails c.FileID
+}
+
+func (l failingSaves) SaveSourceRead(ctx context.Context, r c.SourceRead) error {
+	if r.File == l.fails {
+		return errors.New("refused")
+	}
+	return l.Library.SaveSourceRead(ctx, r)
+}
+
+// A file whose read cannot be saved fails alone: the pass reads the
+// others and goes on to group them.
+func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "lib")
+	files := synthFiles()
+	writeSynth(t, root, files)
+	k := NewCore(memlib.New(), platform.New())
+	ids := synthLibrary(t, k, root, files)
+	ctx := context.Background()
+	src := NewSources(failingSaves{Library: k.Lib, fails: ids["b.png"]}, k.Plat)
+	k.UseSources(src)
+	src.Found(nil)
+	must(t, src.pass(ctx))
+	all, err := src.Files(ctx, nil)
+	must(t, err)
+	unread, err := k.Lib.SourcesUnread(ctx, sources.Version(), all)
+	must(t, err)
+	if !slices.Equal(unread, []c.FileID{ids["b.png"]}) {
+		t.Errorf("unread %v, want only b.png", unread)
+	}
+	got, err := NewSourceService(k).FileSource(int64(ids["a.png"]))
+	must(t, err)
+	if got.Batch == nil {
+		t.Error("the pass did not group the files it read")
 	}
 }

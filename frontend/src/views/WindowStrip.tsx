@@ -20,11 +20,14 @@ import * as views from "../savedviews";
 import * as tabs from "../tabs";
 import * as undo from "../undo";
 import { nameOf } from "./Collections";
+import * as tagmatch from "../tagmatch";
+import { tagName } from "./reviewText";
 import { similarTitle } from "./similarText";
 import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
+import { isModelPill, ModelPill } from "./ModelPill";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
@@ -117,6 +120,7 @@ function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "duplicates") return t("dupes.title");
   if (tab.kind === "review") return t("review.title");
   if (tab.kind === "history") return t("history.title");
+  if (tab.kind === "tagmatch") return t("tagmatch.tab", { name: tagName(tagmatch.tag.value) });
   if (tab.kind === "models") return t("models.title");
   if (tab.kind === "compare") return t("compare.tab");
   const tool = similarLabel(tab);
@@ -147,6 +151,7 @@ function onTabKey(event: KeyboardEvent): void {
 function BackgroundWork(): JSX.Element | null {
   const pill = jobs.pill(s.worker.value?.state);
   if (!pill) return null;
+  if (isModelPill(pill)) return <ModelPill pill={pill} />;
   if (pill.kind === "stopped") {
     const text = t(`jobs.stopped.${pill.stop}`);
     // A worker that gave up has nothing paused to show: a dot, not the pause sign.

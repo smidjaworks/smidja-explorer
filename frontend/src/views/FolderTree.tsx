@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import * as photo from "../photorules";
 import type { DirNode } from "../api";
 import { t, textFor } from "../i18n";
 import { listsCollection } from "../filter";
@@ -81,8 +82,15 @@ function RenamingLine({ depth }: Pick<TreeRow<DirNode>, "depth">): JSX.Element {
 
 /** What a row of a library folder that cannot be reached says at its right: not connected, or not found. */
 function awayNote(node: DirNode): Pick<SidebarRowProps, "note"> {
-  if (!node.unreachable) return {};
+  if (!node.unreachable) return photoNote(node);
   return { note: textFor(`tree.away.${node.unreachable}`) ?? t("tree.away.folder") };
+}
+
+/** "Photos" or "No photos" on the folder that holds a rule of the photo tagger (board 48, Q2). */
+function photoNote(node: DirNode): Pick<SidebarRowProps, "note"> {
+  const mode = photo.ownRule(node.id)?.mode;
+  if (mode === "always") return { note: t("photo.note.always") };
+  return mode === "never" ? { note: t("photo.note.never") } : {};
 }
 
 /** One folder of the tree: its row, and the expander when it has folders inside. A folder that cannot be reached is greyed out, and takes no drop. */

@@ -1,0 +1,87 @@
+// The pill's states of phase 4 (board 6) over a fake API: one reason, the
+// first that holds; "Run now" and "Pause for an hour" call the governor.
+
+import { describe, expect, it, vi } from "vitest";
+import type { DescribeProgress } from "./api";
+import { freshApi } from "./test/app";
+
+vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());
+
+const done = { pending: 0, running: 0, failed: 0, done: 412, paused: false };
+const tagging: DescribeProgress = {
+  rev: 1,
+  paused: false,
+  models: [{ model: "pixai-v0.9", role: "tagger:image", pending: 300, running: 12, failed: 0, done: 100 }],
+};
+const idle = { light: "run", heavy: "run", heavyReason: "", override: "", untilMs: 0 };
+
+/** The jobs and the backlog started, the thumbnails done. */
+async function started() {
+  const { api, fake } = await freshApi();
+  const jobs = await import("./jobs");
+  const work = await import("./modelwork");
+  jobs.start();
+  work.start();
+  await vi.waitFor(() => expect(work.progress.value).not.toBeNull());
+  fake.jobs(1, done);
+  return { api, fake, jobs };
+}
+
+describe("the pill in phase 4", () => {
+  it("shows how far the first model with work is, and nothing once none has", async () => {
+    const { fake, jobs } = await started();
+    expect(jobs.pill()).toBeNull();
+    fake.describe(tagging);
+    expect(jobs.pill()).toEqual({ kind: "models", role: "tagger:image", done: 100, total: 412 });
+  });
+
+  it("says why the models are held, with the program's name, and that the card check is no hold", async () => {
+    const { fake, jobs } = await started();
+    fake.describe(tagging);
+    fake.heavy({ ...idle, heavy: "paused", heavyReason: "gpu_busy" });
+    expect(jobs.pill()).toEqual({ kind: "heavyHeld", hold: "gpu_busy", program: "" });
+    fake.heavy({ ...idle, heavy: "paused", heavyReason: "program:blender.exe" });
+    expect(jobs.pill()).toEqual({ kind: "heavyHeld", hold: "program", program: "blender.exe" });
+    fake.heavy({ ...idle, heavyReason: "gpu_check" });
+    expect(jobs.pill()?.kind).toBe("models");
+  });
+
+  it("runs now and stops, pauses for an hour and resumes, through the governor", async () => {
+    const { api, jobs, fake } = await started();
+    fake.describe(tagging);
+    await jobs.runNow();
+    expect(api.runNow).toHaveBeenCalled();
+    expect(jobs.pill()?.kind).toBe("runNow");
+    expect(jobs.runningNow()).toBe(true);
+    await jobs.stopRunNow();
+    expect(api.endRunNow).toHaveBeenCalled();
+    await jobs.pauseForAnHour();
+    expect(api.pauseFor).toHaveBeenCalled();
+    const p = jobs.pill();
+    expect(p?.kind).toBe("pausedUntil");
+    await jobs.endPause();
+    expect(jobs.pill()?.kind).toBe("models");
+  });
+
+  it("puts a pause for an hour before the thumbnails, and the thumbnails before the models", async () => {
+    const { fake, jobs } = await started();
+    fake.describe(tagging);
+    fake.jobs(2, { pending: 10, running: 0, failed: 0, done: 402, paused: false });
+    expect(jobs.pill()?.kind).toBe("progress");
+    fake.heavy({ ...idle, light: "paused", heavy: "paused", override: "pause", untilMs: 1_764_510_000_000 });
+    expect(jobs.pill()).toEqual({ kind: "pausedUntil", untilMs: 1_764_510_000_000 });
+  });
+
+  it("counts the minutes left, rounded up", async () => {
+    const { jobs } = await started();
+    expect(jobs.minutesLeft(10 * 60_000 + 1, 0)).toBe(11);
+    expect(jobs.minutesLeft(-5, 0)).toBe(0);
+  });
+
+  it("counts a new override from the moment it comes, not from the clock's last tick", async () => {
+    const { fake, jobs } = await started();
+    jobs.clock.value = Date.now() - 25_000; // the half-minute tick is due soon
+    fake.heavy({ ...idle, override: "run_now", untilMs: Date.now() + 120 * 60_000 });
+    expect(jobs.minutesLeft(jobs.background.value?.untilMs ?? 0)).toBe(120);
+  });
+});

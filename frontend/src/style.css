@@ -2761,6 +2761,73 @@ textarea {
   align-items: center;
 }
 
+/* ---- phase 4 screens, part 2 (boards 6, 7, 27): laid out as the tools above ---- */
+
+.tagmatch__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+}
+
+.tagmatch__files {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tagmatch__files > .ap-vgrid {
+  flex: 1;
+  min-width: 0;
+}
+
+.tagmatch__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bg-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.bg-programs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bg-programs__add {
+  position: relative;
+}
+
+.bg-programs__menu {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  right: 0;
+}
+
+.bg-programs__type,
+.bg-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.bg-hours__field {
+  width: 96px;
+}
+
 /* The comparison of the taggers (board 47). */
 .compare__top {
   display: flex;

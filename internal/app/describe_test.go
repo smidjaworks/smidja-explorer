@@ -73,6 +73,7 @@ type modelRig struct {
 	taggers  map[string]*modeltest.FakeTagger
 	embedder *modeltest.FakeEmbedder
 	onEmbed  func() // called after each batch the embedder answers
+	embedErr error  // when set, each batch of the embedder fails with it
 }
 
 func newModelRig(t *testing.T, n int) *modelRig {
@@ -137,22 +138,25 @@ func (r *modelRig) tagger(e models.Entry) c.Tagger {
 
 func (r *modelRig) embed(e models.Entry) c.Embedder {
 	r.embedder = modeltest.NewFakeEmbedder(e.Info)
-	return hookedEmbedder{r.embedder, func() {
+	return hookedEmbedder{r.embedder, func() error {
 		if r.onEmbed != nil {
 			r.onEmbed()
 		}
+		return r.embedErr
 	}}
 }
 
 // hookedEmbedder calls after once each batch is answered.
 type hookedEmbedder struct {
 	*modeltest.FakeEmbedder
-	after func()
+	after func() error
 }
 
 func (h hookedEmbedder) Embed(ctx context.Context, in []c.Input) ([]c.EmbedResult, error) {
 	out, err := h.FakeEmbedder.Embed(ctx, in)
-	h.after()
+	if failed := h.after(); failed != nil {
+		return nil, failed
+	}
 	return out, err
 }
 
@@ -509,5 +513,25 @@ func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.
 	rules := r.merge.Rules()
 	if _, ok := rules.Trust(c.ProducerClassifier, "centroid:"+siglipID); !ok {
 		t.Errorf("the classifier's evidence on the active embedder is not counted")
+	}
+}
+
+func TestABatchTheHoldCutsShortCostsNoAttempt(t *testing.T) {
+	r := newModelRig(t, 20)
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.onEmbed = r.gov.hold // the card is freed while the batch runs
+	r.embedErr = &c.WorkerError{Code: c.ErrNoRuntime, Message: "load_runtime has not succeeded"}
+	ctx := context.Background()
+	running := r.roles.Registry().Running(c.KindImage)
+	must(t, r.describe.fill(ctx, running))
+	if _, err := r.describe.turn(ctx, running); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := r.lib.Jobs(ctx)
+	must(t, err)
+	for _, j := range jobs {
+		if j.Model == siglipID && (j.State != c.JobPending || j.Attempts != 0 || !j.NotBefore.IsZero()) {
+			t.Fatalf("a job of the batch the hold cut short: %+v", j)
+		}
 	}
 }

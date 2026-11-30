@@ -109,15 +109,15 @@ func (l *Library) matchChunk(ctx context.Context, part []int64, role c.ModelRole
 // answer is one file's answer, in the order of FilesMatching.
 func answer(rule string, decided string, scores map[int64]float64, id, tag int64, minScore float64) c.Matching {
 	switch {
+	case tag != 0 && decided == string(c.TagConfirmed):
+		return c.MatchYes
+	case tag != 0 && decided == string(c.TagRejected):
+		return c.MatchNo
 	case rule == string(c.RoleAlways):
 		return c.MatchYes
 	case rule == string(c.RoleNever):
 		return c.MatchNo
 	case tag == 0:
-		return c.MatchNo
-	case decided == string(c.TagConfirmed):
-		return c.MatchYes
-	case decided == string(c.TagRejected):
 		return c.MatchNo
 	}
 	score, ok := scores[id]

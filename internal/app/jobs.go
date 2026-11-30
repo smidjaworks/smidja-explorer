@@ -4,6 +4,9 @@ import (
 	"context"
 	"log"
 	"path/filepath"
+	"slices"
+	"strings"
+	"time"
 
 	"reflib/internal/api"
 
@@ -23,10 +26,14 @@ func (s *JobService) Status() ([]api.JobStatus, error) {
 }
 
 func (s *JobService) Background() (api.BackgroundState, error) {
-	if s.core.Backlog == nil {
-		return api.BackgroundState{Light: "run", Heavy: "run"}, nil
+	if s.core.Backlog != nil {
+		return s.core.Backlog.Background(), nil
 	}
-	return s.core.Backlog.Background(), nil
+	st := api.BackgroundState{Light: "run", Heavy: "run"}
+	if s.core.Governor != nil {
+		s.core.Governor.Fill(&st)
+	}
+	return st, nil
 }
 
 // Pause holds the backlog; kind is "" for all background work, the only
@@ -62,8 +69,81 @@ func (s *JobService) TryAgain() error {
 	return nil
 }
 
-func (s *JobService) RunNow(int) error   { return errLater }
-func (s *JobService) PauseFor(int) error { return errLater }
+// RunNow lets heavy work run for the minutes, at most two hours; 0 ends it.
+func (s *JobService) RunNow(minutes int) error {
+	g := s.core.Governor
+	if g == nil {
+		return errNotBuilt()
+	}
+	if minutes <= 0 {
+		g.EndRunNow()
+		return nil
+	}
+	g.RunNow(time.Duration(min(minutes, api.RunNowAtMostMinutes)) * time.Minute)
+	return nil
+}
+
+// PauseFor holds all background work for the minutes; 0 ends the pause.
+func (s *JobService) PauseFor(minutes int) error {
+	g := s.core.Governor
+	if g == nil {
+		return errNotBuilt()
+	}
+	if minutes <= 0 {
+		g.EndPause()
+		return nil
+	}
+	g.PauseFor(time.Duration(minutes) * time.Minute)
+	return nil
+}
+
+// GPU is the governor's last reading of the graphics card.
+func (s *JobService) GPU() (api.GPUReading, error) {
+	if s.core.Governor == nil {
+		return api.GPUReading{OthersPct: -1, OthersEncPct: -1, MemFreeMB: -1, MemTotalMB: -1}, nil
+	}
+	return s.core.Governor.Reading(), nil
+}
+
+// RunningPrograms lists the programs running now, each once, sorted
+// without regard to case.
+func (s *JobService) RunningPrograms() ([]string, error) {
+	if s.core.Plat == nil {
+		return []string{}, nil
+	}
+	names, err := s.core.Plat.RunningPrograms()
+	if err != nil {
+		log.Printf("jobs: the running programs: %v", err)
+		return nil, fail(api.APIInternal, "", "The running programs could not be listed", nil)
+	}
+	return programList(names), nil
+}
+
+// programList is the names of programs (".exe"; not the system's own
+// entries such as "[System Process]" or "Registry") each once, compared
+// without case, sorted the same way.
+func programList(names []string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, n := range names {
+		n = strings.TrimSpace(n)
+		if k := strings.ToLower(n); strings.HasSuffix(k, ".exe") && !seen[k] {
+			seen[k] = true
+			out = append(out, n)
+		}
+	}
+	slices.SortFunc(out, func(a, b string) int { return strings.Compare(strings.ToLower(a), strings.ToLower(b)) })
+	return out
+}
+
+// Describe is how far each model's backlog is.
+func (s *JobService) Describe() (api.DescribeProgress, error) {
+	if s.core.Describe == nil {
+		return api.DescribeProgress{Models: []api.ModelProgress{}}, nil
+	}
+	st, err := s.core.Describe.Status(context.Background())
+	return st, storeError(err, errNotBuilt())
+}
 
 // Failures lists the files a job could not be done for, the latest first.
 func (s *JobService) Failures(kind string, limit int) ([]api.JobFailure, error) {

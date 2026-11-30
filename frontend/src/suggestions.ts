@@ -15,7 +15,7 @@ import * as api from "./api";
 import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as s from "./state";
-import { readVocabulary } from "./tagging";
+import { readVocabulary, withSeries } from "./tagging";
 import { isKind, KINDS } from "./tagmanager";
 
 /** What waits on the file, in the panel's parts. */
@@ -214,10 +214,12 @@ export function confirmAll(): Promise<void> {
 /** A conflict answered on the file: the tag picked, or 0 for Neither. */
 export const pick = (key: string, tag: number): Promise<void> => answer((id) => api.pickTag([id], key, tag));
 
-/** "Create the tag": the new name as found, of the kind proposed. */
+/** "Create the tag": the new name as found, of the kind proposed; a tagger's character with the series it proposed. */
 export function createTag(e: api.ReviewEntry): Promise<void> {
   return answer(async () => {
-    await api.createTags([{ key: e.key, name: e.name, kind: kindOf(e.type) }]);
+    const made = await api.createTags([{ key: e.key, name: e.name, kind: kindOf(e.type) }]);
+    const series = e.series?.[0] ?? "";
+    if (kindOf(e.type) === "character" && series !== "") await withSeries(made, series);
     await readVocabulary();
   });
 }

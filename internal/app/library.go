@@ -265,8 +265,6 @@ func (s *LibraryService) CopyPaths(files, dirs []int64) error {
 	return nil
 }
 
-var errLater = errNotBuilt()
-
 // Rescan walks every library folder again, in the background.
 func (s *LibraryService) Rescan() error {
 	return storeError(s.core.ScanLibrary(context.Background()), errFolderUnknown())

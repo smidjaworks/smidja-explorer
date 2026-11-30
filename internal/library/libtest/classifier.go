@@ -256,6 +256,13 @@ func testFilesMatchingInItsOrder(t *testing.T, l Store) {
 	if got[ids["f.png"]] != c.MatchNo || got[ids["g.png"]] != c.MatchYes {
 		t.Errorf("the nearest folder's rule counts: %v", got)
 	}
+	must(t, l.SetState(ctx, 0, []c.FileID{ids["f.png"]}, tag, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids["g.png"]}, tag, c.TagRejected))
+	got, err = l.FilesMatching(ctx, all, c.RoleTaggerImagePhoto, photo)
+	must(t, err)
+	if got[ids["f.png"]] != c.MatchYes || got[ids["g.png"]] != c.MatchNo {
+		t.Errorf("the owner's answer on a file beats a folder's rule: %v", got)
+	}
 	other, err := l.FilesMatching(ctx, all[:1], c.RoleTaggerImage, c.RoleCondition{TagType: c.TagMedium, TagName: "no such medium", Min: 0.5})
 	must(t, err)
 	if other[ids["a.png"]] != c.MatchNo {

@@ -85,3 +85,19 @@ func TestEmptySidecar(t *testing.T) {
 		t.Error("Empty")
 	}
 }
+
+// A sidecar's text keeps no NUL character, and a UTF-16 file is decoded.
+func TestSidecarWithoutNul(t *testing.T) {
+	got := Parse(FormatJSON, `{"site":"pixiv\u0000","user":"a\u0000b","post_url":"https://x/1\u0000","tags":["sky\u0000","\u0000"]}`)
+	want := Sidecar{Format: FormatJSON, Site: "pixiv", Artist: "ab", PostURL: "https://x/1", Tags: tags("", "sky")}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("json: %+v", got)
+	}
+	text := decodeText([]byte("\xff\xfes\x00k\x00y\x00,\x00 \x00c\x00l\x00o\x00u\x00d\x00"))
+	if got := Parse(FormatText, text); !reflect.DeepEqual(got.Tags, tags("", "sky", "cloud")) {
+		t.Errorf("utf-16 text: %+v", got.Tags)
+	}
+	if got := decodeText([]byte("\xfe\xff\x00o\x00k")); got != "ok" {
+		t.Errorf("big endian: %q", got)
+	}
+}

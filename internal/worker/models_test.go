@@ -402,3 +402,21 @@ func TestAMovedPackIsLoadedFromItsNewFolder(t *testing.T) {
 		t.Errorf("sent %q", got)
 	}
 }
+
+func TestALoadOrAnUnloadIsReportedWithTheModels(t *testing.T) {
+	w := loaded(t, "a", "b")
+	last := func() []string {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		return w.states[len(w.states)-1].Models
+	}
+	if got := last(); !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("after the loads: %q", got)
+	}
+	if err := w.UnloadModel(ctxFor(t), "a"); err != nil {
+		t.Fatal(err)
+	}
+	if got := last(); !slices.Equal(got, []string{"b"}) {
+		t.Errorf("after the unload: %q", got)
+	}
+}

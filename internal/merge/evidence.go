@@ -28,6 +28,8 @@ type Piece struct {
 	From     string
 	Text     string
 	P        float64
+	// Raw is a model's own score before its trust; 0 for other producers.
+	Raw float64
 }
 
 // observation is a piece with how to look it up: the kind its namespace

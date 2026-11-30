@@ -70,6 +70,10 @@ type Backlog struct {
 	// RefillDone is called once the queue is empty after a refill. nil
 	// calls nothing. Set it before Start.
 	RefillDone func()
+	// Heavy adds the heavy work's hold and the owner's override to
+	// background.state: the governor's Fill. nil adds nothing. Set it
+	// before Start.
+	Heavy func(*api.BackgroundState)
 
 	wake         chan struct{}
 	life         group // the loop

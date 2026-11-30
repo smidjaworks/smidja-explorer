@@ -156,6 +156,9 @@ func (k *Core) turnRows(ctx context.Context, st c.Step, back bool) (api.UndoResu
 	if res.Reason == "" {
 		k.rowsTurned(ctx, res)
 	}
+	if res.Reason == "" && st.Action == stepRoleRule {
+		k.roleRuleTurned(ctx, st)
+	}
 	return out, nil
 }
 

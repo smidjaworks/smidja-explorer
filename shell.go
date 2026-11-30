@@ -260,7 +260,10 @@ func (sh *shell) useModels(core *app.Core) {
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	census.Held = sh.backlog.Held
 	d.Tagged = census.Tagged
-	d.Drained = census.Drained
+	d.Drained = func() {
+		census.Drained()
+		sh.gov.EndRunNow() // "Run now" lasts until the queue is empty
+	}
 	sh.gov.FreeCard = sh.host.FreeCard
 	core.UseModels(sh.roles, d, census)
 	core.UseComparison(sh.backlog.Held, sh.emit)
@@ -355,6 +358,13 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.own = app.NewOwnProcesses(plat, os.Getpid(), sh.host.PID)
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Governor = sh.gov
+	sh.backlog.Heavy = sh.gov.Fill
+	sh.gov.OnOverride(sh.backlog.Announce)
+	sh.gov.OnChange(func(class contracts.WorkClass, _ contracts.Allowance, _ string) {
+		if class == contracts.WorkHeavy {
+			sh.backlog.Announce()
+		}
+	})
 	if err := core.LoadPauses(context.Background()); err != nil {
 		log.Print("the switches of the background work: ", err)
 	}
@@ -402,6 +412,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
 		application.NewService(app.NewLookalikeService(core)),
+		application.NewService(app.NewRoleService(core)),
 	}
 }
 

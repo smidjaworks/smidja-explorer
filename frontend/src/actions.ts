@@ -138,6 +138,12 @@ export async function copyFile(id: number): Promise<void> {
   if (await s.copyPaths([id], [])) say({ kind: "copied", count: 1 });
 }
 
+/** The library folders among what is selected, not left out: the photo tagger's rule is set on them (board 48). */
+export function selectedLibraryDirs(): DirNode[] {
+  const ids = new Set(picked().dirs);
+  return s.dirs().filter((d) => ids.has(d.id) && d.library && !d.excluded);
+}
+
 /** The files among what is selected. Folders cannot be deleted. */
 export const selectedFiles = (): number[] => picked().files;
 

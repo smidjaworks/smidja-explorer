@@ -1,0 +1,200 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"math"
+	"strconv"
+
+	"reflib/internal/api"
+	"reflib/internal/classify"
+	"reflib/internal/merge"
+
+	c "reflib/internal/contracts"
+)
+
+// How each tag is scored (board 38) and "Find images for this tag" (board
+// 27), as the tag manager calls them.
+
+// What "Find images for this tag" ranked by (api.TagMatches.From).
+const (
+	matchFromExamples    = "examples"
+	matchFromDescription = "description"
+)
+
+// How many files "Find images for this tag" returns.
+const (
+	tagMatchLimit = 200
+	tagMatchMax   = 1000
+)
+
+// dueAtMost is how many due tags Scoring reads: more than any library has.
+const dueAtMost = 1 << 20
+
+func errTagNotDescribed(tag c.TagID) error {
+	return fail(api.APIUnavailable, api.ReasonTagNotDescribed,
+		"The tag has no description and too few examples", map[string]string{"tag": strconv.FormatInt(int64(tag), 10)})
+}
+
+// Scoring says how each tag is scored by the classifier of the embedding
+// model in use.
+func (s *TagService) Scoring() (api.TagScoringState, error) {
+	ctx := context.Background()
+	out := api.TagScoringState{MinExamples: classify.MinPositives, Tags: []api.TagScoring{}}
+	model, err := s.core.embedder(ctx)
+	if err != nil || model == "" {
+		return out, storeError(err, errNotBuilt())
+	}
+	out.Embedder = model
+	rules, err := s.core.Lib.ClassifierRules(ctx, model)
+	if err != nil {
+		return out, storeError(err, errNotBuilt())
+	}
+	due, err := s.core.Lib.ClassifierDue(ctx, dueAtMost)
+	if err != nil {
+		return out, storeError(err, errNotBuilt())
+	}
+	marked := map[c.TagID]bool{}
+	for _, d := range due {
+		marked[d.Tag] = true
+	}
+	for _, r := range rules {
+		out.Tags = append(out.Tags, tagScoring(r, marked[r.Tag]))
+		delete(marked, r.Tag)
+	}
+	for tag := range marked { // due before a first rule
+		out.Tags = append(out.Tags, api.TagScoring{Tag: int64(tag), Due: true})
+	}
+	return out, nil
+}
+
+// tagScoring is a rule as the tag manager shows it.
+func tagScoring(r c.ClassifierRule, due bool) api.TagScoring {
+	return api.TagScoring{
+		Tag: int64(r.Tag), Rule: string(r.Kind), Positives: r.Positives, Negatives: r.Negatives,
+		FittedMs: ms(r.FittedAt), SuggestsAt: suggestsAt(r.Kind), Due: due,
+	}
+}
+
+// suggestsAt is the score from which a rule of the kind suggests its tag
+// on its own: the merge's floor over the kind's trust, 1 when it never
+// does (a description alone is at most "Not sure").
+func suggestsAt(kind c.RuleKind) float64 {
+	return min(1, merge.DefaultRules().Suggest/classify.Trust(kind))
+}
+
+// FindImages ranks the library's images for a tag, from its rule, else its
+// description, without the files where it is confirmed or rejected.
+func (s *TagService) FindImages(tag int64, limit int) (api.TagMatches, error) {
+	ctx := context.Background()
+	if s.core.Classifier == nil {
+		return api.TagMatches{}, errEmbedderNotInUse()
+	}
+	if limit <= 0 {
+		limit = tagMatchLimit
+	}
+	limit = min(limit, tagMatchMax)
+	answered, err := s.core.answeredFiles(ctx, c.TagID(tag))
+	if err != nil {
+		return api.TagMatches{}, storeError(err, errTagUnknown())
+	}
+	matches, from, err := s.core.Classifier.RankForTag(ctx, c.TagID(tag), limit+len(answered))
+	if err != nil {
+		return api.TagMatches{}, tagMatchError(err, c.TagID(tag))
+	}
+	return s.core.tagMatches(ctx, matches, answered, limit, from)
+}
+
+// tagMatchError is what the UI is told of a failed ranking.
+func tagMatchError(err error, tag c.TagID) error {
+	switch {
+	case errors.Is(err, errNoEmbedder):
+		return errEmbedderNotInUse()
+	case errors.Is(err, errNoDescription):
+		return errTagNotDescribed(tag)
+	}
+	return storeError(err, errTagUnknown())
+}
+
+// answeredFiles are the files where the tag is confirmed or rejected.
+func (k *Core) answeredFiles(ctx context.Context, tag c.TagID) (map[c.FileID]bool, error) {
+	files, err := k.Lib.QueryIDs(ctx, c.Query{
+		AllTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagRejected}, ShowHidden: true,
+	})
+	out := make(map[c.FileID]bool, len(files))
+	for _, f := range files {
+		out[f] = true
+	}
+	return out, err
+}
+
+// tagMatches are the rows of the matches not answered, at most limit, with
+// how much of the library the model has read.
+func (k *Core) tagMatches(ctx context.Context, matches []classify.Match, answered map[c.FileID]bool, limit int, from string) (api.TagMatches, error) {
+	score := map[int64]float64{}
+	var ids []int64
+	for _, m := range matches {
+		if !answered[m.File] && len(ids) < limit {
+			ids = append(ids, int64(m.File))
+			score[int64(m.File)] = math.Max(0, math.Min(1, m.Cosine))
+		}
+	}
+	rows, err := NewLibraryService(k).Rows(ids)
+	if err != nil {
+		return api.TagMatches{}, err
+	}
+	out := api.TagMatches{Files: rows, Similarity: make([]float64, len(rows)), From: from}
+	for i, r := range rows {
+		out.Similarity[i] = score[r.ID]
+	}
+	out.Embedded, out.Images, err = k.embeddedShare(ctx)
+	return out, storeError(err, errNotBuilt())
+}
+
+// embeddedShare is how many library images the model in use has read, of
+// how many there are.
+func (k *Core) embeddedShare(ctx context.Context) (embedded, images int, err error) {
+	model, err := k.embedder(ctx)
+	if err != nil || model == "" {
+		return 0, 0, err
+	}
+	if embedded, err = k.Lib.CountMarkers(ctx, model); err != nil {
+		return 0, 0, err
+	}
+	all, err := k.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, Kinds: []c.MediaKind{c.KindImage}, ShowHidden: k.showsHidden()})
+	return embedded, len(all), err
+}
+
+// RankForTag ranks the vectors held for a tag, best first: by its rule
+// when it has one fitted on examples or its description, else by its
+// description's cosine. from says which: matchFromExamples or
+// matchFromDescription.
+func (k *Classifier) RankForTag(ctx context.Context, tag c.TagID, n int) ([]classify.Match, string, error) {
+	m, ok := k.Model()
+	if !ok {
+		return nil, "", errNoEmbedder
+	}
+	model := m.Embedder.Info().ID
+	rules, err := k.rulesByTag(ctx, model)
+	if err != nil {
+		return nil, "", err
+	}
+	rule, ok := rules[tag]
+	if !ok {
+		found, err := k.FindForTag(ctx, tag, n)
+		return found, matchFromDescription, err
+	}
+	loaded, err := k.loader.Get(ctx, model)
+	if err != nil {
+		return nil, "", err
+	}
+	return classify.RankRule(classify.Held(loaded), rule, n), ruleSource(rule.Kind), nil
+}
+
+// ruleSource is what a rule of the kind ranks by.
+func ruleSource(kind c.RuleKind) string {
+	if kind == c.RulePhrase {
+		return matchFromDescription
+	}
+	return matchFromExamples
+}

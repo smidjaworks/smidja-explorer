@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"reflib/internal/api"
@@ -85,14 +86,14 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
 	set := NewSettingsService(core)
 	got, err := set.Get()
-	if err != nil || !got.PauseFullScreen || !got.PauseOnBattery {
+	if err != nil || !got.PauseFullScreen || !got.PauseOnBattery || !got.PauseGPU {
 		t.Fatalf("before any change: %+v, %v", got, err)
 	}
 	got.PauseOnBattery = false
 	if err := set.Set(got); err != nil {
 		t.Fatal(err)
 	}
-	if p := core.Governor.switches(); p != (Pauses{FullScreen: true}) {
+	if p := core.Governor.switches(); p != (Pauses{FullScreen: true, GPU: true}) {
 		t.Errorf("the governor has %+v", p)
 	}
 	back, err := set.Get()
@@ -103,7 +104,7 @@ func TestTheSwitchesOfTheBackgroundWorkAreOnUntilTurnedOffAndReachTheGovernor(t 
 	if err := core.LoadPauses(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if p := core.Governor.switches(); p != (Pauses{FullScreen: true}) {
+	if p := core.Governor.switches(); p != (Pauses{FullScreen: true, GPU: true}) {
 		t.Errorf("loaded at start: %+v", p)
 	}
 }
@@ -133,5 +134,51 @@ func TestTheDateGroupsAreOnUntilTurnedOffAndKept(t *testing.T) {
 	}
 	if back, err := NewSettingsService(core).Get(); err != nil || back.DateGroups {
 		t.Errorf("read back: %+v, %v", back, err)
+	}
+}
+
+func TestSwitchesStoredBeforeTheCardsKeepItOn(t *testing.T) {
+	ctx := context.Background()
+	core, _, _ := newCore(t)
+	must(t, core.Lib.PutSetting(ctx, keyPauses, `{"fullScreen":false,"battery":true}`))
+	p, err := storedPauses(ctx, core.Lib)
+	if err != nil || p != (Pauses{Battery: true, GPU: true}) {
+		t.Errorf("got %+v, %v", p, err)
+	}
+	got, err := NewSettingsService(core).Get()
+	if err != nil || !got.PauseGPU || got.PauseFullScreen {
+		t.Errorf("the settings: %+v, %v", got, err)
+	}
+}
+
+func TestTheHeavyWorksRulesRoundTripAndReachTheGovernor(t *testing.T) {
+	core, _, _ := newCore(t)
+	core.Governor = NewGovernor(platform.NewFake(), nil, nil)
+	set := NewSettingsService(core)
+	got, err := set.Get()
+	must(t, err)
+	if got.BackgroundMode != api.BackgroundAuto || got.BackgroundFrom != 1 || got.BackgroundTo != 7 || got.BackgroundPrograms == nil {
+		t.Fatalf("before any change: %+v", got)
+	}
+	got.BackgroundMode, got.BackgroundFrom, got.BackgroundTo = api.BackgroundScheduled, 22, 6
+	got.BackgroundPrograms = []string{" blender.exe ", "Blender", "obs64.exe"}
+	got.PauseGPU = false
+	must(t, set.Set(got))
+	back, err := set.Get()
+	must(t, err)
+	if back.BackgroundMode != api.BackgroundScheduled || back.BackgroundFrom != 22 || back.BackgroundTo != 6 ||
+		!slices.Equal(back.BackgroundPrograms, []string{"blender.exe", "obs64.exe"}) || back.PauseGPU {
+		t.Errorf("read back: %+v", back)
+	}
+	if r := core.Governor.heavyRules(); r.Mode != ModeScheduled || r.Hours != [2]int{22, 6} || len(r.Programs) != 2 {
+		t.Errorf("the governor has %+v", r)
+	}
+	if p := core.Governor.switches(); p.GPU {
+		t.Errorf("the card's switch: %+v", p)
+	}
+	back.BackgroundMode, back.BackgroundFrom = "sometimes", 30
+	must(t, set.Set(back))
+	if again, _ := set.Get(); again.BackgroundMode != api.BackgroundAuto || again.BackgroundFrom != 1 || again.BackgroundTo != 7 {
+		t.Errorf("an unknown mode and an hour outside a day: %+v", again)
 	}
 }

@@ -83,3 +83,58 @@ func (d *Describe) dropUnmatched(ctx context.Context, role models.Role, cond str
 	}
 	return nil
 }
+
+// RulesChanged looks again at files after a folder's rule of a role
+// changed: the jobs of those that now match and have no evidence of the
+// role's model are made (due), and the evidence of those that hold it and
+// no longer match is deleted (dropped). A role without a model does
+// nothing.
+func (d *Describe) RulesChanged(ctx context.Context, name c.ModelRole, files []c.FileID) (due, dropped int, err error) {
+	running := d.roles().Running(c.KindImage)
+	cond := conditionModel(running)
+	for _, role := range running {
+		if role.Name != name || role.When == nil {
+			continue
+		}
+		for start := 0; start < len(files); start += recheckChunk {
+			chunk := files[start:min(start+recheckChunk, len(files))]
+			n, m, err := d.rematch(ctx, role, cond, chunk)
+			if err != nil {
+				return due, dropped, err
+			}
+			due, dropped = due+n, dropped+m
+		}
+	}
+	d.wakeLoop()
+	return due, dropped, nil
+}
+
+// rematch is RulesChanged for one chunk of files and one role.
+func (d *Describe) rematch(ctx context.Context, role models.Role, cond string, files []c.FileID) (made, dropped int, err error) {
+	info := role.Info()
+	have, err := d.lib.FilesWithEvidence(ctx, info.Producer, info.ID, files)
+	if err != nil {
+		return 0, 0, err
+	}
+	answers, err := d.lib.FilesMatching(ctx, files, role.Name, roleCondition(role.When, cond))
+	if err != nil {
+		return 0, 0, err
+	}
+	held := map[c.FileID]bool{}
+	for _, f := range have {
+		held[f] = true
+	}
+	var due []c.FileID
+	for _, f := range files {
+		switch {
+		case answers[f] == c.MatchYes && !held[f]:
+			due = append(due, f)
+		case answers[f] == c.MatchNo && held[f]:
+			if err := d.lib.DeleteEvidence(ctx, f, info.Producer, info.ID); err != nil && !errors.Is(err, c.ErrNoRow) {
+				return 0, 0, err
+			}
+			dropped++
+		}
+	}
+	return len(due), dropped, d.ensure(ctx, role, cond, due, c.PriorityNew)
+}
