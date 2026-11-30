@@ -47,6 +47,7 @@ type Result struct {
 	PostURL    string // rebuilt from the name, when a pattern of the site gives one
 	Artist     string // as the name spells it
 	Tags       string // the tags a name carries (Danbooru's layout), as it spells them
+	Tag        string // the one tag a name carries whole (Zerochan's layout), words split by spaces
 	MediaURL   string // the recorded HostUrl, when it is on the site
 	MD5        string // the hash the name carries, lower case; equal to the file's MD5 it confirms the name
 	From       Evidence
@@ -133,6 +134,7 @@ func (r *Result) addName(s site, stem string) {
 		r.PostURL = expand(p.post, groups)
 		r.Artist = groups["artist"]
 		r.Tags = groups["tags"]
+		r.Tag = groups["tag"]
 		r.MD5 = groups["md5"]
 		r.add(FromName, p.weight)
 		return

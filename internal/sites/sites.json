@@ -219,6 +219,62 @@
       "hosts": [
         "35photo.pro"
       ]
+    },
+    {
+      "id": "zerochan",
+      "name": "Zerochan",
+      "hosts": [
+        "zerochan.net"
+      ],
+      "patterns": [
+        {
+          "name": "^(?P<tag>[^.].*?)\\.full\\.(?P<id>[0-9]{1,10})$",
+          "post": "https://www.zerochan.net/{id}",
+          "decode": {
+            "tag": "dots"
+          },
+          "weight": 0.7,
+          "tests": [
+            {
+              "name": "Yae.Miko.full.1234567.jpg",
+              "post": "https://www.zerochan.net/1234567",
+              "tag": "Yae Miko"
+            },
+            {
+              "name": "Jean.(Genshin.Impact).full.7654321.png",
+              "post": "https://www.zerochan.net/7654321",
+              "tag": "Jean (Genshin Impact)"
+            },
+            {
+              "name": "Caster.(Scathach.Skadi).full.42.png",
+              "post": "https://www.zerochan.net/42",
+              "tag": "Caster (Scathach Skadi)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fanbox",
+      "name": "pixivFANBOX",
+      "hosts": [
+        "fanbox.cc"
+      ]
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "hosts": [
+        "reddit.com",
+        "redd.it"
+      ]
+    },
+    {
+      "id": "civitai",
+      "name": "Civitai",
+      "hosts": [
+        "civitai.com"
+      ]
     }
   ]
 }

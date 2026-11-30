@@ -34,7 +34,7 @@ Each piece of evidence for a candidate tag gives `p` = the producer's trust × t
 | 2 | Sidecar files | 0.8, as for the site in 0043 | 0.95 |
 | 3 | Embedded metadata: keywords, creator | 0.7 | 0.85 |
 | 3 | File name: the artist | the pattern's weight in the site list (0.7; 0.95 when the name's MD5 is the file's) | 0.85 |
-| 3 | File name: tags (a Danbooru name's tag part) | 0.5: names are cut short and join tags with `_` | 0.85 |
+| 3 | File name: tags (a Danbooru name's tag part, a Zerochan name's one tag) | 0.5: names are cut short and join tags with `_` or dots | 0.85 |
 | 3 | Recorded origin: the artist the page names | the claim's confidence (referrer 0.9) | 0.85 |
 | 4 to 6 | Tagger, classifier, captioner, resolver | phase 4 and 5 | 0.8, 0.75, 0.6 |
 
@@ -67,7 +67,7 @@ The cap keeps any number of weak producers of one rank under what one strong ran
 - **The key is looked up** in the tags' own names (by kind when the namespace gives one, else any kind with a single match) and in the alias table. A match is the canonical typed tag.
 - **An unknown key is a proposed tag**, a review item of kind `unresolved` ("New names"), never a tag made silently. Its items are grouped across files by key, so one answer settles every file that carries it.
 - **Ignored names**: "Not a tag" stores the key in a new table, and the merge drops it from then on. A short built-in list of sites' housekeeping tags (`highres`, `absurdres`, `commentary request`, `translated`, `bad id`, ...) is ignored as well; it lives in Go (`merge.Housekeeping`), so a new version of it needs no migration, and the table holds only the owner's answers: a name ignored, or a built-in name the owner stopped ignoring. The tag manager lists the ignored names with "Stop ignoring"; since which files carry an ignored name is not kept, "Stop ignoring" makes every library file due.
-- **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess.
+- **A Danbooru name's tag part** is matched greedily against the known keys, longest first; the words left over are dropped, not proposed: the splitting is a guess. **A Zerochan name's tag** (`Jean.(Genshin.Impact).full.<id>`) is one name, dots read as spaces, and is never split: a known tag by its whole key, else a new name.
 
 ### 4. Site tag names go through review first
 
@@ -83,6 +83,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 | XMP subjects and IPTC keywords | Raw tags without a namespace |
 | XMP, IPTC or EXIF creator | An artist candidate, trust 0.7 |
 | A Danbooru name's tag part | Raw tags, trust 0.5, known names only; it travels in the name claim's `tags` (the reading of sources, version 2, reads every file again for it) |
+| A Zerochan name's tag | One raw tag, trust 0.5, a known tag or a new name; it travels in the name claim's `tag` |
 | What the review screen shows as "Why" | Worked out again from the stored evidence by the same code (`merge.Candidates`), so nothing about the evidence is stored twice |
 | PNG text: an AI image's prompt | **Not merged in phase 3.** It is indexed for text search. A prompt says what was asked for, not what the picture shows; split into tags it would bring dozens of unsure items per image. It comes back as supporting evidence with the tagger in phase 4: A1111 `parameters` up to "Negative prompt:", split at commas, weights `(word:1.2)`, brackets and `<lora:...>` taken off. ComfyUI's `prompt` is a graph and stays text only |
 | Titles, descriptions, notes | Text search only |

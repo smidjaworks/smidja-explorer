@@ -54,8 +54,8 @@ var trusts = map[string]trust{
 	c.ProducerOrigin:     {rank: 3, p: 0.9},
 }
 
-// nameTagTrust is what a tag in a Danbooru name is worth: names are cut
-// short and join tags with '_'.
+// nameTagTrust is what a tag in a file name is worth: Danbooru's names are
+// cut short and join tags with '_', and Zerochan's spells a tag with dots.
 const nameTagTrust = 0.5
 
 // caps keep any number of weak producers of one rank under what one strong

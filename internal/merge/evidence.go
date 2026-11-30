@@ -15,7 +15,7 @@ const (
 	FromKeyword = "keyword"  // an IPTC keyword or an XMP subject
 	FromCreator = "creator"  // the creator the metadata names
 	FromArtist  = "artist"   // the artist a source claim names
-	FromNameTag = "name_tag" // a tag in a Danbooru name
+	FromNameTag = "name_tag" // a tag in a file name: Danbooru's tag part or Zerochan's one tag
 )
 
 // Piece is one piece of evidence for a candidate: who said it, in which
@@ -83,7 +83,8 @@ func rawTags(e c.Evidence) []observation {
 }
 
 // claimed is what a source claim names: the artist, at the claim's
-// confidence, and the tags of a Danbooru name.
+// confidence, the tags of a Danbooru name and the one tag of a Zerochan
+// name, read whole.
 func claimed(e c.Evidence) []observation {
 	tr, known := trusts[e.Producer]
 	var cl c.SourceClaim
@@ -105,6 +106,12 @@ func claimed(e c.Evidence) []observation {
 		out = append(out, observation{
 			Piece: Piece{Producer: e.Producer, From: FromNameTag, Text: cl.Tags, P: nameTagTrust},
 			split: true,
+		})
+	}
+	if cl.Tag != "" {
+		out = append(out, observation{
+			Piece: Piece{Producer: e.Producer, From: FromNameTag, Text: cl.Tag, P: nameTagTrust},
+			raw:   c.RawTag{Text: cl.Tag, Score: 1},
 		})
 	}
 	return out
