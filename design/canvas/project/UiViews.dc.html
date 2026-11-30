@@ -86,7 +86,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Empty</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="star" title="No favourites yet" style="display: block">Press S on a picture, or use the star in the viewer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="heart" title="No favourites yet" style="display: block">Press S on a picture, or use the heart on its thumbnail or in the viewer.</x-import>
 <x-import component-from-global-scope="AtelierPaper.EmptyState" icon="images" title="Nothing in Coat project yet" style="display: block">Drag pictures onto it in the sidebar, or use Add to a collection.</x-import>
 </div>
 
@@ -117,7 +117,7 @@ const pins = [
   { icon: 'user', tint: '', label: 'Aemeath' },
 ];
 const collections = [
-  { icon: 'star', label: 'Favourites', count: '318', current: false },
+  { icon: 'heart', label: 'Favourites', count: '318', current: false },
   { icon: 'images', label: 'Coat project', count: '64', current: true },
   { icon: 'images', label: 'Armor sheets', count: '212', current: false },
   { icon: 'images', label: 'Hands, warm light', count: '41', current: false },
