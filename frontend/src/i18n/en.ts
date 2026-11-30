@@ -2601,7 +2601,11 @@ export const en = defineMessages({
   "lines.did.scan": { one: "{path}: {count} file", other: "{path}: {count} files" },
   "lines.did.merge": { one: "{files}; {count} new suggestion", other: "{files}; {count} new suggestions" },
   "lines.did.lookalike": { one: "Made again: {count} group", other: "Made again: {count} groups" },
-  "lines.did.classify": { one: "{count} tag fitted again", other: "{count} tags fitted again" },
+  "lines.did.classify": {
+    one: "{files} scored; {count} tag fitted again",
+    other: "{files} scored; {count} tags fitted again",
+  },
+  "lines.did.scored": { one: "{count} file scored", other: "{count} files scored" },
   "lines.did.census": { one: "{count} name reached 20 files", other: "{count} names reached 20 files" },
   "lines.did.search": { one: "{count} file written", other: "{count} files written" },
   "lines.did.check": "Passed",

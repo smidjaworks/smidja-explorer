@@ -72,7 +72,7 @@ function idleWords(l: api.JobStatus): string {
 /** The state's tone: working, held or paused, up to date. */
 export function stateTone(l: api.JobStatus): Tone {
   if (l.state === "working") return "ok";
-  return l.state === "idle" ? "idle" : "warn";
+  return l.state === "idle" || l.reason === "watching" ? "idle" : "warn"; // watching the folders is no hold
 }
 
 /** "Last finished 12:40", "yesterday 21:10" or a date; "" for never (rule 5). */
@@ -94,7 +94,8 @@ export function countText(l: api.JobStatus, now = Date.now()): string {
     const words = l.role === "tagger:image:photo" ? "lines.count.photos" : "lines.count.of";
     return t(words, { done: l.done, total: l.total });
   }
-  return l.done > 0 ? t("lines.count.found", { count: l.done }) : lastText(l.lastMs, now);
+  if (l.done === 0) return lastText(l.lastMs, now);
+  return kind === "scan" ? t("lines.count.found", { count: l.done }) : t("lines.did.files", { count: l.done });
 }
 
 /** The bar, only where Go knows the total and the line is not idle (rule 5). */
@@ -177,11 +178,11 @@ function didWords(a: api.Activity): string {
     case "scan":
       return t("lines.did.scan", { path: a.path, count: a.files });
     case "merge":
-      return t("lines.did.merge", { files, count: a.made });
+      return a.made > 0 ? t("lines.did.merge", { files, count: a.made }) : files;
     case "lookalike":
       return t("lines.did.lookalike", { count: a.made });
     case "classify":
-      return t("lines.did.classify", { count: a.made });
+      return a.made > 0 ? t("lines.did.classify", { files, count: a.made }) : t("lines.did.scored", { count: a.files });
     case "census":
       return t("lines.did.census", { count: a.made });
     case "search":

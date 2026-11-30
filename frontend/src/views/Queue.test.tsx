@@ -91,6 +91,7 @@ describe("the queue", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Everything is up to date"),
     );
     expect(screen.getByText("Every file was processed.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy(); // the one Pause, also while idle
   });
 
   it("shows the worker's restarts and priority", async () => {

@@ -30,6 +30,7 @@ describe("a line's words", () => {
     expect(barOf(working)).toEqual({ value: 380, max: 412 });
     expect(countText(lineOf({ kind: "merge", state: "waiting", pending: 7 }), noon)).toBe("7 files due");
     expect(countText(lineOf({ kind: "scan", state: "working", done: 40 }), noon)).toBe("40 files found");
+    expect(countText(lineOf({ kind: "classify", state: "waiting", done: 16 }), noon)).toBe("16 files");
     const last = new Date(2026, 10, 30, 9, 5).getTime();
     expect(countText(lineOf({ kind: "search", lastMs: last }), noon)).toBe(lastText(last, noon));
     expect(lastText(last, noon)).toMatch(/^Last finished /);
@@ -48,6 +49,8 @@ describe("a pass's words", () => {
   it("says what a pass did, with failures, or why it stopped", () => {
     expect(passText(activityOf({ kind: "merge", files: 12, made: 3 }))).toBe("12 files; 3 new suggestions");
     expect(passText(activityOf({ kind: "thumbnail", files: 40, failed: 2 }))).toBe("40 files; 2 failed");
+    expect(passText(activityOf({ kind: "merge", files: 9 }))).toBe("9 files");
+    expect(passText(activityOf({ kind: "classify", files: 16 }))).toBe("16 files scored");
     expect(passText(activityOf({ kind: "describe", result: "stopped", reason: "battery" }))).toBe(
       "Stopped: on battery",
     );
