@@ -1,0 +1,151 @@
+package classify
+
+import (
+	"cmp"
+	"iter"
+	"maps"
+	"slices"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/vectors"
+)
+
+// Views are the vectors of files, a file at a time with all its views. A
+// yielded slice is valid only until the next.
+type Views = iter.Seq2[c.FileID, [][]float32]
+
+// Held is the views of every file of vectors held in memory, by file ID,
+// each widened from halves as it is read.
+func Held(l *vectors.Loaded) Views {
+	return func(yield func(c.FileID, [][]float32) bool) {
+		order := make([]int, l.Len())
+		for i := range order {
+			order[i] = i
+		}
+		slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(l.Files[a], l.Files[b]) })
+		var bufs [][]float32
+		for start := 0; start < len(order); {
+			file := l.Files[order[start]]
+			end := start
+			for end < len(order) && l.Files[order[end]] == file {
+				end++
+			}
+			for len(bufs) < end-start {
+				bufs = append(bufs, make([]float32, l.Dim))
+			}
+			for j := start; j < end; j++ {
+				i := order[j]
+				widen(bufs[j-start], l.Halves[i*l.Dim:(i+1)*l.Dim])
+			}
+			if !yield(file, bufs[:end-start]) {
+				return
+			}
+			start = end
+		}
+	}
+}
+
+// Given is the views of a store's answer (VectorStore.GetVectors), by file
+// ID.
+func Given(m map[c.FileID][]c.ViewVector) Views {
+	return func(yield func(c.FileID, [][]float32) bool) {
+		for _, file := range slices.Sorted(maps.Keys(m)) {
+			vecs := make([][]float32, len(m[file]))
+			for i, vv := range m[file] {
+				vecs[i] = vv.Vec
+			}
+			if !yield(file, vecs) {
+				return
+			}
+		}
+	}
+}
+
+// Result is what a scan found: each file's hits, for the files with any,
+// and each watched tag's probability for every file scanned.
+type Result struct {
+	Hits    map[c.FileID][]Hit
+	Watched map[c.TagID]map[c.FileID]float32
+}
+
+// Scan scores every file's views with the set. A file's probability for a
+// rule is the best of its views'.
+func Scan(views Views, s Set, watch []c.TagID) Result {
+	res := Result{Hits: map[c.FileID][]Hit{}, Watched: map[c.TagID]map[c.FileID]float32{}}
+	watched := map[int]c.TagID{}
+	for _, tag := range watch {
+		if i := s.Index(tag); i >= 0 {
+			watched[i] = tag
+			res.Watched[tag] = map[c.FileID]float32{}
+		}
+	}
+	p, view := make([]float64, len(s.Rules)), make([]float64, len(s.Rules))
+	for file, vecs := range views {
+		best(s, vecs, p, view)
+		if hits := s.Hits(p, nil); len(hits) > 0 {
+			res.Hits[file] = hits
+		}
+		for i, tag := range watched {
+			res.Watched[tag][file] = float32(p[i])
+		}
+	}
+	return res
+}
+
+// best writes into p each rule's best probability over the views; view is
+// room for one view's.
+func best(s Set, vecs [][]float32, p, view []float64) {
+	for j, v := range vecs {
+		if j == 0 {
+			s.Probabilities(v, p)
+			continue
+		}
+		s.Probabilities(v, view)
+		for i := range p {
+			p[i] = max(p[i], view[i])
+		}
+	}
+}
+
+// Changed lists, by ID, the files whose hits differ between two scans: a
+// tag gained or lost, or a probability moved by Moved or more.
+func Changed(before, after map[c.FileID][]Hit) []c.FileID {
+	var out []c.FileID
+	for file, hits := range after {
+		if !sameHits(before[file], hits) {
+			out = append(out, file)
+		}
+	}
+	for file := range before {
+		if _, ok := after[file]; !ok {
+			out = append(out, file)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// Moved is the least change of a probability that is written again.
+const Moved = 0.02
+
+// sameHits says whether two files' hits name the same tags, by the same
+// kinds, at nearly the same probabilities.
+func sameHits(a, b []Hit) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, x := range a {
+		i := slices.IndexFunc(b, func(y Hit) bool { return y.Tag == x.Tag })
+		if i < 0 || b[i].Kind != x.Kind || abs(b[i].P-x.P) >= Moved {
+			return false
+		}
+	}
+	return true
+}
+
+func abs(x float64) float64 {
+	if x < 0 {
+		return -x
+	}
+	return x
+}
