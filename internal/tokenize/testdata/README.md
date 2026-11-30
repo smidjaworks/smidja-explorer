@@ -10,6 +10,10 @@ What the lines show:
 
 - **No lower-casing.** The processor does not lower-case although `tokenizer_config.json` says `do_lower_case: true`: `A Photo` and `a photo` give different IDs. The lines hold the text as written; lower-casing, if `internal/tokenize` does it, is a separate step before these IDs.
 - **No BOS; EOS (ID 1) after the text**, then `<pad>` (ID 0) to 64. A text longer than 63 pieces is cut to 63 and EOS is kept as the 64th ID.
-- **Four lines carry `"control": true`** (`<pad>`, `<eos>`, `<bos>`, `<unk>` as plain text). The processor reads these strings as the control tokens themselves (`<pad>` gives `[0, 1, 0, ...]`); SentencePiece itself and `go-sentencepiece` spell them out as `<`, the word, `>`. Which one `internal/tokenize` follows is its decision; the other 297 lines are the same under both.
+- **Four lines carry `"control": true`** (`<pad>`, `<eos>`, `<bos>`, `<unk>` as plain text). The processor reads these strings as the control tokens themselves (`<pad>` gives `[0, 1, 0, ...]`); SentencePiece itself and `go-sentencepiece` spell them out as `<`, the word, `>`. `internal/tokenize` spells them out, as ADR 0047 §2 decides: its test checks that these four give no control ID before EOS, not that they match. The other 297 lines are the same under both.
 
 `github.com/eliben/go-sentencepiece` v0.7.0, with EOS appended, cut and padding as above, gives every ID of the 297 other lines; it differs only on the four control lines. SentencePiece's Python library 0.2.3 agrees with `go-sentencepiece` on all 301.
+
+## `tokenizer.model`
+
+A copy of the pinned file above (4.2 MB, SHA-256 checked by the test), so the golden test runs in every `go test`. It is Google's, under Apache-2.0 as `google/siglip2-so400m-patch16-384` is; the licence's text is `tokenizer.model.LICENSE`. It is test data only: the app reads the model's own copy from the models folder, downloaded with the model. With `REFLIB_TEST_MODELS` set, the tests read `$REFLIB_TEST_MODELS/siglip2/tokenizer.model` instead.
