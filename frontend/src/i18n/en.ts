@@ -2223,11 +2223,8 @@ export const en = defineMessages({
   "compare.none.body":
     "A comparison needs a second tagger installed and at least 200 files with answers. It is not offered in this version yet.",
   "compare.few.title": "Not enough answers to compare",
-  "compare.few.body": {
-    one: "Confirm or reject tags on at least {needed} files first: in Review or the viewer. {count} file has answers now.",
-    other:
-      "Confirm or reject tags on at least {needed} files first: in Review or the viewer. {count} files have answers now.",
-  },
+  "compare.few.count": "{count} of {needed} answered",
+  "compare.few.body": "Confirm or reject tags on at least {needed} files first, in Review or the viewer.",
   "error.model_unknown": "The catalogue has no model {id}.",
   "error.model_unsupported": "This model needs a newer version of the app.",
   "error.licence_not_accepted": "Its licence was not accepted, or it changed. Read it and accept it again.",

@@ -22,7 +22,7 @@ export interface ModelRowProps {
 
 /** A model's row with its state, progress and button. */
 export function ModelRow({ model, role }: ModelRowProps): JSX.Element {
-  const look = lookOf(model, role, models.isWaiting(model.id));
+  const look = lookOf(model, role);
   const action = actionOf(look, model);
   return (
     <DownloadRow

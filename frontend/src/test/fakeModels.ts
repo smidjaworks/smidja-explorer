@@ -26,6 +26,8 @@ export interface ModelsData {
   left: string[];
   /** How "Check for new models" ends: off, as while the catalogue has no address, unless a test says otherwise. */
   check: CatalogueCheck;
+  /** The files with answers, by tag type. */
+  answered: Record<string, number>;
 }
 
 const MB = 1024 * 1024;
@@ -115,6 +117,7 @@ const empty = (): ModelsData => ({
   downloaded: [],
   left: [],
   check: { status: "off", reason: "", detail: "", fetched: false, version: 1, checkedMs: 0 },
+  answered: {},
 });
 
 type Reject = (code: string, reason: string) => Error;
@@ -127,6 +130,9 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
   const set = (id: string, change: Partial<Model>): void => {
     data.state = { ...data.state, models: data.state.models.map((m) => (m.id === id ? { ...m, ...change } : m)) };
   };
+  /** As Go's queue: a download waits while another runs. */
+  const queued = (): string =>
+    data.state.models.some((m) => m.state === "downloading") ? "queued" : "downloading";
   const each = (change: (m: Model) => Partial<Model>): void => {
     data.state = { ...data.state, models: data.state.models.map((m) => ({ ...m, ...change(m) })) };
   };
@@ -138,7 +144,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
     downloadModel: vi.fn(async (id: string, key: string): Promise<void> => {
       await act();
       if (key !== `key-${id}`) throw reject("invalid", "licence_not_accepted");
-      set(id, { state: "downloading", accepted: true, done: 0 });
+      set(id, { state: queued(), accepted: true, done: 0 });
     }),
     pauseModel: vi.fn(async (id: string): Promise<void> => {
       await act();
@@ -146,7 +152,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
     }),
     resumeModel: vi.fn(async (id: string): Promise<void> => {
       await act();
-      set(id, { state: "downloading", detail: "" });
+      set(id, { state: queued(), detail: "" });
     }),
     retryModel: vi.fn(async (id: string): Promise<void> => {
       await act();
@@ -181,6 +187,7 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
       return { ...data.check };
     }),
     downloadedLicences: vi.fn(async (): Promise<DownloadedLicence[]> => [...data.downloaded]),
+    answeredFiles: vi.fn(async (): Promise<Record<string, number>> => ({ ...data.answered })),
     onModelsChanged: vi.fn((fn: (e: ModelsChanged) => void): (() => void) => {
       changes.add(fn);
       return () => changes.delete(fn);

@@ -4,9 +4,11 @@
 // to make one. The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import { formatNumber, t } from "../i18n";
 import * as models from "../models";
 import { closeModelTool, compareShown, openModels } from "../tabs";
+import * as compare from "../taggercompare";
 import { answered, MIN_ANSWERED, pairOf, stateOf } from "../taggercompare";
 import { EmptyState, Heading } from "../ui";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
@@ -22,6 +24,7 @@ export function TaggerCompare(): JSX.Element | null {
 /** The open screen: the two taggers, then the report or why there is none. */
 function OpenCompare(): JSX.Element {
   const root = useTakesKeys(onKey);
+  useEffect(() => void compare.load(), []);
   const { active, other } = pairOf(models.list());
   const title = active && other ? t("compare.title", { active: active.name, other: other.name }) : t("compare.tab");
   return (
@@ -34,13 +37,17 @@ function OpenCompare(): JSX.Element {
   );
 }
 
-/** No report yet, or too few answers for one. */
+/** No report yet, or too few answers for one, with how many there are of those needed. */
 function Report(): JSX.Element {
   const st = stateOf(answered.value);
   if (st.kind === "few") {
+    const needed = formatNumber(MIN_ANSWERED);
     return (
       <EmptyState icon="tag" title={t("compare.few.title")} plain>
-        {t("compare.few.body", { needed: formatNumber(MIN_ANSWERED), count: st.answered })}
+        <span class="models__dialog">
+          <span>{t("compare.few.count", { count: formatNumber(st.answered), needed })}</span>
+          <span>{t("compare.few.body", { needed })}</span>
+        </span>
       </EmptyState>
     );
   }

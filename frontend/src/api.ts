@@ -1344,6 +1344,13 @@ export const checkForModels = (): Promise<CatalogueCheck> => ModelService.CheckF
 /** About › Licences' rows of what was downloaded, read from the models folder. */
 export const downloadedLicences = (): Promise<DownloadedLicence[]> =>
   ModelService.DownloadedLicences().then((l) => l ?? []);
+/** The files whose tags the owner confirmed or rejected, by tag type: what the comparison of taggers needs. */
+export const answeredFiles = (): Promise<Record<string, number>> =>
+  TagService.AnsweredFiles().then((c) => {
+    const out: Record<string, number> = {};
+    for (const [type, n] of Object.entries(c ?? {})) if (n !== undefined) out[type] = n;
+    return out;
+  });
 /** Calls back on every models.changed event. Returns the function that stops it. */
 export const onModelsChanged = (fn: (e: ModelsChanged) => void): (() => void) => on(ModelsChangedEvent, fn);
 /** Calls back with how far each model in a role has read the library (describe.progress). Returns the function that stops it. */

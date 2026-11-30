@@ -109,7 +109,7 @@ type ModelDTO struct {
 	Licences   []LicenceDTO `json:"licences"`
 	LicenceKey string       `json:"licenceKey"`
 	Accepted   bool         `json:"accepted"`
-	// State is "" when not installed, else a model state: "downloading",
+	// State is "" when not installed, else a model state: "queued", "downloading",
 	// "paused", "checking", "ready", "failed_check", "failed", "disabled".
 	State  string `json:"state"`
 	Detail string `json:"detail"` // a code: "disk_full", "sha256:<file>", "cosine:<value>:<image>"

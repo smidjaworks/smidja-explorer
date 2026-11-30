@@ -245,6 +245,30 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 	return l.countConfirmed(ctx, "a.file_id IN (?)", sel)
 }
 
+// typeCount is a count per tag type.
+type typeCount struct {
+	Type string `bun:"type"`
+	N    int    `bun:"n"`
+}
+
+// CountAnswered counts, per tag type, the files not deleted with a tag of
+// it confirmed or rejected.
+func (l *Library) CountAnswered(ctx context.Context) (map[c.TagType]int, error) {
+	var rows []typeCount
+	if err := l.db.NewSelect().TableExpr("file_tags AS a").
+		Join("JOIN tags AS t ON t.id = a.tag_id").Join("JOIN files AS f ON f.id = a.file_id").
+		ColumnExpr("t.type, count(DISTINCT a.file_id) AS n").
+		Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagRejected})).
+		Where("f.deleted_at = 0").Group("t.type").Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[c.TagType]int, len(rows))
+	for _, r := range rows {
+		out[c.TagType(r.Type)] = r.N
+	}
+	return out, nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	var rows []aliasRow

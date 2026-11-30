@@ -84,3 +84,20 @@ func TestTheTagsOfAViewOfRowsAndADescription(t *testing.T) {
 		t.Errorf("description: %+v", list[0])
 	}
 }
+
+func TestTheAnsweredFilesAreCountedByTagType(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags := NewTagService(core)
+	a, b := o.rows[0].ID, o.rows[1].ID
+	if _, err := tags.AddNew([]int64{a, b}, "red"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := tags.AnsweredFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := map[string]int{"general": 2}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

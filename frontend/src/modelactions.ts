@@ -1,6 +1,6 @@
 // What a row's button does on the Models tab (board 9), and the few things
 // the model screens open: a download asks first (its licences, or a folder
-// when there is none to write to), a waiting one leaves the queue, a ready
+// when there is none to write to), a waiting one leaves Go's queue, a ready
 // one is asked to become active, a failed one is fetched again.
 
 import * as api from "./api";
@@ -26,7 +26,7 @@ export function run(action: RowAction, m: Model, role: string, pickTitle: string
       startDownload(m.id, pickTitle);
       return;
     case "cancel":
-      models.cancelWaiting(m.id);
+      void models.cancelWaiting(m.id);
       return;
     case "activate":
       models.askSwitch(role, m.id);

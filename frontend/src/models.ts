@@ -1,15 +1,14 @@
 // The model manager's screen (board 9): the catalogue with what is
-// installed, read again on every models.changed; the downloads, one at a
-// time with the rest waiting (Q2); the speed of the one that runs (Q5);
-// how far a switch of the embedder has read (ADR 0014); and the questions
-// before a switch and a removal. Go downloads and checks; this keeps only
-// what the screen shows and the order the owner asked for.
+// installed, read again on every models.changed; the speed of the download
+// that runs (Q5); how far a switch of the embedder has read (ADR 0014);
+// and the questions before a switch and a removal. Go downloads, checks
+// and keeps the queue of downloads, one at a time (Q2); this keeps only
+// what the screen shows.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import type { Model, ModelProgress, ModelsChanged, ModelsState } from "./api";
 import { withSample, type Sample } from "./downloadrate";
-import { packOf, packReady } from "./gpupack";
 
 /** The screen; null until it is read. */
 export const state = signal<ModelsState | null>(null);
@@ -18,14 +17,6 @@ export const failed = signal<api.ApiError | null>(null);
 /** Why the last action was refused; null when none was. */
 export const refused = signal<api.ApiError | null>(null);
 
-/** A download accepted and waiting for the one that runs: a new one with its licence key, or a resume. */
-export interface Queued {
-  id: string;
-  key: string;
-  resume: boolean;
-}
-/** The downloads waiting, first to start first. */
-export const queue = signal<readonly Queued[]>([]);
 /** The bytes of each download over the last seconds, for its speed. */
 export const samples = signal<ReadonlyMap<string, readonly Sample[]>>(new Map());
 /** How far each model in a role has read the library (describe.progress). */
@@ -48,15 +39,14 @@ export const checkFailed = signal<api.ApiError | null>(null);
 export const list = (): readonly Model[] => state.value?.models ?? [];
 /** A model of the catalogue by its ID. */
 export const byId = (id: string): Model | undefined => list().find((m) => m.id === id);
-/** Whether a download waits behind another. */
-export const isWaiting = (id: string): boolean => queue.value.some((q) => q.id === id);
+/** Whether a download waits in Go's queue behind another. */
+export const isWaiting = (id: string): boolean => byId(id)?.state === "queued";
 /** The download a waiting one waits for: the one that runs. */
 export const running = (): Model | undefined => list().find((m) => m.state === "downloading");
 
-/** Reads the screen, then starts a download waiting if none runs. */
+/** Reads the screen. */
 export async function load(): Promise<void> {
   if (await api.failInto(failed, async () => (state.value = await api.models()))) failed.value = null;
-  await pump();
 }
 
 let stops: (() => void)[] = [];
@@ -86,39 +76,14 @@ async function act(run: () => Promise<unknown>): Promise<boolean> {
   return ok;
 }
 
-let pumping = false;
+/** Downloads an entry whose licences were accepted, by their key; Go queues it behind the one that runs. */
+export const download = (id: string, key: string): Promise<boolean> => act(() => api.downloadModel(id, key));
 
-/** Starts the first download waiting once none runs; a model waits for the GPU pack to be ready (board 46). */
-async function pump(): Promise<void> {
-  const next = queue.value[0];
-  if (pumping || !next || running()) return;
-  const all = list();
-  if (byId(next.id)?.kind === "model" && packOf(all) && !packReady(all)) return;
-  pumping = true;
-  queue.value = queue.value.slice(1);
-  try {
-    await act(() => (next.resume ? api.resumeModel(next.id) : api.downloadModel(next.id, next.key)));
-  } finally {
-    pumping = false;
-  }
-}
+/** Goes on with a paused download; Go queues it behind the one that runs. */
+export const resume = (id: string): Promise<boolean> => act(() => api.resumeModel(id));
 
-/** Downloads an entry whose licences were accepted, by their key; it waits while another downloads. */
-export function download(id: string, key: string): Promise<void> {
-  queue.value = [...queue.value.filter((q) => q.id !== id), { id, key, resume: false }];
-  return pump();
-}
-
-/** Goes on with a paused download; it waits while another downloads. */
-export function resume(id: string): Promise<void> {
-  queue.value = [...queue.value.filter((q) => q.id !== id), { id, key: "", resume: true }];
-  return pump();
-}
-
-/** Takes a download out of the queue before it starts. */
-export function cancelWaiting(id: string): void {
-  queue.value = queue.value.filter((q) => q.id !== id);
-}
+/** Takes a download out of the queue before it starts: Go keeps it paused. */
+export const cancelWaiting = (id: string): Promise<boolean> => act(() => api.pauseModel(id));
 
 /** Pauses a download, keeping what came. */
 export const pause = (id: string): Promise<boolean> => act(() => api.pauseModel(id));

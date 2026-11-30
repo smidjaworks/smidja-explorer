@@ -118,16 +118,17 @@ describe("the Models tab", () => {
     expect(panel.getByText(/^E:\\Models\. Tagging and find similar wait/)).toBeTruthy();
   });
 
-  it("opens the comparison from the active tagger, with its empty states", async () => {
-    const { panel } = await drawn([pixai, wd]);
+  it("opens the comparison from the active tagger, with how many files have answers of those needed", async () => {
+    const { fake, panel } = await drawn([pixai, wd]);
+    fake.models.answered = { general: 37, character: 12 };
     fireEvent.click(panel.getByRole("button", { name: "Compare taggers" }));
     const compare = within(await screen.findByRole("region", { name: "Compare taggers" }));
     expect(compare.getByText("PixAI tagger v0.9 against WD EVA02-Large v3")).toBeTruthy();
-    expect(compare.getByText("No comparison yet")).toBeTruthy();
-    const { answered } = await import("../taggercompare");
-    answered.value = 64;
     expect(await compare.findByText("Not enough answers to compare")).toBeTruthy();
-    expect(compare.getByText(/64 files have answers now/)).toBeTruthy();
+    expect(compare.getByText("37 of 200 answered")).toBeTruthy();
+    const { answered } = await import("../taggercompare");
+    answered.value = 250;
+    expect(await compare.findByText("No comparison yet")).toBeTruthy();
   });
 });
 

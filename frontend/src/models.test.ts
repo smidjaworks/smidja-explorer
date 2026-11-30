@@ -1,6 +1,6 @@
-// The model manager's screen over a fake API (board 9): downloads one at a
-// time with the rest waiting, a model waiting for the pack, the speed from
-// the events, and the questions before a switch and a removal.
+// The model manager's screen over a fake API (board 9): Go's queue of
+// downloads shown, the speed from the events, and the questions before a
+// switch and a removal.
 
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
@@ -18,47 +18,35 @@ async function fresh(list: Model[]) {
 }
 
 describe("the downloads", () => {
-  it("go one at a time: a second waits, and starts when the first is no longer downloading", async () => {
-    const { api, fake, models } = await fresh([modelOf({ id: "a" }), modelOf({ id: "b" })]);
+  it("are Go's to queue: a second shows as waiting while the first downloads", async () => {
+    const { api, models } = await fresh([modelOf({ id: "a" }), modelOf({ id: "b" })]);
     await models.download("a", "key-a");
     await models.download("b", "key-b");
-    expect(api.downloadModel).toHaveBeenCalledTimes(1);
+    expect(api.downloadModel).toHaveBeenCalledTimes(2);
+    expect(models.isWaiting("a")).toBe(false);
     expect(models.isWaiting("b")).toBe(true);
-    fake.models.state.models = fake.models.state.models.map((m) => (m.id === "a" ? { ...m, state: "checking" } : m));
-    await models.changed({ rev: 2, id: "a", state: "checking", done: 1, total: 1 });
-    expect(api.downloadModel).toHaveBeenLastCalledWith("b", "key-b");
+  });
+
+  it("leave the queue on Cancel, kept paused by Go", async () => {
+    const { api, models } = await fresh([
+      modelOf({ id: "a", state: "downloading" }),
+      modelOf({ id: "b", state: "queued" }),
+    ]);
+    await models.cancelWaiting("b");
+    expect(api.pauseModel).toHaveBeenCalledWith("b");
     expect(models.isWaiting("b")).toBe(false);
   });
 
-  it("leave the queue on Cancel, before they start", async () => {
-    const { api, models } = await fresh([modelOf({ id: "a", state: "downloading" }), modelOf({ id: "b" })]);
-    await models.download("b", "key-b");
-    models.cancelWaiting("b");
-    expect(models.isWaiting("b")).toBe(false);
-    expect(api.downloadModel).not.toHaveBeenCalled();
-  });
-
-  it("of a model wait for the GPU pack to be ready", async () => {
-    const { api, fake, models } = await fresh([packOf({ state: "checking" }), modelOf({ id: "a" })]);
-    await models.download("a", "key-a");
-    expect(api.downloadModel).not.toHaveBeenCalled();
-    fake.models.state.models = fake.models.state.models.map((m) =>
-      m.kind === "runtime" ? { ...m, state: "ready" } : m,
-    );
-    await models.load();
-    expect(api.downloadModel).toHaveBeenCalledWith("a", "key-a");
-  });
-
-  it("resume through the queue, and pause at once", async () => {
+  it("resume into the queue, and pause at once", async () => {
     const { api, models } = await fresh([
       modelOf({ id: "a", state: "downloading" }),
       modelOf({ id: "b", state: "paused" }),
     ]);
     await models.resume("b");
-    expect(api.resumeModel).not.toHaveBeenCalled();
+    expect(api.resumeModel).toHaveBeenCalledWith("b");
+    expect(models.isWaiting("b")).toBe(true);
     await models.pause("a");
     expect(api.pauseModel).toHaveBeenCalledWith("a");
-    expect(api.resumeModel).toHaveBeenCalledWith("b");
   });
 
   it("note the bytes of each event for the speed", async () => {

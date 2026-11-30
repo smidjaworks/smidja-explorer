@@ -63,6 +63,9 @@ type Describe struct {
 	// Drained is told each time the jobs ran out: the census counts what
 	// the taggers wrote since its last run. nil tells no one.
 	Drained func()
+	// SwitchDone is told a role whose pending model has described every
+	// file it must cover: the switch can end (ADR 0014). nil tells no one.
+	SwitchDone func(ctx context.Context, role c.ModelRole)
 
 	wake chan struct{}
 	life group
@@ -171,6 +174,9 @@ func (d *Describe) loop(ctx context.Context) {
 		d.progress(n == 0)
 		if n == 0 && d.Drained != nil {
 			d.Drained()
+		}
+		if n == 0 {
+			d.endSwitches(ctx, running)
 		}
 		if n == 0 && d.sleep(ctx, describePoll) {
 			d.Kick()

@@ -27,6 +27,9 @@ type ModelRoles struct {
 	// Promoted is called after a pending model became the active one: the
 	// clean-up gives the old model's room back. nil calls nothing.
 	Promoted func()
+	// Announce tells the UI a switch ended: models.changed. nil tells no
+	// one.
+	Announce func()
 
 	mu        sync.Mutex
 	reg       *models.Registry
@@ -86,7 +89,18 @@ func (m *ModelRoles) Promote(ctx context.Context, role c.ModelRole) error {
 	if m.Promoted != nil {
 		m.Promoted()
 	}
+	if m.Announce != nil {
+		m.Announce()
+	}
 	return nil
+}
+
+// endSwitch promotes a role whose pending model has described the library
+// (the scheduler's SwitchDone).
+func (m *ModelRoles) endSwitch(ctx context.Context, role c.ModelRole) {
+	if err := m.Promote(ctx, role); err != nil {
+		log.Printf("the switch of %s: %v", role, err)
+	}
 }
 
 // pendingReady refuses a role whose pending model is not ready: still
@@ -165,6 +179,9 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 			census.RolesChanged(reg)
 		}
 	})
+	if d != nil {
+		d.SwitchDone = roles.endSwitch
+	}
 	if k.Cleanup != nil {
 		roles.Promoted = k.Cleanup.RunNow
 	}

@@ -40,13 +40,13 @@ describe("a model's look", () => {
       [{ state: "failed_check", detail: "tag:1girl:anime.png" }, "failedTest"],
       [{ state: "disabled" }, "notLoaded"],
     ];
-    for (const [m, look] of cases) expect(lookOf(modelOf({ id: "x", ...m }), TAGGER, false)).toBe(look);
+    for (const [m, look] of cases) expect(lookOf(modelOf({ id: "x", ...m }), TAGGER)).toBe(look);
   });
 
   it("is waiting while queued behind another, and the pack is tried rather than checked", () => {
-    expect(lookOf(modelOf({ id: "x" }), TAGGER, true)).toBe("waiting");
-    expect(lookOf(packOf({ state: "checking" }), null, false)).toBe("trying");
-    expect(lookOf(packOf({ state: "failed", detail: "pack_file:cudnn64_9.dll" }), null, false)).toBe("packFile");
+    expect(lookOf(modelOf({ id: "x", state: "queued" }), TAGGER)).toBe("waiting");
+    expect(lookOf(packOf({ state: "checking" }), null)).toBe("trying");
+    expect(lookOf(packOf({ state: "failed", detail: "pack_file:cudnn64_9.dll" }), null)).toBe("packFile");
     expect(detailValue("pack_file:cudnn64_9.dll")).toBe("cudnn64_9.dll");
     expect(detailValue("cosine:0.9800:a.png")).toBe("0.9800:a.png");
   });

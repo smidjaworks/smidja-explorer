@@ -75,13 +75,14 @@ function readyLook(m: Model, role: string | null): Look {
   return "ready";
 }
 
-/** How a model reads in a role (null outside one); waiting says the download is queued behind another. */
-export function lookOf(m: Model, role: string | null, waiting: boolean): Look {
+/** How a model reads in a role (null outside one); "queued" is a download waiting in Go's queue behind another. */
+export function lookOf(m: Model, role: string | null): Look {
   if (!m.supported) return "unsupported";
-  if (waiting) return "waiting";
   switch (m.state) {
     case "":
       return "notInstalled";
+    case "queued":
+      return "waiting";
     case "downloading":
       return "downloading";
     case "paused":

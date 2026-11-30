@@ -68,3 +68,7 @@ func acceptedMs(row c.InstalledModel) int64 {
 	}
 	return row.LicenceAccepted.UnixMilli()
 }
+
+// RolesMoved tells the UI the roles changed outside the manager: a switch
+// ended when its pending model had described the library (ADR 0014).
+func (m *Manager) RolesMoved() { m.changed("") }

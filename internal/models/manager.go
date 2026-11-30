@@ -71,6 +71,8 @@ type Manager struct {
 	emitEvery    time.Duration          // and sent
 	mu           sync.Mutex
 	jobs         map[string]*job // downloads and checks running, by model ID
+	fetching     string          // the download from the queue that runs; "" for none
+	pumpMu       sync.Mutex      // one look at the queue at a time
 	moving       bool
 	rev          int64
 	wg           sync.WaitGroup
@@ -109,8 +111,8 @@ func (m *Manager) Catalogue() Catalogue {
 }
 
 // Start goes on with what was under way when the app last closed: a
-// download that was running resumes, a check that had not ended runs
-// again. A paused download stays paused.
+// download that was running goes on first, the queue after it, a check
+// that had not ended runs again. A paused download stays paused.
 func (m *Manager) Start(ctx context.Context) error {
 	rows, err := m.store.Models(ctx)
 	if err != nil {
@@ -119,11 +121,12 @@ func (m *Manager) Start(ctx context.Context) error {
 	for _, row := range rows {
 		switch row.State {
 		case c.ModelDownloading:
-			m.begin(row.ID, m.install)
+			m.setState(ctx, row.ID, c.ModelQueued, queueFirst)
 		case c.ModelChecking:
 			m.begin(row.ID, m.checkJob)
 		}
 	}
+	m.pump(ctx)
 	return nil
 }
 
@@ -140,12 +143,12 @@ func (m *Manager) Stop() {
 }
 
 // begin runs work for a model in the background, unless something runs
-// for it already.
-func (m *Manager) begin(id string, work func(ctx context.Context, id string) error) {
+// for it already; it reports whether the work started.
+func (m *Manager) begin(id string, work func(ctx context.Context, id string) error) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.stopped || m.jobs[id] != nil {
-		return
+		return false
 	}
 	ctx, cancel := context.WithCancel(m.baseCtx)
 	j := &job{cancel: cancel, done: make(chan struct{})}
@@ -163,7 +166,9 @@ func (m *Manager) begin(id string, work func(ctx context.Context, id string) err
 			log.Printf("models: %s: %v", id, err)
 		}
 		m.changed(id)
+		m.pump(m.baseCtx)
 	}()
+	return true
 }
 
 // halt cancels a model's work and waits for it. It reports whether any
