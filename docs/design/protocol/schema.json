@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "reflib-worker-protocol-1",
-  "title": "Reference library worker protocol, version 1",
+  "$id": "reflib-worker-protocol-2",
+  "title": "Reference library worker protocol, version 2",
   "description": "Used only in tests. A stdin line must match #/$defs/request. A stdout line must match #/$defs/response, and its result must match #/$defs/result_<method> for the method of the request with the same id. Unknown fields are allowed everywhere.",
   "$defs": {
     "id": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
@@ -15,6 +15,26 @@
       "minItems": 3,
       "maxItems": 3
     },
+    "rgb": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 255 },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "input_kind": { "type": "string", "minLength": 1, "description": "image and tokens in version 2; another kind is answered unsupported" },
+    "input": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/input_kind" },
+        "path": { "$ref": "#/$defs/path" },
+        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "image" } } }, "then": { "required": ["path"] } },
+        { "if": { "properties": { "kind": { "const": "tokens" } } }, "then": { "required": ["ids"] } }
+      ]
+    },
 
     "request": {
       "type": "object",
@@ -24,7 +44,7 @@
         "method": {
           "enum": [
             "hello", "thumbnail", "load_runtime", "load_model",
-            "unload_model", "embed_image", "embed_text", "tag"
+            "unload_model", "embed", "tag"
           ]
         },
         "params": { "type": "object" }
@@ -40,10 +60,8 @@
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_load_model" } } } },
         { "if": { "properties": { "method": { "const": "unload_model" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_unload_model" } } } },
-        { "if": { "properties": { "method": { "const": "embed_image" } } },
-          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_embed_image" } } } },
-        { "if": { "properties": { "method": { "const": "embed_text" } } },
-          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_embed_text" } } } },
+        { "if": { "properties": { "method": { "const": "embed" } } },
+          "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_embed" } } } },
         { "if": { "properties": { "method": { "const": "tag" } } },
           "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params_tag" } } } }
       ]
@@ -150,30 +168,46 @@
         "resize": { "enum": ["squash", "crop", "pad"] },
         "mean": { "$ref": "#/$defs/triple" },
         "std": { "$ref": "#/$defs/triple" },
+        "interp": { "enum": ["bilinear", "bicubic"] },
+        "pad_rgb": { "$ref": "#/$defs/rgb" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
         "bgr": { "type": "boolean" },
         "nhwc": { "type": "boolean" }
       }
     },
     "params_load_model": {
       "type": "object",
-      "required": ["model", "family", "dir", "preprocess"],
+      "required": ["model", "family", "dir", "inputs"],
       "properties": {
         "model": { "$ref": "#/$defs/model_id" },
         "family": { "type": "string", "minLength": 1 },
         "dir": { "$ref": "#/$defs/path" },
+        "inputs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/input_kind" } },
         "image_file": { "type": "string", "minLength": 1 },
         "text_file": { "type": "string", "minLength": 1 },
         "labels_file": { "type": "string", "minLength": 1 },
+        "image_output": { "type": "string", "minLength": 1 },
+        "text_output": { "type": "string", "minLength": 1 },
+        "activation": { "enum": ["none", "sigmoid"] },
         "dim": { "type": "integer", "minimum": 1 },
-        "preprocess": { "$ref": "#/$defs/preprocess" },
+        "preprocess": {
+          "type": "object",
+          "properties": { "image": { "$ref": "#/$defs/preprocess" } }
+        },
+        "max_batch": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "batch_wait_ms": { "type": "integer", "minimum": 0, "maximum": 1000 },
         "device": { "enum": ["cuda", "cpu"] },
         "gpu_mem_limit_mb": { "type": "integer", "minimum": 0 }
       },
       "allOf": [
         { "if": { "properties": { "family": { "enum": ["siglip", "clip"] } } },
-          "then": { "required": ["image_file", "dim"] } },
-        { "if": { "properties": { "family": { "const": "wd-tagger" } } },
-          "then": { "required": ["image_file", "labels_file"] } }
+          "then": { "required": ["dim"] } },
+        { "if": { "properties": { "family": { "enum": ["danbooru-tagger", "wd-tagger"] } } },
+          "then": { "required": ["labels_file"] } },
+        { "if": { "properties": { "inputs": { "contains": { "const": "image" } } } },
+          "then": { "required": ["image_file", "preprocess"], "properties": { "preprocess": { "required": ["image"] } } } },
+        { "if": { "properties": { "inputs": { "contains": { "const": "tokens" } } } },
+          "then": { "required": ["text_file"] } }
       ]
     },
     "result_load_model": { "type": "object" },
@@ -185,40 +219,37 @@
     },
     "result_unload_model": { "type": "object" },
 
-    "params_embed_image": {
+    "params_embed": {
       "type": "object",
-      "required": ["path", "model"],
+      "required": ["model", "input"],
       "properties": {
-        "path": { "$ref": "#/$defs/path" },
-        "model": { "$ref": "#/$defs/model_id" }
-      }
-    },
-    "params_embed_text": {
-      "type": "object",
-      "required": ["ids", "model"],
-      "properties": {
-        "ids": { "type": "array", "minItems": 1, "maxItems": 4096, "items": { "type": "integer", "minimum": 0 } },
-        "model": { "$ref": "#/$defs/model_id" }
+        "model": { "$ref": "#/$defs/model_id" },
+        "input": { "$ref": "#/$defs/input" },
+        "encoding": { "enum": ["f32", "f16"] }
       }
     },
     "result_embed": {
       "type": "object",
-      "required": ["model", "vector"],
+      "required": ["model"],
       "properties": {
         "model": { "$ref": "#/$defs/model_id" },
-        "vector": { "type": "array", "minItems": 1, "items": { "type": "number" } }
-      }
+        "vector": { "type": "array", "minItems": 1, "items": { "type": "number" } },
+        "vector_f16": { "$ref": "#/$defs/base64", "minLength": 4 }
+      },
+      "oneOf": [
+        { "required": ["vector"] },
+        { "required": ["vector_f16"] }
+      ]
     },
-    "result_embed_image": { "$ref": "#/$defs/result_embed" },
-    "result_embed_text": { "$ref": "#/$defs/result_embed" },
 
     "params_tag": {
       "type": "object",
-      "required": ["path", "model", "threshold"],
+      "required": ["model", "input", "threshold"],
       "properties": {
-        "path": { "$ref": "#/$defs/path" },
         "model": { "$ref": "#/$defs/model_id" },
-        "threshold": { "$ref": "#/$defs/unit" }
+        "input": { "$ref": "#/$defs/input" },
+        "threshold": { "$ref": "#/$defs/unit" },
+        "thresholds": { "type": "object", "additionalProperties": { "$ref": "#/$defs/unit" } }
       }
     },
     "result_tag": {

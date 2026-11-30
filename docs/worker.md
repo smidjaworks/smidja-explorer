@@ -94,11 +94,11 @@ A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a charact
 
 ### 8. Inference (`infer.zig`)
 
-- The runtime state (not loaded, or loaded from a folder with a version and providers) and a table of loaded models, each with one or two ONNX sessions (image, optionally text), preprocessing settings and family.
-- One inference thread per model takes the first waiting request, waits a few milliseconds for more and runs them as one batch, up to a limit.
-- Decoding for a batch runs on the pool in parallel; a file that fails is answered alone and left out.
-- The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`.
-- `unload_model` stops accepting, finishes the queue, closes the sessions and frees GPU memory.
+- The runtime state (not loaded, or loaded from a folder with a version and providers) and a table of loaded models, each with one ONNX session per input kind (image; tokens opened on first use), preprocessing settings, family, and what each session's input reads: element type (`float` or `float16`) and whether its batch size can vary.
+- One inference thread per model takes the first waiting request, waits up to `batch_wait_ms` for more and runs them as one batch, up to `max_batch` (1 for a model whose batch size is fixed).
+- Decoding for a batch runs on the pool in parallel; a file that fails is answered alone and left out. The resized inputs of every loaded image model are made from one decode and kept 10 seconds, at most 96 MB ([protocol](design/protocol.md#batches)).
+- The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`; a sticky CUDA error answers `internal` and exits with code 3.
+- `unload_model` stops accepting, finishes the queue, closes the sessions and frees their GPU memory. The CUDA context goes only with the process, so the app restarts the worker without the runtime when the card must be free at once.
 
 ### 9. Model families (`models.zig`)
 
@@ -106,18 +106,18 @@ A new model of a known family needs only a manifest entry; a new family needs co
 
 | Family | Input | Output |
 |---|---|---|
-| `siglip`, `clip` | RGB, resized and normalised per the manifest, channel-first | The embedding, L2-normalised |
-| `wd-tagger` | BGR, padded to square on white, channel-last, 0 to 255 | Scores at or above the threshold, with name and namespace from the labels file, sorted |
+| `siglip`, `clip` | RGB, resized and normalised per the manifest, channel-first; tokens as given | The output named in `image_output` or `text_output`, L2-normalised |
+| `danbooru-tagger` (`wd-tagger` the same) | Per the manifest: PixAI squashed RGB with mean 0.5, WD padded BGR channel-last 0 to 255, JoyTag padded RGB with CLIP's mean | Scores, after `activation`, at or above the namespace's threshold, with name and namespace from the labels file, sorted |
 
 Shared: turning RGB bytes into the expected float tensor (channel order, layout, mean and standard deviation); reading a labels file once at load; a known-answer test per family (fixed image, reference output, tolerance), the only thing that catches a quiet preprocessing mistake.
 
 ### 10. ONNX Runtime shim (`ort_shim.c`)
 
-Interface in [build.md](build.md#the-onnx-runtime-shim). It opens `onnxruntime.dll` by full path from the GPU pack at run time, checks the API version, creates a session on CUDA or CPU, runs one input tensor to one output tensor, and returns the runtime's error text.
+Interface in [build.md](build.md#the-onnx-runtime-shim). It opens `onnxruntime.dll` by full path from the GPU pack at run time, checks the API version, creates a session on CUDA (or on the CPU, for the worker's tests only), reports each input's element type and shape, runs one input tensor to one output tensor, and returns the runtime's error text.
 
 ### 11. Tokenizer: in the Go app
 
-Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-without-python.md)). `embed_text` receives token numbers.
+Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-without-python.md)). `embed` receives token numbers as a `tokens` input.
 
 ### 12. Tests
 
@@ -126,6 +126,7 @@ Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-wit
 | Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, float formatting | Yes, without float formatting |
 | Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | No |
 | Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`) | Yes |
+| Model path on the CPU | The CPU build of ONNX Runtime (a test dependency fetched by `cmd/fetchdeps`) and a tiny ONNX model generated once into `worker/testdata` (a 16 by 16 input, a fixed linear layer and a sigmoid head, with its labels and reference outputs): `load_model` with `device` `cpu`, `embed`, `tag`, batching, both input element types, a fixed batch size; in `wails3 task test`, without a GPU ([ADR 0047](adr/0047-phase-4-fast-models.md) §16) | No |
 | Corpus run | Every corpus file gives a thumbnail or the expected error, never a crash or hang | No |
 | Parser fuzzing | Damaged lines never crash the reader | No |
 | Known-answer tests | Each model family matches its reference | Phase 4 |

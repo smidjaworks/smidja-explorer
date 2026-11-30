@@ -2,16 +2,17 @@ package contracts
 
 import "context"
 
-// Models (ADR 0007, 0014)
+// Models (ADR 0007, 0014, 0047)
 
+// ModelRole is a place a model fills: what it does, the file kind it
+// serves, and a slot for a conditional model (ADR 0047 §10). A model for
+// another file kind is another role, a row of model_roles, not a migration.
 type ModelRole string
 
 const (
-	RoleImageEmbedding ModelRole = "image_embedding"
-	RoleTextEmbedding  ModelRole = "text_embedding" // for documents; later
-	RoleTagger         ModelRole = "tagger"
-	RoleCaptioner      ModelRole = "captioner"
-	RoleResolver       ModelRole = "resolver" // text model for the leftover resolver
+	RoleEmbedderImage    ModelRole = "embedder:image"
+	RoleTaggerImage      ModelRole = "tagger:image"
+	RoleTaggerImagePhoto ModelRole = "tagger:image:photo" // runs where its When holds (ADR 0047 §3)
 )
 
 // RemoteFile is one downloadable file.
@@ -22,13 +23,16 @@ type RemoteFile struct {
 	Size   int64  `json:"size"`
 }
 
-// Preprocess is the input a model expects. Keeping it in the manifest means a
-// new model of a supported family needs no code change.
+// Preprocess is the image input a model expects. Keeping it in the manifest
+// means a new model of a supported family needs no code change.
 type Preprocess struct {
-	Size   int        `json:"size"`   // square input edge in pixels
-	Resize string     `json:"resize"` // "squash", "crop" or "pad"
+	Size   int        `json:"size"`              // square input edge in pixels
+	Resize string     `json:"resize"`            // "squash", "crop" or "pad"
+	Interp string     `json:"interp,omitempty"`  // "bilinear" (default) or "bicubic"
+	PadRGB []int      `json:"pad_rgb,omitempty"` // the padding and transparency colour; white when empty
 	Mean   [3]float32 `json:"mean"`
 	Std    [3]float32 `json:"std"`
+	Scale  float32    `json:"scale,omitempty"` // pixel values times this before mean and std; 1/255 when 0
 	BGR    bool       `json:"bgr,omitempty"`
 	NHWC   bool       `json:"nhwc,omitempty"` // channel-last input
 }
@@ -37,16 +41,13 @@ type Preprocess struct {
 type ModelManifest struct {
 	ID         string       `json:"id"` // stable, includes the version
 	Role       ModelRole    `json:"role"`
-	Family     string       `json:"family"` // "siglip", "clip", "wd-tagger": selects worker code
+	Family     string       `json:"family"` // "siglip", "danbooru-tagger": selects worker code
 	Name       string       `json:"name"`
 	License    string       `json:"license"`
 	Files      []RemoteFile `json:"files"`
 	Dim        int          `json:"dim,omitempty"` // embedding size
 	VRAMMB     int          `json:"vram_mb"`       // rough requirement
 	Preprocess Preprocess   `json:"preprocess"`
-	// PhraseVectors are precomputed text embeddings for the default category
-	// phrases, so zero-shot categories work before the text tokenizer exists.
-	PhraseVectors map[string][]float32 `json:"phrase_vectors,omitempty"`
 }
 
 // RuntimeManifest describes one downloadable runtime component
@@ -74,27 +75,4 @@ type ModelEndpoint struct {
 // say. The owner runs the server; the app never starts it or pulls into it.
 type ModelServer interface {
 	List(ctx context.Context) ([]string, error)
-}
-
-// ModelManager owns the catalogues, downloads and the per-role selection.
-// Nothing is bundled; the app works with no models installed.
-type ModelManager interface {
-	Catalogue() []ModelManifest
-	Installed() []ModelManifest
-	// Download fetches a model's files with resume and checksum verification.
-	Download(ctx context.Context, id string, progress func(done, total int64)) error
-	Remove(id string) error
-
-	// Select chooses the model for a role. For the image embedding role the
-	// new model becomes pending: a re-embed runs in the background and the
-	// active model keeps answering searches until Activate.
-	Select(role ModelRole, id string) error
-	Active(role ModelRole) (ModelManifest, bool)
-	Pending(role ModelRole) (ModelManifest, bool)
-	Activate(role ModelRole) error
-
-	// EnsureRuntime downloads a runtime component if it is missing or out of
-	// date and returns its folder. For "gpu-pack" it refuses a pack whose
-	// OrtVersion differs from the worker's.
-	EnsureRuntime(ctx context.Context, id string, progress func(done, total int64)) (dir string, err error)
 }

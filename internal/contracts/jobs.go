@@ -13,7 +13,7 @@ const (
 	JobThumbnail JobKind = "thumbnail" // worker: thumbnail, size, hashes, embedded metadata in one read
 	JobOrigin    JobKind = "origin"    // app: read the recorded download origin
 	JobExtract   JobKind = "extract"   // file -> views; trivial for images
-	JobDescribe  JobKind = "describe"  // one describer on one file
+	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobEnrich    JobKind = "enrich"    // fetch post metadata for a known post URL
 	JobCapture   JobKind = "capture"   // download a pasted URL; File is 0, Arg is the URL
@@ -101,7 +101,7 @@ type Job struct {
 	ID        JobID
 	File      FileID // 0 for JobCapture
 	Kind      JobKind
-	Producer  string // for JobDescribe: which describer
+	Producer  string // for JobDescribe: the model's producer
 	Model     string
 	Arg       string // for JobCapture: the URL
 	Priority  Priority

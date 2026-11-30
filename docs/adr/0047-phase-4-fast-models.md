@@ -1,19 +1,19 @@
 # 0047: Phase 4: the models, the tagger interface, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
 
-Status: Accepted (the owner, 2026-11-30), with every point under "Questions for the owner" as answered there. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). The owner decided three points before it: the embedding model is SigLIP 2, downloaded models go into a models folder (section 4), and taggers are generic, behind one Go interface (section 15). Text search by description is not in phase 4 (section 9).
+Status: Accepted (the owner, 2026-11-30), with every point under "Questions for the owner" as answered there, and corrected after an independent review before any of it was built (work package 1, [plan](../plan.md#phase-4-fast-models)). The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). The owner decided three points before it: the embedding model is SigLIP 2, downloaded models go into a models folder (section 4), and taggers are generic, behind one Go interface (section 15). Text search by description is not in phase 4 (section 9).
 
 ## Context
 
 What phase 4 builds on, decided and not decided again here:
 
-- **The worker** ([0005](0005-worker-process.md)) runs models through ONNX Runtime with CUDA, without Python ([0007](0007-ml-runtime-without-python.md)); the protocol already names `load_runtime`, `load_model`, `unload_model`, `embed_image`, `embed_text` and `tag`, with golden transcripts ([0006](0006-worker-protocol.md), [protocol.md](../design/protocol.md)). Today the worker answers only `hello` and `thumbnail`; the supervisor restarts it but does not replay models.
+- **The worker** ([0005](0005-worker-process.md)) runs models through ONNX Runtime with CUDA, without Python ([0007](0007-ml-runtime-without-python.md)); the protocol names `load_runtime`, `load_model`, `unload_model`, `embed` and `tag`, with golden transcripts ([0006](0006-worker-protocol.md), [protocol.md](../design/protocol.md); version 2, section 13). The worker answers only `hello` and `thumbnail`, and the model methods with `runtime_missing`; the supervisor restarts it, gives up after three quick exits, and does not replay models.
 - **Two tiers** ([0008](0008-two-tier-image-description.md)): every image gets an embedding and tags; captions are phase 5.
 - **Evidence and the merge** ([0012](0012-evidence-and-merge-pipeline.md), [0045](0045-phase-3-merge-review-and-search.md)): the tagger is rank 4 (cap 0.8), the classifier rank 5 (cap 0.75); confidence is trust × score, noisy-OR per rank; a suggestion from 0.6, unsure from 0.3. Unknown names go to review as New names. Tags set by hand stay outside the merge.
 - **Categories** ([0013](0013-categorisation.md)) and **tags with a description** ([0036](0036-tags-with-a-description-matched-on-demand.md)) start zero-shot from text embeddings.
 - **The classifier** ([0044](0044-the-classifier-learns-rules-not-models.md)) learns a small rule per tag in Go; the embedding model is frozen.
-- **Models** are downloaded, not bundled ([0014](0014-model-management.md)); `models` and `model_roles` exist in `library.db` without store methods.
-- **Vectors** live in `vectors.db` at half precision ([0027](0027-embeddings-in-their-own-file.md), [0031](0031-stores-for-thumbnails-and-vectors.md)); `internal/vectors` has `ToHalf`, `FromHalf`, `Encode`, `Decode` and the store's in-memory form. The page size of `vectors.db` was left to this note.
-- **The governor** ([0021](0021-activity-aware-background-work.md)) holds the backlog for a full-screen program and on battery; the GPU readings, the program list, set hours and "run now" were left to phase 4.
+- **Models** are downloaded, not bundled ([0014](0014-model-management.md)); `models` and `model_roles` exist in `library.db` without store methods, and without a model's state, licence acceptance or download progress (section 10 adds them).
+- **Vectors** live in `vectors.db` at half precision ([0027](0027-embeddings-in-their-own-file.md), [0031](0031-stores-for-thumbnails-and-vectors.md)); `internal/vectors` has `ToHalf`, `FromHalf`, `Encode`, `Decode` and the store's in-memory form. The app does not open `vectors.db` yet. Its page size was left to this note.
+- **The governor** ([0021](0021-activity-aware-background-work.md)) holds the backlog for a full-screen program and on battery, as one hold for all background work; the GPU readings, the program list, set hours and "run now" were left to phase 4.
 - **Duplicates** ([0043](0043-sources-batches-and-file-identity.md), `internal/dupes`): exact by size and MD5, near by the 64-bit perceptual hash within 6 bits.
 - **Deleting** is a trip to the recycle bin only, behind the switch ([0033](0033-deleting-is-an-option-with-guards.md)). **Performance** is measured only when the owner asks ([0039](0039-measuring-performance-on-request.md)): every speed below is an estimate, not a measurement.
 
@@ -56,14 +56,20 @@ The family is decided by the owner. The size and resolution are this note's reco
 | `tokenizer.model` from `google/siglip2-so400m-patch16-384` | 4.2 MB | The tokenizer in Go (section 2) |
 
 - The repository has no licence of its own; it is a conversion of Google's weights, which are Apache-2.0, and the manifest names both.
-- Half precision halves the download and the GPU memory. If the known-answer test (below) fails on fp16, the manifest switches to `vision_model.onnx` and `text_model.onnx` (fp32, 1.71 GB and 2.83 GB with its data file).
-- **Our own export** (Optimum, run once by hand outside the product, published nowhere, pinned by SHA-256 in the manifest) is the fallback only if the onnx-community files fail the known-answer test. The manifest never points at a file we host.
+- Half precision halves the download and the GPU memory. If the known-answer check (below) fails on fp16, the manifest switches to `vision_model.onnx` and `text_model.onnx` (fp32, 1.71 GB and 2.83 GB with its data file).
+- **Our own export** (Optimum, run once by hand outside the product, published nowhere, pinned by SHA-256 in the manifest) is the fallback only if the onnx-community files fail the known-answer check. The manifest never points at a file we host.
 
 **Pre-processing**, from `preprocessor_config.json`: the image squashed to 384 by 384 (no crop, no padding), bilinear, RGB, values scaled by 1/255, then mean 0.5 and standard deviation 0.5 per channel (so −1 to 1), channels first. Transparent pixels on white, as for the tagger. The output `pooler_output` is the embedding; the worker normalises it (L2).
 
-**The text side**: lower case, the Gemma tokenizer, padded with `<pad>` (ID 0) or cut to exactly 64 tokens, no attention mask (section 2). The model's `logit_scale` and `logit_bias`, read once from the checkpoint, go into the manifest: they turn a cosine into SigLIP's own probability for the zero-shot rules (section 8).
+**The text side**: the text as written (the reference processor does not lower-case, whatever its config says), the Gemma tokenizer, EOS (ID 1) appended and no BOS, padded with `<pad>` (ID 0) or cut to exactly 64 tokens with EOS kept last, no attention mask (section 2). The model's `logit_scale` (4.699161529541016, so a scale of 109.85502) and `logit_bias` (−15.932409286499023), read from the checkpoint by [the spike](../phase4-spike.md) §5, go into the manifest: they turn a cosine into SigLIP's own probability for a description's rule, and its scale into the softmax across the medium phrases (section 8). The text half is a session of its own, opened on the first text input and closed after 5 minutes without one (section 13): 1.42 GB of GPU memory are not held for the few texts phase 4 embeds.
 
-**The known-answer test** per model family ([0007](0007-ml-runtime-without-python.md)): eight images made by a Go test (shapes, colours, a transparent PNG, a tall and a wide one) and four sentences, with reference vectors made once by hand with the reference implementation outside the product and kept in `testdata`. The test passes when each cosine to the reference is 0.999 or more. It needs the model files, so it runs only with `REFLIB_TEST_MODELS` set to a folder holding them, as `REFLIB_TEST_TRASH` does.
+**The known-answer check** per model ([0007](0007-ml-runtime-without-python.md)), in the product and in the tests, both from the same data (section 16):
+
+- **The images**: eight, made by Go code in `internal/models/kat` from fixed numbers, the same bytes every run: a flat mid-grey, an RGB gradient, a checkerboard of 8-pixel squares, a red disc on blue, a transparent PNG with a half-transparent circle (to test the background colour), a 448 by 1344 tall strip and a 1344 by 448 wide one (to test squash against pad), and a 64 by 64 small one (to test enlarging). For text, four sentences and an empty string, through the tokenizer of section 2.
+- **The expected outputs**, made once by hand with the reference implementation outside the product and stored in the catalogue entry (`check`): per image, the embedding at half precision in base64 (2.3 KB each for so400m); for a tagger, the 10 best labels by index with their scores.
+- **Passing**: each cosine to the reference 0.999 or more (0.995 for an fp16 file, whose rounding in the network alone moves it by about 0.002, estimated); a tagger's best 10 the same set with each score within 0.02.
+- **In the product**: after a download, before the model can be made active, the app writes the images into the model's own folder (`check/`, about 2 MB, kept with the model's files and leaving with them, so nothing is removed on its own), runs them through the worker, and compares (section 16). A failure is the model's state `failed_check`, with the worst cosine or the first label that differs; the model is never used.
+- **In the tests**: the same comparison with the model files, only with `REFLIB_TEST_MODELS` set to a folder holding them, as `REFLIB_TEST_TRASH` does; the worker's own path runs without them on a tiny model on the CPU (section 15, Testing).
 
 ### 2. The tokenizer in Go: `go-sentencepiece`, held to golden token IDs
 
@@ -79,7 +85,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 | Our own reader of `tokenizer.model` | MIT, ours | `protowire` from the protobuf module to read the pieces and scores, then BPE merges by score with byte fallback: about 300 lines |
 | `tokenizer.json` (Hugging Face's form, 34 MB) | | A second format to parse for the same thing |
 
-**Recommended: `go-sentencepiece`, pinned, behind a small package of ours** (`internal/tokenize`) that adds what SigLIP 2 needs around it: lower case first (the processor's `do_lower_case`), no BOS or EOS unless the goldens show them, pad with ID 0 or cut to 64.
+**Recommended: `go-sentencepiece` v0.7.0, pinned, behind a small package of ours** (`internal/tokenize`) that adds what SigLIP 2 needs around it: no lower-casing, EOS appended and no BOS, pad with ID 0 or cut to 64 with EOS last. [the spike](../phase4-spike.md) §4: it matches 297 of the 301 golden lines; the other four are the control strings `<pad>`, `<eos>`, `<bos>` and `<unk>` typed as text, which the reference processor reads as the tokens themselves. **We spell them out as text** (what `go-sentencepiece` and SentencePiece's own library do): a description that says `<eos>` means those characters, and a typed string must never end or pad a sequence. The four lines carry `"control": true`; the test checks that they are spelled out, not that they match.
 
 **The risk** is a silent mismatch: a different ID for a rare character, the space marker, a lower-casing difference between Python and Go (`İ`, `ẞ`), or a special token. A mismatch gives a vector that is a little wrong, which no error shows.
 
@@ -93,7 +99,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 | Model | Licence | Tags | Characters, series | ONNX | Input | Size, memory, speed (estimated) |
 |---|---|---|---|---|---|---|
-| **PixAI tagger v0.9** (`pixai-labs/pixai-tagger-v0.9`) | Apache-2.0 (weights); the card notes that Danbooru content has its own licences | 13,461: 9,741 general, 3,720 character; Danbooru up to January 2025 | Characters as tags; series through a character-to-series map (`ips` column) | Not official (a PyTorch `.pth`, behind an automatic access gate). The DeepGHS export `deepghs/pixai-tagger-v0.9-onnx`, Apache-2.0, not gated, 1.27 GB | 448, squash, bilinear, RGB, mean 0.5, std 0.5 | 318M parameters, 0.62 TFLOP an image; about 2.5 to 3 GB in use; 20 to 35 images a second in fp32 |
+| **PixAI tagger v0.9** (`pixai-labs/pixai-tagger-v0.9`) | Apache-2.0 (weights); the card notes that Danbooru content has its own licences | 13,461: 9,741 general, 3,720 character; Danbooru up to January 2025 | Characters as tags; no copyright namespace: series only through a character-to-series map (`ips` column) | Not official (a PyTorch `.pth`, behind an automatic access gate). The DeepGHS export `deepghs/pixai-tagger-v0.9-onnx`, Apache-2.0, not gated, 1.27 GB | 448, squash, bilinear, RGB, mean 0.5, std 0.5 | 318M parameters, 0.62 TFLOP an image; about 2.5 to 3 GB in use; 20 to 35 images a second in fp32 |
 | **WD EVA02-Large v3** (`SmilingWolf/wd-eva02-large-tagger-v3`) | Apache-2.0 | 10,861: 8,106 general, 2,751 character, 4 rating; Danbooru to early 2024 | Characters; no series and no artists | Official, 1.26 GB | 448, pad to a square on white, bicubic, BGR, 0 to 255 | The same encoder as PixAI: the same cost |
 | WD ViT-Large v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 1.26 GB | 448 | As EVA02, a little lower in its card's scores |
 | WD SwinV2 v3, ViT v3, ConvNeXt v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 0.4 to 0.47 GB | 448 | 3 to 4 times faster; weaker on characters (PixAI's card: character F1 0.61 for SwinV2 against 0.87 for PixAI) |
@@ -110,19 +116,19 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 - **Why PixAI**: it is WD EVA02-Large v3's encoder, frozen, with the head trained again on Danbooru to January 2025. It knows a third more characters, including newer ones the owner's pixiv and zerochan files are full of, and reports character F1 0.87 at its threshold. Its series map gives a character's series, which 0010 asks for and WD lacks. Its general tags lean to recall (precision 0.36 against WD's 0.52 at the card's thresholds), which our thresholds below correct.
 - **Why WD stays**: higher precision on general tags, an official ONNX file, and it is what PixAI was built from, so the comparison is fair. A second tagger in the catalogue is a manifest entry, not code: both are the family `danbooru-tagger`, run by the same worker runner (section 15), and differ only in their entries.
 - **Which stays the default** is settled by a **read-only comparison on the owner's confirmed and rejected tags, only when the owner allows it**: both taggers run over a sample of tagged files, nothing is written to the library, and the report gives precision and recall per kind (character, general) against the owner's answers. Until then, PixAI.
-- **The ONNX file**: the DeepGHS export at commit `d8cf666911a2c3d10d586d7823259192313c7eb7`, with `model.onnx`, `selected_tags.csv` (with the series map) and `preprocess.json`, pinned by SHA-256. DeepGHS publishes the `imgutils` library that serves these files and is the usual source of tagger exports. If its export fails the known-answer test, we export the official weights once by hand and pin that file by SHA-256 in the manifest.
+- **The ONNX file**: the DeepGHS export at commit `d8cf666911a2c3d10d586d7823259192313c7eb7`, with `model.onnx`, `selected_tags.csv` (with the series map) and `preprocess.json`, pinned by SHA-256. Its output `prediction` is already the sigmoid (`activation: none`); `selected_tags.csv` has category 0 (general) and 4 (character) only, so its entry's namespaces are `general` and `character`, and each character label carries its `ips` series in `Label.Series`, which the merge votes for as series tags at the character's score. Its known answer (DeepGHS's `sample.webp`) matches the published scores to 1.4e-6 ([the spike](../phase4-spike.md) §5). DeepGHS publishes the `imgutils` library that serves these files and is the usual source of tagger exports. If its export fails the known-answer test, we export the official weights once by hand and pin that file by SHA-256 in the manifest.
 - **Not in the catalogue**: Camie (GPL-3.0, section 11), Z3D (no terms), DeepDanbooru (superseded), Florence-2 (a captioner; phase 5 has Qwen), RAM++ (no ONNX export, photo labels outside the Danbooru vocabulary).
 
 **JoyTag for photos (the owner's answer).** About a fifth of the library is photographs (reddit, cosplay, references), which PixAI and WD tag poorly: Danbooru is 0.3 % photographs. JoyTag uses the same Danbooru names, so its tags meet PixAI's in the merge, and was trained on photographs as well.
 
 - **Files**: `fancyfeast/joytag` at commit `6b7f16331a6ccf0fdce37d5a9564715f6e772b22`: `model.onnx` (366 MB) and `top_tags.txt` (5,813 names, one a line), pinned by SHA-256. Apache-2.0, not gated.
-- **Its entry**: the family `danbooru-tagger`, run by the same worker runner; pre-processing as in the table; `output.activation` `sigmoid`, since this file gives logits where PixAI's and WD's give probabilities (a field the worker applies, named in the entry); no namespaces, so every name is looked up as `general` is (any kind with a single match: `cosplay`, `photo_(medium)` and a known character's name still find their tags); a floor of 0.3 and trust 0.8, below PixAI's 0.9, as its card's F1 is lower.
+- **Its entry**: the family `danbooru-tagger`, run by the same worker runner; pre-processing as in the table (pad to a square on white, bicubic to 448, CLIP's mean `[0.48145466, 0.4578275, 0.40821073]` and std `[0.26862954, 0.26130258, 0.27577711]`; its own code drops alpha without compositing, so on transparent images only, our white composite differs from it, [the spike](../phase4-spike.md) §5); output `output`, `output.activation` `sigmoid`, since this file gives logits where PixAI's and WD's give probabilities (a field the worker applies, named in the entry); no namespaces, so every name is looked up as `general` is (any kind with a single match: `cosplay`, `photo_(medium)` and a known character's name still find their tags); a floor of 0.3 and trust 0.8, below PixAI's 0.9, as its card's F1 is lower.
 - **Cost**: on 30,000 photos, about 5 minutes of GPU time (estimated).
 - **It runs only on photos**, decided by a condition in its role, not by code (below).
 
 **Which files a tagger runs on: a condition in the role.** A role may carry `when`, a condition on the file that the scheduler checks before handing it over. The catalogue entry gives the default (`"when": {"tag": {"type": "medium", "name": "photo"}, "min": 0.5}` for JoyTag); the role keeps it.
 
-- **The check**: the file has the named tag confirmed, or does not have it rejected and the classifier scores it at `min` or more. For photo against drawing the classifier's phrase rule for the medium `photo` (section 8) already scores every embedded image, so the check costs nothing more; a file is not due for JoyTag until it has that score.
+- **The check**, in this order: the file has the named tag confirmed: it matches; rejected: it does not; otherwise its score for the tag in `condition_scores` (section 10): no row means **not scored yet**, and the file waits, neither due nor passed over; a row at `min` or more matches; a row below does not. The classifier writes that row for every file it scores against a tag some role's `when` names, high or low (section 8), so "unscored" and "low" are told apart. For photo against drawing the score is the medium's softmax across the medium phrases (section 8), which every embedded image gets, so the check costs nothing more. The medium tags exist from the start: a migration seeds them (section 8).
 - **The owner overrides per file** by confirming or rejecting the medium `photo` on it, which also teaches the classifier (0044), **and per folder** with a rule in the folder's menu ("Photo tagger: as found, always, never"), inherited by the folders below. The rule is stored by role, not by model, in a new table `role_rules` (section 10), so a later tagger in the same role keeps it.
 - **When the answer changes** (a confirm or reject of `photo`, a new score across 0.5, a folder rule), the file is due for the role again; a file that no longer matches loses that model's evidence, and the merge drops its suggestions, as with a change of content (0012).
 - **Generic**: `when` names a tag by type and name and a score, nothing about photos or JoyTag. A tagger for screenshots, or for sketches, is an entry with another `when`. The registry evaluates it through one store query (`FilesMatching`), and the `Tagger` interface does not change (section 15).
@@ -137,12 +143,14 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 **How their names reach the library's tags**, through the existing merge (0045 §3) without new rules. Each tagger's namespaces, thresholds and trust below are in its catalogue entry (section 15), not in code:
 
-- **Each raw tag is evidence** of producer `tagger`, the model's ID as `model`, kind `raw_tags`: `{name, ns, score}`. `ns` is `general` or `character`; a character's series from the map comes as a second raw tag with `ns` `copyright` and the character's score × 0.9.
-- **The key** is `tagkey.Alias` (`_` as a space, NFKC, lower case), looked up by kind where `ns` gives one: `character` is a character, `copyright` a series, `general` any kind with a single match. A match through the alias table is the canonical tag, so an owner's "Raiden Shogun" with the alias `raiden_shogun` gets the tagger's votes.
-- **Trust 0.9** for the tagger (cap 0.8 for rank 4, 0045): a character at 0.85 gives 0.77, a suggestion; at 0.6 it gives 0.54, unsure. A general tag at 0.3 gives 0.27 and is dropped, at 0.5 unsure.
+- **A tagger's answer for a view is one evidence row** of producer `tagger`, the model's ID as `model`, kind `label_scores`: `{"i": [label indexes], "s": [scores in thousandths]}` (`contracts.LabelScores`), indexes into the model's labels in output order. The labels are stored with the model's row when it is installed (`models.labels`, section 10: name, namespace, and for a character its series from the map), so the evidence stays readable while the model is installed, and goes with it. The merge reads each label as a raw tag `{name, ns, score}`, and a character's series as a second one with `ns` `copyright` and the character's score × 0.9. A tagger that has no labels file (a model server's, later) writes `raw_tags` as before.
+- **The key** is `tagkey.Alias` (`_` as a space, NFKC, lower case), looked up by kind where `ns` gives one: `character` is a character, `copyright` a series (WD; PixAI gives series through `Label.Series` instead), `general` any kind with a single match. A match through the alias table is the canonical tag, so an owner's "Raiden Shogun" with the alias `raiden_shogun` gets the tagger's votes.
+- **Trust per model**, from its catalogue entry (`ModelInfo.Trust`): 0.9 for PixAI and WD, 0.8 for JoyTag (cap 0.8 for rank 4, 0045). At 0.9, a character at 0.85 gives 0.77, a suggestion; at 0.6 it gives 0.54, unsure. A general tag at 0.3 gives 0.27 and is dropped, at 0.5 unsure. Two taggers count as two producers of rank 4, noisy-OR within the rank's cap (section 8, "Trust in the merge").
 - **Agreement with a sidecar** adds up across ranks: a `.txt` sidecar's `hatsune_miku` (0.8) and the tagger at 0.9 (0.8, capped) make 0.96.
 - **Housekeeping names** (0045's built-in list) are dropped as before.
-- **Unknown names**: a character or series name the library does not know is a New name in review at once, grouped by key, with its series proposed when the character's tag is made. **An unknown general name waits until it is on 20 library files** at 0.5 or more before review lists it, so 9,741 general names do not flood New names; the count comes from the existing index of New-name keys to files (0045). The owner's bulk "Create as their kinds" settles many at once.
+- **Unknown names**: a character or series name the library does not know is a New name in review at once, grouped by key, with its series proposed when the character's tag is made. **An unknown general name waits until it is on 20 library files** at a confidence of 0.5 or more before review lists it, so 9,741 general names do not flood New names. The owner's bulk "Create as their kinds" settles many at once.
+- **The 20-file gate comes before review items are written**, not after: a review item is a row per file (`review_items`, 0045), and writing one for every unknown general name on every file would be millions of rows. The count is a table per key, `name_census` (section 10), made by a background job, the census: it streams the taggers' evidence one file at a time, takes the union of the keys each file has at 0.5 or more (score × trust), and counts files per key. The merge writes a New-name item for an unknown general name only when its key's count is 20 or more. The census runs again when the taggers have written evidence for 5,000 more files, or a tagger's role changes; a key that reaches 20 has its files marked for the merge, found in the same stream. Memory: one counter per key (about 14,000 for PixAI).
+- **The size of the evidence** at 150,000 files (calculated from the floors of the table above; the number of tags a file has is an estimate until measured): about 50 labels a file from PixAI at its floors, so 300 bytes of indexes and 200 of scores, with the row and its unique key about 650 bytes: about 100 MB; JoyTag on 30,000 photos at about 30 labels, about 10 MB; the embedding's marker rows, about 120 bytes each, 18 MB. **About 130 MB in all.** As `raw_tags` JSON it would be about 2.6 KB a file, 400 MB. Should the measured count be twice the estimate, the general floor rises from 0.25 to 0.3 (the card's own), a catalogue change.
 - **AI prompts as support** (0045 §5): an A1111 prompt's words, split as 0045 says, are raw tags of producer `embedded_metadata`, kind `prompt`, trust 0.4, known tags only, and counted only for a candidate another producer also gives. A prompt alone never makes a suggestion.
 
 ### 4. Downloaded models go into a folder next to the app, which the owner can change (the owner's decision)
@@ -150,13 +158,15 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 - **The default is `models` in the program folder**, beside `reflib.exe`, as the portable layout keeps everything of the app together ([build.md](../build.md): `<program folder>` holds `reflib.exe`, `rlworker.exe` and the libvips DLL). Settings › Models shows the folder, its drive's free space and "Change"; the model manager shows it above the catalogue. The setting `models.folder` in `library.db` is empty until the owner changes it, and empty means the default, so a program folder copied elsewhere takes its models with it.
 - **A program folder that cannot be written** (a read-only drive or share, a folder of Windows' such as Program Files under an installer later, a drive that refuses the test file the app makes there and closes with delete-on-close): there is no default, and the first download asks the owner to choose a folder, suggesting the fixed local drive with the most free space. The manager says why.
 - **The runtime pack goes in the same folder**: `<folder>\runtime\<pack version>\` beside `<folder>\models\<model ID>\`. One choice for all the gigabytes, one place to free. Each model's folder holds its files, its manifest as installed, and its licence texts (section 11).
-- **A download** writes `<name>.part`, resumes from it, checks the size and SHA-256 from the manifest, and renames the file when whole (as the export does, 0046). It checks the free space first: the files' sizes plus 10 %; too little is an error naming both numbers, before a byte is written, with "Change folder" beside it. A disk that fills during the download keeps the part file and stops the download with the same error; it resumes once there is room. A drive that turns read-only meanwhile stops it the same way.
+- **A download** writes `<name>.part`, resumes from it, checks the size and SHA-256 from the manifest, and renames the file when whole (as the export does, 0046). The part is `exchange.Part` (`internal/exchange/part.go`), which gains `OpenPart` to resume an existing part; **a part whose size or SHA-256 is wrong is abandoned by `Part.Abandon`**, the one place that already removes a part the app wrote, so no new `os.Remove` and no new exclusion in `.golangci.yml`. The download then starts once more from nothing; a second wrong hash is the model's state `failed`, with both hashes in the log. Its progress is stored in the model's row every 2 seconds (section 10), so the manager shows it after a restart and the download resumes. Downloads use the system's proxy: `Platform.Proxy(url)`, WinHTTP's settings for the current user (a fixed proxy, or the automatic script) on Windows, the environment elsewhere, handed to Go's HTTP client. It checks the free space first: the files' sizes plus 10 %; too little is an error naming both numbers, before a byte is written, with "Change folder" beside it. A disk that fills during the download keeps the part file and stops the download with the same error; it resumes once there is room. A drive that turns read-only meanwhile stops it the same way.
 - **A missing folder** (a drive unplugged, renamed, a letter changed): the model features say "The models folder is not there" with the path, the backlog's model jobs are held without counting an attempt, browsing and everything without models works. The owner reconnects the drive, picks another folder, or downloads again. Nothing is downloaded again by itself.
 - **Changing the folder:**
+  - **The worker stops first.** ONNX Runtime keeps the model files and the pack's DLLs open, and Windows refuses to rename or move an open file. So before any rename or move of the folder, a model's folder or the pack, the app unloads the models and closes the worker; thumbnails wait (a second or two, with the reason in the status pill), and the worker starts again with the new paths once the files are in place, or with the old ones when the move failed.
   - **On the same drive**, the folder is moved by a rename: one step, nothing copied, nothing deleted.
-  - **To another drive**, the files are copied, each checked against its SHA-256, the setting changed, the worker restarted with the new paths, and only then the old copies dealt with: **sent to the recycle bin through `Platform.Trash`, only while "Allow deleting files" is on** ([0033](0033-deleting-is-an-option-with-guards.md)). With the switch off, they stay where they were, and the screen lists the old folder with "Show in Explorer". The guards of 0033 hold, with one change for files that have no library row: instead of a row's size and time, Go checks each file's size and SHA-256 against the installed manifest, so only our own downloads are ever sent.
+  - **To another drive**, the files are copied while the worker still runs from the old folder, each checked against its SHA-256; then the worker stops, the setting changes, the worker starts with the new paths, and only then the old copies are dealt with: **sent to the recycle bin through `Platform.Trash`, only while "Allow deleting files" is on** ([0033](0033-deleting-is-an-option-with-guards.md)). With the switch off, they stay where they were, and the screen lists the old folder with "Show in Explorer". The guards of 0033 hold, with one change for files that have no library row: instead of a row's size and time, Go checks each file's size and SHA-256 against the installed manifest, so only our own downloads are ever sent.
   - **A copy that fails** (no room, a read error) leaves the old folder in use and in place, removes nothing, and says which file failed.
-- **Removing a model** from the manager is the same: its files go to the recycle bin only with the switch on; otherwise the row is removed and the files listed to remove by hand.
+- **Removing a model** from the manager is the same: the model is unloaded first, then its files go to the recycle bin only with the switch on; otherwise the row is removed and the files listed to remove by hand.
+- **`wails3 task portable`** writes its own files into `bin/portable/reflib` over the last ones and removes nothing, so a models folder made there survives a rebuild; the zip holds only the files the task wrote. It never removes a folder (the task used to empty `bin/portable` first).
 
 0014 is edited in place to say this.
 
@@ -179,7 +189,11 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 ### 6. `vectors.db`: 32 KB pages
 
-A row of 1,152 halves is about 2,350 bytes with its key. At 4 KB pages only one fits a page (two would need 4,700 bytes): 614 MB for 150,000. At 32 KB, 13 fit: 378 MB (calculated). 64 KB gives 364 MB for twice the read per lookup. **Recommended: 32 KB**, set by a migration of `vectors.db` that runs outside a transaction (`PRAGMA page_size = 32768; VACUUM;`), as `thumbs.db`'s incremental vacuum does (0031). The file holds nothing yet, so the `VACUUM` costs nothing.
+A row of 1,152 halves is about 2,350 bytes with its key. At 4 KB pages only one fits a page (two would need 4,700 bytes): 614 MB for 150,000. At 32 KB, 13 fit: 378 MB (calculated). 64 KB gives 364 MB for twice the read per lookup. **Agreed: 32 KB.**
+
+**How it is set.** SQLite fixes a file's page size once it is in WAL mode, and `internal/sqlitedb` opens every file in WAL mode, so a migration cannot set it. It is an option of the schema instead, `sqlitedb.Schema.PageSize` (built in work package 1), with `IncrementalVacuum` beside it. `sqlitedb.Open` reads `PRAGMA page_size` and `PRAGMA auto_vacuum` before the first migration; when either differs, it takes the one connection open, switches it to `journal_mode = DELETE`, sets `page_size = 32768` and `auto_vacuum = INCREMENTAL`, runs `VACUUM`, and switches back to WAL, also after a failure. A new file costs nothing; a file made at 4 KB is rebuilt once. `sqlitevec.Schema` sets both; a test reads `PRAGMA page_size` from a new file and from a rebuilt one with rows.
+
+**Room after a re-embed.** When a new embedding model is promoted (0014), `DeleteModelData(old)` deletes the old model's rows in steps of 5,000 files, and the sweep of 0031 gives the free pages back with `sqlitedb.Shrink` (16 MB a step, `PRAGMA incremental_vacuum`), as for `thumbs.db`: 378 MB come back in about 25 short steps, no full `VACUUM` and no second copy's room.
 
 ### 7. Look-alike groups
 
@@ -223,11 +237,17 @@ A duplicates group counts as one member in a look-alike group (its kept copy), s
 
 - **Calibration without negatives**: the centroid's cosine is mapped to a probability by Platt scaling, with the positives' leave-one-out cosines as one class and 2,000 random library vectors not confirmed for the tag as the other, weighted by half (most are true negatives). With rejections, they join the negatives at full weight.
 - **The linear rule**: L2-regularised logistic regression fitted by gradient descent in Go (a few hundred examples, a few hundred rounds: milliseconds), the same background vectors as weak negatives, calibrated by 5-fold cross-validation once there are 20 examples.
-- **Trust in the merge**: 0.9 for an example rule, 0.55 for a phrase rule (rank 5, cap 0.75). A phrase rule alone gives at most 0.55: unsure, never a suggestion. An example rule at 0.67 or more is a suggestion alone.
-- **Medium** competes: the medium rules' probabilities are compared per file, the merge's conflict rule does the rest (0044).
-- **Re-scoring**: a confirm or reject marks the tag due; the classifier refits it within a few seconds in the background, scores every vector, and writes evidence for the files whose score crossed 0.5 either way, marking them for the merge.
+- **Trust in the merge, one model for every producer**: the merge asks one function for a piece's trust, `Trust(producer, model)`. A model's evidence takes the trust of its catalogue entry (`ModelInfo.Trust`, section 15); the classifier's takes the trust of its rule's kind, 0.9 for an example rule (centroid or linear) and 0.55 for a phrase rule (rank 5, cap 0.75), its evidence's `model` being `<rule kind>:<embedding model ID>` (`phrase:siglip2-so400m-16-384-v1`); the other producers keep 0045's table. A phrase rule alone gives at most 0.55: unsure, never a suggestion. An example rule at 0.67 or more is a suggestion alone.
+- **A producer is a model.** `merge.combine` keeps each producer's strongest piece; it keys that by producer and model, not producer alone, so PixAI and JoyTag on one photo count as two producers of rank 4, noisy-OR within the rank's cap of 0.8, and a phrase rule and an example rule of the classifier as two of rank 5. **Only the evidence of a model that holds a role now counts** (active, or pending during a switch; for the classifier, its embedding model): switching the tagger keeps the old model's evidence stored, so switching back costs nothing, but it stops counting, so two versions of one tagger never vote twice. A model no longer installed has no evidence (section 10).
+- **`merge.Version` follows the trust.** `Rules.Version()` (`internal/merge/rules.go`) gains a short hash of the counted models with their trust, sorted by producer and model: a catalogue update that changes a trust, or a role that changes model, changes the version, and every file is merged again in the background, as a change of thresholds already does.
+- **Medium competes, by a softmax.** The medium tags (one per file, 0013) are scored together: each medium's phrases are embedded, and a file's probability for each is the softmax, over the media, of `logit_scale` × its best cosine to that medium's phrases. The probabilities add up to 1, so "photo 0.5 or more" means more likely than all the others together; a single sigmoid per medium would say 0.5 for several at once, or for none. The softmax is written as evidence only for the medium it ranks first, at its probability; the merge's conflict rule does the rest (0044). A medium with example rules uses their calibrated probability in place of its softmax share, once it has them.
+- **The medium tags are seeded.** A migration of `library.db` puts the medium tags of 0013, `photo`, `illustration`, `sketch`, `3D render`, `screenshot` and `pixel art`, each with a description that serves as its phrase, where no tag of kind medium has that name yet. They are tags like any other: the owner renames, describes or deletes them, and a deleted one is not put back (the migration runs once).
+- **The scored mark**: for a tag a role's `when` names (`photo`), the classifier writes the file's score to `condition_scores` (section 10) for every file it scores, high or low, in the same pass; the routing of section 3 reads it. Other tags keep evidence only from 0.5.
+- **Re-scoring**: a confirm or reject marks the tag due; the classifier refits it within a few seconds in the background, scores every vector, writes evidence for the files whose score crossed 0.5 either way, marking them for the merge, and updates the condition scores.
 
 **Where the rules live**: two new tables in `library.db` (section 10): `classifier_rules` and `classifier_due`.
+
+**Tags with a description, against 0036.** A tag's description gives it a phrase rule here, scored in the background as producer `classifier`. 0036's two steps are kept apart from it: in phase 4, **"Find images for this tag"** is step 1 only, a ranked list in a tab (find similar from the description's vector, section 5), written nowhere; **"Suggest tags"** on files or a folder puts them at the front of the classifier's scoring, so their suggestions are the classifier's phrase and example rules. The producer `matcher` is only step 2, Qwen's check, in phase 5. So a description never makes two kinds of evidence for the same thing.
 
 ### 9. Text search by description is not in phase 4
 
@@ -272,21 +292,56 @@ CREATE TABLE lookalike_dismissed (
     anchor_id INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
     PRIMARY KEY (file_id, anchor_id)
 ) STRICT;
+
+-- The classifier's score of a file for a tag a role's `when` names, high or
+-- low: no row is "not scored yet" (section 3).
+CREATE TABLE condition_scores (
+    file_id  INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
+    tag_id   INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    model_id TEXT    NOT NULL,   -- the embedding model
+    score    REAL    NOT NULL,
+    PRIMARY KEY (file_id, tag_id, model_id)
+) STRICT, WITHOUT ROWID;
+
+-- How many files the taggers give a name's key at 0.5 or more: the 20-file
+-- gate of New names, counted by the census (section 3).
+CREATE TABLE name_census (
+    key        TEXT    PRIMARY KEY, -- tagkey.Alias of the name
+    files      INTEGER NOT NULL,
+    counted_at INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
+
+-- A model's state, licence acceptance, download progress and labels.
+ALTER TABLE models ADD COLUMN state TEXT NOT NULL DEFAULT 'ready';
+    -- 'downloading', 'paused', 'checking', 'ready', 'failed_check', 'failed', 'disabled'
+ALTER TABLE models ADD COLUMN state_detail     TEXT    NOT NULL DEFAULT ''; -- a code: the worst cosine, a hash that differs
+ALTER TABLE models ADD COLUMN licence_sha256   TEXT    NOT NULL DEFAULT '';
+ALTER TABLE models ADD COLUMN licence_accepted INTEGER NOT NULL DEFAULT 0;  -- when, Unix ms; 0 not accepted
+ALTER TABLE models ADD COLUMN bytes_done       INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE models ADD COLUMN bytes_total      INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE models ADD COLUMN crashes          INTEGER NOT NULL DEFAULT 0;  -- worker exits during its load_model or its work
+ALTER TABLE models ADD COLUMN labels           TEXT    NOT NULL DEFAULT '[]'; -- JSON: [[name, ns, [series...]], ...] in output order
 ```
 
+A row is written when a download starts (`downloading`), not when it ends: the row is what holds the progress and the acceptance. The runtime pack has a row of the same table with the role `runtime`, so its download, acceptance and state are the same code.
+
 - Triggers on `file_tags` (a confirm or reject) and on `tags.description` mark `classifier_due`, as `search_due` is marked (0045).
+- **The medium tags are seeded** by the same migrations (section 8), with an `INSERT` that skips a name already present as a medium.
 - `role_rules`: a folder's rule for a conditional role (section 3), the nearest folder's rule counting. A role's `when` itself is in the installed manifest, not a column.
 - `lookalike_dismissed`: "Not alike" on a group stores each member with the group's medoid as anchor; "Take out" stores one file. A rebuilt group whose medoid and most members were dismissed together stays hidden. File IDs, not vectors, so a model change keeps the answers.
-- Settings rows: `models.folder`, the governor's values (section 12), the tagger's thresholds.
+- **Undo and the export** ([0046](0046-phase-3b-views-undo-export-and-update-path.md)) cover the owner's answers here, as they cover `duplicate_answers`: `role_rules` and `lookalike_dismissed` get the undo triggers, so a folder's rule, "Not alike" and "Take out" are each one step; the export writes a `roleRule` line (role, mode, the folder as a root and a path) and, in a file's line, its look-alike answers by the anchor's MD5, as duplicate answers are written. A reader of the export's version 1 ignores a line kind it does not know, so the version stays. Not covered, as they are made again from what is: `classifier_rules`, `classifier_due`, `condition_scores`, `name_census`, the models and their state.
+- Settings rows: `models.folder`, the governor's values (section 12), the tagger's thresholds, the catalogue's version (section 16).
 
-**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed), `Models`, `Model(id)`, `DeleteModel` (the row; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). **A role carries the file kind it serves**, and a slot for a conditional tagger: `embedder:image`, `tagger:image` and `tagger:image:photo` in phase 4, so a tagger for video or audio later is another row (section 15). `model_roles.role` is free text and holds nothing yet, so this needs no schema change.
+**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed, with its labels), `Models`, `Model(id)`, `SetModelState(id, state, detail)`, `SetDownload(id, done, total)`, `AcceptLicence(id, sha256, at)`, `CountCrash(id)`, `DeleteModel` (the row and, in the same transaction, every evidence row of that model; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). **A role carries the file kind it serves**, and a slot for a conditional tagger: `contracts.RoleEmbedderImage` (`embedder:image`), `RoleTaggerImage` (`tagger:image`) and `RoleTaggerImagePhoto` (`tagger:image:photo`) in phase 4, the only spelling, so a tagger for video or audio later is another row (section 15). `model_roles.role` is free text and holds nothing yet, so the roles need no schema change; the models' state does (above).
 
-**No column is needed for other kinds**: `evidence`, `jobs` and `vectors` are keyed by view kind, producer and model already ([0015](0015-extractors-and-describers.md), [0031](0031-stores-for-thumbnails-and-vectors.md)), and a model's kinds, inputs, vocabulary and trust are in its manifest, the JSON of `models.manifest`.
+**Evidence store methods**: `DeleteEvidence(file, producer, model)` removes that model's evidence of a file, every view and kind, and marks the file for the merge: a file that no longer matches a role's condition loses that tagger's evidence through it (section 3). `PutEvidence` marks the file for the merge for every row except an embedding's marker (`kind` `embedding`), which changes no tag; a batch of 16 embeddings then marks nothing.
+
+**No column is needed for other kinds**: `evidence` and `vectors` are keyed by view (kind, index, time), producer and model already ([0015](0015-extractors-and-describers.md), [0031](0031-stores-for-thumbnails-and-vectors.md)), and a model's kinds, inputs, vocabulary and trust are in its manifest, the JSON of `models.manifest`. **Jobs are not keyed by view, and need not be**: a job is one model on one file (`UNIQUE (file_id, kind, producer, model, arg)`), and runs every view the extractor makes, in one batch or several; a file's views fail or succeed together, since they come from one read of one file. A video's frames later are one job, not one per frame.
 
 **`vectors.db`**, new migrations (`sqlitevec`, `vectors.Memory` and `vectest` in step):
 
 ```sql
--- the page size: outside a transaction, as section 6 says
+-- the page size and incremental vacuum: options of sqlitedb, not a migration (section 6)
 CREATE TABLE cells (
     model_id TEXT    NOT NULL,
     cell     INTEGER NOT NULL,
@@ -323,7 +378,7 @@ New `VectorStore` methods: `GetVectors(model, files)` (a selection's mean, a rul
 
 | Part | Licence | Where it comes from |
 |---|---|---|
-| ONNX Runtime with its CUDA provider | MIT, with its `ThirdPartyNotices.txt` | Microsoft's release on GitHub |
+| ONNX Runtime with its CUDA provider | MIT, with its `ThirdPartyNotices.txt` | Microsoft's NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows`, as [build.md](../build.md) plans (section 16) |
 | CUDA runtime libraries (cudart, cuBLAS, cuFFT as ONNX Runtime needs them) | NVIDIA CUDA Toolkit EULA: proprietary; the files listed in its Attachment A may be shipped only in binary form with an application, with its terms passed on | NVIDIA's own redistributable archives, fetched by the owner's machine |
 | cuDNN 9 | NVIDIA cuDNN Software License Agreement: proprietary, with similar terms | The same |
 
@@ -347,30 +402,45 @@ New downloads for the notices:
 | PixAI tagger v0.9, ONNX | Apache-2.0 | `pixai-labs/pixai-tagger-v0.9`; ONNX by `deepghs` |
 | WD EVA02-Large tagger v3 | Apache-2.0 | `SmilingWolf/wd-eva02-large-tagger-v3` |
 | JoyTag, ONNX and its tag list | Apache-2.0 | `fancyfeast/joytag`; code `fpgaminer/joytag` |
-| ONNX Runtime GPU | MIT | `microsoft/onnxruntime` releases |
+| ONNX Runtime GPU | MIT | `Microsoft.ML.OnnxRuntime.Gpu.Windows` on NuGet (`microsoft/onnxruntime`) |
 | CUDA runtime, cuDNN 9 | NVIDIA's licences | NVIDIA's redistributable archives |
 
 NVML (section 12) is part of NVIDIA's driver, already on the machine; it is called, not shipped or downloaded.
 
 ### 12. The pause rules
 
-**The readings**, every 2 seconds from NVIDIA's management library (`nvml.dll`, installed with the driver), loaded at run time with `golang.org/x/sys/windows` and no cgo, behind `contracts.Platform` (`GPUUsage`) in `internal/platform`, with `other.go` and `fake.go` saying "not available":
+**Per class of work, not one hold.** The governor of phase 1a holds all background work at once (`internal/app/governor.go`, one `hold` for the backlog). Phase 4 makes it answer per class, as 0021 already describes and `contracts.Governor.Allow(class)` already asks:
 
-| Reading | NVML call | Used for |
+| Signal | Light (thumbnail backlog, listing, origin) | Heavy (models: tag, embed, classify, groups) |
 |---|---|---|
-| Use of the GPU by each process | `nvmlDeviceGetProcessUtilization` (samples since the last read) | Others' use: the sum of every process but the app and the worker |
-| Use of the video encoder and decoder | The same, its `encUtil` and `decUtil` | Recording or streaming (NVENC) counts as use |
-| Memory free and total | `nvmlDeviceGetMemoryInfo` | Whether a model fits before `load_model` |
-| Memory per process | `nvmlDeviceGetComputeRunningProcesses_v3`, `...GraphicsRunningProcesses_v3` | Shown in Settings; often not given on consumer cards under WDDM, so never needed |
-| Whole-card use | `nvmlDeviceGetUtilizationRates` | The fallback when per-process use is not given: counted only while the worker is idle |
+| A full-screen program, on battery (phase 1a) | Held | Held |
+| Others' GPU use, a listed program, outside set hours | Runs | Held |
+| "Pause for an hour" | Held | Held |
+| "Run now" | Runs | Runs, unless full screen or battery |
+
+So a game that uses the card but is not full screen holds the models and leaves the thumbnails alone; what is on screen always runs (0021).
+
+**One reading of the card.** `contracts.Activity` loses `GPUUtil` and `GPUMemFreeMB`, which nothing fills; `contracts.Platform` gains one method, `GPUUsage(own []int) (GPUUsage, error)`, in `internal/platform` with `other.go` and `fake.go` saying "not available". `GPUUsage` holds: `OthersPct` and `OthersEncPct` (use by every process not in `own`, or -1 when not known), `OthersMemMB` (others' dedicated memory, from the counters below, or -1), `WholePct` (the whole card), `MemFreeMB` and `MemTotalMB`, and `Source` (`nvml`, `counters` or `whole`: where the per-process numbers came from). It is read every 2 seconds, from these, in order:
+
+| Source | Calls | Used for |
+|---|---|---|
+| NVML (`nvml.dll`, installed with the driver), loaded at run time with `golang.org/x/sys/windows` and no cgo | `nvmlDeviceGetProcessUtilization` (samples since the last read: `smUtil`, `encUtil`, `decUtil` per process; works on the GeForce card under WDDM, [the spike](../phase4-spike.md) §7); `nvmlDeviceGetMemoryInfo`; `nvmlDeviceGetUtilizationRates` | Others' use per process; memory free before a `load_model`; the whole card |
+| Windows' GPU counters, when NVML gives no per-process samples (common on consumer cards under WDDM) | The performance counters `\GPU Engine(*)\Utilization Percentage` through PDH; each instance name holds `pid_<n>` and the engine type (`3D`, `Compute`, `VideoEncode`) | Others' use per process, summed over engines per process |
+| The whole card, when neither gives per-process numbers | `nvmlDeviceGetUtilizationRates` | Below |
+
+**Memory per process** is not given by NVML under WDDM ("not available" for every process, [the spike](../phase4-spike.md) §7), so it comes from Windows' counters only: `\GPU Process Memory(*)\Dedicated Usage`, read in the same PDH query as the engines through `pdh.dll` (`PdhOpenQuery`, `PdhAddEnglishCounterW`, `PdhCollectQueryData`, `PdhGetFormattedCounterArrayW`), a `LazyDLL` in `internal/platform` with no cgo, filling `OthersMemMB`. A sample made invalid by a process that ended between listing and reading is skipped. The engine counters also give the `cuda` engine apart from `3d`, which NVML does not; where both work, NVML's use and the counters' memory are read together.
+
+**Our own processes** (`own`) are the app, the worker, and the app's WebView2 processes: the browser process and its children that WebView2 starts for the window (`msedgewebview2.exe`), found as descendants of the app's process through `Platform.ChildProcesses(pid)` once a minute. Without them the window's own drawing would count as another program's use and hold the work while the owner scrolls.
+
+**The whole card while our worker is busy** cannot tell our use from others'. With only that source: while the worker runs model work, the reading is not used, and the governor keeps its last decision; every 2 minutes it holds model work for 10 seconds (between batches) and reads the whole card while the worker is idle; 15 % or more then is others' use. With NVML's or the counters' per-process numbers this gap is not needed.
 
 **Starting thresholds**, to be measured on the owner's machine only when the owner asks ([0039](0039-measuring-performance-on-request.md)):
 
 - **Hold heavy work** when others' GPU use averages 15 % or more over 10 seconds, or their encoder use 10 % or more.
 - **Resume** after others' use stays under 5 % for 2 minutes (the quiet period of 0021).
 - **A model loads** only when the free memory is at least its manifest's estimate plus 1 GB; otherwise its jobs wait and the pill says why.
-- **Unload models** after 10 minutes held (0021).
-- **A full-screen program and battery** stay as built in phase 1a.
+- **The card is freed at once.** When heavy work is held for a full-screen program, others' GPU use, a listed program or the hours, the app does not wait: once the batch in flight has finished (a second or two), it unloads every model and restarts the worker without the runtime, which ends the CUDA context and its memory too (an `unload_model` alone leaves the context, about 300 to 500 MB). Thumbnails pause for about a second. When the hold ends, the models load again on the first heavy job, a few seconds each. This is what "without a dropped frame in a game" needs; holding the memory for 10 minutes would leave a game short of it.
+- **A full-screen program and battery** stay as built in phase 1a, per class as above.
 
 **The program list** starts empty: launchers such as Steam run all day in the tray, so a list with them would hold the work for ever. Settings › Background work has "Add a program", which offers the programs running now by name, and a field for a name. A listed program holds heavy work while it runs.
 
@@ -378,29 +448,44 @@ NVML (section 12) is part of NVIDIA's driver, already on the machine; it is call
 
 **"Run now"** in the status pill ignores the GPU, the program list and the hours (not a full-screen program, not battery) until the queue is empty or for 2 hours, whichever is first. **"Pause for an hour"** holds all background work for an hour.
 
-### 13. The worker's protocol additions
+### 13. The worker's protocol, version 2
 
-The methods are in [protocol.md](../design/protocol.md). No side speaks the model methods yet, so their shape is settled now; everything else is an optional field, and the protocol stays version 1. Golden transcripts gain lines in `inference.jsonl` and `lifecycle.jsonl` and a new `batching.jsonl` and `model-errors.jsonl`, LF like the rest.
+The methods are in [protocol.md](../design/protocol.md), with its JSON Schema and golden transcripts (work package 1). Renaming `embed_image` and `embed_text` to `embed`, and moving `tag`'s `path` into `input`, is a change an older peer would misread, so under protocol.md's own rule **the protocol is version 2**; `contracts.ProtocolVersion` and the worker's `protocol.version` are 2, and the goldens say so. No side had answered a model method, so nothing else breaks. The goldens hold `embed` with both input kinds and both encodings, `tag` with thresholds per namespace, an input kind and a tensor type the worker does not read, and the version 2 `load_model`; batches are invisible on the wire (one request, one item), so no transcript shows them.
 
-- **The input carries its kind.** `tag` and one method **`embed`** (in place of `embed_image` and `embed_text`) take `input`: an object with `kind` and that kind's fields, `{"kind": "image", "path": ...}` or `{"kind": "tokens", "ids": [...]}` in phase 4. A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`; raw bytes: `path`, `offset`, `length`), which the worker answers with `unsupported` until it has that pre-processing. Video needs none: its frames are image inputs the extractor wrote. `load_model` gains `inputs`, the kinds the model reads, and `preprocess` becomes one object per input kind. The golden lines of `embed_image` and `embed_text` become `embed`, and the method names in `contracts/protocol.go` with them.
-- **`load_model`** gains `max_batch` (default 16; 1 runs one at a time) and `batch_wait_ms` (default 10): the inference thread runs a batch when it is full or the oldest request has waited that long. The family `danbooru-tagger` replaces `wd-tagger` (the old name stays accepted); `preprocess` gains `interp` (`bilinear` or `bicubic`) and `pad_rgb` (the padding colour, white by default). `image_output` and `text_output` name the output tensors (`pooler_output` for SigLIP 2). `activation` (`none` by default, or `sigmoid`) is applied to a tagger's output, for a file that gives logits (JoyTag). The golden's `tokenizer_file` is dropped: the worker never tokenizes.
-- **`embed`** takes `encoding`: `"f32"` (the default, the JSON array of today) or `"f16"`, which returns `vector_f16`, base64 of the half-precision vector exactly as `vectors.db` stores it (`internal/vectors.Encode`): 3 KB a vector instead of about 12 KB of JSON, and no second rounding.
+- **The input carries its kind.** `tag` and one method **`embed`** take `input`: an object with `kind` and that kind's fields, `{"kind": "image", "path": ...}` or `{"kind": "tokens", "ids": [...]}` in phase 4. A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`; raw bytes: `path`, `offset`, `length`), which the worker answers with `unsupported` until it has that pre-processing. Video needs none: its frames are image inputs the extractor wrote. `load_model` takes `inputs`, the kinds the model reads, and `preprocess` is one object per input kind. The Go wire types are `contracts.EmbedParams`, `EmbedReply`, `TagParams`, `TagReply` and `InputParams`; `TagResult` and `EmbedResult` are the Go interfaces' results (section 15), not wire types.
+- **`load_model`** takes `max_batch` (default 16; 1 runs one at a time) and `batch_wait_ms` (default 10): the inference thread runs a batch when it is full or the oldest request has waited that long. The family `danbooru-tagger` replaces `wd-tagger` (the old name stays accepted); `preprocess.image` gains `interp` (`bilinear` or `bicubic`), `pad_rgb` (the padding and transparency colour, white by default) and `scale`. `image_output` and `text_output` name the output tensors (`pooler_output` for SigLIP 2). `activation` (`none` by default, or `sigmoid`) is applied to a tagger's output, for a file that gives logits (JoyTag). `tokenizer_file` is gone: the worker never tokenizes.
+- **The worker reads the model file**: each input's element type (`float` or `float16`; it writes the tensor in that type, so an fp16 export needs no flag) and whether the batch dimension can vary (a fixed 1 runs one at a time whatever `max_batch` says). A type it cannot write, or a fixed size other than 1 or the input's `size`, is `unsupported`, naming the input.
+- **The text half loads apart from the image half.** `load_model` opens `image_file`; `text_file` is opened on the first `tokens` input and closed after 5 minutes without one. SigLIP 2's text model is 1.42 GB at fp16, and phase 4 embeds a few hundred texts (descriptions, phrases), so it is not held through a night of image work. A text input waits the 2 to 4 seconds of the first load.
+- **`embed`** takes `encoding`: `"f32"` (the default, a JSON array) or `"f16"`, which returns `vector_f16`, base64 of the half-precision vector exactly as `vectors.db` stores it (`internal/vectors.Encode`): 3 KB a vector instead of about 12 KB of JSON, and no second rounding.
 - **`tag`** takes `thresholds`, per `ns` (`{"general": 0.25, "character": 0.5}`), beside `threshold`, which stays the floor for any `ns` not named. Results carry `ns` as the labels file gives it.
-- **One decode for two models**: the worker keeps the last 32 decoded images, keyed by path, size and modified time, for 10 seconds, so a `tag` right after an `embed` of the same file decodes it once. The app sends the two back to back. Nothing in the protocol changes for it.
-- **In flight**: model requests get their own allowance of 32 (two batches of 16) beside the 8 of thumbnails, so the backlog can fill batches without slowing what is on screen.
-- **Replay after a restart** (0005), in `internal/worker/supervisor.go`: the supervisor keeps the last successful `load_runtime` and every loaded model's `load_model` params, in order. After any start, a crash or the start after a rest (0040), it sends `hello`, `load_runtime`, then each `load_model`, before handing out model work. A crash during a `load_model` counts against that model; after three, it is marked failed, not replayed, and the manager says so. An `out_of_memory` on replay holds that model's jobs and tells the governor.
+- **One decode for several models, with a limit in bytes**: when the worker decodes an image for one model, it makes the resized input of every loaded image model at once (the 8-bit pixels after resizing and padding, before normalisation: 442 KB at 384, 602 KB at 448) and keeps them, keyed by path, size, modified time and the pre-processing, for 10 seconds and **at most 96 MB in all**, the oldest dropped first. A `tag` right after an `embed` of the same file reuses them; the app sends the two back to back. Decoded originals are never kept: a 6000 by 8000 photo is 144 MB alone.
+- **In flight**: model requests get their own allowance of 32 (two batches of 16) beside the 8 of thumbnails, in `internal/worker`'s client, so the backlog can fill batches without slowing what is on screen.
+- **A sticky CUDA error** (an illegal address, a launch failure: the CUDA context cannot be used again) fails its requests with `internal`, then the worker logs it and exits with code 3; the supervisor restarts it and replays. Without this, every later request would fail on a dead context while the worker looked alive.
 - **Deadlines** stay: a batch wait is milliseconds inside the 60 seconds.
+- **Loading the pack** as [the spike](../phase4-spike.md) §3 found to work: `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)`, `AddDllDirectory(<pack folder>)`, then `LoadLibraryExW(<pack folder>\onnxruntime.dll, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)` by full path (System32 has an `onnxruntime.dll` of Windows' own) and `GetProcAddress("OrtGetApiBase")`; nothing is linked at build time. Any other way loses cuDNN's sub-libraries. The search path is process-wide afterwards, and libvips is loaded before it. ONNX Runtime logs through `CreateEnvWithCustomLogger` into the worker's log.
+- **Session options** for every model: the CUDA provider with `device_id`, `cudnn_conv_algo_search` `HEURISTIC`, `use_tf32` 0, `arena_extend_strategy` `kSameAsRequested` and `gpu_mem_limit` from `load_model`. TF32 moves JoyTag's scores by up to 0.078, across its 0.4 threshold, and PixAI's by 0.003; off, both are within 1e-4 of the CPU. The default arena reserves 6.4 GB for PixAI's 3.7 GB at batch 16; `kSameAsRequested` 4.0 GB ([the spike](../phase4-spike.md) §5). The cost of TF32 off is not measured (0039).
+- **A warm-up in `load_model`**: one batch of 1 on a zero input before the reply, since cuDNN is loaded at the first run, not at session creation; a pack that is broken fails `load_model`, not the first file.
+- **No silent fallback, checked by the provider**: ONNX Runtime's `disable_cpu_ep_fallback` refuses all three models, as it puts shape arithmetic on the CPU on purpose (3 to 512 nodes per model). So the rule is: appending the CUDA provider must succeed, or `load_model` fails with `runtime_not_loaded` and nothing is retried on the CPU; the node placement is written to the worker's log once per model at verbose level.
+
+**The supervisor** (`internal/worker/supervisor.go`; 0005). Today three exits within a minute stop the worker for good, thumbnails and all. Phase 4 counts exits by what caused them:
+
+- **Replay after a restart**: the supervisor keeps the last successful `load_runtime` and every loaded model's `load_model` params, in order. After any start, a crash or the start after a rest (0040), it sends `hello`, `load_runtime`, then each `load_model`, before handing out model work; thumbnails flow as soon as `hello` has answered.
+- **An exit while a `load_model` is in flight** (first load or replay) counts against that model (`models.crashes`), not against the worker: after three, that model alone is `disabled`, not replayed, its jobs held, and the manager says so with "Try again". The other models and the thumbnails go on.
+- **An exit while model requests are in flight** counts against the model of the batch, as the queue's culprit rule already does for files (0005): the batch's files re-run one at a time, and a model whose single-file requests keep killing the worker reaches three and is disabled alone.
+- **Three other exits within a minute while the runtime is loaded** start the worker without the runtime: thumbnails go on, model work is held, and the pill says "The model runtime keeps stopping". Only three quick exits **without** the runtime stop the worker for good, as today, since then thumbnails themselves cannot run.
+- **Exits the app asks for** (freeing the card, section 12; moving the models folder, section 4; a restart for a new pack) are not counted.
+- **`IdleAfter`** (0040: the worker closed after a rest with nothing to do) does not close a worker that holds models. The governor unloads models when it holds heavy work (section 12) and when no model job has run for 5 minutes; only a worker with no model loaded is closed when idle, and the next request starts it again.
 
 ### 14. The screens the boards must draw
 
 Existing boards to change and new ones (45 on), each from design-system components, agreed before UI code:
 
-1. **Models** (board 9, redrawn): the catalogue per role (embedder, tagger), each model with its size, memory, licence line and "Read the licence"; "Accept and download" with progress, pause and resume; active and pending, the re-embed's progress; remove. A non-commercial or unclear licence's note. The known-answer test's failure as a state.
+1. **Models** (board 9, redrawn): the catalogue per role (embedder, tagger), each model with its size, memory, licence line and "Read the licence"; "Accept and download" with progress, pause and resume; each state of section 16 (checking, failed check, failed, disabled after crashes, with "Try again"); active and pending, the re-embed's progress; remove. A non-commercial or unclear licence's note.
 2. **The models folder**: Settings › Models with the folder (next to the app by default), its free space, "Change", the states "not there", "full" and "cannot be written" (with the choice of a folder), and the move's progress and outcome (old copies in the bin, or left and listed).
-3. **The GPU pack**: what it is, its three licences to accept, the download, a version that does not match, and the CPU fallback's notice ([0007](0007-ml-runtime-without-python.md)).
+3. **The GPU pack**: what it is, its three licences to accept, the download, a version that does not match, and the states without it: no NVIDIA card, a card older than CUDA 13 supports, a driver older than R580, each with its reason and model features off (no CPU fallback, section 16).
 4. **Find similar** (board 25, redrawn): the results tab from one file and from a selection, with similarity, scope and "Loading the image index".
 5. **Look-alike groups** (board 11, redrawn): the groups as a tab like Duplicates, each with its count and preview, "Tighter" and "Looser", open, select all, tag all, "Not alike", "Take out"; the progress while cells are made.
-6. **Pause settings** (board 7's Background work, and board 6's queue): the modes, the GPU reading live, the program list with "Add a program", set hours; "Run now" and "Pause for an hour" in the status pill and its reasons ("Another program is using the graphics card").
+6. **Pause settings** (board 7's Background work, and board 6's queue): the modes, the GPU reading live with where it comes from, the program list with "Add a program", set hours; "Run now" and "Pause for an hour" in the status pill and its reasons ("Another program is using the graphics card").
 7. **Review's new suggestions** (board 4 and the viewer's panel, board 39): the producers tagger and classifier in "Found from" ("PixAI tagger, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description"); New names from the tagger with their series proposed; the 20-file gate's note.
 8. **Tags with a description** (board 27): "Suggest tags" and "Find images for this tag" on embeddings alone, as 0036 places in phase 4.
 9. **The tag manager** (board 38): per tag, how it is scored (not scored, from its description, from N examples) and "Find images for this tag".
@@ -421,7 +506,7 @@ The scheduler, the registry, `models` and `model_roles`, the evidence, the merge
 
 #### The API in `internal/contracts` (standard library only)
 
-`contracts.Describer` (one call returning tags, a caption and an embedding) has no implementation yet. It is replaced by `Tagger` and `Embedder`; phase 5's captioner gets its own in the same pattern. `View`, `ViewRef`, `Extractor` and `Aggregator` stay as 0015 has them.
+Landed in work package 1, in `internal/contracts/taggers.go`. `contracts.Describer` (one call returning tags, a caption and an embedding) had no implementation; it is gone with `Description`, `DescriberInfo`, `ViewResult` and `Aggregator`, replaced by `Tagger` and `Embedder`. Phase 5's captioner gets its own in the same pattern; an aggregator over the views of a video or document comes back in phase 6, in terms of these results. `View`, `ViewRef` and `Extractor` stay as 0015 has them. Also gone, each with one implementation or none: `ModelManager` (the model manager is a struct in `internal/models`), `Tokenizer` (`internal/tokenize` is a package, and only the embedder calls it) and `ModelManifest.PhraseVectors` (Go tokenizes, so nothing is shipped precomputed).
 
 ```go
 // ModelInfo is what a model's catalogue entry says, as installed.
@@ -433,19 +518,25 @@ type ModelInfo struct {
 	Inputs     []ViewKind  // the views it reads: image; text too for an embedder
 	Vocabulary Vocabulary  // taggers only
 	Dim        int         // embedders only: the vector's length
-	Trust      float64     // the merge's trust for its evidence (0045)
+	Trust      float64     // the merge's trust for its evidence, 0 to 1 (ADR 0045)
 	Licence    Licence
 }
 
-// Accepts reports whether the model reads files of this kind.
-func (m ModelInfo) Accepts(k MediaKind) bool
+func (m ModelInfo) Accepts(k MediaKind) bool // reads files of this kind
+func (m ModelInfo) Reads(k ViewKind) bool    // reads views of this kind
 
 // Vocabulary is how a tagger's raw names map onto the library's tags.
 type Vocabulary struct {
-	Size       int                // how many names it can give
+	Labels     []Label            // the names in output order; LabelScores index them
 	Namespaces map[string]TagType // "character": TagCharacter, "copyright": TagSeries; missing: any kind
 	Ignored    []string           // namespaces never stored, such as "rating"
 	Thresholds map[string]float32 // per namespace, the floor below which nothing is evidence
+	Floor      float32            // the floor of a namespace not in Thresholds
+}
+
+type Label struct {
+	Name, NS string
+	Series   []string // a character's series from the labels file (PixAI's ips)
 }
 
 // Licence is a model's terms, as shown before download and in About.
@@ -454,11 +545,12 @@ type Licence struct {
 	Summary string // the message key of the catalogue's plain line
 	CardURL string
 	Text    string // the path of the text kept with the model's files
+	SHA256  string // of the text: an acceptance holds for this text only
 }
 
 // Input is one view of one file, as an extractor made it.
 type Input struct {
-	File FileID // 0 for text of no file: a search, a tag's description
+	File FileID // 0 for text of no file: a tag's description, a category's phrase
 	View View   // its Ref.Kind says which payload is set
 }
 
@@ -466,15 +558,16 @@ type Input struct {
 type TagResult struct {
 	File FileID
 	Ref  ViewRef
-	Tags []RawTag // name, namespace and score, as stored in evidence
+	Tags []RawTag // name, namespace and score, highest first
 	Err  error    // this input only: a missing or corrupt file; the others stand
 }
 
 // Tagger gives raw tags for views.
 type Tagger interface {
 	Info() ModelInfo
-	// Tag answers a batch. Its error is for the whole batch (no runtime,
-	// ctx cancelled); one bad input sets only its own Err.
+	// Tag answers a batch, one result per input in order. Its error is for
+	// the whole batch (no runtime, ctx cancelled); one bad input sets only
+	// its own Err.
 	Tag(ctx context.Context, in []Input) ([]TagResult, error)
 }
 
@@ -487,16 +580,18 @@ type EmbedResult struct {
 }
 
 // Embedder gives vectors for views; a text view lands in the same space
-// as the images of the same model.
+// as the images of the same model. The embedder tokenizes text itself.
 type Embedder interface {
 	Info() ModelInfo
 	Embed(ctx context.Context, in []Input) ([]EmbedResult, error)
 }
 ```
 
+Beside them in `internal/contracts`: the roles `RoleEmbedderImage`, `RoleTaggerImage` and `RoleTaggerImagePhoto` (section 10); `EvidenceLabelScores` and `LabelScores` (section 3); `Preprocess` with `Interp`, `PadRGB` and `Scale`; and the wire types of section 13.
+
 - **`View` gains nothing in phase 4**: `ImagePath` and `Text` cover an image and a text. A later kind adds one payload field (an audio clip's path and range, a byte range) and a `ViewKind` constant.
 - **One `Embed` for images and text**, since SigLIP 2 does both in one space and the classifier's description rules need both. A text input has `File` 0 and `View.Text`; the embedder tokenizes it in Go (section 2). `EmbedImage` and `EmbedText` apart would double the interface for one model.
-- **A tag's kind comes from its namespace through `Vocabulary`**, not from the tagger: the merge learns from PixAI's entry that `character` is a character and `copyright` a series (section 3). A tagger with other namespaces is an entry, not code.
+- **A tag's kind comes from its namespace through `Vocabulary`**, not from the tagger: the merge learns from WD's entry that `character` is a character and `copyright` a series, and from PixAI's labels which series a character belongs to (section 3). A tagger with other namespaces is an entry, not code.
 - **Batches are the scheduler's unit**: up to 16 inputs, one `Tag` call, the results written, the governor asked before the next. A pause or a quit cancels `ctx` between batches; a batch in flight finishes ([0021](0021-activity-aware-background-work.md)).
 
 #### The registry and the scheduler
@@ -506,15 +601,17 @@ type Embedder interface {
 ```go
 func (r *Registry) Taggers(k MediaKind) []Role             // the active tagger roles that accept k, each a Tagger and its When
 func (r *Registry) Embedder(k MediaKind) (Embedder, bool)   // the active embedder for k
-func (r *Registry) Info(id string) (ModelInfo, bool)        // any installed model: name and trust for old evidence
+func (r *Registry) Info(id string) (ModelInfo, bool)        // any installed model: its name, labels and trust
+func (r *Registry) Counted(producer, model string) bool     // whether the merge counts this evidence: its model holds a role
 ```
 
-- **A role's condition** is data: `Role{Name string; Tagger Tagger; When *When}`, with `When{TagType TagType; TagName string; Min float64}` in `internal/models`. The scheduler asks the library once per batch which files match (`FilesMatching(files, when, role)`, in `memlib`, `sqlitelib` and `libtest`: a confirmed tag, or no rejection and a classifier score at `Min`, with the nearest folder's `role_rules` first). No tagger knows it has a condition.
-- **A file is due** for a model when the model accepts its kind, its role's condition holds, and the file has no evidence of that producer and model ID. The job is `describe` with the producer and model ID, as `jobs` is keyed already (0015).
-- **The scheduler** runs the extractor for the file's kind, hands the views to each accepting model in batches, and writes each result as evidence: producer `Info().Producer`, model `Info().ID`, kind `raw_tags`, keyed by the view (kind, index, time). An embedding goes to `vectors.db` under the model ID and view, then its marker row (0027).
-- **The merge** takes trust per model from `Info(id).Trust`, and 0045's trust for the producer when a model's entry is gone.
+- **A role's condition** is data: `Role{Name ModelRole; Tagger Tagger; When *When}`, with `When{TagType TagType; TagName string; Min float64}` in `internal/models`. The scheduler asks the library once per batch which files match (`FilesMatching(files, when, role)`, in `memlib`, `sqlitelib` and `libtest`), with three answers per file: matches, does not, not decided yet (section 3: the nearest folder's `role_rules`, then a confirmed or rejected tag, then `condition_scores`). No tagger knows it has a condition.
+- **A file is due** for a model when the model accepts its kind, its role's condition holds, and the file has no evidence of that producer and model ID. The job is `describe` with the producer and model ID, one per file and model, its views inside it (section 10); the jobs are made lazily (section 17).
+- **The scheduler** runs the extractor for the file's kind, hands the views to each accepting model in batches, and writes each result as evidence: producer `Info().Producer`, model `Info().ID`, kind `label_scores` (or `raw_tags` for a tagger without labels), keyed by the view (kind, index, time). An embedding goes to `vectors.db` under the model ID and view, then its marker row (0027), which does not mark the file for the merge (section 10).
+- **The merge** takes trust per model from `Info(id).Trust`, counts a model's evidence only while `Counted` says so, and keys each producer's best piece by producer and model (section 8).
 - **Review and the manager** show `Info(id).Name` and the licence, with no code per tagger.
 - **Roles carry the kind**: `tagger:image` and `embedder:image` (section 10). A video tagger later is the role `tagger:video`: a row, not a migration.
+- **The model manager** is a struct in `internal/models` too (downloads, the check, states, the folder, the catalogue), not an interface: there is one, and its tests run it against a local HTTP server.
 
 #### The implementations
 
@@ -534,17 +631,58 @@ A runner is one type per place a model runs (`runs_in`), never one per model.
 2. the pre-processing of that input kind in the worker (an audio clip to a spectrogram), or none;
 3. catalogue entries for its models.
 
-No migration of existing data: evidence, jobs and vectors are keyed by view kind already (0015, 0031), roles by kind, and the manifest is JSON.
+No migration of existing data: evidence and vectors are keyed by view kind already (0015, 0031), jobs by file and model with their views inside, roles by kind, and the manifest is JSON.
 
 #### Testing
 
 - **Fakes** in `internal/models/modeltest`: `FakeTagger` and `FakeEmbedder`, made from a `ModelInfo`, give tags and vectors from a hash of the view's path or text (the same every run), with errors per input and a delay that can be set, and record each batch.
 - **Conformance tests**, `modeltest.RunTagger(t, func() Tagger)` and `RunEmbedder`: one result per input, in order; a bad input fails alone; a cancelled `ctx` stops before the next batch; `Info` is valid (an ID, kinds, trust from 0 to 1, a licence). They run against the fakes, against the worker runners over a scripted fake worker (as `internal/worker`'s tests already do), and against the real worker with `REFLIB_TEST_MODELS` set.
-- **App tests** with fakes in the registry: the backlog writes evidence under each tagger's ID and view; a conditional role runs only on the files that match, a folder rule and a rejection override it, and a file that stops matching loses that tagger's evidence; a second tagger of the same kind writes beside the first; a pause stops between batches; the merge uses each model's trust; switching the active tagger keeps the old evidence and its trust.
+- **App tests** with fakes in the registry: the backlog writes evidence under each tagger's ID and view; a conditional role runs only on the files that match, waits on an unscored file, a folder rule and a rejection override it, and a file that stops matching loses that tagger's evidence; a second tagger of the same kind writes beside the first and both count; a pause stops between batches and unloads the models; the merge uses each model's trust and stops counting a model that left its role, and the merge's version changes with a trust; the 20-file gate writes no review item below 20.
+- **The worker's model path without a GPU**, in `wails3 task test`: the CPU build of ONNX Runtime, fetched like libvips by `cmd/fetchdeps` as a test dependency (pinned in `deps.lock.json`, MIT), and a tiny ONNX model in `worker/testdata`, generated once by a Go program in `cmd/` that writes the ONNX protobuf by hand (a 16 by 16 RGB input, one fixed linear layer to 8 outputs, a sigmoid head for the tagger form and an L2-normalised output for the embedder form, one file with a float input and one with float16, one with a fixed batch of 1), with its labels file and its expected outputs. The worker's tests and the Go client's run `load_runtime`, `load_model` with `device: cpu`, `embed`, `tag`, batching, both encodings and the input-type checks against it; nothing needs the owner's card. The known-answer check itself runs on the CPU against it too, so the product's check code is tested without models.
+- **The known-answer images** are tested themselves: the eight images' bytes have a SHA-256 in the test, so a change to the code that makes them shows at once (the expected outputs in the catalogue would silently stop matching).
+
+### 16. Model states, the install check and the runtime pack
+
+**A model's states**, in `models.state` (section 10), shown on board 9:
+
+| State | Means | Next |
+|---|---|---|
+| `downloading`, `paused` | Its files are coming, with the bytes so far | `checking` when every file is whole and its hash right; `failed` on a second wrong hash |
+| `checking` | The known-answer check runs (section 1) | `ready` when it passes, `failed_check` when not |
+| `ready` | Installed and checked; it can take a role | `disabled` after three crashes (section 13) |
+| `failed_check` | Its outputs differ from the expected ones: a wrong file, a wrong pre-processing, a pack that computes differently | Never used. "Download again" or "Remove" |
+| `failed` | A download or a load that cannot succeed as things are (a hash that stays wrong, a file the runtime refuses) | "Try again" |
+| `disabled` | It crashed the worker three times | "Try again" resets the count |
+
+The check runs again after a new runtime pack is installed, since another ONNX Runtime or CUDA could compute differently; a model that fails it then is `failed_check` until the owner downloads again or goes back to the old pack.
+
+**The runtime pack:**
+
+- **What it is** ([the spike](../phase4-spike.md) §2): ONNX Runtime 1.32.0 from NuGet (`Microsoft.ML.OnnxRuntime.Gpu.Windows`, the `.nupkg`, pinned by size and SHA-256; GitHub's release is gone); cuBLAS 13.1.1.3 and cuDNN 9.28.1.4 for CUDA 13.0 from NVIDIA's redistributable archives, pinned from NVIDIA's manifests. The pack folder holds the three ONNX Runtime DLLs, `cublas64_13.dll`, `cublasLt64_13.dll` and all ten cuDNN DLLs, about 1.35 GB on disk for a 1.86 GB download; not `cudart64_13.dll` (linked into the provider) nor cuFFT (no model of the catalogue needs it; an entry that does adds it). Each archive's `LICENSE` and ONNX Runtime's notices stay in the folder.
+- **NVIDIA's files come only from NVIDIA**: the app fetches the archives from `developer.download.nvidia.com` onto the owner's machine after showing their licences, and keeps only the DLLs it needs. There is no mirror of ours and nothing of NVIDIA's in the build: the EULA's grants cover files shipped with an application, not a separate download we host.
+- **The VC++ runtime** (`MSVCP140.dll`, `MSVCP140_1.dll`, `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll`, which `onnxruntime.dll` imports) is not in the pack. `Platform.GPUInfo` reports whether all four are in System32; when one is missing, board 3 says to install Microsoft's Visual C++ Redistributable (x64) with Microsoft's link, and the pack is not loaded. The app neither bundles nor downloads it: it is Microsoft's installer, run by the owner.
+- **Checked before it is loaded.** A missing `cudnn_graph64_9.dll` ends the worker inside cuDNN (exit 127), so the files are not trusted blindly: after the download every file's size and SHA-256 is checked against the pack's entry and recorded with its size and modification time; before each `load_runtime` the app compares sizes and times, and hashes again any file that changed. A file wrong or missing makes the pack `failed` ("Download again"), and `load_runtime` is not sent. A worker exit during `load_runtime`, or during a `load_model` right after it, makes the app check the pack this way before it counts the exit against a model (section 13).
+- **Offered only to a card that can run it.** CUDA 13 needs NVIDIA driver R580 or newer and a card of compute capability 7.5 or more (Turing, 2018, on). Before the pack is offered, the app reads both through NVML (`nvmlSystemGetDriverVersion`, `nvmlDeviceGetCudaComputeCapability`), behind `Platform.GPUUsage`'s neighbour `Platform.GPUInfo`. Too old a driver: "Update the NVIDIA driver to 580 or newer" with the version found. Too old a card, or no NVIDIA card, or no NVML: model features are off, with the reason.
+- **No CPU fallback** (AGENTS.md: "CUDA only"; [0007](0007-ml-runtime-without-python.md) edited to say so). Without a supported card, the model manager, find similar, the classifier and look-alike groups say why they are off; browsing, sources, duplicates and manual tagging work as before. `load_model`'s `device: "cpu"` exists only for the worker's tests.
+- **Its rows**: the pack is a row of `models` with the role `runtime` (section 10), so its acceptance of three licences, its download and its state are the model code's.
+
+**The catalogue**: a JSON file built into the app (`internal/models/catalogue.json`, embedded, as `sites.json` is), so the app works offline and a release always has one. **It updates without a release**: "Check for new models" in the model manager, and a look once a week while the manager is used, fetches `catalogue.json` from the project's GitHub repository (a fixed raw address on a branch `catalogue`) over HTTPS. The fetched file is kept in the data folder and used instead of the built-in one when its `version` is higher and the app reads its `format`; an entry whose files are not all pinned by SHA-256, or whose addresses are not on `huggingface.co`, `api.nuget.org` or `developer.download.nvidia.com`, is left out. An installed model keeps its manifest as installed (0014): a new catalogue changes what is offered, not what is installed. Downloads and the catalogue go through the system's proxy (section 4).
+
+### 17. The backlog of model work
+
+**Its order.** Model work is heavy (section 12). Within it, per file, the embedding first, since the classifier's scores (and so JoyTag's photo condition) need it, then the taggers in role order; across files, what the owner asked for ("Suggest tags", a selection) first, then the files on screen, then new files, then the rest newest first, as the queue orders other jobs (`Priority`, `SetVisible`). An embedding and a tag of the same file are sent back to back, so the worker decodes once (section 13).
+
+**Job rows are made lazily**, not 300,000 up front. A filler in the scheduler keeps at most 2,000 pending `describe` jobs per model: when fewer remain, it reads the next 1,000 files of an accepted kind that have no evidence of that model (by file ID, from a cursor per model in `settings`, `models.cursor.<model ID>`), and `Ensure`s their jobs. New files, files on screen and a selection get their jobs at once, at their priority, outside the cursor. A role's new model starts its cursor at 0; a model that leaves its role has its pending jobs deleted. So the queue stays a few thousand rows, and the queue screen's counts stay fast.
+
+**Its progress**, per model: files done is the count of files with that model's evidence (an index on `evidence (producer, model)`, or the embedding's markers), files to do is the count of files of its kinds, minus those its role's condition rules out; shown as "Tagged 41,200 of 148,210 files" in the status pill and on board 9, with the estimate from the last ten minutes' rate. A condition not yet decided (unscored for photo) counts as to do.
+
+**Describe jobs wait for the new-file claim** ([0043](0043-sources-batches-and-file-identity.md)): a file the scanner just found may be a moved or renamed file whose evidence the claim carries over. Its describe jobs are made only once the claim has settled (the file matched an old row, and keeps its evidence, or it is new), so a moved folder is not tagged and embedded again.
+
+**`vectors.db` in the app.** The shell opens it at start, after `library.db`, as one of the data folder's databases (`databasesOf` in `databases.go`): its updates run in the start-up window like the others', a file SQLite calls damaged is set aside and made again (0046), and the page size of section 6 is applied on opening. At start, in the background, **the repair** of 0027 compares the embedding's marker rows in `library.db` with the rows of `vectors.db`, a page of 5,000 files at a time: a marker without a vector is deleted (`DeleteEvidence`) and the file is due again; a vector without a marker gets its marker. The sweep of deleted files (0031) reaches `vectors.db`, its new tables included, and gives room back after a model's rows are deleted (section 6).
 
 ### Done when
 
-As in phases: the whole library is tagged and embedded in the background without a dropped frame in a game, and find similar answers in under 200 ms. Before that, as automated tests: the tokenizer matches every golden line; the known-answer tests pass with the models present; the classifier reaches its precision on the generated data; the scan's top 200 match the float64 reference; the worker's new goldens pass on both sides; the tagger and embedder conformance tests pass on the fakes and the worker runners; a worker killed mid-batch comes back with its models loaded and the batch's jobs re-run.
+As in phases: the whole library is tagged and embedded in the background without a dropped frame in a game (the card freed at once when a game holds the work, section 12), and find similar answers in under 200 ms. Before that, as automated tests: the tokenizer matches every golden line; the known-answer tests pass with the models present, and the check's own code on the tiny CPU model; the classifier reaches its precision on the generated data; the scan's top 200 match the float64 reference; the worker's new goldens pass on both sides; the tagger and embedder conformance tests pass on the fakes and the worker runners; a worker killed mid-batch comes back with its models loaded and the batch's jobs re-run.
 
 ## Questions for the owner
 
@@ -556,16 +694,16 @@ Each with the recommendation first, and the owner's answer of 2026-11-30.
 4. *Agreed.* **The tagger's unknown general names reach review only once on 20 files; characters and series at once.** Recommended: 9,741 general names would bury New names; characters are what you want named.
 5. *Answered by the owner:* **the default models folder is `models` next to the app**, in the program folder, shown and changeable in Settings, with the runtime pack in it. A program folder that cannot be written means no default and a choice at the first download; a full drive stops a download before it starts, with "Change folder".
 6. *Agreed.* **Moving the folder: a rename on the same drive; on another drive, copy, check, then the old copies to the recycle bin only with "Allow deleting files" on**, otherwise left and listed. Recommended: nothing lost if the copy fails, and the rule of 0033 holds.
-7. *Agreed.* **The tokenizer is `go-sentencepiece`** (Apache-2.0), held to about 300 golden lines made once outside the product; our own reader if it fails one. Recommended: written for Gemma and tested against the reference; the goldens make either choice safe.
+7. *Agreed.* **The tokenizer is `go-sentencepiece`** (Apache-2.0), held to about 300 golden lines made once outside the product; our own reader if it fails one. *Changed by the spike:* text is not lower-cased (the reference does not), and the four control strings typed as text are spelled out, not read as tokens (section 2). Recommended: written for Gemma and tested against the reference; the goldens make either choice safe.
 8. *Agreed.* **Find similar is a plain scan, no index; the vectors are loaded on first use and let go after 5 minutes hidden** (0027 edited). Recommended: 25 to 40 ms estimated, exact; and browsing stays under 500 MB.
 9. *Agreed.* **`vectors.db` gets 32 KB pages.** Recommended: 378 MB instead of 614 MB.
 10. *Agreed.* **Look-alike groups by cells, 10 nearest neighbours and mutual pairs, τ from 0.85 with Tighter and Looser**, stored in `vectors.db`, your answers in `library.db`. Recommended: minutes of CPU once, milliseconds per new file, no chains of loosely alike images.
 11. *Agreed.* **The classifier's starting values**: 5 positives, 5 negatives and a fifth as many, written from a probability of 0.5, trust 0.9 for example rules and 0.55 for description rules, library vectors as weak negatives. Recommended: chosen on generated data; checked on your tags only when you allow it.
-12. *Agreed.* **The pause thresholds**: hold at 15 % of others' GPU use over 10 s (encoder 10 %), resume after 2 minutes under 5 %, a model loads only with its memory plus 1 GB free, models unloaded after 10 minutes held. Recommended: a starting point, measured on your machine only when you ask.
+12. *Agreed.* **The pause thresholds**: hold at 15 % of others' GPU use over 10 s (encoder 10 %), resume after 2 minutes under 5 %, a model loads only with its memory plus 1 GB free. Recommended: a starting point, measured on your machine only when you ask. *Changed by the review:* models are unloaded, and the CUDA context ended, as soon as the work is held, not after 10 minutes held, which the done-when (no dropped frame in a game) needs (section 12).
 13. *Agreed:* set hours and "Run now" are set in Settings. **The program list starts empty; set hours off, 01:00 to 07:00 when turned on; "Run now" for up to 2 hours.** Recommended: launchers in the list would hold the work all day.
 14. *Agreed.* **Licences are shown and accepted before every download, and listed in About › Licences under "Downloaded models and runtime"; the default catalogue holds only permissive licences**; a model added by hand with a non-commercial or unclear licence gets a note. Recommended: you see the terms before the bytes, offline afterwards, and one click never fetches something with strings attached.
 15. *Answered by the owner:* **text search by description is not in phase 4.** It comes later as natural-language search, in phase 5, where it may use the model server. SigLIP 2 still embeds text in phase 4 for the classifier's description rules and "Find images for this tag"; no search syntax or screen is built for it (section 9).
-16. *Agreed.* **Half-precision vectors over the pipe and batches of 16**, as additions to protocol version 1. Recommended: a quarter of the bytes, no double rounding, and nothing breaks for an older side.
+16. *Agreed.* **Half-precision vectors over the pipe and batches of 16.** Recommended: a quarter of the bytes and no double rounding. *Changed by the review:* `embed` in place of `embed_image` and `embed_text` renames a method, which protocol.md's own rule makes version 2 (section 13).
 17. *Agreed.* **Taggers and embedders behind two small Go interfaces in `internal/contracts`**: `Tagger` (`Info() ModelInfo`, `Tag(ctx, []Input) ([]TagResult, error)`) and `Embedder` (`Info`, `Embed` over a batch, images and text alike), each model described by its catalogue entry; one worker runner serving PixAI and WD; a registry built from the catalogue and the roles; the extractor and the pre-processing the only per-kind code; `Describer` replaced; roles keyed by kind (`tagger:image`); `tag` and `embed` in the protocol take an input with a kind. Recommended: a new tagger is an entry, and one on a server or in Go a runner, with no change to the scheduler, the merge, review or the manager; a new kind of file is an extractor, a pre-processing step and entries, with no migration; phase 4 still builds only images.
 18. *Answered by the owner:* **merging several tags into one in the tag manager, as one step of undo, is wanted, and moved to a later phase** ([phases](../phases.md#later)). Mapping a tagger's names onto the owner's tags already works through the existing merge of two tags and aliases: "Same as an existing tag" on a tagger's name adds the alias (0045 §4).
 
@@ -587,10 +725,12 @@ Each with the recommendation first, and the owner's answer of 2026-11-30.
 
 - New dependencies: `github.com/eliben/go-sentencepiece` and `google.golang.org/protobuf`, with rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md` when added.
 - New migrations in `library.db` (`classifier_rules`, `classifier_due`, `lookalike_dismissed`, triggers) and in `vectors.db` (page size, `cells`, `neighbours`, `lookalike_groups`), with their store methods in both forms and shared tests.
-- `internal/contracts` gains `ModelInfo`, `Vocabulary`, `Licence`, `Input`, `TagResult`, `Tagger`, `EmbedResult` and `Embedder`, and loses the unused `Describer` and `Description`; a new `internal/models` holds the registry, the worker runners and `modeltest`.
-- `contracts.Platform` gains `GPUUsage`; `Trash`'s caller gains the manifest check for model files.
-- `protocol.md`, its JSON Schema and the golden files gain the additions of section 13.
-- [0014](0014-model-management.md) says where models go, [0027](0027-embeddings-in-their-own-file.md) that vectors are loaded on first use, and `docs/plan.md` and `docs/phases.md` hold phase 4 as decided here.
+- `internal/contracts` gains `ModelInfo`, `Vocabulary`, `Label`, `Licence`, `Input`, `TagResult`, `Tagger`, `EmbedResult`, `Embedder`, `LabelScores` and the phase 4 roles, the wire types `EmbedParams`, `EmbedReply`, `TagParams`, `TagReply` and `InputParams`, and loses the unused `Describer`, `Description`, `DescriberInfo`, `ViewResult`, `Aggregator`, `ModelManager`, `Tokenizer`, `EmbedImageParams`, `EmbedTextParams` and `ModelManifest.PhraseVectors` (work package 1); a new `internal/models` holds the registry, the model manager, the worker runners and `modeltest`.
+- `contracts.Platform` gains `GPUUsage`, `GPUInfo`, `ChildProcesses` and `Proxy`, and `Activity` loses `GPUUtil` and `GPUMemFreeMB`; `Trash`'s caller gains the manifest check for model files.
+- `internal/sqlitedb` gains the page size and incremental vacuum options (work package 1); `internal/exchange` gains `OpenPart`.
+- `protocol.md`, its JSON Schema and the golden files are version 2 (section 13, work package 1).
+- `wails3 task portable` no longer empties `bin/portable` (section 4, work package 1).
+- [0014](0014-model-management.md) says where models go, the states and the catalogue's updates; [0027](0027-embeddings-in-their-own-file.md) that vectors are loaded on first use; [0005](0005-worker-process.md) the supervisor's counts; [0007](0007-ml-runtime-without-python.md) no CPU fallback; [0013](0013-categorisation.md) the seeded media and their softmax; [0015](0015-extractors-and-describers.md) taggers and embedders in place of describers; [0021](0021-activity-aware-background-work.md) holds per class and the card freed at once; [0031](0031-stores-for-thumbnails-and-vectors.md) the page size and compaction; [0036](0036-tags-with-a-description-matched-on-demand.md) the producer `matcher` in phase 5 only; and `docs/plan.md` and `docs/phases.md` hold phase 4 as decided here, with its work packages.
 - The design system may need a licence block (name, plain line, text) and a warning note on a list row; it is added there first.
 - Every speed here is an estimate. The owner's measurement, when asked, confirms them.
 

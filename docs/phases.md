@@ -118,7 +118,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 | From | What |
 |---|---|
 | Phase 3 | Tags, the merge and the review screen |
-| The machine | The RTX 3080 Ti (12 GB) with CUDA; disk space for the models |
+| The machine | The RTX 3080 Ti (12 GB) with CUDA 13, driver R580 or newer; disk space for the models. Without a supported NVIDIA card the model features are off, with the reason: there is no CPU fallback |
 | Downloads | The tagger and embedding models from Hugging Face; ONNX Runtime with CUDA |
 | A design note | Settled in [0047](adr/0047-phase-4-fast-models.md); the pause thresholds and the classifier's numbers start from its values, measured on your machine and tags only when you ask |
 

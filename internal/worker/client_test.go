@@ -58,7 +58,7 @@ func fakeWorker() {
 			os.Exit(3)
 		case req.Method == c.MethodThumbnail && thumb.Path == fakeHang:
 		case req.Method == c.MethodHello:
-			fmt.Printf(`{"id":%d,"result":{"protocol":1,"version":"fake","formats":["jpeg"],"ort_version":""}}`+"\n", req.ID)
+			fmt.Printf(`{"id":%d,"result":{"protocol":%d,"version":"fake","formats":["jpeg"],"ort_version":""}}`+"\n", req.ID, c.ProtocolVersion)
 		case req.Method == c.MethodTag: // never answered, to test waiting
 		default:
 			fmt.Printf(`{"id":%d,"error":{"code":"unsupported","message":"not in the fake"}}`+"\n", req.ID)
@@ -96,7 +96,7 @@ func TestHelloErrorAndClose(t *testing.T) {
 	defer cancel()
 
 	hello, err := cl.Hello(ctx, c.HelloParams{Protocol: c.ProtocolVersion})
-	if err != nil || hello.Protocol != 1 || hello.Version != "fake" {
+	if err != nil || hello.Protocol != c.ProtocolVersion || hello.Version != "fake" {
 		t.Fatalf("hello: %+v, %v", hello, err)
 	}
 

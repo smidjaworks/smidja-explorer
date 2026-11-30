@@ -1,4 +1,4 @@
-//! The wire format: docs/design/protocol.md, version 1.
+//! The wire format: docs/design/protocol.md, version 2.
 //!
 //! This file holds what every method shares: the envelope, the error codes,
 //! field reading with validation, the output buffer, the reply writer and the
@@ -8,7 +8,7 @@
 const std = @import("std");
 const os = @import("os.zig");
 
-pub const version = 1;
+pub const version = 2;
 pub const worker_version = "0.1.0";
 /// A line is at most 8 MiB including the line feed, in both directions.
 pub const max_line = 8 * 1024 * 1024;
@@ -39,8 +39,7 @@ pub const Method = enum {
     load_runtime,
     load_model,
     unload_model,
-    embed_image,
-    embed_text,
+    embed,
     tag,
 
     pub fn fromName(s: []const u8) ?Method {
@@ -369,6 +368,35 @@ pub const Fields = struct {
             if (item != .integer or item.integer < 0) return self.fail(name, "must be a list of non-negative integers");
         }
         if (v.array.items.len < min_len or v.array.items.len > max_len) self.fail(name, "has the wrong length");
+    }
+
+    /// The required object `input` of `embed` and `tag`: its `kind` and that
+    /// kind's fields. A kind the worker does not know is no problem here; it
+    /// is answered `unsupported` once a model is reached.
+    pub fn input(self: *Fields) void {
+        const v = self.obj.get("input") orelse return self.fail("input", "is required");
+        if (v != .object) return self.fail("input", "must be an object");
+        var inner = Fields{ .obj = v.object, .alloc = self.alloc };
+        const kind = inner.str("kind");
+        if (std.mem.eql(u8, kind, "image")) {
+            _ = inner.str("path");
+        } else if (std.mem.eql(u8, kind, "tokens")) {
+            inner.intList("ids", 1, 4096);
+        }
+        if (self.problem != null) return;
+        if (inner.problem) |msg| {
+            self.problem = std.fmt.allocPrint(self.alloc, "input.{s}", .{msg}) catch msg;
+        }
+    }
+
+    /// An optional string that must be one of `allowed`.
+    pub fn oneOf(self: *Fields, name: []const u8, allowed: []const []const u8, default: []const u8) []const u8 {
+        const got = self.strOr(name, default);
+        for (allowed) |a| {
+            if (std.mem.eql(u8, got, a)) return got;
+        }
+        self.fail(name, "has an unknown value");
+        return default;
     }
 
     /// A number from `min` to `max`; integers are accepted.

@@ -17,8 +17,8 @@ import (
 	_ "modernc.org/sqlite" // the database/sql driver, registered as "sqlite"
 )
 
-// Open opens the file, creating it and its folder if needed, and brings its
-// schema up to date.
+// Open opens the file, creating it and its folder if needed, gives it the
+// schema's page size and vacuum mode, and brings its schema up to date.
 func Open(ctx context.Context, path string, schema Schema) (*bun.DB, error) {
 	db, err := Connect(path)
 	if err != nil {
@@ -27,6 +27,10 @@ func Open(ctx context.Context, path string, schema Schema) (*bun.DB, error) {
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("open %s: %w", path, err)
+	}
+	if err := schema.applyLayout(ctx, db); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("lay out %s: %w", path, err)
 	}
 	if _, err := schema.Migrate(ctx, db, path); err != nil {
 		_ = db.Close()

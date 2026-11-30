@@ -8,7 +8,13 @@
 {"id":43,"error":{"code":"bad_request","message":"thumbnail: size must be an integer"}}
 {"id":44,"method":"thumbnail"}
 {"id":44,"error":{"code":"bad_request","message":"thumbnail: missing params"}}
-{"id":45,"method":"tag","params":{"path":"D:\\refs\\a81f.jpg","model":"wd-eva02-large-v3","threshold":1.5}}
+{"id":45,"method":"tag","params":{"model":"pixai-tagger-v0.9","input":{"kind":"image","path":"D:\\refs\\a81f.jpg"},"threshold":1.5}}
 {"id":45,"error":{"code":"bad_request","message":"tag: threshold must be 0 to 1"}}
-{"id":46,"method":"hello","params":{"protocol":1}}
+{"id":46,"method":"hello","params":{"protocol":2}}
 {"id":46,"error":{"code":"bad_request","message":"hello was already sent"}}
+{"id":47,"method":"embed","params":{"model":"siglip2-so400m-16-384-v1"}}
+{"id":47,"error":{"code":"bad_request","message":"input is required"}}
+{"id":48,"method":"embed","params":{"model":"siglip2-so400m-16-384-v1","input":{"kind":"tokens","ids":[]}}}
+{"id":48,"error":{"code":"bad_request","message":"input.ids has the wrong length"}}
+{"id":49,"method":"embed_image","params":{"path":"D:\\refs\\a81f.jpg","model":"siglip2-so400m-16-384-v1"}}
+{"id":49,"error":{"code":"bad_request","message":"unknown method"}}

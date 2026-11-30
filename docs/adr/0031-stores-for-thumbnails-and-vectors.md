@@ -10,7 +10,7 @@ Status: Accepted. Adds to [0004](0004-thumbnail-cache-and-asset-handler.md), [00
 
 ### One package opens and migrates every file
 
-`internal/sqlitedb` holds the connection (WAL, `synchronous=NORMAL`, foreign keys on, busy timeout 10 s, transactions that take the write lock at once) and the migration steps. A store gives it a `Schema`: its embedded `migrations/` folder, that folder's place in the repository, and one option. `sqlitelib`, `sqlitethumbs` and `sqlitevec` each export `Schema`, `FileName` and `Open(ctx, path)`; `sqlitelib` also keeps `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema` and `MigrationsDir`; the names of the copies are `sqlitedb.BackupName`, `Backups` and `NewestBackup`. `cmd/dbtool` takes `-store library|thumbs|vectors`; its `status` opens the file read only, refuses one that is not there and creates no table; a new pair of scripts is made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
+`internal/sqlitedb` holds the connection (WAL, `synchronous=NORMAL`, foreign keys on, busy timeout 10 s, transactions that take the write lock at once) and the migration steps. A store gives it a `Schema`: its embedded `migrations/` folder, that folder's place in the repository, and its options: the copy before a change, and the page size and incremental vacuum (below). `sqlitelib`, `sqlitethumbs` and `sqlitevec` each export `Schema`, `FileName` and `Open(ctx, path)`; `sqlitelib` also keeps `Connect`, `Migrate`, `Rollback`, `Migrator`, `ErrNewerSchema` and `MigrationsDir`; the names of the copies are `sqlitedb.BackupName`, `Backups` and `NewestBackup`. `cmd/dbtool` takes `-store library|thumbs|vectors`; its `status` opens the file read only, refuses one that is not there and creates no table; a new pair of scripts is made with `wails3 task db:new CLI_ARGS="-store <name> <migration>"`.
 
 Each file has its own `bun_migrations` table. The file form (`<timestamp>_<name>.tx.up.sql`, `.tx.down.sql`, `--bun:split`) is 0029's.
 
@@ -77,6 +77,8 @@ CREATE INDEX vectors_file ON vectors (file_id);
 - **Half precision**: IEEE 754 binary16, little endian, rounded to nearest with ties to even. A number of a unit vector moves by at most 2^-12; dot products of 768 or 1,152 numbers stayed within 0.00005 in tests. 8-bit stays open as a later migration. The conversion is `internal/vectors` (`ToHalf`, `FromHalf`, `Encode`, `Decode`), plain Go.
 - **A view's key is its kind and index**; `time_ms` is stored but not in the key, so the same frame number at another time replaces the row.
 - **An ordinary table**: in a key tree a 1.5 KB row would take an overflow page.
+- **32 KB pages and incremental vacuum**, options of the schema (`sqlitedb.Schema.PageSize` and `IncrementalVacuum`), not a migration: SQLite cannot change the page size of a file in WAL mode. `sqlitedb.Open` reads both before the first migration and, when either differs, switches its one connection to `journal_mode = DELETE`, sets them, runs `VACUUM` and switches back to WAL. A row of 1,152 halves is about 2,350 bytes: 13 fit a 32 KB page and one a 4 KB page, 378 MB against 614 MB for 150,000 ([0047](0047-phase-4-fast-models.md) §6).
+- **Room after a model's rows go**: after a re-embed, `DeleteModelData` deletes the old model's rows in steps and the sweep gives free pages back with `sqlitedb.Shrink`, as for `thumbs.db`.
 - **The index on `file_id`** serves the sweep of deleted files across models.
 - **Reading a model is a stream**: `EachVector` reads from an open cursor, one slice per vector; memory does not grow with the table.
 - **`vectors.Memory` rounds too**, so tests against the fake see the real store's numbers.
@@ -99,11 +101,6 @@ i7-12700K, by `TestAWholeLibraryOfVectors` and `TestManyThumbnails`; write times
 | Reading them in written order; random order | 41 to 52 µs; 45 to 76 µs each (warm) |
 | A miss by version | 12 to 15 µs |
 | `thumbs.db` with those rows | 147 MB for 143 MB of bytes |
-
-## Not decided here
-
-- **The page size of `vectors.db`.** At 4 KB a 1,536-byte row fits twice per page (303 MB above 0027's estimate); 8 KB pages would give about 235 MB (calculated). It depends on the phase 4 model's vector length and must be set before the first table is made, as an option of `sqlitedb`.
-- **Compaction of `vectors.db`** after a model's rows are deleted.
 
 ## Alternatives considered
 

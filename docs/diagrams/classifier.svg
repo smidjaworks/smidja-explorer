@@ -59,10 +59,10 @@ text{fill:#e7ebf3}
 <!-- worker -->
 <rect x="310" y="90" width="300" height="70" rx="6" class="node inner"/>
 <text x="460" y="121" class="t" text-anchor="middle">Image embedder</text>
-<text x="460" y="139" class="s" text-anchor="middle">SigLIP or the chosen model: embed_image</text>
+<text x="460" y="139" class="s" text-anchor="middle">SigLIP 2: embed of an image</text>
 <rect x="310" y="310" width="300" height="70" rx="6" class="node inner"/>
 <text x="460" y="341" class="t" text-anchor="middle">Text embedder</text>
-<text x="460" y="359" class="s" text-anchor="middle">the same model's text half: embed_text</text>
+<text x="460" y="359" class="s" text-anchor="middle">the same model's text half: embed of tokens</text>
 
 <!-- Go core -->
 <rect x="990" y="90" width="260" height="70" rx="6" class="node inner"/>

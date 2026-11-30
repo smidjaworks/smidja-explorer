@@ -24,8 +24,14 @@ const MigrationsDir = "internal/vectors/sqlitevec/migrations"
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// Schema is the schema of vectors.db.
-var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir}
+// PageSize is the page size of vectors.db: 13 rows of 1,152 halves fit a
+// 32 KB page, one fits a 4 KB page (ADR 0047 §6).
+const PageSize = 32768
+
+// Schema is the schema of vectors.db, kept at 32 KB pages and in
+// incremental vacuum mode, so the room of a model's deleted rows goes back
+// in steps (ADR 0031).
+var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, PageSize: PageSize, IncrementalVacuum: true}
 
 // vectorRow is one row of the table vectors.
 type vectorRow struct {

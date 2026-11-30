@@ -11,9 +11,9 @@ The app needs image embeddings, tag prediction and captions from a vision-langua
 - **Small, fast models** (SigLIP or CLIP embeddings, WD tagger) run in the worker through the ONNX Runtime C API with the CUDA provider, via a small C shim ([0005](0005-worker-process.md)).
 - **Captions** (Qwen VL or another vision model) come from a separate local model server, Ollama or llama.cpp, called over HTTP by the app.
 - **Pre-processing** (resize, crop, normalise) is libvips in the worker, driven by the model manifest ([0014](0014-model-management.md)).
-- **CPU fallback, decided by the app.** The worker never falls back silently: loading on CUDA without CUDA is an error. The app then loads the model on the CPU and shows that it did.
+- **CUDA only, no CPU fallback.** Loading on CUDA without CUDA is an error, and the app does not load the model on the CPU instead. ONNX Runtime's own `disable_cpu_ep_fallback` cannot enforce this (it refuses every phase 4 model, whose shape arithmetic it places on the CPU on purpose), so the rule is that appending the CUDA provider must succeed, or the load fails ([0047](0047-phase-4-fast-models.md) §13, [the spike](../phase4-spike.md) §3). Without an NVIDIA card of compute capability 7.5 or more and driver R580 or newer (CUDA 13), model features are off and say why ([0047](0047-phase-4-fast-models.md) §16). The worker can run a model on the CPU only for its own tests, with a tiny model.
 - **Nothing is bundled.** Models, ONNX Runtime and the CUDA libraries are downloaded on demand ([0014](0014-model-management.md)).
-- **The text tokenizer is Go.** The app tokenizes and `embed_text` takes token numbers. Which pure-Go tokenizer fits the chosen model, and that it matches the reference output, is a phase 4 check. Text search and custom category names need it; default categories start without it, from phrase vectors shipped in the model manifest ([0013](0013-categorisation.md)).
+- **The text tokenizer is Go.** The app tokenizes and `embed` takes token numbers as a `tokens` input. For SigLIP 2 it is `go-sentencepiece`, held to golden token IDs made with the reference processor ([0047](0047-phase-4-fast-models.md) §2). Category phrases and tag descriptions are embedded through it; nothing is shipped precomputed.
 
 ## Alternatives considered
 
@@ -21,8 +21,8 @@ A Python sidecar (still possible as an external describer, [0015](0015-extractor
 
 ## Consequences
 
-- Each model's input (size, normalisation, channel order) must match exactly, or results degrade silently: a known-answer test per model family. The WD taggers, for example, expect transparent pixels on white, padding to a square, BGR order and unnormalised values; the input size is read from the model file.
+- Each model's input (size, normalisation, channel order) must match exactly, or results degrade silently: a known-answer check per model, run by the app after each download and in the tests ([0047](0047-phase-4-fast-models.md) §1, §16). The WD taggers, for example, expect transparent pixels on white, padding to a square, BGR order and unnormalised values; the input size is read from the model file.
 - CUDA and cuDNN must match the ONNX Runtime release exactly; the GPU pack pins all three (currently CUDA 13 with cuDNN 9).
-- An Nvidia GPU is needed for acceptable speed.
+- An NVIDIA GPU is needed for every model feature; without one, the app is a file explorer and library with manual tagging.
 - GPU memory is shared with the caption model and other GPU work, so captioning must be pausable ([0008](0008-two-tier-image-description.md)).
 - gallery-dl ([0009](0009-source-capture.md)) ships as a standalone executable; no Python install.

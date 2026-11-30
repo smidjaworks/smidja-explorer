@@ -24,7 +24,7 @@ pub fn handle(ctx: *Context, req: *protocol.Request) void {
     const result = switch (req.method) {
         .hello => hello(ctx, req),
         .thumbnail => thumbnail(ctx, req),
-        .load_runtime, .load_model, .unload_model, .embed_image, .embed_text, .tag => notBuilt(ctx, req),
+        .load_runtime, .load_model, .unload_model, .embed, .tag => notBuilt(ctx, req),
     };
     result catch ctx.reply.fail(req.id, .out_of_memory, "out of memory");
 }
@@ -52,17 +52,14 @@ fn modelParamsProblem(req: *protocol.Request) ?[]const u8 {
             _ = f.str("dir");
         },
         .unload_model => _ = f.str("model"),
-        .embed_image => {
-            _ = f.str("path");
+        .embed => {
             _ = f.str("model");
-        },
-        .embed_text => {
-            f.intList("ids", 1, 4096);
-            _ = f.str("model");
+            f.input();
+            _ = f.oneOf("encoding", &.{ "f32", "f16" }, "f32");
         },
         .tag => {
-            _ = f.str("path");
             _ = f.str("model");
+            f.input();
             _ = f.number("threshold", 0, 1);
         },
         .hello, .thumbnail => {},
@@ -97,12 +94,15 @@ const t = std.testing;
 
 test "a model method's params are checked before the missing runtime" {
     const cases = [_]struct { []const u8, ?[]const u8 }{
-        .{ "{\"id\":1,\"method\":\"tag\",\"params\":{\"path\":\"a\",\"model\":\"m\",\"threshold\":1.5}}", "threshold is out of range" },
-        .{ "{\"id\":2,\"method\":\"tag\",\"params\":{\"path\":\"a\",\"model\":\"m\",\"threshold\":0.35}}", null },
-        .{ "{\"id\":3,\"method\":\"embed_image\",\"params\":{\"model\":\"m\"}}", "path is required" },
-        .{ "{\"id\":4,\"method\":\"embed_text\",\"params\":{\"ids\":[262,-1],\"model\":\"m\"}}", "ids must be a list of non-negative integers" },
-        .{ "{\"id\":5,\"method\":\"embed_text\",\"params\":{\"ids\":[],\"model\":\"m\"}}", "ids has the wrong length" },
-        .{ "{\"id\":6,\"method\":\"embed_text\",\"params\":{\"ids\":[262,1],\"model\":\"m\"}}", null },
+        .{ "{\"id\":1,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":1.5}}", "threshold is out of range" },
+        .{ "{\"id\":2,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":0.35}}", null },
+        .{ "{\"id\":3,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"image\"}}}", "input.path is required" },
+        .{ "{\"id\":4,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[262,-1]},\"model\":\"m\"}}", "input.ids must be a list of non-negative integers" },
+        .{ "{\"id\":5,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[]},\"model\":\"m\"}}", "input.ids has the wrong length" },
+        .{ "{\"id\":6,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[262,1]},\"model\":\"m\",\"encoding\":\"f16\"}}", null },
+        .{ "{\"id\":9,\"method\":\"embed\",\"params\":{\"model\":\"m\"}}", "input is required" },
+        .{ "{\"id\":10,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"audio\"},\"model\":\"m\"}}", null },
+        .{ "{\"id\":11,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[1]},\"model\":\"m\",\"encoding\":\"f8\"}}", "encoding has an unknown value" },
         .{ "{\"id\":7,\"method\":\"unload_model\",\"params\":{}}", "model is required" },
         .{ "{\"id\":8,\"method\":\"load_runtime\",\"params\":{\"dir\":\"Z:\\\\pack\"}}", null },
     };

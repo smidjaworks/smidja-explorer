@@ -18,15 +18,15 @@ Categories are scored by embedding their describing phrases ([0013](0013-categor
 | 2. Check | Qwen gets the image and the tags step 1 found plausible, each with its description, and answers which apply | Seconds per image, one request per image |
 
 - Qwen chooses only from the list it is given; it cannot invent a tag.
-- Answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
+- Step 2's answers are evidence of the producer `matcher`, go through the merge ([0012](0012-evidence-and-merge-pipeline.md)) and become **suggestions**. Step 1 writes no evidence of its own: in phase 4 a described tag is scored in the background by the classifier's phrase rule, producer `classifier` ([0047](0047-phase-4-fast-models.md) §8), so a description never makes two kinds of evidence for the same thing. A model never confirms a tag; a tag set or taken off by hand is never touched ([0034](0034-tags-added-by-hand.md)).
 - A per-tag "add without asking above a score" is left until the scores have been seen.
 
 **It runs when asked** ([design](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M), board 27):
 
 | Asked from | Action | What happens |
 |---|---|---|
-| A file, a selection, a folder | "Suggest tags" | The files go to the front of the queue; suggestions appear on them |
-| A tag with a description | "Find images for this tag" | Step 1 ranks the library; step 2 checks the best few hundred |
+| A file, a selection, a folder | "Suggest tags" | The files go to the front of the queue; suggestions appear on them: in phase 4 from the classifier's rules, phrase and example; in phase 5 also from step 2 |
+| A tag with a description | "Find images for this tag" | Step 1 ranks the library into a tab, writing nothing; in phase 5, step 2 checks the best few hundred |
 
 - A run of more than a few files shows the count and a time estimate first, and can be paused and stopped like any job.
 - Running over the backlog while idle is a separate switch, off by default.
@@ -49,6 +49,6 @@ Rejected as the method: comparing the caption with the description (kept as extr
 ## Consequences
 
 - A tag's description goes to the owner's Qwen server with the image; no other producer sees it ([0016](0016-privacy-local-and-remote-producers.md)).
-- A changed description makes that tag's `matcher` evidence stale; it is dropped and made again when asked.
+- A changed description makes that tag's `matcher` evidence stale; it is dropped and made again when asked. Its phrase rule is fitted again at once (0047 §8).
 - Quality depends on the wording, so the field needs a hint and an example.
 - To measure when built: how many tags fit in one Qwen request, and where step 1's band between clear match and clear miss lies.
