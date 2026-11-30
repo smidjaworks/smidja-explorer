@@ -2,7 +2,7 @@
 
 The owner's report (2026-11-30): artist names show under "Also known as" on a character's tag, such as Shenhe. A file can carry several characters and several artists; Shenhe is drawn by many artists. Being drawn by an artist is not being that artist.
 
-This is the analysis of the code at `5b076b2`. The corrected model is [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md) (Proposed); the last section maps each faulty path to the part of the ADR that fixes it. Every flow marked **proved** was run as a throwaway test against the real `merge` package and the real `ReviewService` and `TagService` on `memlib`, then deleted. No owner data was read.
+This is the analysis of the code at `5b076b2`. The corrected model is [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md), accepted by the owner on 2026-11-30 and built in phase 4b ([plan](plan.md#phase-4b-tag-identity)); the last section maps each faulty path to the part of the ADR that fixes it. Every flow marked **proved** was run as a throwaway test against the real `merge` package and the real `ReviewService` and `TagService` on `memlib`, then deleted. No owner data was read.
 
 ## 1. The model as built
 
@@ -122,17 +122,19 @@ This is the analysis of the code at `5b076b2`. The corrected model is [ADR 0049]
 
 | Fault | Fix (ADR 0049 section) |
 |---|---|
-| A2 | `MapName` refuses a name whose kind a source stated when the tag is of another kind (`alias_kind_mismatch`), with "Create as artist" offered; the picker lists the name's kind first and marks the others (§3, §8) |
-| A3, A4 | `CreateTags` never takes an existing tag: a taken name is refused with `tag_name_taken`, and Review asks "Another name for Shenhe (character)?" as its own answer; a new tag keeps the raw key as its other name only when it is shown and ticked, and only in the stated kind (§3, §8) |
+| A2 | `MapName` refuses a name whose kind a source stated when the tag is of another kind (`alias_kind_mismatch`), with "Create as artist" offered; the picker lists the name's kind first and marks the others (§3, §9) |
+| A3, A4 | `CreateTags` never takes an existing tag: a taken name is refused with `tag_name_taken`, and Review asks "Another name for Shenhe (character)?" as its own answer; a new tag keeps the raw key as its other name only when it is shown and ticked, and only in the stated kind (§3, §9) |
 | A5 | `Merge` refuses two kinds (`tag_merge_kind`); "Change the kind first" is offered (§3) |
-| A6 | Pairs of two kinds offer "Not the same" and "Change the kind and merge", never a one-click merge; a cross-kind "alias is a name" pair goes to Other names to check (§6, §9) |
-| A7 | Import skips an alias whose tag here is of another kind than in the export, or that is the name of a tag of another kind here, and counts what it skipped (§3) |
-| A8 | `PutAlias` refuses an alias another tag has (`ErrAliasTaken`) instead of moving it (§10) |
-| K1 to K4 | `Lookup` is by kind family: a stated kind finds names and aliases of that kind only; a bare name finds any kind, and a bare name in two kinds is Not sure for each, never a suggestion; an alias under suspicion never makes a suggestion alone (§5, §7) |
-| K5 | Artist is no longer single-valued; only medium is (§7) |
+| A6 | Pairs of two kinds offer "Not the same" and "Change the kind and merge", never a one-click merge; a cross-kind "alias is a name" pair goes to Other names to check (§7, §10) |
+| A7 | Import skips an alias whose tag here is of another kind than in the export, or that is the name of a tag of another kind here, and counts and lists what it skipped (§3, §10) |
+| A8 | `PutAlias` refuses an alias another tag has (`ErrAliasTaken`) instead of moving it (§11) |
+| K1 to K4 | `Lookup` is by kind family: a stated kind finds names and aliases of that kind only; a bare name finds any kind, and a bare name in two kinds is Not sure for each, never a suggestion; an alias under suspicion never makes a suggestion alone (§5, §8) |
+| K5 | Artist is no longer single-valued; only medium is (§8) |
 | K6 | `drawn_by_a_and_b` is two artists when both parts are known artist keys (§5) |
-| K7, K8 | `uploader` and `owner` are no longer artist keys; a site account is named as an account in Review (§5) |
-| K9, K10 | Every New name has a stated or guessed kind, shown as such; the guess has rules and a confidence; the tag field takes `artist:name` (§5, §8) |
-| K11 | Follows from the repair: once the alias is a separate artist tag, `artist:xyz` finds it (§6) |
-| Existing wrong aliases | "This is a different tag" in the tag manager, one undo step; Other names to check, found by the stated kinds of each key across the library; files carrying the tag merged again, confirmed ones asked again (§6) |
-| Co-occurrence shown as identity | "Drawn by" (and "Draws", "Appears with") computed from confirmed tags, never stored and never an alias (§4) |
+| K7, K8 | `uploader` and `owner` are no longer artist keys; each site states the role of its account, Twitter/X's at trust 0.7, and Review names it as the account that posted (§5) |
+| K9, K10 | Every New name has a stated or guessed kind, shown as such; the guess has rules and a confidence; the tag field takes a kind prefix (`artist:name`, `person:name`, …) with the keys search takes (§5, §6, §9) |
+| K11 | Follows from the repair: once the alias is a separate artist tag, `artist:xyz` finds it (§7) |
+| Existing wrong aliases | "This is a different tag" in the tag manager, one undo step; Other names to check, found by the stated kinds of each key across the library; files carrying the tag merged again, confirmed ones asked again (§7) |
+| Co-occurrence shown as identity | "Drawn by" (and "Draws", "Cosplayed by", "Appears with") computed from confirmed tags, never stored and never an alias (§4) |
+| One series per character | A character's series stored many to many (`character_series`), several proposed from PixAI's map (§4, §11) |
+| No kind for a real person on a photo | The kind person, beside artist: who is shown against who made it (§1, §5) |

@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 2210px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <!-- 1 Settings › Data -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
@@ -103,9 +103,18 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
+
+<!-- Tag identity (ADR 0049) -->
+<div style="grid-column: 1 / -1"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: the import's other names (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting for the owner</x-import></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; grid-column: span 2"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">10 Other names skipped (ADR 0049)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Other names skipped" count="12" style="display: block">Not added here: each would have named a tag of another kind. Nothing else of their tags was skipped.</x-import>
+<div style="display: flex; flex-direction: column; gap: 2px"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{idSkipHead}}" columns="{{idSkipCols}}" style="display: block"></x-import><sc-for list="{{idSkip}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{idSkipCols}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save the list as a text file</x-import></div>
+<span style="color: var(--mute)">An other name is the same thing, of the same kind (ADR 0049): an export from before that may carry an artist as a character's other name. The tag manager's "Add a name" can still add one by hand.</span>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2210}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -138,6 +147,7 @@ const result = [
   { label: 'Changed', value: '4 files: the same path with other content; not matched' },
   { label: 'Several copies', value: '2 files: identical copies here, none at their paths; not matched' },
   { label: 'Notes kept', value: '3 files already had another note here' },
+  { label: 'Other names skipped', value: '12: of another kind here than in the export' },
 ];
 const ncols = 'minmax(0, 1fr) 90px minmax(0, 1fr)';
 const nh = ['In the export', 'Size', 'It carried'];
@@ -160,12 +170,38 @@ const rules = [
   { n: '8', text: 'The result counts matched, not found, changed and several copies; the files not found are kept and listed, with Look again and a text file of the list.' },
   { n: '9', text: 'An import is one step of undo, however many files.' },
   { n: '10', text: 'The format has a version. Unknown fields are ignored; a newer version is refused and named. One collection can be exported alone from its menu, in the same format.' },
+  { n: '11', text: 'An other name of the export goes on only when its tag here has the export\'s kind and the text is no tag\'s name in another kind here; the others are counted and listed as skipped (ADR 0049).' },
+  { n: '12', text: 'A character\'s series are written as a list; an older export\'s single parent is read as one series.' },
 ];
 const questions = [
   { n: 'Q7', text: 'One file per library, written where you pick; no sidecar beside each image. This changes ADR 0009\'s "sidecar JSON per image"; an opt-in sidecar can follow.' },
   { n: 'Q8', text: 'Import is a merge that never overrides this library, and one step of undo.' },
 ];
-return { yes: true, no: false, exportWhat, exported, header, rcols, rh, roots, result, ncols, nh, notFound, rules, questions };
+const idSkipCols = 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)';
+const idSkipHead = ['Other name', 'Of the tag in the export', 'Why skipped'];
+const idSkip = [
+ [
+  "xyz",
+  "Shenhe · Character",
+  "xyz is an artist tag here"
+ ],
+ [
+  "abc",
+  "Shenhe · Character",
+  "abc is an artist tag here"
+ ],
+ [
+  "def",
+  "Ganyu · Character",
+  "def is an artist tag here"
+ ],
+ [
+  "ei",
+  "raiden shogun · Character",
+  "Its tag is a Series here"
+ ]
+];
+return {  idSkipCols, idSkipHead, idSkip, yes: true, no: false, exportWhat, exported, header, rcols, rh, roots, result, ncols, nh, notFound, rules, questions };
 }
 }
 </script>

@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert';
 
 export interface ButtonProps {
   /** Default quiet. */
@@ -114,10 +114,40 @@ export interface ChipProps {
   onRemove?: () => void;
   /** Names the remove button. Default Remove tag. */
   removeLabel?: string;
+  /** The tag's kind in words, before the name in mute, where tags of several kinds are mixed: artist, person. Never a colour. */
+  kind?: string;
+  /** A warning mark in warn before the name: something about the tag waits for the owner's answer. */
+  warning?: boolean;
+  /** What the mark means, in words; its tooltip and accessible name, such as Named as an artist on 34 files. Required with warning. */
+  warningLabel?: string;
+  /** Tooltip of the chip: where the tag or name came from. */
+  title?: string;
+  /** Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press. */
+  onMenu?: () => void;
+  /** Names the menu button, such as More for 申鶴. Default More. */
+  menuLabel?: string;
+  /** The menu is open: aria-expanded on the button. */
+  menuOpen?: boolean;
   /** The tag name. */
   children?: ReactNode;
 }
 export declare function Chip(props: ChipProps): JSX.Element;
+
+export interface RelationListProps {
+  /** The relation, as a label: Drawn by, Cosplayed by, Appears with. */
+  title?: string;
+  /** The related tags, the most files first; count is the files they share, detail an optional word in mute such as a kind. */
+  items?: {name, count, detail?}[];
+  /** A row is a button: it opens the files with both tags. */
+  onOpen?: (index: number) => void;
+  /** The last line when there are more than the rows shown, such as and 14 more. */
+  moreLabel?: string;
+  /** Shows the rest. */
+  onMore?: () => void;
+  /** Shown when there are no rows, such as No artist on its files yet. */
+  empty?: string;
+}
+export declare function RelationList(props: RelationListProps): JSX.Element;
 
 export interface TabsProps {
   /** The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title. */
@@ -268,7 +298,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert. */
   name?: IconName;
   /** Default 16. */
   size?: number;

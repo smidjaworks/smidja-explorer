@@ -15,11 +15,11 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags on a selection (1c)</span>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 1240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 430px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags on a selection (1c)</span>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="Characters" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Field" ground="panel" icon="plus" placeholder="Add a tag to all 38" key-hint="T" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On all 38</span>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">character: aemeath</x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="character">aemeath</x-import>
 <x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">white hair</x-import></div></div>
 <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On some</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" count="21" removable="{{yes}}">full body</x-import>
@@ -64,12 +64,45 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b2}}" columns="150px minmax(0, 1fr) 90px" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b3}}" columns="150px minmax(0, 1fr) 90px" style="display: block"></x-import></div>
 <div style="display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">A backup holds tags, notes, collections and settings. Thumbnails and model results are made again.</span>
-<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto; flex: none">Restore the selected one</x-import></div></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto; flex: none">Restore the selected one</x-import></div></div>
+<!-- Tag identity (ADR 0049) -->
+<div style="grid-column: 1 / -1"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: the tag editor (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting for the owner</x-import></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags on a selection: a kind prefix (ADR 0049)</span>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="12 selected" detail="Cosplay" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.Field" ground="panel" icon="plus" value="person:mira cos" focused="{{yes}}" key-hint="T" style="display: block"></x-import><div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idSel}}"></x-import></div><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">On all 12</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="character">Shenhe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="series">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="medium">photo</x-import></div></div></div>
+<span style="color: var(--mute)">The same prefixes as the viewer's field (board 26). Here the tags of several kinds share one list, so each chip says its kind in words; no kind has a colour.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0049 §6, §10)</span>
+<sc-for list="{{idRules}}" as="r" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
 class Component extends DCLogic {
 renderVals() {
-return Object.assign({ yes: true }, {"uh": ["When", "What", ""], "u1": [{"text": "11:42", "mono": true}, "Added \"rim light\" to 500 files", "Undo"], "u2": [{"text": "11:30", "mono": true}, "Removed \"portrait\" from 12 files", "Undo"], "u3": [{"text": "10:58", "mono": true}, "Merged \"white_hair\" into \"white hair\"", "Undo"], "b1": [{"text": "Today 03:00", "mono": true}, "41,220 tags on 9,804 files \u00b7 312 notes", {"text": "2.8 MB", "mono": true}], "b2": [{"text": "Yesterday 03:00", "mono": true}, "40,870 tags on 9,761 files \u00b7 309 notes", {"text": "2.8 MB", "mono": true}], "b3": [{"text": "21 Nov 03:00", "mono": true}, "40,102 tags on 9,640 files \u00b7 301 notes", {"text": "2.7 MB", "mono": true}]});
+const idSel = [
+ {
+  "label": "mira cos",
+  "hint": "Person · 9",
+  "active": true
+ }
+];
+const idRules = [
+ {
+  "n": "1",
+  "text": "A kind prefix in the field makes or finds a tag of that kind for all the files selected."
+ },
+ {
+  "n": "2",
+  "text": "Where kinds are mixed in one list, the chip names the kind in words (Chip kind)."
+ },
+ {
+  "n": "3",
+  "text": "An unknown prefix is text: a General tag of that name."
+ }
+];
+return Object.assign({ yes: true }, { idSel, idRules, "uh": ["When", "What", ""], "u1": [{"text": "11:42", "mono": true}, "Added \"rim light\" to 500 files", "Undo"], "u2": [{"text": "11:30", "mono": true}, "Removed \"portrait\" from 12 files", "Undo"], "u3": [{"text": "10:58", "mono": true}, "Merged \"white_hair\" into \"white hair\"", "Undo"], "b1": [{"text": "Today 03:00", "mono": true}, "41,220 tags on 9,804 files \u00b7 312 notes", {"text": "2.8 MB", "mono": true}], "b2": [{"text": "Yesterday 03:00", "mono": true}, "40,870 tags on 9,761 files \u00b7 309 notes", {"text": "2.8 MB", "mono": true}], "b3": [{"text": "21 Nov 03:00", "mono": true}, "40,102 tags on 9,640 files \u00b7 301 notes", {"text": "2.7 MB", "mono": true}]});
 }
 }
 </script>

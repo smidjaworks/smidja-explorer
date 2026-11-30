@@ -1,7 +1,7 @@
 /* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--control, 32px);padding:0 12px;border:0;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);color:var(--text, #151515);font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-weight:600}
@@ -69,6 +69,22 @@
 .ap-chip__press{display:inline-flex;align-items:center;gap:6px;align-self:stretch;margin-left:-8px;padding:0 0 0 8px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-chip__press:last-child{margin-right:-8px;padding-right:8px}
 .ap-chip.is-pressable:hover{background:var(--raised, #f2f2f2)}
+.ap-chip__kind{color:var(--mute, #5a5a5a);font-size:12px}
+.ap-chip__warn{display:inline-flex;margin-left:-2px;color:var(--warn, #8a5a00)}
+.ap-chip__menu{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--mute, #5a5a5a);cursor:pointer}
+.ap-chip__menu:hover,.ap-chip__menu[aria-expanded=true]{background:var(--raised, #f2f2f2);color:var(--text, #151515)}
+.ap-chip__menu+.ap-chip__x{margin-left:-4px}
+
+.ap-rel{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ap-rel__title{padding:0 0 2px;font-size:12px;line-height:16px;font-weight:600;color:var(--mute, #5a5a5a)}
+.ap-rel__list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.ap-rel__row{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);font:inherit;text-align:left;cursor:pointer}
+.ap-rel__row:hover{background:var(--raised, #f2f2f2)}
+.ap-rel__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-rel__detail{color:var(--mute, #5a5a5a);white-space:nowrap}
+.ap-rel__count{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;color:var(--mute, #5a5a5a)}
+.ap-rel__empty{padding:4px 8px;color:var(--mute, #5a5a5a)}
+.ap-rel>.ap-btn{align-self:flex-start}
 
 .ap-badge{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;color:var(--mute, #5a5a5a)}
 .ap-badge--alert{padding:1px 6px;border-radius:var(--radius-pill, 999px);background:var(--accent, #151515);color:var(--on-accent, var(--on, #ffffff));font-size:11px}

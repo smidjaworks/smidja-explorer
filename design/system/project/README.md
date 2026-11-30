@@ -45,14 +45,14 @@ Sentence case everywhere.
 
 ## Components
 
-Thirty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState, DownloadRow |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
@@ -71,4 +71,4 @@ Rules that hold across all of them:
 
 Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets; the one filled icon is `heart-filled`, the heart of a pressed toggle.
 
-Forty-six icons: the interface's own, the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), and the filled heart of the favourites toggle. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.
+Forty-seven icons: the interface's own (among them `alert`, the warning mark beside words), the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), and the filled heart of the favourites toggle. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.

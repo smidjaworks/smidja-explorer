@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 2310px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags by hand: on one file, in the viewer's panel</span>
 <span style="font-weight: 600">Tags</span>
@@ -30,7 +30,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="rim" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}"></x-import></div>
 <span style="color: var(--mute)">The list shows the tags that hold what was typed, most used first, with their kind and how many files carry them. An alias finds its tag. The last line makes a new tag.</span>
-<span style="color: var(--mute)">A new tag is of the kind "General". Its kind, its name and its other names are changed in the tag manager (board 5).</span></div>
+<span style="color: var(--mute)">A new tag is of the kind "General", unless the text starts with a kind (artist:xyz, below; ADR 0049). Its kind, its name and its other names are changed in the tag manager (board 5).</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tags by hand: on a selection</span>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="212 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Copy path</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Clear</x-import></x-import>
@@ -73,12 +73,124 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: minmax(0, 2fr) 90px 130px minmax(0, 1fr) 150px; gap: 12px; padding: 6px 12px"><span>notes.txt</span><span style="color: var(--mute)">2 KB</span><span style="color: var(--mute)">TXT text file</span><span></span><span style="color: var(--mute)">24 Nov 2026, 08:02</span></div>
 <span style="color: var(--mute)">A click on a column sorts by it alone; another click turns it around. Shift and a click adds the column as the next key. The number says which key it is, the arrow which way it runs. The Tags column lists the tags the owner put on the file, A to Z; it does not sort.</span></div>
 
+
+<!-- Tag identity (ADR 0049) -->
+<div style="grid-column: 1 / -1"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: a kind prefix in the tag field (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting for the owner</x-import></div></div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A kind prefix: a tag of that kind</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="artist:xyz" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idFound}}"></x-import></div>
+<span style="color: var(--mute)">With a prefix the list holds only tags of that kind, by name, then by an other name. Enter adds the first.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">Then on the file:</span><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}" kind="artist">xyz</x-import></div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A prefix and a name another kind has</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="artist:shenhe" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idNew}}"></x-import></div>
+<span style="color: var(--mute)">The character Shenhe is not offered: the prefix states the kind, and a stated kind is never crossed. The last line says what Enter makes: a new artist tag, with no series.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">An unknown prefix is text</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="wip:coat" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idText}}"></x-import></div>
+<span style="color: var(--mute)">“wip” is not a kind, so “wip:coat” is the name of a General tag. A kind with nothing after it (character:) lists the tags of that kind and adds nothing.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The prefixes</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{idPrefixes}}"></x-import>
+<span style="color: var(--mute)">The same keys as the search line (board 37); search gains person:, medium:, subject:, general:, meta: and copyright:. Read without regard to case; a name with spaces may be quoted (artist:"xyz art"). No one-letter forms. A language added later may bring its own keys beside these, which always work.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0049 §6)</span>
+<sc-for list="{{idRules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2310}}'>
 class Component extends DCLogic {
 renderVals() {
-return Object.assign({ yes: true }, {"tagMenu": [{"label": "rim light", "hint": "General · 212", "active": true}, {"label": "rimuru tempest", "hint": "Character · 14"}, {"label": "prim (also: prim_)", "hint": "Artist · 3"}, "-", {"label": "New tag \"rim\"", "hint": "General"}], "fileMenu": [{"label": "Open", "hint": "Enter", "active": true}, "Show in Explorer", {"label": "Copy path", "hint": "Ctrl Shift C"}, "-", {"label": "Cut", "hint": "Ctrl X"}, {"label": "Copy", "hint": "Ctrl C"}, {"label": "Rename", "hint": "F2"}, {"label": "Tags", "hint": "T"}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}]});
+const idFound = [
+ {
+  "label": "xyz",
+  "hint": "Artist · 38",
+  "active": true
+ },
+ {
+  "label": "xyz_draws (also: xyz)",
+  "hint": "Artist · 4"
+ }
+];
+const idNew = [
+ {
+  "label": "New artist tag “shenhe”",
+  "hint": "Artist",
+  "active": true
+ }
+];
+const idText = [
+ {
+  "label": "New tag “wip:coat”",
+  "hint": "General",
+  "active": true
+ }
+];
+const idPrefixes = [
+ {
+  "label": "character:",
+  "value": "Character"
+ },
+ {
+  "label": "series:",
+  "value": "Series; copyright: too, the booru word"
+ },
+ {
+  "label": "person:",
+  "value": "Person"
+ },
+ {
+  "label": "artist:",
+  "value": "Artist"
+ },
+ {
+  "label": "medium:",
+  "value": "Medium"
+ },
+ {
+  "label": "subject:",
+  "value": "Subject"
+ },
+ {
+  "label": "general:",
+  "value": "General"
+ },
+ {
+  "label": "meta:",
+  "value": "Meta"
+ }
+];
+const idRules = [
+ {
+  "n": "1",
+  "text": "The field takes a kind before a colon: character:, series: (or copyright:), person:, artist:, medium:, subject:, general:, meta:."
+ },
+ {
+  "n": "2",
+  "text": "With a prefix: the tag of that kind by name, then by an other name of that kind; else a new tag of that kind, even when another kind has the name."
+ },
+ {
+  "n": "3",
+  "text": "Without a prefix, as before: the tag of the name in any kind, each shown with its kind; else a new General tag."
+ },
+ {
+  "n": "4",
+  "text": "An unknown prefix is part of the name; the list's last line says what will be made and of which kind."
+ },
+ {
+  "n": "5",
+  "text": "The keys are one table in Go, shared with search; the list asks Go, so the UI keeps no copy."
+ },
+ {
+  "n": "6",
+  "text": "The same in the viewer's panel (board 39) and the selection's tag editor (board 24)."
+ }
+];
+return Object.assign({ yes: true }, { idFound, idNew, idText, idPrefixes, idRules, "tagMenu": [{"label": "rim light", "hint": "General · 212", "active": true}, {"label": "rimuru tempest", "hint": "Character · 14"}, {"label": "prim (also: prim_)", "hint": "Artist · 3"}, "-", {"label": "New tag \"rim\"", "hint": "General"}], "fileMenu": [{"label": "Open", "hint": "Enter", "active": true}, "Show in Explorer", {"label": "Copy path", "hint": "Ctrl Shift C"}, "-", {"label": "Cut", "hint": "Ctrl X"}, {"label": "Copy", "hint": "Ctrl C"}, {"label": "Rename", "hint": "F2"}, {"label": "Tags", "hint": "T"}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}]});
 }
 }
 </script>

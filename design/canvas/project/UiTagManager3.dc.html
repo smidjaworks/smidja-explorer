@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3790px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: board 32 with what phase 3 adds -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -33,6 +33,7 @@ body{margin:0}
 <div style="height: 12px"></div>
 <x-import component-from-global-scope="AtelierPaper.SectionLabel" title="Needs attention" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Possible duplicates" count="9" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Names from sites" count="380" note="Review" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Ignored names" count="31" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="On no file" count="23" style="display: block"></x-import>
@@ -52,10 +53,10 @@ body{margin:0}
 <div style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
 <div style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 4px"><span style="color: var(--mute)">Series</span><x-import component-from-global-scope="AtelierPaper.Picker" value="vocaloid"></x-import></div>
 </div>
-<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Also known as</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音ミク</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">初音未来</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">miku</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">hatsune miku (vocaloid)</x-import></div>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import>
-<span style="color: var(--mute)">Typing one of these names in the tag field finds this tag, and a file whose sidecar or site has one gets this tag suggested.</span></div>
+<span style="color: var(--mute)">Other spellings, scripts and site names of the same thing, of the same kind. Typing one finds this tag, and a file whose sidecar or site has one gets this tag suggested. Never an artist who drew it: that is under "Drawn by" (below, ADR 0049).</span></div>
 <x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="The vocaloid with long teal twintails." style="display: block"></x-import>
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into another tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Show its files</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Delete the tag</x-import></div>
 </div>
@@ -75,13 +76,13 @@ body{margin:0}
 </sc-for>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Merge into rim light</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Merge into rim lite</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not the same</x-import></div>
-<span style="color: var(--mute)">The row chosen shows its pair in the panel at the right, each tag with its kind and files, and the buttons under them act on it. Two tags of different kinds show their kinds in every group. The first button keeps the tag on more files. "Not the same" is kept as the pair, until either tag is deleted or merged.</span>
+<span style="color: var(--mute)">The row chosen shows its pair in the panel at the right, each tag with its kind and files, and the buttons under them act on it. Two tags of different kinds show their kinds and offer "Not the same" first, then "Change the kind and merge"; never a plain merge. A person and an artist of the same name are not listed. The first button keeps the tag on more files. "Not the same" is kept as the pair, until either tag is deleted or merged.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A merge, not asked first</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged "rim lite" into "rim light": 3 files</x-import></div>
-<span style="color: var(--mute)">The merge is done at once and is one step of undo (ADR 0046, board 42); the toast has Undo. Its files and suggestions move to the tag kept, and "rim lite" becomes another name of "rim light", so typing it still finds the tag. A tag of another kind is merged as any other; the kind of the one kept stays. A file that has both keeps the stronger state: confirmed, then taken off, then suggested.</span>
+<span style="color: var(--mute)">The merge is done at once and is one step of undo (ADR 0046, board 42); the toast has Undo. Its files and suggestions move to the tag kept, and "rim lite" becomes another name of "rim light", so typing it still finds the tag. Only two tags of one kind are merged; for two kinds the kind is changed first (ADR 0049). A file that has both keeps the stronger state: confirmed, then taken off, then suggested.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -173,9 +174,80 @@ body{margin:0}
 </div>
 </div>
 </div>
+
+<!-- Tag identity (ADR 0049) -->
+<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: other names, series and relations (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting for the owner</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; grid-column: span 2"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The chosen tag: Shenhe, drawn by many</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Shenhe" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">On 412 files, suggested on 38 more</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain" style="margin-left: auto">Review 38 suggested</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Series</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add a series</x-import></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Other names</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" title="Answered in Review · Danbooru" menu="{{yes}}" menu-label="More for shenhe (genshin impact)">shenhe (genshin impact)</x-import><x-import component-from-global-scope="AtelierPaper.Chip" title="Answered in Review · Pixiv" menu="{{yes}}" menu-label="More for 申鶴">申鶴</x-import><x-import component-from-global-scope="AtelierPaper.Chip" title="Typed here" menu="{{yes}}" menu-label="More for シェンヘ">シェンヘ</x-import><x-import component-from-global-scope="AtelierPaper.Chip" warning="{{yes}}" warning-label="Named as an artist on 34 files" title="Made before 30 Nov 2026" menu="{{yes}}" menu-label="More for xyz">xyz</x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" placeholder="Add a name" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><x-import component-from-global-scope="AtelierPaper.RelationList" title="Drawn by" items="{{idDrawn}}" more-label="and 14 more" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.RelationList" title="Cosplayed by" items="{{idCosplayed}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.RelationList" title="Appears with" items="{{idWith}}" more-label="and 9 more" style="display: block"></x-import></div>
+<span style="color: var(--mute)">The relations are worked out from the confirmed tags each time the panel opens; a row opens the files with both tags. Five rows each, then "and N more".</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">An other name's menu, and "This is a different tag"</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" warning="{{yes}}" warning-label="Named as an artist on 34 files" menu="{{yes}}" menu-open="{{yes}}" menu-label="More for xyz">xyz</x-import><span style="color: var(--mute)">Named as an artist on 34 files</span></div>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{idAliasMenu}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Make “xyz” a separate tag" confirm="Make it a separate tag" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="xyz" style="display: block"></x-import><div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Kind</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Artist"></x-import></div><span>The sources name it as an artist on 34 files. Files with Shenhe are merged again; Shenhe, where you confirmed it through xyz, is asked again in Review.</span></span></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">xyz is a separate artist tag. 6 files to check again in Review</x-import></div>
+<span style="color: var(--mute)">One undo step: the name comes off, the tag is made or found, the files are merged again at the front, and confirmed tags that lost their support go to Check again (board 4).</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other names to check</span>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Other names to check" count="4" current="{{yes}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{idCheckHead}}" columns="{{idCheckCols}}"></x-import><sc-for list="{{idCheck}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{idCheckCols}}"></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">This is a different tag…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is the same</x-import></div>
+<span style="color: var(--mute)">Listed when the sources state the text as another kind, when it is another kind's tag name, when it is a site account the sources recorded, or when it was made before ADR 0049 on a character or series the sources call an artist. While listed it gives at most Not sure. "It is the same" keeps it off the list until its count doubles.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Adding a name, refused</span>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="xyz" error="That is the name of the artist xyz." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="def" error="Named as an artist on 9 files." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="align-self: flex-start">Add it anyway</x-import>
+<span style="color: var(--mute)">A name of a tag of another kind is refused outright. A name the sources state as another kind can be added anyway, as an explicit answer. A name another tag has is refused, naming that tag.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Merging: one kind only</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Merge “shenhe genshin” into" value="shen" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{idMergeTo}}"></x-import>
+<span style="color: var(--mute)">The field lists only tags of the same kind.</span>
+<span style="font-weight: 600">A possible duplicate of two kinds</span>
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{idPair}}" columns="minmax(0, 1fr) minmax(0, 1fr) 70px" selected="{{yes}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Not the same</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Change the kind and merge</x-import></div>
+<span style="color: var(--mute)">"Change the kind and merge" is one undo step; there is no plain merge across kinds.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Several series; a series and its characters</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="saber" meta="Character" count="64 files" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Series</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Fate/stay night</x-import><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Fate/Grand Order</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add a series</x-import></div></div>
+<span style="color: var(--mute)">A character belongs to any number of series, set here and proposed in Review; searching either series finds her.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Genshin Impact" meta="Series" count="1,204 files" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="color: var(--mute)">Characters</span><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" count="412">Shenhe</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="96">Ganyu</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="28">Raiden Shogun</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">and 31 more</x-import></div></div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Drawn by" items="{{idSeriesDrawn}}" more-label="and 212 more" style="display: block"></x-import>
+<span style="color: var(--mute)">Characters are the stored link; "Drawn by" is worked out.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A person and an artist</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="mira cos" meta="Person" count="9 files" style="display: block">A cosplayer: shown in the photos.</x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><x-import component-from-global-scope="AtelierPaper.RelationList" title="Cosplays" items="{{idCosplays}}" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.RelationList" title="Photographed by" items="{{idPhotographed}}" style="display: block"></x-import></div>
+<span style="color: var(--mute)">She takes some of her own photos, so an artist "mira cos" exists too: a person and an artist of the same name are two roles, not a possible duplicate.</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="xyz" meta="Artist" count="38 files" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Draws" items="{{idDraws}}" style="display: block"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0049 §3, §4, §7, §10)</span>
+<sc-for list="{{idRules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided with the owner (ADR 0049)</span>
+<sc-for list="{{idDecided}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Note for later: storing another relation</span>
+<span style="color: var(--mute)">Only a character's series is stored; every other relation is worked out from the files. Storing one would be worth it for a fact the files cannot show (a circle and its member, a character's other form, a sequel), to hide or pin a pairing, or as a cache if a list ever takes longer than about 50 ms. ADR 0049 §4.</span>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2270}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3790}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -189,13 +261,15 @@ const kinds = [
   { label: 'All tags', count: '2,140' },
   { label: 'Character', count: '312', current: true },
   { label: 'Series', count: '58' },
+  { label: 'Person', count: '14' },
   { label: 'Artist', count: '604' },
   { label: 'Medium', count: '9' },
   { label: 'Subject', count: '27' },
   { label: 'General', count: '1,130' },
+  { label: 'Meta', count: '18' },
 ];
 const cols = 'minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px';
-const head = ['Tag', 'Kind', 'Also known as', 'Files', 'Suggested'];
+const head = ['Tag', 'Kind', 'Other names', 'Files', 'Suggested'];
 const row = (name, kind, aka, files, sugg, selected) => ({ selected: !!selected, muted: files === '0', cells: [name, kind, aka, n(files), n(sugg)] });
 const rows = [
   row('hatsune miku', 'Character', '初音ミク, 初音未来, miku, ...', '412', '38', true),
@@ -260,7 +334,7 @@ const goCalls = [
 const rules = [
   { n: '1', text: 'Every tag shows two counts: files with it confirmed, and files with it only suggested. Suggested counts the library folders only, like the review screen.' },
   { n: '2', text: 'A suggested count opens the review tab on that tag\'s group; "Review 38 suggested" on the chosen tag does the same.' },
-  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name. The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
+  { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name of the same kind (across kinds it goes to Other names to check, rule 12). The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
   { n: '4', text: 'A merge is not asked first: it is one step of undo, its toast has Undo, and it turns the name merged away into another name of the tag kept.' },
   { n: '5', text: '"Names from sites" opens the review screen\'s New names with the filter "From sites". A name mapped there becomes another name of the tag and is matched on every file from then on.' },
   { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again. Their site is not shown (A4).' },
@@ -307,7 +381,252 @@ const p4questions = [
   { n: 'Q2', text: 'Show the rule\'s threshold ("Suggests from 67 %") to the owner, or keep it inside?' },
   { n: 'Q3', text: 'Sort by "Scored" puts "Not scored" first, as the tags that need examples?' },
 ];
-return { yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions, p4scols, p4sh, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
+const idDrawn = [
+ {
+  "name": "xyz",
+  "count": 34
+ },
+ {
+  "name": "abc",
+  "count": 12
+ },
+ {
+  "name": "def",
+  "count": 9
+ },
+ {
+  "name": "mori_k",
+  "count": 7
+ },
+ {
+  "name": "tsubasa",
+  "count": 5
+ }
+];
+const idCosplayed = [
+ {
+  "name": "mira cos",
+  "count": 6
+ },
+ {
+  "name": "lune",
+  "count": 2
+ }
+];
+const idWith = [
+ {
+  "name": "Ganyu",
+  "count": 41
+ },
+ {
+  "name": "Yelan",
+  "count": 12
+ },
+ {
+  "name": "Keqing",
+  "count": 9
+ },
+ {
+  "name": "Raiden Shogun",
+  "count": 6
+ },
+ {
+  "name": "Nahida",
+  "count": 4
+ }
+];
+const idAliasMenu = [
+ {
+  "label": "This is a different tag…",
+  "active": true
+ },
+ "-",
+ {
+  "label": "Remove",
+  "danger": true
+ }
+];
+const idCheckCols = 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr)';
+const idCheckHead = ['Other name', 'Of the tag', 'Why'];
+const idCheck = [
+ {
+  "selected": true,
+  "cells": [
+   "xyz",
+   "Shenhe · Character",
+   "Named as an artist on 34 files"
+  ]
+ },
+ {
+  "cells": [
+   "abc",
+   "Shenhe · Character",
+   "Named as an artist on 12 files"
+  ]
+ },
+ {
+  "cells": [
+   "ganyu_art",
+   "Ganyu · Character",
+   "A pixiv account the sources recorded"
+  ]
+ },
+ {
+  "cells": [
+   "wlop",
+   "ghostblade · Series",
+   "The name of the artist wlop"
+  ]
+ }
+];
+const idMergeTo = [
+ {
+  "label": "Shenhe",
+  "hint": "Character · 412",
+  "active": true
+ },
+ {
+  "label": "shenhe (young)",
+  "hint": "Character · 3"
+ }
+];
+const idPair = [
+ "aemeath · General",
+ "aemeath · Character",
+ {
+  "text": "4 · 96",
+  "mono": true
+ }
+];
+const idSeriesDrawn = [
+ {
+  "name": "xyz",
+  "count": 38
+ },
+ {
+  "name": "abc",
+  "count": 30
+ },
+ {
+  "name": "wlop",
+  "count": 22
+ },
+ {
+  "name": "def",
+  "count": 19
+ },
+ {
+  "name": "mori_k",
+  "count": 11
+ }
+];
+const idCosplays = [
+ {
+  "name": "Shenhe",
+  "count": 6
+ },
+ {
+  "name": "Raiden Shogun",
+  "count": 3
+ }
+];
+const idPhotographed = [
+ {
+  "name": "k.lens",
+  "count": 5
+ },
+ {
+  "name": "mira cos",
+  "count": 2,
+  "detail": "artist"
+ }
+];
+const idDraws = [
+ {
+  "name": "Shenhe",
+  "count": 34,
+  "detail": "character"
+ },
+ {
+  "name": "Ganyu",
+  "count": 4,
+  "detail": "character"
+ },
+ {
+  "name": "Genshin Impact",
+  "count": 38,
+  "detail": "series"
+ }
+];
+const idRules = [
+ {
+  "n": "9",
+  "text": "\"Other names\" (was \"Also known as\") are the same thing under another spelling, script or site name, of the tag's kind. One text belongs to one tag."
+ },
+ {
+  "n": "10",
+  "text": "Each other name is a chip: its tooltip says where it came from; a warning mark says it is under suspicion; its menu has \"This is a different tag…\" and Remove."
+ },
+ {
+  "n": "11",
+  "text": "\"This is a different tag\" makes or finds the tag of the kind chosen, merges the files again and asks again in Review where a confirmation lost its support: one undo step."
+ },
+ {
+  "n": "12",
+  "text": "Other names to check lists the suspicious ones with their reason and count; \"It is the same\" keeps one until its count doubles. Both answers are one undo step."
+ },
+ {
+  "n": "13",
+  "text": "\"Add a name\" refuses another kind's tag name, and a name the sources state as another kind unless \"Add it anyway\"."
+ },
+ {
+  "n": "14",
+  "text": "Merge only within one kind; a pair of two kinds offers \"Not the same\" first and \"Change the kind and merge\"."
+ },
+ {
+  "n": "15",
+  "text": "A character has any number of series, as chips with \"Add a series\"; a series lists its characters."
+ },
+ {
+  "n": "16",
+  "text": "Drawn by, Cosplayed by, Appears with, Draws, Cosplays and Photographed by are worked out from confirmed tags, never stored, never other names."
+ },
+ {
+  "n": "17",
+  "text": "The kinds in the sidebar: character, series, person, artist, medium, subject, general, meta. No kind has a colour."
+ },
+ {
+  "n": "18",
+  "text": "A person and an artist of the same name are two roles of one human, not a possible duplicate."
+ }
+];
+const idDecided = [
+ {
+  "n": "D1",
+  "text": "One text, one tag: no other name in two kinds."
+ },
+ {
+  "n": "D2",
+  "text": "A character may belong to several series, stored."
+ },
+ {
+  "n": "D3",
+  "text": "Other relations computed, not stored; the note at the right says when that could change."
+ },
+ {
+  "n": "D4",
+  "text": "A person kind for cosplayers and models."
+ },
+ {
+  "n": "D5",
+  "text": "After a split, confirmed tags are asked again, never taken off."
+ },
+ {
+  "n": "D6",
+  "text": "A suspicious other name gives no suggestion until answered."
+ }
+];
+return {  idDrawn, idCosplayed, idWith, idAliasMenu, idCheckCols, idCheckHead, idCheck, idMergeTo, idPair, idSeriesDrawn, idCosplays, idPhotographed, idDraws, idRules, idDecided, yes: true, kinds, cols, head, rows, sugg, dcols, dupes, ncols, nHead, names, sameAs, icols, iHead, ignored, goCalls, rules, questions, p4scols, p4sh, p4srows, p4scored, p4none, p4after, p4rules, p4questions };
 }
 }
 </script>

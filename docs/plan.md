@@ -242,7 +242,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 34 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 35 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -569,6 +569,23 @@ Boards, drawn and waiting for the owner's agreement before the UI: the model man
 Not in phase 4: text search by description, which comes in phase 5 as natural-language search.
 
 Done when the whole library is embedded and tagged in the background without a dropped frame in a game running at the same time, "find similar" answers in under 200 ms, and each model family passes its known-answer test.
+
+### Phase 4b: tag identity
+
+Settled in [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md), from the owner's report that artists showed as other names of the characters they drew ([analysis](tagging-analysis.md)). It follows phase 4 and needs its merge, census and taggers; phase 5 maps hashtags and site tags through other names, so it comes after this. Boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and wait for the owner's agreement before the UI; the design system gains the Chip's kind, warning mark and menu, and RelationList (35 components).
+
+Work packages, in this order; WP2 to WP5 run in parallel once WP1 is in:
+
+- [ ] WP0 the boards agreed with the owner, and the design-system additions published with the canvas.
+- [ ] WP1 contracts and store: the kinds `person` and `meta`; `Tag.Series []TagID` for `Tag.Parent`; the migration `tag_identity` (`character_series` filled from `parent_id`, the aliases' origin, site and `checked_at`, `review_items.kind_source`, `name_kinds`); `PutAlias` refusing a taken text (`ErrAliasTaken`), `SetSeries`, `Series`, `Characters`, `CheckAlias`, `Related`, `PutNameKinds`, `NameKinds`, each in `sqlitelib` and `memlib` with `libtest`; the undo log's tables; the export's series as a list, the old `parent` still read.
+- [ ] WP2 sources (`sources.readerVersion` 3): `uploader` and `owner` no longer the artist; the person fields and IPTC's person shown; `tag_string_meta` and `meta:` as meta, `cosplayer:`, `model:` and `person:` as person; gallery-dl's pixiv `user` with its account proposed; pixiv's translated pairs; the account role per site in `sites.json`, Twitter/X at trust 0.7; Danbooru's `drawn_by_a_and_b` split when both are known artists.
+- [ ] WP3 merge version 2 and the census: `Lookup` by kind family; a bare name in two kinds and an other name under suspicion capped at Not sure; medium the only single-valued kind; a character's series proposed, several from PixAI's map; the stated or guessed kind with its reason on New names; `merge.Lost`; the census filling `name_kinds`; the golden cases of ADR 0049 §12 (Shenhe by five artists, a collaboration, the old wrong alias, a cosplay photo, a crossover).
+- [ ] WP4 the kind prefixes: one table in `internal/search` (`TagKind`), search's new keys `person:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`; `TagAPI.Complete` and `TagAPI.Add` reading the prefix; an unknown prefix as text.
+- [ ] WP5 the services: Review's `CreateTags` (never an existing tag, `KeepKey`, series), `MapName`'s refusal, the group fields, Check again and `Recheck`; the tag manager's `AddAlias` refusals, `Merge` within a kind, `SetSeries` with several, `SplitAlias`, `AliasesToCheck`, `KeepAlias`, `Related`; `tagalike`'s pairs across kinds; the import's skipped other names, counted and listed.
+- [ ] WP6 the UI per agreed board: the New name panel, Check again and medium-only conflicts (board 4); the viewer's tags grouped by kind and the tag field's prefix (boards 24, 26, 39); the tag's panel with other names, series and relations, Other names to check and the duplicates' answers (boards 32, 38); the import's skipped names (board 43); the Chip's additions and RelationList in `frontend/src/ui`, with their tests.
+- [ ] WP7 the documents: ADRs 0010, 0012, 0013, 0034, 0045 and 0047 edited in place; the data model above and the merge diagram in step.
+
+Done when a library with an artist wrongly kept as Shenhe's other name stops suggesting Shenhe on that artist's files as soon as it is merged again, the owner repairs it in one undo step, five artists drawing Shenhe show as her "Drawn by", and a cosplay photo carries a person, the character, its series and the photographer: all as automated tests on synthetic files.
 
 ### Phase 5: capture and captions
 
