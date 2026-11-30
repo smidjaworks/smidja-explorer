@@ -25,6 +25,11 @@ func (s *JobService) Status() ([]api.JobStatus, error) {
 	return s.core.jobStatus(context.Background())
 }
 
+// Activity is the last passes that ended in this run, newest first.
+func (s *JobService) Activity(int) ([]api.Activity, error) {
+	return []api.Activity{}, nil // the reporter comes next
+}
+
 func (s *JobService) Background() (api.BackgroundState, error) {
 	if s.core.Backlog != nil {
 		return s.core.Backlog.Background(), nil

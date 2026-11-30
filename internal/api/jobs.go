@@ -2,24 +2,138 @@ package api
 
 // Jobs
 
+// JobStatus is one line of the Queue (board 6): one kind of background
+// work, and for the models one model. Every kind has a line, idle or not,
+// except the ones started elsewhere (export, import, download, transfer),
+// which are sent only while they run.
 type JobStatus struct {
-	Kind    string `json:"kind"`
-	Pending int    `json:"pending"`
-	Running int    `json:"running"`
-	Failed  int    `json:"failed"`
-	Done    int    `json:"done"` // since the queue of this kind was last empty: "380 of 412"
-	Paused  bool   `json:"paused"`
-	PerMin  int    `json:"perMin"` // recent rate, for a time estimate
+	Kind string `json:"kind"` // a Job kind constant
+	// Model is the model of a describe line; Role the role it holds there.
+	Model string `json:"model"`
+	Role  string `json:"role"`
+	// State is a job state constant; Reason says why it waits or is held:
+	// the pill's reason (ReasonGPUBusy, ...) for held and paused,
+	// JobWaitsFor followed by the kind it needs ("waits:describe"), or a
+	// JobWait code of its own ("more_tags").
+	State  string `json:"state"`
+	Reason string `json:"reason"`
+	// Done of Total; Total 0 when not countable without a scan, Done then
+	// the count so far ("12,410 files found"). For thumbnails, describe and
+	// the other queues, Done counts since the queue was last empty.
+	Done  int `json:"done"`
+	Total int `json:"total"`
+	// Pending is what is due: the merge's files, the classifier's tags.
+	Pending int `json:"pending"`
+	Running int `json:"running"`
+	Failed  int `json:"failed"` // failed for good, listed by Failures
+	Later   int `json:"later"`  // to read again later (in use, away): counted, never listed
+	// Now is what the work is doing, when Go has it at hand.
+	Now JobNow `json:"now"`
+	// LastMs is when a pass of this kind last finished (kept in
+	// library.db's settings); NextMs when the next is due, 0 if not known.
+	LastMs int64 `json:"lastMs"`
+	NextMs int64 `json:"nextMs"`
+	Paused bool  `json:"paused"`
+	PerMin int   `json:"perMin"` // recent rate, for a time estimate
 	// Refill says the queue holds thumbnails made again after the thumbnail
 	// settings changed; it is false again once the queue is empty (ADR 0026).
 	Refill bool `json:"refill"`
 }
 
-// JobsProgress is the jobs.progress event: the status of each kind that runs.
+// JobNow is what a line is doing now: a Now code, the folder or file it
+// is at, and a count for the codes that have one.
+type JobNow struct {
+	Code  string `json:"code"`
+	Path  string `json:"path"`
+	Count int    `json:"count"`
+}
+
+// The kinds of background work, one line each (board 6).
+const (
+	JobScan      = "scan"      // folder scans
+	JobThumbnail = "thumbnail" // thumbnails and embedded metadata
+	JobSources   = "sources"   // download sources and sidecar files
+	JobHash      = "hash"      // fingerprints of videos and other files
+	JobDescribe  = "describe"  // a model's line, with Model and Role
+	JobClassify  = "classify"  // tags from your examples
+	JobMerge     = "merge"     // suggestions for review
+	JobCensus    = "census"    // counting new tag names
+	JobLookalike = "lookalike" // look-alike groups
+	JobSearch    = "search"    // the search index
+	JobCleanup   = "cleanup"   // clean-up of thumbnails and image similarity
+	JobCheck     = "check"     // the library check
+	JobPrune     = "prune"     // clearing out deleted files' records
+	JobExport    = "export"    // started elsewhere: sent only while it runs
+	JobImport    = "import"
+	JobDownload  = "download"
+	JobTransfer  = "transfer"
+)
+
+// The states of a line.
+const (
+	JobWorking = "working"
+	JobWaiting = "waiting"
+	JobHeld    = "held"
+	JobPaused  = "paused"
+	JobIdle    = "idle"
+)
+
+// JobWaitsFor starts a Reason that names the kind a line waits for:
+// "waits:describe" (image similarity).
+const JobWaitsFor = "waits:"
+
+// The reasons a line waits of its own, besides JobWaitsFor.
+const (
+	JobWaitMoreTags = "more_tags" // the census waits for more files tagged
+	JobWaitQuiet    = "quiet"     // look-alike groups wait for image similarity to stop writing
+	JobWaitSchedule = "schedule"  // upkeep waits for its time (NextMs)
+	JobWaitWatching = "watching"  // folder scans watch the library folders for changes
+	JobCheckPassed  = "passed"    // the library check passed (state idle)
+)
+
+// The codes of JobNow.
+const (
+	NowListing   = "listing"   // a scan lists Path; Count library folders in all
+	NowFolder    = "folder"    // the work is in the folder Path
+	NowReadLater = "readLater" // Count files in use or away, read again later
+	NowFromModel = "fromModel" // the merge writes suggestions in Path from new tags of a model
+	NowFitting   = "fitting"   // the classifier fits Count tags again
+	NowBatch     = "batch"     // a model reads a batch of Count files
+)
+
+// JobsProgress is the jobs.progress event: every line, at most once a
+// second.
 type JobsProgress struct {
 	Rev
 	Jobs []JobStatus `json:"jobs"`
 }
+
+// Activity is a pass of background work that ended, for Recent activity
+// (board 6): kept in memory for this run, the last ActivityKept, newest
+// first; the event jobs.activity sends each as it ends.
+type Activity struct {
+	Kind    string `json:"kind"`
+	Model   string `json:"model"`
+	StartMs int64  `json:"startMs"`
+	EndMs   int64  `json:"endMs"`
+	Result  string `json:"result"` // an Activity result constant
+	Reason  string `json:"reason"` // why a pass stopped: the pill's reason
+	Files   int    `json:"files"`
+	Failed  int    `json:"failed"`
+	Later   int    `json:"later"`
+	Made    int    `json:"made"` // what it made: suggestions, groups, tags fitted, names that reached 20
+	Path    string `json:"path"` // the folder of a scan
+}
+
+// The results of a pass.
+const (
+	ActivityDone    = "done"
+	ActivityStopped = "stopped"
+	ActivityFailed  = "failed"
+)
+
+// ActivityKept is how many passes Recent activity keeps.
+const ActivityKept = 20
 
 // The reasons of a pause (BackgroundState.Reason) in phase 1a: the owner's,
 // the governor's (ADR 0021), and a write that failed (board 28), which only
@@ -121,13 +235,18 @@ type JobAPI interface {
 	RunningPrograms() ([]string, error)
 	// Describe is how far each model's backlog is: describe.progress.
 	Describe() (DescribeProgress, error)
+	// Status is every line of the Queue, as jobs.progress sends it.
 	Status() ([]JobStatus, error)
+	// Activity is the last passes that ended in this run, newest first, at
+	// most limit (ActivityKept at most).
+	Activity(limit int) ([]Activity, error)
 	// Pause and Resume with kind "" act on all background work: the one
 	// button phase 1a has. What is on screen is never paused (ADR 0026).
 	Pause(kind string) error
 	Resume(kind string) error
 	// Failures lists up to limit files a job of the kind failed for, the
-	// latest first; kind "" is the thumbnails.
+	// latest first; kind "" is the thumbnails, "all" every kind, and
+	// "describe:<model>" one model's.
 	Failures(kind string, limit int) ([]JobFailure, error)
 	// RetryFailed puts every failed job of the kind back in the queue.
 	RetryFailed(kind string) error
