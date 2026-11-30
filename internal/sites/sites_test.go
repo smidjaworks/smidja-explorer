@@ -189,11 +189,37 @@ func TestParseRejectsBrokenLists(t *testing.T) {
 		"no tests":       `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","weight":0.5}]}]}`,
 		"bad weight":     `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","weight":2,"tests":[{"name":"1"}]}]}]}`,
 		"unknown group":  `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{md5}","weight":0.5,"tests":[{"name":"1"}]}]}]}`,
+		"no account":     `{"sites":[{"id":"a","name":"A","hosts":["a.test"]}]}`,
+		"unknown role":   `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"account":{"role":"uploader"}}]}`,
+		"bad trust":      `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"account":{"role":"artist","trust":1.5}}]}`,
 		"unknown decode": `{"sites":[{"id":"a","name":"A","hosts":["a.test"],"patterns":[{"name":"^(?P<id>1)$","post":"x/{id}","decode":{"id":"hex"},"weight":0.5,"tests":[{"name":"1"}]}]}]}`,
 	}
 	for name, data := range broken {
 		if _, err := parse([]byte(data)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
+	}
+}
+
+// Every site says what its accounts are (ADR 0049 §5): the artist where the
+// account made the post, none where it is whoever posted; Twitter/X's is
+// capped at 0.7.
+func TestAccountRoles(t *testing.T) {
+	want := map[string]Account{
+		"pixiv": {Role: contracts.TagArtist}, "twitter": {Role: contracts.TagArtist, Trust: 0.7},
+		"danbooru": {Role: contracts.TagArtist}, "artstation": {Role: contracts.TagArtist},
+		"deviantart": {Role: contracts.TagArtist}, "pinterest": {}, "35photo": {Role: contracts.TagArtist},
+		"zerochan": {}, "fanbox": {Role: contracts.TagArtist}, "reddit": {}, "civitai": {},
+	}
+	for _, s := range All() {
+		if got, ok := want[s.ID]; !ok || s.Account != got || AccountOf(s.ID) != got {
+			t.Errorf("%s: account %+v, want %+v", s.ID, s.Account, got)
+		}
+	}
+	if (AccountOf("nope") != Account{}) {
+		t.Error("an unknown site has an account role")
+	}
+	if _, err := parse([]byte(`{"sites":[{"id":"a","name":"A","hosts":["a.test"],"account":{"role":"person"}}]}`)); err != nil {
+		t.Errorf("a person role: %v", err)
 	}
 }

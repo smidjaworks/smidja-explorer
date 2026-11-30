@@ -61,6 +61,15 @@ type RawTag struct {
 	Text      string  `json:"text"`
 	Namespace string  `json:"ns,omitempty"` // producer's own type hint: "character", "artist", "hashtag", ...
 	Score     float32 `json:"score"`        // 0..1; 1 when the producer gives no score
+	// What a read of sources says of the name (ADR 0049 §5), for the merge
+	// and Review; all empty on a model's tags.
+	Kind       TagType    `json:"kind,omitempty"`       // stated by the source, or guessed by Rule; "" for a bare name
+	KindSource KindSource `json:"kindSource,omitempty"` // KindStated or KindGuessed; "" for a bare name
+	Rule       KindRule   `json:"rule,omitempty"`       // the rule of a guess
+	From       NameFrom   `json:"from,omitempty"`       // where in the source the name was
+	Site       string     `json:"site,omitempty"`       // a site ID, for a site's account
+	Of         string     `json:"of,omitempty"`         // the name this one is proposed as another name of: an artist's account
+	Pair       string     `json:"pair,omitempty"`       // the translated name it came with (a pixiv tag and its translation)
 }
 
 // LabelScores is a tagger's evidence for one view: Labels[i] is an index

@@ -7,13 +7,33 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// tags makes raw tags of words in one namespace.
+// tags makes a sidecar's raw tags of words in one namespace, with the
+// kind it states.
 func tags(ns string, words ...string) []c.RawTag {
 	out := []c.RawTag{}
 	for _, w := range words {
-		out = append(out, c.RawTag{Text: w, Namespace: ns, Score: 1})
+		t := c.RawTag{Text: w, Namespace: ns, Score: 1, From: c.FromSidecarTag}
+		if kind, ok := namespaceKinds[ns]; ok {
+			t.Kind, t.KindSource = kind, c.KindStated
+		}
+		out = append(out, t)
 	}
 	return out
+}
+
+// artist is a name an artist field states.
+func artist(name string) c.RawTag {
+	return c.RawTag{Text: name, Kind: c.TagArtist, KindSource: c.KindStated, From: c.FromArtistField}
+}
+
+// person is a name a person field states.
+func person(name string) c.RawTag {
+	return c.RawTag{Text: name, Kind: c.TagPerson, KindSource: c.KindStated, From: c.FromPersonField}
+}
+
+// accountOf is an account proposed as another name of an artist.
+func accountOf(name, of string) c.RawTag {
+	return c.RawTag{Text: name, Kind: c.TagArtist, KindSource: c.KindStated, From: c.FromAccount, Of: of}
 }
 
 func join(lists ...[]c.RawTag) []c.RawTag {
@@ -35,7 +55,10 @@ func TestParseSidecar(t *testing.T) {
 		{
 			"gallery-dl json", FormatJSON,
 			`{"category":"pixiv","user":{"name":"Some Artist","account":"some"},"tags":["sky","cloud","sky"],"post_url":"https://www.pixiv.net/artworks/1"}`,
-			Sidecar{Site: "pixiv", Artist: "Some Artist", PostURL: "https://www.pixiv.net/artworks/1", Tags: tags("", "sky", "cloud")},
+			Sidecar{
+				Site: "pixiv", Artist: "Some Artist", PostURL: "https://www.pixiv.net/artworks/1", Tags: tags("", "sky", "cloud"),
+				Names: []c.RawTag{artist("Some Artist"), accountOf("some", "Some Artist")},
+			},
 		},
 		{
 			"danbooru json", FormatJSON,
@@ -48,12 +71,15 @@ func TestParseSidecar(t *testing.T) {
 		{
 			"flat yaml", FormatYAML,
 			"# saved by hand\n---\nsite: DeviantArt\nartist: 'some-artist'\npost_url: https://www.deviantart.com/some-artist/art/1 # the post\ntags: [sky, \"tree\"]\n",
-			Sidecar{Site: "DeviantArt", Artist: "some-artist", PostURL: "https://www.deviantart.com/some-artist/art/1", Tags: tags("", "sky", "tree")},
+			Sidecar{
+				Site: "DeviantArt", Artist: "some-artist", PostURL: "https://www.deviantart.com/some-artist/art/1", Tags: tags("", "sky", "tree"),
+				Names: []c.RawTag{artist("some-artist")},
+			},
 		},
 		{
 			"yaml blocks", FormatYAML,
 			"tags:\n  - a\n  - 'b'\nuser:\n  name: Painter\n  id: 7\nnested:\n  deeper:\n    - ignored\n",
-			Sidecar{Artist: "Painter", Tags: tags("", "a", "b")},
+			Sidecar{Artist: "Painter", Tags: tags("", "a", "b"), Names: []c.RawTag{artist("Painter"), accountOf("7", "Painter")}},
 		},
 		{"yaml without pairs", FormatYAML, "just words\n- a list item at the top\n", Sidecar{Tags: []c.RawTag{}}},
 		{"unknown format", "xml", "<a/>", Sidecar{}},
@@ -89,7 +115,7 @@ func TestEmptySidecar(t *testing.T) {
 // A sidecar's text keeps no NUL character, and a UTF-16 file is decoded.
 func TestSidecarWithoutNul(t *testing.T) {
 	got := Parse(FormatJSON, `{"site":"pixiv\u0000","user":"a\u0000b","post_url":"https://x/1\u0000","tags":["sky\u0000","\u0000"]}`)
-	want := Sidecar{Format: FormatJSON, Site: "pixiv", Artist: "ab", PostURL: "https://x/1", Tags: tags("", "sky")}
+	want := Sidecar{Format: FormatJSON, Site: "pixiv", Artist: "ab", PostURL: "https://x/1", Tags: tags("", "sky"), Names: []c.RawTag{artist("ab")}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("json: %+v", got)
 	}
