@@ -1,6 +1,6 @@
-# 0047: Phase 4: the models, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
+# 0047: Phase 4: the models, the tagger interface, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
 
-Status: Proposed. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). Two points are the owner's decisions already: the embedding model is SigLIP 2, and downloaded models go into a folder the owner picks in Settings. Everything else is a recommendation, listed under "Questions for the owner". No code and no boards until the owner agrees.
+Status: Proposed. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). Three points are the owner's decisions already: the embedding model is SigLIP 2, downloaded models go into a folder the owner picks in Settings, and taggers are generic, behind one Go interface (section 15). Everything else is a recommendation, listed under "Questions for the owner". No code and no boards until the owner agrees.
 
 ## Context
 
@@ -51,8 +51,8 @@ The family is decided by the owner. The size and resolution are this note's reco
 
 | File | Size | Used for |
 |---|---|---|
-| `onnx/vision_model_fp16.onnx` | 857 MB | `embed_image` |
-| `onnx/text_model_fp16.onnx` | 1.42 GB | `embed_text` |
+| `onnx/vision_model_fp16.onnx` | 857 MB | `embed` of an image |
+| `onnx/text_model_fp16.onnx` | 1.42 GB | `embed` of tokens |
 | `tokenizer.model` from `google/siglip2-so400m-patch16-384` | 4.2 MB | The tokenizer in Go (section 2) |
 
 - The repository has no licence of its own; it is a conversion of Google's weights, which are Apache-2.0, and the manifest names both.
@@ -67,7 +67,7 @@ The family is decided by the owner. The size and resolution are this note's reco
 
 ### 2. The tokenizer in Go: `go-sentencepiece`, held to golden token IDs
 
-SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byte fallback, configured by the protobuf `tokenizer.model`. Go tokenizes; `embed_text` takes the IDs ([0007](0007-ml-runtime-without-python.md)).
+SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byte fallback, configured by the protobuf `tokenizer.model`. Go tokenizes; `embed` takes the IDs as a `tokens` input ([0007](0007-ml-runtime-without-python.md)).
 
 **The options:**
 
@@ -108,7 +108,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 - **Licence**: Apache-2.0 on both the weights and the DeepGHS export. The official repository asks for an automatic sign-in to Hugging Face; the DeepGHS export does not, so the catalogue stays ungated ([0014](0014-model-management.md)).
 - **Why PixAI**: it is WD EVA02-Large v3's encoder, frozen, with the head trained again on Danbooru to January 2025. It knows a third more characters, including newer ones the owner's pixiv and zerochan files are full of, and reports character F1 0.87 at its threshold. Its series map gives a character's series, which 0010 asks for and WD lacks. Its general tags lean to recall (precision 0.36 against WD's 0.52 at the card's thresholds), which our thresholds below correct.
-- **Why WD stays**: higher precision on general tags, an official ONNX file, and it is what PixAI was built from, so the comparison is fair. A second tagger in the catalogue is a manifest entry, not code: both are the family `danbooru-tagger`, which differ only in pre-processing values.
+- **Why WD stays**: higher precision on general tags, an official ONNX file, and it is what PixAI was built from, so the comparison is fair. A second tagger in the catalogue is a manifest entry, not code: both are the family `danbooru-tagger`, run by the same worker runner (section 15), and differ only in their entries.
 - **Which stays the default** is settled by a **read-only comparison on the owner's confirmed and rejected tags, only when the owner allows it**: both taggers run over a sample of tagged files, nothing is written to the library, and the report gives precision and recall per kind (character, general) against the owner's answers. Until then, PixAI.
 - **The ONNX file**: the DeepGHS export at commit `d8cf666911a2c3d10d586d7823259192313c7eb7`, with `model.onnx`, `selected_tags.csv` (with the series map) and `preprocess.json`, pinned by SHA-256. DeepGHS publishes the `imgutils` library that serves these files and is the usual source of tagger exports. If its export fails the known-answer test, we export the official weights once by hand and pin that file by SHA-256 in the manifest.
 - **Not in the catalogue**: Camie (GPL-3.0, section 11), Z3D (no terms), DeepDanbooru (superseded), Florence-2 (a captioner; phase 5 has Qwen), RAM++ (no ONNX export, photo labels outside the Danbooru vocabulary). JoyTag is a candidate for a later second tagger (question 3).
@@ -123,7 +123,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 | Character | 0.5 | 0.75 to 0.85 | A score of 0.5 to 0.75 becomes "unsure", never a suggestion alone (below) |
 | Rating (WD) | not stored | | Not a tag of this library |
 
-**How its names reach the library's tags**, through the existing merge (0045 §3) without new rules:
+**How its names reach the library's tags**, through the existing merge (0045 §3) without new rules. PixAI's namespaces, thresholds and trust below are in its catalogue entry (section 15), not in code:
 
 - **Each raw tag is evidence** of producer `tagger`, the model's ID as `model`, kind `raw_tags`: `{name, ns, score}`. `ns` is `general` or `character`; a character's series from the map comes as a second raw tag with `ns` `copyright` and the character's score × 0.9.
 - **The key** is `tagkey.Alias` (`_` as a space, NFKC, lower case), looked up by kind where `ns` gives one: `character` is a character, `copyright` a series, `general` any kind with a single match. A match through the alias table is the canonical tag, so an owner's "Raiden Shogun" with the alias `raiden_shogun` gets the tagger's votes.
@@ -153,7 +153,7 @@ This replaces 0014's "a models folder the user can relocate", which is edited in
 
 - 173 million products per query. A half is turned into a float by a table of 65,536 floats (256 KB, held in the CPU's cache), then a multiply-add: about 1 ns a number on one core, so about 170 ms on one core.
 - Split across 8 goroutines over slices of the vectors, about 25 to 40 ms. Reading 346 MB from memory takes about 12 to 20 ms at the machine's bandwidth: the floor.
-- The best 200 kept in a heap per goroutine and merged. "Find images like these" scans once with the normalised mean of the selection's vectors (0044). A text search adds one `embed_text`, about 10 to 30 ms on the GPU.
+- The best 200 kept in a heap per goroutine and merged. "Find images like these" scans once with the normalised mean of the selection's vectors (0044). A text search adds one `embed` of its tokens, about 10 to 30 ms on the GPU.
 - So under 200 ms with room, and no index to build, update or trust.
 
 **An index** (HNSW or cells) was weighed: a graph of 150,000 nodes is 20 to 40 MB and minutes to build in Go, inserts are fine, deletes are awkward, and recall is below 100 %. Not needed below about a million vectors; the scan is exact. Int8 vectors in memory (half the room and faster) are the next step if the scan is too slow, not an index.
@@ -256,7 +256,9 @@ CREATE TABLE lookalike_dismissed (
 - `lookalike_dismissed`: "Not alike" on a group stores each member with the group's medoid as anchor; "Take out" stores one file. A rebuilt group whose medoid and most members were dismissed together stays hidden. File IDs, not vectors, so a model change keeps the answers.
 - Settings rows: `models.folder`, the governor's values (section 12), the tagger's thresholds.
 
-**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed), `Models`, `Model(id)`, `DeleteModel` (the row; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). Roles in phase 4: `embedder`, `tagger`.
+**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed), `Models`, `Model(id)`, `DeleteModel` (the row; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). **A role carries the file kind it serves**: `embedder:image` and `tagger:image` in phase 4, so a tagger for video or audio later is another row (section 15). `model_roles.role` is free text and holds nothing yet, so this needs no schema change.
+
+**No column is needed for other kinds**: `evidence`, `jobs` and `vectors` are keyed by view kind, producer and model already ([0015](0015-extractors-and-describers.md), [0031](0031-stores-for-thumbnails-and-vectors.md)), and a model's kinds, inputs, vocabulary and trust are in its manifest, the JSON of `models.manifest`.
 
 **`vectors.db`**, new migrations (`sqlitevec`, `vectors.Memory` and `vectest` in step):
 
@@ -354,12 +356,13 @@ NVML (section 12) is part of NVIDIA's driver, already on the machine; it is call
 
 ### 13. The worker's protocol additions
 
-The methods are in [protocol.md](../design/protocol.md); these are additions to it, all optional fields, so the protocol stays version 1. Golden transcripts gain lines in `inference.jsonl` and `lifecycle.jsonl` and a new `batching.jsonl` and `model-errors.jsonl`, LF like the rest.
+The methods are in [protocol.md](../design/protocol.md). No side speaks the model methods yet, so their shape is settled now; everything else is an optional field, and the protocol stays version 1. Golden transcripts gain lines in `inference.jsonl` and `lifecycle.jsonl` and a new `batching.jsonl` and `model-errors.jsonl`, LF like the rest.
 
+- **The input carries its kind.** `tag` and one method **`embed`** (in place of `embed_image` and `embed_text`) take `input`: an object with `kind` and that kind's fields, `{"kind": "image", "path": ...}` or `{"kind": "tokens", "ids": [...]}` in phase 4. A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`; raw bytes: `path`, `offset`, `length`), which the worker answers with `unsupported` until it has that pre-processing. Video needs none: its frames are image inputs the extractor wrote. `load_model` gains `inputs`, the kinds the model reads, and `preprocess` becomes one object per input kind. The golden lines of `embed_image` and `embed_text` become `embed`, and the method names in `contracts/protocol.go` with them.
 - **`load_model`** gains `max_batch` (default 16; 1 runs one at a time) and `batch_wait_ms` (default 10): the inference thread runs a batch when it is full or the oldest request has waited that long. The family `danbooru-tagger` replaces `wd-tagger` (the old name stays accepted); `preprocess` gains `interp` (`bilinear` or `bicubic`) and `pad_rgb` (the padding colour, white by default). `image_output` and `text_output` name the output tensors (`pooler_output` for SigLIP 2). The golden's `tokenizer_file` is dropped: the worker never tokenizes.
-- **`embed_image` and `embed_text`** take `encoding`: `"f32"` (the default, the JSON array of today) or `"f16"`, which returns `vector_f16`, base64 of the half-precision vector exactly as `vectors.db` stores it (`internal/vectors.Encode`): 3 KB a vector instead of about 12 KB of JSON, and no second rounding.
+- **`embed`** takes `encoding`: `"f32"` (the default, the JSON array of today) or `"f16"`, which returns `vector_f16`, base64 of the half-precision vector exactly as `vectors.db` stores it (`internal/vectors.Encode`): 3 KB a vector instead of about 12 KB of JSON, and no second rounding.
 - **`tag`** takes `thresholds`, per `ns` (`{"general": 0.25, "character": 0.5}`), beside `threshold`, which stays the floor for any `ns` not named. Results carry `ns` as the labels file gives it.
-- **One decode for two models**: the worker keeps the last 32 decoded images, keyed by path, size and modified time, for 10 seconds, so a `tag` right after an `embed_image` of the same file decodes it once. The app sends the two back to back. Nothing in the protocol changes for it.
+- **One decode for two models**: the worker keeps the last 32 decoded images, keyed by path, size and modified time, for 10 seconds, so a `tag` right after an `embed` of the same file decodes it once. The app sends the two back to back. Nothing in the protocol changes for it.
 - **In flight**: model requests get their own allowance of 32 (two batches of 16) beside the 8 of thumbnails, so the backlog can fill batches without slowing what is on screen.
 - **Replay after a restart** (0005), in `internal/worker/supervisor.go`: the supervisor keeps the last successful `load_runtime` and every loaded model's `load_model` params, in order. After any start, a crash or the start after a rest (0040), it sends `hello`, `load_runtime`, then each `load_model`, before handing out model work. A crash during a `load_model` counts against that model; after three, it is marked failed, not replayed, and the manager says so. An `out_of_memory` on replay holds that model's jobs and tells the governor.
 - **Deadlines** stay: a batch wait is milliseconds inside the 60 seconds.
@@ -381,9 +384,142 @@ Existing boards to change and new ones (45 on), each from design-system componen
 11. **About › Licences** (board 17): the section "Downloaded models and runtime".
 12. **The comparison of taggers**: when allowed, its progress and its report per kind.
 
+### 15. Taggers and embedders: one Go interface each, described by their catalogue entry
+
+Owner's decision: taggers are generic. PixAI and WD are swapped today; later a tagger may run in the worker, on a model server or in Go, and may read video, audio, documents or raw bytes. So a tagger is a **Go interface with one small API** and a **catalogue entry** that holds everything particular to a model. AGENTS.md allows an interface where implementations are swapped, and these are. This builds on [0015](0015-extractors-and-describers.md)'s extractors and views and does not repeat them.
+
+**Only two things are kind-specific:**
+
+- the **extractor** for a file kind ([0015](0015-extractors-and-describers.md)), which turns a file into views;
+- the **pre-processing** of an input kind, in the worker (or on the server, or in the Go tagger).
+
+The scheduler, the registry, `models` and `model_roles`, the evidence, the merge's trust, review and the model manager name no tagger and no kind.
+
+#### The API in `internal/contracts` (standard library only)
+
+`contracts.Describer` (one call returning tags, a caption and an embedding) has no implementation yet. It is replaced by `Tagger` and `Embedder`; phase 5's captioner gets its own in the same pattern. `View`, `ViewRef`, `Extractor` and `Aggregator` stay as 0015 has them.
+
+```go
+// ModelInfo is what a model's catalogue entry says, as installed.
+type ModelInfo struct {
+	ID         string      // catalogue ID with its version, "pixai-tagger-v0.9": the evidence's model
+	Name       string      // shown in the manager and in review's "Found from"
+	Producer   string      // ProducerTagger or ProducerEmbedder: the evidence's producer
+	FileKinds  []MediaKind // the file kinds it reads
+	Inputs     []ViewKind  // the views it reads: image; text too for an embedder
+	Vocabulary Vocabulary  // taggers only
+	Dim        int         // embedders only: the vector's length
+	Trust      float64     // the merge's trust for its evidence (0045)
+	Licence    Licence
+}
+
+// Accepts reports whether the model reads files of this kind.
+func (m ModelInfo) Accepts(k MediaKind) bool
+
+// Vocabulary is how a tagger's raw names map onto the library's tags.
+type Vocabulary struct {
+	Size       int                // how many names it can give
+	Namespaces map[string]TagType // "character": TagCharacter, "copyright": TagSeries; missing: any kind
+	Ignored    []string           // namespaces never stored, such as "rating"
+	Thresholds map[string]float32 // per namespace, the floor below which nothing is evidence
+}
+
+// Licence is a model's terms, as shown before download and in About.
+type Licence struct {
+	SPDX    string // "Apache-2.0", or "LicenseRef-..." for one without an ID
+	Summary string // the message key of the catalogue's plain line
+	CardURL string
+	Text    string // the path of the text kept with the model's files
+}
+
+// Input is one view of one file, as an extractor made it.
+type Input struct {
+	File FileID // 0 for text of no file: a search, a tag's description
+	View View   // its Ref.Kind says which payload is set
+}
+
+// TagResult is a tagger's answer for one input, in the order given.
+type TagResult struct {
+	File FileID
+	Ref  ViewRef
+	Tags []RawTag // name, namespace and score, as stored in evidence
+	Err  error    // this input only: a missing or corrupt file; the others stand
+}
+
+// Tagger gives raw tags for views.
+type Tagger interface {
+	Info() ModelInfo
+	// Tag answers a batch. Its error is for the whole batch (no runtime,
+	// ctx cancelled); one bad input sets only its own Err.
+	Tag(ctx context.Context, in []Input) ([]TagResult, error)
+}
+
+// EmbedResult is an embedder's answer for one input, L2-normalised.
+type EmbedResult struct {
+	File   FileID
+	Ref    ViewRef
+	Vector []float32
+	Err    error
+}
+
+// Embedder gives vectors for views; a text view lands in the same space
+// as the images of the same model.
+type Embedder interface {
+	Info() ModelInfo
+	Embed(ctx context.Context, in []Input) ([]EmbedResult, error)
+}
+```
+
+- **`View` gains nothing in phase 4**: `ImagePath` and `Text` cover an image and a text. A later kind adds one payload field (an audio clip's path and range, a byte range) and a `ViewKind` constant.
+- **One `Embed` for images and text**, since SigLIP 2 does both in one space and the classifier and text search need both. A text input has `File` 0 and `View.Text`; the embedder tokenizes it in Go (section 2). `EmbedImage` and `EmbedText` apart would double the interface for one model.
+- **A tag's kind comes from its namespace through `Vocabulary`**, not from the tagger: the merge learns from PixAI's entry that `character` is a character and `copyright` a series (section 3). A tagger with other namespaces is an entry, not code.
+- **Batches are the scheduler's unit**: up to 16 inputs, one `Tag` call, the results written, the governor asked before the next. A pause or a quit cancels `ctx` between batches; a batch in flight finishes ([0021](0021-activity-aware-background-work.md)).
+
+#### The registry and the scheduler
+
+`models.Registry` is a struct in a new package `internal/models`, not an interface: there is one. It is built from the installed catalogue entries and `model_roles`, and built again when a role changes:
+
+```go
+func (r *Registry) Taggers(k MediaKind) []Tagger           // the active taggers that accept k
+func (r *Registry) Embedder(k MediaKind) (Embedder, bool)   // the active embedder for k
+func (r *Registry) Info(id string) (ModelInfo, bool)        // any installed model: name and trust for old evidence
+```
+
+- **A file is due** for a model when the model accepts its kind and the file has no evidence of that producer and model ID. The job is `describe` with the producer and model ID, as `jobs` is keyed already (0015).
+- **The scheduler** runs the extractor for the file's kind, hands the views to each accepting model in batches, and writes each result as evidence: producer `Info().Producer`, model `Info().ID`, kind `raw_tags`, keyed by the view (kind, index, time). An embedding goes to `vectors.db` under the model ID and view, then its marker row (0027).
+- **The merge** takes trust per model from `Info(id).Trust`, and 0045's trust for the producer when a model's entry is gone.
+- **Review and the manager** show `Info(id).Name` and the licence, with no code per tagger.
+- **Roles carry the kind**: `tagger:image` and `embedder:image` (section 10). A video tagger later is the role `tagger:video`: a row, not a migration.
+
+#### The implementations
+
+| Implementation | When | How it answers |
+|---|---|---|
+| **The worker runner**, `models.WorkerTagger` and `models.WorkerEmbedder` | Phase 4 | One `tag` or `embed` request per input, the whole batch at once (the worker batches them for the GPU), with `load_model`'s params from the entry. One type serves PixAI and WD: they differ only in their entries |
+| A model-server tagger | When one is wanted | Posts the view to the server's address with the HTTP client of [0008](0008-two-tier-image-description.md) and reads tags back |
+| A Go tagger | When one is wanted | Reads the view in Go: keywords from a document's text, a format's own tags from its bytes |
+
+A runner is one type per place a model runs (`runs_in`), never one per model.
+
+**The catalogue entry** gains, beside 0014's fields (files, sizes, SHA-256, memory, licence): `runs_in` (`worker`, `server`, `go`), `file_kinds`, `inputs`, `preprocess` per input kind (opaque to Go, handed to the worker), `output` (`tags` with its labels file and columns, or `vector` with `dim`), `vocabulary` and `trust`. Phase 4 accepts `runs_in: worker`, `file_kinds: [image]` and the inputs `image` and `text`; any other entry shows in the manager as "Needs a newer version of the app" and is not offered.
+
+**What a future kind adds**, and nothing more:
+
+1. an `Extractor` for its file kind, and, unless its views are images or text, a `ViewKind` with its payload field (a video's frames are image views, so video needs no new input kind);
+2. the pre-processing of that input kind in the worker (an audio clip to a spectrogram), or none;
+3. catalogue entries for its models.
+
+No migration of existing data: evidence, jobs and vectors are keyed by view kind already (0015, 0031), roles by kind, and the manifest is JSON.
+
+#### Testing
+
+- **Fakes** in `internal/models/modeltest`: `FakeTagger` and `FakeEmbedder`, made from a `ModelInfo`, give tags and vectors from a hash of the view's path or text (the same every run), with errors per input and a delay that can be set, and record each batch.
+- **Conformance tests**, `modeltest.RunTagger(t, func() Tagger)` and `RunEmbedder`: one result per input, in order; a bad input fails alone; a cancelled `ctx` stops before the next batch; `Info` is valid (an ID, kinds, trust from 0 to 1, a licence). They run against the fakes, against the worker runners over a scripted fake worker (as `internal/worker`'s tests already do), and against the real worker with `REFLIB_TEST_MODELS` set.
+- **App tests** with fakes in the registry: the backlog writes evidence under each tagger's ID and view; a second tagger of the same kind writes beside the first; a pause stops between batches; the merge uses each model's trust; switching the active tagger keeps the old evidence and its trust.
+
 ### Done when
 
-As in phases: the whole library is tagged and embedded in the background without a dropped frame in a game, and find similar answers in under 200 ms. Before that, as automated tests: the tokenizer matches every golden line; the known-answer tests pass with the models present; the classifier reaches its precision on the generated data; the scan's top 200 match the float64 reference; the worker's new goldens pass on both sides; a worker killed mid-batch comes back with its models loaded and the batch's jobs re-run.
+As in phases: the whole library is tagged and embedded in the background without a dropped frame in a game, and find similar answers in under 200 ms. Before that, as automated tests: the tokenizer matches every golden line; the known-answer tests pass with the models present; the classifier reaches its precision on the generated data; the scan's top 200 match the float64 reference; the worker's new goldens pass on both sides; the tagger and embedder conformance tests pass on the fakes and the worker runners; a worker killed mid-batch comes back with its models loaded and the batch's jobs re-run.
 
 ## Questions for the owner
 
@@ -405,6 +541,7 @@ Each with the recommendation first.
 14. **Licences are shown and accepted before every download, and listed in About › Licences under "Downloaded models and runtime"; the default catalogue holds only permissive licences**; a model added by hand with a non-commercial or unclear licence gets a note. Recommended: you see the terms before the bytes, offline afterwards, and one click never fetches something with strings attached.
 15. **`like:"..."` for text search**, with "Describe" in the search strip. Recommended: the same line, filters and scope as every other search; the command line gets it for free.
 16. **Half-precision vectors over the pipe and batches of 16**, as additions to protocol version 1. Recommended: a quarter of the bytes, no double rounding, and nothing breaks for an older side.
+17. **Taggers and embedders behind two small Go interfaces in `internal/contracts`**: `Tagger` (`Info() ModelInfo`, `Tag(ctx, []Input) ([]TagResult, error)`) and `Embedder` (`Info`, `Embed` over a batch, images and text alike), each model described by its catalogue entry; one worker runner serving PixAI and WD; a registry built from the catalogue and the roles; the extractor and the pre-processing the only per-kind code; `Describer` replaced; roles keyed by kind (`tagger:image`); `tag` and `embed` in the protocol take an input with a kind. Recommended: a new tagger is an entry, and one on a server or in Go a runner, with no change to the scheduler, the merge, review or the manager; a new kind of file is an extractor, a pre-processing step and entries, with no migration; phase 4 still builds only images.
 
 ## Alternatives considered
 
@@ -416,12 +553,15 @@ Each with the recommendation first.
 - **HDBSCAN or plain k-means for groups**: HDBSCAN is quadratic and not incremental; k-means needs the number of groups and cuts real groups in two.
 - **Groups as connected parts above a threshold, without mutual neighbours**: chains join unrelated images.
 - **The models folder in the data folder by default**: the data folder may be on a small system drive; gigabytes should go where the owner chose.
+- **A generic data shape without a Go interface**: every place a model runs would be a switch in the scheduler. **`EmbedImage` and `EmbedText` apart, or an interface per model**: more surface for the same thing.
+- **Keeping `Describer`** (tags, caption and embedding from one call): a model rarely gives all three, and every caller would check which are set.
 - **A Python-made tokenizer table shipped with the app**: covers only fixed phrases; text search needs any text.
 
 ## Consequences
 
 - New dependencies: `github.com/eliben/go-sentencepiece` and `google.golang.org/protobuf`, with rows in `THIRD-PARTY-NOTICES.md` and `docs/build.md` when added.
 - New migrations in `library.db` (`classifier_rules`, `classifier_due`, `lookalike_dismissed`, triggers) and in `vectors.db` (page size, `cells`, `neighbours`, `lookalike_groups`), with their store methods in both forms and shared tests.
+- `internal/contracts` gains `ModelInfo`, `Vocabulary`, `Licence`, `Input`, `TagResult`, `Tagger`, `EmbedResult` and `Embedder`, and loses the unused `Describer` and `Description`; a new `internal/models` holds the registry, the worker runners and `modeltest`.
 - `contracts.Platform` gains `GPUUsage`; `Trash`'s caller gains the manifest check for model files.
 - `protocol.md`, its JSON Schema and the golden files gain the additions of section 13.
 - [0014](0014-model-management.md) is edited for the models folder now (the owner's decision); [0027](0027-embeddings-in-their-own-file.md) for vectors loaded on first use, and `docs/plan.md` and `docs/phases.md`, once the owner agrees.
