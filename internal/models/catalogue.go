@@ -1,12 +1,12 @@
 package models
 
 import (
-	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"slices"
 
@@ -75,6 +75,10 @@ type CatalogueEntry struct {
 	// what was not checked.
 	Verified   string `json:"verified"`
 	Unverified string `json:"unverified,omitempty"`
+
+	// needsNewer marks a fetched entry this app cannot honour whole: a
+	// field it does not know, or a licence whose text it does not hold.
+	needsNewer bool
 }
 
 // File is one download: a model's file, kept under Name in the model's
@@ -209,7 +213,7 @@ func (e CatalogueEntry) Valid() error {
 		}
 	}
 	for _, l := range e.Licences {
-		if l.SPDX == "" || l.Text == "" || !sha256Text.MatchString(l.SHA256) {
+		if l.SPDX == "" || !local(l.Text) || !sha256Text.MatchString(l.SHA256) {
 			return fmt.Errorf("%s: the licence of %s is not whole", e.ID, l.Part)
 		}
 	}
@@ -224,23 +228,37 @@ func (f File) valid() error {
 		return fmt.Errorf("%s: an address not on the allowed hosts", f.Name)
 	case f.Name == "" || f.Size <= 0 || !sha256Text.MatchString(f.SHA256):
 		return fmt.Errorf("%s: not pinned by size and SHA-256", f.Name)
+	case !local(f.Name):
+		return fmt.Errorf("%s: a name outside the entry's folder", f.Name)
 	}
 	for _, x := range f.Extract {
-		if x.From == "" || x.To == "" || x.Size <= 0 || !sha256Text.MatchString(x.SHA256) {
+		if x.From == "" || !local(x.To) || x.Size <= 0 || !sha256Text.MatchString(x.SHA256) {
 			return fmt.Errorf("%s: %s is not pinned", f.Name, x.To)
 		}
 	}
 	return nil
 }
 
-// Supported says whether this app can run the entry: a model the worker
-// runs, of images, reading images and text. Any other is shown as needing
-// a newer version of the app, and not offered (ADR 0047 §15).
+// local says whether a name in an entry stays inside the entry's folder.
+func local(name string) bool {
+	return name != "" && filepath.IsLocal(filepath.FromSlash(name))
+}
+
+// families are the models' families the worker has code for.
+var families = []string{"siglip", "danbooru-tagger"}
+
+// Supported says whether this app can run the entry: a model of a family
+// the worker runs, of images, reading images and text, with nothing in its
+// entry the app does not know. Any other is shown as needing a newer
+// version of the app, and not offered (ADR 0047 §15, §16).
 func (e CatalogueEntry) Supported() bool {
+	if e.needsNewer {
+		return false
+	}
 	if e.Kind == KindRuntime {
 		return true
 	}
-	if e.RunsIn != "worker" || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {
+	if e.RunsIn != "worker" || !slices.Contains(families, e.Family) || !slices.Equal(e.FileKinds, []c.MediaKind{c.KindImage}) {
 		return false
 	}
 	for _, in := range e.Inputs {
@@ -258,25 +276,4 @@ func (e CatalogueEntry) Size() int64 {
 		n += f.Size
 	}
 	return n
-}
-
-// Updates fetches a newer catalogue from elsewhere. Where from is the
-// owner's decision, still open (the project's repository, an address the
-// owner sets, or only with app releases): until it is made, the manager
-// has none, and the catalogue is the built-in one alone.
-type Updates interface {
-	Fetch(ctx context.Context) ([]byte, error)
-}
-
-// ErrNoUpdates says the catalogue is not updated from anywhere.
-var ErrNoUpdates = errors.New("the catalogue is updated only with the app")
-
-// newer is fetched when it is a catalogue this app reads with a higher
-// version than cat; otherwise cat.
-func newer(cat Catalogue, fetched []byte) Catalogue {
-	next, err := Parse(fetched)
-	if err != nil || next.Version <= cat.Version {
-		return cat
-	}
-	return next
 }

@@ -63,10 +63,6 @@ func errMoveFailed(file string, err error) error {
 		map[string]string{"file": file, "detail": err.Error()})
 }
 
-func errNoUpdates() error {
-	return fail(api.APIUnavailable, api.ReasonCatalogueUpdates, ErrNoUpdates.Error(), nil)
-}
-
 func errRole(id, role string) error {
 	return fail(api.APIInvalid, api.ReasonModelRole, id+" does not take the role "+role, map[string]string{"id": id, "role": role})
 }

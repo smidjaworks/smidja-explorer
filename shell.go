@@ -224,6 +224,7 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 			log.Print("the models in their roles: ", err)
 		}
 	}
+	mgr.UseDataFolder(context.Background(), sh.dataDir)
 	sh.host.CheckPack = mgr.VerifyPack
 	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }
 	sh.manager = mgr

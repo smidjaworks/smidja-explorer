@@ -319,7 +319,7 @@ func TestTheStateListsTheCatalogueWithWhatIsInstalled(t *testing.T) {
 			}
 		}
 	}
-	if err := m.CheckForUpdates(context.Background()); reasonOf(err) != api.ReasonCatalogueUpdates {
-		t.Fatalf("updates with none set: %v", err)
+	if st.Updates.On {
+		t.Fatalf("updates on with no address: %+v", st.Updates)
 	}
 }
