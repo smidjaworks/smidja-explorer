@@ -40,10 +40,9 @@ tasks:
       - go run ./cmd/notices
 
   portable:
-    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences
+    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences. It writes its own files over the last ones and removes nothing, so a models folder inside stays (ADR 0047 §4)
     cmds:
       - task: build
-      - cmd: powershell -NoProfile -Command "if (Test-Path bin/portable) { Remove-Item -Recurse -Force bin/portable }"
       - go run ./cmd/portable
 
   worker:

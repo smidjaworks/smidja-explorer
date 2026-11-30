@@ -41,6 +41,14 @@ type Schema struct {
 	// off for the files that can (thumbs.db, vectors.db), which are large
 	// and would only be copied to be thrown away (ADR 0031).
 	CopyBeforeChange bool
+	// PageSize, when not 0, is the page size the file is kept at, a power of
+	// two from 512 to 65536; IncrementalVacuum keeps it in auto_vacuum
+	// INCREMENTAL, so Shrink can give room back. Open sets both before the
+	// first migration, and rebuilds a file that has others (layout.go).
+	// vectors.db uses them: 32 KB pages hold 13 rows of 1,152 halves where
+	// 4 KB pages hold one (ADR 0031, 0047 §6).
+	PageSize          int
+	IncrementalVacuum bool
 }
 
 // ErrNewerSchema means the file was written by a newer version of the app:

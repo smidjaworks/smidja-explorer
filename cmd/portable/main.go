@@ -1,7 +1,11 @@
 // Command portable makes the portable build: a folder with the app, the
 // worker, libvips, the licence and the notices, and a zip of it
-// (docs/build.md, step 5). It runs after `wails3 build`; the task
-// `wails3 task portable` empties the folder first.
+// (docs/build.md, step 5). It runs after `wails3 build`.
+//
+// It writes its own files over the last build's and removes nothing: the
+// folder may hold what the app made there since, above all the models
+// folder (ADR 0047 §4), so it is never emptied. The zip holds only the files
+// this run wrote.
 //
 //	go run ./cmd/portable   bin/ into bin/portable/reflib and bin/portable/reflib-portable.zip
 package main
@@ -38,20 +42,25 @@ func run(root, name string) error {
 	if err := os.MkdirAll(filepath.Join(dir, "licenses"), 0o755); err != nil {
 		return err
 	}
+	written := []string{}
 	for _, f := range shipped {
 		if err := copyFile(filepath.Join(root, filepath.FromSlash(f)), filepath.Join(dir, filepath.Base(f))); err != nil {
 			return err
 		}
+		written = append(written, filepath.Base(f))
 	}
-	n, err := writeLicences(filepath.Join(dir, "licenses"))
+	licences, err := writeLicences(filepath.Join(dir, "licenses"))
 	if err != nil {
 		return err
 	}
+	for _, f := range licences {
+		written = append(written, filepath.Join("licenses", f))
+	}
 	zipped := filepath.Join(out, name+"-portable.zip")
-	if err := zipFolder(dir, name, zipped); err != nil {
+	if err := zipFiles(dir, name, written, zipped); err != nil {
 		return err
 	}
-	fmt.Printf("portable: %s with %d licence files, and %s\n", dir, n, zipped)
+	fmt.Printf("portable: %s with %d licence files, and %s\n", dir, len(licences), zipped)
 	return nil
 }
 
@@ -74,12 +83,14 @@ func copyFile(from, to string) error {
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-// writeLicences writes one file per component: what it is, then its licence.
-func writeLicences(dir string) (int, error) {
+// writeLicences writes one file per component: what it is, then its
+// licence. It returns the names it wrote.
+func writeLicences(dir string) ([]string, error) {
 	set, err := notices.Load()
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
+	names := make([]string, 0, len(set.Components))
 	for _, c := range set.Components {
 		head := fmt.Sprintf("%s %s\nLicence: %s\n", c.Name, c.Version, c.Licence)
 		if c.URL != "" {
@@ -88,29 +99,26 @@ func writeLicences(dir string) (int, error) {
 		file := c.Part + "-" + strings.Trim(unsafeName.ReplaceAllString(c.Name, "-"), "-") + ".txt"
 		text := head + "\n" + set.Texts[c.Text] + "\n"
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
-			return 0, err
+			return nil, err
 		}
+		names = append(names, file)
 	}
-	return len(set.Components), nil
+	return names, nil
 }
 
-// zipFolder packs dir into a zip whose entries start with name/.
-func zipFolder(dir, name, to string) error {
+// zipFiles packs the files of dir named in files, paths below dir, into a
+// zip whose entries start with name/. Nothing else in dir goes in.
+func zipFiles(dir, name string, files []string, to string) error {
 	f, err := os.Create(to)
 	if err != nil {
 		return err
 	}
 	w := zip.NewWriter(f)
-	err = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
+	for _, rel := range files {
+		if err = addToZip(w, filepath.Join(dir, rel), name+"/"+filepath.ToSlash(rel)); err != nil {
+			break
 		}
-		rel, err := filepath.Rel(dir, path)
-		if err != nil {
-			return err
-		}
-		return addToZip(w, path, name+"/"+filepath.ToSlash(rel))
-	})
+	}
 	if err != nil {
 		_ = w.Close()
 		_ = f.Close()

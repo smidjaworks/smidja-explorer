@@ -1,4 +1,4 @@
-# Worker protocol, version 1
+# Worker protocol, version 2
 
 The wire format between the app (`reflib.exe`, Go) and the worker (`rlworker.exe`, Zig): JSON lines over stdin and stdout ([ADR 0006](../adr/0006-worker-protocol.md)). In order of authority, the protocol is this document (meaning and rules), [schema.json](protocol/schema.json) (the exact shape of every message) and the [golden transcripts](protocol/golden) (which both sides must pass). The Go types are in [internal/contracts/protocol.go](../../internal/contracts/protocol.go), the Zig types hand-written in `protocol.zig` ([worker.md](../worker.md)); nothing is generated.
 
@@ -27,7 +27,7 @@ Request:
 |---|---|---|---|
 | `id` | integer, 1 to 2^53 - 1 | Yes | Chosen by the app; unique among requests still waiting for a response |
 | `method` | string | Yes | One of the methods below |
-| `params` | object | Yes, for every method in version 1 | Method parameters |
+| `params` | object | Yes, for every method in version 2 | Method parameters |
 
 Response:
 
@@ -44,24 +44,24 @@ Exactly one of `result` and `error` is present.
 - **Unknown fields are ignored** by both sides. A field can be added to a request or a result without a version change.
 - **Missing optional fields take their default**, given in each table below.
 - **Responses arrive in any order.** The app matches them by `id`.
-- **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally, so one bad file fails only its own request.
+- **One request, one item.** There are no batch requests. The worker groups model requests into GPU batches internally (see [Batches](#batches)), so one bad file fails only its own request.
 - **Control methods are serial.** The worker handles `hello`, `load_runtime`, `load_model` and `unload_model` one at a time, in arrival order. The app waits for the response to `load_model` before sending work for that model.
-- **No cancellation.** Every request has a deadline: 10 seconds for `hello`, 60 for `thumbnail`, `embed_image` and `tag`, 30 for `embed_text` and `unload_model`, 2 minutes for `load_runtime`, 5 for `load_model`. It holds even when the caller stops waiting; a request past it means the worker is hung, and the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). A thumbnail caller gives up after 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`) and leaves the request to its 60-second deadline, so a slow image is not taken for a hung worker.
-- **Flow control** is the pipe: a full pipe blocks the writer. At most 8 requests are in flight (the backlog 5 of them, the previews 1) ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)).
-- **Restart.** A worker that exits or is killed is started again after a second; after the third exit within a minute the app stops and shows the worker as not running.
+- **No cancellation.** Every request has a deadline: 10 seconds for `hello`, 60 for `thumbnail`, `embed` and `tag`, 30 for `unload_model`, 2 minutes for `load_runtime`, 5 for `load_model`. It holds even when the caller stops waiting; a request past it means the worker is hung, and the app kills and restarts it ([ADR 0005](../adr/0005-worker-process.md)). A thumbnail caller gives up after 30 seconds (`thumbDeadline` in `internal/app/thumbs.go`) and leaves the request to its 60-second deadline, so a slow image is not taken for a hung worker.
+- **Flow control** is the pipe: a full pipe blocks the writer. At most 8 `thumbnail` requests are in flight (the backlog 5 of them, the previews 1) ([ADR 0026](../adr/0026-thumbnail-sizes-and-on-screen-priority.md)), and beside them at most 32 `embed` and `tag` requests (two batches of 16), so model work never takes a thumbnail's place ([ADR 0047](../adr/0047-phase-4-fast-models.md) §13). Control methods are not counted.
+- **Restart.** A worker that exits or is killed is started again after a second, and the app replays `load_runtime` and each `load_model` before model work. An exit while a `load_model` was in flight counts against that model, not the worker: after three, that model is disabled and not replayed. After the third other exit within a minute while the runtime was loaded, the worker is started without the runtime, so thumbnails go on and model work is held; after the third exit within a minute without it, the app stops and shows the worker as not running ([ADR 0047](../adr/0047-phase-4-fast-models.md) §13).
 - **Paths** are absolute, in the operating system's native form, as JSON strings. The worker opens them itself and handles long Windows paths.
 - **Binary data** is base64 (standard alphabet, with padding) in a JSON string.
 - **Hashes** are lower-case hexadecimal strings. The 64-bit perceptual hash is a 16-character string, not a JSON number, so no tool in between can round it.
-- **Vectors** are JSON arrays of numbers, already L2-normalised by the worker.
+- **Vectors** are L2-normalised by the worker: a JSON array of numbers, or base64 of the half-precision vector (IEEE 754 binary16, little endian, as `vectors.db` stores it) when `encoding` is `f16`.
 
 ## Lifecycle
 
 1. The app starts the worker and sends `hello`, first and once; any other first request, or a second `hello`, gets `bad_request`. On a `protocol` mismatch the app stops the worker.
-2. With a GPU pack installed, the app sends `load_runtime`, then `load_model` per selected model.
+2. With a GPU pack installed and a supported NVIDIA card, the app sends `load_runtime`, then `load_model` per model the work needs. There is no CPU fallback: without the runtime or the card, model features are off with the reason shown.
 3. Work requests flow.
 4. To stop, the app closes stdin. The worker finishes started requests, discards the rest and exits 0; after 5 seconds the app kills it.
 
-After a restart the app repeats steps 1 and 2.
+After a restart the app repeats steps 1 and 2 for what was loaded. To free the graphics card at once (a game, another program's GPU use), the app unloads every model and restarts the worker without the runtime, which also ends the CUDA context; thumbnails pause for about a second.
 
 ## Methods
 
@@ -71,7 +71,7 @@ Params:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `protocol` | integer | Yes | The protocol version the app speaks. This document is version 1 |
+| `protocol` | integer | Yes | The protocol version the app speaks. This document is version 2 |
 | `max_file_mb` | integer, 1 to 4096 | No, default 256 | Files larger than this are refused with `unsupported`. It bounds the worker's memory: the peak is about this size times the number of decode threads |
 
 Result:
@@ -137,36 +137,46 @@ Errors: `runtime_missing` (the library is absent, or its version does not match 
 
 ### `load_model`
 
-Opens one ONNX model. The params are the part of the model manifest the worker needs, not the whole manifest ([ADR 0014](../adr/0014-model-management.md)).
+Opens one model: its ONNX files, as sessions of ONNX Runtime. The params are the part of the installed catalogue entry the worker needs, not the whole entry ([ADR 0014](../adr/0014-model-management.md), [0047](../adr/0047-phase-4-fast-models.md) §15).
 
 Params:
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
 | `model` | string | Yes | | The model ID; later requests name it |
-| `family` | string | Yes | | Selects worker code: `"siglip"`, `"clip"`, `"wd-tagger"` |
+| `family` | string | Yes | | Selects worker code: `"siglip"`, `"danbooru-tagger"` (`"wd-tagger"` is the same) |
 | `dir` | string | Yes | | Folder with the model's files |
-| `image_file` | string | Embedders and taggers | | The ONNX file for image input, relative to `dir` |
-| `text_file` | string | No | | The ONNX file for text input; without it `embed_text` is `unsupported` |
-| `labels_file` | string | Taggers | | Tag names and namespaces, one per output |
+| `inputs` | array of input kinds | Yes | | The kinds of input the model reads: `"image"`, `"tokens"` |
+| `image_file` | string | With an `image` input | | The ONNX file for image input, relative to `dir` |
+| `text_file` | string | With a `tokens` input | | The ONNX file for token input. It is opened on the first `tokens` request, not by `load_model`, so a model used for images only never holds its text half in memory |
+| `labels_file` | string | Taggers | | Tag names and namespaces, one per output: a CSV with `name` and `category` columns, or a plain list, one name a line, all `general` |
+| `image_output`, `text_output` | string | No | The first output | The output tensor to read, `pooler_output` for SigLIP 2 |
+| `activation` | `"none"` or `"sigmoid"` | No | `"none"` | Applied to a tagger's output, for a file that gives logits |
 | `dim` | integer | Embedders | | Length of the embedding |
-| `preprocess` | object | Yes | | See below |
-| `device` | `"cuda"` or `"cpu"` | No | `"cuda"` | Where to run. `"cuda"` when the provider is missing is `unsupported`, not a silent fallback; the app decides whether to load again with `"cpu"` |
+| `preprocess` | object | With an `image` input | | One object per input kind that needs one; `image` is described below |
+| `max_batch` | integer, 1 to 256 | No | `16` | The most requests run as one batch; `1` runs one at a time |
+| `batch_wait_ms` | integer, 0 to 1000 | No | `10` | How long the oldest waiting request may wait for a batch to fill |
+| `device` | `"cuda"` or `"cpu"` | No | `"cuda"` | `"cpu"` exists for the worker's own tests with a tiny model; the app never sends it. `"cuda"` when the provider is missing is `unsupported`, never a fallback |
 | `gpu_mem_limit_mb` | integer | No | `0` | Cap on GPU memory for this model; 0 means no cap |
 
-`preprocess`:
+`preprocess.image`:
 
 | Field | Type | Required | Default | Meaning |
 |---|---|---|---|---|
-| `size` | integer, 16 to 4096 | Yes | | Square input edge in pixels |
+| `size` | integer, 16 to 4096 | Yes | | Square input edge in pixels. A model file whose input has a fixed other size is `unsupported` |
 | `resize` | `"squash"`, `"crop"` or `"pad"` | Yes | | How a non-square image is fitted |
+| `interp` | `"bilinear"` or `"bicubic"` | No | `"bilinear"` | The resampling |
+| `pad_rgb` | array of 3 integers, 0 to 255 | No | `[255, 255, 255]` | The colour of the padding and of transparent pixels |
+| `scale` | number | No | `1/255` | Pixel values are multiplied by it before `mean` and `std`; `1` keeps 0 to 255 |
 | `mean`, `std` | array of 3 numbers | Yes | | Per-channel normalisation |
 | `bgr` | boolean | No | `false` | Channel order is blue, green, red |
 | `nhwc` | boolean | No | `false` | Channel-last input |
 
+**What the worker reads from the model file**: each input's element type (`float` or `float16`; the worker converts to it, so an fp16 export needs no flag) and whether its batch dimension can vary. A fixed batch of 1 runs requests one at a time whatever `max_batch` says; another fixed size, or an element type the worker cannot write (`int8`), is `unsupported` with the input's name in the message.
+
 Result: `{}`. Loading a model that is already loaded with the same params succeeds and changes nothing.
 
-Errors: `runtime_missing`, `not_found` (a model file), `unsupported` (unknown family, or the device is unavailable), `out_of_memory`, `bad_request`, `internal`.
+Errors: `runtime_missing`, `not_found` (a model file), `unsupported` (unknown family, an input it cannot feed, or the device is unavailable), `out_of_memory`, `bad_request`, `internal`.
 
 ### `unload_model`
 
@@ -174,26 +184,36 @@ Params: `model` (string, required). Requests for that model already accepted are
 
 Result: `{}`. Errors: `bad_request`, `internal`.
 
-### `embed_image`
+### `embed`
 
-Params: `path` (string, required), `model` (string, required).
+Params:
+
+| Field | Type | Required | Default | Meaning |
+|---|---|---|---|---|
+| `model` | string | Yes | | A loaded embedder |
+| `input` | object | Yes | | The input, with its `kind` and that kind's fields (below) |
+| `encoding` | `"f32"` or `"f16"` | No | `"f32"` | How the vector comes back |
+
+`input`:
+
+| `kind` | Fields | Meaning |
+|---|---|---|
+| `"image"` | `path` (string) | An image file, decoded and pre-processed by the worker |
+| `"tokens"` | `ids` (array of 1 to 4096 non-negative integers) | Token numbers: the app turns text into tokens, in Go, and cuts or pads them to what the model expects |
+
+A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`), which a worker without its pre-processing answers with `unsupported`.
 
 Result:
 
-| Field | Type | Meaning |
-|---|---|---|
-| `model` | string | The model ID |
-| `vector` | array of numbers | The embedding, L2-normalised, `dim` long |
+| Field | Type | When | Meaning |
+|---|---|---|---|
+| `model` | string | Always | The model ID |
+| `vector` | array of numbers | `encoding` `f32` | The embedding, L2-normalised, `dim` long |
+| `vector_f16` | base64 string | `encoding` `f16` | The same at half precision, `2 × dim` bytes, exactly as `vectors.db` stores it (`internal/vectors.Encode`) |
 
-Errors: `not_found`, `decode_failed`, `unsupported`, `runtime_missing`, `model_not_ready`, `out_of_memory`, `bad_request`, `internal`.
+A `tokens` vector is in the same space as the model's image vectors.
 
-### `embed_text`
-
-Params: `ids` (array of 1 to 4096 non-negative integers, required), `model` (string, required). `ids` are token numbers: the app turns text into tokens, in Go, and cuts or pads them to what the model expects. The worker only runs the model.
-
-Result: as `embed_image`. The vector is in the same space as the model's image vectors.
-
-Errors: `unsupported` (the model has no text input), `runtime_missing`, `model_not_ready`, `out_of_memory`, `bad_request`, `internal`.
+Errors: `not_found`, `decode_failed`, `unsupported` (the model does not read this kind), `runtime_missing`, `model_not_ready`, `out_of_memory`, `bad_request`, `internal`.
 
 ### `tag`
 
@@ -201,18 +221,27 @@ Params:
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `path` | string | Yes | The file |
 | `model` | string | Yes | A loaded tagger |
-| `threshold` | number, 0 to 1 | Yes | Tags scoring below this are left out |
+| `input` | object | Yes | As for `embed`; taggers read `image` |
+| `threshold` | number, 0 to 1 | Yes | Tags scoring below this are left out, in any namespace not named in `thresholds` |
+| `thresholds` | object of namespace to number, 0 to 1 | No | A floor per namespace (`{"general": 0.25, "character": 0.5}`) |
 
 Result:
 
 | Field | Type | Meaning |
 |---|---|---|
 | `model` | string | The model ID |
-| `tags` | array | One object per tag, highest score first: `text` (string), `ns` (string: the model's own grouping, such as `general`, `character`, `rating`) and `score` (number, 0 to 1) |
+| `tags` | array | One object per tag, highest score first: `text` (string), `ns` (string: the namespace as the labels file gives it, such as `general`, `character`, `rating`) and `score` (number, 0 to 1) |
 
-Errors: as `embed_image`.
+Errors: as `embed`.
+
+### Batches
+
+Each loaded model has a queue on one inference thread. The thread runs a batch when `max_batch` requests wait, or when the oldest has waited `batch_wait_ms`. Decoding and pre-processing run on the decode threads before a request joins the queue. A file that fails to decode fails only its own request; a batch that fails in ONNX Runtime fails each of its requests with the same code.
+
+**One decode for several models**: when the worker decodes an image for one model, it makes the resized input of every loaded image model at once and keeps them, keyed by path, size, modified time and the pre-processing, for 10 seconds and at most 96 MB in all, the oldest dropped first. A `tag` right after an `embed` of the same file reuses them; the app sends the two back to back. The decoded original is never kept.
+
+**A sticky CUDA error** (an illegal address, a launch failure: one after which the CUDA context cannot be used again) fails the request with `internal`, then the worker logs it and exits with code 3, which the app treats as a crash and restarts it, replaying the runtime and the models.
 
 ## Errors
 
@@ -231,7 +260,7 @@ Errors: as `embed_image`.
 
 ### Fatal errors
 
-A request line over 8 MiB and a failed write to stdout cannot be answered, because the stream is no longer trustworthy: the worker logs the reason to stderr and exits with code 2, which the app treats like any other exit. A line that is not valid JSON, or is empty, is not fatal: it gets `id` 0 and `bad_request`. Exit codes: 0 a clean stop, 2 a fatal protocol error, anything else a crash.
+A request line over 8 MiB and a failed write to stdout cannot be answered, because the stream is no longer trustworthy: the worker logs the reason to stderr and exits with code 2, which the app treats like any other exit. A line that is not valid JSON, or is empty, is not fatal: it gets `id` 0 and `bad_request`. Exit codes: 0 a clean stop, 2 a fatal protocol error, 3 a sticky CUDA error, anything else a crash.
 
 ## Log lines on stderr
 
@@ -246,7 +275,9 @@ libvips' and GLib's own lines come the same way, their source first (`warn VIPS:
 
 ## Versioning
 
-`protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field, a changed meaning, a new required field. An optional field, a method or an error code does not change it; an older worker answers an unknown method with `bad_request`. The app and the worker ship together, so a mismatch means a broken install, and the check makes that obvious.
+`protocol` is one integer. It goes up only for a change an older peer would misread: a removed or renamed field or method, a changed meaning, a new required field. An optional field, a method or an error code does not change it; an older worker answers an unknown method with `bad_request`. The app and the worker ship together, so a mismatch means a broken install, and the check makes that obvious.
+
+Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved `tag`'s `path` into `input`, made `load_model`'s `inputs` required and its `preprocess` one object per input kind, and dropped `tokenizer_file`. No version 1 peer ever answered a model method, so nothing else changed.
 
 ## Schema and golden transcripts
 

@@ -29,8 +29,8 @@ The app and the worker ([0005](0005-worker-process.md)) exchange requests carryi
 | `thumbnail` | Read the file once; a thumbnail and the original's size; with `probe`, MD5, grey image and metadata. Also downscales for the caption server. |
 | `load_runtime` | Open the GPU pack in a folder; returns version and providers |
 | `load_model`, `unload_model` | ONNX sessions and GPU memory |
-| `embed_image`, `embed_text` | An embedding; `embed_text` takes token numbers |
-| `tag` | Raw tags with scores |
+| `embed` | An embedding of one input with its kind: an image file, or token numbers made in Go |
+| `tag` | Raw tags with scores for one input |
 
 | Code | Meaning | App action |
 |---|---|---|

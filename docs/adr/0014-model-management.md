@@ -12,19 +12,19 @@ Model files are large, carry their own licences and improve often. The app does 
 
 | Role | Runs in | Source |
 |---|---|---|
-| Image embedding | Worker, ONNX Runtime | ONNX files from Hugging Face |
-| Tagger | Worker, ONNX Runtime | ONNX file plus tag list from Hugging Face |
+| Image embedding (`embedder:image`) | Worker, ONNX Runtime | ONNX files from Hugging Face |
+| Tagger (`tagger:image`, and `tagger:image:photo` for the files its condition names) | Worker, ONNX Runtime | ONNX file plus tag list from Hugging Face |
 | Captioner | The owner's model server | Set up by the owner |
 | Resolver (text model for merge leftovers) | The owner's model server | Can be the same model as the captioner |
 | Text embedding (later) | Worker, ONNX Runtime | ONNX files from Hugging Face |
 
-**Catalogue.** A manifest lists known models: an ID including the version, role, family, files with URL, size and SHA-256, approximate VRAM, licence, and the pre-processing values. A new model of a supported family is a manifest entry, not a code change.
+**Catalogue.** A manifest lists known models: an ID including the version, role, family, files with URL, size and SHA-256, approximate VRAM, licence, and the pre-processing values. A new model of a supported family is a manifest entry, not a code change. The catalogue is built into the app and updates without a release from the project's repository; an installed model keeps its manifest as installed ([0047](0047-phase-4-fast-models.md) §16).
 
-**Downloader.** Resumable, checksum-verified, with progress, into the models folder: `models` next to the app by default, shown and changeable in Settings; the runtime pack goes into the same folder. Moving it, a missing or full drive, and how old copies leave (only through the recycle bin, [0033](0033-deleting-is-an-option-with-guards.md)) are in [0047](0047-phase-4-fast-models.md) §4. Each model's licence is shown and accepted before its download and kept with its files (0047 §11).
+**Downloader.** Resumable, checksum-verified, with progress, into the models folder: `models` next to the app by default, shown and changeable in Settings; the runtime pack goes into the same folder. Moving it, a missing or full drive, and how old copies leave (only through the recycle bin, [0033](0033-deleting-is-an-option-with-guards.md)) are in [0047](0047-phase-4-fast-models.md) §4. Each model's licence is shown and accepted before its download and kept with its files (0047 §11). After the download, a known-answer check on a few fixed images must pass before the model can take a role; a model's state (downloading, checking, ready, failed check, failed, disabled after crashes) and its progress are kept in its row (0047 §10, §16).
 
 **Captioner as an endpoint** ([0008](0008-two-tier-image-description.md)). The app is only a client of an OpenAI-compatible server: it stores an address and a model name, sends images as base64, tests the connection and may list the server's models. It never starts the server or pulls a model into it.
 
-**Runtime pack.** ONNX Runtime with its CUDA provider, plus the CUDA and cuDNN libraries, is a separate download fetched on first use of a model feature. Its version must match the one the worker was built against; the app refuses one that does not. gallery-dl is fetched the same way ([0009](0009-source-capture.md)). Sources and licence questions are in [0018](0018-build-and-dependencies.md).
+**Runtime pack.** ONNX Runtime with its CUDA provider, plus the CUDA and cuDNN libraries, is a separate download fetched on first use of a model feature, offered only to an NVIDIA card and driver that CUDA 13 supports; there is no CPU fallback (0047 §16). Its version must match the one the worker was built against; the app refuses one that does not. gallery-dl is fetched the same way ([0009](0009-source-capture.md)). Sources and licence questions are in [0018](0018-build-and-dependencies.md).
 
 **Switching:**
 
@@ -41,5 +41,5 @@ Bundling a default set (gigabyte installer, mixed licences), one hard-coded mode
 - The app works with no models: browsing, sources and manual tagging need none.
 - "Any model" is true for the captioner; for embeddings and taggers it means any model of a supported family.
 - The default catalogue lists only ungated models, so no Hugging Face token is needed.
-- Download URLs can rot; the catalogue should be updatable without an app release.
+- Download URLs can rot; the catalogue updates without an app release (0047 §16).
 - Models and the runtime pack can exceed ten gigabytes, so the owner chooses where they go.

@@ -1,5 +1,5 @@
 {
-  "protocol": 1,
+  "protocol": 2,
   "modes": {
     "replay": "Send the requests to a real worker with no runtime and no models. Each response must have the same id and the same error code, or be a success where the transcript shows one. Messages are not compared.",
     "shape": "Not replayed. Every line must validate against the schema, the Go client must encode each request and decode each response, and the worker must parse each request."
@@ -18,12 +18,12 @@
     {
       "file": "inference.jsonl",
       "mode": "shape",
-      "covers": "embed_image, embed_text, tag, an empty tag list"
+      "covers": "embed of an image and of tokens, both encodings, tag with thresholds per namespace, an empty tag list"
     },
     {
       "file": "errors-shape.jsonl",
       "mode": "shape",
-      "covers": "error codes that need real files, a runtime or a fault"
+      "covers": "error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read"
     },
     {
       "file": "errors-static.jsonl",

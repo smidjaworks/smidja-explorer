@@ -49,8 +49,7 @@ var deadlines = map[string]time.Duration{
 	c.MethodLoadRuntime: 2 * time.Minute,
 	c.MethodLoadModel:   5 * time.Minute,
 	c.MethodUnloadModel: 30 * time.Second,
-	c.MethodEmbedImage:  60 * time.Second,
-	c.MethodEmbedText:   30 * time.Second,
+	c.MethodEmbed:       60 * time.Second,
 	c.MethodTag:         60 * time.Second,
 }
 
@@ -319,17 +318,12 @@ func (cl *Client) UnloadModel(ctx context.Context, model string) error {
 	return cl.call(ctx, c.MethodUnloadModel, map[string]string{"model": model}, nil)
 }
 
-func (cl *Client) EmbedImage(ctx context.Context, p c.EmbedImageParams) (r c.EmbedResult, err error) {
-	err = cl.call(ctx, c.MethodEmbedImage, p, &r)
+func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {
+	err = cl.call(ctx, c.MethodEmbed, p, &r)
 	return
 }
 
-func (cl *Client) EmbedText(ctx context.Context, p c.EmbedTextParams) (r c.EmbedResult, err error) {
-	err = cl.call(ctx, c.MethodEmbedText, p, &r)
-	return
-}
-
-func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagResult, err error) {
+func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagReply, err error) {
 	err = cl.call(ctx, c.MethodTag, p, &r)
 	return
 }

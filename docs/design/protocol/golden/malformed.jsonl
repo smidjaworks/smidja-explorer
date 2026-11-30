@@ -2,9 +2,9 @@
 {"id":0,"error":{"code":"bad_request","message":"invalid JSON"}}
 [1,2,3]
 {"id":0,"error":{"code":"bad_request","message":"a request must be an object"}}
-{"method":"hello","params":{"protocol":1}}
+{"method":"hello","params":{"protocol":2}}
 {"id":0,"error":{"code":"bad_request","message":"missing field \"id\""}}
-{"id":"51","method":"hello","params":{"protocol":1}}
+{"id":"51","method":"hello","params":{"protocol":2}}
 {"id":0,"error":{"code":"bad_request","message":"id must be an integer"}}
 
 {"id":0,"error":{"code":"bad_request","message":"empty line"}}
