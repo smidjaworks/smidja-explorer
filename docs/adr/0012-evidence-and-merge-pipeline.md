@@ -28,7 +28,7 @@ A tag added by hand is stored as confirmed at once, outside the merge; one taken
 
 **2. Merge into tag suggestions**, deterministically, per file:
 
-1. **Normalise** each raw tag through the alias table to a canonical typed tag.
+1. **Normalise** each raw name to its key, with its kind: stated by its source (a namespace, an artist or person field, a creator, a site's account role) or guessed for a bare name. Look it up by kind family: a stated identity kind (character, series, person, artist) finds only a tag of that kind, by name or other name; a stated descriptive kind finds the descriptive kinds, its own first; a bare name finds the one tag of its name in any kind, else an other name. A name that finds nothing is a new name of its stated or guessed kind ([0049](0049-tag-identity-aliases-and-relations.md) §5, §8).
 2. **Merge by trust.** The one trust order; other records refer to it:
 
    | Rank | Producers | Why |
@@ -40,7 +40,7 @@ A tag added by hand is stored as confirmed at once, outside the merge; one taken
    | 5 | Classifier | The owner's examples and category phrases |
    | 6 | Captioner, leftover resolver | Free text from a language model |
 
-   Agreement raises confidence; the formula, the thresholds and the trust of each producer are in [0045](0045-phase-3-merge-review-and-search.md). Disagreement on a single-valued type (medium, artist) becomes a conflict for review; a best candidate below the threshold becomes an "unsure" review item.
+   Agreement raises confidence; the formula, the thresholds and the trust of each producer are in [0045](0045-phase-3-merge-review-and-search.md). Disagreement on a single-valued kind (medium alone: a file has any number of artists, people, characters and series) becomes a conflict for review; a best candidate below the threshold becomes an "unsure" review item.
 3. **Resolve leftovers.** Unmatched raw tags and captions go to a local language model that may only choose from candidates (the vocabulary plus names in the evidence); anything new is a proposal for the owner.
 
 The merge replaces what it wrote last time, suggestions and review items (conflicts, unsure picks, unresolved raw tags, proposed tags), so unsupported suggestions disappear. It never changes a tag the owner confirmed or rejected.
@@ -49,7 +49,7 @@ The merge replaces what it wrote last time, suggestions and review items (confli
 
 ## Consequences
 
-- The merge re-runs over the library in minutes when aliases, trust order or thresholds change.
+- The merge re-runs over the library in minutes when other names, trust order or thresholds change.
 - Tagger evidence costs about 100 to 150 MB at 150k images.
 - Every suggestion can show the producers supporting it. A new producer just writes evidence.
 - The resolver needs a local text model; without one, leftovers stay unresolved.
