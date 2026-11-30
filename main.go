@@ -59,6 +59,7 @@ func init() {
 	application.RegisterEvent[api.Exchange](api.EvExchange)
 	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
+	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
 }
 
 func main() {

@@ -12,6 +12,7 @@ import * as jobs from "./jobs";
 import * as library from "./library";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
+import * as models from "./models";
 import * as pins from "./pins";
 import * as review from "./review";
 import * as savedviews from "./savedviews";
@@ -59,6 +60,7 @@ function listenToWork(): void {
   savedviews.listen();
   undo.listen();
   exchange.listen();
+  models.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -103,4 +105,5 @@ export function readShownAgain(): void {
   void collections.load();
   void savedviews.load();
   void undo.load();
+  void models.load();
 }

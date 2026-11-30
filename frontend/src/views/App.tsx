@@ -16,6 +16,8 @@ import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
+import { Models } from "./Models";
+import { TaggerCompare } from "./TaggerCompare";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
 import { Review } from "./Review";
@@ -43,6 +45,8 @@ export function App(): JSX.Element {
         <Duplicates />
         <Review />
         <History />
+        <Models />
+        <TaggerCompare />
       </div>
       <Notice />
       <DeleteDialog />

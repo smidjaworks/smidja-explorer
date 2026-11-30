@@ -147,6 +147,8 @@ func (m *Manager) DownloadedLicences(ctx context.Context) ([]api.DownloadedLicen
 			path := filepath.Join(dir, filepath.FromSlash(l.Text))
 			out = append(out, api.DownloadedLicence{
 				ID: e.ID, Name: e.Name, Part: l.Part, SPDX: l.SPDX, Path: path, Missing: !fileExists(path),
+				Version: versionOf(e, l), Summary: l.Summary, Source: l.Source, CardURL: l.CardURL,
+				AcceptedMs: acceptedMs(row),
 			})
 		}
 	}

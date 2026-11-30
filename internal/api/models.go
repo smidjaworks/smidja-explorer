@@ -150,6 +150,13 @@ type DownloadedLicence struct {
 	SPDX    string `json:"spdx"`
 	Path    string `json:"path"`    // the text kept with the files
 	Missing bool   `json:"missing"` // the folder is not there
+	// Version is a model's revision (its source's last commit, short) or
+	// the pack's version; Summary is the message key of the plain line.
+	Version    string `json:"version"`
+	Summary    string `json:"summary"`
+	Source     string `json:"source"`
+	CardURL    string `json:"cardUrl"`
+	AcceptedMs int64  `json:"acceptedMs"` // when its licence was accepted; 0 when not known
 }
 
 // ModelsMove is how a move of the models folder ended.

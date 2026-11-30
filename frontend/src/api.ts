@@ -406,6 +406,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(ViewsChangedEvent, (d) => check(ViewsChangedEvent, d.rev)),
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
+    on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -1240,3 +1241,111 @@ export async function undoStep(step: number): Promise<boolean> {
 }
 /** Calls back on every exchange.progress event. Returns the function that stops it. */
 export const onExchange = (fn: (now: Exchange) => void): (() => void) => on(ExchangeEvent, fn);
+
+// ---- the models and the GPU pack (boards 9, 17, 45, 46; ADR 0014, 0047) ----
+
+import * as ModelService from "../bindings/reflib/internal/models/service";
+import { DescribeProgress as DescribeProgressEvent, ModelsChanged as ModelsChangedEvent } from "../bindings/events";
+import type {
+  CatalogueCheck,
+  CatalogueUpdates,
+  DownloadedLicence,
+  Features as FeaturesDTO,
+  LicenceDTO,
+  LicenceText,
+  ModelDTO,
+  ModelProgress,
+  ModelsChanged,
+  ModelsFolder,
+} from "../bindings/reflib/internal/api/models";
+
+export type {
+  CatalogueCheck,
+  CatalogueUpdates,
+  DownloadedLicence,
+  LicenceDTO,
+  LicenceText,
+  ModelProgress,
+  ModelsChanged,
+  ModelsFolder,
+};
+/** Whether the model features can run here, and why not. */
+export interface Features extends Omit<FeaturesDTO, "vcMissing"> {
+  vcMissing: string[];
+}
+/** A catalogue entry, or an installed model the catalogue no longer lists, with its state. */
+export interface Model extends Omit<ModelDTO, "roles" | "licences" | "active" | "pending"> {
+  roles: string[];
+  licences: LicenceDTO[];
+  /** The roles it holds, and those it is switched to once it has read every file. */
+  active: string[];
+  pending: string[];
+}
+/** The model manager's screen: the folder, the features and the catalogue with what is installed. */
+export interface ModelsState {
+  folder: ModelsFolder;
+  features: Features;
+  catalogueVersion: number;
+  /** Where new models come from: nowhere until the project's repository is published. */
+  updates: CatalogueUpdates;
+  models: Model[];
+}
+/** How a move of the models folder or a removal ended: the old files sent to the bin, and those left. */
+export interface ModelFilesLeft {
+  left: string[];
+  trashed: number;
+}
+/** A move of the models folder: where they are now, and what stayed behind. */
+export interface ModelsMove extends ModelFilesLeft {
+  path: string;
+}
+
+const modelOf = (m: ModelDTO): Model => ({
+  ...m,
+  roles: m.roles ?? [],
+  licences: m.licences ?? [],
+  active: m.active ?? [],
+  pending: m.pending ?? [],
+});
+
+/** The model manager's screen. */
+export async function models(): Promise<ModelsState> {
+  const st = await ModelService.Models();
+  return {
+    ...st,
+    features: { ...st.features, vcMissing: st.features.vcMissing ?? [] },
+    models: (st.models ?? []).map(modelOf),
+  };
+}
+/** The full text of one part of an entry's licences, or where to read it before the download. */
+export const licenceText = (id: string, part: string): Promise<LicenceText> => ModelService.LicenceText(id, part);
+/** Accepts the entry's licences, by the key shown with them, and starts its download. */
+export const downloadModel = (id: string, licenceKey: string): Promise<void> => ModelService.Download(id, licenceKey);
+/** Pauses a download, keeping what came. */
+export const pauseModel = (id: string): Promise<void> => ModelService.Pause(id);
+/** Goes on with a paused download. */
+export const resumeModel = (id: string): Promise<void> => ModelService.Resume(id);
+/** "Try again" or "Download again". */
+export const retryModel = (id: string): Promise<void> => ModelService.Retry(id);
+/** Takes a model or the pack out of the app: its files to the recycle bin, or listed when deleting is off. */
+export const removeModel = (id: string): Promise<ModelFilesLeft> =>
+  ModelService.Remove(id).then((r) => ({ trashed: r.trashed, left: r.left ?? [] }));
+/** Puts a ready model in a role; an embedder becomes active once it has read every file. */
+export const selectModel = (role: string, id: string): Promise<void> => ModelService.Select(role, id);
+/** Gives up a role's switch to its pending model: the active one stays. */
+export const cancelSwitch = (role: string): Promise<void> => ModelService.CancelSwitch(role);
+/** Makes path the models folder, taking the models along. */
+export const moveModelsFolder = (path: string): Promise<ModelsMove> =>
+  ModelService.MoveFolder(path).then((r) => ({ path: r.path, trashed: r.trashed, left: r.left ?? [] }));
+/** Shows the models folder in Explorer. */
+export const revealModelsFolder = (): Promise<void> => ModelService.RevealFolder();
+/** "Check for new models": looks for a newer catalogue, off while it has no address; nothing downloads. */
+export const checkForModels = (): Promise<CatalogueCheck> => ModelService.CheckForModels();
+/** About › Licences' rows of what was downloaded, read from the models folder. */
+export const downloadedLicences = (): Promise<DownloadedLicence[]> =>
+  ModelService.DownloadedLicences().then((l) => l ?? []);
+/** Calls back on every models.changed event. Returns the function that stops it. */
+export const onModelsChanged = (fn: (e: ModelsChanged) => void): (() => void) => on(ModelsChangedEvent, fn);
+/** Calls back with how far each model in a role has read the library (describe.progress). Returns the function that stops it. */
+export const onModelProgress = (fn: (models: ModelProgress[]) => void): (() => void) =>
+  on(DescribeProgressEvent, (d) => fn(d.models ?? []));

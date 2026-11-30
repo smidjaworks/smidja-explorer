@@ -54,6 +54,9 @@ function sentence(told: Told): string {
   if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
   if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
   if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
+  if (told.kind === "modelsMoved") {
+    return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
+  }
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
     return t(key, { name: told.name, count: told.count });

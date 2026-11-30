@@ -100,6 +100,13 @@ export interface Refused {
   reason: string;
 }
 
+/** The models folder was moved (board 45): where to, and whether the old copies went to the recycle bin. */
+export interface ModelsMoved {
+  kind: "modelsMoved";
+  path: string;
+  binned: boolean;
+}
+
 export type Notice =
   | Counted
   | Renamed
@@ -115,7 +122,8 @@ export type Notice =
   | StepUndone
   | StepRedone
   | Partly
-  | Refused;
+  | Refused
+  | ModelsMoved;
 
 export const notice = signal<Notice | null>(null);
 

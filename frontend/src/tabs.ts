@@ -9,6 +9,7 @@
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as dupes from "./duplicates";
+import * as models from "./models";
 import * as review from "./review";
 import * as set from "./settings";
 import * as sources from "./sources";
@@ -19,7 +20,9 @@ import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind;
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history";
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history" | ModelTool;
+/** The model tools (boards 9 and 47). */
+export type ModelTool = "models" | "compare";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -76,6 +79,12 @@ export const reviewShown = (): boolean => activeTab()?.kind === "review";
 /** The history of undo is on screen (board 42). */
 export const historyShown = (): boolean => activeTab()?.kind === "history";
 
+/** The Models tab is on screen (board 9). */
+export const modelsShown = (): boolean => activeTab()?.kind === "models";
+
+/** The comparison of the taggers is on screen (board 47). */
+export const compareShown = (): boolean => activeTab()?.kind === "compare";
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
@@ -106,6 +115,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind === "review") void review.open();
   else review.hide();
   if (t.kind === "history") void undo.load();
+  if (t.kind === "models" || t.kind === "compare") void models.load();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -210,6 +220,18 @@ export const openHistory = (): void => openTool("history");
 /** Closes the history's tab. */
 export function closeHistory(): void {
   const open = tabs.value.find((t) => t.kind === "history");
+  if (open) close(open.id);
+}
+
+/** Shows the Models tab (board 9): from Settings › Models, the status pill and About. */
+export const openModels = (): void => openTool("models");
+
+/** Shows the comparison of the taggers in its own tab (board 47): from "Compare taggers" in Models. */
+export const openCompare = (): void => openTool("compare");
+
+/** Closes a model tool's tab. */
+export function closeModelTool(kind: ModelTool): void {
+  const open = tabs.value.find((t) => t.kind === kind);
   if (open) close(open.id);
 }
 
@@ -329,7 +351,17 @@ export function step(by: -1 | 1): void {
 
 // ---- kept between runs ----
 
-const tabKinds: readonly TabKind[] = ["folder", "settings", "queue", "tags", "duplicates", "review", "history"];
+const tabKinds: readonly TabKind[] = [
+  "folder",
+  "settings",
+  "queue",
+  "tags",
+  "duplicates",
+  "review",
+  "history",
+  "models",
+  "compare",
+];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
 function keptTab(v: unknown): KeptTab | null {

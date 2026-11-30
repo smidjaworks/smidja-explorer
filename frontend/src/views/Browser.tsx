@@ -8,6 +8,7 @@ import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagsShown } from "../tabs";
+import { compareShown, modelsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { BatchMenu } from "./BatchMenu";
@@ -26,7 +27,14 @@ import { questionOpen } from "./takesKeys";
 
 /** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review or the history. */
 const toolShown = (): boolean =>
-  settingsOpen.value || queueShown() || tagsShown() || duplicatesShown() || reviewShown() || historyShown();
+  settingsOpen.value ||
+  queueShown() ||
+  tagsShown() ||
+  duplicatesShown() ||
+  reviewShown() ||
+  historyShown() ||
+  modelsShown() ||
+  compareShown();
 
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();

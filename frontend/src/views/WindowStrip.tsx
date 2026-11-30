@@ -107,6 +107,8 @@ function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "duplicates") return t("dupes.title");
   if (tab.kind === "review") return t("review.title");
   if (tab.kind === "history") return t("history.title");
+  if (tab.kind === "models") return t("models.title");
+  if (tab.kind === "compare") return t("compare.tab");
   const named = tabNamedBy(tab);
   if (named !== undefined) return named;
   const loc = tab.id === tabs.active.value ? s.location.value : null;
