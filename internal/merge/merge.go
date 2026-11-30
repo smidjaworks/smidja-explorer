@@ -117,6 +117,13 @@ func spelled(text string) string {
 // key, a new name, or, for a Danbooru name's tag part, the known keys in
 // it. An ignored or empty key gives none.
 func (v *Vocabulary) resolve(o observation) []Candidate {
+	if o.tag != 0 {
+		t, ok := v.Tag(o.tag)
+		if !ok {
+			return nil // deleted since
+		}
+		return []Candidate{{Tag: t.ID, Type: t.Type, Key: tagkey.Alias(t.Name)}}
+	}
 	if o.split {
 		var out []Candidate
 		for _, t := range v.split(o.Text) {

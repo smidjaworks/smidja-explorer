@@ -57,6 +57,9 @@ type Describe struct {
 	// Tagged is told how many files a tagger wrote evidence for: the
 	// census counts them. nil tells no one.
 	Tagged func(n int)
+	// Embedded is told the files an embedder wrote vectors for: the
+	// classifier scores them. nil tells no one.
+	Embedded func(files []c.FileID)
 
 	wake chan struct{}
 	life group

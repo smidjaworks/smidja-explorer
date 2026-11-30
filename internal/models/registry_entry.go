@@ -26,6 +26,8 @@ type manifest struct {
 	Vocabulary vocabulary      `json:"vocabulary"`
 	Licence    licence         `json:"licence"`
 	When       *when           `json:"when"`
+	LogitScale float64         `json:"logit_scale"` // exponentiated, SigLIP's 109.855
+	LogitBias  float64         `json:"logit_bias"`
 	Load       json.RawMessage `json:"load"`
 }
 
@@ -77,7 +79,7 @@ func ReadManifest(dir string) Reader {
 			}
 		}
 		load.Model, load.Dir = m.ID, filepath.Join(dir, m.ID)
-		return Installed{Entry: Entry{Info: man.info(m.ID, producer), Load: withInputs(load, man)}, When: man.when()}, nil
+		return Installed{Entry: Entry{Info: man.info(m.ID, producer), Load: withInputs(load, man)}, When: man.when(), Scale: Scale{Logit: man.LogitScale, Bias: man.LogitBias}}, nil
 	}
 }
 

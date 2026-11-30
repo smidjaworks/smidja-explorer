@@ -486,3 +486,28 @@ func (r *modelRig) hasNewName(t *testing.T, name string) bool {
 	}
 	return false
 }
+
+func TestTheClassifierRunsOnTheActiveEmbedderAndScoresWhatIsEmbedded(t *testing.T) {
+	r := newModelRig(t, 3)
+	cl := NewClassifier(r.lib, r.vecs, nil, r.gov)
+	r.core.UseClassifier(cl)
+	if _, ok := cl.Model(); ok {
+		t.Fatalf("a model without an embedder in its role")
+	}
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	m, ok := cl.Model()
+	if !ok || m.Embedder.Info().ID != siglipID {
+		t.Fatalf("the classifier's model: %v", ok)
+	}
+	r.drain(t)
+	cl.mu.Lock()
+	queued := len(cl.queued)
+	cl.mu.Unlock()
+	if queued != len(r.files) {
+		t.Errorf("%d files queued for the classifier, want %d", queued, len(r.files))
+	}
+	rules := r.merge.Rules()
+	if _, ok := rules.Trust(c.ProducerClassifier, "centroid:"+siglipID); !ok {
+		t.Errorf("the classifier's evidence on the active embedder is not counted")
+	}
+}

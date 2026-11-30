@@ -51,6 +51,15 @@ func (r Role) Info() c.ModelInfo {
 type Installed struct {
 	Entry Entry
 	When  *When
+	// Scale is an embedder's calibration of a cosine to a text: its
+	// logit scale (already exponentiated) and bias; zero for none.
+	Scale Scale
+}
+
+// Scale is an embedder's logit scale and bias (ADR 0047 §1).
+type Scale struct {
+	Logit float64
+	Bias  float64
 }
 
 // Reader turns an installed model's row into its entry: the catalogue's
@@ -75,9 +84,10 @@ type RoleReader interface {
 // has none; build one with Build or NewRegistry. It is not changed once
 // built, so it is read without a lock.
 type Registry struct {
-	infos map[string]c.ModelInfo // every installed model whose entry reads
-	roles []Role                 // the ready models in roles: active, then pending, in role order
-	held  map[string]bool        // every model in a role, active or pending, ready or not
+	infos  map[string]c.ModelInfo // every installed model whose entry reads
+	scales map[string]Scale
+	roles  []Role          // the ready models in roles: active, then pending, in role order
+	held   map[string]bool // every model in a role, active or pending, ready or not
 }
 
 // Build reads the models and the roles from the store and makes the
@@ -98,7 +108,7 @@ func Build(ctx context.Context, store RoleReader, read Reader, run Runners) (*Re
 // model whose entry cannot be read is left out and logged; a role is
 // filled only by a model that is ready.
 func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run Runners) *Registry {
-	r := &Registry{infos: map[string]c.ModelInfo{}, held: map[string]bool{}}
+	r := &Registry{infos: map[string]c.ModelInfo{}, scales: map[string]Scale{}, held: map[string]bool{}}
 	entries := map[string]Installed{}
 	for _, m := range models {
 		if m.Role == c.RoleRuntime {
@@ -113,6 +123,7 @@ func NewRegistry(models []c.InstalledModel, roles []c.RoleSlot, read Reader, run
 			in.Entry.Info.Vocabulary.Labels = m.Labels
 		}
 		r.infos[m.ID] = in.Entry.Info
+		r.scales[m.ID] = in.Scale
 		if m.State == c.ModelReady {
 			entries[m.ID] = in
 		}
@@ -235,3 +246,18 @@ func (r *Registry) Roles() []Role { return slices.Clone(r.roles) }
 
 // errNoInfo is an entry with nothing to run.
 func errNoInfo(id string) error { return fmt.Errorf("the entry of %s has no producer", id) }
+
+// Scale is an installed embedder's logit scale and bias, zero when its
+// entry gives none.
+func (r *Registry) Scale(id string) Scale { return r.scales[id] }
+
+// Conditions are the conditions of the roles filled, each once.
+func (r *Registry) Conditions() []When {
+	var out []When
+	for _, role := range r.roles {
+		if role.When != nil && !slices.Contains(out, *role.When) {
+			out = append(out, *role.When)
+		}
+	}
+	return out
+}

@@ -28,7 +28,7 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 	}
 	info := role.Info()
 	labels := labelIndex(info.Vocabulary.Labels)
-	written := 0
+	written := []c.FileID{}
 	for _, f := range files {
 		got := byFile[f.job.File]
 		if err := firstError(got, len(f.views)); err != nil {
@@ -40,12 +40,10 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 			return err
 		}
 		d.finish(ctx, f.job)
-		written++
+		written = append(written, f.job.File)
 	}
-	d.counted(info.ID, written)
-	if role.Tagger != nil && d.Tagged != nil && written > 0 {
-		d.Tagged(written)
-	}
+	d.counted(info.ID, len(written))
+	d.tell(role, written)
 	return nil
 }
 
@@ -128,4 +126,16 @@ func thousandths(score float32) uint16 {
 func mustJSON(v any) json.RawMessage {
 	b, _ := json.Marshal(v)
 	return b
+}
+
+// tell tells the census of files tagged and the classifier of files
+// embedded.
+func (d *Describe) tell(role models.Role, files []c.FileID) {
+	switch {
+	case len(files) == 0:
+	case role.Tagger != nil && d.Tagged != nil:
+		d.Tagged(len(files))
+	case role.Embedder != nil && !role.Pending && d.Embedded != nil:
+		d.Embedded(files)
+	}
 }

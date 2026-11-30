@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"reflib/internal/classify"
 	"reflib/internal/merge"
 	"reflib/internal/models"
 
@@ -16,10 +17,6 @@ import (
 // The models in their roles (ADR 0047 §15): the registry, built from the
 // installed models and model_roles, and built again when a role changes;
 // the merge, the scheduler, the census and the clean-up follow it.
-
-// The classifier's trust per rule kind (ADR 0047 §8): its evidence's model
-// is "<rule kind>:<embedding model ID>".
-var classifierTrust = map[c.RuleKind]float64{c.RulePhrase: 0.55, c.RuleCentroid: 0.9, c.RuleLinear: 0.9}
 
 // ModelRoles holds the registry. The zero value is not usable; call
 // NewModelRoles.
@@ -120,11 +117,7 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 		if info.Producer != c.ProducerEmbedder {
 			continue
 		}
-		for _, kind := range []c.RuleKind{c.RulePhrase, c.RuleCentroid, c.RuleLinear} {
-			out = append(out, merge.ModelTrust{
-				Producer: c.ProducerClassifier, Model: string(kind) + ":" + info.ID, Trust: classifierTrust[kind],
-			})
-		}
+		out = append(out, classify.Trusts(info.ID)...)
 	}
 	return out
 }
@@ -162,5 +155,31 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 	}
 	if err := k.Describe.EnsureFiles(ctx, files); err != nil {
 		log.Printf("describe: the jobs of files just claimed: %v", err)
+	}
+}
+
+// UseClassifier has the classifier run on the active embedder with its
+// scale, keep the condition scores of the roles' conditions, and score
+// the files the scheduler embeds. Call it after UseModels.
+func (k *Core) UseClassifier(cl *Classifier) {
+	k.Classifier = cl
+	roles := k.Models
+	cl.Model = func() (ClassifierModel, bool) {
+		reg := roles.Registry()
+		e, ok := reg.Embedder(c.KindImage)
+		if !ok {
+			return ClassifierModel{}, false
+		}
+		s := reg.Scale(e.Info().ID)
+		return ClassifierModel{Embedder: e, Scale: classify.Scale{Logit: s.Logit, Bias: s.Bias}}, true
+	}
+	if conds := roles.Registry().Conditions(); len(conds) > 0 {
+		cl.Watched = mapSlice(conds, func(w models.When) c.RoleCondition {
+			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
+		})
+	}
+	roles.OnChange(func(*models.Registry) { cl.Kick() })
+	if k.Describe != nil {
+		k.Describe.Embedded = cl.Enqueue
 	}
 }

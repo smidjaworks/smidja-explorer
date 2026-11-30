@@ -31,6 +31,8 @@ func modelTags(e c.Evidence, r Rules) []observation {
 	switch e.Kind {
 	case c.EvidenceLabelScores:
 		return labelTags(e, m)
+	case c.EvidenceTagScores:
+		return tagScores(e, m)
 	case c.EvidenceRawTags:
 		var tags []c.RawTag
 		if json.Unmarshal(e.Payload, &tags) != nil {
@@ -83,4 +85,22 @@ func (m ModelTrust) observe(out []observation, e c.Evidence, t c.RawTag, kind c.
 		Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, Text: t.Text, P: m.Trust * float64(t.Score)},
 		kind:  kind, raw: t,
 	})
+}
+
+// tagScores reads the classifier's tag_scores: the library's tags by ID,
+// each at its score.
+func tagScores(e c.Evidence, m ModelTrust) []observation {
+	var ts c.TagScores
+	if json.Unmarshal(e.Payload, &ts) != nil || len(ts.Scores) != len(ts.Tags) {
+		return nil
+	}
+	out := make([]observation, 0, len(ts.Tags))
+	for i, tag := range ts.Tags {
+		score := float64(ts.Scores[i]) / 1000
+		out = append(out, observation{
+			Piece: Piece{Producer: e.Producer, Model: e.Model, From: FromTag, P: m.Trust * score},
+			tag:   tag,
+		})
+	}
+	return out
 }

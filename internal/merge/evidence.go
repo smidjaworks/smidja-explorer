@@ -38,6 +38,7 @@ type observation struct {
 	kind  c.TagType
 	raw   c.RawTag
 	split bool
+	tag   c.TagID // a known tag by its ID: the classifier's evidence
 }
 
 // observations reads the evidence the merge uses (ADR 0045 §5, 0047 §3):

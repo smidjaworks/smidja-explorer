@@ -214,6 +214,10 @@ func (sh *shell) useModels(core *app.Core) {
 	sh.gov.FreeCard = sh.host.FreeCard
 	sh.gov.ModelBusy = d.Busy
 	core.UseModels(sh.roles, d, census)
+	cl := app.NewClassifier(core.Lib, sh.vectors, core.Held, sh.gov)
+	heavy := cl.Held
+	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
+	core.UseClassifier(cl)
 }
 
 // settingModelsFolder is the models folder the owner chose; empty is the
@@ -379,6 +383,7 @@ func (sh *shell) start() {
 	sh.core.Merge.Start()
 	sh.core.Census.Start()
 	sh.core.Describe.Start()
+	sh.core.Classifier.Start()
 	sh.repair.Start()
 	sh.core.Index.Start()
 	sh.startTray()
@@ -451,11 +456,12 @@ func (sh *shell) stop() {
 	// scans and the hubs: what they read is told on through sources.changed,
 	// tags.changed, review.count and the scans' events, and what the scans
 	// find wakes them. The merge before the indexer: it changes indexed tags.
-	sh.core.Sources.Stop() // between two files; it needs only the library
-	sh.core.Merge.Stop()   // between two chunks; it needs only the library
-	sh.core.Census.Stop()  // between two pages; it needs only the library
-	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
-	sh.core.Index.Stop()   // between two chunks; it needs only the library
+	sh.core.Sources.Stop()    // between two files; it needs only the library
+	sh.core.Merge.Stop()      // between two chunks; it needs only the library
+	sh.core.Census.Stop()     // between two pages; it needs only the library
+	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
+	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
+	sh.core.Index.Stop()      // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()

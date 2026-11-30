@@ -90,3 +90,18 @@ func TestAnUnknownLabelIsANewGeneralName(t *testing.T) {
 		t.Errorf("an unknown general name: %+v", cands)
 	}
 }
+
+func TestTagScoresAreReadByTagID(t *testing.T) {
+	phrase := ModelTrust{Producer: c.ProducerClassifier, Model: "phrase:siglip", Trust: 0.55}
+	ev := []c.Evidence{{
+		Producer: c.ProducerClassifier, Model: "phrase:siglip", Kind: c.EvidenceTagScores,
+		Payload: payload(t, c.TagScores{Tags: []c.TagID{portrait, 99}, Scores: []uint16{800, 900}}),
+	}}
+	cands := Candidates(ev, vocab(false), taggerRules(phrase))
+	if len(cands) != 1 || math.Abs(confidenceOf(cands, portrait)-0.44) > 1e-6 {
+		t.Errorf("a known tag at 0.8 × 0.55, a deleted one left out: %+v", cands)
+	}
+	if got := Candidates(ev, vocab(false), DefaultRules()); len(got) != 0 {
+		t.Errorf("an embedding model in no role counted: %+v", got)
+	}
+}
