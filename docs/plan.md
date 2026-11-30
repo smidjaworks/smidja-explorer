@@ -253,7 +253,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Review, tags, saved views and collections (board 24; views and collections are 3b), tags with a description (board 27) (3); metadata in the viewer (board 31) and a first tag manager (board 32), to be agreed | Search results (3) |
 | Saved views, favourites and collections, undo, export and import, the start-up check (boards 40 to 44, 3b), to be agreed | |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
-| The Queue with every kind of background work, its state, what it waits for, failures by step and recent activity (board 6, 4), waiting for the owner | |
+| The Queue with every kind of background work, its state, what it waits for, failures by step and recent activity (board 6, 4), agreed with the owner | |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
 Shown on the phase 1 boards but built later:

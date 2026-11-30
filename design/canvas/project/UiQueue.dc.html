@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1830px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; align-items: stretch; gap: 8px">
 
 <!-- The Queue tab twice: Paper while working and held, Graphite when everything is up to date -->
 <sc-for list="{{panes}}" as="p" hint-placeholder-count="2">
@@ -39,7 +39,7 @@ body{margin:0}
 <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <sc-for list="{{col.groups}}" as="g" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px">
-<div style="display: flex; align-items: baseline; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="{{g.title}}"></x-import><span style="font-size: 12px; color: var(--mute)">{{g.note}}</span></div>
+<div style="display: {{g.headShow}}; align-items: baseline; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="{{g.title}}"></x-import><span style="font-size: 12px; color: var(--mute)">{{g.note}}</span></div>
 <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
 <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-radius: 8px; background: {{r.bg}}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px">
@@ -68,7 +68,7 @@ body{margin:0}
 <span style="margin-top: auto; font-size: 12px; color: var(--mute)">{{p.failNote}}</span>
 </div>
 <div style="flex: 1 1 440px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Recent activity" meta="Since the app started">The last 20 passes that ended, newest first.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Recent activity" meta="Since the app started">The last 20 passes that ended, newest first. Earlier ones are in the log folder.</x-import>
 <sc-for list="{{p.activity}}" as="a" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{a}}" columns="{{acols}}" style="display: block"></x-import></sc-for>
 </div>
 </div>
@@ -76,15 +76,15 @@ body{margin:0}
 </div>
 </sc-for>
 
-<!-- Notes: rules, the API it needs, the owner's questions -->
+<!-- Notes: rules, the API it needs, what stays in force -->
 <div style="flex: 0 0 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--warn)">
-<span style="font-weight: 600; color: var(--warn)">Waiting for the owner: not agreed</span>
-<span style="color: var(--mute)">The owner asked for a Queue that shows all the background work, not only the thumbnails and the models. Left: Paper, working with the models held. Middle: Graphite, everything up to date, the failures opened from the PixAI line. Copy and move keep their own panel (board 23); a running one gets a line here with Open.</span>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<span style="color: var(--mute)">The owner asked for a Queue that shows all the background work, not only the thumbnails and the models. Left: Paper, working with the models held. Middle: Graphite, everything up to date, Upkeep folded to one line, the failures opened from the PixAI line. Copy and move keep their own panel (board 23); a running one gets a line here with Open.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules, new (waiting for the owner)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="13"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (agreed with the owner)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="16"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">What Go has to send (internal/api)</span>
@@ -94,15 +94,11 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Still in force (ADR 0047 §12, §13; ADR 0021)</span>
 <sc-for list="{{kept}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
-</div>
 </div>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -121,69 +117,68 @@ const row = (name, tone, state, count, now, o = {}) => ({
   bg: o.raised ? 'var(--raised)' : 'transparent',
 });
 const W = 'ok', H = 'warn', I = 'idle';
+// A group of lines; headShow 'none' for a group folded to one line.
+const grp = (title, note, rows, headShow = 'flex') => ({ title, note, rows, headShow });
 
 const workingCols = [
   { groups: [
-    { title: 'New and changed files', note: 'In this order for each file', rows: [
+    grp('New and changed files', 'In this order for each file', [
       row('Folder scans', W, 'Working', '12,410 files found', 'Listing D:\\Refs\\Armor\\2024 · 1 of 3 library folders · then watched for changes', { raised: true }),
       row('Thumbnails and embedded metadata', W, 'Working', '380 of 2,410', 'Files found in D:\\Refs\\Armor; what is on screen comes first', { value: 380, max: 2410, failed: 9 }),
       row('Download sources and sidecar files', W, 'Working', '640 of 2,410', 'Reading sources in D:\\Refs\\Armor · 14 in use by another program, read again later', { value: 640, max: 2410 }),
       row('Fingerprints of videos and other files', I, 'Up to date', 'Last finished 12:40', ''),
-    ] },
-    { title: 'Models', note: 'On the graphics card, one batch of 16 at a time', rows: [
+    ]),
+    grp('Models', 'On the graphics card, one batch of 16 at a time', [
       row('Image similarity with SigLIP 2 so400m', H, 'Held: another program is using the graphics card', '41,208 of 150,000', '', { value: 41208, max: 150000, failed: 4 }),
       row('Tags with PixAI tagger v0.9', H, 'Held: another program is using the graphics card', '31,960 of 150,000', '', { value: 31960, max: 150000, failed: 6 }),
       row('Photo tags with JoyTag', H, 'Waiting for image similarity', '2,140 of 8,412 photos so far', 'Reads only what image similarity finds to be a photo', { value: 2140, max: 8412, failed: 4 }),
-    ] },
+    ]),
   ] },
   { groups: [
-    { title: 'From what the models found', note: 'Starts when a model has written', rows: [
+    grp('From what the models found', 'Starts when a model has written', [
       row('Tags from your examples', H, 'Waiting for image similarity', '12 tags due', 'Fits a tag again after an answer in review; scores each file image similarity reads'),
       row('Suggestions for review', W, 'Working', '804 files due', 'Updating suggestions for review in D:\\Refs\\Poses, from new tags of PixAI; the Review tab\'s count follows', { value: 220, max: 1024 }),
       row('Counting new tag names', I, 'Waiting for more tags', '3,120 of 5,000', 'Counts again after 5,000 more files are tagged; a name goes to review once it is on 20 files', { value: 3120, max: 5000 }),
       row('Look-alike groups', H, 'Waiting for image similarity', 'Last finished 08:55', 'Made again 5 minutes after image similarity stops writing'),
-    ] },
-    { title: 'Upkeep', note: 'Light work, on its own schedule', rows: [
+    ]),
+    grp('Upkeep', 'Light work, on its own schedule', [
       row('Search index', W, 'Working', '64 of 380', '', { value: 64, max: 380 }),
       row('Clean-up of thumbnails and image similarity', I, 'Up to date', 'Last finished yesterday 21:10', 'Every week, as set in Settings · next on 6 December'),
       row('Library check', I, 'Passed', 'Last finished 09:13', ''),
-      row('Forgetting old records', I, 'Up to date', 'Last finished 09:14', 'Folders not opened for 30 days, files deleted in the app 30 days ago'),
-    ] },
-    { title: 'Started elsewhere', note: 'Shown only while they run', rows: [
+      row('Clearing out deleted files\' records', I, 'Up to date', 'Last finished 09:14', 'Folders not opened for 30 days, files deleted in the app 30 days ago'),
+    ]),
+    grp('Started elsewhere', 'Shown only while they run', [
       row('Export', W, 'Working', '41,000 of 150,000', 'To D:\\Backup\\library-2026-11-30.jsonl', { value: 41000, max: 150000, open: true }),
       row('Download of WD tagger v3', W, 'Working', '1.2 of 2.4 GB', '', { value: 12, max: 24, open: true }),
       row('Copying 12 files to D:\\Refs\\New', W, 'Working', '3 of 12', '', { value: 3, max: 12, open: true }),
-    ] },
+    ]),
   ] },
 ];
 
 const idleCols = [
   { groups: [
-    { title: 'New and changed files', note: 'In this order for each file', rows: [
+    grp('New and changed files', 'In this order for each file', [
       row('Folder scans', I, 'Watching 3 library folders', 'Last finished 12:38', ''),
       row('Thumbnails and embedded metadata', I, 'Up to date', '150,000 of 150,000', '', { failed: 9 }),
       row('Download sources and sidecar files', I, 'Up to date', 'Last finished 12:30', '14 in use by another program, read again at the next pass'),
       row('Fingerprints of videos and other files', I, 'Up to date', 'Last finished 12:40', ''),
-    ] },
-    { title: 'Models', note: 'On the graphics card, one batch of 16 at a time', rows: [
+    ]),
+    grp('Models', 'On the graphics card, one batch of 16 at a time', [
       row('Image similarity with SigLIP 2 so400m', I, 'Up to date', '150,000 of 150,000', '', { failed: 4 }),
       row('Tags with PixAI tagger v0.9', I, 'Up to date', '150,000 of 150,000', '', { failed: 6, raised: true }),
       row('Photo tags with JoyTag', I, 'Up to date', '8,412 of 8,412 photos', '', { failed: 4 }),
-    ] },
+    ]),
   ] },
   { groups: [
-    { title: 'From what the models found', note: 'Starts when a model has written', rows: [
+    grp('From what the models found', 'Starts when a model has written', [
       row('Tags from your examples', I, 'Up to date', 'Last finished 13:02', ''),
       row('Suggestions for review', I, 'Up to date', 'Last finished 13:03', 'Every file\'s evidence merged; 140 suggestions waiting in Review'),
       row('Counting new tag names', I, 'Up to date', 'Last finished 12:58', ''),
       row('Look-alike groups', I, 'Up to date', 'Last finished 13:08', ''),
-    ] },
-    { title: 'Upkeep', note: 'Light work, on its own schedule', rows: [
-      row('Search index', I, 'Up to date', 'Last finished 13:03', ''),
-      row('Clean-up of thumbnails and image similarity', I, 'Up to date', 'Last finished yesterday 21:10', 'Every week, as set in Settings · next on 6 December'),
-      row('Library check', I, 'Passed', 'Last finished 09:13', ''),
-      row('Forgetting old records', I, 'Up to date', 'Last finished 09:14', ''),
-    ] },
+    ]),
+    grp('Upkeep', '', [
+      row('Upkeep', I, 'Up to date', 'Last finished 13:03', ''),
+    ], 'none'),
   ] },
 ];
 
@@ -217,7 +212,7 @@ const actWorking = [
   [n('12:12'), 'Tags from your examples', '4 tags fitted again; 312 files changed'],
   [n('11:58'), 'Tags with PixAI', 'Stopped: held by the graphics card'],
   [n('11:40'), 'Counting new tag names', '6 names reached 20 files'],
-  [n('09:14'), 'Forgetting old records', '212 files'],
+  [n('09:14'), 'Clearing out deleted files\' records', '212 files'],
   [n('09:13'), 'Library check', 'Passed'],
 ];
 const actIdle = [
@@ -249,25 +244,28 @@ const panes = [
 ];
 
 const rules = [
-  { n: '1', text: 'The Queue has one line for each kind of background work, always in the same place, in the order work flows: new and changed files, models, what comes from the models\' answers, upkeep. A line never hides because it is idle.' },
-  { n: '2', text: 'A model\'s line exists while the model holds a role; its name is the role\'s words with the model ("Tags with PixAI tagger v0.9").' },
-  { n: '3', text: 'Each line says one state: Working; Waiting for <the line it needs>; Held: <the pill\'s reason>; Paused; Up to date (Passed for the library check).' },
-  { n: '4', text: '"x of y" and a bar only where Go knows the total without a scan; otherwise the count so far ("12,410 files found"). Idle lines say "Last finished 12:40" instead, or yesterday and a date when older.' },
-  { n: '5', text: 'A second line says what the work is doing now when Go has it at hand: the folder, the batch, or why it waits. Nothing is read from disk to fill it.' },
-  { n: '6', text: 'Waiting names the line it waits for, so the owner sees why a line does not move: photo tags, tags from your examples and look-alike groups wait for image similarity.' },
-  { n: '7', text: 'Suggestions for review is the merge: it turns each file\'s evidence into the suggestions and questions the Review tab counts. Its line says how many files are due; once it is up to date, the Review count is final.' },
-  { n: '8', text: '"N failed" is shown only above 0. It opens Could not be processed below on that step; All shows every step. Files read again later (in use by another program, on a drive that is away) are counted on the line, never listed.' },
-  { n: '9', text: 'Export and import, model downloads, moving the models folder and copy and move get a line under Started elsewhere only while they run, with Open to their own screen (boards 43, 9 and 46, 45, 23).' },
-  { n: '10', text: 'The start-up window\'s work (library check before opening, database updates, moving the data folder) runs before this tab exists; it shows only in Recent activity.' },
-  { n: '11', text: 'Recent activity lists the last 20 passes that ended since the app started, newest first: time, the line\'s name, counts in words. A pass held or paused before its end says "Stopped" and why.' },
-  { n: '12', text: 'The heading says the first reason that holds, as the pill does, and one main button: Pause, Resume or Run now. No line has a button of its own except failed and Open.' },
-  { n: '13', text: 'The tab reads the whole state when opened, then follows jobs.progress, at most once a second, and jobs.activity.' },
+  { n: '1', text: 'The Queue has one line for each kind of background work, always in the same place, in the order work flows: new and changed files, models, what comes from the models\' answers, upkeep. A line never hides because it is idle; only Upkeep folds (rule 2).' },
+  { n: '2', text: 'While nothing in Upkeep runs and none of its lines has failed, the group folds to one line, "Upkeep: up to date", with the last time any of it finished. It opens out to its four lines when something in it runs or fails, and folds again when all are up to date.' },
+  { n: '3', text: 'A model\'s line exists while the model holds a role; its name is the role\'s words with the model ("Tags with PixAI tagger v0.9").' },
+  { n: '4', text: 'Each line says one state: Working; Waiting for <the line it needs>; Held: <the pill\'s reason>; Paused; Up to date (Passed for the library check).' },
+  { n: '5', text: '"x of y" and a bar only where Go knows the total without a scan; otherwise the count so far ("12,410 files found"). Idle lines say "Last finished 12:40" instead, or yesterday and a date when older.' },
+  { n: '6', text: 'A second line says what the work is doing now when Go has it at hand: the folder, the batch, or why it waits. Nothing is read from disk to fill it.' },
+  { n: '7', text: 'Waiting names the line it waits for, so the owner sees why a line does not move: photo tags, tags from your examples and look-alike groups wait for image similarity.' },
+  { n: '8', text: 'Suggestions for review is the merge: it turns each file\'s evidence into the suggestions and questions the Review tab counts. Its line says how many files are due; once it is up to date, the Review count is final.' },
+  { n: '9', text: '"N failed" is shown only above 0. It opens Could not be processed below on that step; All shows every step. Files read again later (in use by another program, on a drive that is away) are counted on the line, never listed.' },
+  { n: '10', text: 'Export and import, model downloads, moving the models folder and copy and move get a line under Started elsewhere only while they run, with Open to their own screen (boards 43, 9 and 46, 45, 23).' },
+  { n: '11', text: 'The start-up window\'s work (library check before opening, database updates, moving the data folder) runs before this tab exists; it shows only in Recent activity.' },
+  { n: '12', text: 'Recent activity covers this run only: the last 20 passes that ended since the app started, newest first, kept in memory and empty after a restart; time, the line\'s name, counts in words. A pass held or paused before its end says "Stopped" and why. The log folder keeps the history.' },
+  { n: '13', text: 'The heading says the first reason that holds, as the pill does, and one main button: Pause, Resume or Run now. One Pause holds all background work; no line pauses on its own or has a button of its own except failed and Open.' },
+  { n: '14', text: 'Work on the graphics card, the models\' lines, also follows Settings › Background work: its mode, the program list and the set hours (board 7). Its lines say so when it holds them.' },
+  { n: '15', text: 'The names stay as drawn: "Download sources and sidecar files", "Fingerprints of videos and other files", "Counting new tag names" and "Clearing out deleted files\' records" (folders not opened for 30 days, files deleted in the app 30 days ago).' },
+  { n: '16', text: 'The tab reads the whole state when opened, then follows jobs.progress, at most once a second, and jobs.activity.' },
 ];
 
 const apis = [
   { n: 'JobStatus', text: 'for every kind, not only the thumbnails: kind (a code: "scan", "thumbnail", "sources", "hash", "describe", "classify", "merge", "census", "lookalike", "search", "cleanup", "check", "prune", "export", "import", "download", "transfer"), model (for describe), state ("working", "waiting", "held", "paused", "idle"), reason (the pill\'s code, or "waits:<kind>"), done, total (0: not countable), failed, later (read again later), now ({code, path}), lastMs.' },
   { n: 'jobs.progress', text: 'carries every JobStatus, at most once a second; describe.progress, search.index, library.scan and thumbs.cleanup feed it and stay for their own screens.' },
-  { n: 'Activity(limit)', text: 'the last passes, newest first: kind, model, startMs, endMs, result ("done", "stopped", "failed"), reason, counts {files, failed, later, made}. Kept in memory, 20 at most; the event jobs.activity sends each as it ends.' },
+  { n: 'Activity(limit)', text: 'the last passes, newest first: kind, model, startMs, endMs, result ("done", "stopped", "failed"), reason, counts {files, failed, later, made}. Kept in memory for this run, 20 at most; the event jobs.activity sends each as it ends, and each is written to the log.' },
   { n: 'lastMs', text: 'per kind kept in library.db\'s settings, so "Last finished" survives a restart; the list itself does not.' },
   { n: 'Failures(kind)', text: 'already takes a kind; it gains the describe kinds per model ("describe:<model>"). Counts per kind come with JobStatus.failed.' },
   { n: 'Go', text: 'the Sources, Hasher, Merge, Census, Classifier, Lookalikes, SearchIndexer, Cleanup, Pruner, Purger and Integrity each report a JobStatus through one small type in internal/app; nothing new is read to fill it.' },
@@ -282,14 +280,7 @@ const kept = [
   { n: '6', text: 'The pill says one reason, the first that holds; the general words in the pill, the program\'s name here when the driver says which.' },
 ];
 
-const questions = [
-  { n: 'Q1', text: 'Keep idle lines at full size, or fold Upkeep to one line ("Upkeep: up to date") until something there runs?' },
-  { n: 'Q2', text: 'Recent activity for this run only, or kept across restarts (a small table in library.db)?' },
-  { n: 'Q3', text: 'Is one Pause for all enough, or should a line pause on its own (for example the photo tagger)?' },
-  { n: 'Q4', text: 'The names: "Download sources and sidecar files", "Fingerprints of videos and other files", "Counting new tag names", "Forgetting old records".' },
-];
-
-return { yes: true, tabs, panes, fcols, fh, acols, rules, apis, kept, questions };
+return { yes: true, tabs, panes, fcols, fh, acols, rules, apis, kept };
 }
 }
 </script>
