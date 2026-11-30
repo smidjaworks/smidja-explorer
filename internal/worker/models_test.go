@@ -1,0 +1,301 @@
+package worker
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/worker/workertest"
+)
+
+// The supervisor's model side (ADR 0047 §13) against the scripted fake:
+// replay after a restart, exits counted per model and against the runtime,
+// restarts on request, and the idle rule.
+
+func ctxFor(t *testing.T) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+// model is the load_model of a fake embedder of four numbers.
+func model(id string) c.LoadModelParams {
+	return c.LoadModelParams{
+		Model: id, Family: "siglip", Dir: `C:\models\` + id, Inputs: []c.InputKind{c.InputImage, c.InputTokens},
+		ImageFile: "vision.onnx", TextFile: "text.onnx", Dim: 4,
+		Preprocess: map[c.InputKind]c.Preprocess{c.InputImage: {Size: 16, Resize: "squash"}},
+	}
+}
+
+// picFile is a file the fake can find.
+func picFile(t *testing.T, name string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(p, []byte("not read"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func embedOf(id, path string) c.EmbedParams {
+	return c.EmbedParams{Model: id, Input: c.InputParams{Kind: c.InputImage, Path: path}}
+}
+
+// loaded is a supervisor with the runtime and the models loaded.
+func loaded(t *testing.T, models ...string) *watched {
+	t.Helper()
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range models {
+		if err := w.LoadModel(ctx, model(id)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return w
+}
+
+// crash ends the running worker with a thumbnail that crashes it.
+func crash(t *testing.T, w *watched) {
+	t.Helper()
+	if _, err := w.Thumbnail(ctxFor(t), c.ThumbnailParams{Path: fakeCrash}); !errors.Is(err, ErrStopped) {
+		t.Fatalf("the crash: got %v", err)
+	}
+}
+
+// lastLog is what the latest fake process was sent.
+func lastLog(t *testing.T) []string {
+	t.Helper()
+	log := workertest.Log(t)
+	if len(log) == 0 {
+		t.Fatal("no fake was started")
+	}
+	return log[len(log)-1]
+}
+
+func TestTheRuntimeAndTheModelsAreReplayedBeforeModelWork(t *testing.T) {
+	w := loaded(t, "a", "b")
+	ctx := ctxFor(t)
+	crash(t, w)
+	pic := picFile(t, "one.png")
+	if _, err := w.Embed(ctx, embedOf("b", pic)); err != nil {
+		t.Fatalf("after the restart: %v", err)
+	}
+	want := []string{"hello", `load_runtime C:\pack`, "load_model a", "load_model b", "embed " + pic}
+	if got := lastLog(t); !slices.Equal(got, want) {
+		t.Errorf("the new worker was sent %q, want %q", got, want)
+	}
+	st := w.State()
+	if st.Runtime != RuntimeLoaded || !slices.Equal(st.Models, []string{"a", "b"}) || st.Restarts != 1 {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestAModelThatKeepsStoppingTheWorkerIsDisabledAlone(t *testing.T) {
+	w := loaded(t, "a", "b")
+	ctx := ctxFor(t)
+	for range modelFailures {
+		if _, err := w.Embed(ctx, embedOf("a", fakeCrash)); !errors.Is(err, ErrStopped) {
+			t.Fatalf("the request that crashed it: %v", err)
+		}
+	}
+	if _, err := w.Embed(ctx, embedOf("a", picFile(t, "x.png"))); !errors.Is(err, ErrModelDisabled) {
+		t.Errorf("a disabled model's request: got %v", err)
+	}
+	if err := w.LoadModel(ctx, model("a")); !errors.Is(err, ErrModelDisabled) {
+		t.Errorf("loading a disabled model: got %v", err)
+	}
+	if _, err := w.Embed(ctx, embedOf("b", picFile(t, "y.png"))); err != nil {
+		t.Errorf("the other model: %v", err)
+	}
+	if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); errors.Is(err, ErrStopped) {
+		t.Errorf("thumbnails stopped: %v", err)
+	}
+	st := w.State()
+	if st.State != StateReady || !slices.Equal(st.Disabled, []string{"a"}) || !slices.Equal(st.Models, []string{"b"}) {
+		t.Errorf("state %+v", st)
+	}
+	if slices.Contains(lastLog(t), "load_model a") {
+		t.Error("a disabled model was replayed")
+	}
+	w.RetryModel("a")
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Errorf("after Try again: %v", err)
+	}
+}
+
+func TestAnExitWhileAModelLoadsCountsAgainstThatModel(t *testing.T) {
+	w := loaded(t)
+	ctx := ctxFor(t)
+	for range modelFailures {
+		if err := w.LoadModel(ctx, model("bad-crash")); !errors.Is(err, ErrStopped) {
+			t.Fatalf("the load that crashed it: %v", err)
+		}
+	}
+	if err := w.LoadModel(ctx, model("bad-crash")); !errors.Is(err, ErrModelDisabled) {
+		t.Errorf("the fourth load: got %v", err)
+	}
+	if err := w.LoadModel(ctx, model("good")); err != nil {
+		t.Errorf("another model: %v", err)
+	}
+	if st := w.State(); st.State != StateReady || st.Runtime != RuntimeLoaded {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestExitsDuringTheReplayDoNotGiveUpTheWorker(t *testing.T) {
+	w := loaded(t, "m-"+workertest.CrashAgain)
+	ctx := ctxFor(t)
+	crash(t, w)
+	// The replay of the model crashes each time; the third disables it,
+	// and the worker comes up with the runtime alone.
+	waitFor(t, func() bool { return len(w.State().Disabled) == 1 })
+	if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); errors.Is(err, ErrStopped) {
+		t.Fatalf("the worker was given up: %v", err)
+	}
+	waitFor(t, func() bool { return w.State().State == StateReady })
+	if st := w.State(); st.Runtime != RuntimeLoaded || len(st.Models) != 0 || st.Restarts != 4 {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestAWorkerThatKeepsStoppingWithTheRuntimeRunsWithoutIt(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack-` + workertest.CrashAgain}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	crash(t, w) // then the runtime's replay crashes twice more
+	waitFor(t, func() bool { return w.State().Runtime == RuntimeFailed })
+	if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); errors.Is(err, ErrStopped) {
+		t.Fatalf("thumbnails stopped: %v", err)
+	}
+	if err := w.LoadModel(ctx, model("a")); !errors.Is(err, ErrRuntimeFailed) {
+		t.Errorf("model work without the runtime: got %v", err)
+	}
+	if _, err := w.Embed(ctx, embedOf("a", "x")); !errors.Is(err, ErrRuntimeFailed) {
+		t.Errorf("a model request without the runtime: got %v", err)
+	}
+	if st := w.State(); st.State != StateReady || len(st.Models) != 0 {
+		t.Errorf("state %+v", st)
+	}
+	if got := lastLog(t); slices.ContainsFunc(got, func(s string) bool { return s != "hello" && s != "thumbnail x" }) {
+		t.Errorf("the worker without the runtime was sent %q", got)
+	}
+}
+
+func TestARestartWithoutTheRuntimeIsNotCounted(t *testing.T) {
+	w := loaded(t, "a")
+	ctx := ctxFor(t)
+	before := w.PID()
+	for range giveUpAfter + 1 {
+		if err := w.RestartWithoutRuntime(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); errors.Is(err, ErrStopped) {
+			t.Fatalf("thumbnails after the restart: %v", err)
+		}
+	}
+	st := w.State()
+	if st.State != StateReady || st.Restarts != 0 || st.Runtime != RuntimeOff || len(st.Models) != 0 || w.PID() == before {
+		t.Errorf("state %+v", st)
+	}
+	if got := lastLog(t); !slices.Equal(got, []string{"hello", "thumbnail x"}) {
+		t.Errorf("the freed worker was sent %q", got)
+	}
+	// The next load brings the runtime back first.
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastLog(t); !slices.Equal(got[2:], []string{`load_runtime C:\pack`, "load_model a"}) {
+		t.Errorf("the load after the restart sent %q", got)
+	}
+}
+
+func TestARestartWithoutTheRuntimeWaitsForTheModelRequestsInFlight(t *testing.T) {
+	w := loaded(t, "a")
+	ctx := ctxFor(t)
+	go func() { _, _ = w.Embed(ctx, embedOf("a", fakeHang)) }()
+	waitFor(t, func() bool { return slices.Contains(lastLog(t), "embed "+fakeHang) })
+	pid := w.PID()
+	short, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	if err := w.RestartWithoutRuntime(short); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("got %v, want it to wait for the request", err)
+	}
+	if w.PID() != pid {
+		t.Error("the worker was restarted with a request in flight")
+	}
+	if _, err := w.Embed(ctx, embedOf("a", picFile(t, "z.png"))); err != nil {
+		t.Errorf("model work after the wait gave up: %v", err)
+	}
+}
+
+func TestLoadingAModelTwiceSendsItOnce(t *testing.T) {
+	w := loaded(t, "a")
+	ctx := ctxFor(t)
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	changed := model("a")
+	changed.MaxBatch = 1
+	if err := w.LoadModel(ctx, changed); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"hello", `load_runtime C:\pack`, "load_model a", "unload_model a", "load_model a"}
+	if got := lastLog(t); !slices.Equal(got, want) {
+		t.Errorf("sent %q, want %q", got, want)
+	}
+	if err := w.UnloadModel(ctx, "a"); err != nil {
+		t.Fatal(err)
+	}
+	crash(t, w)
+	if _, err := w.Embed(ctx, embedOf("a", picFile(t, "p.png"))); !isCode(err, c.ErrModelNotReady) {
+		t.Errorf("an unloaded model was replayed: %v", err)
+	}
+}
+
+func TestAModelNeedsTheRuntimeFirst(t *testing.T) {
+	w := supervise(t, scripted)
+	if err := w.LoadModel(ctxFor(t), model("a")); !isCode(err, c.ErrNoRuntime) {
+		t.Errorf("got %v, want runtime_missing", err)
+	}
+}
+
+func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
+	w := resting(t, 50*time.Millisecond)
+	ctx := ctxFor(t)
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if got := w.State().State; got != StateReady {
+		t.Fatalf("a worker holding a model went %q", got)
+	}
+	if err := w.UnloadModel(ctx, "a"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, func() bool { return w.State().State == StateResting })
+	if w.State().Runtime != RuntimeOff {
+		t.Error("a rested worker is to load the runtime again")
+	}
+}
+
+func isCode(err error, code string) bool {
+	var werr *c.WorkerError
+	return errors.As(err, &werr) && werr.Code == code
+}
