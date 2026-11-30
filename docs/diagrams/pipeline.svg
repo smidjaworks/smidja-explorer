@@ -66,7 +66,7 @@ text{fill:#e7ebf3}
 <text x="723" y="226" class="t" text-anchor="middle">Source post</text>
 <text x="723" y="244" class="s" text-anchor="middle">via gallery-dl</text>
 
-<!-- extractor and describers -->
+<!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
 <text x="1185" y="211" class="t" text-anchor="middle">Extractor, one per file type</text>
 <text x="1185" y="229" class="s" text-anchor="middle">image: itself. Later: video frames, PDF pages, text chunks</text>
@@ -80,7 +80,7 @@ text{fill:#e7ebf3}
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
 <text x="1270" y="334" class="s" text-anchor="middle">Qwen VL, pausable</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
-<text x="1440" y="316" class="t" text-anchor="middle">Text describers</text>
+<text x="1440" y="316" class="t" text-anchor="middle">Text models</text>
 <text x="1440" y="334" class="s" text-anchor="middle">later</text>
 
 <!-- evidence store -->
@@ -118,7 +118,7 @@ text{fill:#e7ebf3}
 <path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr)"/>
 <text x="1002" y="117" class="l" text-anchor="middle">content</text>
 
-<!-- edges: extractor to describers -->
+<!-- edges: extractor to the models -->
 <path d="M930 240 V285" class="edge" marker-end="url(#arr)"/>
 <text x="938" y="268" class="l">image view</text>
 <path d="M1100 240 V285" class="edge" marker-end="url(#arr)"/>

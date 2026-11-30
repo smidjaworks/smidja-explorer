@@ -17,15 +17,36 @@ func (l *Library) ExportIDs(_ context.Context, in c.CollectionID) ([]c.FileID, e
 	out := []c.FileID{}
 	for _, id := range l.sortedFiles() {
 		f := l.files[id]
-		if !f.DeletedAt.IsZero() || !l.holdsWork(f) {
+		if !f.DeletedAt.IsZero() {
 			continue
 		}
-		if _, ok := l.inColl[member{coll: in, file: id}]; in != 0 && !ok {
-			continue
+		if (l.holdsWork(f) && l.exportedIn(in, id)) || l.anchorOfExported(in, id) {
+			out = append(out, id)
 		}
-		out = append(out, id)
 	}
 	return out, nil
+}
+
+// exportedIn says whether a file is in the collection; every file is
+// when in is 0. The caller holds mu.
+func (l *Library) exportedIn(in c.CollectionID, id c.FileID) bool {
+	_, ok := l.inColl[member{coll: in, file: id}]
+	return in == 0 || ok
+}
+
+// anchorOfExported says whether a file is the anchor of a look-alike
+// answer whose file is exported: not deleted, and in the collection. The
+// caller holds mu.
+func (l *Library) anchorOfExported(in c.CollectionID, id c.FileID) bool {
+	for p := range l.lookalikes {
+		if p.Anchor != id {
+			continue
+		}
+		if f := l.files[p.File]; f != nil && f.DeletedAt.IsZero() && l.exportedIn(in, p.File) {
+			return true
+		}
+	}
+	return false
 }
 
 // holdsWork says whether a file holds something of the owner's. The
@@ -50,7 +71,7 @@ func (l *Library) holdsWork(f *c.File) bool {
 			return true
 		}
 	}
-	return false
+	return len(l.anchorsOf(f.ID)) > 0
 }
 
 // ownTags says whether a file has a tag confirmed or rejected. The caller
@@ -81,7 +102,7 @@ func (l *Library) exportFile(f *c.File) c.ExportFile {
 	e := c.ExportFile{
 		ID: f.ID, Path: filepath.Join(l.dirs[f.Dir].Path, f.Name), Size: f.Size, MD5: f.MD5,
 		Created: f.CreatedAt, Modified: f.ModifiedAt, Note: f.Note, Turn: f.Turn,
-		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{},
+		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{}, NotAlike: l.anchorsOf(f.ID),
 	}
 	for _, a := range l.assigned[f.ID] {
 		if a.State != c.TagSuggested {
@@ -170,6 +191,11 @@ func (l *Library) ImportFiles(_ context.Context, step c.StepID, files []c.Import
 			}
 			l.importTags(in.File, in.Tags)
 			l.importSources(in)
+			for _, a := range in.NotAlike {
+				if l.files[a] != nil && a != in.File {
+					l.lookalikes[c.LookalikePair{File: in.File, Anchor: a}] = true
+				}
+			}
 			l.markDue(false, in.File)
 		}
 		return n, nil

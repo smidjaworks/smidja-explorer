@@ -1,0 +1,383 @@
+{
+  "format": 1,
+  "version": 1,
+  "entries": [
+    {
+      "id": "siglip2-so400m-16-384-v1",
+      "kind": "model",
+      "name": "SigLIP 2 so400m/16, 384 px",
+      "roles": ["embedder:image"],
+      "default": true,
+      "family": "siglip",
+      "runs_in": "worker",
+      "file_kinds": ["image"],
+      "inputs": ["image", "text"],
+      "vram_mb": 1800,
+      "files": [
+        {
+          "name": "onnx/vision_model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-so400m-patch16-384-ONNX/resolve/29f74e673c298fd07482d8e20138179282001eb7/onnx/vision_model_fp16.onnx",
+          "size": 857096382,
+          "sha256": "7a8059233d8076973f8f754b8bf588674baa3ac4982bd605bd1f25986e85096a"
+        },
+        {
+          "name": "onnx/text_model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-so400m-patch16-384-ONNX/resolve/29f74e673c298fd07482d8e20138179282001eb7/onnx/text_model_fp16.onnx",
+          "size": 1416135143,
+          "sha256": "6aed8a7f6fbfbbc1464e57ac7dc3582557bd9da8d7abe761163e2eaf7ad66994"
+        },
+        {
+          "name": "tokenizer.model",
+          "url": "https://huggingface.co/google/siglip2-so400m-patch16-384/resolve/dd658faac399427308559e2c3ac1e99cbe43845d/tokenizer.model",
+          "size": 4241003,
+          "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/google/siglip2-so400m-patch16-384",
+          "source": "google/siglip2-so400m-patch16-384 at dd658faac399427308559e2c3ac1e99cbe43845d; ONNX by onnx-community/siglip2-so400m-patch16-384-ONNX at 29f74e673c298fd07482d8e20138179282001eb7",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {
+        "image_file": "onnx/vision_model_fp16.onnx",
+        "text_file": "onnx/text_model_fp16.onnx",
+        "image_output": "pooler_output",
+        "text_output": "pooler_output"
+      },
+      "preprocess": {
+        "image": {"size": 384, "resize": "squash", "interp": "bilinear", "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]}
+      },
+      "tokenizer": "tokenizer.model",
+      "text_length": 64,
+      "dim": 1152,
+      "logit_scale": 109.85502624511719,
+      "logit_bias": -15.932409286499023,
+      "trust": 1,
+      "check": {"kind": "embedding", "ref": "siglip2_so400m_patch16_384", "min_cosine": 0.995, "text": true},
+      "verified": "downloaded"
+    },
+    {
+      "id": "siglip2-base-16-384-v1",
+      "kind": "model",
+      "name": "SigLIP 2 base/16, 384 px",
+      "roles": ["embedder:image"],
+      "family": "siglip",
+      "runs_in": "worker",
+      "file_kinds": ["image"],
+      "inputs": ["image", "text"],
+      "vram_mb": 700,
+      "files": [
+        {
+          "name": "onnx/vision_model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/onnx/vision_model_fp16.onnx",
+          "size": 186623196,
+          "sha256": "8ee87a1e594525050f45b5c82a56ef7bdfe328d421dc696b8d28583171954d0c"
+        },
+        {
+          "name": "onnx/text_model_fp16.onnx",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/onnx/text_model_fp16.onnx",
+          "size": 564862230,
+          "sha256": "70fc4406fb2972672aacfc9e32855ff676fda25c031b9c99429746d53a438cfa"
+        },
+        {
+          "name": "tokenizer.model",
+          "url": "https://huggingface.co/onnx-community/siglip2-base-patch16-384-ONNX/resolve/99f5d40afb5331b81eecee4bb02c360fbb9cdf8a/tokenizer.model",
+          "size": 4241003,
+          "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/google/siglip2-base-patch16-384",
+          "source": "google/siglip2-base-patch16-384 at f775b65a79762255128c981547af89addcfe0f88; ONNX by onnx-community/siglip2-base-patch16-384-ONNX at 99f5d40afb5331b81eecee4bb02c360fbb9cdf8a",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {
+        "image_file": "onnx/vision_model_fp16.onnx",
+        "text_file": "onnx/text_model_fp16.onnx",
+        "image_output": "pooler_output",
+        "text_output": "pooler_output"
+      },
+      "preprocess": {
+        "image": {"size": 384, "resize": "squash", "interp": "bilinear", "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]}
+      },
+      "tokenizer": "tokenizer.model",
+      "text_length": 64,
+      "dim": 768,
+      "logit_scale": 112.84600830078125,
+      "logit_bias": -16.77224349975586,
+      "trust": 1,
+      "check": {"kind": "sanity"},
+      "verified": "published",
+      "unverified": "Sizes and SHA-256 from Hugging Face's LFS records, not downloaded. The outputs' names and the pre-processing were not read from its files (the logit scale and bias were, from model.safetensors at the source revision); no known answers."
+    },
+    {
+      "id": "pixai-tagger-v0.9",
+      "kind": "model",
+      "name": "PixAI tagger v0.9",
+      "roles": ["tagger:image"],
+      "default": true,
+      "family": "danbooru-tagger",
+      "runs_in": "worker",
+      "file_kinds": ["image"],
+      "inputs": ["image"],
+      "vram_mb": 4000,
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/deepghs/pixai-tagger-v0.9-onnx/resolve/d8cf666911a2c3d10d586d7823259192313c7eb7/model.onnx",
+          "size": 1271365854,
+          "sha256": "a8d479098b5e23f253543c93df42391736abbb77c21c2efd3a513b9cda7b3657"
+        },
+        {
+          "name": "selected_tags.csv",
+          "url": "https://huggingface.co/deepghs/pixai-tagger-v0.9-onnx/resolve/d8cf666911a2c3d10d586d7823259192313c7eb7/selected_tags.csv",
+          "size": 596868,
+          "sha256": "76b5dd39354a7a4d9baefb94d63b44a09a4934ee15303b7eb86c38f2128eb68a"
+        },
+        {
+          "name": "preprocess.json",
+          "url": "https://huggingface.co/deepghs/pixai-tagger-v0.9-onnx/resolve/d8cf666911a2c3d10d586d7823259192313c7eb7/preprocess.json",
+          "size": 557,
+          "sha256": "5f8303626704053724fa7ac19cd269f57f5f843b6cca314276c8c4d48d335975"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/pixai-labs/pixai-tagger-v0.9",
+          "source": "pixai-labs/pixai-tagger-v0.9; ONNX by deepghs/pixai-tagger-v0.9-onnx at d8cf666911a2c3d10d586d7823259192313c7eb7",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {
+        "image_file": "model.onnx",
+        "labels_file": "selected_tags.csv",
+        "image_output": "prediction",
+        "activation": "none"
+      },
+      "preprocess": {
+        "image": {"size": 448, "resize": "squash", "interp": "bilinear", "mean": [0.5, 0.5, 0.5], "std": [0.5, 0.5, 0.5]}
+      },
+      "vocabulary": {
+        "namespaces": {"character": "character"},
+        "thresholds": {"general": 0.25, "character": 0.5},
+        "floor": 0.25
+      },
+      "trust": 0.9,
+      "check": {"kind": "tags", "ref": "pixai_tagger_v0_9", "min_score": 0.3, "score_tolerance": 0.05},
+      "verified": "downloaded"
+    },
+    {
+      "id": "wd-eva02-large-tagger-v3",
+      "kind": "model",
+      "name": "WD EVA02-Large tagger v3",
+      "roles": ["tagger:image"],
+      "family": "danbooru-tagger",
+      "runs_in": "worker",
+      "file_kinds": ["image"],
+      "inputs": ["image"],
+      "vram_mb": 4000,
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3/resolve/b25b82a03f7282e41aa2f257a52c7583b710bd1c/model.onnx",
+          "size": 1260435999,
+          "sha256": "9e768793060c7939b277ccb382783e8670e8a042d29d77aa736be0c8cc898bfc"
+        },
+        {
+          "name": "selected_tags.csv",
+          "url": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3/resolve/b25b82a03f7282e41aa2f257a52c7583b710bd1c/selected_tags.csv",
+          "size": 308468,
+          "sha256": "298633d94d0031d2081c0893f29c82eab7f0df00b08483ba8f29d1e979441217"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/SmilingWolf/wd-eva02-large-tagger-v3",
+          "source": "SmilingWolf/wd-eva02-large-tagger-v3 at b25b82a03f7282e41aa2f257a52c7583b710bd1c",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {
+        "image_file": "model.onnx",
+        "labels_file": "selected_tags.csv",
+        "image_output": "output",
+        "activation": "none"
+      },
+      "preprocess": {
+        "image": {"size": 448, "resize": "pad", "interp": "bicubic", "pad_rgb": [255, 255, 255], "mean": [0, 0, 0], "std": [1, 1, 1], "scale": 1, "bgr": true, "nhwc": true}
+      },
+      "vocabulary": {
+        "namespaces": {"character": "character", "copyright": "series"},
+        "ignored": ["rating"],
+        "thresholds": {"general": 0.25, "character": 0.5},
+        "floor": 0.25
+      },
+      "trust": 0.9,
+      "check": {"kind": "sanity"},
+      "verified": "published",
+      "unverified": "model.onnx's size and SHA-256 from Hugging Face's LFS record, not downloaded; selected_tags.csv downloaded and hashed. The output's name and the input layout (BGR, channels last, 0 to 255) are from the model card's usage, not read from the file; no known answers."
+    },
+    {
+      "id": "joytag-v1",
+      "kind": "model",
+      "name": "JoyTag",
+      "roles": ["tagger:image:photo"],
+      "default": true,
+      "family": "danbooru-tagger",
+      "runs_in": "worker",
+      "file_kinds": ["image"],
+      "inputs": ["image"],
+      "vram_mb": 2200,
+      "files": [
+        {
+          "name": "model.onnx",
+          "url": "https://huggingface.co/fancyfeast/joytag/resolve/6b7f16331a6ccf0fdce37d5a9564715f6e772b22/model.onnx",
+          "size": 366116154,
+          "sha256": "f85b7130e6e549b5b0822537007b7482e8c4c8e754c8d9a5bee08e27050e1097"
+        },
+        {
+          "name": "top_tags.txt",
+          "url": "https://huggingface.co/fancyfeast/joytag/resolve/6b7f16331a6ccf0fdce37d5a9564715f6e772b22/top_tags.txt",
+          "size": 76752,
+          "sha256": "32b1963a234af848643b2bbf47d8eff1f1c7889406810c57b980f41b2b9e01d0"
+        }
+      ],
+      "licences": [
+        {
+          "part": "model",
+          "spdx": "Apache-2.0",
+          "summary": "models.licence.apache2",
+          "card_url": "https://huggingface.co/fancyfeast/joytag",
+          "source": "fancyfeast/joytag at 6b7f16331a6ccf0fdce37d5a9564715f6e772b22; code fpgaminer/joytag",
+          "text": "licences/Apache-2.0.txt",
+          "embedded": "Apache-2.0",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "load": {
+        "image_file": "model.onnx",
+        "labels_file": "top_tags.txt",
+        "image_output": "output",
+        "activation": "sigmoid"
+      },
+      "preprocess": {
+        "image": {"size": 448, "resize": "pad", "interp": "bicubic", "pad_rgb": [255, 255, 255], "mean": [0.48145466, 0.4578275, 0.40821073], "std": [0.26862954, 0.26130258, 0.27577711]}
+      },
+      "vocabulary": {
+        "floor": 0.3
+      },
+      "trust": 0.8,
+      "when": {"tag_type": "medium", "tag_name": "photo", "min": 0.5},
+      "check": {"kind": "tags", "ref": "joytag", "min_score": 0.3, "score_tolerance": 0.05},
+      "verified": "downloaded"
+    },
+    {
+      "id": "gpu-pack-1.32.0",
+      "kind": "runtime",
+      "name": "GPU runtime pack: ONNX Runtime 1.32.0, cuBLAS 13.1, cuDNN 9.28",
+      "roles": ["runtime"],
+      "default": true,
+      "version": "1.32.0",
+      "ort_version": "1.32.0",
+      "files": [
+        {
+          "name": "microsoft.ml.onnxruntime.gpu.windows.1.32.0.nupkg",
+          "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.gpu.windows/1.32.0/microsoft.ml.onnxruntime.gpu.windows.1.32.0.nupkg",
+          "size": 155209053,
+          "sha256": "485c1af4e5719d7336c2f1cdf6d3342a3fcec88d3bad9621e33a283fff77c4c7",
+          "extract": [
+            {"from": "runtimes/win-x64/native/onnxruntime.dll", "to": "onnxruntime.dll", "size": 21034296, "sha256": "482ef0ced4d3dd035e61066e8672bae02b32ab835dc49a2ffc154809c94149c6"},
+            {"from": "runtimes/win-x64/native/onnxruntime_providers_shared.dll", "to": "onnxruntime_providers_shared.dll", "size": 21816, "sha256": "c65bec36d453ae3439c6eeac993d6c989c1328a0ae11e079c9cdd9f7fbc6eec9"},
+            {"from": "runtimes/win-x64/native/onnxruntime_providers_cuda.dll", "to": "onnxruntime_providers_cuda.dll", "size": 195548512, "sha256": "a101b256c0dc39280542b517d911e006bde3719aaf5b3e7ad8b5af74642b967f"},
+            {"from": "LICENSE", "to": "licences/onnxruntime-LICENSE.txt", "size": 1094, "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"},
+            {"from": "ThirdPartyNotices.txt", "to": "licences/onnxruntime-ThirdPartyNotices.txt", "size": 341120, "sha256": "bf8073fd6a112ac2a656bb60799652127e881689e51d37ad20df446cd5188b2d"}
+          ]
+        },
+        {
+          "name": "libcublas-windows-x86_64-13.1.1.3-archive.zip",
+          "url": "https://developer.download.nvidia.com/compute/cuda/redist/libcublas/windows-x86_64/libcublas-windows-x86_64-13.1.1.3-archive.zip",
+          "size": 403660026,
+          "sha256": "d6dfb0f7ad09730bafa1fd948bc65472e28c8a6dc30b4a2b32191f2380f9282b",
+          "extract": [
+            {"from": "libcublas-windows-x86_64-13.1.1.3-archive/bin/x64/cublas64_13.dll", "to": "cublas64_13.dll", "size": 51561584, "sha256": "b787fada026a2cfe3eb07fe6f15b73b7a2aec6083a3cbc9584eb006737b980d6"},
+            {"from": "libcublas-windows-x86_64-13.1.1.3-archive/bin/x64/cublasLt64_13.dll", "to": "cublasLt64_13.dll", "size": 480399472, "sha256": "5d9ef9e66b68713f2b2a9cd6f0219f20f458e5d36e893fe34fe483bbcd68a744"},
+            {"from": "libcublas-windows-x86_64-13.1.1.3-archive/LICENSE", "to": "licences/cuda-LICENSE.txt", "size": 67875, "sha256": "f176e5fd245a4ff1d7aee743e345e14b29c4b724f150e4858c4c6a313966d1fb"}
+          ]
+        },
+        {
+          "name": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive.zip",
+          "url": "https://developer.download.nvidia.com/compute/cudnn/redist/cudnn/windows-x86_64/cudnn-windows-x86_64-9.28.1.4_cuda13-archive.zip",
+          "size": 1299382450,
+          "sha256": "5963a8776803a2c3772a5b71ecbb27cba81977321612f5d794c0468af4e5e66b",
+          "extract": [
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn64_9.dll", "to": "cudnn64_9.dll", "size": 272496, "sha256": "4a9e4377b8dd01bbbfacfef70fc5ce0bcedac0c4a6467b08be64ee9b3a21d012"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_graph64_9.dll", "to": "cudnn_graph64_9.dll", "size": 125943920, "sha256": "6413db6e0b4bb57750797084d0b88ed7bf1e90d714f48b6d5795eae06049cc84"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_ops64_9.dll", "to": "cudnn_ops64_9.dll", "size": 33099376, "sha256": "cca7dd430d34a3a95808d119537776e0d469e147a8adab25b304ec9a81897f3c"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_heuristic64_9.dll", "to": "cudnn_heuristic64_9.dll", "size": 94795376, "sha256": "0946e0391135f4a813eae28f727fbff8dfa208ad31ffb450007f43336946fe3c"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_engines_precompiled64_9.dll", "to": "cudnn_engines_precompiled64_9.dll", "size": 219385456, "sha256": "6def0d87bef6e51c0615e04089b621ef02a5e4a5edbf1525960d33817b79ad4d"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_engines_runtime_compiled64_9.dll", "to": "cudnn_engines_runtime_compiled64_9.dll", "size": 38390896, "sha256": "01e81f1a691174e5b259d24323f483a10dfa8a34313bf2eba2a2f1d86eae12e4"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_engines_tensor_ir64_9.dll", "to": "cudnn_engines_tensor_ir64_9.dll", "size": 156784, "sha256": "2acad24ea4bdf289476b15d16bb2fe5ffea0e8b1f4aa76c65a06eb2b8d2e815f"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_cnn64_9.dll", "to": "cudnn_cnn64_9.dll", "size": 1462384, "sha256": "557cc789dd5151ba9d512f831f3b50cbbf94a1919b6577d4d19227445324434b"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_adv64_9.dll", "to": "cudnn_adv64_9.dll", "size": 89196656, "sha256": "9e8e03ccf577409c779c29307133ebff855d8cba24e2bf3557cd669c753d66e2"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/bin/x64/cudnn_ext64_9.dll", "to": "cudnn_ext64_9.dll", "size": 130160, "sha256": "51b2efd1d94140b400de39e635da5bfcfdf1d058100c75a482b426e14bcb231d"},
+            {"from": "cudnn-windows-x86_64-9.28.1.4_cuda13-archive/LICENSE", "to": "licences/cudnn-LICENSE.txt", "size": 29574, "sha256": "295a1b7118d3417f5d6a943e5f87b59e2a0631fb277129c3b15dee6248adc7cf"}
+          ]
+        }
+      ],
+      "licences": [
+        {
+          "part": "onnxruntime",
+          "spdx": "MIT",
+          "summary": "models.licence.mit",
+          "card_url": "https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime.Gpu.Windows/1.32.0",
+          "source": "Microsoft.ML.OnnxRuntime.Gpu.Windows 1.32.0 on NuGet, built from microsoft/onnxruntime rel-1.32.0 at fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+          "text": "licences/onnxruntime-LICENSE.txt",
+          "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674"
+        },
+        {
+          "part": "cuda",
+          "spdx": "LicenseRef-NVIDIA-CUDA-EULA",
+          "summary": "models.licence.nvidiaCuda",
+          "card_url": "https://docs.nvidia.com/cuda/eula/index.html",
+          "source": "NVIDIA's redistributable archive of cuBLAS 13.1.1.3 for CUDA 13",
+          "text": "licences/cuda-LICENSE.txt",
+          "sha256": "f176e5fd245a4ff1d7aee743e345e14b29c4b724f150e4858c4c6a313966d1fb"
+        },
+        {
+          "part": "cudnn",
+          "spdx": "LicenseRef-NVIDIA-cuDNN-SLA",
+          "summary": "models.licence.nvidiaCudnn",
+          "card_url": "https://docs.nvidia.com/deeplearning/cudnn/sla/",
+          "source": "NVIDIA's redistributable archive of cuDNN 9.28.1.4 for CUDA 13",
+          "text": "licences/cudnn-LICENSE.txt",
+          "sha256": "295a1b7118d3417f5d6a943e5f87b59e2a0631fb277129c3b15dee6248adc7cf"
+        }
+      ],
+      "verified": "downloaded"
+    }
+  ]
+}

@@ -184,6 +184,7 @@ func TestDeletingTagsLeavesTheFiles(t *testing.T) {
 	core.UseEvents(ev.add)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
+	noSeededTags(t, tags)
 	a := o.rows[0].ID
 	wip, _ := tags.AddNew([]int64{a}, "wip")
 	tmp, _ := tags.AddNew(nil, "tmp")
@@ -257,10 +258,20 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 	}
 }
 
+// noSeededTags deletes the medium tags a new library is seeded with (ADR
+// 0047 §8), for a test that counts every tag.
+func noSeededTags(t *testing.T, tags *TagService) {
+	t.Helper()
+	if _, err := tags.DeleteEmpty(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
+	noSeededTags(t, tags)
 	rin, _ := tags.AddNew(nil, "kagamine rin")
 	if _, err := tags.AddNew(nil, "tmp"); err != nil {
 		t.Fatal(err)

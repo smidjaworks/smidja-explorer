@@ -120,7 +120,7 @@ func TestAWorkerThatCannotBeFoundHasFailed(t *testing.T) {
 func resting(t *testing.T, idle time.Duration) *watched {
 	t.Helper()
 	w := &watched{}
-	w.Supervisor = NewSupervisor(fake(t, "1"), io.Discard, func(st State) {
+	w.Supervisor = NewSupervisor(fake(t, scripted), io.Discard, func(st State) {
 		w.mu.Lock()
 		w.states = append(w.states, st)
 		w.mu.Unlock()
@@ -161,7 +161,7 @@ func TestAnIdleWorkerExitsAndTheNextRequestStartsIt(t *testing.T) {
 func TestAWorkerAnsweringARequestDoesNotRest(t *testing.T) {
 	w := resting(t, 50*time.Millisecond)
 	waitFor(t, func() bool { return w.State().State == StateReady })
-	cl, err := w.hold(context.Background())
+	cl, err := w.hold(context.Background(), lane{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestAWorkerAnsweringARequestDoesNotRest(t *testing.T) {
 	if got := w.State().State; got != StateReady || cl.ended() {
 		t.Fatalf("a held worker rested: %q", got)
 	}
-	w.letGo()
+	w.letGo(lane{})
 	waitFor(t, func() bool { return w.State().State == StateResting })
 }
 
@@ -197,7 +197,7 @@ func equal(a, b []string) bool {
 func TestEachWorkerStartedIsReportedBeforeUse(t *testing.T) {
 	var mu sync.Mutex
 	var pids []int
-	s := NewSupervisor(fake(t, "1"), io.Discard, nil)
+	s := NewSupervisor(fake(t, scripted), io.Discard, nil)
 	s.delay = 10 * time.Millisecond
 	s.OnStart = func(pid int) {
 		mu.Lock()

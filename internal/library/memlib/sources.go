@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"slices"
 	"sort"
 
 	c "reflib/internal/contracts"
@@ -163,9 +164,41 @@ next:
 		l.evidence = append(l.evidence, e)
 	}
 	for _, e := range rows {
-		l.markDue(false, e.File)
+		if e.Kind != c.EvidenceEmbedding { // a marker changes no tag (ADR 0047 §10)
+			l.markDue(false, e.File)
+		}
 	}
 	return nil
+}
+
+func (l *Library) DeleteEvidence(_ context.Context, file c.FileID, producer, model string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.files[file] == nil {
+		return ErrNotFound
+	}
+	l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
+		return e.File == file && e.Producer == producer && e.Model == model
+	})
+	l.markDue(false, file)
+	return nil
+}
+
+func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	asked := map[c.FileID]bool{}
+	for _, f := range files {
+		asked[f] = true
+	}
+	out := []c.FileID{}
+	for _, e := range l.evidence {
+		if asked[e.File] && e.Producer == producer && e.Model == model {
+			out = append(out, e.File)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
 }
 
 func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {

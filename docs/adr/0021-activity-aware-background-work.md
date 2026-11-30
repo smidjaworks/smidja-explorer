@@ -26,13 +26,13 @@ Read from Go through Windows system calls, without cgo, behind the platform inte
 |---|---|---|
 | Full-screen game or presentation in front | The shell's notification-state query | Pause heavy and light background |
 | A listed program is running | Process list against user-added names | Pause heavy background |
-| GPU used by others | NVIDIA's management library: utilisation and memory per process, less our own | Pause heavy background; whether a model fits |
+| GPU used by others | NVIDIA's management library per process; Windows' GPU Engine counters per process where NVML gives none; the whole card, read only while our worker is idle, as the last resort | Pause heavy background; whether a model fits |
 | CPU load from others | System time counters, less our own processes | Reduce light background |
 | User activity | Time since last keyboard or mouse input | Light background runs fuller when the user is away |
 | On battery | Power status | Pause all background work |
 | Time of day | The clock | Scheduled hours |
 
-The app's and the worker's own processes are always subtracted; resuming depends only on what other programs do.
+The app's own processes are always subtracted: the app, the worker, and the WebView2 processes of its window; resuming depends only on what other programs do. Each signal holds the classes the table names, not all background work at once: others' GPU use holds the models and leaves the thumbnail backlog running ([0047](0047-phase-4-fast-models.md) §12).
 
 ### Modes
 
@@ -48,7 +48,7 @@ The controls sit in the status pill at the right of the tab strip ([0022](0022-t
 
 - Pausing is immediate: no new job is handed out; jobs in flight finish (a GPU batch takes seconds).
 - Resuming waits for a quiet period, so a game's loading screen does not restart the work.
-- After a longer pause the app unloads models with `unload_model`, returning GPU memory.
+- When heavy work is held, the app frees the graphics card at once: once the batch in flight ends, it unloads the models and restarts the worker without the runtime, which ends the CUDA context too; thumbnails pause for about a second. The models load again with the first heavy job after the hold ([0047](0047-phase-4-fast-models.md) §12).
 - The caption server just stops getting requests; whether it can release memory is not verified.
 - The worker always runs at below-normal priority.
 
@@ -72,5 +72,5 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 
 ## Not decided
 
-- Thresholds: how free the GPU must be, the quiet period (phase 4).
+- The thresholds' measured values: phase 4 starts at 15 % of others' GPU use over 10 seconds and a quiet period of 2 minutes ([0047](0047-phase-4-fast-models.md) §12), to be measured on the owner's machine only when the owner asks.
 - Whether game launchers are pre-filled in the program list (phase 4).

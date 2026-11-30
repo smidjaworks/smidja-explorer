@@ -31,6 +31,9 @@ type ExportFile struct {
 	Batch    BatchID   // 0 when in none
 	Sources  []Source  // in the order they were linked
 	Origin   *Origin   // nil when none was recorded
+	// NotAlike are the anchors of the look-alike groups the owner took
+	// the file out of (ADR 0047 §10), by ID.
+	NotAlike []FileID
 }
 
 // ContentKey is a file's content as matching knows it: its size and MD5.
@@ -57,6 +60,9 @@ type ImportFile struct {
 	Batch   BatchID
 	Sources []Source
 	Origin  *Origin
+	// NotAlike are the anchors, found here, the file was taken out of a
+	// look-alike group with.
+	NotAlike []FileID
 }
 
 // ImportCounts is what a chunk of an import did.
@@ -79,7 +85,10 @@ type ExchangeStore interface {
 	// ExportIDs lists, by ID, the files not deleted that hold something of
 	// the owner's: a tag confirmed or rejected, a note, a turn, a place in a
 	// collection, a source, a batch with a label, a recorded origin, a
-	// duplicate answer. With in, only the files of that collection.
+	// duplicate answer, a look-alike answer; and the anchors the look-alike
+	// answers of those files name, so the import finds each anchor by its
+	// line. With in, only the files of that collection, and the anchors of
+	// their answers, in it or not.
 	ExportIDs(ctx context.Context, in CollectionID) ([]FileID, error)
 	// ExportFiles reads the files in one read, in the order of ids; an
 	// unknown one is left out.
@@ -101,7 +110,7 @@ type ExchangeStore interface {
 	// the file has none, and a different one is kept and counted; a turn
 	// where the file has none; a batch where the file is in none; each
 	// source, stored as PutSource stores it, is linked; an origin where none
-	// was recorded. The files are marked due for the merge. An unknown file
+	// was recorded; each look-alike answer, an unknown anchor left out. The files are marked due for the merge. An unknown file
 	// or tag, or a batch that is not stored, is left out.
 	ImportFiles(ctx context.Context, step StepID, files []ImportFile) (ImportCounts, error)
 }

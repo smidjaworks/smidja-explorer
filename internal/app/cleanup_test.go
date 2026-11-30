@@ -64,10 +64,7 @@ func storedIDs(t *testing.T, store c.ThumbStore) []c.FileID {
 }
 
 func newSweeper(lib c.FileStore, store c.ThumbStore) sweeper {
-	return sweeper{
-		lib: lib, store: store, now: time.Now,
-		turn: func(ctx context.Context) error { return waitWhile(ctx, nil) },
-	}
+	return thumbSweeper(lib, store, func(ctx context.Context) error { return waitWhile(ctx, nil) })
 }
 
 func TestTheSweepDeletesOrphansAndKeepsMissingFiles(t *testing.T) {

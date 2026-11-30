@@ -1,0 +1,267 @@
+// Command tinyonnx writes the tiny ONNX models the worker's tests run on the
+// CPU build of ONNX Runtime (ADR 0047 §15, Testing), with their labels and
+// the outputs they must give. It was run once; its output is committed in
+// worker/testdata, and running it again writes the same bytes.
+//
+//	go run ./cmd/tinyonnx -out worker/testdata
+//
+// The image models read a 16 by 16 RGB tensor, channels first, and give 8
+// numbers through one fixed linear layer: `logits`, then `prediction` (their
+// sigmoid, the tagger form) and `pooler_output` (L2-normalised, the
+// embedder form). The text model reads token IDs, averages a fixed table's
+// rows and gives `last_hidden_state` and `pooler_output`. The protobuf is
+// written by hand (proto.go): no ONNX library, no Python. Beside them, a few
+// small images for the worker to read: a wide one with transparent parts,
+// a tall JPEG, a PNG cut inside its header and a file that is no image.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"math"
+	"os"
+	"path/filepath"
+)
+
+const (
+	side    = 16
+	pixels  = 3 * side * side
+	outputs = 8
+	vocab   = 256
+)
+
+func main() {
+	out := flag.String("out", "worker/testdata", "the folder to write into")
+	flag.Parse()
+	if err := write(*out); err != nil {
+		fmt.Fprintln(os.Stderr, "tinyonnx:", err)
+		os.Exit(1)
+	}
+}
+
+// files is every file written, by name.
+func files() (map[string][]byte, error) {
+	exp, err := expected()
+	if err != nil {
+		return nil, err
+	}
+	wide, tall, err := images()
+	if err != nil {
+		return nil, err
+	}
+	batch := dim{param: "batch_size"}
+	return map[string][]byte{
+		"wide.png":         wide,
+		"tall.jpg":         tall,
+		"broken.png":       wide[:20],
+		"not-an-image.txt": []byte("This file is text, not an image.\n"),
+		"tiny.onnx":        imageModel(typeFloat, batch),
+		"tiny-f16.onnx":    imageModel(typeFloat16, batch),
+		"tiny-batch1.onnx": imageModel(typeFloat, dim{size: 1}),
+		"tiny-int8.onnx":   imageModel(typeInt8, batch),
+		"tiny-text.onnx":   textModel(),
+		"tiny-tags.csv":    []byte(tagsCSV),
+		"tiny-tags.txt":    []byte(tagsTXT),
+		"tiny.json":        exp,
+	}, nil
+}
+
+func write(dir string) error {
+	all, err := files()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	for name, data := range all {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// weight is the linear layer's number at row i, column j: small and
+// spread over both signs, the same every run.
+func weight(i, j int) float32 {
+	return float32((i*31+j*17)%41-20) / 400
+}
+
+func bias(j int) float32 { return float32(j-4) / 8 }
+
+// embedding is the text table's number for token t, column j.
+func embedding(t, j int) float32 {
+	return float32((t*13+j*7)%29-14) / 14
+}
+
+// imageModel is the linear layer over an input of element type elem; a
+// type other than float is cast to it first.
+func imageModel(elem int64, batch dim) []byte {
+	w := make([]float32, 0, pixels*outputs)
+	for i := range pixels {
+		for j := range outputs {
+			w = append(w, weight(i, j))
+		}
+	}
+	b := make([]float32, outputs)
+	for j := range b {
+		b[j] = bias(j)
+	}
+	x := "pixel_values"
+	var nodes []msg
+	if elem != typeFloat {
+		nodes = append(nodes, node("Cast", []string{x}, []string{"x"}, attr{name: "to", i: typeFloat}))
+		x = "x"
+	}
+	nodes = append(nodes,
+		node("Flatten", []string{x}, []string{"flat"}, attr{name: "axis", i: 1}),
+		node("MatMul", []string{"flat", "W"}, []string{"mm"}),
+		node("Add", []string{"mm", "B"}, []string{"logits"}),
+		node("Sigmoid", []string{"logits"}, []string{"prediction"}),
+		node("LpNormalization", []string{"logits"}, []string{"pooler_output"}, attr{name: "axis", i: 1}, attr{name: "p", i: 2}),
+	)
+	row := []dim{batch, {size: outputs}}
+	return model("tiny", graph{
+		nodes:   nodes,
+		inits:   []msg{floats("W", w, pixels, outputs), floats("B", b, outputs)},
+		inputs:  []msg{valueInfo("pixel_values", elem, batch, dim{size: 3}, dim{size: side}, dim{size: side})},
+		outputs: []msg{valueInfo("logits", typeFloat, row...), valueInfo("prediction", typeFloat, row...), valueInfo("pooler_output", typeFloat, row...)},
+	})
+}
+
+// textModel looks each token up in a fixed table and averages the rows.
+func textModel() []byte {
+	e := make([]float32, 0, vocab*outputs)
+	for t := range vocab {
+		for j := range outputs {
+			e = append(e, embedding(t, j))
+		}
+	}
+	batch, seq := dim{param: "batch_size"}, dim{param: "sequence_length"}
+	return model("tiny-text", graph{
+		nodes: []msg{
+			node("Gather", []string{"E", "input_ids"}, []string{"last_hidden_state"}, attr{name: "axis", i: 0}),
+			node("ReduceMean", []string{"last_hidden_state"}, []string{"mean"}, attr{name: "axes", ints: []int64{1}}, attr{name: "keepdims", i: 0}),
+			node("LpNormalization", []string{"mean"}, []string{"pooler_output"}, attr{name: "axis", i: 1}, attr{name: "p", i: 2}),
+		},
+		inits:  []msg{floats("E", e, vocab, outputs)},
+		inputs: []msg{valueInfo("input_ids", typeInt64, batch, seq)},
+		outputs: []msg{
+			valueInfo("last_hidden_state", typeFloat, batch, seq, dim{size: outputs}),
+			valueInfo("pooler_output", typeFloat, batch, dim{size: outputs}),
+		},
+	})
+}
+
+// testInput is the number at flat index i of the k-th test tensor. Every
+// value is a multiple of 1/16 in -1..1, exact in half precision too.
+func testInput(k, i int) float64 {
+	return float64((i*7+k*3)%32)/16 - 1
+}
+
+// testIDs are the token lists the text model is checked with.
+var testIDs = [][]int{{5, 17, 42, 1}, {9, 9, 9, 9}}
+
+// reference is tiny.json: what the models give for the test inputs.
+type reference struct {
+	About  string      `json:"about"`
+	Logits [][]float64 `json:"logits"`
+	IDs    [][]int     `json:"ids"`
+	Text   [][]float64 `json:"text"`
+}
+
+func expected() ([]byte, error) {
+	ref := reference{
+		About: "Outputs of the tiny models, in float64 from their float32 weights. Image input k (k = 0, 1) " +
+			"has at flat index i (channels first, 3x16x16) the value ((i*7 + k*3) mod 32)/16 - 1. " +
+			"logits are before the sigmoid and before L2 normalisation; text is the L2-normalised mean of the table's rows.",
+		IDs: testIDs,
+	}
+	for k := range 2 {
+		ref.Logits = append(ref.Logits, logits(k))
+	}
+	for _, ids := range testIDs {
+		ref.Text = append(ref.Text, pooled(ids))
+	}
+	data, err := json.MarshalIndent(ref, "", "  ")
+	return append(data, '\n'), err
+}
+
+func logits(k int) []float64 {
+	row := make([]float64, outputs)
+	for j := range row {
+		sum := float64(bias(j))
+		for i := range pixels {
+			sum += testInput(k, i) * float64(weight(i, j))
+		}
+		row[j] = sum
+	}
+	return row
+}
+
+func pooled(ids []int) []float64 {
+	row := make([]float64, outputs)
+	for _, t := range ids {
+		for j := range row {
+			row[j] += float64(embedding(t, j)) / float64(len(ids))
+		}
+	}
+	var norm float64
+	for _, v := range row {
+		norm += v * v
+	}
+	norm = math.Sqrt(norm)
+	for j := range row {
+		row[j] /= norm
+	}
+	return row
+}
+
+// The labels in a CSV as PixAI's and WD's (Danbooru's category numbers,
+// a quoted name with a comma and a doubled quote, a series list) and the
+// same eight as a plain list, as JoyTag's.
+const tagsCSV = `id,tag_id,name,category,count,ips
+0,100,red,0,500,[]
+1,101,round,0,400,[]
+2,102,hatsune_miku,4,300,"[""vocaloid""]"
+3,103,vocaloid,3,200,[]
+4,104,general,9,100,[]
+5,105,"say_""hi"", twice",0,90,[]
+6,106,blue,0,80,[]
+7,107,artist_x,1,70,[]
+`
+
+const tagsTXT = "red\nround\nhatsune_miku\nvocaloid\ngeneral\nsay_\"hi\", twice\nblue\nartist_x"
+
+// images are the test pictures: wide.png, 32 by 16, red on the left half and
+// fully transparent on the right; tall.jpg, 16 by 32, a gradient.
+func images() (wide, tall []byte, err error) {
+	w := image.NewNRGBA(image.Rect(0, 0, 32, 16))
+	for y := range 16 {
+		for x := range 16 {
+			w.SetNRGBA(x, y, color.NRGBA{R: 255, A: 255})
+		}
+	}
+	var wb bytes.Buffer
+	if err := png.Encode(&wb, w); err != nil {
+		return nil, nil, err
+	}
+	t := image.NewRGBA(image.Rect(0, 0, 16, 32))
+	for y := range 32 {
+		for x := range 16 {
+			t.SetRGBA(x, y, color.RGBA{R: uint8(x * 16), G: uint8(y * 8), B: 128, A: 255})
+		}
+	}
+	var tb bytes.Buffer
+	if err := jpeg.Encode(&tb, t, &jpeg.Options{Quality: 90}); err != nil {
+		return nil, nil, err
+	}
+	return wb.Bytes(), tb.Bytes(), nil
+}

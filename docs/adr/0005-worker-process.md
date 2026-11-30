@@ -26,7 +26,7 @@ All native work runs in `rlworker.exe`, written in Zig, started and supervised b
 - The app's job queue hands the worker a few jobs at a time, so priorities change without a cancel message.
 - Every request has a deadline; an overrun is treated as a crash and the worker is killed.
 - After a crash, a job alone in flight is the culprit: an attempt is counted, and it fails for good after three. Jobs that shared the flight re-run one at a time with no attempt counted.
-- The app restarts the worker and replays `load_runtime` and `load_model`.
+- The app restarts the worker and replays `load_runtime` and `load_model`. Exits are counted by cause ([0047](0047-phase-4-fast-models.md) §13): one during a model's load or its batch counts against that model, which is disabled alone after three; three other quick exits with the runtime loaded restart the worker without it, so thumbnails go on; only three quick exits without the runtime stop it. Restarts the app asks for (freeing the card, moving the models folder) are not counted.
 - Caption, enrich and merge jobs run in the app and are unaffected.
 - The worker exits when stdin closes and sits in a Windows Job Object.
 - At start-up the app returns jobs left running to pending without counting an attempt.

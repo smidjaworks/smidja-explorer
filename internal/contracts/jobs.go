@@ -13,7 +13,7 @@ const (
 	JobThumbnail JobKind = "thumbnail" // worker: thumbnail, size, hashes, embedded metadata in one read
 	JobOrigin    JobKind = "origin"    // app: read the recorded download origin
 	JobExtract   JobKind = "extract"   // file -> views; trivial for images
-	JobDescribe  JobKind = "describe"  // one describer on one file
+	JobDescribe  JobKind = "describe"  // one model on one file, every view of it
 	JobClassify  JobKind = "classify"  // categories and known characters from the embedding
 	JobEnrich    JobKind = "enrich"    // fetch post metadata for a known post URL
 	JobCapture   JobKind = "capture"   // download a pasted URL; File is 0, Arg is the URL
@@ -59,8 +59,12 @@ type Governor interface {
 	RunNow(d time.Duration)
 	PauseFor(d time.Duration)
 	// OnChange is called when an allowance changes, so the scheduler can stop
-	// handing out work and unload models after a long pause.
+	// handing out work. Heavy work held frees the card at once (ADR 0047 §12).
 	OnChange(fn func(c WorkClass, a Allowance, reason string))
+	// CanLoad says whether a model needing needMB of the card's memory may
+	// load now: only with that and 1 GB more free. A card whose free memory
+	// is not known lets it load.
+	CanLoad(needMB int) (ok bool, reason string)
 }
 
 type JobState string
@@ -98,13 +102,16 @@ const MaxJobAttempts = 3
 // Job is one unit of work. (File, Kind, Producer, Model) identifies it; there
 // is at most one job per identity. Done jobs are deleted.
 type Job struct {
-	ID        JobID
-	File      FileID // 0 for JobCapture
-	Kind      JobKind
-	Producer  string // for JobDescribe: which describer
-	Model     string
-	Arg       string // for JobCapture: the URL
-	Priority  Priority
+	ID       JobID
+	File     FileID // 0 for JobCapture
+	Kind     JobKind
+	Producer string // for JobDescribe: the model's producer
+	Model    string
+	Arg      string // for JobCapture: the URL
+	Priority Priority
+	// Rank orders one file's jobs of a kind, lowest first: for describe,
+	// the embedding 0, then the taggers in role order (ADR 0047 §17).
+	Rank      int
 	State     JobState
 	Attempts  int
 	NotBefore time.Time // retry no earlier than this
@@ -116,7 +123,10 @@ type Job struct {
 // few jobs at a time, so reprioritising needs no cancel message.
 type JobQueue interface {
 	// Ensure creates each job if it does not exist and raises its priority
-	// if it does. A failed job is left alone unless retryFailed is set.
+	// if it does. A failed job is left alone unless retryFailed is set. A
+	// describe job of a file whose new-file claim has not settled (new, or
+	// with an identity choice open; ADR 0043) is not made: it waits for the
+	// claim, so a moved file is not described again (ADR 0047 §17).
 	Ensure(ctx context.Context, jobs []Job, retryFailed bool) error
 
 	// SetVisible replaces the set of files that are on screen. Their jobs run
@@ -125,8 +135,9 @@ type JobQueue interface {
 	SetVisible(files []FileID)
 
 	// Take marks up to n runnable jobs of the given kinds as running and
-	// returns them: visible files first, then priority, then newest file. A
-	// suspect job is only ever returned alone.
+	// returns them: visible files first, then priority, then newest file,
+	// one file's jobs together by Rank. A suspect job is only ever returned
+	// alone.
 	Take(ctx context.Context, kinds []JobKind, n int) ([]Job, error)
 
 	// Complete deletes the job.

@@ -12,6 +12,7 @@ func TestTagsAddedByHandAreConfirmedAndCounted(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	tags := NewTagService(core)
+	noSeededTags(t, tags)
 	a, b := o.rows[0].ID, o.rows[1].ID
 
 	red, err := tags.AddNew([]int64{a, b}, "  rim   light ")

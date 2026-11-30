@@ -23,7 +23,7 @@ The owner wants the app to suggest characters and categories from the images it 
 
 **Scoring needs no model run.** Every image's stored embedding is scored against each rule: a dot product per image and rule. A changed rule re-scores the 150,000 images in a fraction of a second, as a background job. The vector index in memory answers "find images like these" from a selection's embeddings in the same way, by their centroid.
 
-**Zero-shot first.** A category or tag with describing phrases ([0013](0013-categorisation.md), [0036](0036-tags-with-a-description-matched-on-demand.md)) gets a rule from the phrases' text embedding (`embed_text`), so it scores images before it has any example. Once it has enough examples, the example-based rule takes over; the phrase vector can stay as one more positive.
+**Zero-shot first.** A category or tag with describing phrases ([0013](0013-categorisation.md), [0036](0036-tags-with-a-description-matched-on-demand.md)) gets a rule from the phrases' text embedding (`embed` of tokens), so it scores images before it has any example. Once it has enough examples, the example-based rule takes over; the phrase vector can stay as one more positive.
 
 **Scores are evidence.** The classifier writes them as evidence of the producer `classifier` ([0012](0012-evidence-and-merge-pipeline.md)), rank 5 in the trust order. The merge turns them into suggestions; the owner confirms or rejects them in review; each answer is a new example, which refits the rule. That is the feedback loop. A score never confirms a tag.
 
@@ -40,7 +40,7 @@ The owner wants the app to suggest characters and categories from the images it 
 | Part | Does |
 |---|---|
 | Go | Choosing the examples, fitting the rules, storing them, scoring every stored vector, calibration, writing evidence |
-| Worker | `embed_image` and `embed_text` only; it never sees a tag or an example |
+| Worker | `embed` of images and tokens only; it never sees a tag or an example |
 
 ### Limits
 

@@ -155,7 +155,7 @@ func TestFetchRefusesTheWorkerFolderAndEmptiesNothing(t *testing.T) {
 
 func TestUnzipRefusesAPathOutsideTheFolder(t *testing.T) {
 	raw := archive(t, map[string]string{"lib-1/../../evil": "x"})
-	if err := unzip(raw, t.TempDir(), 1); err == nil {
+	if err := unzip(raw, t.TempDir(), 1, nil); err == nil {
 		t.Fatal("a path outside the folder was accepted")
 	}
 }
@@ -196,5 +196,29 @@ func TestTheRepositoryLockFilePinsZig(t *testing.T) {
 	}
 	if file.Zig == "" || len(file.Deps) == 0 {
 		t.Fatalf("lock file: zig %q, %d deps", file.Zig, len(file.Deps))
+	}
+}
+
+func TestUnzipKeepsOnlyTheNamedFolders(t *testing.T) {
+	raw := archive(t, map[string]string{
+		"runtimes/win-x64/native/a.dll":  "a",
+		"runtimes/linux-x64/native/a.so": "b",
+		"LICENSE":                        "terms",
+		"LICENSE.old":                    "old",
+	})
+	dir := t.TempDir()
+	if err := unzip(raw, dir, 0, []string{"runtimes/win-x64/native/", "LICENSE"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{
+		"runtimes/win-x64/native/a.dll":  true,
+		"runtimes/linux-x64/native/a.so": false,
+		"LICENSE":                        true,
+		"LICENSE.old":                    false,
+	} {
+		_, err := os.Stat(filepath.Join(dir, filepath.FromSlash(name)))
+		if (err == nil) != want {
+			t.Errorf("%s: unpacked %v, want %v", name, err == nil, want)
+		}
 	}
 }

@@ -1,6 +1,6 @@
 # Golden transcripts
 
-Real wire lines for [protocol version 1](../../protocol.md). Each `.jsonl` file is a sequence of pairs: a request line, then the response to it.
+Real wire lines for [protocol version 2](../../protocol.md). Each `.jsonl` file is a sequence of pairs: a request line, then the response to it.
 
 [manifest.json](manifest.json) lists every transcript and how it is used:
 
@@ -8,8 +8,8 @@ Real wire lines for [protocol version 1](../../protocol.md). Each `.jsonl` file 
 |---|---|---|
 | `lifecycle.jsonl` | shape | `hello`, `load_runtime`, `load_model`, `unload_model` |
 | `thumbnail.jsonl` | shape | `thumbnail` with and without `probe`, both formats, a non-ASCII path |
-| `inference.jsonl` | shape | `embed_image`, `embed_text`, `tag`, an empty tag list |
-| `errors-shape.jsonl` | shape | Error codes that need real files, a runtime or a fault |
+| `inference.jsonl` | shape | `embed` of an image and of tokens, both encodings, `tag` with thresholds per namespace, an empty tag list |
+| `errors-shape.jsonl` | shape | Error codes that need real files, a runtime or a fault; an input kind or tensor type the worker does not read |
 | `errors-static.jsonl` | replay | `not_found` and `runtime_missing` |
 | `bad-request.jsonl` | replay | Requests the schema rejects |
 | `malformed.jsonl` | replay | Lines that are not a request; the response `id` is 0 |

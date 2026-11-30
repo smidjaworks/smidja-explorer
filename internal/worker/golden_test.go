@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -12,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	c "reflib/internal/contracts"
 )
 
 // The golden transcripts (docs/design/protocol/golden) marked "replay" are
@@ -77,7 +80,7 @@ func replayTranscript(t *testing.T, exe string, tr goldenTranscript) {
 	lines := goldenLines(t, tr.File)
 	w := startRaw(t, exe)
 	if tr.SendHello == nil || *tr.SendHello {
-		hello := w.exchange(t, `{"id":1000000,"method":"hello","params":{"protocol":1}}`)
+		hello := w.exchange(t, fmt.Sprintf(`{"id":1000000,"method":"hello","params":{"protocol":%d}}`, c.ProtocolVersion))
 		if hello.Error != nil {
 			t.Fatalf("hello failed: %s", hello.Error.Code)
 		}

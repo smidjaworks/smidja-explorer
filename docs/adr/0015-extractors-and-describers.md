@@ -1,4 +1,4 @@
-# 0015: Extractors per file type, describers per kind of content
+# 0015: Extractors per file type, taggers and embedders per kind of content
 
 Status: Accepted; only images are implemented at first
 
@@ -11,14 +11,14 @@ Categorisation and description start with images, but the design stays generic: 
 Three stages:
 
 1. **Extractors**, one per file type, turn a file into *views* and embedded metadata. A view is an image or a piece of text.
-2. **Describers**, one per kind of content, look at a view and return tags, a caption or an embedding. They never see the original file.
-3. **Aggregation** combines per-view results into per-file evidence: tags by vote, embeddings by average, with the per-view ones kept.
+2. **Taggers and embedders** (and phase 5's captioner), one per model, look at views of the kinds they read and return tags or an embedding. They never see the original file. Each is a Go interface, `contracts.Tagger` or `contracts.Embedder`, taking a batch of views; what is particular to a model is its catalogue entry ([0047](0047-phase-4-fast-models.md) §15).
+3. **Aggregation** combines per-view results into per-file evidence: tags by vote, embeddings by average, with the per-view ones kept. It comes with the first kind of file that has more than one view (phase 6); an image has one.
 
-| File type | Extractor produces | Describers used |
+| File type | Extractor produces | Models used |
 |---|---|---|
 | Image | The image itself | Image embedding, tagger, captioner |
-| Video (later) | Frames at scene changes, a poster frame, optionally a transcript | The image describers, per frame |
-| PDF (later) | Text per page; a rendered page image for scans | Text describers; image describers for scans |
+| Video (later) | Frames at scene changes, a poster frame, optionally a transcript | The image models, per frame |
+| PDF (later) | Text per page; a rendered page image for scans | Text models; image models for scans |
 | Text (later) | Chunks of text | Text embedding, a local language model for summary and topics |
 
 **Generic from the first version**, because these are painful to retrofit:
@@ -27,13 +27,13 @@ Three stages:
 - Evidence is keyed by view: whole file, frame time or page number.
 - Embeddings are labelled by model and kind; image and text vectors get separate indexes.
 - A thumbnail is "the preview for this file".
-- Jobs are keyed by extractor and describer, not hard-coded image steps.
+- Jobs are keyed by file and model, not hard-coded image steps; a job runs every view of its file (0047 §10).
 
-The Go shapes are in [internal/contracts](../../internal/contracts): `Extractor`, `View`, `Describer`, `Aggregator`.
+The Go shapes are in [internal/contracts](../../internal/contracts): `Extractor`, `View`, `Input`, `Tagger`, `Embedder` and `ModelInfo`.
 
 ## Alternatives considered
 
-One describer per file type (duplicates the image wrappers), images only and generalise later (a migration and job rewrite later).
+One model wrapper per file type (duplicates the image wrappers), images only and generalise later (a migration and job rewrite later), one `Describer` returning tags, a caption and an embedding at once (a model rarely gives all three; replaced in 0047).
 
 ## Consequences
 

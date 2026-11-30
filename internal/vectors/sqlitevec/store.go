@@ -24,8 +24,14 @@ const MigrationsDir = "internal/vectors/sqlitevec/migrations"
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// Schema is the schema of vectors.db.
-var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir}
+// PageSize is the page size of vectors.db: 13 rows of 1,152 halves fit a
+// 32 KB page, one fits a 4 KB page (ADR 0047 §6).
+const PageSize = 32768
+
+// Schema is the schema of vectors.db, kept at 32 KB pages and in
+// incremental vacuum mode, so the room of a model's deleted rows goes back
+// in steps (ADR 0031).
+var Schema = sqlitedb.Schema{Files: migrationFiles, Dir: MigrationsDir, PageSize: PageSize, IncrementalVacuum: true}
 
 // vectorRow is one row of the table vectors.
 type vectorRow struct {
@@ -104,11 +110,6 @@ func (s *Store) EachVector(ctx context.Context, model string, fn func(c.FileID, 
 	return rows.Err()
 }
 
-func (s *Store) DeleteVectors(ctx context.Context, model string) error {
-	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).Where("model_id = ?", model).Exec(ctx)
-	return err
-}
-
 func (s *Store) CountVectors(ctx context.Context, model string) (int, error) {
 	n, err := s.db.NewSelect().Model((*vectorRow)(nil)).Where("model_id = ?", model).Count(ctx)
 	return int(n), err
@@ -133,12 +134,19 @@ func (s *Store) HasVectors(ctx context.Context, model string, files []c.FileID) 
 	return out, nil
 }
 
+// DeleteFileVectors deletes the files' rows of every table, in one
+// transaction.
 func (s *Store) DeleteFileVectors(ctx context.Context, files []c.FileID) error {
 	if len(files) == 0 {
 		return nil
 	}
-	_, err := s.db.NewDelete().Model((*vectorRow)(nil)).
-		Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
-		Exec(ctx)
-	return err
+	ids := bun.List(sqlitedb.IDs(files))
+	return s.db.RunInTx(ctx, nil, func(ctx context.Context, tx bun.Tx) error {
+		for _, model := range []any{(*vectorRow)(nil), (*neighbourRow)(nil), (*groupRow)(nil)} {
+			if _, err := tx.NewDelete().Model(model).Where("file_id IN (?)", ids).Exec(ctx); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

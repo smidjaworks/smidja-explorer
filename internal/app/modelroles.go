@@ -1,0 +1,212 @@
+package app
+
+import (
+	"context"
+	"log"
+	"slices"
+	"strings"
+	"sync"
+
+	"reflib/internal/classify"
+	"reflib/internal/merge"
+	"reflib/internal/models"
+
+	c "reflib/internal/contracts"
+)
+
+// The models in their roles (ADR 0047 §15): the registry, built from the
+// installed models and model_roles, and built again when a role changes;
+// the merge, the scheduler, the census and the clean-up follow it.
+
+// ModelRoles holds the registry. The zero value is not usable; call
+// NewModelRoles.
+type ModelRoles struct {
+	lib  c.Library
+	read models.Reader
+	run  models.Runners
+	// Promoted is called after a pending model became the active one: the
+	// clean-up gives the old model's room back. nil calls nothing.
+	Promoted func()
+
+	mu        sync.Mutex
+	reg       *models.Registry
+	listeners []func(*models.Registry)
+}
+
+// NewModelRoles reads the models' entries with read and runs them with
+// run. Its registry is empty until Rebuild.
+func NewModelRoles(lib c.Library, read models.Reader, run models.Runners) *ModelRoles {
+	return &ModelRoles{lib: lib, read: read, run: run, reg: &models.Registry{}}
+}
+
+// Registry is the registry now; never nil.
+func (m *ModelRoles) Registry() *models.Registry {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.reg
+}
+
+// OnChange is told each registry built after it.
+func (m *ModelRoles) OnChange(fn func(*models.Registry)) {
+	m.mu.Lock()
+	m.listeners = append(m.listeners, fn)
+	m.mu.Unlock()
+}
+
+// Rebuild builds the registry again from the store: at start, and after a
+// model or a role changed.
+func (m *ModelRoles) Rebuild(ctx context.Context) error {
+	reg, err := models.Build(ctx, m.lib, m.read, m.run)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	m.reg = reg
+	listeners := slices.Clone(m.listeners)
+	m.mu.Unlock()
+	for _, fn := range listeners {
+		fn(reg)
+	}
+	return nil
+}
+
+// Promote makes a role's pending model the active one (ADR 0014), builds
+// the registry again, and has the clean-up give the old model's room back.
+// Only a model the manager has as ready enters a role.
+func (m *ModelRoles) Promote(ctx context.Context, role c.ModelRole) error {
+	if err := m.pendingReady(ctx, role); err != nil {
+		return err
+	}
+	if err := m.lib.PromotePending(ctx, role); err != nil {
+		return err
+	}
+	if err := m.Rebuild(ctx); err != nil {
+		return err
+	}
+	if m.Promoted != nil {
+		m.Promoted()
+	}
+	return nil
+}
+
+// pendingReady refuses a role whose pending model is not ready: still
+// downloading or checking, failed, or disabled.
+func (m *ModelRoles) pendingReady(ctx context.Context, role c.ModelRole) error {
+	slots, err := m.lib.Roles(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range slots {
+		if s.Role != role || s.Pending == "" {
+			continue
+		}
+		row, err := m.lib.Model(ctx, s.Pending)
+		if err != nil {
+			return err
+		}
+		if row.State != c.ModelReady {
+			return errModelNotReady(s.Pending, string(row.State))
+		}
+	}
+	return nil
+}
+
+// KeepModels are the models whose data vectors.db keeps: those in an
+// embedder's role, active or pending, whatever their state.
+func (m *ModelRoles) KeepModels(ctx context.Context) ([]string, error) {
+	roles, err := m.lib.Roles(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, r := range roles {
+		if !strings.HasPrefix(string(r.Role), "embedder:") {
+			continue
+		}
+		for _, id := range []string{r.Active, r.Pending} {
+			if id != "" {
+				out = append(out, id)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+// MergeModels are the counted models with their trust (ADR 0047 §8): each
+// model in a role at its catalogue entry's trust, and for each embedder in
+// a role the classifier's rule kinds on it.
+func MergeModels(reg *models.Registry) []merge.ModelTrust {
+	var out []merge.ModelTrust
+	for _, info := range reg.CountedModels() {
+		out = append(out, merge.ModelTrust{Producer: info.Producer, Model: info.ID, Trust: info.Trust, Vocabulary: info.Vocabulary})
+		if info.Producer != c.ProducerEmbedder {
+			continue
+		}
+		out = append(out, classify.Trusts(info.ID)...)
+	}
+	return out
+}
+
+// UseModels has the merge count the models in roles, the scheduler run
+// them, and the clean-up keep their vectors, each following a change of
+// roles; then builds the registry once. Call it after UseMerge, with the
+// scheduler made and the census, if any.
+func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
+	k.Models, k.Describe, k.Census = roles, d, census
+	roles.OnChange(func(reg *models.Registry) {
+		if k.Merge != nil {
+			k.Merge.SetModels(MergeModels(reg))
+		}
+		if d != nil {
+			d.Kick()
+		}
+		if census != nil {
+			census.RolesChanged(reg)
+		}
+	})
+	if k.Cleanup != nil {
+		roles.Promoted = k.Cleanup.RunNow
+	}
+	if err := roles.Rebuild(context.Background()); err != nil {
+		log.Print("the models in their roles: ", err)
+	}
+}
+
+// claimSettled gives files whose new-file claim settled their describe
+// jobs at once (ADR 0047 §17).
+func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
+	if k.Describe == nil {
+		return
+	}
+	if err := k.Describe.EnsureFiles(ctx, files); err != nil {
+		log.Printf("describe: the jobs of files just claimed: %v", err)
+	}
+}
+
+// UseClassifier has the classifier run on the active embedder with its
+// scale, keep the condition scores of the roles' conditions, and score
+// the files the scheduler embeds. Call it after UseModels.
+func (k *Core) UseClassifier(cl *Classifier) {
+	k.Classifier = cl
+	roles := k.Models
+	cl.Model = func() (ClassifierModel, bool) {
+		reg := roles.Registry()
+		e, ok := reg.Embedder(c.KindImage)
+		if !ok {
+			return ClassifierModel{}, false
+		}
+		s := reg.Scale(e.Info().ID)
+		return ClassifierModel{Embedder: e, Scale: classify.Scale{Logit: s.Logit, Bias: s.Bias}}, true
+	}
+	if conds := roles.Registry().Conditions(); len(conds) > 0 {
+		cl.Watched = mapSlice(conds, func(w models.When) c.RoleCondition {
+			return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min}
+		})
+	}
+	roles.OnChange(func(*models.Registry) { cl.Kick() })
+	if k.Describe != nil {
+		k.Describe.Embedded = cl.Enqueue
+		cl.Conditioned = k.Describe.ConditionsChanged
+	}
+}

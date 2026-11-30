@@ -3,9 +3,10 @@
 //! file and never touches a stream itself, so a change in Zig's own I/O
 //! library only has to be followed here.
 //!
-//! Files, locks and the streams are taken straight from the system: on
-//! Windows through kernel32, with wide paths that may be longer than 260
-//! characters, elsewhere through the C library.
+//! Files, locks, the clock, the environment, the streams and the loading of
+//! ONNX Runtime are taken straight from the system: on Windows through
+//! kernel32, with wide paths that may be longer than 260 characters,
+//! elsewhere through the C library.
 
 const std = @import("std");
 const builtin = @import("builtin");
@@ -49,6 +50,22 @@ const win = struct {
     extern "kernel32" fn CreateFileW(name: [*:0]const u16, access: u32, share: u32, security: ?*anyopaque, creation: u32, flags: u32, template: ?HANDLE) callconv(.winapi) ?HANDLE;
     extern "kernel32" fn GetFileSizeEx(h: HANDLE, size: *i64) callconv(.winapi) i32;
     extern "kernel32" fn CloseHandle(h: HANDLE) callconv(.winapi) i32;
+
+    const FILETIME = extern struct { low: u32, high: u32 };
+    const FILE_ATTRIBUTE_DATA = extern struct { attributes: u32, created: FILETIME, accessed: FILETIME, written: FILETIME, size_high: u32, size_low: u32 };
+    extern "kernel32" fn GetFileAttributesExW(name: [*:0]const u16, level: u32, info: *FILE_ATTRIBUTE_DATA) callconv(.winapi) i32;
+    extern "kernel32" fn GetTickCount64() callconv(.winapi) u64;
+    extern "kernel32" fn Sleep(ms: u32) callconv(.winapi) void;
+    extern "kernel32" fn GetFullPathNameW(name: [*:0]const u16, len: u32, buf: [*]u16, file_part: ?*?[*:0]u16) callconv(.winapi) u32;
+    extern "kernel32" fn GetEnvironmentVariableW(name: [*:0]const u16, buf: ?[*]u16, size: u32) callconv(.winapi) u32;
+
+    const HMODULE = *opaque {};
+    const LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR: u32 = 0x100;
+    const LOAD_LIBRARY_SEARCH_DEFAULT_DIRS: u32 = 0x1000;
+    extern "kernel32" fn SetDefaultDllDirectories(flags: u32) callconv(.winapi) i32;
+    extern "kernel32" fn AddDllDirectory(dir: [*:0]const u16) callconv(.winapi) ?*anyopaque;
+    extern "kernel32" fn LoadLibraryExW(name: [*:0]const u16, file: ?*anyopaque, flags: u32) callconv(.winapi) ?HMODULE;
+    extern "kernel32" fn GetProcAddress(m: HMODULE, name: [*:0]const u8) callconv(.winapi) ?*anyopaque;
 
     fn invalid(h: ?HANDLE) bool {
         return h == null or @intFromPtr(h.?) == std.math.maxInt(usize);
@@ -100,6 +117,43 @@ const win = struct {
             at += got;
         }
         return buf[0..at];
+    }
+
+    fn stamp(alloc: std.mem.Allocator, path: []const u8) FileError!Stamp {
+        const wide = widePath(alloc, path) catch |err| return switch (err) {
+            error.OutOfMemory => error.OutOfMemory,
+            error.InvalidWtf8 => error.NotFound,
+        };
+        defer alloc.free(wide);
+        var info: FILE_ATTRIBUTE_DATA = undefined;
+        if (GetFileAttributesExW(wide.ptr, 0, &info) == 0) return switch (GetLastError()) {
+            ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, ERROR_INVALID_NAME => error.NotFound,
+            else => error.ReadFailed,
+        };
+        return .{
+            .size = @as(u64, info.size_high) << 32 | info.size_low,
+            .modified = @as(u64, info.written.high) << 32 | info.written.low,
+        };
+    }
+
+    /// The pack folder's onnxruntime.dll by full path, its folder searched
+    /// for what it loads by name, as the phase 4 spike found to work (§3):
+    /// any other way loses cuDNN's sub-libraries. From here on the search
+    /// path of the process leaves out PATH and the current folder.
+    fn loadOrt(alloc: std.mem.Allocator, dir: []const u8) LoadError!*anyopaque {
+        const folder = try plainWide(alloc, dir);
+        defer alloc.free(folder);
+        const dll = try std.mem.concat(alloc, u8, &.{ std.mem.trimEnd(u8, dir, "\\/"), "\\onnxruntime.dll" });
+        defer alloc.free(dll);
+        const dll_wide = try plainWide(alloc, dll);
+        defer alloc.free(dll_wide);
+        var data: FILE_ATTRIBUTE_DATA = undefined;
+        if (GetFileAttributesExW(dll_wide.ptr, 0, &data) == 0) return error.NotFound;
+        if (SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) == 0) return error.LoadFailed;
+        if (AddDllDirectory(folder.ptr) == null) return error.LoadFailed;
+        const flags = LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS;
+        const lib = LoadLibraryExW(dll_wide.ptr, null, flags) orelse return error.LoadFailed;
+        return GetProcAddress(lib, "OrtGetApiBase") orelse error.NoEntryPoint;
     }
 
     fn handle(s: Stream) ?HANDLE {
@@ -159,6 +213,80 @@ pub fn setup() void {
 
 pub const FileError = error{ NotAbsolute, NotFound, TooBig, ReadFailed, OutOfMemory };
 
+/// What tells one version of a file from another without reading it.
+pub const Stamp = struct { size: u64, modified: u64 };
+
+/// The size and modified time of a file, by absolute UTF-8 path.
+pub fn stamp(alloc: std.mem.Allocator, path: []const u8) FileError!Stamp {
+    if (!std.fs.path.isAbsolute(path)) return error.NotAbsolute;
+    if (!is_windows) return error.ReadFailed; // Linux is a later phase
+    return win.stamp(alloc, path);
+}
+
+/// A path as UTF-16 with no prefix, for the calls that load libraries and
+/// models, which take a path as it is written.
+pub fn plainWide(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![:0]u16 {
+    const copy = try alloc.dupe(u8, path);
+    defer alloc.free(copy);
+    std.mem.replaceScalar(u8, copy, '/', '\\');
+    return std.unicode.wtf8ToWtf16LeAllocZ(alloc, copy) catch |err| switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.InvalidWtf8 => error.InvalidPath,
+    };
+}
+
+pub const LoadError = error{ NotFound, LoadFailed, NoEntryPoint, InvalidPath, OutOfMemory };
+
+/// Loads ONNX Runtime from the folder `dir` and returns its OrtGetApiBase.
+/// Once per process.
+pub fn loadOrt(alloc: std.mem.Allocator, dir: []const u8) LoadError!*anyopaque {
+    if (!is_windows) return error.LoadFailed; // Linux is a later phase: dlopen
+    return win.loadOrt(alloc, dir);
+}
+
+/// The system's last error code, for a log line after a failed call.
+pub fn lastError() u32 {
+    return if (is_windows) win.GetLastError() else 0;
+}
+
+/// Milliseconds on a clock that only goes forward.
+pub fn nowMs() u64 {
+    if (is_windows) return win.GetTickCount64();
+    var ts: std.c.timespec = undefined;
+    _ = std.c.clock_gettime(.MONOTONIC, &ts);
+    return @as(u64, @intCast(ts.sec)) * 1000 + @as(u64, @intCast(ts.nsec)) / 1_000_000;
+}
+
+pub fn sleepMs(ms: u32) void {
+    if (is_windows) win.Sleep(ms);
+}
+
+/// The absolute form of `path`, read from the current folder. The tests
+/// find their files with it.
+pub fn fullPath(alloc: std.mem.Allocator, path: []const u8) error{ OutOfMemory, InvalidPath }![]u8 {
+    if (!is_windows) return alloc.dupe(u8, path);
+    const wide = try plainWide(alloc, path);
+    defer alloc.free(wide);
+    var buf: [4096]u16 = undefined;
+    const n = win.GetFullPathNameW(wide.ptr, buf.len, &buf, null);
+    if (n == 0 or n >= buf.len) return error.InvalidPath;
+    return std.unicode.wtf16LeToWtf8Alloc(alloc, buf[0..n]);
+}
+
+/// The value of an environment variable in UTF-8, or null when it is not set.
+pub fn getEnv(alloc: std.mem.Allocator, name: []const u8) error{OutOfMemory}!?[]u8 {
+    if (!is_windows) return null;
+    const wide = std.unicode.wtf8ToWtf16LeAllocZ(alloc, name) catch return null;
+    defer alloc.free(wide);
+    const need = win.GetEnvironmentVariableW(wide.ptr, null, 0);
+    if (need == 0) return null;
+    const buf = try alloc.alloc(u16, need);
+    defer alloc.free(buf);
+    const got = win.GetEnvironmentVariableW(wide.ptr, buf.ptr, need);
+    if (got == 0 or got >= need) return null;
+    return std.unicode.wtf16LeToWtf8Alloc(alloc, buf[0..got]) catch null;
+}
+
 /// Reads a whole file. `path` is absolute, in UTF-8; the name may hold any
 /// character and the path may be longer than 260 characters. A file larger
 /// than `max_bytes` is refused before it is read.
@@ -190,6 +318,16 @@ pub const Condition = struct {
         if (is_windows) {
             _ = win.SleepConditionVariableSRW(&self.impl, &mutex.impl, win.INFINITE, 0);
         } else {
+            _ = unix.pthread_cond_wait(&self.impl, &mutex.impl);
+        }
+    }
+
+    /// Waits at most `ms` milliseconds, or until a signal.
+    pub fn timedWait(self: *Condition, mutex: *Mutex, ms: u32) void {
+        if (is_windows) {
+            _ = win.SleepConditionVariableSRW(&self.impl, &mutex.impl, ms, 0);
+        } else {
+            // A later phase: until then a wait ends only at a signal.
             _ = unix.pthread_cond_wait(&self.impl, &mutex.impl);
         }
     }

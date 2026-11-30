@@ -45,8 +45,6 @@ type SentLog interface {
 type Activity struct {
 	FullScreenBusy bool          // a full-screen game or presentation is in front
 	ListedProgram  string        // a program from Settings.PauseFor that is running; empty if none
-	GPUUtil        int           // percent, from other processes; -1 if unknown
-	GPUMemFreeMB   int           // -1 if unknown
 	CPUUtil        int           // percent, from other processes
 	IdleFor        time.Duration // since the last keyboard or mouse input
 	OnBattery      bool
@@ -81,6 +79,49 @@ type FolderChange struct {
 // ErrWatchNotSupported is returned by Platform.Watch on a system without an
 // implementation. The app then finds changes by its scans alone.
 var ErrWatchNotSupported = errors.New("watching folders is not supported on this system")
+
+// GPUUsage is one reading of the graphics card (ADR 0047 §12): what other
+// programs use of it, per process where the system tells, and the card as a
+// whole. A number not known is -1.
+type GPUUsage struct {
+	OthersPct    int    // use by every process not among the app's own, percent
+	OthersEncPct int    // their use of the video encoder, percent
+	OthersMemMB  int    // their dedicated memory
+	WholePct     int    // the whole card, the app's own use included
+	MemFreeMB    int    // the card's memory free
+	MemTotalMB   int    // the card's memory
+	Source       string // where the per-process numbers came from: GPUFromNVML, GPUFromCounters or GPUFromWhole
+}
+
+// Where GPUUsage's per-process numbers came from.
+const (
+	GPUFromNVML     = "nvml"     // the driver's library
+	GPUFromCounters = "counters" // the system's performance counters
+	GPUFromWhole    = "whole"    // neither: only the whole card is known
+)
+
+// ErrNoGPUReading is returned by Platform.GPUUsage where nothing tells what
+// the card does: no card, no driver library and no counters, or a system
+// without an implementation.
+var ErrNoGPUReading = errors.New("the graphics card cannot be read on this system")
+
+// GPUInfo is what the graphics card and the system offer the runtime pack
+// (ADR 0047 §16): the NVIDIA card and its driver, read through the
+// driver's own library, and the VC++ runtime DLLs ONNX Runtime imports.
+type GPUInfo struct {
+	NVIDIA       bool   // an NVIDIA card answered through its driver's library
+	Name         string // the card's name
+	Driver       string // the driver's version, "621.01"
+	ComputeMajor int    // the card's compute capability, 8 and 6 for 8.6
+	ComputeMinor int
+	// VCMissing lists the VC++ runtime DLLs not in the system folder, by
+	// name; empty when all of them are there.
+	VCMissing []string
+}
+
+// VCRuntimeDLLs are the VC++ runtime DLLs onnxruntime.dll imports from the
+// system; the app neither ships nor downloads them.
+var VCRuntimeDLLs = []string{"MSVCP140.dll", "MSVCP140_1.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"}
 
 // ErrNoIcons is returned by Platform.FileIcon on a system without an
 // implementation. The UI then shows the file's type in place of an icon.
@@ -163,6 +204,26 @@ type Platform interface {
 	Places() ([]Place, error)
 	// Activity samples the machine. Called every few seconds by the governor.
 	Activity(ownPIDs []int) (Activity, error)
+	// GPUUsage reads the graphics card, counting the processes in own as
+	// the app's, not as other programs'. Called every few seconds by the
+	// governor. ErrNoGPUReading where nothing can be read.
+	GPUUsage(own []int) (GPUUsage, error)
+	// GPUInfo says what the graphics card and its driver are, and whether
+	// the VC++ runtime is there, for the runtime pack. A machine without an
+	// NVIDIA card or its driver's library answers with NVIDIA false, not an
+	// error.
+	GPUInfo() (GPUInfo, error)
+	// Proxy is the proxy the system's settings give for an address, nil
+	// for none: on Windows the current user's WinHTTP settings, a fixed
+	// proxy or the automatic script; elsewhere the environment. Model and
+	// runtime downloads go through it (ADR 0047 §4).
+	Proxy(target *url.URL) (*url.URL, error)
+	// ChildProcesses lists the processes started by pid and, in turn, by
+	// them: the app's worker and its web view's processes.
+	ChildProcesses(pid int) ([]int, error)
+	// RunningPrograms lists the file names of the programs running now
+	// ("game.exe"), each once, for the program list of the background work.
+	RunningPrograms() ([]string, error)
 	// LowerPriority puts a child process below normal priority.
 	LowerPriority(pid int) error
 	// HideConsole prepares a console program the app starts, before it

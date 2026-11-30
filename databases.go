@@ -17,6 +17,7 @@ import (
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors/sqlitevec"
 )
 
 // database is one database file the app opens at start.
@@ -32,9 +33,11 @@ type database struct {
 func databasesOf(dir string) []database {
 	lib := filepath.Join(dir, sqlitelib.FileName)
 	thumbs := filepath.Join(dir, sqlitethumbs.FileName)
+	vecs := filepath.Join(dir, sqlitevec.FileName)
 	return []database{
 		{schema: sqlitelib.Schema, path: lib, open: openClose(sqlitelib.Open, lib), hasCopy: true, verify: verifyLibrary(lib)},
 		{schema: sqlitethumbs.Schema, path: thumbs, open: openClose(sqlitethumbs.Open, thumbs)},
+		{schema: sqlitevec.Schema, path: vecs, open: openClose(sqlitevec.Open, vecs)},
 	}
 }
 

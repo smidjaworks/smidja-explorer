@@ -8,6 +8,9 @@
 package merge
 
 import (
+	"cmp"
+	"hash/fnv"
+	"slices"
 	"strconv"
 
 	c "reflib/internal/contracts"
@@ -18,20 +21,74 @@ import (
 // the thresholds. When it changes, every library file is merged again.
 const Version = "1"
 
-// Rules are the thresholds of the merge (ADR 0045 §2).
+// Rules are the thresholds of the merge (ADR 0045 §2), and the models
+// whose evidence counts, with their trust (ADR 0047 §8).
 type Rules struct {
 	Suggest  float64 // a candidate at this or more is a suggestion
 	Unsure   float64 // from this to Suggest, an unsure item; under it, dropped
 	Conflict float64 // a runner-up of a single-valued kind at this or more makes a conflict
+	// Models are the counted models: those that hold a role now (for the
+	// classifier, a rule kind on its embedding model), each with the trust
+	// of its catalogue entry or rule kind. A model's evidence not in it
+	// does not count.
+	Models []ModelTrust
+}
+
+// ModelTrust is a counted model and its trust, 0 to 1, with its
+// vocabulary: the labels its label_scores index, the kind each namespace
+// gives and the namespaces never read. The version hashes the trust only:
+// the labels of an installed model do not change.
+type ModelTrust struct {
+	Producer   string
+	Model      string
+	Trust      float64
+	Vocabulary c.Vocabulary
 }
 
 // DefaultRules are the thresholds agreed with the owner.
 func DefaultRules() Rules { return Rules{Suggest: 0.6, Unsure: 0.3, Conflict: 0.5} }
 
-// Version is the version the merge runs with: the rules' and the
-// thresholds'.
+// Version is the version the merge runs with: the rules', the
+// thresholds', and a short hash of the counted models with their trust, so
+// a trust changed in the catalogue, or a role that changed model, merges
+// every file again.
 func (r Rules) Version() string {
-	return Version + ":" + ftoa(r.Suggest) + ":" + ftoa(r.Unsure) + ":" + ftoa(r.Conflict)
+	v := Version + ":" + ftoa(r.Suggest) + ":" + ftoa(r.Unsure) + ":" + ftoa(r.Conflict)
+	if len(r.Models) > 0 {
+		v += ":" + modelsHash(r.Models)
+	}
+	return v
+}
+
+// modelsHash is a short hash of the models with their trust, sorted by
+// producer and model.
+func modelsHash(models []ModelTrust) string {
+	sorted := slices.Clone(models)
+	slices.SortFunc(sorted, func(a, b ModelTrust) int {
+		return cmp.Or(cmp.Compare(a.Producer, b.Producer), cmp.Compare(a.Model, b.Model))
+	})
+	h := fnv.New64a()
+	for _, m := range sorted {
+		_, _ = h.Write([]byte(m.Producer + "|" + m.Model + "|" + ftoa(m.Trust) + "|"))
+	}
+	return strconv.FormatUint(h.Sum64(), 36)
+}
+
+// Trust is the trust of a model's evidence, and whether it counts: only
+// the evidence of a counted model does.
+func (r Rules) Trust(producer, model string) (float64, bool) {
+	m, ok := r.model(producer, model)
+	return m.Trust, ok
+}
+
+// model is a counted model.
+func (r Rules) model(producer, model string) (ModelTrust, bool) {
+	for _, m := range r.Models {
+		if m.Producer == producer && m.Model == model {
+			return m, true
+		}
+	}
+	return ModelTrust{}, false
 }
 
 // maxConfidence is the most the merge gives: only the owner makes a tag
@@ -52,6 +109,9 @@ var trusts = map[string]trust{
 	c.ProducerMetadata:   {rank: 3, p: 0.7},
 	c.ProducerFilename:   {rank: 3, p: 0.7},
 	c.ProducerOrigin:     {rank: 3, p: 0.9},
+	// The models' trust is per model, from Rules.Models (ADR 0047 §8).
+	c.ProducerTagger:     {rank: 4},
+	c.ProducerClassifier: {rank: 5},
 }
 
 // nameTagTrust is what a tag in a file name is worth: Danbooru's names are

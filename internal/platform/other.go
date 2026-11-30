@@ -5,6 +5,8 @@ package platform
 import (
 	"fmt"
 	"io/fs"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,8 +44,27 @@ func (native) ReadOrigin(string) (contracts.Origin, bool, error) {
 }
 
 func (native) Activity([]int) (contracts.Activity, error) {
-	return contracts.Activity{GPUUtil: -1, GPUMemFreeMB: -1}, nil
+	return contracts.Activity{}, nil
 }
+
+// GPUUsage: no card is read here yet; the governor then holds heavy work
+// only for its other signals.
+func (native) GPUUsage([]int) (contracts.GPUUsage, error) {
+	return contracts.GPUUsage{}, contracts.ErrNoGPUReading
+}
+
+// GPUInfo: no card is read here yet, so the runtime pack is not offered.
+func (native) GPUInfo() (contracts.GPUInfo, error) {
+	return contracts.GPUInfo{VCMissing: contracts.VCRuntimeDLLs}, nil
+}
+
+// Proxy is the environment's (HTTPS_PROXY, HTTP_PROXY, NO_PROXY).
+func (native) Proxy(target *url.URL) (*url.URL, error) {
+	return http.ProxyFromEnvironment(&http.Request{URL: target})
+}
+
+func (native) ChildProcesses(int) ([]int, error)  { return nil, ErrNotImplemented }
+func (native) RunningPrograms() ([]string, error) { return nil, ErrNotImplemented }
 
 func (native) LowerPriority(int) error         { return ErrNotImplemented }
 func (native) FreeSpace(string) (int64, error) { return 0, ErrNotImplemented }

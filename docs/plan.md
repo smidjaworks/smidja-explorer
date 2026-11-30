@@ -77,11 +77,11 @@ The UI and the app talk over three channels: calls, change events, and plain ima
 | Indexer | Scan, watch, batch grouping | `Platform`, `FileStore` |
 | Job queue and scheduler | Priorities, what is on screen, hand-out, retries, crash isolation | `JobQueue` |
 | Worker client | Starts and supervises the worker, speaks the protocol, enforces deadlines | `Worker` |
-| Pipeline | Extractors, describers, aggregation, classifier, merge, leftover resolver | `Extractor`, `Describer`, `Aggregator`, `Merger`, `LeftoverResolver` |
+| Pipeline | Extractors, taggers and embedders, classifier, merge, leftover resolver; aggregation over several views from phase 6 | `Extractor`, `Tagger`, `Embedder`, `Merger`, `LeftoverResolver` |
 | Capture | Recorded origin, the site list and its file-name patterns ([`internal/sites`](../internal/sites)), gallery-dl | `OriginReader`, `Fetcher` |
-| Model manager | Catalogues, downloads, active and pending selection, GPU pack, tools | `ModelManager`, `ModelServer` |
-| Caption client | OpenAI-compatible HTTP client | `Describer` |
-| Matcher | Scores images against the descriptions of tags: stored vectors first, then the caption client for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)) | `Describer` |
+| Model manager | Catalogues, downloads, the known-answer check, model states, active and pending selection, GPU pack, tools; a struct in `internal/models` ([0047](adr/0047-phase-4-fast-models.md) §16) | `ModelInfo`, `ModelServer` |
+| Caption client | OpenAI-compatible HTTP client; its interface comes with phase 5, in the pattern of `Tagger` | n/a |
+| Matcher | Scores images against the descriptions of tags: stored vectors first, then the caption client for a shortlist. Runs when asked ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)); phase 4 is the vectors' step through the classifier, phase 5 the caption client's | `Embedder` |
 | Policy | Local or remote check before each job; log of what was sent | `PrivacyPolicy`, `SentLog` |
 | App layer | Services, event hub, HTTP routes ([0019](adr/0019-ui-to-app-communication.md)) | n/a |
 
@@ -111,13 +111,18 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `search` (FTS5, contentless), `search_due` | Index over names, notes, tag names and aliases, sources, metadata, sidecars and captions; the files whose row is due | Holds the index only; the text stays in `evidence`, `sources`, `files` and `tags`. Triggers mark a file due when its text changes ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
 | `jobs` | Pending and failed work, one row per file, kind, producer and model | Small; done jobs are deleted |
 | `sent_log` | What left the machine: file, producer, host, what, when | |
-| `models`, `model_roles` | Installed models with their manifest; the active and the pending model per role | |
+| `models`, `model_roles` | Installed models with their manifest, labels, state, licence acceptance and download progress; the active and the pending model per role, keyed by kind (`tagger:image`) | A row is written when a download starts; the runtime pack is a row too ([0047](adr/0047-phase-4-fast-models.md) §10) |
+| `role_rules` | A folder's rule for a conditional role ("Photo tagger: always, never"), the nearest folder's counting | Steps of undo; in the export ([0047](adr/0047-phase-4-fast-models.md) §3) |
+| `condition_scores` | The classifier's score of a file for a tag a role's condition names, high or low | No row is "not scored yet"; made again from the vectors |
+| `classifier_rules`, `classifier_due` | A tag's rule per embedding model; the tags whose examples or description changed | Triggers mark a tag due on a confirm, a reject or a new description ([0044](adr/0044-the-classifier-learns-rules-not-models.md), [0047](adr/0047-phase-4-fast-models.md) §8) |
+| `name_census` | How many files the taggers give each unknown name's key | The 20-file gate of new general names, held where review items are written ([0047](adr/0047-phase-4-fast-models.md) §3) |
+| `lookalike_dismissed` | "Not alike" and "Take out" on look-alike groups: a file and the group's medoid | Steps of undo; in the export ([0047](adr/0047-phase-4-fast-models.md) §7) |
 | `settings` | One row per setting, the value as JSON | Also holds the exclusions and name patterns ([0025](adr/0025-library-folder-rules-and-exclusions.md)) and the open tabs ([0022](adr/0022-tabs-and-window-chrome.md)) |
 | `saved_views` | A stored search under a name, its folder by row and path, in the owner's order | Steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 | `collections`, `collection_files` | Hand-picked sets of files in the owner's order; Favourites built in | Steps of undo; a file's membership goes with its row ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 | `undo_steps`, `undo_rows`, `undo_now` | The steps of undo: one per action, with the rows before and after, or the paths a file operation changed | The last 50 steps, none older than 30 days ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models` and `model_roles` have no store methods yet. Phase 3b's `undo_steps`, `undo_rows` and `undo_now` hold the steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)). Not in the schema, because their shape is not decided: clusters (phase 4) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). Phase 3b's `undo_steps`, `undo_rows` and `undo_now` hold the steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)). The medium tags of [0013](adr/0013-categorisation.md) are seeded by a migration. Look-alike groups, made again from the vectors, live in `vectors.db` ([0047](adr/0047-phase-4-fast-models.md) §7).
 
 ### `thumbs.db`
 
@@ -509,17 +514,36 @@ Done when a tagging of 500 files is undone in one step, and the library is resto
 
 ### Phase 4: fast models
 
-Settled in [ADR 0047](adr/0047-phase-4-fast-models.md).
+Settled in [ADR 0047](adr/0047-phase-4-fast-models.md), corrected after an independent review.
+
+Work packages, in this order; after WP1, WP2 to WP10 run in parallel where their inputs are in place:
+
+- [x] WP0 spike: ONNX Runtime from NuGet, its DLLs and headers, the CUDA and cuDNN list, one model through the shim against a reference vector ([phase4-spike.md](phase4-spike.md); the phase 0 checks of [build.md](build.md)).
+- [x] WP1 this design fixed in place, and the contracts: `Tagger`, `Embedder`, `ModelInfo`, `Input`, `Vocabulary`, `Licence`, `LabelScores` and the roles in `internal/contracts`, replacing `Describer`; the wire types renamed (`TagReply`, `EmbedReply`); the protocol at version 2 with its schema and goldens; `sqlitedb`'s page size and incremental vacuum, `vectors.db` at 32 KB; `wails3 task portable` that removes nothing.
+- [x] WP2 worker inference: the ONNX Runtime shim, `load_runtime`, `load_model` (input types and batch size read from the file, the text half on first use), `embed` and `tag` with an input kind, batching, the resized-input cache by bytes, half-precision vectors, exit code 3 on a sticky CUDA error; the CPU runtime and a tiny generated ONNX model in `worker/testdata` for `wails3 task test`.
+- [x] WP3 Go worker client and supervisor: `Embed` and `Tag` with 32 model requests in flight beside the 8 thumbnails; replay of the runtime and the models; exits counted per model, the worker without the runtime after three quick exits with it; restarts on request not counted; `IdleAfter` only with no model loaded.
+- [x] WP4 tokenizer: `internal/tokenize` over `go-sentencepiece`, held to the golden token IDs; its notices.
+- [x] WP5a library store: migrations for `classifier_rules`, `classifier_due`, `role_rules`, `lookalike_dismissed`, `condition_scores`, `name_census`, the models' state columns and labels, the seeded medium tags, the undo triggers; the model and role methods, `DeleteEvidence`, `FilesMatching`, `PutEvidence` without a merge mark for embedding markers; `memlib` and `libtest` in step; the export's role rules and look-alike answers.
+- [x] WP5b vector store: `cells`, `neighbours`, `lookalike_groups` and their methods, `GetVectors`, `DeleteModelData`; `vectors.db` opened by the app, with the start-up repair and the sweep giving room back.
+- [x] WP6 model manager and downloader: the catalogue (built in; its `Updates` hook stays off until the owner decides where updates come from), downloads through `exchange.Part` with resume and the proxy, licences accepted, states and progress in the models' rows, the known-answer check at install, the models folder and its move with the worker stopped, the pack offered only to a supported card and driver.
+- [x] WP7 governor: holds per class of work, `GPUUsage` from NVML, Windows' GPU counters or the whole card, our WebView2 processes left out, the program list, set hours, run now, pause for an hour, the card freed at once (`FreeCard` and `ModelBusy` wait for the supervisor of WP3, the overrides for the pill of WP11).
+- [x] WP8 scheduler and merge: the registry, the worker runners, the backlog's lazy jobs, order and progress, the new-file claim waited for; evidence as label indexes; the merge per model with trust from the catalogue and per rule kind, only models in a role counted, the version following the trust; the census and the 20-file gate before review items.
+- [x] WP9 classifier: phrase, centroid and linear rules; the medium softmax; condition scores for the photo tagger; the starting numbers from generated data. `internal/classify` (pure, with `classtest`), its evidence `tag_scores` by tag ID, and the job `internal/app/classify.go` (due tags, new vectors, "Find images for this tag"); wiring it to the active embedder and the governor is the scheduler's (WP8).
+- [x] WP10 find similar and look-alike groups: the plain scan, the vectors loaded on first use, cells, neighbours, mutual pairs, Tighter and Looser, the owner's answers.
+- [ ] WP11 UI per agreed board: the boards of ADR 0047 §14, each drawn and agreed first.
+- [ ] WP12 real integration: the real models through the real worker on the owner's card, the known-answer checks with `REFLIB_TEST_MODELS`, the done-when. The functional part is done ([phase4-integration.md](phase4-integration.md)): the pack and the three models installed and checked through the manager, the backlog run to its end on a generated library, the worker killed mid-batch, a damaged pack refused, the governor's hold freeing the card, and the bugs it found fixed. Still the owner's: the measurement of the done-when (no dropped frame in a game, find similar under 200 ms; ADR 0039) and the comparison of PixAI and WD on the owner's tags.
+
+What phase 4 delivers:
 
 - [ ] Model manager: catalogue, downloader, GPU pack, per-role selection; each licence shown and accepted before download, and listed in About › Licences under "Downloaded models and runtime".
 - [ ] The models folder: `models` next to the app by default, changeable in Settings; a move by rename on one drive, by copy and check to another, the old copies to the recycle bin only while deleting is allowed; a read-only or full drive handled.
 - [ ] The tagger and embedder interfaces in `internal/contracts` (`Tagger`, `Embedder`, `ModelInfo`, `Input`), a registry from the catalogue and the roles, one worker runner for every ONNX tagger and embedder; fakes and conformance tests. Roles keyed by file kind; a role's `when` condition and the folder rules of `role_rules`.
 - [ ] Models: SigLIP 2 So400m/16 at 384 (fp16, onnx-community); PixAI v0.9 as the default tagger, WD EVA02-Large v3 in the catalogue; JoyTag on the files whose medium is photo.
-- [ ] The governor, full version: GPU use by other programs (NVML), the program list, set hours, run now, pause for an hour, unloading models after a long pause; set hours and run now configurable in Settings.
-- [ ] Worker: the ONNX Runtime shim, `load_runtime`, `load_model`, `unload_model`, `embed` and `tag` with an input kind, batching, half-precision vectors; the supervisor replays the runtime and the models after a restart.
-- [ ] Known-answer tests per model family.
+- [ ] The governor, full version: holds per class of work; GPU use by other programs (NVML, else Windows' GPU counters, else the whole card while the worker is idle), the program list, set hours, run now, pause for an hour; the card freed at once when heavy work is held; set hours and run now configurable in Settings.
+- [ ] Worker: the ONNX Runtime shim, `load_runtime`, `load_model`, `unload_model`, `embed` and `tag` with an input kind (protocol version 2), batching, half-precision vectors; the supervisor replays the runtime and the models after a restart, and counts exits per model.
+- [ ] The known-answer check per model, at install in the app and in the tests, on fixed images made in Go; model states in the models' rows.
 - [ ] The tokenizer in Go (`go-sentencepiece`), held to golden token IDs; `embed` of text for descriptions and category phrases.
-- [x] `vectors.db` store and schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); nothing writes to it yet. 32 KB pages before the first row.
+- [x] `vectors.db` store and schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); nothing writes to it yet. 32 KB pages and incremental vacuum, set by `sqlitedb` on opening (WP1).
 - [ ] "Find similar": a plain scan over the vectors in memory, loaded on first use.
 - [ ] The classifier ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)): a rule per tag from its confirmed and rejected images, fitted in Go on their stored embeddings: a centroid with cosine similarity, then a linear classifier (logistic regression) once there are enough negatives. The embedding model is never trained.
 - [ ] Rules stored in `library.db` per tag and embedding model (`classifier_rules`, `classifier_due`); a confirm or reject in review, or a tag added or taken off by hand, refits the tag's rule in the background.
@@ -528,11 +552,11 @@ Settled in [ADR 0047](adr/0047-phase-4-fast-models.md).
 - [ ] The classifier's starting numbers from generated data (5 positives, 5 negatives, a probability of 0.5); checked on the owner's tags only when the owner allows.
 - [ ] "Find images like these": the centroid of a selection's embeddings against the vectors.
 - [ ] Switching the embedding model refits every rule from the confirmed and rejected tags after the re-embed.
-- [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the producer `matcher`, "Find images for this tag" and "Suggest tags", on embeddings alone, as a job at the front of the queue (board 27).
+- [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), on embeddings alone: "Find images for this tag" as a ranked tab, "Suggest tags" as the classifier's scoring at the front of the queue (board 27); the producer `matcher` waits for Qwen in phase 5.
 - [ ] Look-alike groups: cells, nearest neighbours and mutual pairs, incremental as files arrive; stored in `vectors.db`, the owner's answers in `library.db`.
-- [ ] The tagger's names through the merge: namespaces, thresholds and trust from the catalogue entry; unknown general names in review once on 20 files.
+- [ ] The tagger's names through the merge: namespaces, thresholds and trust from the catalogue entry; evidence as label indexes (about 130 MB at 150,000 files); unknown general names in review once on 20 files, gated before review items are written.
 - [ ] The colour palette of an image in the viewer. Search by colour is not planned.
-- [ ] Describers for kinds other than images stay out until phase 6.
+- [ ] Taggers and embedders for kinds other than images stay out until phase 6.
 
 Boards, drawn and waiting for the owner's agreement before the UI: the model manager (board 9); the models folder in Settings (board 45); the GPU pack and its licences (board 46); find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers (board 47); the photo tagger's folder rule (board 48). New design-system components for them: DownloadRow and LicenceBlock.
 

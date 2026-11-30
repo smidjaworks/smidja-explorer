@@ -33,6 +33,29 @@ func NewPart(path string) (*Part, error) {
 	return &Part{path: path, f: f}, nil
 }
 
+// OpenPart opens the part of path to go on writing it, at its end: one a
+// download left when it stopped, or a new one when there is none (ADR 0047
+// §4). It returns how many bytes the part holds. A file at path is
+// ErrExists.
+func OpenPart(path string) (*Part, int64, error) {
+	if _, err := os.Lstat(path); err == nil {
+		return nil, 0, ErrExists
+	}
+	f, err := os.OpenFile(path+partSuffix, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return nil, 0, err
+	}
+	size, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		_ = f.Close()
+		return nil, 0, err
+	}
+	return &Part{path: path, f: f}, size, nil
+}
+
+// Close closes the part and keeps it, to be opened again by OpenPart.
+func (p *Part) Close() error { return p.f.Close() }
+
 // File is the temporary file, to write to.
 func (p *Part) File() *os.File { return p.f }
 

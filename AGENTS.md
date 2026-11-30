@@ -14,27 +14,32 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run |
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
-| `internal/vectors/` | `VectorStore` and the half-precision form in memory; `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
+| `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; the copy suggested to keep (ADR 0043) |
+| `internal/lookalike/` | Look-alike groups by the embedding (ADR 0047 §7): seeded k-means cells, 10 nearest neighbours in the 3 nearest cells, mutual pairs at τ, groups named by their medoid, split when too large or loose, the owner's "Not alike" heeded; the incremental `State`; pure. The job and its service are `internal/app/lookalike*.go` |
 | `internal/tagalike/` | The tag manager's possible duplicates: names alike once folded, an alias that is another tag's name, one edit apart (deletion neighbourhoods), the same name in two kinds (ADR 0045 §9) |
 | `internal/sites/` | The curated site list (`sites.json`, built in): hosts and file-name patterns with test names; `Match` turns a recorded origin and a name into a site, post and artist (ADR 0043) |
 | `internal/search/` | The search syntax: words, phrases, `arm*`, `tag:`, `site:`, `batch:`, `kind:` and minus; turns a typed line into one FTS5 match value and query filters, and finds the excerpt that matched (ADR 0045) |
 | `internal/tagkey/` | The key of a name: NFKC and lower case (`Fold`, shared with search), and an alias's key with `_` as a space and a leading `#` off (`Alias`) |
 | `internal/merge/` | The merge of a file's evidence into suggestions and review items: trust per producer, noisy-OR capped per rank, unsure items, conflicts, new names; pure and deterministic (ADR 0045) |
+| `internal/classify/` | The classifier: a rule per tag (phrase, centroid, linear) fitted in Go on stored vectors, the media's softmax, Platt calibration, the evidence it writes; pure. `classtest/`: the generated vectors and the precision and recall the starting values were chosen by (ADR 0044, 0047 §8) |
 | `internal/exchange/` | The export's file: JSON Lines with a versioned header, its reader and writer, and the part file renamed when whole (ADR 0046 §4) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
-| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
+| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `workertest/`: the scripted fake worker the tests start |
+| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); `modeltest/`: the fakes and the conformance tests every tagger and embedder runs |
 | `internal/platform/` | OS-specific operations behind `contracts.Platform`: `*_windows.go`, `other.go`, `fake.go` |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
 | `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES` |
 | `cmd/dbtool/` | Migrations for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
-| `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips into `worker/deps/`, checked by size and SHA-256 |
+| `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
+| `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build |
 | `cmd/portable/` | `wails3 task portable`: `bin/portable/reflib` and its zip |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |
+| `cmd/modelrig/` | The phase 4 integration on scratch folders: installs the pack and models from files already on disk, sets the roles, reads back what the backlog wrote ([results](docs/phase4-integration.md)); no timings |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `frontend/src/*.ts` | Screen state in small tested modules (`state.ts`, `tabs.ts`, `selection.ts`, `keymap.ts`, `viewer.ts`, ...) |
 | `frontend/src/views/` | The screens: connect `state.ts` to the components, write only layout |

@@ -30,13 +30,26 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM origins AS o WHERE o.file_id = f.id)
 	OR EXISTS (SELECT 1 FROM batch_files AS bf JOIN batches AS b ON b.id = bf.batch_id WHERE bf.file_id = f.id AND b.label <> '')
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_a = f.id)
-	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id))`
+	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id)
+	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id))`
+
+// anchorOfExported is the condition on a file f that it is the anchor of
+// a look-alike answer whose file is exported: not deleted, and, for one
+// collection, in it. The import finds the anchor by its line.
+const anchorOfExported = `EXISTS (SELECT 1 FROM lookalike_dismissed AS ld JOIN files AS lf ON lf.id = ld.file_id
+	WHERE ld.anchor_id = f.id AND lf.deleted_at = 0
+	AND (? = 0 OR EXISTS (SELECT 1 FROM collection_files AS lcf WHERE lcf.file_id = lf.id AND lcf.collection_id = ?)))`
+
+// exportedIn is the condition on a file f that it is in the collection,
+// or that no collection is asked for.
+const exportedIn = `(? = 0 OR EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?))`
 
 func (l *Library) ExportIDs(ctx context.Context, in c.CollectionID) ([]c.FileID, error) {
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").Where(holdsWork).Order("f.id")
-	if in != 0 {
-		q = q.Where("EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)", int64(in))
-	}
+	coll := int64(in)
+	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where(holdsWork+" AND "+exportedIn, coll, coll).WhereOr(anchorOfExported, coll, coll)
+		}).Order("f.id")
 	ids := []int64{}
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err
@@ -61,7 +74,7 @@ func (r exportRow) file() c.ExportFile {
 	return c.ExportFile{
 		ID: c.FileID(r.ID), Path: filepath.Join(r.Dir, r.Name), Size: r.Size, MD5: r.MD5,
 		Created: fromNanos(r.CreatedAt), Modified: fromNanos(r.ModifiedAt), Note: r.Note, Turn: r.Turn,
-		Tags: []c.FileTag{}, Sources: []c.Source{},
+		Tags: []c.FileTag{}, Sources: []c.Source{}, NotAlike: []c.FileID{},
 	}
 }
 
@@ -96,7 +109,7 @@ func (l *Library) ExportFiles(ctx context.Context, ids []c.FileID) ([]c.ExportFi
 // exportParts reads the tags, batches, sources and origins of the files.
 func (l *Library) exportParts(ctx context.Context, part []int64, byID map[c.FileID]*c.ExportFile) error {
 	for _, read := range []func(context.Context, []int64, map[c.FileID]*c.ExportFile) error{
-		l.exportTags, l.exportBatches, l.exportSources, l.exportOrigins,
+		l.exportTags, l.exportBatches, l.exportSources, l.exportOrigins, l.exportLookalikes,
 	} {
 		if err := read(ctx, part, byID); err != nil {
 			return err
@@ -112,6 +125,18 @@ func (l *Library) exportTags(ctx context.Context, part []int64, byID map[c.FileI
 	for _, r := range rows {
 		if f := byID[c.FileID(r.FileID)]; f != nil {
 			f.Tags = append(f.Tags, c.FileTag{Tag: c.TagID(r.TagID), State: c.TagState(r.State)})
+		}
+	}
+	return err
+}
+
+func (l *Library) exportLookalikes(ctx context.Context, part []int64, byID map[c.FileID]*c.ExportFile) error {
+	var rows []lookalikeRow
+	err := l.db.NewSelect().Model(&rows).Where("ld.file_id IN (?)", bun.List(part)).
+		Order("ld.file_id", "ld.anchor_id").Scan(ctx)
+	for _, r := range rows {
+		if f := byID[c.FileID(r.FileID)]; f != nil {
+			f.NotAlike = append(f.NotAlike, c.FileID(r.AnchorID))
 		}
 	}
 	return err
@@ -279,9 +304,32 @@ func (l *Library) ImportFiles(ctx context.Context, step c.StepID, files []c.Impo
 		if err := importSources(ctx, tx, known); err != nil {
 			return err
 		}
+		if err := importLookalikes(ctx, tx, known); err != nil {
+			return err
+		}
 		return markDue(ctx, tx, mapSlice(known, func(f c.ImportFile) c.FileID { return f.File }), false)
 	})
 	return n, err
+}
+
+// importLookalikes writes each file's look-alike answers; an anchor that
+// is not stored is left out.
+func importLookalikes(ctx context.Context, tx bun.Tx, files []c.ImportFile) error {
+	for _, in := range files {
+		if len(in.NotAlike) == 0 {
+			continue
+		}
+		anchors, err := storedFiles(ctx, tx, in.NotAlike)
+		if err != nil {
+			return err
+		}
+		for _, a := range anchors {
+			if err := insertLookalikes(ctx, tx, c.FileID(a), []c.FileID{in.File}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // importTargets reads the note and turn of the files that are stored.

@@ -19,7 +19,7 @@ The owner wants broad categories such as photo versus art, and within them cospl
 
 **How files get categorised:**
 
-1. **Zero-shot from embeddings.** Each category has describing phrases (its description, [0036](0036-tags-with-a-description-matched-on-demand.md)), embedded once with the text half of the image embedding model; each image goes to the nearest. No extra model run per image.
+1. **Zero-shot from embeddings.** Each category has describing phrases (its description, [0036](0036-tags-with-a-description-matched-on-demand.md)), embedded once with the text half of the image embedding model. A medium, which a file has exactly one of, is chosen by a softmax across the media: each medium's probability is the softmax of the model's scale times the image's best cosine to its phrases, so they add up to 1 ([0047](0047-phase-4-fast-models.md) §8). A subject is scored alone, by the model's own sigmoid. No extra model run per image.
 2. **The owner's examples** ([0044](0044-the-classifier-learns-rules-not-models.md)). Images confirmed for a category are positives, those rejected negatives. From 5 positives on, a small rule fitted in Go on their stored embeddings (a centroid, then a linear classifier once there are enough negatives) replaces the text-only guess for that category. The embedding model itself is never trained.
 3. **Other evidence.** Tagger tags such as `photo (medium)`, `cosplay`, `3d`; hashtags; the source site.
 4. **The caption model for close calls only**, choosing from the list when the top two score close.
@@ -34,7 +34,8 @@ One category tree (cosplay needs duplicated branches), the caption model on ever
 ## Consequences
 
 - Adding, renaming or splitting a category re-scores stored vectors in milliseconds.
-- Needs the embedding model's text tokenizer ([0007](0007-ml-runtime-without-python.md)); until then, phrase vectors are precomputed and shipped in the model manifest.
+- Needs the embedding model's text tokenizer, in Go ([0007](0007-ml-runtime-without-python.md)).
+- The medium values above exist from the start: a migration seeds them as tags of kind medium, each with a description as its phrase, where the library has no medium of that name; the owner renames or removes them like any tag ([0047](0047-phase-4-fast-models.md) §8). Subjects are not seeded.
 - Categories are tied to the embedding model; switching it re-embeds the library and refits every rule from the confirmed and rejected tags ([0014](0014-model-management.md), [0044](0044-the-classifier-learns-rules-not-models.md)).
 - Close calls (photorealistic renders, cosplay versus portraits) will sometimes be wrong without examples.
 - Clusters that fit no category point at a missing one.

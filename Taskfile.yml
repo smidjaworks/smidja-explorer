@@ -40,10 +40,9 @@ tasks:
       - go run ./cmd/notices
 
   portable:
-    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences
+    summary: Builds the app, then makes the portable folder bin/portable/reflib and its zip, with the licences. It writes its own files over the last ones and removes nothing, so a models folder inside stays (ADR 0047 §4)
     cmds:
       - task: build
-      - cmd: powershell -NoProfile -Command "if (Test-Path bin/portable) { Remove-Item -Recurse -Force bin/portable }"
       - go run ./cmd/portable
 
   worker:
@@ -66,11 +65,12 @@ tasks:
       - zig build --release=safe --prefix .. --prefix-exe-dir {{.BIN_DIR}}
 
   worker:deps:
-    summary: Fetches the prebuilt libraries of deps.lock.json (libvips) into worker/deps, checked by SHA-256
+    summary: Fetches the prebuilt libraries of deps.lock.json (libvips, ONNX Runtime) into worker/deps, checked by SHA-256
     sources:
       - deps.lock.json
     generates:
       - worker/deps/vips/.fetched
+      - worker/deps/onnxruntime/.fetched
     cmds:
       - go run ./cmd/fetchdeps
 

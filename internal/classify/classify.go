@@ -1,0 +1,110 @@
+// Package classify is the classifier of ADR 0044 and ADR 0047 §8: a small
+// rule per tag, fitted in Go on the stored image vectors of the owner's
+// examples, or made from the text vector of the tag's description, and
+// every stored vector scored against it. It is pure: the caller reads the
+// examples, the vectors and the rules from the stores and writes what comes
+// out.
+//
+// A rule of any kind scores a vector the same way: the probability
+// sigmoid(CalibA × (Weights·v + Bias) + CalibB). A phrase rule's weights
+// are the phrase's vector and its calibration the embedding model's own
+// logit scale and bias; a centroid's are the positives' normalised mean,
+// calibrated by Platt scaling; a linear rule's are a logistic regression's,
+// calibrated the same way.
+package classify
+
+import (
+	"strings"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/merge"
+)
+
+// Version is the fitting code's version, stored with each rule. A rule of
+// another version is fitted again.
+const Version = 1
+
+// The starting values (ADR 0047 §8), chosen on generated data: see
+// classtest.
+const (
+	// MinPositives is how many confirmed images a tag needs before an
+	// example rule replaces its phrase rule.
+	MinPositives = 5
+	// MinNegatives is how many rejected images a tag needs, and at least a
+	// NegativeShare-th as many as its positives, before the linear rule
+	// replaces the centroid.
+	MinNegatives  = 5
+	NegativeShare = 5
+	// CrossFrom is how many examples, confirmed and rejected, a linear rule
+	// needs before it is calibrated by Folds-fold cross-validation; with
+	// fewer it is calibrated on its own training margins.
+	CrossFrom = 20
+	Folds     = 5
+	// BackgroundSize is how many library vectors not confirmed for a tag
+	// serve as its weak negatives, each at BackgroundWeight.
+	BackgroundSize   = 2000
+	BackgroundWeight = 0.5
+	// PhraseFloor and ExampleFloor are the least probability written as
+	// evidence for a phrase rule and an example rule.
+	PhraseFloor  = 0.3
+	ExampleFloor = 0.5
+	// PhraseTrust and ExampleTrust are the merge's trust in the evidence
+	// of a phrase rule and an example rule (centroid or linear).
+	PhraseTrust  = 0.55
+	ExampleTrust = 0.9
+)
+
+// Scale is an embedding model's own calibration of an image's cosine to a
+// text: SigLIP's logit_scale and logit_bias, as its catalogue entry gives
+// them (the scale already exponentiated).
+type Scale struct {
+	Logit float64
+	Bias  float64
+}
+
+// Floor is the least probability a rule of the kind writes as evidence.
+func Floor(kind c.RuleKind) float64 {
+	if kind == c.RulePhrase {
+		return PhraseFloor
+	}
+	return ExampleFloor
+}
+
+// Trust is the merge's trust in the evidence of a rule of the kind.
+func Trust(kind c.RuleKind) float64 {
+	if kind == c.RulePhrase {
+		return PhraseTrust
+	}
+	return ExampleTrust
+}
+
+// Kinds are the rule kinds, in the order they take over.
+var Kinds = []c.RuleKind{c.RulePhrase, c.RuleCentroid, c.RuleLinear}
+
+// EvidenceModel is the Model of the classifier's evidence from a rule of
+// the kind on an embedding model: "phrase:siglip2-so400m-16-384-v1".
+func EvidenceModel(kind c.RuleKind, embedding string) string {
+	return string(kind) + ":" + embedding
+}
+
+// ParseEvidenceModel splits an evidence's Model into the rule kind and the
+// embedding model; ok is false for one that is not the classifier's.
+func ParseEvidenceModel(model string) (c.RuleKind, string, bool) {
+	kind, embedding, ok := strings.Cut(model, ":")
+	for _, k := range Kinds {
+		if ok && embedding != "" && string(k) == kind {
+			return k, embedding, true
+		}
+	}
+	return "", "", false
+}
+
+// Trusts are the classifier's counted models on an embedding model, for
+// merge.Rules.Models: one per rule kind, each with its kind's trust.
+func Trusts(embedding string) []merge.ModelTrust {
+	out := make([]merge.ModelTrust, 0, len(Kinds))
+	for _, k := range Kinds {
+		out = append(out, merge.ModelTrust{Producer: c.ProducerClassifier, Model: EvidenceModel(k, embedding), Trust: Trust(k)})
+	}
+	return out
+}

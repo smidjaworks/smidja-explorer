@@ -151,7 +151,7 @@ func TestAWholeLibraryOfVectors(t *testing.T) {
 		}
 	})
 	timed("delete the vectors of 1,000 files", func() { must(t, s.DeleteFileVectors(ctx, ids[:1000])) })
-	timed("delete the model", func() { must(t, s.DeleteVectors(ctx, model)) })
+	timed("delete the model", func() { must(t, s.DeleteModelData(ctx, model)) })
 	must(t, s.Close()) // folds the write-ahead log into the file
 	info, err := os.Stat(path)
 	must(t, err)

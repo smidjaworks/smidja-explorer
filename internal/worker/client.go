@@ -4,8 +4,10 @@
 //
 // Every request has a deadline of its own, kept even when its caller stops
 // waiting: one that passes it means a hung decoder, and the worker is
-// killed. At most MaxInFlight requests are with the worker at once.
-// Supervisor restarts a worker that went away.
+// killed. At most MaxInFlight thumbnails and MaxModelInFlight model
+// requests are with the worker at once; control methods are not counted.
+// Supervisor restarts a worker that went away, and replays the runtime and
+// the models into the new one.
 package worker
 
 import (
@@ -19,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -36,10 +39,16 @@ var ErrStopped = errors.New("worker: the worker process has stopped")
 // was killed for it, so it is also ErrStopped.
 var ErrHung = fmt.Errorf("%w: a request passed its deadline", ErrStopped)
 
-// MaxInFlight is how many requests the worker holds at once. A request over
-// it waits for one to end. The worker decodes on as many threads as the
-// cores; eight keep it busy without a long queue in it.
+// MaxInFlight is how many thumbnails the worker holds at once. A request
+// over it waits for one to end. The worker decodes on as many threads as
+// the cores; eight keep it busy without a long queue in it.
 const MaxInFlight = 8
+
+// MaxModelInFlight is how many embed and tag requests the worker holds at
+// once, beside the thumbnails: two batches of 16, so the backlog can fill a
+// batch while the other runs, and model work never takes a thumbnail's
+// place (ADR 0047 §13).
+const MaxModelInFlight = 32
 
 // deadlines is how long each method may take. A file the decoder takes
 // longer over is treated as one that crashed it.
@@ -49,8 +58,7 @@ var deadlines = map[string]time.Duration{
 	c.MethodLoadRuntime: 2 * time.Minute,
 	c.MethodLoadModel:   5 * time.Minute,
 	c.MethodUnloadModel: 30 * time.Second,
-	c.MethodEmbedImage:  60 * time.Second,
-	c.MethodEmbedText:   30 * time.Second,
+	c.MethodEmbed:       60 * time.Second,
 	c.MethodTag:         60 * time.Second,
 }
 
@@ -82,23 +90,39 @@ type Client struct {
 
 	writeMu sync.Mutex // one request line at a time
 
-	deadlines map[string]time.Duration // a copy, for tests to shorten
-	slots     chan struct{}             // one per request with the worker
+	deadlines  map[string]time.Duration // a copy, for tests to shorten
+	slots      chan struct{}             // one per thumbnail with the worker
+	modelSlots chan struct{}             // one per embed or tag with the worker
 
 	mu      sync.Mutex
 	nextID  int64
 	pending map[int64]flight
 	stopped bool
 	hung    int64 // the request the worker was killed for
+	lost    Lost  // what was with the worker when it went away
 
 	done chan struct{} // closed when the process has exited
 }
 
-// flight is a request with the worker: where its reply goes, and the timer
-// that kills the worker if the reply does not come.
+// flight is a request with the worker: where its reply goes, the timer
+// that kills the worker if the reply does not come, the slot it holds (nil
+// for a control method), and what it was.
 type flight struct {
-	reply chan c.Response // buffered: a reply nobody waits for is dropped
-	timer *time.Timer
+	reply  chan c.Response // buffered: a reply nobody waits for is dropped
+	timer  *time.Timer
+	slots  chan struct{}
+	method string
+	model  string
+}
+
+// Lost is what was with a worker when it went away: whether a load_runtime
+// was, whether a load_model was, and the models whose load_model, embed or
+// tag were, each once. The supervisor counts the exit against them (ADR
+// 0047 §13).
+type Lost struct {
+	Runtime bool
+	Loading bool
+	Models  []string
 }
 
 var _ c.Worker = (*Client)(nil)
@@ -133,7 +157,8 @@ func Start(exe string, logs io.Writer, prepare func(*exec.Cmd), args ...string) 
 		return nil, fmt.Errorf("worker: cannot start %s: %w", exe, err)
 	}
 	cl := &Client{
-		cmd: cmd, stdin: stdin, stderr: stderr, deadlines: maps.Clone(deadlines), slots: make(chan struct{}, MaxInFlight),
+		cmd: cmd, stdin: stdin, stderr: stderr, deadlines: maps.Clone(deadlines),
+		slots: make(chan struct{}, MaxInFlight), modelSlots: make(chan struct{}, MaxModelInFlight),
 		pending: map[int64]flight{}, done: make(chan struct{}),
 	}
 	go cl.read(stdout)
@@ -162,16 +187,52 @@ func (cl *Client) read(stdout io.Reader) {
 	}
 	cl.mu.Lock()
 	cl.stopped = true
+	cl.lost = lostOf(cl.pending)
 	for id, f := range cl.pending {
 		f.timer.Stop()
 		close(f.reply)
 		delete(cl.pending, id)
-		<-cl.slots
+		f.free()
 	}
 	cl.mu.Unlock()
 	_ = cl.cmd.Wait()
 	cl.stderr.flush()
 	close(cl.done)
+}
+
+// lostOf is what the requests still waiting were about.
+func lostOf(pending map[int64]flight) Lost {
+	var l Lost
+	seen := map[string]bool{}
+	for _, f := range pending {
+		switch f.method {
+		case c.MethodLoadRuntime:
+			l.Runtime = true
+		case c.MethodLoadModel:
+			l.Loading = true
+		}
+		if f.model != "" && !seen[f.model] {
+			seen[f.model] = true
+			l.Models = append(l.Models, f.model)
+		}
+	}
+	slices.Sort(l.Models)
+	return l
+}
+
+// Lost says what was with the worker when it went away. It is set once Done
+// is closed.
+func (cl *Client) Lost() Lost {
+	cl.mu.Lock()
+	defer cl.mu.Unlock()
+	return cl.lost
+}
+
+// free gives back the slot a request held.
+func (f flight) free() {
+	if f.slots != nil {
+		<-f.slots
+	}
 }
 
 // ended is whether the worker has gone away, or is going.
@@ -189,34 +250,32 @@ func (cl *Client) land(id int64) (flight, bool) {
 	if ok {
 		f.timer.Stop()
 		delete(cl.pending, id)
-		<-cl.slots
+		f.free()
 	}
 	return f, ok
 }
 
 // call sends one request and waits for its reply. A cancelled context stops
 // the waiting; the request stays with the worker, keeps its slot and its
-// deadline, and its reply is dropped.
-func (cl *Client) call(ctx context.Context, method string, params, result any) error {
+// deadline, and its reply is dropped. model names the model the request is
+// about, "" for none.
+func (cl *Client) call(ctx context.Context, method, model string, params, result any) error {
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return err
 	}
-	select {
-	case cl.slots <- struct{}{}:
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-cl.done:
-		return ErrStopped
+	slots := cl.lane(method)
+	if err := cl.acquire(ctx, slots); err != nil {
+		return err
 	}
-	id, reply, err := cl.send(method, raw)
+	id, reply, err := cl.send(flight{slots: slots, method: method, model: model}, raw)
 	if err != nil {
 		return err
 	}
 	select {
 	case resp, ok := <-reply:
 		if !ok {
-			return cl.lost(id)
+			return cl.lostErr(id)
 		}
 		if resp.Error != nil {
 			return resp.Error
@@ -230,21 +289,50 @@ func (cl *Client) call(ctx context.Context, method string, params, result any) e
 	}
 }
 
-// send puts a request in flight, with the slot already taken, and writes it.
-func (cl *Client) send(method string, params json.RawMessage) (int64, chan c.Response, error) {
+// lane is the slots a method's requests take turns for: thumbnails and
+// model work apart, control methods none.
+func (cl *Client) lane(method string) chan struct{} {
+	switch method {
+	case c.MethodThumbnail:
+		return cl.slots
+	case c.MethodEmbed, c.MethodTag:
+		return cl.modelSlots
+	default:
+		return nil
+	}
+}
+
+// acquire waits for a slot of the lane, when it has one.
+func (cl *Client) acquire(ctx context.Context, slots chan struct{}) error {
+	if slots == nil {
+		return nil
+	}
+	select {
+	case slots <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-cl.done:
+		return ErrStopped
+	}
+}
+
+// send puts a request in flight, with its slot already taken, and writes it.
+func (cl *Client) send(f flight, params json.RawMessage) (int64, chan c.Response, error) {
 	cl.mu.Lock()
 	if cl.stopped {
 		cl.mu.Unlock()
-		<-cl.slots
+		f.free()
 		return 0, nil, ErrStopped
 	}
 	cl.nextID++
 	id := cl.nextID
-	f := flight{reply: make(chan c.Response, 1), timer: time.AfterFunc(cl.deadline(method), func() { cl.overdue(id) })}
+	f.reply = make(chan c.Response, 1)
+	f.timer = time.AfterFunc(cl.deadline(f.method), func() { cl.overdue(id) })
 	cl.pending[id] = f
 	cl.mu.Unlock()
 
-	line, err := json.Marshal(c.Request{ID: id, Method: method, Params: params})
+	line, err := json.Marshal(c.Request{ID: id, Method: f.method, Params: params})
 	if err == nil {
 		cl.writeMu.Lock()
 		_, err = cl.stdin.Write(append(line, '\n'))
@@ -285,9 +373,9 @@ func (cl *Client) Hung() bool {
 	return cl.hung != 0
 }
 
-// lost is the error for a request whose worker went away: ErrHung for the
-// one it was killed for.
-func (cl *Client) lost(id int64) error {
+// lostErr is the error for a request whose worker went away: ErrHung for
+// the one it was killed for.
+func (cl *Client) lostErr(id int64) error {
 	cl.mu.Lock()
 	defer cl.mu.Unlock()
 	if cl.hung == id {
@@ -297,40 +385,35 @@ func (cl *Client) lost(id int64) error {
 }
 
 func (cl *Client) Hello(ctx context.Context, p c.HelloParams) (r c.HelloResult, err error) {
-	err = cl.call(ctx, c.MethodHello, p, &r)
+	err = cl.call(ctx, c.MethodHello, "", p, &r)
 	return
 }
 
 func (cl *Client) Thumbnail(ctx context.Context, p c.ThumbnailParams) (r c.ThumbnailResult, err error) {
-	err = cl.call(ctx, c.MethodThumbnail, p, &r)
+	err = cl.call(ctx, c.MethodThumbnail, "", p, &r)
 	return
 }
 
 func (cl *Client) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (r c.LoadRuntimeResult, err error) {
-	err = cl.call(ctx, c.MethodLoadRuntime, p, &r)
+	err = cl.call(ctx, c.MethodLoadRuntime, "", p, &r)
 	return
 }
 
 func (cl *Client) LoadModel(ctx context.Context, p c.LoadModelParams) error {
-	return cl.call(ctx, c.MethodLoadModel, p, nil)
+	return cl.call(ctx, c.MethodLoadModel, p.Model, p, nil)
 }
 
 func (cl *Client) UnloadModel(ctx context.Context, model string) error {
-	return cl.call(ctx, c.MethodUnloadModel, map[string]string{"model": model}, nil)
+	return cl.call(ctx, c.MethodUnloadModel, "", map[string]string{"model": model}, nil)
 }
 
-func (cl *Client) EmbedImage(ctx context.Context, p c.EmbedImageParams) (r c.EmbedResult, err error) {
-	err = cl.call(ctx, c.MethodEmbedImage, p, &r)
+func (cl *Client) Embed(ctx context.Context, p c.EmbedParams) (r c.EmbedReply, err error) {
+	err = cl.call(ctx, c.MethodEmbed, p.Model, p, &r)
 	return
 }
 
-func (cl *Client) EmbedText(ctx context.Context, p c.EmbedTextParams) (r c.EmbedResult, err error) {
-	err = cl.call(ctx, c.MethodEmbedText, p, &r)
-	return
-}
-
-func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagResult, err error) {
-	err = cl.call(ctx, c.MethodTag, p, &r)
+func (cl *Client) Tag(ctx context.Context, p c.TagParams) (r c.TagReply, err error) {
+	err = cl.call(ctx, c.MethodTag, p.Model, p, &r)
 	return
 }
 

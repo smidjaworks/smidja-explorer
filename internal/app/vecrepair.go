@@ -1,0 +1,245 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"slices"
+	"sync"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// The repair of vectors.db at start (ADR 0027, 0047 §17). library.db keeps
+// a marker row for each embedded view; the vector itself is in vectors.db.
+// No transaction spans the two files, and vectors.db may have been set
+// aside or deleted, so at start each model's markers are counted against
+// its vectors; when the counts differ, the two lists of files are walked
+// side by side a page at a time: a marker without a vector is deleted, so
+// the file is due again, and a vector without a marker gets its marker.
+
+// repairPage is how many files of each side one step reads.
+const repairPage = 5_000
+
+// EmbeddingMarkers is what the repair reads and writes in library.db: the
+// marker rows of the embeddings, evidence of kind embedding.
+type EmbeddingMarkers interface {
+	// MarkerModels lists the models with a marker row.
+	MarkerModels(ctx context.Context) ([]string, error)
+	// CountMarkers counts the marker rows of a model.
+	CountMarkers(ctx context.Context, model string) (int, error)
+	// MarkedFiles lists the files with a marker of model, in order of ID
+	// after the given one, at most limit of them.
+	MarkedFiles(ctx context.Context, model string, after c.FileID, limit int) ([]c.FileID, error)
+	DeleteEvidence(ctx context.Context, file c.FileID, producer, model string) error
+	PutEvidence(ctx context.Context, e []c.Evidence) error
+}
+
+// VectorRepair runs the repair once, in the background. The zero value is
+// not usable; call NewVectorRepair.
+type VectorRepair struct {
+	marks EmbeddingMarkers
+	store c.VectorStore
+	held  func() bool
+
+	stop context.CancelFunc
+	done sync.WaitGroup
+}
+
+// NewVectorRepair repairs store against marks. held says whether
+// background work is held; the repair waits while it is. nil holds never.
+func NewVectorRepair(marks EmbeddingMarkers, store c.VectorStore, held func() bool) *VectorRepair {
+	return &VectorRepair{marks: marks, store: store, held: held}
+}
+
+// Start runs the repair in the background.
+func (r *VectorRepair) Start() {
+	ctx, cancel := context.WithCancel(context.Background())
+	r.stop = cancel
+	r.done.Go(func() {
+		if err := r.Run(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("the repair of vectors.db: %v", err)
+		}
+	})
+}
+
+// Stop ends the repair at its next step and waits for it.
+func (r *VectorRepair) Stop() {
+	if r.stop != nil {
+		r.stop()
+	}
+	r.done.Wait()
+}
+
+// Run repairs every model that has markers or vectors.
+func (r *VectorRepair) Run(ctx context.Context) error {
+	models, err := r.models(ctx)
+	if err != nil {
+		return err
+	}
+	for _, model := range models {
+		if err := r.repair(ctx, model); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// models are the models of either side, each once.
+func (r *VectorRepair) models(ctx context.Context) ([]string, error) {
+	marked, err := r.marks.MarkerModels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := r.store.Models(ctx)
+	if err != nil {
+		return nil, err
+	}
+	all := slices.Concat(marked, stored)
+	slices.Sort(all)
+	return slices.Compact(all), nil
+}
+
+// repair compares one model's markers with its vectors, and walks both
+// when their counts differ.
+func (r *VectorRepair) repair(ctx context.Context, model string) error {
+	marked, err := r.marks.CountMarkers(ctx, model)
+	if err != nil {
+		return err
+	}
+	stored, err := r.store.CountVectors(ctx, model)
+	if err != nil || marked == stored {
+		return err
+	}
+	log.Printf("repair: %s has %d markers and %d vectors; comparing them", model, marked, stored)
+	w := r.walker(model)
+	if err := w.walk(ctx); err != nil {
+		return err
+	}
+	log.Printf("repair: %s: %d markers without a vector deleted, %d markers written", model, w.unmarked, w.marked)
+	return nil
+}
+
+// walker walks the files of one model's markers and vectors side by side.
+type walker struct {
+	r                *VectorRepair
+	model            string
+	marks, vecs      idCursor
+	unmarked, marked int
+	toMark           []c.FileID // vectors without a marker, written a page at a time
+}
+
+func (r *VectorRepair) walker(model string) *walker {
+	turned := func(page func(context.Context, string, c.FileID, int) ([]c.FileID, error)) idCursor {
+		return idCursor{page: func(ctx context.Context, after c.FileID) ([]c.FileID, error) {
+			if err := waitWhile(ctx, r.held); err != nil {
+				return nil, err
+			}
+			return page(ctx, model, after, repairPage)
+		}}
+	}
+	return &walker{r: r, model: model, marks: turned(r.marks.MarkedFiles), vecs: turned(r.store.FilesOf)}
+}
+
+// walk goes through both lists in order of file ID.
+func (w *walker) walk(ctx context.Context) error {
+	for {
+		m, hasM, err := w.marks.peek(ctx)
+		if err != nil {
+			return err
+		}
+		v, hasV, err := w.vecs.peek(ctx)
+		if err != nil {
+			return err
+		}
+		if !hasM && !hasV {
+			return w.flush(ctx)
+		}
+		if err := w.step(ctx, m, hasM, v, hasV); err != nil {
+			return err
+		}
+	}
+}
+
+// step settles the lower of the two files at the head of the lists.
+func (w *walker) step(ctx context.Context, m c.FileID, hasM bool, v c.FileID, hasV bool) error {
+	switch {
+	case hasM && hasV && m == v:
+		w.marks.pop()
+		w.vecs.pop()
+	case hasM && (!hasV || m < v):
+		w.marks.pop()
+		w.unmarked++
+		return w.r.marks.DeleteEvidence(ctx, m, c.ProducerEmbedder, w.model)
+	default:
+		w.vecs.pop()
+		w.toMark = append(w.toMark, v)
+		if len(w.toMark) >= repairPage {
+			return w.flush(ctx)
+		}
+	}
+	return nil
+}
+
+// flush writes the markers of the vectors gathered so far, one per view.
+func (w *walker) flush(ctx context.Context) error {
+	if len(w.toMark) == 0 {
+		return nil
+	}
+	views, err := w.r.store.GetVectors(ctx, w.model, w.toMark)
+	if err != nil {
+		return err
+	}
+	at := time.Now()
+	var rows []c.Evidence
+	for _, file := range w.toMark {
+		for _, v := range views[file] {
+			rows = append(rows, embeddingMarker(file, v.View, w.model, at))
+		}
+	}
+	w.marked += len(rows)
+	w.toMark = w.toMark[:0]
+	return w.r.marks.PutEvidence(ctx, rows)
+}
+
+// markerPayload is what a marker row holds: nothing, the vector is in
+// vectors.db.
+var markerPayload = json.RawMessage(`{}`)
+
+// embeddingMarker is the marker row of one embedded view.
+func embeddingMarker(file c.FileID, view c.ViewRef, model string, at time.Time) c.Evidence {
+	return c.Evidence{
+		File: file, View: view, Producer: c.ProducerEmbedder, Model: model,
+		Kind: c.EvidenceEmbedding, Payload: markerPayload, CreatedAt: at,
+	}
+}
+
+// idCursor reads a list of file IDs in order, a page at a time.
+type idCursor struct {
+	page  func(ctx context.Context, after c.FileID) ([]c.FileID, error)
+	buf   []c.FileID
+	after c.FileID
+	ended bool
+}
+
+// peek returns the next ID without taking it; ok is false at the end.
+func (u *idCursor) peek(ctx context.Context) (id c.FileID, ok bool, err error) {
+	if len(u.buf) == 0 && !u.ended {
+		u.buf, err = u.page(ctx, u.after)
+		if err != nil {
+			return 0, false, err
+		}
+		u.ended = len(u.buf) < repairPage
+		if len(u.buf) > 0 {
+			u.after = u.buf[len(u.buf)-1]
+		}
+	}
+	if len(u.buf) == 0 {
+		return 0, false, nil
+	}
+	return u.buf[0], true, nil
+}
+
+// pop takes the ID peek returned.
+func (u *idCursor) pop() { u.buf = u.buf[1:] }

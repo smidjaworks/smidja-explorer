@@ -295,9 +295,30 @@ type SourceStore interface {
 
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
-	// PutEvidence replaces rows with the same identity (see Evidence).
+	// PutEvidence replaces rows with the same identity (see Evidence), and
+	// marks their files for the merge, except for an embedding's marker
+	// (EvidenceEmbedding), which changes no tag (ADR 0047 §10).
 	PutEvidence(ctx context.Context, e []Evidence) error
 	EvidenceFor(ctx context.Context, file FileID) ([]Evidence, error)
+	// DeleteEvidence removes one model's evidence of a file, every view and
+	// kind, and marks the file for the merge: a file that no longer matches
+	// a role's condition loses that tagger's evidence (ADR 0047 §3).
+	DeleteEvidence(ctx context.Context, file FileID, producer, model string) error
+	// FilesWithEvidence says which of the files have evidence of the
+	// producer and model, by ID, each once: the files whose photo condition
+	// turned to no and that still hold the photo tagger's evidence (ADR
+	// 0047 §3). An unknown file is left out.
+	FilesWithEvidence(ctx context.Context, producer, model string, files []FileID) ([]FileID, error)
+
+	// The embeddings' markers (evidence of producer embedder and kind
+	// embedding), which the repair of vectors.db compares with the vectors
+	// (ADR 0027, 0047 §17). MarkerModels lists the models with a marker,
+	// sorted; CountMarkers counts one model's marker rows; MarkedFiles
+	// lists the files with a marker of the model, by ID after the given
+	// one, each once, at most limit of them.
+	MarkerModels(ctx context.Context) ([]string, error)
+	CountMarkers(ctx context.Context, model string) (int, error)
+	MarkedFiles(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 }
 
 // TagStore holds the tag vocabulary, assignments and review items.
@@ -373,16 +394,86 @@ type TagStore interface {
 // VectorIndex is the in-memory search structure built from it.
 type VectorStore interface {
 	PutVector(ctx context.Context, model string, file FileID, view ViewRef, vec []float32) error
-	// EachVector streams every vector of one model, for building the index.
+	// EachVector streams every vector of one model, for loading them into
+	// memory or for a background job that scores them all.
 	EachVector(ctx context.Context, model string, fn func(file FileID, view ViewRef, vec []float32) error) error
-	DeleteVectors(ctx context.Context, model string) error
+	// GetVectors returns the vectors of the given files, every view, by
+	// file: a selection's mean, a rule's examples. A file without one is
+	// left out.
+	GetVectors(ctx context.Context, model string, files []FileID) (map[FileID][]ViewVector, error)
 	// CountVectors is compared with the embedding markers in library.db at
 	// start; a file with a marker and no vector is queued again.
 	CountVectors(ctx context.Context, model string) (int, error)
 	// HasVectors reports which of the given files have a vector.
 	HasVectors(ctx context.Context, model string, files []FileID) (map[FileID]bool, error)
-	// DeleteFileVectors removes the vectors of files that are gone.
+	// Models lists the models that have anything stored, by ID.
+	Models(ctx context.Context) ([]string, error)
+	// FilesOf lists the files with a vector of model, in order of ID after
+	// the given one, at most limit of them: the start-up repair's pages.
+	FilesOf(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
+
+	// DeleteModelData removes everything of one model: its vectors, cells,
+	// neighbours and groups, in steps, so no write waits long behind it.
+	// After a re-embed the old model's data goes this way (ADR 0047 §6).
+	DeleteModelData(ctx context.Context, model string) error
+	// DeleteFileVectors removes what is stored for files that are gone,
+	// every model: vectors, neighbour lists and group places. The lists of
+	// other files that name them are the look-alike work's to mend.
 	DeleteFileVectors(ctx context.Context, files []FileID) error
+
+	// The look-alike groups' storage (ADR 0047 §7), each tied to a model.
+	// PutCells replaces a model's cells: centres[i] is cell i.
+	PutCells(ctx context.Context, model string, centres [][]float32) error
+	// Cells returns a model's centres, by cell number.
+	Cells(ctx context.Context, model string) ([][]float32, error)
+	// PutNeighbours replaces the neighbour lists of the files given.
+	PutNeighbours(ctx context.Context, model string, lists []Neighbours) error
+	// EachNeighbours streams every neighbour list of a model, by file ID.
+	EachNeighbours(ctx context.Context, model string, fn func(Neighbours) error) error
+	// ReplaceGroups replaces every group of a model. A group is named by
+	// its medoid, which is one of its members.
+	ReplaceGroups(ctx context.Context, model string, groups []LookalikeGroup) error
+	// Groups pages through a model's groups, largest first, then by
+	// medoid; Members is left empty.
+	Groups(ctx context.Context, model string, offset, limit int) ([]LookalikeGroup, error)
+	// GroupOf returns the group a file is in with its members by ID; ok is
+	// false when it is in none.
+	GroupOf(ctx context.Context, model string, file FileID) (g LookalikeGroup, ok bool, err error)
+
+	// The sweep (ADR 0031), as ThumbStore's: FileIDs lists the files that
+	// have anything stored, any model, in order of ID after the given one;
+	// Space and Compact as there.
+	FileIDs(ctx context.Context, after FileID, limit int) ([]FileID, error)
+	Space(ctx context.Context) (StoreSpace, error)
+	Compact(ctx context.Context, step int64) (free int64, err error)
+}
+
+// ViewVector is one stored vector of a file, with its view.
+type ViewVector struct {
+	View ViewRef
+	Vec  []float32
+}
+
+// Neighbour is a file near another, and their cosine similarity, stored at
+// half precision.
+type Neighbour struct {
+	File       FileID
+	Similarity float32
+}
+
+// Neighbours is a file's cell and its nearest files, nearest first
+// (ADR 0047 §7).
+type Neighbours struct {
+	File FileID
+	Cell int
+	List []Neighbour
+}
+
+// LookalikeGroup is a set of files alike in content, named by its medoid.
+type LookalikeGroup struct {
+	Medoid  FileID
+	Size    int
+	Members []FileID
 }
 
 // SettingsStore holds one value per setting, as JSON. What the keys are and
@@ -413,6 +504,12 @@ type Library interface {
 	CollectionStore
 	ViewStore
 	ExchangeStore
+	ModelStore
+	BacklogStore
+	RoutingStore
+	ClassifierStore
+	CensusStore
+	LookalikeStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

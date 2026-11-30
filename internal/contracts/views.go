@@ -4,7 +4,7 @@ import "context"
 
 // Views and extractors (ADR 0015)
 
-// ViewKind is the kind of content a describer consumes.
+// ViewKind is the kind of content a tagger or embedder reads.
 type ViewKind string
 
 const (
@@ -23,7 +23,8 @@ type ViewRef struct {
 	TimeMs int64 // position of a video frame; 0 otherwise
 }
 
-// View is one thing a describer can look at.
+// View is one thing a tagger or embedder can look at. Phase 4 needs no
+// other payload; a later kind adds one field and a ViewKind (ADR 0047 §15).
 type View struct {
 	Ref       ViewRef
 	ImagePath string // for ViewImage: the original, or an extracted frame in a temp folder
@@ -37,7 +38,7 @@ type Extracted struct {
 }
 
 // Extractor turns a file of some kind into views. Extractors are per file
-// type; describers never see the original file.
+// type; taggers and embedders never see the original file.
 type Extractor interface {
 	// Kinds lists the file kinds this extractor handles.
 	Kinds() []MediaKind

@@ -54,6 +54,7 @@ There is no CI; the checks run on the owner's machine.
 | `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/go-ole/go-ole`, the shell's recycle bin for `Platform.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
+| `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
 | `github.com/santhosh-tekuri/jsonschema/v6` | Go tests only: the protocol's golden transcripts against `schema.json` (`internal/worker/schema_test.go`) | Go module proxy | Apache-2.0 |
@@ -64,14 +65,14 @@ There is no CI; the checks run on the owner's machine.
 | Library | Purpose | From | Fetched | Reaches the user |
 |---|---|---|---|---|
 | libvips and its decoders | Decode, resize, encode | `libvips/build-win64-mxe` releases on GitHub: `vips-dev-x64-web-<version>-static.zip` | Build, by `cmd/fetchdeps` | `libvips-42.dll` beside the worker |
-| ONNX Runtime C header | Compile the ONNX Runtime shim | The ONNX Runtime package | Build | Not shipped |
+| ONNX Runtime C header and CPU build | Compile the ONNX Runtime shim; the worker's tests on the CPU | NuGet `Microsoft.ML.OnnxRuntime` 1.32.0 (headers, `runtimes/win-x64/native`, licence) | Build, by `cmd/fetchdeps` into `worker/deps/onnxruntime` | Not shipped |
 | ONNX Runtime with CUDA provider | Inference | Same package, GPU build | Run | GPU pack |
-| CUDA runtime (cuBLAS, cuFFT, cuRAND, NVRTC) and cuDNN | GPU maths | NVIDIA | Run | GPU pack |
+| cuBLAS, cuBLASLt and cuDNN 9 | GPU maths | NVIDIA's redistributable archives | Run | GPU pack |
 | WebView2 runtime | Renders the UI | Preinstalled on Windows 11 | Never | Present; the Wails installer can bootstrap it |
 
 - **libvips.** The `web` variant has no GPL components; `all` adds them. The `-static` flavour is used: every decoder in one 19 MB `libvips-42.dll`, with headers and the import library `lib/libvips.lib`. It reads JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG, not PSD or HEIC. It is built with llvm-mingw, the GNU ABI of Zig's `x86_64-windows-gnu` target.
-- **ONNX Runtime.** The `microsoft/onnxruntime` GitHub releases were unreachable when checked; the binaries are published as the NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) and as a PyPI wheel. NuGet is the planned source *(verify it holds the DLLs and the C headers)*. GPU builds since 1.27 target CUDA 13 with cuDNN 9.
-- **CUDA and cuDNN.** NVIDIA publishes per-component archives that download without a login. Whether an app may fetch them onto a user's machine is a licence question to settle before the app is shared; the fallback is asking the user to install them.
+- **ONNX Runtime.** The `microsoft/onnxruntime` GitHub repository answers 404 (checked 2026-11-30). The NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) holds the DLLs and the C headers and is the source; 1.32.0 is checked ([phase 4 spike](phase4-spike.md#2-the-runtime-pack)). GPU builds since 1.27 target CUDA 13.0 with cuDNN 9.
+- **CUDA and cuDNN.** NVIDIA publishes per-component archives that download without a login, listed with size and SHA-256 in its `redistrib_<version>.json` manifests. The app fetches them from NVIDIA onto the owner's machine, showing each archive's licence; we host no mirror ([phase 4 spike](phase4-spike.md#licences)).
 
 ### Programs run as subprocesses
 
@@ -87,7 +88,7 @@ Downloaded at run time from Hugging Face per the catalogue ([ADR 0014](adr/0014-
 
 ## Pinning: one lock file
 
-`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build) and libvips; the ONNX Runtime package, CUDA and cuDNN files and gallery-dl join it. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.
+`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build), libvips and the CPU package of ONNX Runtime (its header and the test runtime); the GPU package, CUDA and cuDNN files and gallery-dl join it. An entry may name the folders of the archive to `keep`, so only those are unpacked. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.
 
 In phase 4, `catalogue/runtime.json` (what the app reads to download the GPU pack and tools) is generated from the lock file, never edited by hand. `catalogue/models.json` is separate: models are chosen by the user and updated apart from app releases.
 
@@ -109,27 +110,23 @@ The header is `worker/src/vips_shim.h`; `worker/src/shims.zig` declares the same
 | `rl_thumbnail(file, len, size, quality, format, ...)` | From bytes in memory: the encoded thumbnail (WebP or JPEG), the original's size after its orientation tag, the detected format, and optionally the 32 by 32 grey image and the metadata as zero-ended key and value strings |
 | `rl_vips_error()` | A copy of libvips' error text, cleared after |
 | `rl_vips_free(p)` | Frees whatever the shim returned |
-| `rl_decode_rgb(file, len, size, resize, &rgb)` | Phase 4: a square RGB buffer for a model; resize 0 squash, 1 crop, 2 pad; transparency on white |
+| `rl_prepare(file, len, specs, n, outs)` | Phase 4: from one decode (orientation applied, sRGB), a square RGB buffer per pre-processing spec: its size, the fit (0 squash, 1 crop to the centre square, 2 pad to a square on the padding colour), the interpolation (bilinear or bicubic) and the padding colour, which also replaces transparency |
 
 File names never reach libvips: Zig opens the file with the wide-character API and passes bytes, read once for both the MD5 and the decode.
 
 ### The ONNX Runtime shim
 
-Phase 4. The whole C API is reached through one exported function, `OrtGetApiBase`, so nothing is linked at build time. The shim receives the GPU pack folder from `load_runtime`, opens `onnxruntime.dll` **by full path** with that folder on the DLL search path (Windows ships an old `onnxruntime.dll` of its own), asks for the API version it was compiled against (null means the DLL is older: a version mismatch), and reports the providers. Until it succeeds, model requests fail with `runtime_missing`.
+Phase 4. The whole C API is reached through one exported function, `OrtGetApiBase`, so nothing is linked at build time. The shim receives the GPU pack folder from `load_runtime`, opens `onnxruntime.dll` **by full path** with that folder on the DLL search path (Windows ships an old `onnxruntime.dll` of its own): `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)`, `AddDllDirectory(folder)`, then `LoadLibraryExW(path, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)`, as cuDNN loads its parts by name ([phase 4 spike](phase4-spike.md#3-loading-onnx-runtime-from-zig)), asks for the API version it was compiled against (null means the DLL is older: a version mismatch), and reports the providers. Until it succeeds, model requests fail with `runtime_missing`.
 
-```c
-/* ort_shim.h : every function returns 0 on success */
-int   rl_ort_load(const wchar_t *runtime_dir, char *version, int version_cap,
-                  int *has_cuda);
-int   rl_ort_open(const wchar_t *model_path, int use_cuda, int gpu_mem_limit_mb,
-                  void **session);
-int   rl_ort_run(void *session,
-                 const void *input, const long long *shape, int rank, int elem_type,
-                 float **output, long long *out_shape, int *out_rank);
-void  rl_ort_close(void *session);
-void  rl_ort_free(void *p);
-const char *rl_ort_error(void);
-```
+The header is `worker/src/ort_shim.h`, declared again for Zig in `shims.zig`; the Windows loading is in `os.zig`. Every function returns `RL_ORT_OK` (0), else `RL_ORT_FAILED` with the runtime's text in `err`, `RL_ORT_NO_API` (the DLL is another release than the header's, 1.32.0) or `RL_ORT_NO_PROVIDER` (the CUDA provider could not be appended: no fall-back to the CPU).
+
+| Function | Does |
+|---|---|
+| `rl_ort_init(get_api_base, log, verbose, version, &has_cuda, err, len)` | Takes the API from `OrtGetApiBase`, makes the environment with a logger that hands every line to the worker's log, reports the DLL's version and whether it offers CUDA |
+| `rl_ort_open(path, opts, &session, err, len)` | A session on the file (UTF-16 path); with `cuda`, the CUDA provider on `device_id` with `use_tf32` 0, the `kSameAsRequested` arena, cuDNN's heuristic search and `gpu_mem_limit` |
+| `rl_ort_inputs`, `rl_ort_outputs` | Each input's or output's name, element type and shape, -1 for a dimension that varies |
+| `rl_ort_run(session, input, elem, data, bytes, dims, rank, output, &out, out_dims, &out_rank, err, len)` | One input tensor to one output, widened to float32 |
+| `rl_ort_close`, `rl_ort_free` | Close a session; free what `rl_ort_run` returned |
 
 ## Repository layout
 
@@ -146,6 +143,7 @@ reflib/
     dbtool/                  migrations of the three database files, for development
     synthlib/                the synthetic library from a seed
     measure/                 the phase 0 targets, headless (measured-targets.md)
+    modelrig/                the phase 4 integration on scratch folders (phase4-integration.md)
     notices/                 writes internal/notices/licences.json
     portable/                bin/portable/reflib/ and its zip
   internal/
@@ -161,6 +159,7 @@ reflib/
     notices/                 licences.json
     phash/                   the perceptual hash
     sites/                   the site list (sites.json) and file-name patterns
+    tokenize/                text into SigLIP 2's token IDs; testdata/ has the goldens and tokenizer.model
     worker/                  worker supervision and protocol client
     platform/                contracts.Platform: *_windows.go, other.go, fake.go
   frontend/
@@ -179,7 +178,7 @@ Later packages under `internal/`: `jobs/` (one scheduler for every job kind), `p
 ## Build steps
 
 ```
-1. fetch        cmd/fetchdeps: the libvips archive         -> worker/deps/vips
+1. fetch        cmd/fetchdeps: libvips, ONNX Runtime (CPU) -> worker/deps/vips, worker/deps/onnxruntime
 2. zig build    worker/src + the libvips shim              -> bin/rlworker.exe, bin/libvips-42.dll
 3. wails3 build
      notices              cmd/notices                      -> internal/notices/licences.json
@@ -192,10 +191,10 @@ Later packages under `internal/`: `jobs/` (one scheduler for every job kind), `p
 
 `wails3 build` runs all of it: the task `build` depends on `worker`, which depends on `worker:deps` and first checks the Zig release.
 
-- **Worker.** `worker/build.zig` targets `x86_64-windows-gnu`, `ReleaseSafe` by default (bounds and overflow checks stay on in a process that must survive bad input), compiles `vips_shim.c` against the headers in `deps/vips`, links `lib/libvips.lib`, and installs `libvips-42.dll` beside the worker. The app's build runs `zig build --release=safe --prefix .. --prefix-exe-dir bin`, straight into `bin/`.
+- **Worker.** `worker/build.zig` targets `x86_64-windows-gnu`, `ReleaseSafe` by default (bounds and overflow checks stay on in a process that must survive bad input), compiles `vips_shim.c` against the headers in `deps/vips` and `ort_shim.c` against the ONNX Runtime header in `deps/onnxruntime`, links `lib/libvips.lib`, and installs `libvips-42.dll` beside the worker. The app's build runs `zig build --release=safe --prefix .. --prefix-exe-dir bin`, straight into `bin/`.
 - **App.** Wails v3 builds through `Taskfile.yml` and the per-platform Taskfiles under `build/`; the Windows one sets `CGO_ENABLED=0` and `GOARCH=amd64`.
 - **Notices.** `cmd/notices` collects the Go modules compiled in, the UI's npm production packages, the libraries inside libvips' DLL and the fixed rows of `build/licenses/components.json`. Texts not found in a package are in `build/licenses/`: libvips' libraries in `vips/` (named in `vips/libraries.json`), `@wailsio/runtime` in `npm/`, the Go and Zig standard libraries and mingw-w64 at the top. A library added to libvips' build needs a row and a text there, or the generator stops.
-- **Package.** `wails3 task portable` builds, fills `bin/portable/reflib/` and writes `bin/portable/reflib-portable.zip`. Later, `wails3 package` builds an NSIS installer from a script under `build/windows/nsis` (Wails' template, with the WebView2 bootstrapper), edited to add the worker, the libvips DLL and the licences.
+- **Package.** `wails3 task portable` builds, writes its own files into `bin/portable/reflib/` over the last ones and writes `bin/portable/reflib-portable.zip` from those files only. It removes nothing, so a `models` folder the app made there stays and is not zipped ([ADR 0047](adr/0047-phase-4-fast-models.md) §4). Later, `wails3 package` builds an NSIS installer from a script under `build/windows/nsis` (Wails' template, with the WebView2 bootstrapper), edited to add the worker, the libvips DLL and the licences.
 
 ## Development loop
 
@@ -253,7 +252,7 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
 
 ## The GPU pack
 
-Phase 4. One versioned folder with ONNX Runtime's GPU build and the exact CUDA and cuDNN DLLs it was compiled against (expected for CUDA 13: the runtime, cuBLAS and cuBLASLt, cuFFT, cuRAND, NVRTC, cuDNN and its companions *(verify)*). `catalogue/runtime.json` lists each file with URL, size and SHA-256; the app downloads from the original publishers, verifies and unpacks into one folder. The pack is tied to a worker version (see Pinning) and uses its own copies even when a CUDA Toolkit is installed.
+Phase 4. One versioned folder with ONNX Runtime's GPU build and the exact CUDA and cuDNN DLLs it was compiled against (for ONNX Runtime 1.32.0: its three DLLs, cuBLAS and cuBLASLt 13, and the ten cuDNN 9 DLLs; the CUDA runtime is linked into the provider, cuFFT only for FFT operators; the list with sizes and SHA-256 is in the [phase 4 spike](phase4-spike.md#the-dll-list)). `catalogue/runtime.json` lists each file with URL, size and SHA-256; the app downloads from the original publishers, verifies and unpacks into one folder. The pack is tied to a worker version (see Pinning) and uses its own copies even when a CUDA Toolkit is installed.
 
 ## Licences
 
@@ -264,7 +263,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 | This repository | MIT ([LICENSE](../LICENSE)) | The notice with every copy |
 | libvips and the decoders in `libvips-42.dll` | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped |
 | gallery-dl | GPL-2.0 | A separate program from its own releases |
-| CUDA, cuDNN | NVIDIA licences | Downloaded onto the user's machine, not shipped; open for distribution |
+| CUDA, cuDNN | NVIDIA licences | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored |
 | Geist and Geist Mono | SIL OFL 1.1 | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own |
 | Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1 | Notice |
 | Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |
@@ -287,13 +286,10 @@ Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgp
 Open:
 
 - [ ] The libvips shim thumbnails JPEG, WebP and AVIF from memory (PNG, GIF and SVG pass, with a Japanese name and a space in the path); waits for the test corpus.
-- [ ] Where to get ONNX Runtime: is the GitHub repository back, and does the NuGet package hold DLLs and headers?
-- [ ] The ONNX Runtime shim opens the DLL by full path, creates a CUDA session, runs one model and matches a reference vector.
-- [ ] The exact CUDA and cuDNN DLL list for the pinned ONNX Runtime version, and where each comes from.
-- [ ] Whether `translate-c` handles the ONNX Runtime header well enough to drop that shim.
+- [ ] Whether `translate-c` handles the ONNX Runtime header well enough to drop that shim: it converts the 1.32.0 header without an error in ONNX Runtime's declarations; not yet used to call it ([phase 4 spike](phase4-spike.md#what-each-way-of-loading-does)).
 - [ ] A route serves a 10 KB blob into an `<img>` fast enough for a grid, in production and dev mode.
 - [ ] A route serves a 30 MB original into the viewer without a visible stall (responses are buffered whole on Windows).
 - [ ] Pipe throughput: a thousand thumbnails as base64 JSON lines.
 - [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists.
 
-Done: 64-bit Go installed; the worker links the prebuilt libvips (`web-static`, one DLL) through `cmd/fetchdeps`; a truncated file gives `decode_failed` without a crash; the app builds with `CGO_ENABLED=0` and the worker from the Taskfile; files dropped from Explorer arrive with their paths.
+Done: where to get ONNX Runtime (GitHub is still gone; NuGet holds the DLLs and headers); a spike shim opens it by full path, creates CUDA sessions, runs the three phase 4 models and matches reference vectors; the exact CUDA and cuDNN DLL list and the source of each ([phase 4 spike](phase4-spike.md)); 64-bit Go installed; the worker links the prebuilt libvips (`web-static`, one DLL) through `cmd/fetchdeps`; a truncated file gives `decode_failed` without a crash; the app builds with `CGO_ENABLED=0` and the worker from the Taskfile; files dropped from Explorer arrive with their paths.

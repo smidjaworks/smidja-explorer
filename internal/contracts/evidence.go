@@ -1,7 +1,6 @@
 package contracts
 
 import (
-	"context"
 	"encoding/json"
 	"time"
 )
@@ -44,7 +43,14 @@ const (
 type EvidenceKind string
 
 const (
-	EvidenceRawTags   EvidenceKind = "raw_tags"  // []RawTag
+	EvidenceRawTags EvidenceKind = "raw_tags" // []RawTag
+	// EvidenceLabelScores is a tagger's answer in short form (ADR 0047 §3):
+	// LabelScores, indexes into the labels stored with the model's row.
+	EvidenceLabelScores EvidenceKind = "label_scores"
+	// EvidenceTagScores is the classifier's answer for a file (ADR 0047
+	// §8): TagScores, the library's tags by ID. Its Model is
+	// "<rule kind>:<embedding model ID>".
+	EvidenceTagScores EvidenceKind = "tag_scores"
 	EvidenceCaption   EvidenceKind = "caption"   // Caption; the only stored copy of the text
 	EvidenceEmbedding EvidenceKind = "embedding" // marker row; the vector is in the vector table
 	EvidenceMetadata  EvidenceKind = "metadata"  // map[string]string
@@ -55,6 +61,21 @@ type RawTag struct {
 	Text      string  `json:"text"`
 	Namespace string  `json:"ns,omitempty"` // producer's own type hint: "character", "artist", "hashtag", ...
 	Score     float32 `json:"score"`        // 0..1; 1 when the producer gives no score
+}
+
+// LabelScores is a tagger's evidence for one view: Labels[i] is an index
+// into the model's labels, in its output order, and Scores[i] its score in
+// thousandths. About 500 bytes for 50 tags, against 2.5 KB as RawTag.
+type LabelScores struct {
+	Labels []int32  `json:"i"`
+	Scores []uint16 `json:"s"`
+}
+
+// TagScores is the classifier's evidence for a file: Tags[i] is a tag's
+// ID and Scores[i] its probability in thousandths, by tag ID.
+type TagScores struct {
+	Tags   []TagID  `json:"t"`
+	Scores []uint16 `json:"s"`
 }
 
 // Caption is free text about a view, optionally with structured fields the
@@ -80,39 +101,4 @@ type Evidence struct {
 	Source    SourceID
 	Payload   json.RawMessage
 	CreatedAt time.Time
-}
-
-// Description is what a describer returns for one view. Any field may be empty.
-type Description struct {
-	Tags      []RawTag
-	Caption   *Caption
-	Embedding []float32
-}
-
-// DescriberInfo identifies a describer and what it needs.
-type DescriberInfo struct {
-	Producer string // ProducerEmbedder, ProducerTagger or ProducerCaptioner
-	Model    string
-	Input    ViewKind
-	Locality Locality
-}
-
-// Describer looks at one view and says something about it. Describers are per
-// kind of content (image or text), not per file type.
-type Describer interface {
-	Info() DescriberInfo
-	Describe(ctx context.Context, v View) (Description, error)
-}
-
-// ViewResult is one describer's output for one view.
-type ViewResult struct {
-	Ref  ViewRef
-	Desc Description
-}
-
-// Aggregator combines per-view results into one whole-file description, for
-// files with more than one view (video frames, document pages): tags by vote,
-// embeddings by average. The per-view results are stored as well.
-type Aggregator interface {
-	Aggregate(file FileID, perView []ViewResult) (Description, error)
 }

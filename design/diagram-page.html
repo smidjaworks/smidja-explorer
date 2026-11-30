@@ -30,7 +30,7 @@ svg .l{font-size:12px;fill:var(--link)}
 </style>
 <main>
 <h1>Reference library</h1>
-<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples, and where every dependency comes from. Built: the file explorer, thumbnails and tags by hand (phase 1); the parts marked "planned" come in later phases.</p>
+<p class="lede">Ten views of the design: which processes exist and what they touch, how the UI talks to the app, what the Wails part consists of, what runs in the background and in what order it stops, what is inside the worker, how a file becomes tags, what happens to a file's row when the file goes, how tags are added by hand, how the classifier learns from the owner's examples and what finds similar images and look-alike groups, and where every dependency comes from. Built: the file explorer, thumbnails and tags by hand (phase 1); the parts marked "planned" come in later phases.</p>
 
 <h2>Processes and data</h2>
 <figure>
@@ -614,7 +614,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="723" y="226" class="t" text-anchor="middle">Source post</text>
 <text x="723" y="244" class="s" text-anchor="middle">via gallery-dl</text>
 
-<!-- extractor and describers -->
+<!-- extractor and the models -->
 <rect x="850" y="190" width="670" height="50" rx="6" class="node inner"/>
 <text x="1185" y="211" class="t" text-anchor="middle">Extractor, one per file type</text>
 <text x="1185" y="229" class="s" text-anchor="middle">image: itself. Later: video frames, PDF pages, text chunks</text>
@@ -628,7 +628,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
 <text x="1270" y="334" class="s" text-anchor="middle">Qwen VL, pausable</text>
 <rect x="1360" y="285" width="160" height="70" rx="6" class="node inner"/>
-<text x="1440" y="316" class="t" text-anchor="middle">Text describers</text>
+<text x="1440" y="316" class="t" text-anchor="middle">Text models</text>
 <text x="1440" y="334" class="s" text-anchor="middle">later</text>
 
 <!-- evidence store -->
@@ -666,7 +666,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M820 100 V125 H1185 V190" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="1002" y="117" class="l" text-anchor="middle">content</text>
 
-<!-- edges: extractor to describers -->
+<!-- edges: extractor to the models -->
 <path d="M930 240 V285" class="edge" marker-end="url(#arr-pipeline)"/>
 <text x="938" y="268" class="l">image view</text>
 <path d="M1100 240 V285" class="edge" marker-end="url(#arr-pipeline)"/>
@@ -829,11 +829,11 @@ svg .l{font-size:12px;fill:var(--link)}
 <figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another and deletes tags; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
 </figure>
 
-<h2>How the classifier learns from examples</h2>
+<h2>How the embeddings are used: the classifier, find similar and look-alike groups</h2>
 <figure>
-<svg viewBox="0 0 1620 720" role="img" aria-label="A frozen embedding model in the worker turns each image into one vector in vectors.db and each describing phrase into a phrase vector; Go fits a small rule per tag from the vectors of the images the owner confirmed and rejected, stores it in library.db and scores every stored vector against it; the scores are evidence for the merge, its suggestions go to review, and each answer comes back as a new example.">
+<svg viewBox="0 0 1620 1120" role="img" aria-label="A frozen embedding model in the worker turns each image into one vector in vectors.db and each describing phrase into a phrase vector; Go fits a small rule per tag from the vectors of the images the owner confirmed and rejected, stores it in library.db and scores every stored vector against it; the scores are evidence for the merge, its suggestions go to review, and each answer comes back as a new example. The vectors are held in memory on first use and follow every write; find similar scans them exactly, and a background job groups files alike by cells, nearest neighbours and mutual pairs, heeding the owner's Not alike answers.">
 <defs><marker id="arr-classifier" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
-<rect class="bg" width="1620" height="720"/>
+<rect class="bg" width="1620" height="1120"/>
 
 <!-- groups -->
 <rect x="290" y="20" width="340" height="420" rx="10" class="group"/>
@@ -858,10 +858,10 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- worker -->
 <rect x="310" y="90" width="300" height="70" rx="6" class="node inner"/>
 <text x="460" y="121" class="t" text-anchor="middle">Image embedder</text>
-<text x="460" y="139" class="s" text-anchor="middle">SigLIP or the chosen model: embed_image</text>
+<text x="460" y="139" class="s" text-anchor="middle">SigLIP 2: embed of an image</text>
 <rect x="310" y="310" width="300" height="70" rx="6" class="node inner"/>
 <text x="460" y="341" class="t" text-anchor="middle">Text embedder</text>
-<text x="460" y="359" class="s" text-anchor="middle">the same model's text half: embed_text</text>
+<text x="460" y="359" class="s" text-anchor="middle">the same model's text half: embed of tokens</text>
 
 <!-- Go core -->
 <rect x="990" y="90" width="260" height="70" rx="6" class="node inner"/>
@@ -925,8 +925,53 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- feedback -->
 <path d="M1340 630 H1200" class="edge dash" marker-end="url(#arr-classifier)"/>
 <text x="1270" y="622" class="l" text-anchor="middle">new example</text>
+
+<!-- find similar and look-alike groups (ADR 0047 §5, §7) -->
+<rect x="290" y="740" width="990" height="360" rx="10" class="group"/>
+<text x="306" y="762" class="g">Go core: find similar and look-alike groups</text>
+<text x="306" y="779" class="s">CPU; the job held like the classifier</text>
+<rect x="310" y="800" width="300" height="90" rx="6" class="node inner"/>
+<text x="460" y="828" class="t" text-anchor="middle">Vectors in memory</text>
+<text x="460" y="846" class="s" text-anchor="middle">loaded on first use, let go when hidden</text>
+<text x="460" y="864" class="s" text-anchor="middle">follow every write (Loader.Watch)</text>
+<rect x="700" y="790" width="260" height="70" rx="6" class="node inner"/>
+<text x="830" y="821" class="t" text-anchor="middle">Find similar</text>
+<text x="830" y="839" class="s" text-anchor="middle">exact scan, best N in a scope</text>
+<rect x="700" y="900" width="260" height="70" rx="6" class="node inner"/>
+<text x="830" y="931" class="t" text-anchor="middle">Look-alike job</text>
+<text x="830" y="949" class="s" text-anchor="middle">cells, 10 neighbours, mutual pairs at τ</text>
+<path class="store" d="M1040 906 A110 6 0 0 1 1260 906 V974 A110 6 0 0 1 1040 974 Z"/>
+<path class="lip" d="M1040 906 A110 6 0 0 0 1260 906"/>
+<text x="1150" y="940" class="s strong" text-anchor="middle">vectors.db: look-alike</text>
+<text x="1150" y="958" class="s" text-anchor="middle">cells, neighbours, groups</text>
+<path class="store" d="M1040 1016 A110 6 0 0 1 1260 1016 V1084 A110 6 0 0 1 1040 1084 Z"/>
+<path class="lip" d="M1040 1016 A110 6 0 0 0 1260 1016"/>
+<text x="1150" y="1050" class="s strong" text-anchor="middle">library.db: answers</text>
+<text x="1150" y="1068" class="s" text-anchor="middle">lookalike_dismissed</text>
+<rect x="1320" y="740" width="280" height="200" rx="10" class="group"/>
+<text x="1336" y="762" class="g">Preact UI</text>
+<rect x="1340" y="790" width="240" height="70" rx="6" class="node inner"/>
+<text x="1460" y="821" class="t" text-anchor="middle">Similar and groups</text>
+<text x="1460" y="839" class="s" text-anchor="middle">planned: boards of WP11</text>
+
+<!-- edges: find similar and look-alike groups -->
+<path d="M690 150 H660 V845 H610" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="668" y="700" class="l">first use</text>
+<path d="M610 815 H700" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="680" y="807" class="l" text-anchor="middle">scan</text>
+<path d="M610 875 H650 V935 H700" class="edge" marker-end="url(#arr-classifier)"/>
+<path d="M960 935 H1040" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1000" y="927" class="l" text-anchor="middle">groups</text>
+<path d="M1040 1050 H900 V970" class="edge dash" marker-end="url(#arr-classifier)"/>
+<text x="908" y="1030" class="l">Not alike</text>
+<path d="M960 825 H1340" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1150" y="817" class="l" text-anchor="middle">files, similarity</text>
+<path d="M1260 925 H1460 V860" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1360" y="917" class="l" text-anchor="middle">groups</text>
+<path d="M1420 860 V1050 H1260" class="edge dash" marker-end="url(#arr-classifier)"/>
+<text x="1428" y="1010" class="l">Not alike, take out</text>
 </svg>
-<figcaption>How the classifier of phase 4 learns, planned (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way.</figcaption>
+<figcaption>How the classifier of phase 4 learns, planned (ADR 0044). The embedding model is frozen: downloaded once, never trained or fine-tuned, it turns each image into one vector, about 768 numbers, kept in <code>vectors.db</code>, and each describing phrase of a category or tag into a phrase vector, which gives the tag a zero-shot rule before it has examples. The images the owner confirmed for a tag are its positives and those rejected its negatives; from their stored vectors Go fits a small rule for the tag in milliseconds on the CPU: a centroid with cosine similarity, then a linear classifier once there are enough negatives. The rule is kept in <code>library.db</code>, one per tag and embedding model. Scoring needs no model run: every stored vector is scored against each rule, so a changed rule re-scores the library in a fraction of a second. The scores are evidence of the producer <code>classifier</code>, rank 5 in the merge's trust order; the merge makes suggestions and the owner confirms or rejects them in review. The dashed path is the feedback loop: each answer is a new example, and the tag's rule is fitted again. A new embedding model re-embeds the library and refits every rule from the confirmed and rejected tags. "Find images like these" scores the library against the centroid of a selection's vectors in the same way. Below: the vectors are read into memory on the first find similar, classifier pass or group build after a rest, let go when the window has been hidden a while, and follow every write to <code>vectors.db</code>, so a file embedded later is found at once. Find similar is an exact scan of them (ADR 0047 §5). The look-alike job runs after the embedder wrote vectors, held like the classifier: k-means cells, each file's 10 nearest in the 3 cells nearest it, mutual pairs at τ, groups named by their medoid, stored in <code>vectors.db</code>; Tighter and Looser move τ and group again from the stored neighbours; the owner's "Not alike" and "Take out" are kept in <code>library.db</code> and heeded (§7). Duplicates count once in a group.</figcaption>
 </figure>
 
 <h2>Dependencies and build</h2>

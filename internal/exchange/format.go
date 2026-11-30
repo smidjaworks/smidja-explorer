@@ -17,8 +17,9 @@ import (
 )
 
 // Format names an export in its header; Version is the version this build
-// writes and the newest it reads. A field added keeps the version; a
-// change of meaning raises it.
+// writes and the newest it reads. A field or a line type added keeps the
+// version, as a reader passes over a type it does not know (ADR 0047
+// §10); a change of meaning raises it.
 const (
 	Format  = "reflib-export"
 	Version = 1
@@ -78,6 +79,7 @@ const (
 	TypeView       = "view"
 	TypeBatch      = "batch"
 	TypeFile       = "file"
+	TypeRoleRule   = "roleRule"
 )
 
 // Tag is a tag of the library, numbered inside the file.
@@ -135,6 +137,17 @@ type Batch struct {
 	EndedAt   int64  `json:"endedAt"`
 }
 
+// RoleRule is a folder's rule for a conditional role (ADR 0047 §3): the
+// role, "always" or "never", and the folder as a root and a path below it,
+// or, with Root 0, the path as it was.
+type RoleRule struct {
+	Type string `json:"type"`
+	Role string `json:"role"`
+	Mode string `json:"mode"`
+	Root int    `json:"root,omitempty"`
+	Path string `json:"path"`
+}
+
 // File is one file with something of the owner's. Its path is below its
 // root, with / between the parts.
 type File struct {
@@ -153,6 +166,9 @@ type File struct {
 	Sources     []Source  `json:"sources,omitempty"`
 	Origin      *Origin   `json:"origin,omitempty"`
 	Answers     []Answer  `json:"answers,omitempty"`
+	// NotAlike are the look-alike groups the file was taken out of, each
+	// by its anchor (ADR 0047 §10).
+	NotAlike []Anchor `json:"notAlike,omitempty"`
 	// Unmatched is why an import did not match the file, in a file of the
 	// rest (Header.Rest): an api.Unmatched code.
 	Unmatched string `json:"unmatched,omitempty"`
@@ -207,6 +223,14 @@ type Answer struct {
 	Answer string `json:"answer"`
 }
 
+// Anchor is another file, named by its root, path and MD5, as an Answer
+// names one.
+type Anchor struct {
+	Root int    `json:"root"`
+	Path string `json:"path"`
+	MD5  string `json:"md5,omitempty"`
+}
+
 // Line is one line after the header: the one field of its type is set.
 // Unknown is a line of a type this version does not know, which a reader
 // passes over.
@@ -218,6 +242,7 @@ type Line struct {
 	View       *View
 	Batch      *Batch
 	File       *File
+	RoleRule   *RoleRule
 	Unknown    string
 }
 
@@ -352,6 +377,9 @@ func decode(data []byte) (Line, error) {
 	case TypeFile:
 		line.File = &File{}
 		into = line.File
+	case TypeRoleRule:
+		line.RoleRule = &RoleRule{}
+		into = line.RoleRule
 	default:
 		return Line{Unknown: head.Type}, nil
 	}

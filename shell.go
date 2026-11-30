@@ -19,7 +19,10 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/models"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors"
+	"reflib/internal/vectors/sqlitevec"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -62,11 +65,16 @@ type shell struct {
 	core    *app.Core
 	backlog *app.Backlog
 	gov     *app.Governor
+	own     *app.OwnProcesses
 	prune   *app.Pruner
 	purge   *app.Purger
 	hash    *app.Hasher
+	repair  *app.VectorRepair
+	roles   *app.ModelRoles // the models in their roles
+	manager *models.Manager // downloads, checks and moves the models
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
+	vectors *sqlitevec.Store
 	down    sync.Once
 }
 
@@ -136,14 +144,15 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 func (sh *shell) build(plat contracts.Platform) error {
 	sh.gate = app.NewGate(sh.send)
 	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
-	lib, thumbs, remade, err := openStores(context.Background(), sh.dataDir)
+	opened, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
 		return err
 	}
-	sh.lib, sh.thumbs = lib, thumbs
+	lib, thumbs := opened.lib, opened.thumbs
+	sh.lib, sh.thumbs, sh.vectors = lib, thumbs, opened.vectors
 	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat)
-	sh.useIntegrity(core, remade)
+	sh.useIntegrity(core, opened.thumbsRemade)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.About.WebView = sh.webView
@@ -163,6 +172,10 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.useBackground(plat, core)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
+	if err := sh.useVectors(plat, core); err != nil {
+		return err
+	}
+	sh.useModels(core)
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
 	sh.hash = app.NewHasher(lib)
@@ -171,10 +184,91 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
 	sh.core = core
+	sh.registerServices(core)
+	return nil
+}
+
+// registerServices registers every service the UI calls.
+func (sh *shell) registerServices(core *app.Core) {
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)
 	}
+	sh.wails.RegisterService(application.NewService(models.NewService(sh.manager)))
+}
+
+// useModelManager makes the model manager (ADR 0047 §4, §16), the one
+// source of the installed models: the models folder beside reflib.exe by
+// default, the worker it checks models with, the governor's word on the
+// card's memory, the check of the runtime pack's files before each
+// load_runtime, and the registry built again when a model's state or a
+// role changes.
+func (sh *shell) useModelManager(plat contracts.Platform) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	mgr, err := models.NewManager(sh.lib, plat, filepath.Dir(exe))
+	if err != nil {
+		return err
+	}
+	mgr.Emit = sh.emit
+	mgr.CanLoad = sh.gov.CanLoad
+	mgr.Runtime = func() models.Runtime {
+		if s := sh.host.Supervisor(); s != nil {
+			return s
+		}
+		return nil
+	}
+	mgr.StateChanged = func() {
+		if err := sh.roles.Rebuild(context.Background()); err != nil {
+			log.Print("the models in their roles: ", err)
+		}
+	}
+	sh.host.CheckPack = mgr.VerifyPack
+	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }
+	sh.manager = mgr
 	return nil
+}
+
+// useVectors hands the core vectors.db and the vectors in memory, makes the
+// clean-up sweep it, keeping the data of the models in an embedder's
+// role, and prepares the repair at start (ADR 0027, 0047 §17). It makes
+// the model manager and the models in their roles first, read through
+// the manager, which useModels fills.
+func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
+	if err := sh.useModelManager(plat); err != nil {
+		return err
+	}
+	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), app.WorkerRunners(sh.host))
+	core.Held = vectors.NewLoader(sh.vectors)
+	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
+	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
+	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
+	return nil
+}
+
+// useModels makes the scheduler of model work and the census, has the
+// governor free the card through the worker when it holds heavy work, and
+// builds the registry of the models in their roles (ADR 0047 §12, §15).
+func (sh *shell) useModels(core *app.Core) {
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry)
+	d.Held = sh.backlog.Held
+	d.Emit = sh.emit
+	d.UseGovernor(sh.gov)
+	census := app.NewCensus(core.Lib, sh.roles.Registry)
+	census.Held = sh.backlog.Held
+	d.Tagged = census.Tagged
+	d.Drained = census.Drained
+	sh.gov.FreeCard = sh.host.FreeCard
+	sh.gov.ModelBusy = d.Busy
+	core.UseModels(sh.roles, d, census)
+	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
+	heavy := cl.Held
+	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
+	core.UseClassifier(cl)
+	look := app.NewLookalikes(core, sh.emit)
+	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
+	core.UseLookalikes(look)
 }
 
 // useDialogs hands the core the system's dialogs, and the version an
@@ -249,6 +343,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
+	sh.own = app.NewOwnProcesses(plat, os.Getpid(), sh.host.PID)
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Governor = sh.gov
 	if err := core.LoadPauses(context.Background()); err != nil {
@@ -297,17 +392,13 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
+		application.NewService(app.NewLookalikeService(core)),
 	}
 }
 
-// ownPIDs are the app's processes: this one and the worker.
-func (sh *shell) ownPIDs() []int {
-	pids := []int{os.Getpid()}
-	if pid := sh.host.PID(); pid != 0 {
-		pids = append(pids, pid)
-	}
-	return pids
-}
+// ownPIDs are the app's processes: this one, the worker, and the processes
+// they started, the web view's among them (ADR 0047 §12).
+func (sh *shell) ownPIDs() []int { return sh.own.PIDs() }
 
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.
@@ -315,6 +406,9 @@ func (sh *shell) start() {
 	sh.core.Integrity.Damaged = sh.backlog.Damaged
 	sh.core.Integrity.Start()
 	sh.host.Start()
+	if err := sh.manager.Start(context.Background()); err != nil {
+		log.Print("the model downloads and checks: ", err)
+	}
 	sh.gov.Start()
 	sh.prune.Start()
 	sh.hash.Start()
@@ -322,6 +416,11 @@ func (sh *shell) start() {
 	sh.backlog.Start()
 	sh.core.Sources.Start()
 	sh.core.Merge.Start()
+	sh.core.Census.Start()
+	sh.core.Describe.Start()
+	sh.core.Classifier.Start()
+	sh.core.Lookalikes.Start()
+	sh.repair.Start()
 	sh.core.Index.Start()
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
@@ -393,17 +492,23 @@ func (sh *shell) stop() {
 	// scans and the hubs: what they read is told on through sources.changed,
 	// tags.changed, review.count and the scans' events, and what the scans
 	// find wakes them. The merge before the indexer: it changes indexed tags.
-	sh.core.Sources.Stop() // between two files; it needs only the library
-	sh.core.Merge.Stop()   // between two chunks; it needs only the library
-	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
-	sh.core.Index.Stop()   // between two chunks; it needs only the library
+	sh.core.Sources.Stop()    // between two files; it needs only the library
+	sh.core.Merge.Stop()      // between two chunks; it needs only the library
+	sh.core.Census.Stop()     // between two pages; it needs only the library
+	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
+	sh.core.Lookalikes.Stop() // between two steps, before vectors.db
+	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
+	sh.core.Index.Stop()      // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
 	sh.purge.Stop()
-	sh.core.Stop()    // the refills it queues, before the backlog they feed
-	sh.backlog.Stop() // before the worker, so the jobs with it end well
+	sh.core.Stop()          // the refills it queues, before the backlog they feed
+	sh.core.Describe.Stop() // after its batch, before the worker and vectors.db
+	sh.backlog.Stop()       // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
+	sh.repair.Stop()       // between two pages, before vectors.db closes
+	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
@@ -412,6 +517,9 @@ func (sh *shell) stop() {
 	sh.core.Integrity.Stop() // a check on its read connection, before the library closes
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
+	}
+	if err := sh.vectors.Close(); err != nil {
+		log.Print("closing the embeddings: ", err)
 	}
 	if err := sh.lib.Close(); err != nil {
 		log.Print("closing the library: ", err)

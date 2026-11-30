@@ -13,7 +13,7 @@ import (
 // single-valued kind with a confirmed tag.
 func Merge(in c.MergeInput, v *Vocabulary, r Rules) c.MergeResult {
 	out := c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{}}
-	cands := open(Candidates(in.Evidence, v), in.Decided, v, r)
+	cands := open(Candidates(in.Evidence, v, r), in.Decided, v, r)
 	var known []Candidate
 	for _, cand := range cands {
 		if cand.Tag == 0 {

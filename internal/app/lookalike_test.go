@@ -1,0 +1,343 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"math/rand/v2"
+	"path/filepath"
+	"slices"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/library/memlib"
+	"reflib/internal/lookalike"
+	"reflib/internal/platform"
+	"reflib/internal/vectors"
+
+	c "reflib/internal/contracts"
+)
+
+// lookalikeLib is a library folder with three clusters of four files alike
+// and twenty files alike to nothing; the first cluster is in the folder
+// "sub". Every file has a vector of the active embedder "m".
+type lookalikeLib struct {
+	core     *Core
+	root     c.DirID
+	sub      c.DirID
+	clusters [][]c.FileID
+	centres  [][]float32
+	r        *rand.Rand
+}
+
+const lookDim = 16
+
+func near(r *rand.Rand, centre []float32, sigma float64) []float32 {
+	v := make([]float32, len(centre))
+	for j := range v {
+		v[j] = centre[j] + float32(sigma*r.NormFloat64()/4)
+	}
+	unit, _ := vectors.Normalised(v)
+	return unit
+}
+
+func newLookalikeLib(t *testing.T) *lookalikeLib {
+	t.Helper()
+	ctx := context.Background()
+	lib := memlib.New()
+	rootPath := filepath.Join(t.TempDir(), "lib")
+	subPath := filepath.Join(rootPath, "sub")
+	at := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	entries := func(prefix string, n int) []c.ScanEntry {
+		out := []c.ScanEntry{}
+		for i := range n {
+			out = append(out, c.ScanEntry{Name: prefix + string(rune('a'+i)) + ".png", Size: int64(i + 1), ModifiedAt: at})
+		}
+		return out
+	}
+	must(t, lib.UpsertScan(ctx, subPath, entries("s", 4)))
+	must(t, lib.UpsertScan(ctx, rootPath, entries("r", 28)))
+	root, err := lib.EnsureDir(ctx, rootPath)
+	must(t, err)
+	sub, err := lib.EnsureDir(ctx, subPath)
+	must(t, err)
+	must(t, lib.SetLibrary(ctx, root.ID, true))
+	must(t, lib.PutModel(ctx, c.InstalledModel{ID: "m", Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`)}))
+	must(t, lib.SetActive(ctx, c.RoleEmbedderImage, "m"))
+	core := NewCore(lib, platform.NewFake())
+	store := vectors.NewMemory()
+	core.Held = vectors.NewLoader(store)
+	core.Vectors = core.Held.Watch(store)
+	core.Lookalikes = NewLookalikes(core, nil)
+	l := &lookalikeLib{core: core, root: root.ID, sub: sub.ID, r: rand.New(rand.NewPCG(3, 4))}
+	l.fill(t, idsIn(t, core, sub.ID), idsIn(t, core, root.ID))
+	return l
+}
+
+func idsIn(t *testing.T, k *Core, dir c.DirID) []c.FileID {
+	t.Helper()
+	out, err := k.Lib.QueryIDs(context.Background(), c.Query{Dirs: []c.DirID{dir}, Order: []c.SortBy{{Key: c.SortName, Ascending: true}}})
+	must(t, err)
+	return out
+}
+
+// fill gives the files of sub the first cluster, the first eight of the
+// root's the other two, and the rest vectors of their own.
+func (l *lookalikeLib) fill(t *testing.T, sub, root []c.FileID) {
+	t.Helper()
+	l.clusters = [][]c.FileID{sub, root[:4], root[4:8]}
+	zero := make([]float32, lookDim)
+	for _, members := range l.clusters {
+		centre := near(l.r, zero, 1)
+		l.centres = append(l.centres, centre)
+		for _, f := range members {
+			l.put(t, f, near(l.r, centre, 0.2))
+		}
+	}
+	for _, f := range root[8:] {
+		l.put(t, f, near(l.r, zero, 1))
+	}
+}
+
+func (l *lookalikeLib) put(t *testing.T, f c.FileID, vec []float32) {
+	t.Helper()
+	must(t, l.core.Vectors.PutVector(context.Background(), "m", f, c.ViewRef{Kind: c.ViewImage}, vec))
+}
+
+func rowIDs(rows []api.FileRow) []c.FileID {
+	return mapSlice(rows, func(r api.FileRow) c.FileID { return c.FileID(r.ID) })
+}
+
+func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
+	core := NewCore(memlib.New(), platform.NewFake())
+	svc := NewLookalikeService(core)
+	if _, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
+		t.Errorf("find similar without vectors: %v", err)
+	}
+	if _, err := svc.LookalikeGroups(0, 10); reason(err) != api.ReasonNoEmbedder {
+		t.Errorf("groups without vectors: %v", err)
+	}
+}
+
+func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	asked := l.clusters[1][0]
+	res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Limit: 5})
+	must(t, err)
+	got := rowIDs(res.Files)
+	if len(got) != 5 || slices.Contains(got, asked) {
+		t.Fatalf("found %v; want 5 files without the one asked about", got)
+	}
+	if mates := got[:3]; !slices.Equal(slices.Sorted(slices.Values(mates)), l.clusters[1][1:]) {
+		t.Errorf("the first three found are %v; want its mates %v", mates, l.clusters[1][1:])
+	}
+	if !slices.IsSortedFunc(res.Similarity, func(a, b float64) int { return int(b*1e6 - a*1e6) }) || res.Similarity[0] < 0.8 {
+		t.Errorf("similarities %v; want best first, the mates close", res.Similarity)
+	}
+	inSub, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.sub)})
+	must(t, err)
+	if got := slices.Sorted(slices.Values(rowIDs(inSub.Files))); !slices.Equal(got, l.clusters[0]) {
+		t.Errorf("in sub: %v; want its four files", got)
+	}
+	inRoot, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeFolder, Dir: int64(l.root)})
+	must(t, err)
+	below, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(asked)}, Scope: api.ScopeBelow, Dir: int64(l.root)})
+	must(t, err)
+	if len(inRoot.Files) != 27 || len(below.Files) != 31 {
+		t.Errorf("%d in the folder and %d below it; want 27 and 31", len(inRoot.Files), len(below.Files))
+	}
+}
+
+// A file embedded after the vectors were loaded is found by the next find
+// similar, by its new vector.
+func TestAFileEmbeddedAfterTheLoadIsFound(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	asked := []int64{int64(l.clusters[1][0])}
+	first, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	must(t, err)
+	loner := idsIn(t, l.core, l.root)[20]
+	if slices.Contains(rowIDs(first.Files), loner) {
+		t.Fatalf("the loner %d is among the first found", loner)
+	}
+	l.put(t, loner, l.centres[1]) // embedded again: now the cluster's centre
+	again, err := svc.FindSimilar(api.SimilarQuery{Files: asked, Limit: 3})
+	must(t, err)
+	if !slices.Contains(rowIDs(again.Files), loner) {
+		t.Errorf("found %v after the new vector; want %d among them", rowIDs(again.Files), loner)
+	}
+}
+
+func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	two := []int64{int64(l.clusters[2][0]), int64(l.clusters[2][1])}
+	res, err := svc.FindSimilar(api.SimilarQuery{Files: two, Limit: 2})
+	must(t, err)
+	if got := slices.Sorted(slices.Values(rowIDs(res.Files))); !slices.Equal(got, l.clusters[2][2:]) {
+		t.Errorf("like these: %v; want the other two of the cluster %v", got, l.clusters[2][2:])
+	}
+	if _, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{9999}}); reason(err) != api.ReasonNotEmbedded {
+		t.Errorf("a file without a vector: %v", err)
+	}
+}
+
+func groupsOf(t *testing.T, svc *LookalikeService) api.LookalikePage {
+	t.Helper()
+	page, err := svc.LookalikeGroups(0, 100)
+	must(t, err)
+	return page
+}
+
+func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	if page := groupsOf(t, svc); page.Total != 0 || page.Tau != float64(lookalike.DefaultTau) {
+		t.Fatalf("before the job: %+v", page)
+	}
+	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	page := groupsOf(t, svc)
+	if page.Total != 3 || len(page.Groups) != 3 {
+		t.Fatalf("groups: %+v; want the three clusters", page)
+	}
+	for _, g := range page.Groups {
+		files, err := svc.LookalikeGroupFiles(g.ID)
+		must(t, err)
+		if g.Size != 4 || g.Show.ID != g.ID || !slices.ContainsFunc(l.clusters, func(cl []c.FileID) bool { return slices.Equal(cl, rowIDs(files)) }) {
+			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, rowIDs(files))
+		}
+	}
+	tau, err := svc.LookalikesTighter()
+	must(t, err)
+	if want := float64(lookalike.Tighter(lookalike.DefaultTau)); tau != want || groupsOf(t, svc).Tau != want {
+		t.Errorf("tighter: %v; want %v", tau, want)
+	}
+	for range 3 {
+		_, err = svc.LookalikesLooser()
+		must(t, err)
+	}
+	if got := groupsOf(t, svc).Tau; float32(got) != lookalike.Looser(lookalike.Looser(lookalike.DefaultTau)) {
+		t.Errorf("looser: %v", got)
+	}
+	if _, err := svc.LookalikeGroupFiles(424242); reason(err) != api.ReasonLookalikeGroup {
+		t.Errorf("an unknown group: %v", err)
+	}
+}
+
+func TestNotAlikeHidesAGroupAndUndoBringsItBack(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	first := groupsOf(t, svc).Groups[0]
+	must(t, svc.NotAlike(first.ID))
+	if page := groupsOf(t, svc); page.Total != 2 {
+		t.Fatalf("after not alike: %d groups; want 2", page.Total)
+	}
+	if _, err := NewUndoService(l.core).Undo(); err != nil {
+		t.Fatal(err)
+	}
+	l.core.life.Wait()
+	if page := groupsOf(t, svc); page.Total != 3 {
+		t.Errorf("after undo: %d groups; want 3", page.Total)
+	}
+}
+
+func TestTakeOutLeavesTheRestOfTheGroup(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	must(t, l.core.Lookalikes.Refresh(context.Background()))
+	g := groupsOf(t, svc).Groups[0]
+	files, err := svc.LookalikeGroupFiles(g.ID)
+	must(t, err)
+	if err := svc.TakeOutOfGroup(g.ID, g.ID); reason(err) != api.ReasonLookalikeGroup {
+		t.Errorf("taking out the medoid itself: %v", err)
+	}
+	var out int64
+	for _, r := range files {
+		if r.ID != g.ID {
+			out = r.ID
+			break
+		}
+	}
+	must(t, svc.TakeOutOfGroup(g.ID, out))
+	page := groupsOf(t, svc)
+	sizes := mapSlice(page.Groups, func(g api.LookalikeGroup) int { return g.Size })
+	if !slices.Equal(sizes, []int{4, 4, 3}) {
+		t.Errorf("sizes after take out: %v; want 4, 4, 3", sizes)
+	}
+}
+
+// A file embedded after the vectors were loaded and the cells made finds
+// its neighbours and joins its group; the cells stay.
+func TestANewFileIsAddedWithoutANewBuild(t *testing.T) {
+	ctx := context.Background()
+	l := newLookalikeLib(t)
+	k := l.core
+	must(t, k.Lookalikes.Refresh(ctx))
+	cells, err := k.Vectors.Cells(ctx, "m")
+	must(t, err)
+	fresh := c.FileID(9001)
+	l.put(t, fresh, near(l.r, l.centres[2], 0.2)) // the vectors held do not have it
+	must(t, k.Lookalikes.Refresh(ctx))
+	after, err := k.Vectors.Cells(ctx, "m")
+	must(t, err)
+	if !slices.EqualFunc(cells, after, slices.Equal[[]float32]) {
+		t.Error("the cells were made again for one file")
+	}
+	g, ok, err := k.Vectors.GroupOf(ctx, "m", fresh)
+	must(t, err)
+	if !ok || g.Size != 5 || !slices.Contains(g.Members, l.clusters[2][0]) {
+		t.Errorf("the new file is in %+v; want the group of cluster 2, of 5", g)
+	}
+}
+
+// The job runs after the embedder wrote vectors, beside the classifier,
+// and waits while heavy work is held.
+func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
+	ctx := context.Background()
+	r := newModelRig(t, 6)
+	r.core.Held = vectors.NewLoader(r.vecs)
+	r.core.Vectors = r.vecs
+	r.core.UseClassifier(NewClassifier(r.lib, r.vecs, r.core.Held, r.gov))
+	look := NewLookalikes(r.core, nil)
+	look.Settle = 0
+	var held atomic.Bool
+	held.Store(true)
+	look.Held = held.Load
+	r.core.UseLookalikes(look)
+	look.Start()
+	t.Cleanup(look.Stop)
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.drain(t)
+	cells := func() int {
+		got, err := r.vecs.Cells(ctx, siglipID)
+		must(t, err)
+		return len(got)
+	}
+	time.Sleep(100 * time.Millisecond) // a chance to run, were it not held
+	if n := cells(); n != 0 {
+		t.Fatalf("%d cells made while heavy work was held", n)
+	}
+	held.Store(false)
+	deadline := time.Now().Add(10 * time.Second)
+	for cells() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the job did not run after the embedder wrote vectors")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	var lists int
+	for {
+		lists = 0
+		must(t, r.vecs.EachNeighbours(ctx, siglipID, func(c.Neighbours) error { lists++; return nil }))
+		if lists == len(r.files) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if lists != len(r.files) {
+		t.Errorf("%d neighbour lists; want one for each of the %d files embedded", lists, len(r.files))
+	}
+}

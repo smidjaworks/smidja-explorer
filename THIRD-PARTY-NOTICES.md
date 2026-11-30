@@ -14,6 +14,7 @@ It is a summary, not legal advice. The full list, with the version and the licen
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | BSD-3-Clause |
 | [go-ole](https://github.com/go-ole/go-ole) | The shell's recycle bin, to put a file back when a move to the bin is undone ([ADR 0046](docs/adr/0046-phase-3b-views-undo-export-and-update-path.md)) | MIT |
 | [golang.org/x/text](https://pkg.go.dev/golang.org/x/text) | The plural form and the digits of the count in the tray's state line; NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](docs/adr/0045-phase-3-merge-review-and-search.md)) | BSD-3-Clause |
+| [go-sentencepiece](https://github.com/eliben/go-sentencepiece), with [protobuf](https://pkg.go.dev/google.golang.org/protobuf) | SigLIP 2's tokenizer: text into the text model's token IDs (`internal/tokenize`, [ADR 0047](docs/adr/0047-phase-4-fast-models.md) §2); in the generated list once the embedder calls it | Apache-2.0; protobuf BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |
@@ -29,7 +30,7 @@ These bring further modules with them (listed as indirect in `go.mod` and in `fr
 
 ## Used to build, not shipped
 
-Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema.
+Vite with `@preact/preset-vite`, TypeScript, Prettier, golangci-lint and the Wails tools. For the UI's unit tests: Vitest, `@testing-library/preact` and happy-dom (all MIT). For the Go tests: [jsonschema](https://github.com/santhosh-tekuri/jsonschema) (`github.com/santhosh-tekuri/jsonschema/v6`, Apache-2.0), which checks the worker protocol's golden transcripts against its schema. For the worker's tests: the CPU build of [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.32.0 (the NuGet package `Microsoft.ML.OnnxRuntime`, MIT), fetched by `cmd/fetchdeps`; the worker is also compiled against its C header.
 
 ## Planned, not in a build yet
 

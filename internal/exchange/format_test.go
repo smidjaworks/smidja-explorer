@@ -16,9 +16,11 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	file := File{
 		Type: TypeFile, Root: 1, Path: "Clothing/Coats/coat_folds.jpg", Size: 1884210, MD5: "9b2f", Note: "Fold",
 		Tags: []TagMark{{Tag: 12, State: "confirmed"}, {Tag: 77, State: "rejected"}}, Collections: [][2]int{{1, 0}}, Batch: 214,
+		NotAlike: []Anchor{{Root: 1, Path: "Clothing/Coats/medoid.jpg", MD5: "4c1d"}},
 	}
 	tag := Tag{Type: TypeTag, ID: 12, Kind: "general", Name: "coat", Aliases: []string{"coats"}}
-	for _, v := range []any{h, tag, file} {
+	rule := RoleRule{Type: TypeRoleRule, Role: "tagger:image:photo", Mode: "always", Root: 1, Path: "Cosplay"}
+	for _, v := range []any{h, tag, rule, file} {
 		if err := w.Write(v); err != nil {
 			t.Fatal(err)
 		}
@@ -36,6 +38,10 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 	line, err := r.Next()
 	if err != nil || line.Tag == nil || !reflect.DeepEqual(*line.Tag, tag) {
 		t.Fatalf("tag %+v, %v", line, err)
+	}
+	line, err = r.Next()
+	if err != nil || line.RoleRule == nil || !reflect.DeepEqual(*line.RoleRule, rule) {
+		t.Fatalf("role rule %+v, %v", line, err)
 	}
 	line, err = r.Next()
 	if err != nil || line.File == nil || !reflect.DeepEqual(*line.File, file) {

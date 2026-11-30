@@ -187,6 +187,9 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	if tables["batches"] {
 		k.SourcesChanged.Reset()
 	}
+	if tables["lookalike_dismissed"] {
+		k.lookalikeAnswersTurned()
+	}
 	k.indexChanged()
 }
 
