@@ -16,6 +16,8 @@ const (
 	FromCreator = "creator"  // the creator the metadata names
 	FromArtist  = "artist"   // the artist a source claim names
 	FromNameTag = "name_tag" // a tag in a file name: Danbooru's tag part or Zerochan's one tag
+	FromAccount = "account"  // a site's account with no role (ADR 0049 §5)
+	FromSeries  = "series"   // a suggested character's stored series (ADR 0049 §8)
 )
 
 // Piece is one piece of evidence for a candidate: who said it, and with
@@ -30,11 +32,20 @@ type Piece struct {
 	P        float64
 	// Raw is a model's own score before its trust; 0 for other producers.
 	Raw float64
+	// Stated is the kind its source stated, empty for a bare name (ADR
+	// 0049 §5).
+	Stated c.TagType
+	// Series are the series a tagger's label names with a character.
+	Series []string
+	// Held says why P is held under the suggestion threshold (HeldTwoKinds,
+	// HeldSuspect); empty when it is not.
+	Held string
 }
 
 // observation is a piece with how to look it up: the kind its namespace
-// or its place proposes, the raw tag, and whether it is a Danbooru name's
-// tag part, split against the known keys.
+// or its place states (or the file's stated artist gives a bare name), the
+// raw tag, and whether it is a Danbooru name's tag part, split against the
+// known keys.
 type observation struct {
 	Piece
 	kind  c.TagType
@@ -81,32 +92,46 @@ func rawTags(e c.Evidence) []observation {
 		if score <= 0 {
 			score = 1
 		}
+		kind := namespaces[strings.ToLower(ns)]
 		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromTag, Text: text, P: trusts[e.Producer].p * score},
-			kind:  namespaces[strings.ToLower(ns)], raw: t,
+			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromTag, Text: text, P: trusts[e.Producer].p * score, Stated: kind},
+			kind:  kind, raw: t,
 		})
 	}
 	return out
 }
 
-// claimed is what a source claim names: the artist, at the claim's
-// confidence, the tags of a Danbooru name and the one tag of a Zerochan
-// name, read whole.
+// claimRead is a source claim as the merge reads it: Account is a site's
+// account with no role (ADR 0049 §5), a bare name.
+type claimRead struct {
+	c.SourceClaim
+	Account string `json:"account,omitempty"`
+}
+
+// claimed is what a source claim names: the artist and an account with no
+// role, at the claim's confidence, the tags of a Danbooru name and the one
+// tag of a Zerochan name, read whole.
 func claimed(e c.Evidence) []observation {
 	tr, known := trusts[e.Producer]
-	var cl c.SourceClaim
+	var cl claimRead
 	if !known || json.Unmarshal(e.Payload, &cl) != nil {
 		return nil
 	}
+	p := cl.Confidence
+	if p <= 0 {
+		p = tr.p
+	}
 	var out []observation
 	if cl.Artist != "" {
-		p := cl.Confidence
-		if p <= 0 {
-			p = tr.p
-		}
 		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromArtist, Text: cl.Artist, P: p},
+			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromArtist, Text: cl.Artist, P: p, Stated: c.TagArtist},
 			kind:  c.TagArtist, raw: c.RawTag{Text: cl.Artist, Namespace: "artist", Score: 1},
+		})
+	}
+	if cl.Account != "" {
+		out = append(out, observation{
+			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromAccount, Text: cl.Account, P: p},
+			raw:   c.RawTag{Text: cl.Account, Score: 1},
 		})
 	}
 	if cl.Tags != "" {
@@ -141,7 +166,7 @@ func credits(e c.Evidence) []observation {
 	}
 	for _, name := range creators {
 		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, From: FromCreator, Text: name, P: p},
+			Piece: Piece{Producer: e.Producer, From: FromCreator, Text: name, P: p, Stated: c.TagArtist},
 			kind:  c.TagArtist, raw: c.RawTag{Text: name, Namespace: "artist", Score: 1},
 		})
 	}

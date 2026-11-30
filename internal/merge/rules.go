@@ -17,9 +17,10 @@ import (
 )
 
 // Version is the version of the rules: the trust table, the caps, the
-// normalisation and the built-in list of ignored names. Rules.Version adds
-// the thresholds. When it changes, every library file is merged again.
-const Version = "1"
+// normalisation, the lookup by kind and the built-in list of ignored
+// names. Rules.Version adds the thresholds. When it changes, every library
+// file is merged again: 2 is the tag identity of ADR 0049.
+const Version = "2"
 
 // Rules are the thresholds of the merge (ADR 0045 §2), and the models
 // whose evidence counts, with their trust (ADR 0047 §8).
@@ -122,19 +123,53 @@ const nameTagTrust = 0.5
 // rank gives.
 var caps = map[int]float64{2: 0.95, 3: 0.85, 4: 0.8, 5: 0.75, 6: 0.6}
 
-// singleValued are the kinds a file has one of.
-var singleValued = map[c.TagType]bool{c.TagArtist: true, c.TagMedium: true}
+// singleValued are the kinds a file has one of: medium alone (ADR 0049
+// §8). Artists, people, characters and series take any number.
+var singleValued = map[c.TagType]bool{c.TagMedium: true}
 
-// namespaces are the namespaces a raw tag may carry that propose a kind;
-// copyright is a series.
+// descriptive are the kinds that describe the image; the others name one
+// particular thing each (ADR 0049 §1).
+var descriptive = map[c.TagType]bool{c.TagMedium: true, c.TagSubject: true, c.TagGeneral: true, c.TagMeta: true}
+
+// namespaces are the namespaces a raw tag may carry that state a kind;
+// copyright is a series, and cosplayer, model and person a person.
 var namespaces = map[string]c.TagType{
 	"artist":    c.TagArtist,
 	"character": c.TagCharacter,
 	"copyright": c.TagSeries,
 	"series":    c.TagSeries,
+	"cosplayer": c.TagPerson,
+	"model":     c.TagPerson,
+	"person":    c.TagPerson,
 	"general":   c.TagGeneral,
-	"meta":      c.TagGeneral,
+	"meta":      c.TagMeta,
 }
+
+// Why the kind of a new name was guessed (ADR 0049 §5); a bare name the
+// file's stated artist has is read as that artist, and one a tag or alias
+// has is that tag.
+const (
+	GuessCensus     = "census"      // sources elsewhere state the key as one kind on censusMinFiles files
+	GuessSeriesForm = "series_form" // "name (series)", the series a known one
+	GuessAccount    = "account"     // a site's account with no role: a person on a photo, else an artist
+	GuessTagger     = "tagger"      // a counted tagger has it as a label of a kind
+	GuessGeneral    = "general"     // nothing else held
+)
+
+// censusMinFiles is on how many files the census must state a key as one
+// kind for a bare name to be guessed that kind.
+const censusMinFiles = 3
+
+// Why a piece is held under the suggestion threshold (ADR 0049 §8): it
+// may be Not sure, never a suggestion alone.
+const (
+	HeldTwoKinds = "two_kinds" // a bare name a tag or alias has in two kinds
+	HeldSuspect  = "suspect"   // found through an alias under suspicion (§7)
+)
+
+// photoKeys are the keys of the medium or subject that make a file a
+// photo, for an account with no role.
+var photoKeys = map[string]bool{"photo": true, "cosplay": true}
 
 // Housekeeping is the built-in list of ignored names: the tags sites use
 // for their own housekeeping, by key. The owner can stop ignoring one.
@@ -148,6 +183,6 @@ var Housekeeping = []string{
 // ftoa writes a threshold the shortest way.
 func ftoa(f float64) string { return strconv.FormatFloat(f, 'g', -1, 64) }
 
-// SingleValued says whether a file has one tag of a kind at most: an
-// artist, a medium.
+// SingleValued says whether a file has one tag of a kind at most: a
+// medium.
 func SingleValued(t c.TagType) bool { return singleValued[t] }

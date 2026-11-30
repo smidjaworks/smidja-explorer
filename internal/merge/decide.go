@@ -10,10 +10,10 @@ import (
 // Merge is the merge of one file: its suggestions and review items, from
 // its evidence, the vocabulary and the rules (ADR 0045 §1, §2). A tag the
 // owner confirmed or rejected on the file gets nothing, nor does a
-// single-valued kind with a confirmed tag.
+// single-valued kind (medium) with a confirmed tag.
 func Merge(in c.MergeInput, v *Vocabulary, r Rules) c.MergeResult {
 	out := c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{}}
-	cands := open(Candidates(in.Evidence, v, r), in.Decided, v, r)
+	cands := open(candidates(in.Evidence, in.Decided, v, r), in.Decided, v, r)
 	var known []Candidate
 	for _, cand := range cands {
 		if cand.Tag == 0 {
@@ -103,12 +103,14 @@ func unsure(cand Candidate) c.ReviewItem {
 	}
 }
 
-// newName is the review item of a name no tag or alias has: a proposed tag.
+// newName is the review item of a name no tag or alias of its kind has: a
+// proposed tag of the stated or guessed kind, a character with its series.
 func newName(cand Candidate) c.ReviewItem {
 	a := cand.assignment()
 	a.State = ""
 	return c.ReviewItem{
 		Kind: c.ReviewUnresolved, Type: cand.Type, Key: cand.Key, Score: float32(cand.Confidence),
-		Candidates: []c.TagAssignment{a}, Raw: cand.Raw, Proposed: &c.Tag{Type: cand.Type, Name: cand.Name},
+		Candidates: []c.TagAssignment{a}, Raw: cand.Raw, KindSource: cand.KindSource,
+		Proposed: &c.Tag{Type: cand.Type, Name: cand.Name, Series: cand.Series},
 	}
 }

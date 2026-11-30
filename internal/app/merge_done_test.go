@@ -20,8 +20,8 @@ import (
 
 // The "done when" of phase 3's merge and review (ADR 0045): 500 synthetic
 // library files with sidecars, keywords inside them, known names and
-// recorded origins get the expected suggestions, unsure items, conflicts
-// and new names, the same again after a second run, and can be reviewed.
+// recorded origins get the expected suggestions, unsure items, no conflict
+// (two artists are a collaboration, ADR 0049 §8) and new names, the same again after a second run, and can be reviewed.
 // The evidence is written as the app writes it (sources.Derive and
 // SaveSourceRead, the probe's metadata through PutEvidence), into the
 // SQLite library the app opens; the merge is the app's own.
@@ -282,12 +282,12 @@ func TestMergeAndReviewDoneWhen(t *testing.T) {
 }
 
 // checkFirstRun checks the suggestions, unsure items, conflicts and new
-// names of each group.
+// names of each group: group 3's two artists are both suggested.
 func (r *mergeRig) checkFirstRun(t *testing.T) {
 	t.Helper()
 	want := map[string]int{
-		r.key("portrait"): 300, r.key("Hatsune Miku"): 50, r.key("alpha"): 50,
-		r.key("gamma"): 50, r.key("rim light"): 100, r.key("beta"): 50,
+		r.key("portrait"): 300, r.key("Hatsune Miku"): 50, r.key("alpha"): 100,
+		r.key("gamma"): 50, r.key("rim light"): 100, r.key("beta"): 100,
 	}
 	if got := r.groupFiles(t, "suggested"); !reflect.DeepEqual(got, want) {
 		t.Errorf("suggestions %v, want %v", got, want)
@@ -295,14 +295,14 @@ func (r *mergeRig) checkFirstRun(t *testing.T) {
 	if got, want := r.groupFiles(t, "unsure"), map[string]int{r.key("Hatsune Miku"): 50, r.key("Vocaloid"): 50}; !reflect.DeepEqual(got, want) {
 		t.Errorf("unsure %v, want %v", got, want)
 	}
-	if got, want := r.groupFiles(t, "conflict"), map[string]int{r.key("alpha", "beta"): 50}; !reflect.DeepEqual(got, want) {
+	if got, want := r.groupFiles(t, "conflict"), map[string]int{}; !reflect.DeepEqual(got, want) {
 		t.Errorf("conflicts %v, want %v", got, want)
 	}
 	if got, want := r.groupFiles(t, "unresolved"), map[string]int{"neko mimi": 50, "初音ミク": 50}; !reflect.DeepEqual(got, want) {
 		t.Errorf("new names %v, want %v", got, want)
 	}
 	counts, err := r.review.Counts()
-	if err != nil || counts.Suggested != 600 || counts.Unsure != 100 || counts.Conflicts != 50 || counts.NewNames != 2 ||
+	if err != nil || counts.Suggested != 700 || counts.Unsure != 100 || counts.Conflicts != 0 || counts.NewNames != 2 ||
 		counts.Files != doneFiles {
 		t.Errorf("counts %+v, %v", counts, err)
 	}
@@ -457,9 +457,9 @@ func (r *mergeRig) checkMapping(t *testing.T) {
 // its files.
 func (r *mergeRig) checkGroupValues(t *testing.T) {
 	t.Helper()
-	page, err := r.review.Groups("conflict", false, 0, 10)
-	if err != nil || len(page.Groups) != 1 || page.Groups[0].Score != 0.8 || page.Groups[0].Site != "" {
-		t.Errorf("the conflict group %+v, %v", page, err)
+	page, err := r.review.Groups("unsure", false, 0, 10)
+	if err != nil || len(page.Groups) != 2 || page.Groups[0].Score != 0.5 || page.Groups[0].Site != "danbooru" {
+		t.Errorf("the unsure groups %+v, %v", page, err)
 	}
 	files, err := r.review.GroupFiles("suggested", r.key("rim light"))
 	if err != nil || len(files) != 100 {
