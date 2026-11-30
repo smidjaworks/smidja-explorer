@@ -113,7 +113,9 @@ function Line({ line }: LineProps): JSX.Element {
           </Button>
         ) : null}
       </div>
-      {bar ? <Progress value={bar.value} max={bar.max} tone={tone === "warn" ? "warn" : "accent"} aria-label={name} /> : null}
+      {bar ? (
+        <Progress value={bar.value} max={bar.max} tone={tone === "warn" ? "warn" : "accent"} aria-label={name} />
+      ) : null}
       {now ? <span class="queue__mute">{now}</span> : null}
     </div>
   );

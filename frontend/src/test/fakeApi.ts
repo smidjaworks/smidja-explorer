@@ -1233,7 +1233,8 @@ function fakeEvents() {
     if (changed.length === 0) resets.send();
     else dirs.send(changed);
   };
-  const sendJobs = (at: number, thumbnails: SentJobs): void => jobs.send(at, [lineOf({ kind: "thumbnail", ...thumbnails })]);
+  const sendJobs = (at: number, thumbnails: SentJobs): void =>
+    jobs.send(at, [lineOf({ kind: "thumbnail", ...thumbnails })]);
   const sendLines = (at: number, lines: readonly SentLine[]): void => jobs.send(at, lines.map(lineOf));
   const sendActivity = (a: Activity): void => {
     ended = [a, ...ended].slice(0, 20);

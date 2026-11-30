@@ -87,7 +87,8 @@ export function lastText(ms: number, now = Date.now()): string {
 /** The count: what is due, "x of y", the count so far, or when it last finished (rule 5). */
 export function countText(l: api.JobStatus, now = Date.now()): string {
   const kind = kindOf(l);
-  if ((kind === "merge" || kind === "classify") && l.pending > 0) return t(`lines.count.due.${kind}`, { count: l.pending });
+  if ((kind === "merge" || kind === "classify") && l.pending > 0)
+    return t(`lines.count.due.${kind}`, { count: l.pending });
   if (l.state === "idle") return lastText(l.lastMs, now);
   if (l.total > 0) {
     const words = l.role === "tagger:image:photo" ? "lines.count.photos" : "lines.count.of";

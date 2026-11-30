@@ -159,7 +159,11 @@ describe("every line of background work (board 6)", () => {
     fake.lines(2, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep]);
     expect(await screen.findByText("Upkeep")).toBeTruthy();
     expect(screen.queryByText("Search index")).toBeNull();
-    fake.lines(3, [{ kind: "thumbnail", state: "working", done: 1, total: 2 }, ...upkeep.slice(1), { kind: "search", state: "working" }]);
+    fake.lines(3, [
+      { kind: "thumbnail", state: "working", done: 1, total: 2 },
+      ...upkeep.slice(1),
+      { kind: "search", state: "working" },
+    ]);
     expect(await screen.findByText("Search index")).toBeTruthy();
     expect(screen.getByText("Light work, on its own schedule")).toBeTruthy();
   });
@@ -180,7 +184,9 @@ describe("every line of background work (board 6)", () => {
     await vi.waitFor(() => expect(screen.queryByText("pose.jpg")).toBeNull());
     expect(api.failuresOf).toHaveBeenLastCalledWith("sources", expect.any(Number));
     const choice = screen.getByRole("group", { name: "Which step's failures" });
-    expect(within(choice).getByRole("button", { name: "Download sources and sidecar files 1" }).getAttribute("aria-pressed")).toBe("true");
+    expect(
+      within(choice).getByRole("button", { name: "Download sources and sidecar files 1" }).getAttribute("aria-pressed"),
+    ).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
   });
