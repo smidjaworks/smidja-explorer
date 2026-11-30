@@ -225,6 +225,7 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 		}
 	}
 	sh.host.CheckPack = mgr.VerifyPack
+	sh.host.Pack = func() (contracts.LoadRuntimeParams, bool) { return mgr.RuntimeParams(context.Background()) }
 	sh.manager = mgr
 	return nil
 }
@@ -257,6 +258,7 @@ func (sh *shell) useModels(core *app.Core) {
 	census := app.NewCensus(core.Lib, sh.roles.Registry)
 	census.Held = sh.backlog.Held
 	d.Tagged = census.Tagged
+	d.Drained = census.Drained
 	sh.gov.FreeCard = sh.host.FreeCard
 	sh.gov.ModelBusy = d.Busy
 	core.UseModels(sh.roles, d, census)

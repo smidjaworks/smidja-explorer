@@ -75,6 +75,22 @@ func (s *Census) Tagged(n int) {
 	}
 }
 
+// Drained says the taggers' jobs ran out: the files tagged since the last
+// census are counted now, however few, so a small library, or the last
+// files of a large one, does not wait for censusEvery more before its new
+// names reach review.
+func (s *Census) Drained() {
+	s.mu.Lock()
+	due := s.since > 0
+	if due {
+		s.since, s.due = 0, true
+	}
+	s.mu.Unlock()
+	if due {
+		s.kick()
+	}
+}
+
 // RolesChanged has the census look whether the counted taggers changed.
 func (s *Census) RolesChanged(*models.Registry) { s.kick() }
 

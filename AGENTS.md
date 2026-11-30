@@ -39,6 +39,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build |
 | `cmd/portable/` | `wails3 task portable`: `bin/portable/reflib` and its zip |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |
+| `cmd/modelrig/` | The phase 4 integration on scratch folders: installs the pack and models from files already on disk, sets the roles, reads back what the backlog wrote ([results](docs/phase4-integration.md)); no timings |
 | `frontend/` | The Preact UI (Vite). `src/api.ts` is the only module that calls Go |
 | `frontend/src/*.ts` | Screen state in small tested modules (`state.ts`, `tabs.ts`, `selection.ts`, `keymap.ts`, `viewer.ts`, ...) |
 | `frontend/src/views/` | The screens: connect `state.ts` to the components, write only layout |

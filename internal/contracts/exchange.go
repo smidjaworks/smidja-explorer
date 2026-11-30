@@ -85,7 +85,10 @@ type ExchangeStore interface {
 	// ExportIDs lists, by ID, the files not deleted that hold something of
 	// the owner's: a tag confirmed or rejected, a note, a turn, a place in a
 	// collection, a source, a batch with a label, a recorded origin, a
-	// duplicate answer, a look-alike answer. With in, only the files of that collection.
+	// duplicate answer, a look-alike answer; and the anchors the look-alike
+	// answers of those files name, so the import finds each anchor by its
+	// line. With in, only the files of that collection, and the anchors of
+	// their answers, in it or not.
 	ExportIDs(ctx context.Context, in CollectionID) ([]FileID, error)
 	// ExportFiles reads the files in one read, in the order of ids; an
 	// unknown one is left out.

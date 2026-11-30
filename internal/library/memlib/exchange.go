@@ -17,15 +17,36 @@ func (l *Library) ExportIDs(_ context.Context, in c.CollectionID) ([]c.FileID, e
 	out := []c.FileID{}
 	for _, id := range l.sortedFiles() {
 		f := l.files[id]
-		if !f.DeletedAt.IsZero() || !l.holdsWork(f) {
+		if !f.DeletedAt.IsZero() {
 			continue
 		}
-		if _, ok := l.inColl[member{coll: in, file: id}]; in != 0 && !ok {
-			continue
+		if (l.holdsWork(f) && l.exportedIn(in, id)) || l.anchorOfExported(in, id) {
+			out = append(out, id)
 		}
-		out = append(out, id)
 	}
 	return out, nil
+}
+
+// exportedIn says whether a file is in the collection; every file is
+// when in is 0. The caller holds mu.
+func (l *Library) exportedIn(in c.CollectionID, id c.FileID) bool {
+	_, ok := l.inColl[member{coll: in, file: id}]
+	return in == 0 || ok
+}
+
+// anchorOfExported says whether a file is the anchor of a look-alike
+// answer whose file is exported: not deleted, and in the collection. The
+// caller holds mu.
+func (l *Library) anchorOfExported(in c.CollectionID, id c.FileID) bool {
+	for p := range l.lookalikes {
+		if p.Anchor != id {
+			continue
+		}
+		if f := l.files[p.File]; f != nil && f.DeletedAt.IsZero() && l.exportedIn(in, p.File) {
+			return true
+		}
+	}
+	return false
 }
 
 // holdsWork says whether a file holds something of the owner's. The

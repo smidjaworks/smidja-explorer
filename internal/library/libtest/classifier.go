@@ -22,6 +22,7 @@ var classifierTests = map[string]func(*testing.T, Store){
 	"APhotoRuleIsOneStepOfUndo":          testAPhotoRuleIsOneStepOfUndo,
 	"LookalikeAnswersAreKeptAndUndone":   testLookalikeAnswersAreKeptAndUndone,
 	"LookalikeAnswersAreExported":        testLookalikeAnswersAreExported,
+	"AnchorsOfLookalikeAnswersExported":  testTheAnchorsOfLookalikeAnswersAreExported,
 	"TheMediumTagsAreSeeded":             testTheMediumTagsAreSeeded,
 }
 
@@ -386,14 +387,14 @@ func testLookalikeAnswersAreKeptAndUndone(t *testing.T, l Store) {
 	}
 }
 
-// The export writes a file's look-alike answers; an import writes them
-// back.
+// The export writes a file's look-alike answers, and the anchor each
+// names; an import writes them back.
 func testLookalikeAnswersAreExported(t *testing.T, l Store) {
 	files := libFiles(t, l, 3)
 	must(t, l.DismissLookalikes(ctx, 0, files[0], files[1:2]))
 	ids, err := l.ExportIDs(ctx, 0)
 	must(t, err)
-	same(t, "the file taken out holds work", ids, files[1:2])
+	same(t, "the file taken out and its anchor", ids, files[:2])
 	out, err := l.ExportFiles(ctx, files)
 	must(t, err)
 	if len(out) != 3 || !reflect.DeepEqual(out[1].NotAlike, []c.FileID{files[0]}) || len(out[0].NotAlike) != 0 {
@@ -434,4 +435,23 @@ func testTheMediumTagsAreSeeded(t *testing.T, l Store) {
 	slices.Sort(ids)
 	due, _ := dueTags(t, l)
 	sameTags(t, "due for the classifier", due, ids)
+}
+
+// The anchors of the look-alike answers are counted with the export: of
+// the files of a collection too, though the anchor is not in it; not for
+// the answer of a deleted file.
+func testTheAnchorsOfLookalikeAnswersAreExported(t *testing.T, l Store) {
+	files := libFiles(t, l, 5)
+	must(t, l.DismissLookalikes(ctx, 0, files[0], files[1:3]))
+	must(t, l.DismissLookalikes(ctx, 0, files[3], files[4:5]))
+	col := newCollection(t, l, "Armor")
+	_, err := l.AddToCollection(ctx, 0, col.ID, files[1:2])
+	must(t, err)
+	in, err := l.ExportIDs(ctx, col.ID)
+	must(t, err)
+	same(t, "the collection's file and its anchor", in, files[:2])
+	must(t, l.MarkDeleted(ctx, files[4:5], t0))
+	all, err := l.ExportIDs(ctx, 0)
+	must(t, err)
+	same(t, "an anchor named only by a deleted file is left out", all, files[:3])
 }

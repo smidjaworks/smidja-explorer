@@ -143,6 +143,7 @@ reflib/
     dbtool/                  migrations of the three database files, for development
     synthlib/                the synthetic library from a seed
     measure/                 the phase 0 targets, headless (measured-targets.md)
+    modelrig/                the phase 4 integration on scratch folders (phase4-integration.md)
     notices/                 writes internal/notices/licences.json
     portable/                bin/portable/reflib/ and its zip
   internal/

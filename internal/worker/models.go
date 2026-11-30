@@ -44,6 +44,9 @@ type modelState struct {
 	// check verifies the pack's files before each load_runtime; nil
 	// trusts them.
 	check func(c.LoadRuntimeParams) error
+	// source names the pack installed now, for the first load of a model
+	// when no runtime was loaded yet; nil names none.
+	source func() (c.LoadRuntimeParams, bool)
 }
 
 func newModelState() modelState {
@@ -266,6 +269,9 @@ func (s *Supervisor) ensureRuntime(ctx context.Context, cl *Client) error {
 		return nil
 	}
 	if pack == nil {
+		pack = s.installedPack()
+	}
+	if pack == nil {
 		return &c.WorkerError{Code: c.ErrNoRuntime, Message: "no model runtime has been loaded"}
 	}
 	if err := s.checkPack(*pack); err != nil {
@@ -275,8 +281,23 @@ func (s *Supervisor) ensureRuntime(ctx context.Context, cl *Client) error {
 		return err
 	}
 	s.mu.Lock()
-	s.models.runtimeOn = true
+	s.models.pack, s.models.runtimeOn = pack, true
 	s.mu.Unlock()
+	return nil
+}
+
+// installedPack is the pack the source names, nil for none. Called
+// without mu: the source may read the library.
+func (s *Supervisor) installedPack() *c.LoadRuntimeParams {
+	s.mu.Lock()
+	source := s.models.source
+	s.mu.Unlock()
+	if source == nil {
+		return nil
+	}
+	if p, ok := source(); ok {
+		return &p
+	}
 	return nil
 }
 
@@ -416,6 +437,16 @@ func (s *Supervisor) RetryRuntime() {
 func (s *Supervisor) SetPackCheck(check func(c.LoadRuntimeParams) error) {
 	s.mu.Lock()
 	s.models.check = check
+	s.mu.Unlock()
+}
+
+// SetPackSource sets what names the runtime pack installed now: the first
+// LoadModel loads it when no LoadRuntime came before, as at the app's
+// start, where the models in their roles load without the model manager
+// (ADR 0047 §16). nil names none, and a model then needs LoadRuntime first.
+func (s *Supervisor) SetPackSource(source func() (c.LoadRuntimeParams, bool)) {
+	s.mu.Lock()
+	s.models.source = source
 	s.mu.Unlock()
 }
 

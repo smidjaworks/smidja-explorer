@@ -79,6 +79,10 @@ type Classifier struct {
 	// file's score for them is kept in condition_scores, low ones too, the
 	// mark the photo tagger's routing reads. Only the kind and name count.
 	Watched []c.RoleCondition
+	// Conditioned is told the files whose condition scores were written:
+	// the scheduler looks at their conditional roles again at once. nil
+	// tells no one. Set it before Start.
+	Conditioned func(files []c.FileID)
 
 	clock func() time.Time
 	wake  chan struct{}
@@ -459,19 +463,25 @@ func (k *Classifier) writeHits(ctx context.Context, model string, file c.FileID,
 	return k.lib.PutEvidence(ctx, rw.Put)
 }
 
-// putConditions stores the watched tags' scores, a chunk at a time.
+// putConditions stores the watched tags' scores, a chunk at a time, and
+// tells Conditioned the files scored.
 func (k *Classifier) putConditions(ctx context.Context, model string, watched map[c.TagID]map[c.FileID]float32) error {
+	scored := map[c.FileID]bool{}
 	for tag, scores := range watched {
 		files := slices.Sorted(maps.Keys(scores))
 		for chunk := range slices.Chunk(files, conditionChunk) {
 			part := make(map[c.FileID]float32, len(chunk))
 			for _, f := range chunk {
 				part[f] = scores[f]
+				scored[f] = true
 			}
 			if err := k.lib.PutConditionScores(ctx, tag, model, part); err != nil {
 				return err
 			}
 		}
+	}
+	if k.Conditioned != nil && len(scored) > 0 {
+		k.Conditioned(slices.Sorted(maps.Keys(scored)))
 	}
 	return nil
 }

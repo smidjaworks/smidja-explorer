@@ -207,5 +207,6 @@ func (k *Core) UseClassifier(cl *Classifier) {
 	roles.OnChange(func(*models.Registry) { cl.Kick() })
 	if k.Describe != nil {
 		k.Describe.Embedded = cl.Enqueue
+		cl.Conditioned = k.Describe.ConditionsChanged
 	}
 }

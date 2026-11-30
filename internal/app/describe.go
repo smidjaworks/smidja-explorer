@@ -60,6 +60,9 @@ type Describe struct {
 	// Embedded is told the files an embedder wrote vectors for: the
 	// classifier scores them. nil tells no one.
 	Embedded func(files []c.FileID)
+	// Drained is told each time the jobs ran out: the census counts what
+	// the taggers wrote since its last run. nil tells no one.
+	Drained func()
 
 	wake chan struct{}
 	life group
@@ -67,10 +70,11 @@ type Describe struct {
 	sent throttle
 	revs sequence
 
-	mu     sync.Mutex
-	caught map[string]bool // models whose cursor reached the end since the last kick
-	done   map[string]int  // files described per model in this run
-	cancel context.CancelFunc
+	mu      sync.Mutex
+	caught  map[string]bool // models whose cursor reached the end since the last kick
+	recheck []c.FileID      // files whose conditions changed, to look at again
+	done    map[string]int  // files described per model in this run
+	cancel  context.CancelFunc
 }
 
 // NewDescribe runs the models of roles over lib's files, storing
@@ -145,6 +149,9 @@ func (d *Describe) endTurn() {
 
 func (d *Describe) loop(ctx context.Context) {
 	for ctx.Err() == nil {
+		if err := d.recheckConditions(ctx, d.roles().Running(c.KindImage)); err != nil && ctx.Err() == nil {
+			log.Printf("describe: the conditions that changed: %v", err)
+		}
 		if !d.mayRun() {
 			d.sleep(ctx, backlogIdle)
 			continue
@@ -162,6 +169,9 @@ func (d *Describe) loop(ctx context.Context) {
 			log.Printf("describe: %v", err)
 		}
 		d.progress(n == 0)
+		if n == 0 && d.Drained != nil {
+			d.Drained()
+		}
 		if n == 0 && d.sleep(ctx, describePoll) {
 			d.Kick()
 		}

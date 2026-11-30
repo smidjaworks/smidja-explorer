@@ -184,6 +184,23 @@ func (l *Library) DeleteEvidence(_ context.Context, file c.FileID, producer, mod
 	return nil
 }
 
+func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	asked := map[c.FileID]bool{}
+	for _, f := range files {
+		asked[f] = true
+	}
+	out := []c.FileID{}
+	for _, e := range l.evidence {
+		if asked[e.File] && e.Producer == producer && e.Model == model {
+			out = append(out, e.File)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
