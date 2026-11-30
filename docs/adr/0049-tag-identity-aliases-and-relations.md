@@ -223,19 +223,21 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 |---|---|
 | `ReviewAPI.CreateTags([]NewTagDTO)` | `NewTagDTO.KeepKey bool`, `NewTagDTO.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag |
 | `ReviewAPI.MapName(key, tag)` | Refuses `alias_kind_mismatch` (values: key, stated kind, tag, its kind) |
-| `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck` |
-| `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again |
+| `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from: the first piece of evidence behind it on the group's first file), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck`, whose `name` is the other name split off; `ReviewCount.recheck` |
+| `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again: keep leaves the tag confirmed, otherwise it is taken off; the items go either way |
 | `TagAPI.AddAlias(tag, alias, anyway bool)` | Refusals `alias_is_tag`, `alias_kind_stated`; `anyway` overrides the second only |
-| `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind` |
+| `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind`; two characters keep the series of both |
+| `TagAPI.ChangeKindAndMerge(from, into)` | "Change the kind and merge" of Possible duplicates, one step |
 | `TagAPI.SetSeries(tag, []TagID)` | Replaces `SetSeries(tag, TagID)`; a character only |
-| `TagAPI.SplitAlias(tag, alias, kind, name) (TagDTO, error)` | "This is a different tag" |
-| `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count |
-| `TagAPI.KeepAlias(tag, alias)` | "It is the same" |
-| `TagAPI.Related(tag) ([]RelationDTO, error)` | Per kind of the other tags: tag ID and files, the most first, at most 50 per kind |
+| `TagAPI.SplitAlias(tag, alias, kind, name) (TagDTO, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias |
+| `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
+| `TagAPI.KeepAlias(tag, alias)` | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured |
+| `TagAPI.Related(tag) ([]RelationDTO, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
 | `TagAPI.Complete(text)` / `TagAPI.Add(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
-| `TagDTO.Aliases` | Becomes `[]AliasDTO{text, origin, suspect}` |
+| `TagDTO.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []AliasDTO{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
 | `TagDTO.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
-| `ImportDTO` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}` |
+| `TagPairDTO` | `Across` when the two are of two kinds |
+| `ImportResult` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken` |
 
 **Contracts**: `TagPerson` and `TagMeta` beside the six kinds; `Tag.Parent` becomes `Tag.Series []TagID`.
 
@@ -245,7 +247,8 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 - `SetSeries(character, []TagID)`, `Series(tags)`, `Characters(series)`.
 - `CheckAlias(step, text)`; `Related(tag) ([]TagCooccurrence, error)`; `FilesWithTag(tag, states)` if no existing call serves.
 - `PutNameKinds` / `NameKinds(keys)`: the name census's stated kinds per key.
-- `SplitAlias` is app code over existing store calls inside one step.
+- `PutRecheck(items)` and `ResolveRecheck(files, tag)`: Check again items, which the merge keeps as it keeps `new_tag` ones; `SourceAuthors()`: the authors and handles the sources recorded, for `site_account`.
+- `SplitAlias` is app code over existing store calls inside one step. Check again is written after it from `merge.Candidates` with the two vocabularies; an undo of the split drops the items whose other name is its tag's again.
 
 **Schema** (`library.db`, one new up and down pair, `internal/library/sqlitelib/migrations/<date>_tag_identity.tx.{up,down}.sql`):
 

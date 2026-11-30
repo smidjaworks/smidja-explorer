@@ -32,6 +32,7 @@ const none: api.ReviewCounts = {
   conflicts: 0,
   newNames: 0,
   newNamesFromSites: 0,
+  recheck: 0,
   total: 0,
   files: 0,
   waiting: 0,

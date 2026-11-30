@@ -20,6 +20,8 @@ var tagIdentityTests = map[string]func(*testing.T, Store){
 	"RelatedCountsConfirmedLibraryTags": testRelatedCountsConfirmedLibraryTags,
 	"NameKindsAreReplacedWhole":         testNameKindsAreReplacedWhole,
 	"ANewNameKeepsItsKindSource":        testANewNameKeepsItsKindSource,
+	"CheckAgainOutlivesTheMerge":        testCheckAgainOutlivesTheMerge,
+	"SourceAuthorsAreListedOnce":        testSourceAuthorsAreListedOnce,
 }
 
 // typedTag makes a tag of a kind.
@@ -206,5 +208,66 @@ func testANewNameKeepsItsKindSource(t *testing.T, l Store) {
 	must(t, err)
 	if len(got) != 1 || got[0].KindSource != c.KindStated || !slices.Equal(got[0].Proposed.Series, []c.TagID{4, 9}) {
 		t.Errorf("review items %+v", got)
+	}
+}
+
+// recheckItem is a Check again item of the tag on a file, about an other
+// name.
+func recheckItem(file c.FileID, tag c.TagID, alias string) c.ReviewItem {
+	return c.ReviewItem{
+		File: file, Kind: c.ReviewRecheck, Type: c.TagCharacter, Key: c.ReviewKey([]c.TagID{tag}), Score: 1,
+		Candidates: []c.TagAssignment{{File: file, Tag: tag, State: c.TagConfirmed, Confidence: 1}},
+		Raw:        []c.RawTag{{Text: alias, Score: 1}},
+	}
+}
+
+func testCheckAgainOutlivesTheMerge(t *testing.T, l Store) {
+	ids := libFiles(t, l, 3)
+	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
+	must(t, l.SetState(ctx, 0, ids, shenhe, c.TagConfirmed))
+	must(t, l.PutRecheck(ctx, []c.ReviewItem{
+		recheckItem(ids[0], shenhe, "xyz"), recheckItem(ids[1], shenhe, "xyz"), recheckItem(999, shenhe, "xyz"),
+	}))
+	must(t, l.PutRecheck(ctx, []c.ReviewItem{recheckItem(ids[1], shenhe, "xyz")})) // replaces its own
+	must(t, l.ReplaceSuggestions(ctx, ids[0], c.MergeResult{}))
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[1]}})
+	must(t, err)
+
+	counts, err := l.ReviewCounts(ctx)
+	must(t, err)
+	if want := (c.ReviewCounts{Recheck: 2, Files: 2}); counts != want {
+		t.Errorf("counts %+v, want %+v: the merge keeps Check again", counts, want)
+	}
+	groups, total, err := l.ReviewGroups(ctx, c.ReviewRecheck, c.ReviewFilter{}, 0, 10)
+	must(t, err)
+	want := []c.ReviewGroup{{
+		Kind: c.ReviewRecheck, Key: c.ReviewKey([]c.TagID{shenhe}), Type: c.TagCharacter, Name: "xyz",
+		Files: 2, Score: 1, Sample: ids[0],
+	}}
+	if total != 1 || !reflect.DeepEqual(groups, want) {
+		t.Errorf("groups %+v (%d), want %+v", groups, total, want)
+	}
+	must(t, l.ResolveRecheck(ctx, ids[:1], shenhe))
+	files, err := l.ReviewGroupFiles(ctx, c.ReviewRecheck, c.ReviewKey([]c.TagID{shenhe}))
+	must(t, err)
+	if len(files) != 1 || files[0].File != ids[1] {
+		t.Errorf("after the answer on one file: %+v", files)
+	}
+}
+
+func testSourceAuthorsAreListedOnce(t *testing.T, l Store) {
+	for _, s := range []c.Source{
+		{Site: "pixiv", PostURL: "https://p/1", Author: "xyz", AuthorHandle: "xyz_art"},
+		{Site: "pixiv", PostURL: "https://p/2", Author: "xyz"},
+		{Site: "x", PostURL: "https://x/1", AuthorHandle: "abc"},
+		{Site: "x", PostURL: "https://x/2"},
+	} {
+		_, err := l.PutSource(ctx, s)
+		must(t, err)
+	}
+	got, err := l.SourceAuthors(ctx)
+	must(t, err)
+	if want := []string{"abc", "xyz", "xyz_art"}; !slices.Equal(got, want) {
+		t.Errorf("authors %v, want %v", got, want)
 	}
 }

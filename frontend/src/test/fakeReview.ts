@@ -42,6 +42,10 @@ export const reviewGroup = (kind: ReviewKind, key: string, more: Partial<ReviewG
   score: 0.8,
   site: "",
   siteName: "",
+  kindSource: "",
+  kindReason: "",
+  from: null,
+  pair: "",
   ...more,
 });
 
@@ -65,6 +69,7 @@ export function fakeReview(act: () => Promise<void>) {
       conflicts: countOf("conflict"),
       newNames: (data.groups.get("unresolved") ?? []).length,
       newNamesFromSites: (data.groups.get("unresolved") ?? []).filter((g) => g.site !== "").length,
+      recheck: 0,
     };
     const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
     return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files, waiting: data.waiting };
@@ -141,7 +146,9 @@ export function fakeReview(act: () => Promise<void>) {
         id: 900 + i,
         name: n.name,
         type: n.kind,
-        parent: 0,
+        series: [],
+        characters: 0,
+        otherNames: [],
         count: 0,
         suggested: 0,
         aliases: [],

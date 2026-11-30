@@ -22,12 +22,12 @@ func NewTagService(core *Core) *TagService { return &TagService{core: core} }
 
 // Tags lists every tag with its use and aliases, most used first, then by name.
 func (s *TagService) Tags() ([]api.TagDTO, error) {
-	return s.list(s.core.showsHidden())
+	return s.list(s.core.showsHidden(), nil)
 }
 
 // list is every tag with its aliases and its use over the files shown, or
-// over every file with hidden.
-func (s *TagService) list(hidden bool) ([]api.TagDTO, error) {
+// over every file with hidden; suspect marks the other names to check.
+func (s *TagService) list(hidden bool, suspect map[string]bool) ([]api.TagDTO, error) {
 	ctx := context.Background()
 	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
@@ -41,19 +41,32 @@ func (s *TagService) list(hidden bool) ([]api.TagDTO, error) {
 	if err != nil {
 		return nil, storeError(err, errTagUnknown())
 	}
-	byTag := map[c.TagID][]string{}
+	byTag := map[c.TagID][]c.Alias{}
 	for _, a := range aliases {
-		byTag[a.Tag] = append(byTag[a.Tag], a.Text)
+		byTag[a.Tag] = append(byTag[a.Tag], a)
+	}
+	characters := map[c.TagID]int{}
+	for _, t := range tags {
+		for _, series := range t.Series {
+			characters[series]++
+		}
 	}
 	out := mapSlice(tags, func(t c.Tag) api.TagDTO {
 		d := tagDTO(t, uses[t.ID])
-		if a := byTag[t.ID]; a != nil {
-			d.Aliases = a
+		d.Characters = characters[t.ID]
+		for _, a := range byTag[t.ID] {
+			d.Aliases = append(d.Aliases, a.Text)
+			d.OtherNames = append(d.OtherNames, aliasDTO(a, suspect[a.Text]))
 		}
 		return d
 	})
 	slices.SortStableFunc(out, func(a, b api.TagDTO) int { return cmp.Compare(b.Count, a.Count) })
 	return out, nil
+}
+
+// aliasDTO is an other name as the UI gets it.
+func aliasDTO(a c.Alias, suspect bool) api.AliasDTO {
+	return api.AliasDTO{Text: a.Text, Origin: string(a.Origin), Site: a.Site, Suspect: suspect}
 }
 
 // AnsweredFiles counts, by tag type, the files with a tag of it the owner
@@ -71,19 +84,12 @@ func (s *TagService) AnsweredFiles() (map[string]int, error) {
 }
 
 func tagDTO(t c.Tag, count int) api.TagDTO {
+	series := plain(t.Series)
+	slices.Sort(series)
 	return api.TagDTO{
-		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(firstSeries(t)),
-		Count: count, Aliases: []string{}, Description: t.Description,
+		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
+		Count: count, Aliases: []string{}, OtherNames: []api.AliasDTO{}, Description: t.Description,
 	}
-}
-
-// firstSeries is a character's lowest series, the one the UI shows until
-// phase 4b's several (ADR 0049 §11); 0 for none.
-func firstSeries(t c.Tag) c.TagID {
-	if len(t.Series) == 0 {
-		return 0
-	}
-	return slices.Min(t.Series)
 }
 
 // Counts says how many of the files carry each tag, the most common first.

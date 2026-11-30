@@ -45,6 +45,8 @@ func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 			out.Conflicts = k.Items
 		case c.ReviewUnresolved:
 			out.NewNames = k.Keys
+		case c.ReviewRecheck:
+			out.Recheck = k.Items
 		}
 	}
 	if err != nil {
@@ -90,12 +92,15 @@ func (l *Library) waitingFiles(ctx context.Context) (int, error) {
 
 // groupRow is one group as the store counts it.
 type groupRow struct {
-	Key      string  `bun:"key"`
-	Tag      int64   `bun:"tag"`
-	Type     string  `bun:"type"`
-	Proposed string  `bun:"proposed"`
-	Files    int     `bun:"files"`
-	Score    float64 `bun:"score"`
+	Key        string  `bun:"key"`
+	Tag        int64   `bun:"tag"`
+	Type       string  `bun:"type"`
+	Proposed   string  `bun:"proposed"`
+	Raw        string  `bun:"raw"`
+	KindSource string  `bun:"kind_source"`
+	Sample     int64   `bun:"sample"`
+	Files      int     `bun:"files"`
+	Score      float64 `bun:"score"`
 }
 
 func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.ReviewFilter, offset, limit int) ([]c.ReviewGroup, int, error) {
@@ -110,19 +115,32 @@ func (l *Library) ReviewGroups(ctx context.Context, kind c.ReviewKind, f c.Revie
 		rows, total, err = l.itemGroups(ctx, kind, f, offset, limit)
 	}
 	out := mapSlice(rows, func(r groupRow) c.ReviewGroup {
-		g := c.ReviewGroup{Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files, Score: float32(r.Score)}
+		g := c.ReviewGroup{
+			Kind: kind, Key: r.Key, Type: c.TagType(r.Type), Files: r.Files, Score: float32(r.Score),
+			KindSource: c.KindSource(r.KindSource), Sample: c.FileID(r.Sample),
+		}
 		if r.Tag != 0 {
 			g.Key = c.ReviewKey([]c.TagID{c.TagID(r.Tag)})
 		}
-		if p := fromJSON[*c.Tag](r.Proposed); p != nil {
-			g.Name = p.Name
-		}
+		g.Name = groupName(kind, r)
 		return g
 	})
 	if err != nil || kind == c.ReviewSuggested {
 		return out, total, err
 	}
 	return out, total, l.groupSites(ctx, kind, out)
+}
+
+// groupName is the name a group shows: a new name as found, or the other
+// name Check again is about.
+func groupName(kind c.ReviewKind, r groupRow) string {
+	if raw := fromJSON[[]c.RawTag](r.Raw); kind == c.ReviewRecheck && len(raw) > 0 {
+		return raw[0].Text
+	}
+	if p := fromJSON[*c.Tag](r.Proposed); p != nil {
+		return p.Name
+	}
+	return ""
 }
 
 // siteRow is how many files of a group came from one site.
@@ -168,7 +186,7 @@ func (l *Library) suggestedGroups(ctx context.Context, offset, limit int) ([]gro
 		return nil, 0, err
 	}
 	var rows []groupRow
-	err := base().ColumnExpr("a.tag_id AS tag, t.type, COUNT(*) AS files, AVG(a.confidence) AS score").
+	err := base().ColumnExpr("a.tag_id AS tag, t.type, MIN(a.file_id) AS sample, COUNT(*) AS files, AVG(a.confidence) AS score").
 		Join("JOIN tags AS t ON t.id = a.tag_id").Group("a.tag_id").
 		OrderExpr("files DESC, a.tag_id").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
 	return rows, total, err
@@ -182,7 +200,8 @@ func (l *Library) itemGroups(ctx context.Context, kind c.ReviewKind, f c.ReviewF
 		return nil, 0, err
 	}
 	var rows []groupRow
-	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, COUNT(*) AS files, AVG(r.score) AS score").
+	err := base().ColumnExpr("r.key, MIN(r.type) AS type, MIN(r.proposed) AS proposed, MIN(r.raw) AS raw").
+		ColumnExpr("MAX(r.kind_source) AS kind_source, MIN(r.file_id) AS sample, COUNT(*) AS files, AVG(r.score) AS score").
 		Group("r.key").OrderExpr("files DESC, r.key").Offset(int64(offset)).Limit(int64(limit)).Scan(ctx, &rows)
 	return rows, total, err
 }

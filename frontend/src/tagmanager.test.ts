@@ -11,7 +11,9 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   id,
   name,
   type,
-  parent: 0,
+  series: [],
+  characters: 0,
+  otherNames: [],
   count,
   suggested: 0,
   aliases,
@@ -81,8 +83,8 @@ describe("changes to a tag", () => {
     expect(await tm.setKind("series")).toBe(true);
     tm.choose(rim.id);
     expect(await tm.setSeries(lite.id)).toBe(true);
-    expect(tm.current()?.parent).toBe(lite.id);
-    expect(api.setTagSeries).toHaveBeenCalledWith(rim.id, lite.id);
+    expect(tm.current()?.series).toEqual([lite.id]);
+    expect(api.setTagSeries).toHaveBeenCalledWith(rim.id, [lite.id]);
   });
 
   it("adds and removes another name, and shows a refused one", async () => {

@@ -7,8 +7,12 @@
 //   - their names, so folded, are one edit apart (Levenshtein: one letter
 //     put in, taken out or changed), both of MinLetters or more.
 //
-// Two tags of different kinds with the same name are always listed. It is
-// pure and never compares every tag with every other: names are bucketed
+// Two tags of different kinds with the same name are always listed, but a
+// person and an artist of the same name (one human who is shown and makes
+// the pictures, ADR 0049 §1); a pair of two kinds is marked Across, and
+// the tag manager never offers it a plain merge. A tag's name that is an
+// other name of a tag of another kind is not a pair: it goes to Other
+// names to check (checks.go). It is pure and never compares every tag with every other: names are bucketed
 // by their folded form, and the one-edit test looks names up by their
 // deletion neighbourhood, each name with one letter taken out, so the work
 // grows with the letters of all names, not with the square of their number.
@@ -40,10 +44,11 @@ const (
 const MinLetters = 6
 
 // Pair is two tags that may be the same. For Alias, A's name is an alias
-// of B; otherwise A has the lower ID.
+// of B; otherwise A has the lower ID. Across says they are of two kinds.
 type Pair struct {
 	A, B   c.TagID
 	Reason string
+	Across bool
 }
 
 // rank orders the reasons when a pair has several: the strongest is kept.
@@ -64,17 +69,17 @@ type finder struct {
 }
 
 // add keeps a pair unless it has a stronger reason already.
-func (f *finder) add(a, b c.TagID, reason string) {
-	if a == b {
+func (f *finder) add(a, b c.Tag, reason string) {
+	if a.ID == b.ID {
 		return
 	}
-	key := c.NewTagPair(a, b)
+	key := c.NewTagPair(a.ID, b.ID)
 	if had, ok := f.found[key]; ok && rank[had.Reason] >= rank[reason] {
 		return
 	}
-	p := Pair{A: key.A, B: key.B, Reason: reason}
+	p := Pair{A: key.A, B: key.B, Reason: reason, Across: a.Type != b.Type}
 	if reason == Alias {
-		p.A, p.B = a, b
+		p.A, p.B = a.ID, b.ID
 	}
 	f.found[key] = p
 }
@@ -122,29 +127,36 @@ func (f *finder) sameSquashed(buckets map[string][]c.Tag) {
 			for _, b := range list[i+1:] {
 				reason := Alike
 				if a.Type != b.Type && tagkey.Alias(a.Name) == tagkey.Alias(b.Name) {
+					if Roles(a.Type, b.Type) {
+						continue
+					}
 					reason = Kind
 				}
-				f.add(a.ID, b.ID, reason)
+				f.add(a, b, reason)
 			}
 		}
 	}
 }
 
-// aliased pairs each tag whose name is an alias of another tag with it.
+// aliased pairs each tag whose name is an alias of another tag of its
+// kind with it.
 func (f *finder) aliased(tags []c.Tag, aliases []c.Alias) {
-	byName := map[string][]c.TagID{}
-	known := map[c.TagID]bool{}
+	byName := map[string][]c.Tag{}
+	known := map[c.TagID]c.Tag{}
 	for _, t := range tags {
 		key := tagkey.Alias(t.Name)
-		byName[key] = append(byName[key], t.ID)
-		known[t.ID] = true
+		byName[key] = append(byName[key], t)
+		known[t.ID] = t
 	}
 	for _, a := range aliases {
-		if !known[a.Tag] {
+		owner, ok := known[a.Tag]
+		if !ok {
 			continue
 		}
-		for _, id := range byName[a.Text] {
-			f.add(id, a.Tag, Alias)
+		for _, t := range byName[a.Text] {
+			if t.Type == owner.Type {
+				f.add(t, owner, Alias)
+			}
 		}
 	}
 }
@@ -182,7 +194,7 @@ func (f *finder) oneEdit(buckets map[string][]c.Tag) {
 func (f *finder) across(xs, ys []c.Tag) {
 	for _, x := range xs {
 		for _, y := range ys {
-			f.add(x.ID, y.ID, Alike)
+			f.add(x, y, Alike)
 		}
 	}
 }

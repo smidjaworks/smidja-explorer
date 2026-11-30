@@ -131,11 +131,12 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
 /** A character's series, or none. */
 function SeriesPicker({ tag }: TagPanelProps): JSX.Element {
   const list = tm.series(tm.tags.value);
+  const first = tm.firstSeries(tag);
   const items: MenuEntry<number>[] = [
-    { value: 0, label: t("tagman.noSeries"), active: tag.parent === 0 },
-    ...list.map((x) => ({ value: x.id, label: x.name, active: x.id === tag.parent })),
+    { value: 0, label: t("tagman.noSeries"), active: first === 0 },
+    ...list.map((x) => ({ value: x.id, label: x.name, active: x.id === first })),
   ];
-  const name = list.find((x) => x.id === tag.parent)?.name ?? t("tagman.noSeries");
+  const name = list.find((x) => x.id === first)?.name ?? t("tagman.noSeries");
   return <Choice label={t("tagman.series")} value={name} items={items} onSelect={(id) => void tm.setSeries(id)} />;
 }
 

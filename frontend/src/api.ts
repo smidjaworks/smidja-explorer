@@ -66,6 +66,14 @@ import type {
 import * as LookalikeService from "../bindings/reflib/internal/app/lookalikeservice";
 import { LookalikesChanged as LookalikesChangedEvent } from "../bindings/events";
 import type { LookalikeGroup as LookalikeGroupDTO } from "../bindings/reflib/internal/api/models";
+// Tag identity (ADR 0049): other names, their checks and the relations
+import type {
+  AliasCheckDTO,
+  AliasDTO,
+  RelationDTO,
+  RelatedDTO,
+  SkippedAliasDTO,
+} from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
   AboutApp,
@@ -819,22 +827,52 @@ export const setTagDescription = (tag: number, text: string): Promise<void> => T
 // ---- the tag manager, first version (board 32, ADR 0034) ----
 // Every change sends tags.changed as a reset: every view reads its tags again.
 
-/** The kinds a tag can be of. */
-export type TagKind = "character" | "series" | "artist" | "general" | "medium" | "subject";
+/** The kinds a tag can be of (ADR 0049 §1). */
+export type TagKind = "character" | "series" | "person" | "artist" | "medium" | "subject" | "general" | "meta";
 /** Every tag, those on no file among them, counted over every file, hidden ones too. */
 export const managedTags = (): Promise<Tag[]> => TagService.Managed().then((t) => t ?? []);
 /** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, its values naming that tag. */
 export const renameTag = (tag: number, name: string): Promise<void> => TagService.Rename(tag, name);
 /** Changes a tag's kind, refused the same way when the name is taken in that kind. */
 export const setTagKind = (tag: number, kind: TagKind): Promise<void> => TagService.SetKind(tag, kind);
-/** Sets a character's series; 0 clears it. */
-export const setTagSeries = (tag: number, series: number): Promise<void> => TagService.SetSeries(tag, series);
-/** Gives a tag another name; one of another tag is refused with alias_taken. */
-export const addTagAlias = (tag: number, alias: string): Promise<void> => TagService.AddAlias(tag, alias);
+/** Replaces a character's series; none clears them. */
+export const setTagSeries = (tag: number, series: readonly number[]): Promise<void> =>
+  TagService.SetSeries(tag, [...series]);
+/** Gives a tag another name; refused with alias_taken, alias_is_tag, or alias_kind_stated unless anyway. */
+export const addTagAlias = (tag: number, alias: string, anyway = false): Promise<void> =>
+  TagService.AddAlias(tag, alias, anyway);
 /** Takes another name off a tag. */
 export const removeTagAlias = (tag: number, alias: string): Promise<void> => TagService.RemoveAlias(tag, alias);
-/** Folds a tag into another: its files, its names and its description when the other has none. */
+/** Folds a tag into another of its kind: its files, its names and its description when the other has none; two kinds are refused with tag_merge_kind. */
 export const mergeTags = (from: number, into: number): Promise<void> => TagService.Merge(from, into);
+/** "Change the kind and merge": folds a tag of another kind into a tag, in one step. */
+export const changeKindAndMerge = (from: number, into: number): Promise<void> =>
+  TagService.ChangeKindAndMerge(from, into);
+
+// ---- tag identity (ADR 0049 §3, §4, §7) ----
+
+/** An other name of a tag: its text, where it came from, its site, and whether it is under suspicion. */
+export type OtherName = AliasDTO;
+/** A row of Other names to check: the name, its tag, why, the count behind it, and the kind to preset. */
+export type AliasCheck = AliasCheckDTO;
+/** A tag of a relation, with the files it shares with the tag (0 for the stored ones). */
+export type Related = RelatedDTO;
+/** One relation of a tag: its code ("series", "drawn_by", ...), the kind of its tags, at most 50 of them and how many more. */
+export interface Relation extends Omit<RelationDTO, "tags"> {
+  tags: readonly Related[];
+}
+/** An other name an import did not add, and why. */
+export type SkippedAlias = SkippedAliasDTO;
+/** "This is a different tag": the other name comes off the tag and names a tag of the kind and name, made or found; one step. */
+export const splitAlias = (tag: number, alias: string, kind: TagKind, name: string): Promise<Tag> =>
+  TagService.SplitAlias(tag, alias, kind, name);
+/** Other names to check, by tag and text. */
+export const aliasesToCheck = (): Promise<AliasCheck[]> => TagService.AliasesToCheck().then((l) => l ?? []);
+/** "It is the same": the other name is not listed again until its count doubles. */
+export const keepAlias = (tag: number, alias: string): Promise<void> => TagService.KeepAlias(tag, alias);
+/** A tag's relations: stored series and characters, the others from the files' confirmed tags. */
+export const relatedTags = (tag: number): Promise<Relation[]> =>
+  TagService.Related(tag).then((l) => (l ?? []).map((r) => ({ ...r, tags: r.tags ?? [] })));
 /** Deletes a tag from every file, with its other names; the files stay. */
 export const deleteTag = (tag: number): Promise<void> => TagService.Delete(tag);
 /** Deletes every tag on no file, confirmed or suggested, and gives how many went. */
@@ -850,6 +888,8 @@ export interface TagPair {
   a: number;
   b: number;
   reason: PairReason;
+  /** The two are of two kinds: never offered a plain merge. */
+  across?: boolean;
 }
 const pairReasonOf = (code: string): PairReason => PAIR_REASONS.find((r) => r === code) ?? "alike";
 /** The possible duplicates, by reason, without the pairs answered "Not the same". */
@@ -908,11 +948,13 @@ export interface FileReview {
   entries: readonly ReviewEntry[];
   due: boolean;
 }
-/** A tag to make of a new name: its key, and the name and kind settled on. */
+/** A tag to make of a new name: its key, the name and kind settled on, whether the key is kept as its other name, and a character's series. */
 export interface NewTag {
   key: string;
   name: string;
   kind: TagKind;
+  keepKey?: boolean;
+  series?: readonly number[];
 }
 
 const reviewKindOf = (code: string): ReviewKind => REVIEW_KINDS.find((k) => k === code) ?? "suggested";
@@ -922,6 +964,7 @@ const countsOf = ({
   conflicts,
   newNames,
   newNamesFromSites,
+  recheck,
   total,
   files,
   waiting,
@@ -931,6 +974,7 @@ const countsOf = ({
   conflicts,
   newNames,
   newNamesFromSites,
+  recheck,
   total,
   files,
   waiting,
@@ -981,7 +1025,12 @@ export const pickTag = (files: readonly number[], key: string, chosen: number): 
 export const mapName = (key: string, tag: number): Promise<void> => ReviewService.MapName(key, tag);
 /** Makes a tag of each new name, of its kind. */
 export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
-  ReviewService.CreateTags([...names]).then((t) => t ?? []);
+  ReviewService.CreateTags(
+    names.map((n) => ({ ...n, keepKey: n.keepKey ?? false, series: [...(n.series ?? [])] })),
+  ).then((t) => t ?? []);
+/** Answers Check again for a tag on files: kept, or taken off. */
+export const recheck = (files: readonly number[], tag: number, keep: boolean): Promise<void> =>
+  ReviewService.Recheck([...files], tag, keep);
 /** Ignores names: they are not offered again. */
 export const notATag = (keys: readonly string[]): Promise<void> => ReviewService.NotATag([...keys]);
 /** Takes a name off the ignored names. */

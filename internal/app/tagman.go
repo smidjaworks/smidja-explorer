@@ -1,8 +1,12 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"maps"
+	"slices"
+	"strconv"
 	"strings"
 
 	"reflib/internal/api"
@@ -19,7 +23,15 @@ import (
 // Managed lists every tag, counted over every file, hidden ones too, with
 // how many library files have it only suggested.
 func (s *TagService) Managed() ([]api.TagDTO, error) {
-	out, err := s.list(true)
+	checks, err := s.checks(context.Background())
+	if err != nil {
+		return nil, err
+	}
+	suspect := map[string]bool{}
+	for _, check := range checks {
+		suspect[check.Alias.Text] = true
+	}
+	out, err := s.list(true, suspect)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +62,7 @@ func (s *TagService) Duplicates() ([]api.TagPairDTO, error) {
 		return nil, tagError(err)
 	}
 	return mapSlice(tagalike.Pairs(tags, aliases, notSame), func(p tagalike.Pair) api.TagPairDTO {
-		return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason}
+		return api.TagPairDTO{A: int64(p.A), B: int64(p.B), Reason: p.Reason, Across: p.Across}
 	}), nil
 }
 
@@ -105,44 +117,76 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 	})
 }
 
-// SetSeries sets a character's one series; 0 clears it. Several series
-// come with phase 4b's TagAPI.SetSeries (ADR 0049 §11).
-func (s *TagService) SetSeries(tag, series int64) error {
+// SetSeries replaces a character's series (ADR 0049 §4); none clears them.
+func (s *TagService) SetSeries(tag int64, series []int64) error {
 	vocab, err := s.vocabulary()
 	if err != nil {
 		return err
 	}
-	t, ok := vocab[c.TagID(tag)]
-	parent, found := vocab[c.TagID(series)]
-	switch {
-	case !ok, series != 0 && !found:
-		return errTagUnknown()
-	case t.Type != c.TagCharacter:
-		return errTagNotCharacter()
-	case series != 0 && parent.Type != c.TagSeries:
-		return errTagNotSeries(parent.Name)
-	}
-	var list []c.TagID
-	if series != 0 {
-		list = []c.TagID{parent.ID}
+	t, list, err := seriesOf(vocab, tag, series)
+	if err != nil {
+		return err
 	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{"tag", c.TagID(tag)}, tagArg{"series", c.TagID(series)})
+	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["count"] = strconv.Itoa(len(list))
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		return s.vocabularyChanged(s.core.Lib.SetSeries(ctx, step, t.ID, list), t.ID, tagkey.Alias(t.Name))
 	})
 }
 
-// AddAlias gives a tag another name, normalised.
-func (s *TagService) AddAlias(tag int64, alias string) error {
+// seriesOf checks a character and its series, each once.
+func seriesOf(vocab map[c.TagID]c.Tag, tag int64, series []int64) (c.Tag, []c.TagID, error) {
+	t, ok := vocab[c.TagID(tag)]
+	switch {
+	case !ok:
+		return c.Tag{}, nil, errTagUnknown()
+	case t.Type != c.TagCharacter:
+		return c.Tag{}, nil, errTagNotCharacter()
+	}
+	list, err := seriesList(vocab, series)
+	return t, list, err
+}
+
+// seriesList is a list of series by ID, each once, sorted; a tag that is
+// not a series is refused.
+func seriesList(vocab map[c.TagID]c.Tag, series []int64) ([]c.TagID, error) {
+	list := []c.TagID{}
+	for _, id := range series {
+		st, ok := vocab[c.TagID(id)]
+		switch {
+		case !ok:
+			return nil, errTagUnknown()
+		case st.Type != c.TagSeries:
+			return nil, errTagNotSeries(st.Name)
+		}
+		list = append(list, st.ID)
+	}
+	slices.Sort(list)
+	return slices.Compact(list), nil
+}
+
+// AddAlias gives a tag another name, normalised, unless it names another
+// thing (ADR 0049 §3); anyway lets through a text the sources state as
+// another kind.
+func (s *TagService) AddAlias(tag int64, alias string, anyway bool) error {
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.alias", 0, tagArg{"tag", c.TagID(tag)})
 	info.Args["alias"] = tagkey.Alias(alias)
-	return s.core.inStep(ctx, info, func(step c.StepID) error { return s.addAlias(step, tag, alias) })
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		return s.addAlias(step, tag, alias, aliasRule{origin: c.AliasManual, anyway: anyway})
+	})
+}
+
+// aliasRule is how an other name is made: its origin, and whether a text
+// the sources state as another kind is let through.
+type aliasRule struct {
+	origin c.AliasOrigin
+	anyway bool
 }
 
 // addAlias gives a tag another name, normalised, as part of a step.
-func (s *TagService) addAlias(step c.StepID, tag int64, alias string) error {
+func (s *TagService) addAlias(step c.StepID, tag int64, alias string, rule aliasRule) error {
 	text := tagkey.Alias(alias)
 	if text == "" {
 		return errAliasEmpty()
@@ -151,19 +195,65 @@ func (s *TagService) addAlias(step c.StepID, tag int64, alias string) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := vocab[c.TagID(tag)]; !ok {
+	t, ok := vocab[c.TagID(tag)]
+	if !ok {
 		return errTagUnknown()
 	}
 	owner, err := s.aliasOwner(text)
 	switch {
 	case err != nil:
 		return err
-	case owner == c.TagID(tag):
+	case owner == t.ID:
 		return nil
 	case owner != 0:
 		return errAliasTaken(text, vocab[owner])
 	}
-	return s.vocabularyChanged(s.core.Lib.PutAlias(context.Background(), step, c.Alias{Text: text, Tag: c.TagID(tag)}), c.TagID(tag), text)
+	if err := s.aliasFits(vocab, t, text, rule.anyway); err != nil {
+		return err
+	}
+	err = s.core.Lib.PutAlias(context.Background(), step, c.Alias{Text: text, Tag: t.ID, Origin: rule.origin})
+	var taken *c.AliasTakenError
+	if errors.As(err, &taken) {
+		return errAliasTaken(text, vocab[taken.Tag])
+	}
+	return s.vocabularyChanged(err, t.ID, text)
+}
+
+// aliasFits refuses an other name of t that names a tag of another kind,
+// or, unless anyway, that the sources state as another kind.
+func (s *TagService) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, anyway bool) error {
+	if other, ok := otherKindNamed(vocab, t, text); ok {
+		return errAliasIsTag(text, other)
+	}
+	if anyway {
+		return nil
+	}
+	census, err := s.core.Lib.NameKinds(context.Background(), []string{text})
+	if err != nil {
+		return tagError(err)
+	}
+	if stated, ok := tagalike.Unfitting(census[text], t.Type); ok {
+		return errAliasKindStated(text, stated)
+	}
+	return nil
+}
+
+// otherKindNamed finds a tag of another kind than t whose name is the
+// text, a person's and an artist's of one name excepted (ADR 0049 §1).
+func otherKindNamed(vocab map[c.TagID]c.Tag, t c.Tag, text string) (c.Tag, bool) {
+	for _, other := range sortedTags(vocab) {
+		if other.Type != t.Type && !tagalike.Roles(other.Type, t.Type) && tagkey.Alias(other.Name) == text {
+			return other, true
+		}
+	}
+	return c.Tag{}, false
+}
+
+// sortedTags is the vocabulary by ID.
+func sortedTags(vocab map[c.TagID]c.Tag) []c.Tag {
+	out := slices.Collect(maps.Values(vocab))
+	slices.SortFunc(out, func(a, b c.Tag) int { return cmp.Compare(a.ID, b.ID) })
+	return out
 }
 
 // RemoveAlias takes an alias off a tag; one the tag does not have is left.
@@ -181,8 +271,21 @@ func (s *TagService) RemoveAlias(tag int64, alias string) error {
 	})
 }
 
-// Merge folds one tag into another.
+// Merge folds one tag into another of its kind; two kinds are refused
+// (ADR 0049 §3).
 func (s *TagService) Merge(from, into int64) error {
+	return s.merge("tag.merge", from, into, false)
+}
+
+// ChangeKindAndMerge folds a tag into another whatever their kinds, in one
+// step: "Change the kind and merge" of Possible duplicates.
+func (s *TagService) ChangeKindAndMerge(from, into int64) error {
+	return s.merge("tag.kindMerge", from, into, true)
+}
+
+// merge folds from into into as one step; across lets two kinds through.
+// A character keeps the series of both.
+func (s *TagService) merge(action string, from, into int64, across bool) error {
 	if from == into {
 		return errTagMergeSelf()
 	}
@@ -190,16 +293,36 @@ func (s *TagService) Merge(from, into int64) error {
 	if err != nil {
 		return err
 	}
-	key := tagkey.Alias(vocab[c.TagID(from)].Name)
+	src, okFrom := vocab[c.TagID(from)]
+	dst, okInto := vocab[c.TagID(into)]
+	switch {
+	case !okFrom || !okInto:
+		return errTagUnknown()
+	case src.Type != dst.Type && !across:
+		return errTagMergeKind(src, dst)
+	}
 	ctx := context.Background()
-	info := s.core.tagStep(ctx, "tag.merge", 0, tagArg{"tag", c.TagID(from)}, tagArg{"into", c.TagID(into)})
+	info := s.core.tagStep(ctx, action, 0, tagArg{"tag", src.ID}, tagArg{"into", dst.ID})
 	// The files of from are found while it is there; the merge then reads the new vocabulary.
-	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(from)}, nil); err != nil {
+	if err := s.core.vocabularyChanged(ctx, []c.TagID{src.ID}, nil); err != nil {
 		return err
 	}
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		return s.vocabularyChanged(s.core.Lib.MergeTags(ctx, step, c.TagID(from), c.TagID(into)), c.TagID(into), key)
+		if err := s.keepSeries(ctx, step, src, dst); err != nil {
+			return err
+		}
+		return s.vocabularyChanged(s.core.Lib.MergeTags(ctx, step, src.ID, dst.ID), dst.ID, tagkey.Alias(src.Name))
 	})
+}
+
+// keepSeries gives a character merged into another the series of both.
+func (s *TagService) keepSeries(ctx context.Context, step c.StepID, from, into c.Tag) error {
+	if from.Type != c.TagCharacter || into.Type != c.TagCharacter || len(from.Series) == 0 {
+		return nil
+	}
+	both := append(slices.Clone(into.Series), from.Series...)
+	slices.Sort(both)
+	return tagError(s.core.Lib.SetSeries(ctx, step, into.ID, slices.Compact(both)))
 }
 
 // Delete removes a tag from every file, with its aliases.
@@ -325,10 +448,4 @@ func (s *TagService) vocabularyChanged(err error, tag c.TagID, keys ...string) e
 }
 
 // knownKind reports whether a tag can be of this kind.
-func knownKind(k c.TagType) bool {
-	switch k {
-	case c.TagCharacter, c.TagSeries, c.TagArtist, c.TagGeneral, c.TagMedium, c.TagSubject:
-		return true
-	}
-	return false
-}
+func knownKind(k c.TagType) bool { return slices.Contains(c.TagKinds, k) }

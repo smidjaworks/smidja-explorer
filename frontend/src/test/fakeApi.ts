@@ -622,7 +622,9 @@ const newTag = (id: number, name: string): Tag => ({
   id,
   name,
   type: "general",
-  parent: 0,
+  series: [],
+  characters: 0,
+  otherNames: [],
   count: 0,
   suggested: 0,
   aliases: [],
@@ -714,17 +716,17 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
       await act();
       const was = known(tag);
       nameTaken(store, tag, kind, was.name);
-      vocabulary.set(tag, { ...was, type: kind, parent: kind === "character" ? was.parent : 0 });
+      vocabulary.set(tag, { ...was, type: kind, series: kind === "character" ? was.series : [] });
     }),
-    setTagSeries: vi.fn(async (tag: number, series: number): Promise<void> => {
+    setTagSeries: vi.fn(async (tag: number, series: readonly number[]): Promise<void> => {
       await act();
       const was = known(tag);
       if (was.type !== "character") throw rejection("invalid", "tag_not_character");
-      if (series !== 0 && known(series).type !== "series")
-        throw rejection("invalid", "tag_not_series", { name: known(series).name });
-      vocabulary.set(tag, { ...was, parent: series });
+      const other = series.map(known).find((s) => s.type !== "series");
+      if (other) throw rejection("invalid", "tag_not_series", { name: other.name });
+      vocabulary.set(tag, { ...was, series: [...new Set(series)].sort((a, b) => a - b) });
     }),
-    addTagAlias: vi.fn(async (tag: number, alias: string): Promise<void> => {
+    addTagAlias: vi.fn(async (tag: number, alias: string, _anyway = false): Promise<void> => {
       await act();
       const text = normalAlias(alias);
       if (text === "") throw rejection("invalid", "alias_empty");
@@ -759,11 +761,13 @@ function fakeTagPairs(store: TagStore, act: () => Promise<void>) {
     for (const [i, a] of list.entries()) {
       for (const b of list.slice(i + 1)) {
         if (store.notSame.has(`${a.id}:${b.id}`)) continue;
-        if ((b.aliases ?? []).includes(normalAlias(a.name))) out.push({ a: a.id, b: b.id, reason: "alias" });
-        else if ((a.aliases ?? []).includes(normalAlias(b.name))) out.push({ a: b.id, b: a.id, reason: "alias" });
+        const across = a.type !== b.type;
+        if (!across && (b.aliases ?? []).includes(normalAlias(a.name))) out.push({ a: a.id, b: b.id, reason: "alias" });
+        else if (!across && (a.aliases ?? []).includes(normalAlias(b.name)))
+          out.push({ a: b.id, b: a.id, reason: "alias" });
         else if (squashed(a.name) === squashed(b.name)) {
-          const kind = a.type !== b.type && normalAlias(a.name) === normalAlias(b.name);
-          out.push({ a: a.id, b: b.id, reason: kind ? "kind" : "alike" });
+          const kind = across && normalAlias(a.name) === normalAlias(b.name);
+          out.push({ a: a.id, b: b.id, reason: kind ? "kind" : "alike", ...(across ? { across } : {}) });
         }
       }
     }

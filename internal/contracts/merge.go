@@ -40,7 +40,21 @@ const (
 	// suggested) where the review screen lists them beside the items; no
 	// review item has it.
 	ReviewSuggested ReviewKind = "suggested"
+	// ReviewRecheck is "Check again" (ADR 0049 §7): a tag the owner
+	// confirmed on a file that lost its support when one of its other
+	// names was split off. Raw holds that other name. Only the owner's
+	// answer (PutRecheck, ResolveRecheck) writes or removes one; the merge
+	// keeps it.
+	ReviewRecheck ReviewKind = "recheck"
 )
+
+// Merged says whether the merge writes the items of a kind, and replaces
+// them on every merge of their file: the resolver's new_tag items and
+// Check again are kept.
+func (k ReviewKind) Merged() bool { return k != ReviewNewTag && k != ReviewRecheck }
+
+// KeptReviewKinds are the kinds the merge never replaces.
+var KeptReviewKinds = []ReviewKind{ReviewNewTag, ReviewRecheck}
 
 // ReviewItem is one entry of the review screen beyond plain suggestions.
 type ReviewItem struct {
@@ -129,7 +143,9 @@ type ReviewCounts struct {
 	// NewNamesFromSites are the new names that came with a site: those
 	// whose group has a site (ReviewGroup.Site).
 	NewNamesFromSites int
-	Files             int
+	// Recheck are the Check again items (ADR 0049 §7).
+	Recheck int
+	Files   int
 }
 
 // ReviewFilter narrows the groups ReviewGroups lists. FromSites keeps the
@@ -140,7 +156,9 @@ type ReviewFilter struct {
 }
 
 // Total is everything that waits.
-func (r ReviewCounts) Total() int { return r.Suggested + r.Unsure + r.Conflicts + r.NewNames }
+func (r ReviewCounts) Total() int {
+	return r.Suggested + r.Unsure + r.Conflicts + r.NewNames + r.Recheck
+}
 
 // ReviewGroup is one line of the review screen: the files of one kind
 // that share a key. For suggestions the key is ReviewKey of the tag.
@@ -156,6 +174,13 @@ type ReviewGroup struct {
 	// from (their last read of sources), the first by ID on a tie; empty
 	// when none of them has a known site, and for suggestions.
 	Site string
+	// KindSource is, for a new name, whether its kind was stated by a
+	// source or guessed (ADR 0049 §5): stated when any of its items says
+	// so. Name is, for Check again, the other name that was split off.
+	KindSource KindSource
+	// Sample is a file of the group, the lowest ID: the one whose evidence
+	// says where a new name came from.
+	Sample FileID
 }
 
 // ReviewEntry is one file of a group, with the item that put it there (0

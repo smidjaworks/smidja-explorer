@@ -7,7 +7,9 @@ import (
 	"reflect"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/exchange"
+	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -32,6 +34,8 @@ type importVocab struct {
 
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
+	// skipped are the other names not added here (ADR 0049 §3).
+	skipped []api.SkippedAliasDTO
 }
 
 // keep keeps a vocabulary line; one of a type this version does not know is
@@ -126,29 +130,70 @@ func (k *Core) settleSeries(ctx context.Context, step c.StepID, v *importVocab, 
 	return nil
 }
 
-// settleAliases adds each alias no tag has here.
+// settleAliases adds each alias no tag has here and that names no tag of
+// another kind here; the others are counted as skipped (ADR 0049 §3).
 func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun) error {
 	have, err := k.Lib.Aliases(ctx)
 	if err != nil {
 		return err
 	}
-	taken := map[string]bool{}
-	for _, a := range have {
-		taken[a.Text] = true
+	tags, err := k.Lib.Tags(ctx, "")
+	if err != nil {
+		return err
 	}
-	for _, t := range run.vocab.tags {
+	g := aliasGate{owner: map[string]c.TagID{}, named: map[string][]c.Tag{}, kinds: map[c.TagID]c.TagType{}}
+	for _, a := range have {
+		g.owner[a.Text] = a.Tag
+	}
+	for _, t := range tags {
+		g.named[tagkey.Alias(t.Name)] = append(g.named[tagkey.Alias(t.Name)], t)
+		g.kinds[t.ID] = t.Type
+	}
+	v := &run.vocab
+	v.skipped = []api.SkippedAliasDTO{}
+	for _, t := range v.tags {
+		here := v.tagHere[t.ID]
 		for _, text := range t.Aliases {
 			text = tagkey.Alias(text)
-			if text == "" || taken[text] {
+			reason, add := g.admit(text, here)
+			if reason != "" {
+				v.skipped = append(v.skipped, api.SkippedAliasDTO{Text: text, Tag: int64(here), Kind: string(g.kinds[here]), Reason: reason})
+			}
+			if !add {
 				continue
 			}
-			taken[text] = true
-			if err := k.Lib.PutAlias(ctx, step, c.Alias{Text: text, Tag: run.vocab.tagHere[t.ID]}); err != nil {
+			g.owner[text] = here
+			if err := k.Lib.PutAlias(ctx, step, c.Alias{Text: text, Tag: here, Origin: c.AliasImport}); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// aliasGate says which aliases of an import go on: the owner of each text
+// here, the tags by the key of their name, and each tag's kind.
+type aliasGate struct {
+	owner map[string]c.TagID
+	named map[string][]c.Tag
+	kinds map[c.TagID]c.TagType
+}
+
+// admit says whether an alias of the tag goes on, and the reason it is
+// skipped when it names another thing; an empty text, or one the tag has,
+// is passed over without one.
+func (g aliasGate) admit(text string, tag c.TagID) (reason string, add bool) {
+	if owner, ok := g.owner[text]; text == "" || owner == tag {
+		return "", false
+	} else if ok {
+		return api.ReasonAliasTaken, false
+	}
+	for _, other := range g.named[text] {
+		if other.Type != g.kinds[tag] && !tagalike.Roles(other.Type, g.kinds[tag]) {
+			return api.ReasonAliasIsTag, false
+		}
+	}
+	return "", true
 }
 
 // settleNames adds the ignored names and the pairs not answered here.

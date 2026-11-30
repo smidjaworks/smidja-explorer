@@ -286,6 +286,10 @@ type SourceStore interface {
 	PutSource(ctx context.Context, s Source) (SourceID, error)
 	LinkSource(ctx context.Context, file FileID, source SourceID) error
 	SourcesOf(ctx context.Context, file FileID) ([]Source, error)
+	// SourceAuthors lists the authors and author handles the sources
+	// recorded, each once, sorted, empty ones left out: the site accounts
+	// Other names to check looks for (ADR 0049 §7).
+	SourceAuthors(ctx context.Context) ([]string, error)
 	// FilesToEnrich lists files that have a post URL but no fetched source.
 	FilesToEnrich(ctx context.Context, limit int) ([]FileID, error)
 
@@ -423,6 +427,13 @@ type TagStore interface {
 
 	ReviewItems(ctx context.Context, kind ReviewKind, limit int) ([]ReviewItem, error)
 	ResolveReview(ctx context.Context, id ReviewID) error
+	// PutRecheck writes Check again items (ReviewRecheck, ADR 0049 §7), one
+	// per file and tag: Key is ReviewKey of the tag, Candidates the tag's
+	// row on the file, Raw the other name split off. An item of the same
+	// file and key is replaced. Unknown files are left out.
+	PutRecheck(ctx context.Context, items []ReviewItem) error
+	// ResolveRecheck removes the Check again items of the tag on the files.
+	ResolveRecheck(ctx context.Context, files []FileID, tag TagID) error
 }
 
 // VectorStore persists embeddings at reduced precision in vectors.db, a file

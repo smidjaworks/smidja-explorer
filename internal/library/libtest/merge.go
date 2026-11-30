@@ -260,8 +260,8 @@ func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 	groups, total, err := l.ReviewGroups(ctx, c.ReviewUnresolved, c.ReviewFilter{}, 0, 10)
 	must(t, err)
 	want := []c.ReviewGroup{
-		{Kind: c.ReviewUnresolved, Key: "neko", Type: c.TagGeneral, Name: "neko", Files: 2, Score: 0.7},
-		{Kind: c.ReviewUnresolved, Key: "inu", Type: c.TagGeneral, Name: "inu", Files: 1, Score: 0.8},
+		{Kind: c.ReviewUnresolved, Key: "neko", Type: c.TagGeneral, Name: "neko", Files: 2, Score: 0.7, Sample: ids[0]},
+		{Kind: c.ReviewUnresolved, Key: "inu", Type: c.TagGeneral, Name: "inu", Files: 1, Score: 0.8, Sample: ids[2]},
 	}
 	for i := range groups {
 		groups[i].Score = float32(math.Round(float64(groups[i].Score)*1000) / 1000)

@@ -2,7 +2,8 @@ package api
 
 // The review screen of phase 3 (ADR 0045 §7, board 4): what the merge
 // proposed, grouped across files, and the owner's answers. Kinds are
-// "suggested", "unsure", "conflict" and "unresolved" (a new name).
+// "suggested", "unsure", "conflict", "unresolved" (a new name) and
+// "recheck" (Check again, ADR 0049 §7).
 
 // ReviewCount is how much waits in the review screen: suggestions, unsure
 // items, conflicts, and new names (each name once), and Files, how many
@@ -17,8 +18,11 @@ type ReviewCount struct {
 	// NewNamesFromSites are the new names that came with a site: the tag
 	// manager's "Names from sites".
 	NewNamesFromSites int `json:"newNamesFromSites"`
-	Total             int `json:"total"`
-	Files             int `json:"files"`
+	// Recheck are the Check again items: tags the owner confirmed that
+	// lost their support when an other name was split off (ADR 0049 §7).
+	Recheck int `json:"recheck"`
+	Total   int `json:"total"`
+	Files   int `json:"files"`
 	// Waiting are the taggers' general names under the 20-file gate (ADR
 	// 0047 §3): not in review until a tagger gives each on 20 files.
 	Waiting int `json:"waiting"`
@@ -40,7 +44,8 @@ type ReviewGroupDTO struct {
 	// a conflict by ID; empty for a new name.
 	Tags []int64 `json:"tags"`
 	// Name and Type are a new name as found and the kind proposed for it;
-	// Type is the tags' kind otherwise.
+	// Type is the tags' kind otherwise. For Check again, Name is the other
+	// name that was split off.
 	Name  string `json:"name"`
 	Type  string `json:"type"`
 	Files int    `json:"files"`
@@ -55,6 +60,27 @@ type ReviewGroupDTO struct {
 	// Series are, for a new character name a tagger gave, the series its
 	// map proposes; created with it, unless a tag has them.
 	Series []string `json:"series"`
+	// KindSource says, for a new name, whether a source stated its kind
+	// ("stated") or the merge guessed it ("guessed"); KindReason is the
+	// guess's reason code (ADR 0049 §5), empty when stated or not known.
+	KindSource string `json:"kindSource"`
+	KindReason string `json:"kindReason"`
+	// From is, for a new name, where it came from on the group's first
+	// file: the first piece of evidence behind it, with no score; nil when
+	// none is read.
+	From *NameFromDTO `json:"from"`
+	// Pair is, for a new name, the translated name it came with (a pixiv
+	// tag and its translation), by key; empty when none.
+	Pair string `json:"pair"`
+}
+
+// NameFromDTO is where a new name came from, in the codes of EvidenceDTO:
+// its producer, the sidecar's format, what of it, and the text as written.
+type NameFromDTO struct {
+	Producer string `json:"producer"`
+	Format   string `json:"format"`
+	From     string `json:"from"`
+	Text     string `json:"text"`
 }
 
 // ReviewGroupPage is a page of groups with how many there are.
@@ -135,11 +161,16 @@ type FileReviewDTO struct {
 }
 
 // NewTagDTO makes a tag of a new name: its key, and the name and kind the
-// owner settled on.
+// owner settled on (ADR 0049 §3, §9). KeepKey keeps the key as the new
+// tag's other name ("Keep … as another name"), when it differs from the
+// name and the kind is not one a source stated otherwise. Series are a new
+// character's series, by tag ID.
 type NewTagDTO struct {
-	Key  string `json:"key"`
-	Name string `json:"name"`
-	Kind string `json:"kind"`
+	Key     string  `json:"key"`
+	Name    string  `json:"name"`
+	Kind    string  `json:"kind"`
+	KeepKey bool    `json:"keepKey"`
+	Series  []int64 `json:"series"`
 }
 
 // ReviewAPI is the review screen. Every answer is one call and one
@@ -169,11 +200,18 @@ type ReviewAPI interface {
 	// (Neither).
 	Pick(files []int64, key string, chosen int64) error
 	// MapName makes a new name another name of a tag (an alias); every
-	// file that has it then gets the tag suggested.
+	// file that has it then gets the tag suggested. A name whose kind a
+	// source stated is refused for a tag of another kind with
+	// alias_kind_mismatch (ADR 0049 §3); a guessed kind is no obstacle.
 	MapName(key string, tag int64) error
 	// CreateTags makes a tag of each new name, of its kind, and returns
-	// them; a name a tag of that kind has takes that tag.
+	// them, in one step. It never takes an existing tag: a name a tag of
+	// that kind has is refused with tag_name_taken, naming it, and nothing
+	// is made (ADR 0049 §3).
 	CreateTags(names []NewTagDTO) ([]TagDTO, error)
+	// Recheck answers Check again for the tag on files: keep leaves it
+	// confirmed, otherwise it is taken off them; the items go either way.
+	Recheck(files []int64, tag int64, keep bool) error
 	// NotATag ignores names: the merge drops them from then on.
 	NotATag(keys []string) error
 	// StopIgnoring takes a name off the ignored names; every library file

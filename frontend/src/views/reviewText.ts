@@ -74,7 +74,8 @@ export function entryName(e: ReviewEntry): string {
 /** The kind of a group's tag, and its series when it is a character that has one. */
 export function groupMeta(g: ReviewGroup): string {
   const tag = tagById(g.tags[0] ?? 0);
-  const series = tag && tag.parent !== 0 ? tagName(tag.parent) : "";
+  const first = tag?.series?.[0] ?? 0;
+  const series = first !== 0 ? tagName(first) : "";
   const kind = kindName(tag?.type ?? g.type);
   return series ? t("review.meta.series", { kind, series }) : kind;
 }

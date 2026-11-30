@@ -15,7 +15,16 @@ import { normal } from "./tagging";
 import * as pairing from "./tagpairs";
 
 /** The kinds, in the order the list on the left shows them. */
-export const KINDS: readonly api.TagKind[] = ["character", "series", "artist", "medium", "subject", "general"];
+export const KINDS: readonly api.TagKind[] = [
+  "character",
+  "series",
+  "person",
+  "artist",
+  "medium",
+  "subject",
+  "general",
+  "meta",
+];
 
 /** What the middle lists: every tag, the tags of one kind, the tags on no file, or a line of "Needs attention". */
 export type Shown = "all" | "empty" | "dupes" | "sites" | "ignored" | api.TagKind;
@@ -92,10 +101,12 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
     ignored: 0,
     character: 0,
     series: 0,
+    person: 0,
     artist: 0,
-    general: 0,
     medium: 0,
     subject: 0,
+    general: 0,
+    meta: 0,
   };
   for (const t of list) {
     if (onNoFile(t)) out.empty++;
@@ -172,11 +183,16 @@ export function setKind(kind: api.TagKind): Promise<boolean> {
   return change(() => api.setTagKind(tag.id, kind), takenBy);
 }
 
-/** Puts the chosen character in a series; 0 takes it out. */
+/** The first of a character's series; 0 for none. */
+export const firstSeries = (tag: api.Tag): number => tag.series?.[0] ?? 0;
+
+/** Puts the chosen character in one series; 0 takes it out of all. */
 export function setSeries(id: number): Promise<boolean> {
   const tag = current();
-  if (!tag || tag.parent === id) return Promise.resolve(false);
-  return change(() => api.setTagSeries(tag.id, id));
+  const series = id === 0 ? [] : [id];
+  const now = tag?.series ?? [];
+  if (!tag || (now.length === series.length && now.every((s, i) => s === series[i]))) return Promise.resolve(false);
+  return change(() => api.setTagSeries(tag.id, series));
 }
 
 /** Gives the chosen tag another name; one that is refused shows under the field. */
