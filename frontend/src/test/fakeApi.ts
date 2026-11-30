@@ -13,7 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { ModelProgress, ModelsChanged } from "../api";
+import type { ComparisonProgress, ModelProgress, ModelsChanged } from "../api";
 import type {
   Exchange,
   BackgroundState,
@@ -66,6 +66,7 @@ import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
 import { fakeModels, type ModelsData } from "./fakeModels";
+import { fakeCompare, type CompareData } from "./fakeCompare";
 import { fakeSearch, searchStateOf, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
 
 interface Folder {
@@ -182,6 +183,10 @@ export interface Controls {
   modelsChanged: (e: ModelsChanged) => void;
   /** Sends describe.progress with these models to whoever listens. */
   modelProgress: (p: ModelProgress[]) => void;
+  /** The comparison of the taggers: its state, its last report, a refusal (board 47). */
+  compare: CompareData;
+  /** Sends compare.progress. */
+  compared: (p: ComparisonProgress) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1400,8 +1405,10 @@ export function fakeApi() {
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
   const modelParts = fakeModels(refused.act, rejection);
+  const compareParts = fakeCompare(refused.act, rejection);
   const parts = [
     modelParts,
+    compareParts,
     refused,
     dirs,
     tags,
@@ -1446,6 +1453,7 @@ export function fakeApi() {
     ...views.spies,
     ...exchange.spies,
     ...modelParts.spies,
+    ...compareParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1499,6 +1507,8 @@ export function fakeApi() {
     models: modelParts.data,
     modelsChanged: modelParts.changed,
     modelProgress: modelParts.progress,
+    compare: compareParts.data,
+    compared: compareParts.send,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

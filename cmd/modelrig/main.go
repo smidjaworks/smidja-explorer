@@ -9,6 +9,7 @@
 //	modelrig images  -out <folder>
 //	modelrig install -data <folder> -lib <folder> -models <folder> -from <folder> [-hold <program>]
 //	modelrig teach   -data <folder> -names <file,...> [-medium photo] [-state confirmed|rejected]
+//	modelrig answer  -data <folder> [-n 250]
 //	modelrig report  -data <folder>
 //	modelrig badpack -data <folder> -out <folder>
 //
@@ -18,7 +19,9 @@
 // models installed from -from and checked, SigLIP 2 as the embedder, PixAI
 // as the tagger, JoyTag as the photo tagger, and -hold on the governor's
 // program list. teach confirms or rejects a medium on files, as the owner
-// does in review, while the app runs. report prints what the backlog wrote; run it with the app
+// does in review, while the app runs. answer confirms each file's most
+// confident suggestion and rejects its least confident one, on up to -n
+// files, for the comparison of the taggers. report prints what the backlog wrote; run it with the app
 // stopped. badpack copies the pack into -out with one file damaged and
 // shows that the worker is not asked to load it. Performance is not
 // measured here (ADR 0039).
@@ -47,11 +50,12 @@ var commands = map[string]func(ctx context.Context, args []string) error{
 	"report":  runReport,
 	"badpack": runBadPack,
 	"teach":   runTeach,
+	"answer":  runAnswer,
 }
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("a command is needed: images, install, teach, report or badpack")
+		return fmt.Errorf("a command is needed: images, install, teach, answer, report or badpack")
 	}
 	cmd, ok := commands[args[0]]
 	if !ok {

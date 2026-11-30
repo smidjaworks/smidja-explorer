@@ -262,8 +262,15 @@ func (sh *shell) useModels(core *app.Core) {
 	d.Tagged = census.Tagged
 	d.Drained = census.Drained
 	sh.gov.FreeCard = sh.host.FreeCard
-	sh.gov.ModelBusy = d.Busy
 	core.UseModels(sh.roles, d, census)
+	core.UseComparison(sh.backlog.Held, sh.emit)
+	core.Comparison.Unload = func(ctx context.Context, model string) error {
+		if s := sh.host.Supervisor(); s != nil {
+			return s.UnloadModel(ctx, model)
+		}
+		return nil
+	}
+	sh.gov.ModelBusy = func() bool { return d.Busy() || core.Comparison.Busy() }
 	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
 	heavy := cl.Held
 	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
@@ -505,9 +512,10 @@ func (sh *shell) stop() {
 	sh.core.Walks.Close()
 	sh.prune.Stop()
 	sh.purge.Stop()
-	sh.core.Stop()          // the refills it queues, before the backlog they feed
-	sh.core.Describe.Stop() // after its batch, before the worker and vectors.db
-	sh.backlog.Stop()       // before the worker, so the jobs with it end well
+	sh.core.Stop()            // the refills it queues, before the backlog they feed
+	sh.core.Describe.Stop()   // after its batch, before the worker and vectors.db
+	sh.core.Comparison.Stop() // after its batch, before the worker
+	sh.backlog.Stop()         // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
 	sh.repair.Stop()       // between two pages, before vectors.db closes
 	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library

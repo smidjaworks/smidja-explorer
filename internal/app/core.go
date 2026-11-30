@@ -76,6 +76,9 @@ type Core struct {
 	Models   *ModelRoles
 	Describe *Describe
 	Census   *Census
+	// Comparison compares the active tagger with another on the owner's
+	// answers (ADR 0047 §3); nil until UseComparison.
+	Comparison *Comparison
 	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
 	// nil means none: set it with UseClassifier.
 	Classifier *Classifier

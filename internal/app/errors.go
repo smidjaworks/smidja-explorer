@@ -157,3 +157,24 @@ func errReviewPick(key string, tag int64) error {
 func errModelNotReady(id, state string) error {
 	return fail(api.APIInvalid, api.ReasonModelState, "The model "+id+" is "+state+", not ready", map[string]string{"id": id, "state": state})
 }
+
+func errCompareRunning() error {
+	return fail(api.APIBusy, api.ReasonCompareRunning, "A comparison of the taggers runs already", nil)
+}
+
+func errCompareNoTagger() error {
+	return fail(api.APIInvalid, api.ReasonCompareNoTagger, "No tagger is active", nil)
+}
+
+func errCompareSame(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareSame, id+" is the active tagger", map[string]string{"id": id})
+}
+
+func errCompareNotTagger(id string) error {
+	return fail(api.APIInvalid, api.ReasonCompareNotTagger, id+" is not a tagger", map[string]string{"id": id})
+}
+
+func errCompareFew(count, needed int) error {
+	return fail(api.APIInvalid, api.ReasonCompareFew, "Too few files have answers to compare",
+		map[string]string{"count": strconv.Itoa(count), "needed": strconv.Itoa(needed)})
+}

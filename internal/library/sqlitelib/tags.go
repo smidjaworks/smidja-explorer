@@ -269,6 +269,21 @@ func (l *Library) CountAnswered(ctx context.Context) (map[c.TagType]int, error) 
 	return out, nil
 }
 
+// FilesAnswered lists, by ID, the files not deleted with a tag of type t
+// confirmed or rejected.
+func (l *Library) FilesAnswered(ctx context.Context, t c.TagType) ([]c.FileID, error) {
+	var ids []int64
+	if err := l.db.NewSelect().TableExpr("file_tags AS a").
+		Join("JOIN tags AS t ON t.id = a.tag_id").Join("JOIN files AS f ON f.id = a.file_id").
+		ColumnExpr("DISTINCT a.file_id").
+		Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagRejected})).
+		Where("t.type = ?", string(t)).Where("f.deleted_at = 0").
+		OrderExpr("a.file_id").Scan(ctx, &ids); err != nil {
+		return nil, err
+	}
+	return mapSlice(ids, func(id int64) c.FileID { return c.FileID(id) }), nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	var rows []aliasRow

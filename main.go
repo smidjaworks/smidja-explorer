@@ -46,6 +46,7 @@ func init() {
 	application.RegisterEvent[api.FilesChanged](api.EvFilesChanged)
 	application.RegisterEvent[api.JobsProgress](api.EvJobsProgress)
 	application.RegisterEvent[api.DescribeProgress](api.EvDescribeProgress)
+	application.RegisterEvent[api.ComparisonProgress](api.EvComparisonProgress)
 	application.RegisterEvent[api.BackgroundState](api.EvBackgroundState)
 	application.RegisterEvent[api.Transfer](api.EvTransfer)
 	application.RegisterEvent[api.ListingStatus](api.EvListingProgress)

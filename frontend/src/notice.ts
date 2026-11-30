@@ -117,6 +117,13 @@ export interface LookalikesMoved {
   files: number;
 }
 
+/** The choice after a comparison of the taggers (board 47): the tagger kept, or the one made the default. */
+export interface TaggerChosen {
+  kind: "taggerChosen";
+  name: string;
+  made: boolean;
+}
+
 export type Notice =
   | Counted
   | Renamed
@@ -134,7 +141,8 @@ export type Notice =
   | Partly
   | Refused
   | ModelsMoved
-  | LookalikesMoved;
+  | LookalikesMoved
+  | TaggerChosen;
 
 export const notice = signal<Notice | null>(null);
 
