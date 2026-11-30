@@ -84,7 +84,6 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if err != nil {
 		return err
 	}
-	ids = vocab.withAnchors(ids)
 	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
 	part, err := exchange.NewPart(job.path)
 	if err != nil {

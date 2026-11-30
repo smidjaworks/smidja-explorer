@@ -187,26 +187,6 @@ func (k *Core) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionI
 	return nil
 }
 
-// withAnchors adds to the files of an export the anchors their look-alike
-// answers name, so an import can find the anchor by its line.
-func (v *exportVocab) withAnchors(ids []c.FileID) []c.FileID {
-	if len(v.lookalikes) == 0 {
-		return ids
-	}
-	have := map[c.FileID]bool{}
-	for _, id := range ids {
-		have[id] = true
-	}
-	for _, p := range v.lookalikes {
-		if have[p.File] && !have[p.Anchor] {
-			have[p.Anchor] = true
-			ids = append(ids, p.Anchor)
-		}
-	}
-	slices.Sort(ids)
-	return ids
-}
-
 // rootSet is the roots of an export: the library folders, then the drives
 // of files outside them, as they are met. It counts the files of each.
 type rootSet struct {

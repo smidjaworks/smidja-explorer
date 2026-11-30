@@ -36,6 +36,9 @@ type WorkerHost struct {
 	// CheckPack, when set before Start, verifies the runtime pack's files
 	// before each load_runtime of every worker started (ADR 0047 §16).
 	CheckPack func(contracts.LoadRuntimeParams) error
+	// Pack, when set before Start, names the runtime pack installed now:
+	// the first model loaded loads it (ADR 0047 §16).
+	Pack func() (contracts.LoadRuntimeParams, bool)
 
 	revs    sequence // of worker.state
 	mu      sync.Mutex
@@ -80,6 +83,7 @@ func (h *WorkerHost) supervise() *worker.Supervisor {
 	super.Prepare = h.Prepare
 	super.IdleAfter = h.IdleAfter
 	super.SetPackCheck(h.CheckPack)
+	super.SetPackSource(h.Pack)
 	go super.Run()
 	return super
 }

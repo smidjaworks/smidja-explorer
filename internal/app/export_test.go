@@ -442,6 +442,11 @@ func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
 	must(t, a.core.Lib.SetRoleRule(ctx, 0, sub.ID, c.RoleTaggerImagePhoto, c.RoleNever))
 	idsA := a.ids(t)
 	must(t, a.core.Lib.DismissLookalikes(ctx, 0, idsA[rels[0]], []c.FileID{idsA[rels[1]]}))
+	plan, err := NewExportService(a.core).ExportPlan(0)
+	must(t, err)
+	if plan.Files != 2 {
+		t.Errorf("the plan counts %d files, want the file taken out and its anchor", plan.Files)
+	}
 	out := filepath.Join(base, "out", "export.jsonl")
 	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
 	must(t, a.core.runExport(ctx, exportJob{path: out}))

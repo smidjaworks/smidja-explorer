@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -269,6 +270,41 @@ func TestLoadingAModelTwiceSendsItOnce(t *testing.T) {
 
 func TestAModelNeedsTheRuntimeFirst(t *testing.T) {
 	w := supervise(t, scripted)
+	if err := w.LoadModel(ctxFor(t), model("a")); !isCode(err, c.ErrNoRuntime) {
+		t.Errorf("got %v, want runtime_missing", err)
+	}
+}
+
+// At the app's start no LoadRuntime comes: the first model loads the pack
+// installed, checked first, and keeps it for the replay.
+func TestAModelLoadsThePackInstalledWhenNoRuntimeCameFirst(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	var checked atomic.Int32
+	w.SetPackCheck(func(c.LoadRuntimeParams) error { checked.Add(1); return nil })
+	w.SetPackSource(func() (c.LoadRuntimeParams, bool) { return c.LoadRuntimeParams{Dir: `C:\installed`}, true })
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := lastLog(t), []string{"hello", `load_runtime C:\installed`, "load_model a"}; !slices.Equal(got, want) {
+		t.Errorf("sent %q, want %q", got, want)
+	}
+	if checked.Load() != 1 || w.State().Runtime != RuntimeLoaded {
+		t.Errorf("the pack checked %d times, state %+v", checked.Load(), w.State())
+	}
+	crash(t, w)
+	if _, err := w.Embed(ctx, embedOf("a", picFile(t, "one.png"))); err != nil {
+		t.Fatalf("after the restart: %v", err)
+	}
+	if got := lastLog(t); !slices.Contains(got, `load_runtime C:\installed`) {
+		t.Errorf("the pack was not replayed: %q", got)
+	}
+}
+
+// With no pack installed, a model still needs the runtime first.
+func TestAModelWithNoPackInstalledNeedsTheRuntime(t *testing.T) {
+	w := supervise(t, scripted)
+	w.SetPackSource(func() (c.LoadRuntimeParams, bool) { return c.LoadRuntimeParams{}, false })
 	if err := w.LoadModel(ctxFor(t), model("a")); !isCode(err, c.ErrNoRuntime) {
 		t.Errorf("got %v, want runtime_missing", err)
 	}

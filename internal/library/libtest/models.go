@@ -23,6 +23,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
 	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
+	"FilesWithEvidenceOfAModel":           testFilesWithEvidenceOfAModel,
 }
 
 const (
@@ -407,4 +408,26 @@ func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
 	none, err := l.MarkedFiles(ctx, pixai, 0, 10)
 	must(t, err)
 	same(t, "a tagger has no markers", none, []c.FileID{})
+}
+
+// The files of a set that hold a model's evidence: the photo tagger's
+// rows found on files whose condition turned to no (ADR 0047 §3).
+func testFilesWithEvidenceOfAModel(t *testing.T, l Store) {
+	files := settledFiles(t, l, 4)
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		labelRow(files[2], joytag), labelRow(files[0], joytag), labelRow(files[1], pixai),
+		{
+			File: files[0], View: c.ViewRef{Kind: c.ViewImage, Index: 1}, Producer: c.ProducerTagger, Model: joytag,
+			Kind: c.EvidenceLabelScores, Payload: []byte(`{"labels":[1],"scores":[500]}`),
+		},
+	}))
+	got, err := l.FilesWithEvidence(ctx, c.ProducerTagger, joytag, []c.FileID{files[3], files[2], files[1], files[0], 9999})
+	must(t, err)
+	same(t, "joytag's files, each once, by ID", got, []c.FileID{files[0], files[2]})
+	got, err = l.FilesWithEvidence(ctx, c.ProducerEmbedder, joytag, files)
+	must(t, err)
+	same(t, "another producer", got, []c.FileID{})
+	got, err = l.FilesWithEvidence(ctx, c.ProducerTagger, joytag, nil)
+	must(t, err)
+	same(t, "no files asked", got, []c.FileID{})
 }

@@ -304,6 +304,11 @@ type EvidenceStore interface {
 	// kind, and marks the file for the merge: a file that no longer matches
 	// a role's condition loses that tagger's evidence (ADR 0047 §3).
 	DeleteEvidence(ctx context.Context, file FileID, producer, model string) error
+	// FilesWithEvidence says which of the files have evidence of the
+	// producer and model, by ID, each once: the files whose photo condition
+	// turned to no and that still hold the photo tagger's evidence (ADR
+	// 0047 §3). An unknown file is left out.
+	FilesWithEvidence(ctx context.Context, producer, model string, files []FileID) ([]FileID, error)
 
 	// The embeddings' markers (evidence of producer embedder and kind
 	// embedding), which the repair of vectors.db compares with the vectors

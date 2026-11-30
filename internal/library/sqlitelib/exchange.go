@@ -33,11 +33,23 @@ const holdsWork = `(f.note <> '' OR f.turn <> 0
 	OR EXISTS (SELECT 1 FROM duplicate_answers AS da WHERE da.file_b = f.id)
 	OR EXISTS (SELECT 1 FROM lookalike_dismissed AS ld WHERE ld.file_id = f.id))`
 
+// anchorOfExported is the condition on a file f that it is the anchor of
+// a look-alike answer whose file is exported: not deleted, and, for one
+// collection, in it. The import finds the anchor by its line.
+const anchorOfExported = `EXISTS (SELECT 1 FROM lookalike_dismissed AS ld JOIN files AS lf ON lf.id = ld.file_id
+	WHERE ld.anchor_id = f.id AND lf.deleted_at = 0
+	AND (? = 0 OR EXISTS (SELECT 1 FROM collection_files AS lcf WHERE lcf.file_id = lf.id AND lcf.collection_id = ?)))`
+
+// exportedIn is the condition on a file f that it is in the collection,
+// or that no collection is asked for.
+const exportedIn = `(? = 0 OR EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?))`
+
 func (l *Library) ExportIDs(ctx context.Context, in c.CollectionID) ([]c.FileID, error) {
-	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").Where(holdsWork).Order("f.id")
-	if in != 0 {
-		q = q.Where("EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)", int64(in))
-	}
+	coll := int64(in)
+	q := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0").
+		WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
+			return q.Where(holdsWork+" AND "+exportedIn, coll, coll).WhereOr(anchorOfExported, coll, coll)
+		}).Order("f.id")
 	ids := []int64{}
 	if err := q.Scan(ctx, &ids); err != nil {
 		return nil, err

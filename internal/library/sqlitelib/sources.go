@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 
 	"github.com/uptrace/bun"
 
@@ -212,6 +213,20 @@ func (l *Library) DeleteEvidence(ctx context.Context, file c.FileID, producer, m
 		}
 		return markDue(ctx, tx, []c.FileID{file}, false)
 	})
+}
+
+func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {
+	out := []c.FileID{}
+	err := eachChunk(files, func(part []int64) error {
+		var ids []int64
+		err := l.db.NewSelect().Model((*evidenceRow)(nil)).Distinct().Column("file_id").
+			Where("model = ?", model).Where("producer = ?", producer).Where("file_id IN (?)", bun.List(part)).
+			Scan(ctx, &ids)
+		out = append(out, sqlitedb.Typed[c.FileID](ids)...)
+		return err
+	})
+	slices.Sort(out)
+	return slices.Compact(out), err
 }
 
 func (l *Library) EvidenceFor(ctx context.Context, file c.FileID) ([]c.Evidence, error) {
