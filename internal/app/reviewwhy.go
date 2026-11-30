@@ -2,9 +2,12 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"reflib/internal/api"
+	"reflib/internal/classify"
 	"reflib/internal/merge"
+	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
 )
@@ -18,6 +21,14 @@ type explained struct {
 	ignored []merge.Candidate // the names the merge drops as ignored
 	byTag   map[c.TagID]merge.Candidate
 	byKey   map[string]merge.Candidate
+	rules   map[ruleRef]c.ClassifierRule // the classifier's rules behind its pieces
+	series  func(key string) []string    // the series a tagger proposes for a new character
+}
+
+// ruleRef names a classifier rule: its tag and embedding model.
+type ruleRef struct {
+	tag   c.TagID
+	model string
 }
 
 // explain works out the candidates of a file's evidence.
@@ -30,7 +41,10 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 	if err != nil {
 		return explained{}, tagError(err)
 	}
-	e := explained{byTag: map[c.TagID]merge.Candidate{}, byKey: map[string]merge.Candidate{}}
+	e := explained{
+		byTag: map[c.TagID]merge.Candidate{}, byKey: map[string]merge.Candidate{},
+		series: s.core.seriesProposer(),
+	}
 	if len(inputs) == 1 {
 		e.all = merge.Candidates(inputs[0].Evidence, v, s.core.mergeRules())
 		e.ignored = merge.Ignored(inputs[0].Evidence, v, s.core.mergeRules())
@@ -42,7 +56,32 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 			e.byKey[cand.Key] = cand
 		}
 	}
-	return e, nil
+	e.rules, err = classifierRulesOf(ctx, s.core.Lib, e.all)
+	return e, storeError(err, errFileUnknown())
+}
+
+// classifierRulesOf are the rules of the embedding models the candidates'
+// classifier pieces name, by tag and model.
+func classifierRulesOf(ctx context.Context, lib c.Library, cands []merge.Candidate) (map[ruleRef]c.ClassifierRule, error) {
+	out := map[ruleRef]c.ClassifierRule{}
+	read := map[string]bool{}
+	for _, cand := range cands {
+		for _, p := range cand.Pieces {
+			_, model, ok := classify.ParseEvidenceModel(p.Model)
+			if p.Producer != c.ProducerClassifier || !ok || read[model] {
+				continue
+			}
+			read[model] = true
+			rules, err := lib.ClassifierRules(ctx, model)
+			if err != nil {
+				return nil, err
+			}
+			for _, r := range rules {
+				out[ruleRef{r.Tag, model}] = r
+			}
+		}
+	}
+	return out, nil
 }
 
 // reviewIgnored is the kind of the entry of an ignored name on a file.
@@ -50,10 +89,11 @@ const reviewIgnored = "ignored"
 
 // ignoredEntry is a name of the file's evidence the merge drops as
 // ignored, with its evidence.
-func ignoredEntry(cand merge.Candidate) api.ReviewEntryDTO {
+func (e explained) ignoredEntry(cand merge.Candidate) api.ReviewEntryDTO {
 	return api.ReviewEntryDTO{
 		Kind: reviewIgnored, Key: cand.Key, Type: string(cand.Type), Name: cand.Name,
-		Candidates: []api.CandidateDTO{{Evidence: evidenceDTOs(cand.Pieces)}}, Disagreed: []api.CandidateDTO{},
+		Candidates: []api.CandidateDTO{{Evidence: e.evidence(0, cand.Pieces)}}, Disagreed: []api.CandidateDTO{},
+		Series: []string{},
 	}
 }
 
@@ -63,7 +103,7 @@ func (e explained) suggestion(a c.TagAssignment) api.ReviewEntryDTO {
 	return api.ReviewEntryDTO{
 		Kind: string(c.ReviewSuggested), Key: c.ReviewKey([]c.TagID{a.Tag}), Type: string(cand.Type),
 		Score: share(float64(a.Confidence)), Candidates: []api.CandidateDTO{e.tagCandidate(a)},
-		Disagreed: e.disagreed(a.Tag, cand.Type),
+		Disagreed: e.disagreed(a.Tag, cand.Type), Series: []string{},
 	}
 }
 
@@ -72,13 +112,17 @@ func (e explained) item(item c.ReviewItem) api.ReviewEntryDTO {
 	out := api.ReviewEntryDTO{
 		Kind: string(item.Kind), Key: item.Key, Item: int64(item.ID), Type: string(item.Type),
 		Score: share(float64(item.Score)), Candidates: []api.CandidateDTO{}, Disagreed: []api.CandidateDTO{},
+		Series: []string{},
 	}
 	if item.Proposed != nil {
 		out.Name = item.Proposed.Name
 	}
 	if item.Kind == c.ReviewUnresolved {
 		cand := e.byKey[item.Key]
-		out.Candidates = append(out.Candidates, api.CandidateDTO{Score: out.Score, Evidence: evidenceDTOs(cand.Pieces)})
+		out.Candidates = append(out.Candidates, api.CandidateDTO{Score: out.Score, Evidence: e.evidence(0, cand.Pieces)})
+		if item.Type == c.TagCharacter {
+			out.Series = e.series(item.Key)
+		}
 		return out
 	}
 	for _, a := range item.Candidates {
@@ -92,7 +136,7 @@ func (e explained) item(item c.ReviewItem) api.ReviewEntryDTO {
 
 // tagCandidate is a tag with its confidence and the evidence for it.
 func (e explained) tagCandidate(a c.TagAssignment) api.CandidateDTO {
-	return api.CandidateDTO{Tag: int64(a.Tag), Score: share(float64(a.Confidence)), Evidence: evidenceDTOs(e.byTag[a.Tag].Pieces)}
+	return api.CandidateDTO{Tag: int64(a.Tag), Score: share(float64(a.Confidence)), Evidence: e.evidence(a.Tag, e.byTag[a.Tag].Pieces)}
 }
 
 // disagreed are the other candidates of a single-valued kind: the rows
@@ -104,14 +148,56 @@ func (e explained) disagreed(tag c.TagID, kind c.TagType) []api.CandidateDTO {
 	}
 	for _, cand := range e.all {
 		if cand.Tag != 0 && cand.Tag != tag && cand.Type == kind {
-			out = append(out, api.CandidateDTO{Tag: int64(cand.Tag), Score: share(cand.Confidence), Evidence: evidenceDTOs(cand.Pieces)})
+			out = append(out, api.CandidateDTO{Tag: int64(cand.Tag), Score: share(cand.Confidence), Evidence: e.evidence(cand.Tag, cand.Pieces)})
 		}
 	}
 	return out
 }
 
-func evidenceDTOs(pieces []merge.Piece) []api.EvidenceDTO {
+// evidence is the pieces behind a candidate of the tag (0 for a new name),
+// a model's with its ID and own score, the classifier's with its rule.
+func (e explained) evidence(tag c.TagID, pieces []merge.Piece) []api.EvidenceDTO {
 	return mapSlice(pieces, func(p merge.Piece) api.EvidenceDTO {
-		return api.EvidenceDTO{Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P)}
+		out := api.EvidenceDTO{
+			Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text, Score: share(p.P),
+			Model: p.Model, Raw: share(p.Raw),
+		}
+		if kind, model, ok := classify.ParseEvidenceModel(p.Model); ok && p.Producer == c.ProducerClassifier {
+			r := e.rules[ruleRef{tag, model}]
+			out.Model, out.Rule, out.Positives, out.Negatives = model, string(kind), r.Positives, r.Negatives
+		}
+		return out
 	})
+}
+
+// seriesProposer gives, for a new character name's key, the series the
+// active taggers' labels give it; none when no label has the name.
+func (k *Core) seriesProposer() func(key string) []string {
+	var index map[string][]string
+	return func(key string) []string {
+		if index == nil {
+			index = k.taggerSeries()
+		}
+		return append([]string{}, index[key]...)
+	}
+}
+
+// taggerSeries is every active tagger's labels with a series, by the key
+// of the label's name.
+func (k *Core) taggerSeries() map[string][]string {
+	out := map[string][]string{}
+	if k.Models == nil {
+		return out
+	}
+	for _, role := range k.Models.Registry().Taggers(c.KindImage) {
+		for _, l := range role.Info().Vocabulary.Labels {
+			key := tagkey.Alias(l.Name)
+			for _, s := range l.Series {
+				if !slices.Contains(out[key], s) {
+					out[key] = append(out[key], s)
+				}
+			}
+		}
+	}
+	return out
 }

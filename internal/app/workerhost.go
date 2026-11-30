@@ -133,7 +133,7 @@ func (h *WorkerHost) State() api.WorkerState {
 	super := h.super
 	h.mu.Unlock()
 	if super == nil {
-		return api.WorkerState{Rev: rev, State: worker.StateStarting}
+		return api.WorkerState{Rev: rev, State: worker.StateStarting, Runtime: worker.RuntimeOff, Models: []string{}}
 	}
 	return h.toState(super.State(), rev)
 }
@@ -220,5 +220,6 @@ func (h *WorkerHost) toState(st worker.State, rev api.Rev) api.WorkerState {
 	return api.WorkerState{
 		Rev: rev, State: st.State, Restarts: before + st.Restarts,
 		Stop: st.Stop, Message: st.Message, Lowered: lowered,
+		Runtime: st.Runtime, Models: append([]string{}, st.Models...),
 	}
 }

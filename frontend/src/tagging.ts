@@ -50,6 +50,18 @@ export function named(text: string, tags: readonly api.Tag[]): api.Tag | undefin
 
 const vocabularyReads = latest();
 
+/** Gives a character just made the series its tagger proposed: the library's tag of that name, else a new series (board 4, Q2). */
+export async function withSeries(made: readonly api.Tag[], series: string): Promise<void> {
+  const character = made[0];
+  if (!character || series.trim() === "") return;
+  let parent = named(series, vocabulary.value);
+  if (!parent) {
+    parent = await api.addNewTag([], series);
+    await api.setTagKind(parent.id, "series");
+  }
+  await api.setTagSeries(character.id, parent.id);
+}
+
 /** Reads the vocabulary again; an older read that answers late is dropped. */
 export function readVocabulary(): Promise<void> {
   return vocabularyReads.read(api.tags, (got) => (vocabulary.value = got), s.complain);

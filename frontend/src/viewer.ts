@@ -8,6 +8,7 @@ import * as api from "./api";
 import * as coll from "./collections";
 import * as del from "./deleting";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
+import * as models from "./filemodels";
 import * as source from "./filesource";
 import { latest } from "./latest";
 import * as meta from "./metadata";
@@ -135,6 +136,8 @@ function show(index: number): void {
   meta.read(id);
   source.read(id);
   sugg.read(id, s.listsLibraryFiles());
+  if (s.listsLibraryFiles()) void models.read(id);
+  else models.forget();
 }
 
 /** Opens the viewer on a file of the open folder. */
@@ -161,6 +164,7 @@ export function close(): void {
   meta.forget();
   source.forget();
   sugg.forget();
+  models.forget();
   setFullScreen(false);
   batch(() => {
     s.selection.value = sel.only(s.dirs().length + index);
@@ -199,6 +203,7 @@ export function refill(): void {
   meta.forget();
   source.forget();
   sugg.forget();
+  models.forget();
   setFullScreen(false);
   batch(() => {
     at.value = null;

@@ -22,16 +22,40 @@ export const failures = signal<readonly api.JobFailure[] | null>(null);
 export type Heading =
   | { kind: "running" }
   | { kind: "paused" }
+  | { kind: "pausedUntil"; untilMs: number }
   | { kind: "held"; reason: jobs.HoldReason }
+  | { kind: "heavyHeld"; hold: jobs.HeavyHold; program: string }
+  | { kind: "runNow"; untilMs: number }
   | { kind: "stopped"; stop: jobs.Stop }
   | { kind: "idle" };
 
-/** The heading, from the pill's own reading of the work. */
+/** The heading, from the pill's own reading of the work (board 6: the pill says one reason, the queue the same with more words). */
 export function heading(): Heading {
   const pill = jobs.pill(s.worker.value?.state);
   if (!pill || pill.kind === "failed") return { kind: "idle" }; // the failures have their own panel
-  if (pill.kind === "progress") return { kind: "running" };
+  if (pill.kind === "progress" || pill.kind === "models") return { kind: "running" };
   return pill;
+}
+
+/** What a line of the backlog says of its work now. */
+export type LineState = "done" | "running" | "held" | "paused";
+
+/** The state of the thumbnails' line. */
+export function thumbnailState(): LineState {
+  const { done, total } = progress();
+  const h = heading();
+  if (done >= total) return "done";
+  if (h.kind === "paused" || h.kind === "pausedUntil" || h.kind === "stopped") return "paused";
+  return h.kind === "held" ? "held" : "running";
+}
+
+/** The state of a model's line: done when nothing is left, else held while the models are, else running. */
+export function modelState(left: number): LineState {
+  if (left === 0) return "done";
+  const h = heading();
+  if (h.kind === "paused" || h.kind === "pausedUntil" || h.kind === "stopped") return "paused";
+  const bg = jobs.background.value;
+  return jobs.heavyHold(bg?.heavyReason) ? "held" : "running";
 }
 
 /** How far the thumbnails are: made since the queue was last empty, of all there are to make. */

@@ -162,12 +162,13 @@ type RoutingStore interface {
 	SetRoleRule(ctx context.Context, step StepID, dir DirID, role ModelRole, mode RoleMode) error
 	// RoleRules lists every folder's rule, by path, then role.
 	RoleRules(ctx context.Context) ([]RoleRule, error)
-	// FilesMatching answers the condition for each file, in this order: the
-	// rule of the nearest folder for the role, the file's own folder first
-	// (always: yes; never: no); the tag of the condition confirmed on the
-	// file (yes) or rejected (no); its condition score for the model (at
-	// Min or more: yes; below: no); no score is undecided. A condition whose
-	// tag does not exist never matches. An unknown file is left out.
+	// FilesMatching answers the condition for each file, in this order
+	// (board 48): the tag of the condition confirmed on the file (yes) or
+	// rejected (no); the rule of the nearest folder for the role, the
+	// file's own folder first (always: yes; never: no); its condition score
+	// for the model (at Min or more: yes; below: no); no score is
+	// undecided. A condition whose tag does not exist matches only by a
+	// folder's rule. An unknown file is left out.
 	FilesMatching(ctx context.Context, files []FileID, role ModelRole, cond RoleCondition) (map[FileID]Matching, error)
 	// PutConditionScores stores the classifier's scores of files for a tag
 	// under one embedding model, replacing what was stored for them. An

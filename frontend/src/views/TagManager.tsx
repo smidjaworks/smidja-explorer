@@ -5,6 +5,7 @@
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
+import { useEffect } from "preact/hooks";
 import type { Tag } from "../api";
 import { formatList, formatNumber, t } from "../i18n";
 import * as review from "../review";
@@ -12,16 +13,18 @@ import { closeTags, reviewSiteNames, reviewTag, tagsShown } from "../tabs";
 import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
+import * as scoring from "../tagscoring";
 import { Button, EmptyState, Field, ListRow, SidebarRow, type ListCell } from "../ui";
 import { Problem } from "./Problem";
 import { kindName } from "./TagField";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { PairList, PairPanel } from "./TagManagerPairs";
-import { TagPanel } from "./TagManagerPanel";
+import { scoredText, TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** Tag, kind, other names, files, suggested. The header and every row share them. */
-const COLUMNS = "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px";
+/** Tag, kind, other names, files, suggested, and how it is scored while an image similarity model is in use. The header and every row share them. */
+const columns = (scored: boolean): string =>
+  scored ? "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px 160px" : "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px";
 
 /** Escape goes back. */
 const onKey = escapeCloses(closeTags);
@@ -34,6 +37,7 @@ export function TagManager(): JSX.Element | null {
 /** The open screen. It takes the keyboard while it is open and gives it back after. */
 function OpenManager(): JSX.Element {
   const root = useTakesKeys(onKey);
+  useEffect(() => void scoring.load(), [tm.tags.value]); // the rules are fitted again after answers
   return (
     <div class="tagman" ref={root} tabIndex={-1}>
       <Bar />
@@ -169,12 +173,13 @@ function suggestedCell(tag: Tag): ListCell {
 }
 
 /** A tag as a row of the table. */
-const cells = (tag: Tag): ListCell[] => [
+const cells = (tag: Tag, scored: boolean): ListCell[] => [
   { text: tag.name },
   { text: kindName(tag.type) },
   { text: formatList(tag.aliases ?? []) },
   { text: formatNumber(tag.count), mono: true },
   suggestedCell(tag),
+  ...(scored ? [{ text: scoredText(scoring.scoredOf(tag)) }] : []),
 ];
 
 /** Up and Down choose the tag above or below. */
@@ -190,23 +195,26 @@ function onTableKey(event: KeyboardEvent, list: readonly Tag[]): void {
 /** The tags of the line chosen at the left that the search finds; a click chooses one. */
 function Table(): JSX.Element {
   const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value);
+  const scored = scoring.shown();
+  const cols = columns(scored);
   const head = [
     t("tagman.head.tag"),
     t("tagman.head.kind"),
     t("tagman.head.aliases"),
     t("tagman.head.files"),
     t("tagman.head.suggested"),
+    ...(scored ? [t("tagman.head.scored")] : []),
   ];
   return (
     <section class="panel tagman__list" aria-label={t("tagman.table")}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
       <div class="tagman__table" role="table" tabIndex={0} onKeyDown={(e) => onTableKey(e, list)}>
-        <ListRow header columns={COLUMNS} cells={head} />
+        <ListRow header columns={cols} cells={head} />
         {list.map((tag) => (
           <div key={tag.id} role="none" class="tagman__row" onClick={() => tm.choose(tag.id)}>
             <ListRow
-              columns={COLUMNS}
-              cells={cells(tag)}
+              columns={cols}
+              cells={cells(tag, scored)}
               selected={tag.id === tm.chosen.value}
               muted={tag.count === 0}
             />

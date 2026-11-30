@@ -1,8 +1,10 @@
 // Parts several menus share: undo's three entries at the top (board 42),
-// and the submenu "Add to a collection ›" (board 41).
+// the submenu "Add to a collection ›" (board 41), and the submenu "Photo
+// tagger ›" of library folders (board 48).
 
 import * as api from "../api";
 import * as coll from "../collections";
+import * as photo from "../photorules";
 import { formatNumber, t } from "../i18n";
 import type { MenuEntry } from "../ui";
 import * as undo from "../undo";
@@ -70,4 +72,33 @@ export function collectionPicks(): MenuEntry<CollectionPick>[] {
 /** "Add to a collection ›" with its submenu, greyed while nothing is chosen. */
 export function collectionSubmenu(disabled: boolean): MenuEntry<CollectionPick> {
   return { label: t("action.addToCollection"), items: collectionPicks(), disabled };
+}
+
+// ---- the photo tagger's rule (board 48) ----
+
+/** A rule picked in "Photo tagger ›": as found, always or never. */
+export type PhotoPick = "photo.found" | "photo.always" | "photo.never";
+
+const photoPicks: readonly PhotoPick[] = ["photo.found", "photo.always", "photo.never"];
+
+/** Whether a menu's choice is one of "Photo tagger ›". */
+export const isPhotoPick = (value: string): value is PhotoPick => photoPicks.some((p) => p === value);
+
+/** The mode a pick sets. */
+const modeOf = (pick: PhotoPick): api.RoleMode =>
+  pick === "photo.always" ? "always" : pick === "photo.never" ? "never" : "";
+
+/** "Photo tagger ›" on library folders: As found, Always, Never, the rule in force ticked (the role, not the model, is named). */
+export function photoSubmenu<V extends string>(paths: readonly string[]): MenuEntry<V | PhotoPick> {
+  const now = photo.modeOf(paths);
+  return {
+    label: t("photo.menu"),
+    items: photoPicks.map((p) => ({ value: p, label: t(`photo.menu.${p}`), active: modeOf(p) === now })),
+  };
+}
+
+/** Sets the rule picked on the folders. */
+export function runPhotoPick(pick: PhotoPick, dirs: readonly api.DirNode[]): void {
+  const first = dirs[0];
+  if (first) void photo.set({ dirs: dirs.map((d) => d.id), name: photo.folderName(first.path) }, modeOf(pick));
 }

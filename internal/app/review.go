@@ -66,7 +66,11 @@ func (k *Core) sendReviewCount(ctx context.Context) {
 		}
 		return
 	}
-	k.review.send(reviewCount(counts))
+	out := reviewCount(counts)
+	if out.Waiting, err = waitingNames(ctx, k.Lib); err != nil {
+		log.Printf("review counts: the names waiting: %v", err)
+	}
+	k.review.send(out)
 }
 
 // ReviewService is api.ReviewAPI. Every exported method is callable from
@@ -84,6 +88,9 @@ func (s *ReviewService) Counts() (api.ReviewCount, error) {
 	}
 	out := reviewCount(counts)
 	out.Rev = s.core.review.revs.last()
+	if out.Waiting, err = waitingNames(context.Background(), s.core.Lib); err != nil {
+		return api.ReviewCount{}, storeError(err, errFileUnknown())
+	}
 	return out, nil
 }
 
@@ -97,15 +104,24 @@ func (s *ReviewService) Groups(kind string, fromSites bool, offset, limit int) (
 	if err != nil {
 		return api.ReviewGroupPage{}, storeError(err, errTagUnknown())
 	}
-	return api.ReviewGroupPage{Groups: mapSlice(groups, groupDTO), Total: total}, nil
+	series := s.core.seriesProposer()
+	return api.ReviewGroupPage{Groups: mapSlice(groups, func(g c.ReviewGroup) api.ReviewGroupDTO {
+		return groupDTO(g, series)
+	}), Total: total}, nil
 }
 
-func groupDTO(g c.ReviewGroup) api.ReviewGroupDTO {
-	return api.ReviewGroupDTO{
+// groupDTO is a group as the UI gets it, a new character with the series
+// the taggers propose.
+func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO {
+	out := api.ReviewGroupDTO{
 		Kind: string(g.Kind), Key: g.Key, Tags: plain(c.ReviewKeyTags(g.Key)),
 		Name: g.Name, Type: string(g.Type), Files: g.Files, Score: share(float64(g.Score)),
-		Site: g.Site, SiteName: siteName(g.Site),
+		Site: g.Site, SiteName: siteName(g.Site), Series: []string{},
 	}
+	if g.Kind == c.ReviewUnresolved && g.Type == c.TagCharacter {
+		out.Series = series(g.Key)
+	}
+	return out
 }
 
 func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error) {
@@ -359,7 +375,7 @@ func (s *ReviewService) FileReview(file int64) (api.FileReviewDTO, error) {
 		out.Entries = append(out.Entries, why.item(item))
 	}
 	for _, cand := range why.ignored {
-		out.Entries = append(out.Entries, ignoredEntry(cand))
+		out.Entries = append(out.Entries, why.ignoredEntry(cand))
 	}
 	return out, nil
 }

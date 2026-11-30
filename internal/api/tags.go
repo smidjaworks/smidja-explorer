@@ -31,6 +31,57 @@ type TagPairDTO struct {
 	Reason string `json:"reason"`
 }
 
+// How a tag is scored by the classifier (board 38, ADR 0044): its rule
+// for the embedding model in use. Rule is "" (not scored: fewer than
+// MinExamples confirmed and no description), "phrase" (from its
+// description; at most "Not sure"), "centroid" or "linear" (from its
+// examples).
+type TagScoring struct {
+	Tag       int64  `json:"tag"`
+	Rule      string `json:"rule"`
+	Positives int    `json:"positives"` // the examples the rule was fitted on: confirmed
+	Negatives int    `json:"negatives"` // and rejected
+	FittedMs  int64  `json:"fittedMs"`  // 0 when not fitted
+	// SuggestsAt is the classifier's score from which the tag is
+	// suggested, 0 to 1: the merge's suggestion floor over the
+	// classifier's trust.
+	SuggestsAt float64 `json:"suggestsAt"`
+	// Due says the rule is being fitted again after an answer.
+	Due bool `json:"due"`
+}
+
+// TagScoringState is how every tag is scored. Embedder is the embedding
+// model in use, by ID, empty when there is none: then the tag manager
+// shows neither the column nor "Find images for this tag". MinExamples is
+// how many confirmed files make a rule (5). A tag not listed is not
+// scored.
+type TagScoringState struct {
+	Embedder    string       `json:"embedder"`
+	MinExamples int          `json:"minExamples"`
+	Tags        []TagScoring `json:"tags"`
+}
+
+// TagMatches are the images "Find images for this tag" found (board 27):
+// the library's images most like the tag, best first, without the files
+// that have it confirmed or rejected. From is what they were ranked by:
+// "examples" (the tag's rule from its confirmed files) or "description".
+// Embedded and Images say how much of the library image similarity has
+// read: the others are not in the results yet.
+type TagMatches struct {
+	Files      []FileRow `json:"files"`
+	Similarity []float64 `json:"similarity"` // each file's score, 0 to 1, in the order of Files
+	From       string    `json:"from"`
+	Embedded   int       `json:"embedded"`
+	Images     int       `json:"images"`
+}
+
+// The reasons of "Find images for this tag" besides ReasonNoEmbedder.
+const (
+	// ReasonTagNotDescribed: the tag has no description and too few
+	// examples for a rule.
+	ReasonTagNotDescribed = "tag_not_described" // values: tag
+)
+
 // TagAPI is tagging by hand (phase 1c) and the first tag manager (board 32),
 // ADR 0034. The UI keeps the whole vocabulary and matches what is typed
 // itself. Every change to the vocabulary sends tags.changed with reset, so
@@ -86,6 +137,13 @@ type TagAPI interface {
 	// NotDuplicates keeps the answer "Not the same" for two tags, until
 	// either is deleted or merged.
 	NotDuplicates(a, b int64) error
+
+	// Scoring says how each tag is scored (board 38).
+	Scoring() (TagScoringState, error)
+	// FindImages ranks the library's images for a tag, at most limit (0
+	// is 200, 1000 at most), from its rule when it has one, else its
+	// description. It writes nothing.
+	FindImages(tag int64, limit int) (TagMatches, error)
 	// AnsweredFiles says, by tag type ("general", "character", ...), how
 	// many files carry a tag of it the owner confirmed or rejected: what
 	// the comparison of taggers needs (board 47, ADR 0047 §3).

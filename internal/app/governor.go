@@ -26,12 +26,12 @@ const (
 // api.BackgroundState.Reason names them; a listed program is
 // reasonProgram followed by its name.
 const (
-	reasonGPU         = "gpu_busy"   // other programs use the card
-	reasonHours       = "schedule"   // outside the set hours
-	reasonManual      = "manual"     // "Only when I say", and the owner has not said
-	reasonProgram     = "program:"   // a program of the list runs
-	reasonGPUCheck    = "gpu_check"  // a short hold to read the whole card while the worker is idle
-	reasonModelMemory = "gpu_memory" // the card has too little memory free for the model
+	reasonGPU         = api.ReasonGPUBusy   // other programs use the card
+	reasonHours       = api.ReasonSchedule  // outside the set hours
+	reasonManual      = api.ReasonManual    // "Only when I say", and the owner has not said
+	reasonProgram     = api.ReasonProgram   // a program of the list runs
+	reasonGPUCheck    = api.ReasonGPUCheck  // a short hold to read the whole card while the worker is idle
+	reasonModelMemory = api.ReasonGPUMemory // the card has too little memory free for the model
 )
 
 // Governor decides, per class of work, whether background work may run
@@ -71,11 +71,14 @@ type Governor struct {
 	sig       signals
 	gpu       gpuWatch
 	card      c.GPUUsage // the last reading, MemFreeMB -1 when none
+	readable  bool       // the last look read the card
 	runUntil  time.Time  // "Run now"
 	pauseTill time.Time  // "Pause for an hour"
 	light     string     // why light work is held now, or empty
 	heavy     string     // why heavy work is held now, or empty
 	listeners []func(c.WorkClass, c.Allowance, string)
+	inForce   string   // the owner's override in force at the last decision
+	overrides []func() // told when the override in force changes
 
 	looks periodic
 }
@@ -174,6 +177,14 @@ func (g *Governor) OnChange(fn func(c.WorkClass, c.Allowance, string)) {
 	g.listeners = append(g.listeners, fn)
 }
 
+// OnOverride adds fn to what is told when the owner's override in force
+// changes: set, ended, or run out.
+func (g *Governor) OnOverride(fn func()) {
+	g.state.Lock()
+	defer g.state.Unlock()
+	g.overrides = append(g.overrides, fn)
+}
+
 // RunNow lets heavy work run for d, at most runNowAtMost, whatever the
 // card, the program list, the hours and the mode say; not for a full-screen
 // program or on battery. It ends a pause. d of 0 ends it: the scheduler's
@@ -194,6 +205,18 @@ func (g *Governor) PauseFor(d time.Duration) {
 	})
 }
 
+// EndRunNow ends "Run now", leaving a pause as it is: the scheduler's call
+// once the model work ran out.
+func (g *Governor) EndRunNow() {
+	g.override(func(time.Time) { g.runUntil = time.Time{} })
+}
+
+// EndPause ends "Pause for an hour" early (Resume), leaving "Run now" as
+// it is.
+func (g *Governor) EndPause() {
+	g.override(func(time.Time) { g.pauseTill = time.Time{} })
+}
+
 // override changes the owner's overrides and decides again at once.
 func (g *Governor) override(set func(now time.Time)) {
 	now := g.clock()
@@ -202,6 +225,50 @@ func (g *Governor) override(set func(now time.Time)) {
 	changes := g.decide(now)
 	g.state.Unlock()
 	g.announce(changes)
+}
+
+// overrideAt is the owner's override in force at now, and when it ends.
+// The caller holds state.
+func (g *Governor) overrideAt(now time.Time) (string, time.Time) {
+	switch {
+	case now.Before(g.pauseTill):
+		return api.OverridePause, g.pauseTill
+	case now.Before(g.runUntil):
+		return api.OverrideRunNow, g.runUntil
+	}
+	return "", time.Time{}
+}
+
+// Fill adds the heavy work's hold and the owner's override to a state of
+// the background work (board 6).
+func (g *Governor) Fill(st *api.BackgroundState) {
+	now := g.clock()
+	g.state.Lock()
+	defer g.state.Unlock()
+	if g.heavy != "" {
+		st.Heavy, st.HeavyReason = "paused", g.heavy
+	} else if st.Heavy == "paused" {
+		st.HeavyReason = st.Reason
+	}
+	ov, until := g.overrideAt(now)
+	st.Override, st.UntilMs = ov, 0
+	if ov != "" {
+		st.UntilMs = until.UnixMilli()
+	}
+}
+
+// Reading is the last reading of the card, for the settings.
+func (g *Governor) Reading() api.GPUReading {
+	g.state.Lock()
+	defer g.state.Unlock()
+	if !g.readable {
+		return api.GPUReading{OthersPct: -1, OthersEncPct: -1, MemFreeMB: -1, MemTotalMB: -1}
+	}
+	u := g.card
+	return api.GPUReading{
+		Readable: true, Source: u.Source, OthersPct: u.OthersPct, OthersEncPct: u.OthersEncPct,
+		MemFreeMB: u.MemFreeMB, MemTotalMB: u.MemTotalMB,
+	}
 }
 
 // CanLoad says whether a model needing needMB of the card's memory may
@@ -259,7 +326,7 @@ func (g *Governor) observe(r reading, now time.Time) {
 	g.sig.base, _ = g.step(r.act, now)
 	g.sig.gpuBusy, g.sig.checking = g.gpu.step(r.card, r.cardErr, r.busy, now)
 	g.sig.program = g.heavyRules().listed(r.programs)
-	g.card = c.GPUUsage{MemFreeMB: -1}
+	g.card, g.readable = c.GPUUsage{MemFreeMB: -1}, r.cardErr == nil
 	if r.cardErr == nil {
 		g.card = r.card
 	}
@@ -295,11 +362,14 @@ func (g *Governor) step(a c.Activity, now time.Time) (string, bool) {
 	return next, changed
 }
 
-// change is a class whose hold changed, and from what.
+// change is a class whose hold changed, and from what; or, with no
+// class, the override in force, with its listeners.
 type change struct {
-	class     c.WorkClass
-	from, to  string
-	listeners []func(c.WorkClass, c.Allowance, string)
+	class      c.WorkClass
+	from, to   string
+	listeners  []func(c.WorkClass, c.Allowance, string)
+	overrides  []func()
+	isOverride bool
 }
 
 // decide holds or releases each class from the signals and the owner's
@@ -311,12 +381,16 @@ func (g *Governor) decide(now time.Time) []change {
 	}
 	var out []change
 	if light != g.light {
-		out = append(out, change{c.WorkLight, g.light, light, g.listeners})
+		out = append(out, change{class: c.WorkLight, from: g.light, to: light, listeners: g.listeners})
 		g.light = light
 	}
 	if heavy != g.heavy {
-		out = append(out, change{c.WorkHeavy, g.heavy, heavy, g.listeners})
+		out = append(out, change{class: c.WorkHeavy, from: g.heavy, to: heavy, listeners: g.listeners})
 		g.heavy = heavy
+	}
+	if ov, _ := g.overrideAt(now); ov != g.inForce {
+		out = append(out, change{overrides: g.overrides, isOverride: true})
+		g.inForce = ov
 	}
 	return out
 }
@@ -336,7 +410,7 @@ func (g *Governor) heavyReason(now time.Time) string {
 		return reasonManual
 	case g.sig.program != "":
 		return reasonProgram + g.sig.program
-	case g.sig.gpuBusy:
+	case g.sig.gpuBusy && g.switches().GPU:
 		return reasonGPU
 	case rules.Mode == ModeScheduled && !rules.inHours(now):
 		return reasonHours
@@ -351,6 +425,12 @@ func (g *Governor) heavyReason(now time.Time) string {
 // the whole card, between batches.
 func (g *Governor) announce(changes []change) {
 	for _, ch := range changes {
+		if ch.isOverride {
+			for _, fn := range ch.overrides {
+				fn()
+			}
+			continue
+		}
 		log.Printf("governor: %s work %s", className(ch.class), describe(ch.to))
 		if ch.class == c.WorkLight && g.hold != nil {
 			g.hold(ch.to)

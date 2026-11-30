@@ -1,20 +1,37 @@
-// The model manager of the fake API (boards 9, 17, 45, 46): the catalogue
-// with what is installed, kept in memory as a test sets it, answering the
-// calls as the Go side does; models.changed and describe.progress are sent
-// by the test.
+// The models in the fake API. The model manager (boards 9, 17, 45, 46):
+// the catalogue with what is installed, kept in memory as a test sets it,
+// answering the calls as the Go side does; models.changed and
+// describe.progress are sent by the test. The models' work (WP11b): the
+// governor's overrides and the card's reading (boards 6 and 7), the backlog
+// per model, the models' names, the photo tagger's folder rules and the
+// models on a file (board 48), how tags are scored (board 38) and the images
+// for a tag (board 27).
 
 import { vi } from "vitest";
 import type {
+  BackgroundState,
   CatalogueCheck,
+  DescribeProgress,
   DownloadedLicence,
+  FileRow,
+  GPUReading,
   LicenceText,
   Model,
   ModelFilesLeft,
+  ModelOnFile,
   ModelProgress,
   ModelsChanged,
   ModelsMove,
   ModelsState,
+  RoleMode,
+  RoleRule,
+  RoleRuleChange,
+  TagMatches,
+  TagScoringState,
 } from "../api";
+
+/** What the models' part sends as background.state: the heavy hold and the override; the rest as it runs. */
+export type HeavyState = Pick<BackgroundState, "light" | "heavy" | "heavyReason" | "override" | "untilMs">;
 
 /** What the fake answers, set by a test. */
 export interface ModelsData {
@@ -28,9 +45,37 @@ export interface ModelsData {
   check: CatalogueCheck;
   /** The files with answers, by tag type. */
   answered: Record<string, number>;
+  /** What GPU() answers. */
+  gpu: GPUReading;
+  /** What RunningPrograms() answers. */
+  running: string[];
+  /** The models' names by ID. */
+  names: Map<string, string>;
+  /** The folders' rules, by folder. */
+  rules: RoleRule[];
+  /** The paths of folders a rule can be set on, by ID. */
+  paths: Map<number, string>;
+  /** What a change of rules answers. */
+  change: RoleRuleChange;
+  /** The models of each file. */
+  onFile: Map<number, ModelOnFile[]>;
+  /** How tags are scored. */
+  scoring: TagScoringState;
+  /** The images found for each tag; a tag missing refuses with this reason. */
+  matches: Map<number, TagMatches>;
+  /** Why "Find images" refuses a tag that has no matches set. */
+  refuseFind: string;
 }
 
 const MB = 1024 * 1024;
+const MINUTE = 60_000;
+
+/** The models' names a test sees first. */
+const NAMES: readonly [string, string][] = [
+  ["siglip2-so400m", "SigLIP 2 so400m/16, 384 px"],
+  ["pixai-v0.9", "PixAI tagger v0.9"],
+  ["joytag", "JoyTag"],
+];
 
 /** A catalogue entry as the Go side sends it, with what a test does not give. */
 export const modelOf = (m: Partial<Model> & Pick<Model, "id">): Model => ({
@@ -118,15 +163,26 @@ const empty = (): ModelsData => ({
   left: [],
   check: { status: "off", reason: "", detail: "", fetched: false, version: 1, checkedMs: 0 },
   answered: {},
+  gpu: { readable: true, source: "nvml", othersPct: 34, othersEncPct: 0, memFreeMb: 2150, memTotalMb: 12288 },
+  running: ["blender.exe", "Photoshop.exe", "chrome.exe"],
+  names: new Map(NAMES),
+  rules: [],
+  paths: new Map(),
+  change: { due: 0, dropped: 0 },
+  onFile: new Map(),
+  scoring: { embedder: "", minExamples: 5, tags: [] },
+  matches: new Map(),
+  refuseFind: "tag_not_described",
 });
 
 type Reject = (code: string, reason: string) => Error;
 
-/** The model calls, each a spy, over data a test sets. */
-export function fakeModels(act: () => Promise<void>, reject: Reject) {
+/** The model calls, each a spy, over data a test sets; an override is sent as background.state through sendHeavy. */
+export function fakeModels(act: () => Promise<void>, reject: Reject, sendHeavy: (state: HeavyState) => void) {
   const data = empty();
   const changes = new Set<(e: ModelsChanged) => void>();
   const progresses = new Set<(p: ModelProgress[]) => void>();
+  const work = modelWork(data, reject, sendHeavy);
   const set = (id: string, change: Partial<Model>): void => {
     data.state = { ...data.state, models: data.state.models.map((m) => (m.id === id ? { ...m, ...change } : m)) };
   };
@@ -195,17 +251,80 @@ export function fakeModels(act: () => Promise<void>, reject: Reject) {
       progresses.add(fn);
       return () => progresses.delete(fn);
     }),
+    ...work.spies,
   };
   const reset = (): void => {
     Object.assign(data, empty());
     changes.clear();
     progresses.clear();
+    work.clear();
   };
   return {
     spies,
     data,
     reset,
+    /** Sends describe.progress to whoever listens through onDescribeProgress. */
+    sendDescribe: work.sendDescribe,
     changed: (e: ModelsChanged): void => changes.forEach((fn) => fn(e)),
     progress: (p: ModelProgress[]): void => progresses.forEach((fn) => fn(p)),
   };
 }
+
+/** The calls of the models' work (WP11b), each a spy, over the same data. */
+function modelWork(data: ModelsData, reject: Reject, sendHeavy: (state: HeavyState) => void) {
+  const describe = new Set<(now: DescribeProgress) => void>();
+  const idle: HeavyState = { light: "run", heavy: "run", heavyReason: "", override: "", untilMs: 0 };
+  /** Sets the rule of folders as the Go side does: "" takes it off. */
+  const setRule = (dirs: readonly number[], role: string, mode: RoleMode): RoleRuleChange => {
+    const rest = data.rules.filter((r) => !(dirs.includes(r.dir) && r.role === role));
+    const added = mode === "" ? [] : dirs.map((dir) => ({ dir, path: data.paths.get(dir) ?? "", role, mode }));
+    data.rules = [...rest, ...added];
+    return data.change;
+  };
+  const spies = {
+    runNow: vi.fn(async (minutes = 120): Promise<void> =>
+      sendHeavy({ ...idle, override: "run_now", untilMs: Date.now() + minutes * MINUTE }),
+    ),
+    endRunNow: vi.fn(async (): Promise<void> => sendHeavy(idle)),
+    pauseFor: vi.fn(async (minutes = 60): Promise<void> =>
+      sendHeavy({
+        ...idle,
+        light: "paused",
+        heavy: "paused",
+        override: "pause",
+        untilMs: Date.now() + minutes * MINUTE,
+      }),
+    ),
+    endPause: vi.fn(async (): Promise<void> => sendHeavy(idle)),
+    gpuReading: vi.fn(async (): Promise<GPUReading> => ({ ...data.gpu })),
+    runningPrograms: vi.fn(async (): Promise<string[]> => [...data.running]),
+    describeProgress: vi.fn(async (): Promise<DescribeProgress> => ({ rev: 0, paused: false, models: [] })),
+    onDescribeProgress: vi.fn((fn: (now: DescribeProgress) => void): (() => void) => {
+      describe.add(fn);
+      return () => describe.delete(fn);
+    }),
+    modelNames: vi.fn(async (): Promise<Map<string, string>> => new Map(data.names)),
+    roleRules: vi.fn(async (): Promise<RoleRule[]> => [...data.rules]),
+    setRoleRule: vi.fn(async (dirs: readonly number[], role: string, mode: RoleMode) => setRule(dirs, role, mode)),
+    fileModels: vi.fn(async (file: number): Promise<ModelOnFile[]> => [...(data.onFile.get(file) ?? [])]),
+    tagScoring: vi.fn(async (): Promise<TagScoringState> => ({ ...data.scoring })),
+    findImages: vi.fn(async (tag: number): Promise<TagMatches> => {
+      const found = data.matches.get(tag);
+      if (!found) throw reject("invalid", data.refuseFind);
+      return found;
+    }),
+  };
+  return {
+    spies,
+    sendDescribe: (now: DescribeProgress): void => describe.forEach((fn) => fn(now)),
+    clear: (): void => describe.clear(),
+  };
+}
+/** Images found for a tag, from rows of the fake disk, each with its score. */
+export const matchesOf = (
+  files: readonly FileRow[],
+  similarity: readonly number[],
+  from = "description",
+  embedded = 412,
+  images = 412,
+): TagMatches => ({ files, similarity, from, embedded, images });
