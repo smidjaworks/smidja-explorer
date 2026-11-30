@@ -26,6 +26,10 @@ type Fake struct {
 
 	// What the fake answers with. Set these before use.
 	Now        contracts.Activity          // returned by Activity
+	GPU        *contracts.GPUUsage         // returned by GPUUsage, with GPUProcs' others filled in; nil: no reading
+	GPUProcs   map[int]GPUProc             // the card's use per process, by process ID
+	Children   map[int][]int               // the processes each process started, for ChildProcesses
+	Programs   []string                    // returned by RunningPrograms
 	Origins    map[string]contracts.Origin // by path
 	Created    map[string]time.Time        // by path; a missing path gives the zero time
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
@@ -66,7 +70,6 @@ var _ contracts.Platform = (*Fake)(nil)
 
 func NewFake() *Fake {
 	return &Fake{
-		Now:        contracts.Activity{GPUUtil: -1, GPUMemFreeMB: -1},
 		Origins:    map[string]contracts.Origin{},
 		Created:    map[string]time.Time{},
 		DriveKinds: map[string]string{},
@@ -136,6 +139,49 @@ func (f *Fake) Activity([]int) (contracts.Activity, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Now, f.Err
+}
+
+// GPUProc is one process's use of the card, for Fake.GPUProcs.
+type GPUProc struct {
+	Pct, EncPct, MemMB int
+}
+
+// GPUUsage answers GPU, ErrNoGPUReading while it is nil. With a source that
+// gives per-process numbers, the others' are summed from GPUProcs, leaving
+// out own, as the system's are.
+func (f *Fake) GPUUsage(own []int) (contracts.GPUUsage, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.GPU == nil {
+		return contracts.GPUUsage{}, contracts.ErrNoGPUReading
+	}
+	u := *f.GPU
+	if u.Source == contracts.GPUFromWhole {
+		return u, f.Err
+	}
+	u.OthersPct, u.OthersEncPct, u.OthersMemMB = 0, 0, 0
+	for pid, p := range f.GPUProcs {
+		if !slices.Contains(own, pid) {
+			u.OthersPct += p.Pct
+			u.OthersEncPct += p.EncPct
+			u.OthersMemMB += p.MemMB
+		}
+	}
+	return u, f.Err
+}
+
+// ChildProcesses follows Children down from pid.
+func (f *Fake) ChildProcesses(pid int) ([]int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return descendants(pid, f.Children), f.Err
+}
+
+// RunningPrograms answers Programs.
+func (f *Fake) RunningPrograms() ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.Programs), f.Err
 }
 
 func (f *Fake) LowerPriority(pid int) error {
