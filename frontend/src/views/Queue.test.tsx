@@ -192,6 +192,20 @@ describe("every line of background work (board 6)", () => {
     expect(api.retryFailedOf).toHaveBeenCalledWith("sources");
   });
 
+  it("names the work started elsewhere in the heading while the rest is up to date", async () => {
+    const { fake } = await drawn();
+    await openFromPill(fake);
+    fake.jobs(2, { pending: 0, running: 0, failed: 0, done: 412, paused: false });
+    fake.lines(3, [
+      { kind: "thumbnail", done: 412 },
+      { kind: "compare", state: "working", done: 10, total: 40 },
+    ]);
+    await vi.waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Working: Comparison of the taggers"),
+    );
+    expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
+  });
+
   it("lists the passes that ended in this run", async () => {
     const { fake } = await drawn();
     await openFromPill(fake);

@@ -184,7 +184,8 @@ function didWords(a: api.Activity): string {
     case "lookalike":
       return t("lines.did.lookalike", { count: a.made });
     case "classify":
-      return a.made > 0 ? t("lines.did.classify", { files, count: a.made }) : t("lines.did.scored", { count: a.files });
+      if (a.made === 0) return t("lines.did.scored", { count: a.files });
+      return a.files > 0 ? t("lines.did.classify", { files, count: a.made }) : t("lines.did.fitted", { count: a.made });
     case "census":
       return t("lines.did.census", { count: a.made });
     case "search":
@@ -198,6 +199,7 @@ function didWords(a: api.Activity): string {
 
 /** A pass in words: what it did with its failures and the files read again later, or why it stopped (rule 12). */
 export function passText(a: api.Activity): string {
+  if (a.result === "stopped" && a.reason === "") return t("lines.did.stoppedByYou");
   if (a.result === "stopped")
     return t("lines.did.stopped", { why: textFor(`lines.stopWhy.${a.reason}`) ?? t("lines.stopWhy.other") });
   if (a.result === "failed") return t("lines.did.failed");

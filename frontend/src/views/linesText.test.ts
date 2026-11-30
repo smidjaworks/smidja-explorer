@@ -54,6 +54,8 @@ describe("a pass's words", () => {
     expect(passText(activityOf({ kind: "thumbnail", files: 40, failed: 2 }))).toBe("40 files; 2 failed");
     expect(passText(activityOf({ kind: "merge", files: 9 }))).toBe("9 files");
     expect(passText(activityOf({ kind: "classify", files: 16 }))).toBe("16 files scored");
+    expect(passText(activityOf({ kind: "classify", made: 58 }))).toBe("58 tags fitted again");
+    expect(passText(activityOf({ kind: "compare", result: "stopped" }))).toBe("Stopped");
     expect(passText(activityOf({ kind: "describe", result: "stopped", reason: "battery" }))).toBe(
       "Stopped: on battery",
     );

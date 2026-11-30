@@ -99,6 +99,10 @@ export const lastOf = (group: readonly api.JobStatus[]): number => Math.max(0, .
 /** The key Failures takes for a line: its kind, or "describe:<model>" for a model's. */
 export const failKey = (l: api.JobStatus): string => (l.kind === "describe" ? `describe:${l.model}` : l.kind);
 
+/** The first line at work while the pill has nothing to say (work started elsewhere); null for none. */
+export const busyLine = (): api.JobStatus | null =>
+  lines.value.find((l) => l.state === "working" || l.state === "held") ?? null;
+
 /** The failed files of every line. */
 export const failedAll = (): number => lines.value.reduce((n, l) => n + l.failed, 0);
 

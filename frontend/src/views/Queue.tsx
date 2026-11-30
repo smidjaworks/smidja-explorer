@@ -104,11 +104,16 @@ function headingParts(h: queue.Heading): JSX.Element {
 
 /** Everything is up to date, when the last of it finished, and the one Pause (rule 13). */
 function IdleHeading(): JSX.Element {
+  const busy = lines.busyLine();
   const last = lines.lastOf(lines.lines.value);
   const text = last > 0 ? t("lines.idle.text", { last: lastText(last) }) : t("queue.text.idle");
   return (
     <>
-      <HeadingText title={t("queue.heading.idle")} text={text} />
+      {busy ? (
+        <HeadingText title={t("lines.busy.title", { line: lineName(busy) })} text={t("lines.busy.text")} />
+      ) : (
+        <HeadingText title={t("queue.heading.idle")} text={text} />
+      )}
       <Button onClick={() => void jobs.pause()}>{t("jobs.pause")}</Button>
     </>
   );
