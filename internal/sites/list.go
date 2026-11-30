@@ -37,20 +37,21 @@ type siteEntry struct {
 
 // patternEntry is a file-name pattern: a regular expression over the name
 // without its extension, matched without regard to case, with named groups
-// (id, artist, md5, ...) that the post template uses as {group}.
+// (id, artist, md5, tags, tag, ...) that the post template uses as {group}.
 type patternEntry struct {
 	Name   string            `json:"name"`
 	Post   string            `json:"post"`
-	Decode map[string]string `json:"decode"` // group -> "base36" or "lower"
+	Decode map[string]string `json:"decode"` // group -> "base36", "lower" or "dots" (dots as spaces)
 	Weight float64           `json:"weight"` // how much a match alone says, 0..1
 	Tests  []testName        `json:"tests"`
 }
 
-// testName is a file name the pattern must turn into Post and Artist.
+// testName is a file name the pattern must turn into Post, Artist and Tag.
 type testName struct {
 	Name   string `json:"name"`
 	Post   string `json:"post"`
 	Artist string `json:"artist"`
+	Tag    string `json:"tag"`
 }
 
 type site struct {
@@ -155,7 +156,7 @@ func newPattern(e patternEntry) (pattern, error) {
 		}
 	}
 	for group, how := range e.Decode {
-		if re.SubexpIndex(group) < 0 || (how != "base36" && how != "lower") {
+		if re.SubexpIndex(group) < 0 || !decodings[how] {
 			return p, fmt.Errorf("decode %s as %q: no such group or way", group, how)
 		}
 	}
@@ -183,10 +184,15 @@ func (p pattern) groups(name string) (map[string]string, bool) {
 	return out, true
 }
 
+// decodings are the ways a group can be decoded.
+var decodings = map[string]bool{"base36": true, "lower": true, "dots": true}
+
 func decode(v, how string) (string, bool) {
 	switch how {
 	case "lower":
 		return strings.ToLower(v), true
+	case "dots":
+		return strings.ReplaceAll(v, ".", " "), true
 	case "base36":
 		n, err := strconv.ParseUint(v, 36, 64)
 		return strconv.FormatUint(n, 10), err == nil

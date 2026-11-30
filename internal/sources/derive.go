@@ -80,7 +80,7 @@ func nameAndOrigin(in Input) []claim {
 	}
 	if m.From&sites.FromName != 0 {
 		out = append(out, claim{producer: c.ProducerFilename, SourceClaim: c.SourceClaim{
-			Site: m.Site, PostURL: m.PostURL, Artist: m.Artist, Tags: m.Tags, MD5: m.MD5, Confidence: m.NameConfidence,
+			Site: m.Site, PostURL: m.PostURL, Artist: m.Artist, Tags: m.Tags, Tag: m.Tag, MD5: m.MD5, Confidence: m.NameConfidence,
 		}})
 	}
 	return out
