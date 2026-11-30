@@ -169,9 +169,13 @@ func (k *Core) batchLabelled(ctx context.Context, label string) (c.BatchID, bool
 // withScope gives a search its scope (ADR 0045) and returns it: the open
 // folder, it and everything below it (the default), or the whole library.
 // A site or a batch lists its files across the library, as the sidebar
-// does; the store keeps those to the library folders.
+// does; the store keeps those to the library folders. A collection lists
+// its own files wherever they are.
 func withScope(q *c.Query, scope string) string {
 	switch {
+	case q.Collection != 0: // its own files, from every folder
+		q.Dirs, q.Recursive, q.WholeLibrary = nil, false, false
+		return api.ScopeLibrary
 	case q.Site != "" || q.Batch != 0:
 		q.Dirs, q.Recursive = nil, false
 		return api.ScopeLibrary

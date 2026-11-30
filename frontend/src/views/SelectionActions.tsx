@@ -1,4 +1,5 @@
-// The bar at the bottom of the folder panel while something is selected.
+// The bar at the bottom of the folder panel while something is selected:
+// with files among it, Tags, Add to favourites and Add to a collection (board 41).
 
 import type { JSX } from "preact";
 import * as act from "../actions";
@@ -6,6 +7,22 @@ import { t } from "../i18n";
 import { size } from "../selection";
 import * as s from "../state";
 import { Button, SelectionBar } from "../ui";
+import { PickerButton } from "./CollectionPicker";
+
+/** Tags, Add to favourites (or take out, when every one is in) and Add to a collection. */
+function FileButtons(): JSX.Element {
+  return (
+    <>
+      <Button size="sm" onClick={act.editTags}>
+        {t("tags.title")}
+      </Button>
+      <Button size="sm" icon={act.allFavourite() ? "heart-filled" : "heart"} onClick={act.toggleFavourite}>
+        {act.allFavourite() ? t("action.unfavourite") : t("action.favourite")}
+      </Button>
+      <PickerButton label={t("action.addToCollection")} files={act.selectedFiles} />
+    </>
+  );
+}
 
 /** How many are selected and what can be done with them; nothing while nothing is selected. */
 export function SelectionActions(): JSX.Element | null {
@@ -18,11 +35,7 @@ export function SelectionActions(): JSX.Element | null {
           {t("action.reveal")}
         </Button>
       ) : null}
-      {act.selectedFiles().length > 0 ? (
-        <Button size="sm" onClick={act.editTags}>
-          {t("tags.title")}
-        </Button>
-      ) : null}
+      {act.selectedFiles().length > 0 ? <FileButtons /> : null}
       <Button size="sm" onClick={() => void act.copyPath()}>
         {t("action.copyPath")}
       </Button>

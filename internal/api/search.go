@@ -15,6 +15,10 @@ const (
 // searched (SearchState.Words), and only as the first key.
 const SortMatch = "match"
 
+// SortPosition is "Your order", the owner's order of a collection's files
+// (ADR 0046 §2): only first, and only with Filter.Collection.
+const SortPosition = "position"
+
 // SearchState is what the text of a filter searched for.
 type SearchState struct {
 	// Active says the filter is a search: the scope strip shows.

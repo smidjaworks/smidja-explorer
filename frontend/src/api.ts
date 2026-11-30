@@ -13,6 +13,9 @@ import * as FileOpsService from "../bindings/reflib/internal/app/fileopsservice"
 import * as PinService from "../bindings/reflib/internal/app/pinservice";
 import * as SourceService from "../bindings/reflib/internal/app/sourceservice";
 import * as ReviewService from "../bindings/reflib/internal/app/reviewservice";
+import * as CollectionService from "../bindings/reflib/internal/app/collectionservice";
+import * as UndoService from "../bindings/reflib/internal/app/undoservice";
+import * as ViewService from "../bindings/reflib/internal/app/viewservice";
 import {
   AppRequest as AppRequestEvent,
   BackgroundState as BackgroundStateEvent,
@@ -99,6 +102,16 @@ import type {
   TrayText,
   WalkStatus,
   WorkerState,
+} from "../bindings/reflib/internal/api/models";
+import type {
+  AddResult as AddResultDTO,
+  CollectionDTO,
+  SavedQueryDTO,
+  StepDTO,
+  UndoHistory as UndoHistoryDTO,
+  UndoLeft as UndoLeftDTO,
+  UndoResult as UndoResultDTO,
+  ViewDTO,
 } from "../bindings/reflib/internal/api/models";
 import type {
   RowMatch as RowMatchDTO,
@@ -412,8 +425,8 @@ export const revealDir = (dir: number): Promise<void> => NavService.Reveal(dir);
 // ---- files ----
 
 export type SortKey = "created" | "modified" | "name" | "size" | "kind" | "ext";
-/** A key a listing may be sent in: a folder's keys, or "match", best match, only first and never stored (ADR 0045). */
-export type ListKey = SortKey | "match";
+/** A key a listing may be sent in: a folder's keys, "match", best match, or "position", a collection's "Your order"; those two only first and never stored with a folder (ADR 0045, 0046). */
+export type ListKey = SortKey | "match" | "position";
 /** One key of the order a listing is sent in. */
 export interface ListBy {
   key: ListKey;
@@ -446,6 +459,7 @@ const noFilter: Filter = {
   kinds: [],
   site: "",
   batch: 0,
+  collection: 0,
   similarTo: 0,
   order: [],
 };
@@ -466,13 +480,15 @@ export interface Listing {
   batch: number;
   /** Where a search looks: "folder", "below" or "library"; "" while nothing is searched. */
   scope: string;
+  /** The collection whose files are listed, from every folder; 0 for none (ADR 0046). */
+  collection: number;
 }
 
-/** The query of a listing in a folder: a site or a batch lists its files across the library, which the Go side keeps to library folders (ADR 0043); anything else lists the folder's. */
+/** The query of a listing in a folder: a site or a batch lists its files across the library, which the Go side keeps to library folders (ADR 0043), a collection its own files wherever they are; anything else lists the folder's. */
 const inFolder = (dir: number, listing: Listing): Filter => ({
   ...noFilter,
   ...listing,
-  dirs: listing.site !== "" || listing.batch !== 0 ? [] : [dir],
+  dirs: listing.site !== "" || listing.batch !== 0 || listing.collection !== 0 ? [] : [dir],
 });
 
 /** A folder's files in order, by ID; rows are fetched for what is on screen. */
@@ -1053,3 +1069,108 @@ export async function matches(ids: readonly number[], text: string): Promise<Row
 export const searchIndex = (): Promise<SearchIndex> => LibraryService.SearchIndex();
 /** Calls back while the search index is filled, and when it is done. Returns the function that stops it. */
 export const onSearchIndex = (fn: (index: SearchIndex) => void): (() => void) => on(SearchIndexEvent, fn);
+
+// ---- saved views, favourites and collections (ADR 0046 §1, §2, boards 40 and 41) ----
+// Every change is one step of undo; Go sends views.changed or
+// collections.changed, and undo.changed, after it.
+
+/** A collection as the sidebar draws it: Favourites has no name, and `builtin` "favourites". */
+export type Collection = CollectionDTO;
+/** How many files an add put in, and how many were in already. */
+export type AddResult = AddResultDTO;
+/** The code of the collection the app makes. */
+export const FAVOURITES = "favourites";
+
+/** Favourites, then the owner's collections in their order. */
+export const collections = (): Promise<Collection[]> => CollectionService.Collections().then((c) => c ?? []);
+/** Makes a collection at the end with these files in it. */
+export const createCollection = (name: string, files: readonly number[]): Promise<Collection> =>
+  CollectionService.Create(name, [...files]);
+export const renameCollection = (id: number, name: string): Promise<void> => CollectionService.Rename(id, name);
+export const moveCollection = (id: number, to: number): Promise<void> => CollectionService.Move(id, to);
+/** Removes a collection, never its files. */
+export const deleteCollection = (id: number): Promise<void> => CollectionService.Delete(id);
+/** Puts files at the end of a collection; one in it already keeps its place. */
+export const addToCollection = (id: number, files: readonly number[]): Promise<AddResult> =>
+  CollectionService.Add(id, [...files]);
+/** Takes files out of a collection, never off the disk; says how many went. */
+export const removeFromCollection = (id: number, files: readonly number[]): Promise<number> =>
+  CollectionService.Remove(id, [...files]);
+/** Puts files, in the order given, at a position of the collection ("Your order"). */
+export const reorderCollection = (id: number, files: readonly number[], to: number): Promise<void> =>
+  CollectionService.Reorder(id, [...files], to);
+/** A collection's files in the owner's order, missing ones in their place. */
+export const collectionFiles = (id: number): Promise<number[]> => CollectionService.Files(id).then((f) => f ?? []);
+/** The collections a file is in, by position. */
+export const collectionsOf = (file: number): Promise<number[]> => CollectionService.Of(file).then((c) => c ?? []);
+/** S: adds the files to favourites, or takes them out when all are in; says whether they are in now. */
+export const toggleFavourites = (files: readonly number[]): Promise<boolean> =>
+  CollectionService.ToggleFavourites([...files]);
+/** Calls back when the collections or what is in them changed. Returns the function that stops it. */
+export const onCollectionsChanged = (fn: () => void): (() => void) => on(CollectionsChangedEvent, () => fn());
+
+/** What a saved view keeps: the search line, the scope, the kinds, the order, the view mode and tile size. */
+export interface SavedQuery extends Omit<SavedQueryDTO, "kinds" | "order"> {
+  kinds: string[];
+  /** The keys, "match" among them. */
+  order: { key: string; ascending: boolean }[];
+}
+/** A saved view; `away` says its folder is gone. */
+export interface SavedView extends Omit<ViewDTO, "query"> {
+  query: SavedQuery;
+}
+/** A view as it is saved: its folder by the library's row, 0 for the whole library. */
+export interface ViewInput {
+  name: string;
+  query: SavedQuery;
+  dir: number;
+}
+const viewOf = (v: ViewDTO): SavedView => ({
+  ...v,
+  query: { ...v.query, kinds: v.query.kinds ?? [], order: v.query.order ?? [] },
+});
+/** The saved views in the owner's order. */
+export const savedViews = (): Promise<SavedView[]> => ViewService.Views().then((v) => (v ?? []).map(viewOf));
+export const saveView = (v: ViewInput): Promise<SavedView> => ViewService.Save(v).then(viewOf);
+/** Writes a view again: "Save changes", or Rename. */
+export const updateView = (id: number, v: ViewInput): Promise<void> => ViewService.Update(id, v);
+export const moveView = (id: number, to: number): Promise<void> => ViewService.Move(id, to);
+export const deleteView = (id: number): Promise<void> => ViewService.Delete(id);
+/** Calls back when the saved views changed. Returns the function that stops it. */
+export const onViewsChanged = (fn: () => void): (() => void) => on(ViewsChangedEvent, () => fn());
+
+// ---- undo and redo (ADR 0046 §3, board 42) ----
+
+/** One step: an action code, the names and counts its label needs, its state, and why it cannot be undone. */
+export interface Step extends Omit<StepDTO, "args"> {
+  args: { readonly [name: string]: string | undefined };
+}
+/** The steps newest first, with the one Ctrl+Z undoes and the one Ctrl+Y does again (id 0 for none). */
+export interface UndoHistory extends Omit<UndoHistoryDTO, "steps" | "undo" | "redo"> {
+  steps: Step[];
+  undo: Step;
+  redo: Step;
+}
+/** A file a file step left as it was, and why. */
+export type UndoLeft = UndoLeftDTO;
+/** What an undo or a redo did: with `reason` set nothing changed. */
+export interface UndoResult extends Omit<UndoResultDTO, "step" | "left"> {
+  step: Step;
+  left: UndoLeft[];
+}
+const stepOf = (s: StepDTO): Step => ({ ...s, args: s.args ?? {} });
+const resultOf = (r: UndoResultDTO): UndoResult => ({ ...r, step: stepOf(r.step), left: r.left ?? [] });
+/** The steps, newest first, at most limit. */
+export async function undoHistory(limit: number): Promise<UndoHistory> {
+  const h = await UndoService.History(limit);
+  return { ...h, steps: (h.steps ?? []).map(stepOf), undo: stepOf(h.undo), redo: stepOf(h.redo) };
+}
+/** Undoes the newest done step. */
+export const undo = (): Promise<UndoResult> => UndoService.Undo().then(resultOf);
+/** Does the oldest undone step again. */
+export const redo = (): Promise<UndoResult> => UndoService.Redo().then(resultOf);
+/** "Undo to here": that step and every done step after it, newest first. */
+export const undoTo = (step: number): Promise<UndoResult[]> =>
+  UndoService.UndoTo(step).then((r) => (r ?? []).map(resultOf));
+/** Calls back when a step was made, undone or done again. Returns the function that stops it. */
+export const onUndoChanged = (fn: () => void): (() => void) => on(UndoChangedEvent, () => fn());

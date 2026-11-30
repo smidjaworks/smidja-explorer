@@ -50,10 +50,9 @@ describe("confirm and reject", () => {
     expect(api.rejectTag).toHaveBeenCalledWith(ids(1000, 5), 30);
   });
 
-  it("answers 300 files with one call once the owner says yes", async () => {
+  it("answers 300 files with one call, without asking first (ADR 0046 §9)", async () => {
     const { answers, api } = await started(300);
     await answers.onTicked("confirm");
-    await answers.confirmAsked();
     expect(api.confirmTag).toHaveBeenCalledTimes(1);
     expect(api.confirmTag.mock.calls[0]?.[0]).toHaveLength(300);
   });
@@ -91,31 +90,13 @@ describe("confirm and reject", () => {
   });
 });
 
-describe("more than 100 files", () => {
-  it("does 100 files without asking", async () => {
-    const { answers, api } = await started(100);
+describe("many files", () => {
+  it("sends an answer of 377 files at once: undo is the way back", async () => {
+    const { answers, api, notice } = await started(377);
     await answers.onTicked("reject");
-    expect(answers.asking.value).toBeNull();
     expect(api.rejectTag).toHaveBeenCalledTimes(1);
-  });
-
-  it("asks before 101, and sends nothing on Cancel", async () => {
-    const { answers, api } = await started(101);
-    await answers.onTicked("reject");
-    expect(answers.asking.value).toMatchObject({ act: "reject", tag: 30 });
-    expect(answers.asking.value?.files).toHaveLength(101);
-    expect(api.rejectTag).not.toHaveBeenCalled();
-    answers.cancel();
-    expect(answers.asking.value).toBeNull();
-    expect(api.rejectTag).not.toHaveBeenCalled();
-  });
-
-  it("sends the answer asked about on yes", async () => {
-    const { answers, api } = await started(377);
-    await answers.onTicked("reject");
-    await answers.confirmAsked();
-    expect(answers.asking.value).toBeNull();
-    expect(api.rejectTag).toHaveBeenCalledTimes(1);
+    expect(api.rejectTag.mock.calls[0]?.[0]).toHaveLength(377);
+    expect(notice.notice.value).toMatchObject({ kind: "rejectedTag", count: 377 });
   });
 });
 

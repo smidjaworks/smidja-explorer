@@ -37,16 +37,6 @@ export const nameTaken = signal<api.Tag | null>(null);
 export const aliasProblem = signal<api.ApiError | null>(null);
 /** "Merge into another tag" was pressed: the field to choose the other tag is shown. */
 export const choosingTarget = signal(false);
-/** The merge asked about: mergeFrom into this one. */
-export const mergeInto = signal<api.Tag | null>(null);
-/** The tag the merge asked about folds away: the chosen tag, or one of a pair. */
-export const mergeFrom = signal(0);
-/** The delete asked about: one tag, or every tag on no file. */
-export const deleting = signal<api.Tag | "empty" | null>(null);
-
-/** A question of the manager is open. */
-export const asking = (): boolean => mergeInto.value !== null || deleting.value !== null;
-
 /** The tag of this ID in the list. */
 export const tagById = (id: number): api.Tag | undefined => tags.value.find((t) => t.id === id);
 
@@ -60,15 +50,9 @@ export async function load(): Promise<void> {
   await Promise.all([reads.read(api.managedTags, took, s.complain), pairing.load(), ignoring.load()]);
 }
 
-/** The list as read. A question about a tag that is gone goes with it: its dialog could not be drawn, yet would hold the keys. */
+/** The list as read. */
 function took(list: readonly api.Tag[]): void {
-  const there = (id: number): boolean => list.some((t) => t.id === id);
-  batch(() => {
-    tags.value = list;
-    if (mergeInto.value && !(there(mergeInto.value.id) && there(mergeFrom.value))) mergeInto.value = null;
-    const what = deleting.value;
-    if (what !== null && what !== "empty" && !there(what.id)) deleting.value = null;
-  });
+  tags.value = list;
 }
 
 /** Opens the manager afresh, on a tag when one is given. */
@@ -223,50 +207,22 @@ export function describe(text: string): Promise<boolean> {
   return change(() => api.setTagDescription(tag.id, text));
 }
 
-// ---- merging and deleting, each asked first ----
+// ---- merging and deleting: not asked first; the toast has Undo (ADR 0046 §9) ----
 
-/** Asks whether to merge a tag, the chosen one unless another is given, into another. */
-export function askMerge(into: api.Tag, from = chosen.value): void {
+/** Merges a tag, the chosen one unless another is given, into another; the tag kept is chosen after. */
+export async function merge(into: api.Tag, from = chosen.value): Promise<boolean> {
   batch(() => {
     choosingTarget.value = false;
     nameTaken.value = null;
-    mergeFrom.value = from;
-    mergeInto.value = into.id === from ? null : into;
   });
-}
-
-/** The tag the merge asked about folds away, if it is still there. */
-export const mergeSource = (): api.Tag | undefined => tagById(mergeFrom.value);
-
-/** Merges the tag asked about into the other; the tag kept is chosen after. */
-export async function confirmMerge(): Promise<boolean> {
-  const into = mergeInto.value;
-  const from = mergeFrom.value;
-  mergeInto.value = null;
-  if (!into) return false;
+  if (into.id === from) return false;
   const done = await change(() => api.mergeTags(from, into.id));
   if (done) choose(into.id);
   return done;
 }
 
-/** Asks whether to delete a tag, or every tag on no file. */
-export function askDelete(what: api.Tag | "empty"): void {
-  deleting.value = what;
-}
-
-/** The question goes unanswered. */
-export function cancel(): void {
-  batch(() => {
-    mergeInto.value = null;
-    deleting.value = null;
-  });
-}
-
-/** Deletes what was asked about. */
-export async function confirmDelete(): Promise<boolean> {
-  const what = deleting.value;
-  deleting.value = null;
-  if (what === null) return false;
+/** Deletes a tag, or every tag on no file. */
+export async function remove(what: api.Tag | "empty"): Promise<boolean> {
   if (what === "empty") return change(() => api.deleteEmptyTags());
   const done = await change(() => api.deleteTag(what.id));
   if (done && chosen.value === what.id) choose(0);

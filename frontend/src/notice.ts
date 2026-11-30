@@ -1,6 +1,7 @@
 // The toast: what just happened, shown for a few seconds.
 
 import { signal } from "@preact/signals";
+import type { Step, UndoLeft } from "./api";
 
 /** What just happened, for the toast: paths copied, files moved to the recycle bin, files left alone, missing files removed or found again, copies of a duplicate moved to the recycle bin. */
 export interface Counted {
@@ -56,8 +57,65 @@ export interface ThumbsRemade {
   kind: "thumbsRemade";
 }
 
+/** A step of undo just made (ADR 0046 §3, board 42): the toast names it and offers Undo. */
+export interface StepMade {
+  kind: "step";
+  step: Step;
+}
+
+/** Files added to a collection (board 41): how many went in and how many were in it already; Undo. */
+export interface Added {
+  kind: "added";
+  /** The collection's name; empty for favourites. */
+  name: string;
+  favourites: boolean;
+  added: number;
+  already: number;
+}
+
+/** A step undone, which Redo does again. */
+export interface StepUndone {
+  kind: "undone";
+  step: Step;
+}
+
+/** A step done again, which Undo undoes. */
+export interface StepRedone {
+  kind: "redone";
+  step: Step;
+}
+
+/** A file step undone in part: how many files were turned, and those left with why; "Show them" (board 42). */
+export interface Partly {
+  kind: "partly";
+  step: Step;
+  done: number;
+  left: readonly UndoLeft[];
+}
+
+/** An undo or a redo refused, with the reason code; "Show the history". */
+export interface Refused {
+  kind: "refused";
+  step: Step;
+  reason: string;
+}
+
 export type Notice =
-  Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed | Unignored | Restored | ThumbsRemade;
+  | Counted
+  | Renamed
+  | Transferred
+  | DataMoved
+  | DataNotMoved
+  | Reviewed
+  | Unignored
+  | Restored
+  | ThumbsRemade
+  | StepMade
+  | Added
+  | StepUndone
+  | StepRedone
+  | Partly
+  | Refused;
 
 export const notice = signal<Notice | null>(null);
 

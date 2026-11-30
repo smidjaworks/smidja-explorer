@@ -55,7 +55,9 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakePins } from "./fakePins";
+import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
@@ -73,6 +75,12 @@ export type SentJobs = Omit<JobStatus, "kind" | "perMin" | "refill"> & Partial<P
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** Records a step of undo, as a part of the Go side does after a change. */
+  made: (m: Made) => void;
+  /** The next undo or redo answers this: refused, or done in part. */
+  answerUndo: (a: Answer) => void;
+  /** Marks a saved view's folder as gone. */
+  viewAway: (id: number, why: string) => void;
   /** What fileMetadata answers for a file; a file not in it has none. */
   metadata: Map<number, FileMetadata>;
   /** Folders that cannot be opened or listed, with the reason of the error. */
@@ -317,19 +325,27 @@ function compareBy(order: readonly SortBy[], a: number, b: number): number {
   return (a - b) * (last?.ascending === false ? -1 : 1);
 }
 
-async function filesIn(dir: number, { order, text, kinds, recursive, scope }: Listing): Promise<number[]> {
+/** The files a listing names: a collection's in its order, else the folder's (and those below it). */
+async function filesIn(
+  dir: number,
+  { order, text, kinds, recursive, scope, collection }: Listing,
+  inCollection: (id: number) => readonly number[] | undefined,
+): Promise<number[]> {
   const words = wordsOf(text);
   const wanted = (r: FileRow): boolean =>
     words.every((w) => r.name.includes(w)) && (kinds.length === 0 || kinds.includes(r.kind));
   const below = recursive || scope === "below" || scope === "library";
-  const files = (below ? subtree(dir) : [dir]).flatMap(filesOf).filter((id) => wanted(fileRow(id)));
+  const listed =
+    collection !== 0 ? [...(inCollection(collection) ?? [])] : (below ? subtree(dir) : [dir]).flatMap(filesOf);
+  const files = listed.filter((id) => wanted(fileRow(id)));
+  if (order[0]?.key === "position") return files; // "Your order": as the collection keeps them
   const keys = sortKeys(order);
   const by: readonly SortBy[] = keys.length > 0 ? keys : NEWEST;
   return files.sort((a, b) => compareBy(by, a, b));
 }
 
 /** The date of each file under the first key when it is a date, as the Go side sends them; none otherwise. */
-function datesOf(ids: readonly number[], first: SortKey): number[] {
+function datesOf(ids: readonly number[], first: SortKey | "match" | "position"): number[] {
   if (first === "created") return ids.map((id) => fileRow(id).createdMs);
   return first === "modified" ? ids.map((id) => fileRow(id).modifiedMs) : [];
 }
@@ -559,7 +575,7 @@ function fakeTags({ act }: Refusals) {
       files.forEach((f) => carried.get(tag)?.delete(f));
     }),
     tagsInView: vi.fn(async (dir: number, listing: Listing): Promise<TagCount[]> =>
-      store.counts(await filesIn(dir, { ...listing, allTags: [] })),
+      store.counts(await filesIn(dir, { ...listing, allTags: [] }, () => undefined)),
     ),
     setTagDescription: vi.fn(async (tag: number, text: string): Promise<void> => {
       await act();
@@ -1124,7 +1140,11 @@ function fakeEvents() {
 }
 
 /** The rows and the details of files, with their tags and notes. */
-function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
+function fakeFiles(
+  { act }: Refusals,
+  tags: ReturnType<typeof fakeTags>,
+  inCollection: (id: number) => readonly number[] | undefined,
+) {
   const notes = new Map<number, string>();
   const turns = new Map<number, number>();
   const metadata = new Map<number, FileMetadata>();
@@ -1132,10 +1152,10 @@ function fakeFiles({ act }: Refusals, tags: ReturnType<typeof fakeTags>) {
   const spies = {
     filesIn: vi.fn(async (dir: number, listing: Listing): Promise<FileList> => {
       const search = searchStateOf(listing, tags.knows);
-      const found = search.unknownTags.length > 0 ? [] : await filesIn(dir, listing);
+      const found = search.unknownTags.length > 0 ? [] : await filesIn(dir, listing, inCollection);
       const ids = found.filter((id) => tags.carriesAll(id, listing));
       const first = listing.order[0]?.key ?? "created";
-      return { ids, times: first === "match" ? [] : datesOf(ids, first), search };
+      return { ids, times: datesOf(ids, first), search };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
@@ -1306,6 +1326,7 @@ export function transferOf(t: Partial<Transfer> & Pick<Transfer, "id" | "phase">
     mayReplace: false,
     failed: [],
     startedMs: Date.now(),
+    undoing: false,
     ...t,
   };
 }
@@ -1340,7 +1361,11 @@ export function fakeApi() {
   const refused = refusals();
   const dirs = fakeFolders(refused);
   const tags = fakeTags(refused);
-  const files = fakeFiles(refused, tags);
+  const undo = fakeUndo();
+  const hooks = { act: refused.act, reject: rejection, made: undo.made, missing: (f: number) => fileRow(f).missing };
+  const collections = fakeCollections(hooks);
+  const views = fakeViews(hooks);
+  const files = fakeFiles(refused, tags, collections.filesOf);
   const settings = fakeSettings(refused);
   const library = fakeLibrary(refused);
   const events = fakeEvents();
@@ -1370,6 +1395,9 @@ export function fakeApi() {
     duplicates,
     search,
     review,
+    undo,
+    collections,
+    views,
   ];
   const spies = {
     ...dirs.spies,
@@ -1387,6 +1415,9 @@ export function fakeApi() {
     ...duplicates.spies,
     ...search.spies,
     ...review.spies,
+    ...undo.spies,
+    ...collections.spies,
+    ...views.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1430,6 +1461,9 @@ export function fakeApi() {
     reviewCount: review.send,
     suggest: tags.suggest,
     unlisted,
+    made: undo.made,
+    answerUndo: undo.answerNext,
+    viewAway: views.away,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1438,6 +1472,7 @@ export function fakeApi() {
   return {
     ...spies,
     SITE_UNKNOWN: "-",
+    FAVOURITES: "favourites",
     REASON_BATCH_UNKNOWN: "batch_unknown",
     notSearched: { active: false, words: false, scope: "", unknownTags: [], unknownBatches: [], unknownKinds: [] },
     REVIEW_KINDS: ["suggested", "unsure", "conflict", "unresolved"],

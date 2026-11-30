@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { count } from "../actions";
 import type { DirNode } from "../api";
-import { isActive } from "../filter";
+import { isActive, listsCollection, searching } from "../filter";
 import { t } from "../i18n";
 import * as drag from "../dragging";
 import * as missing from "../missing";
@@ -12,6 +12,7 @@ import { inLibrary } from "../searchfield";
 import * as s from "../state";
 import { Breadcrumbs } from "../ui";
 import { BatchHeader } from "./BatchHeader";
+import { CollectionEmpty, CollectionHeading } from "./CollectionView";
 import { howKey } from "./DragHint";
 import { Entries } from "./Entries";
 import { MissingFiles } from "./Missing";
@@ -36,10 +37,11 @@ export interface CrumbsProps {
   crumbs: readonly DirNode[];
 }
 
-/** The panel of the open folder. Files dropped on it go into the folder. */
+/** The panel of the open folder. Files dropped on it go into the folder; on a collection, nothing does. */
 export function Folder(): JSX.Element {
   const loc = s.location.value;
-  const here = loc ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true } : null;
+  const inCollection = listsCollection(s.filter.value);
+  const here = loc && !inCollection ? { id: loc.dir.id, name: loc.dir.name || loc.dir.path, whole: true } : null;
   return (
     <main
       {...(here ? drag.dropTarget({ id: here.id }) : {})}
@@ -48,7 +50,8 @@ export function Folder(): JSX.Element {
       onDragLeave={drag.leave}
       onDrop={here ? (e) => drag.drop(e, here) : undefined}
     >
-      {loc ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
+      {inCollection ? <CollectionHeading /> : null}
+      {loc && !inCollection ? <Crumbs crumbs={loc.crumbs ?? []} /> : null}
       <RenameBanner />
       <TransferBanner />
       <FolderBanner />
@@ -88,6 +91,7 @@ function Content(): JSX.Element | null {
   if (failed) return <FolderProblem error={failed} />;
   if (!s.location.value) return null;
   if (count() > 0) return <Entries />;
+  if (listsCollection(s.filter.value) && !searching(s.filter.value)) return <CollectionEmpty />;
   if (walkHere()) return <WalkingEmpty />;
   if (!isActive(s.filter.value)) return <EmptyFolder />;
   return s.searched.value.search.active && inLibrary() ? <SearchEmpty /> : <NoMatch />;

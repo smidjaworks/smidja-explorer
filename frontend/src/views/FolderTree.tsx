@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { DirNode } from "../api";
 import { t, textFor } from "../i18n";
+import { listsCollection } from "../filter";
 import * as s from "../state";
 import * as tabs from "../tabs";
 import * as rn from "../renaming";
@@ -42,10 +43,10 @@ function hasFolders(node: DirNode): boolean {
   return node.hasChildren && (kids === undefined || kids.length > 0);
 }
 
-/** The tree below some roots. It keeps the row of the open folder in sight. */
+/** The tree below some roots. It keeps the row of the open folder in sight; a collection listed is the current row in its stead. */
 export function FolderTree({ roots }: FolderTreeProps): JSX.Element {
   const rows = visibleRows(roots, tree.expanded.value, tree.children.value);
-  const here = s.location.value?.dir.id;
+  const here = listsCollection(s.filter.value) ? undefined : s.location.value?.dir.id;
   const shown = rows.some((r) => r.node.id === here);
   const box = useRef<HTMLDivElement>(null);
   // Also when the row first shows: the folders above it are read after the folder itself.

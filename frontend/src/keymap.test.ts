@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { commandFor, pinNumberFor, reviewCommandFor, tabCommandFor, viewerCommandFor, type KeyPress } from "./keymap";
+import {
+  commandFor,
+  pinNumberFor,
+  reviewCommandFor,
+  tabCommandAt,
+  tabCommandFor,
+  viewerCommandFor,
+  type KeyPress,
+} from "./keymap";
 
 function press(key: string, held: Partial<Omit<KeyPress, "key">> = {}): KeyPress {
   return { key, ctrlKey: false, altKey: false, shiftKey: false, ...held };
@@ -210,5 +218,38 @@ describe("reviewCommandFor", () => {
     expect(reviewCommandFor(press("A", { shiftKey: true }))).toBeUndefined();
     expect(reviewCommandFor(press("ArrowRight"))).toBeUndefined();
     expect(reviewCommandFor(press("t"))).toBeUndefined();
+  });
+});
+
+describe("undo, redo, favourites and saving a view (boards 40 to 42)", () => {
+  const shift = { ctrlKey: true, shiftKey: true };
+
+  it("undoes with Ctrl+Z and does again with Ctrl+Y or Ctrl+Shift+Z, on every tab", () => {
+    expect(tabCommandFor(press("z", ctrl))).toBe("edit.undo");
+    expect(tabCommandFor(press("Z", ctrl))).toBe("edit.undo"); // Caps Lock
+    expect(tabCommandFor(press("y", ctrl))).toBe("edit.redo");
+    expect(tabCommandFor(press("Z", shift))).toBe("edit.redo");
+    expect(tabCommandFor(press("z"))).toBeUndefined();
+    expect(tabCommandFor(press("z", alt))).toBeUndefined();
+  });
+
+  it("leaves Ctrl+Z and Ctrl+Y to a text field, but not the other keys of the tabs", () => {
+    const input = document.createElement("input");
+    const area = document.createElement("textarea");
+    const tile = document.createElement("div");
+    expect(tabCommandAt(press("z", ctrl), input)).toBeUndefined();
+    expect(tabCommandAt(press("y", ctrl), area)).toBeUndefined();
+    expect(tabCommandAt(press("Z", shift), input)).toBeUndefined();
+    expect(tabCommandAt(press("z", ctrl), tile)).toBe("edit.undo");
+    expect(tabCommandAt(press("z", ctrl), null)).toBe("edit.undo");
+    expect(tabCommandAt(press("t", ctrl), input)).toBe("tab.new");
+  });
+
+  it("toggles favourites with S in the browser and the viewer, and saves a view with Ctrl+S", () => {
+    expect(commandFor(press("s"))).toBe("favourite");
+    expect(commandFor(press("S"))).toBe("favourite");
+    expect(viewerCommandFor(press("s"))).toBe("favourite");
+    expect(commandFor(press("s", ctrl))).toBe("saveView");
+    expect(viewerCommandFor(press("s", ctrl))).toBeUndefined();
   });
 });

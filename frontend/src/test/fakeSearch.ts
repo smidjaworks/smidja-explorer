@@ -19,9 +19,9 @@ export const wordsOf = (text: string): string[] =>
     .filter((w) => w !== "" && !KEYED.test(w) && !w.startsWith("-"))
     .map((w) => w.replace(/\*$/, "").toLowerCase());
 
-/** The keys of an order that the fake sorts by: best match counts as nothing. */
+/** The keys of an order that the fake sorts by: best match and "Your order" count as nothing. */
 export const sortKeys = (order: readonly ListBy[]): SortBy[] =>
-  order.flatMap((by) => (by.key === "match" ? [] : [{ key: by.key, ascending: by.ascending }]));
+  order.flatMap(({ key, ascending }) => (key === "match" || key === "position" ? [] : [{ key, ascending }]));
 
 /** What Go says a listing searched for: a search at all, words, the scope, and the tags of `tag:` that `known` lacks. */
 export function searchStateOf(listing: Listing, known: (name: string) => boolean): SearchState {

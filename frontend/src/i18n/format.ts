@@ -20,6 +20,8 @@ const dateTimes = cached((locale) => new Intl.DateTimeFormat(locale, { dateStyle
 const shortDateTimes = cached(
   (locale) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
 );
+const times = cached((locale) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }));
+const dayMonths = cached((locale) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }));
 const percents = cached((locale) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }));
 
 /** Units of `Intl`, each 1024 of the one before, as Windows counts them. */
@@ -68,6 +70,12 @@ export const spanIn = (locale: string, from: number, to: number): string =>
 /** A day of the year and a time of day, without the year: short, for a row of a list. */
 export const shortDateTimeIn = (locale: string, ms: number): string => shortDateTimes(locale).format(ms);
 
+/** The time of day alone: "14:31". */
+export const timeIn = (locale: string, ms: number): string => times(locale).format(ms);
+
+/** The day and the month alone: "26 Nov". */
+export const dayMonthIn = (locale: string, ms: number): string => dayMonths(locale).format(ms);
+
 /** A share from 0 to 1 as a whole percentage. */
 export const percentIn = (locale: string, share: number): string => percents(locale).format(share);
 
@@ -87,4 +95,16 @@ export function sizeIn(locale: string, bytes: number): string {
     step++;
   }
   return sizes(locale)[step]?.format(value) ?? numberIn(locale, bytes);
+}
+
+/**
+ * A sentence set inside another after a colon, as the menus and toasts of
+ * undo name a step ("Undo: added …"): its first letter in lower case, in
+ * the language's rules, unless the first word is in capitals (a name such
+ * as "PNG").
+ */
+export function insideIn(locale: string, text: string): string {
+  const first = text.split(/\s/, 1)[0] ?? "";
+  if (first.length > 1 && first === first.toLocaleUpperCase(locale)) return text;
+  return text.charAt(0).toLocaleLowerCase(locale) + text.slice(1);
 }

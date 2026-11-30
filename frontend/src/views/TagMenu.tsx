@@ -10,14 +10,16 @@ import * as s from "../state";
 import { openTags } from "../tabs";
 import * as tagging from "../tagging";
 import { Dialog, Field, Menu, type MenuEntry } from "../ui";
+import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 import { Popover } from "./Popover";
 
-type TagCommand = "filter" | "describe" | "manage";
+type TagCommand = "filter" | "describe" | "manage" | UndoCommand;
 
-/** The items: the filter by the tag, on or off, the description, and the tag manager on the tag. */
+/** The items: undo's three (board 42), the filter by the tag, on or off, the description, and the tag manager on the tag. */
 function items(tag: number): MenuEntry<TagCommand>[] {
   const filtered = s.filter.value.tags.includes(tag);
   return [
+    ...undoItems(),
     { value: "filter", label: t(filtered ? "tags.menu.unfilter" : "tags.menu.filter"), active: true },
     "-",
     { value: "describe", label: t("tags.menu.describe") },
@@ -27,7 +29,8 @@ function items(tag: number): MenuEntry<TagCommand>[] {
 
 function choose(tag: number, command: TagCommand): void {
   tagging.closeMenu();
-  if (command === "filter") s.toggleTagFilter(tag);
+  if (isUndoCommand(command)) runUndo(command);
+  else if (command === "filter") s.toggleTagFilter(tag);
   else if (command === "manage") openTags(tag);
   else {
     const known = tagging.tagById(tag);

@@ -175,6 +175,28 @@ textarea {
   min-width: 120px;
 }
 
+/* In a collection, its name and "Collection" where the address is (board 40). */
+.toolbar__title {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  font: var(--type-body);
+}
+
+.toolbar__name {
+  overflow: hidden;
+  font: var(--type-body-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.toolbar__kind {
+  color: var(--mute);
+}
+
 /* The kinds, the sort, the view and the settings stay together: in a window
    too narrow for one row they go under the address as one group. */
 .toolbar__choices {
@@ -385,6 +407,27 @@ textarea {
 .files:focus-within .entry.is-cursor {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+}
+
+/* The drop line while files of a collection are dragged in "Your order" (board 40): the accent at the
+   start of the entry they would go before, or at the end of the last. In the grid it stands; in the
+   list and the details it lies. */
+.entry.is-drop-before {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.entry.is-drop-after {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+.files--list .entry.is-drop-before,
+.files--details .entry.is-drop-before {
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+.files--list .entry.is-drop-after,
+.files--details .entry.is-drop-after {
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 /* List view: a small picture and the name. The selected one is marked as a selected row is. */
@@ -977,6 +1020,21 @@ textarea {
   gap: var(--space-2);
 }
 
+/* The part "Collections", under Tags (board 41). */
+.viewer__collections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.viewer__collections-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.viewer__collections-head > .section-label,
 .viewer__tags > .section-label,
 .tag-editor__part > .section-label {
   padding: 0;
@@ -2245,4 +2303,38 @@ textarea {
 .viewer__meta-state {
   margin: 0;
   color: var(--mute);
+}
+
+/* ---- the history of undo (board 42): laid out as the tag manager ---- */
+
+.history__panel {
+  flex: 1 1 auto;
+}
+
+.history__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.history__heading {
+  flex: 1 1 400px;
+  min-width: 0;
+}
+
+.history__left {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+/* ---- a collection open in the tab (board 40) ---- */
+
+.collection__heading {
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+/* A button that opens the list of collections under it (board 41). */
+.picker-anchor {
+  display: inline-flex;
 }

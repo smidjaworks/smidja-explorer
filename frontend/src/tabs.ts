@@ -14,11 +14,12 @@ import * as set from "./settings";
 import * as sources from "./sources";
 import * as s from "./state";
 import * as tagman from "./tagmanager";
+import * as undo from "./undo";
 import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind;
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review";
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -72,6 +73,9 @@ export const duplicatesShown = (): boolean => activeTab()?.kind === "duplicates"
 /** The review screen is on screen (design board 4). */
 export const reviewShown = (): boolean => activeTab()?.kind === "review";
 
+/** The history of undo is on screen (board 42). */
+export const historyShown = (): boolean => activeTab()?.kind === "history";
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
@@ -101,6 +105,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind === "duplicates") void dupes.lookAgain();
   if (t.kind === "review") void review.open();
   else review.hide();
+  if (t.kind === "history") void undo.load();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -199,6 +204,43 @@ export function reviewSiteNames(): void {
   openTool("review");
 }
 
+/** Shows the history of undo in its own tab (board 42): from "Show history" in the menus, a toast, and Settings › Data. */
+export const openHistory = (): void => openTool("history");
+
+/** Closes the history's tab. */
+export function closeHistory(): void {
+  const open = tabs.value.find((t) => t.kind === "history");
+  if (open) close(open.id);
+}
+
+/** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. */
+export async function toFolderTab(): Promise<void> {
+  if (activeTab()?.kind === "folder") return;
+  const folder = [...tabs.value].reverse().find((t) => t.kind === "folder");
+  if (folder) return activate(folder.id);
+  const home = homeFolder();
+  if (home) await openFolder(home.path, home.name);
+}
+
+/** Opens a collection in the tab (board 40): its files from every folder, over the folder the tab is in. */
+export async function showCollection(id: number): Promise<void> {
+  if (viewer.isOpen()) viewer.close();
+  await toFolderTab();
+  s.showCollection(id);
+}
+
+/** Opens a new tab on the folder the active one is in, and waits until it is there. */
+export async function newTabHere(): Promise<void> {
+  const home = homeFolder();
+  if (home) await openFolder(home.path, home.name);
+}
+
+/** Opens a collection in a new tab, on the folder the active one is in. */
+export async function showCollectionInNewTab(id: number): Promise<void> {
+  await newTabHere();
+  s.showCollection(id);
+}
+
 /** Closes the review's tab. */
 export function closeReview(): void {
   const open = tabs.value.find((t) => t.kind === "review");
@@ -287,7 +329,7 @@ export function step(by: -1 | 1): void {
 
 // ---- kept between runs ----
 
-const tabKinds: readonly TabKind[] = ["folder", "settings", "queue", "tags", "duplicates", "review"];
+const tabKinds: readonly TabKind[] = ["folder", "settings", "queue", "tags", "duplicates", "review", "history"];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
 function keptTab(v: unknown): KeptTab | null {

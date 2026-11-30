@@ -1,20 +1,16 @@
 // The owner's answers in the review screen (board 4, ADR 0045 §7). Confirm
 // and Reject act on the ticked files of the group in ONE call, however many
 // there are; a conflict is answered for every file of its group, also in
-// one call. Until undo (phase 3b), an answer of more than 100 files is asked
-// first, Cancel the default. A new name is made a tag, mapped to a tag, or
-// ignored. After each answer the screen is read again (ADR 0019) and a toast
-// says what was done.
+// one call. Nothing is asked first, however many files: every answer is one
+// step of undo, and its toast has Undo (ADR 0046 §9). A new name is made a
+// tag, mapped to a tag, or ignored. After each answer the screen is read
+// again (ADR 0019) and a toast says what was done.
 
-import { signal } from "@preact/signals";
 import * as api from "./api";
 import { say } from "./notice";
 import * as review from "./review";
 import * as s from "./state";
 import { readVocabulary } from "./tagging";
-
-/** An answer of more files than this is asked first. */
-export const ASK_OVER = 100;
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -24,12 +20,9 @@ export interface Answer {
   tag: number;
   /** The conflict's key. */
   key: string;
-  /** What the group is called, for the question and the toast. */
+  /** What the group is called, for the toast. */
   name: string;
 }
-
-/** The answer waiting for the owner's yes; null while none is asked. */
-export const asking = signal<Answer | null>(null);
 
 /** Runs a call, then reads the screen and the counts again; a refusal shows as the problem. */
 async function settle(call: () => Promise<unknown>): Promise<boolean> {
@@ -59,26 +52,10 @@ async function send(a: Answer): Promise<void> {
   say({ kind: confirms(a) ? "confirmedTag" : "rejectedTag", name: a.name, count: a.files.length });
 }
 
-/** Sends an answer, or asks first when it is of more than ASK_OVER files. */
+/** Sends an answer at once, however many files; the toast has Undo. */
 export function answer(a: Answer): Promise<void> {
   if (a.files.length === 0) return Promise.resolve();
-  if (a.files.length > ASK_OVER) {
-    asking.value = a;
-    return Promise.resolve();
-  }
   return send(a);
-}
-
-/** The question was answered no. */
-export function cancel(): void {
-  asking.value = null;
-}
-
-/** The question was answered yes. */
-export function confirmAsked(): Promise<void> {
-  const a = asking.value;
-  asking.value = null;
-  return a ? send(a) : Promise.resolve();
 }
 
 /** The tag of the group shown, for a suggestion or an unsure item. */

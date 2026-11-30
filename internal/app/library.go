@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -80,16 +81,18 @@ func (k *Core) toQuery(f api.Filter) c.Query {
 		Kinds:       names[c.MediaKind](f.Kinds),
 		Site:        f.Site,
 		Batch:       c.BatchID(f.Batch),
+		Collection:  c.CollectionID(f.Collection),
 		SimilarTo:   c.FileID(f.SimilarTo),
 		Order:       searchOrderIn(f.Order),
 	}
 }
 
-// searchOrderIn is orderIn that keeps a leading "Best match", which only a
-// query may have: a folder's order and the default never do.
+// searchOrderIn is orderIn that keeps a leading "Best match" or "Your
+// order", which only a query may have: a folder's order and the default
+// never do.
 func searchOrderIn(in []api.SortBy) []c.SortBy {
-	if len(in) > 0 && in[0].Key == api.SortMatch {
-		return append([]c.SortBy{{Key: c.SortMatch, Ascending: in[0].Ascending}}, orderIn(in[1:])...)
+	if len(in) > 0 && (in[0].Key == api.SortMatch || in[0].Key == api.SortPosition) {
+		return append([]c.SortBy{{Key: c.SortKey(in[0].Key), Ascending: in[0].Ascending}}, orderIn(in[1:])...)
 	}
 	return orderIn(in)
 }
@@ -198,7 +201,11 @@ func (s *LibraryService) SetVisible(fileIDs []int64) error {
 
 func (s *LibraryService) SetNote(id int64, note string) error {
 	ctx := context.Background()
-	err := s.core.inStep(ctx, stepOf("file.note", 1), func(step c.StepID) error {
+	info := stepOf("file.note", 1)
+	if path, err := s.core.Lib.Path(ctx, c.FileID(id)); err == nil {
+		info.Args["name"] = filepath.Base(path)
+	}
+	err := s.core.inStep(ctx, info, func(step c.StepID) error {
 		return storeError(s.core.Lib.SetNote(ctx, step, c.FileID(id), note), errFileUnknown())
 	})
 	if err == nil {

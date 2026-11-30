@@ -48,7 +48,7 @@ The merge never changes a confirmed or rejected assignment ([0012](0012-evidence
 | Merge A into B | One transaction. A's files get B. A file that has both keeps the stronger state, confirmed, then rejected, then suggested, so a choice to keep wins and an owner's choice wins over a suggestion; when equal, B's row stays. A's name and aliases become aliases of B; A's description goes to B only if B has none; A's characters follow it if B is a series. A is deleted |
 | Delete | The tag goes with its aliases and its assignments; the files are not touched; its characters lose their series. "Delete them all" deletes every tag no file carries confirmed |
 
-Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. There is no undo before phase 3b, so the screen asks before a merge or a delete.
+Every change sends `tags.changed` with `reset`: a tag's name or kind shows wherever the tag does, so every view reads its tags again. A merge or a delete is not asked first: each is one step of undo, and its toast has Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3).
 
 | In 1c, and the first tag manager | In phases 3 and 3b |
 |---|---|

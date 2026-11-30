@@ -5,6 +5,7 @@
 
 import { batch, effect, signal, untracked } from "@preact/signals";
 import * as api from "./api";
+import * as coll from "./collections";
 import * as del from "./deleting";
 import { viewerCommandFor, type KeyPress, type ViewerCommand } from "./keymap";
 import * as source from "./filesource";
@@ -102,6 +103,7 @@ function readDetail(id: number): void {
     if (file() === id) s.complain(err);
   };
   void details.read(() => api.detail(id), take, fail);
+  void coll.readMembership(id);
 }
 
 // An answer to a suggestion in the panel changes the file's tags: they are read again.
@@ -170,7 +172,15 @@ export function close(): void {
 /** Asks whether the file shown may go to the recycle bin. */
 export function askDelete(): void {
   const id = file();
-  if (id !== undefined) del.ask([id]);
+  const from = s.filter.value.collection;
+  if (id !== undefined && from !== 0) void coll.removeFrom(from, [id]);
+  else if (id !== undefined) del.ask([id]);
+}
+
+/** S and the heart in the bar: the file shown goes into favourites, or out (board 41). */
+export function toggleFavourite(): void {
+  const id = file();
+  if (id !== undefined) void coll.toggleFavourite([id]);
 }
 
 /**
@@ -277,6 +287,7 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   delete: askDelete,
   tag: () => fieldWanted(),
   confirmAll: () => void sugg.confirmAll(),
+  favourite: toggleFavourite,
 };
 
 /** Escape: out of full screen first, then back to the folder. */

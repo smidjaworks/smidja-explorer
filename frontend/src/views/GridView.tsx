@@ -1,16 +1,19 @@
 // The grid view (design board 2): folder tiles under "Folders", then a tile
 // per file under "Files", or under the header of its date group (board 30).
+// Every file tile has the favourites heart in its corner (board 41); in a
+// collection a missing file keeps its place, muted with "Missing" (board 40).
 
 import type { JSX } from "preact";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
+import * as coll from "../collections";
 import { formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
 import { thumbSize } from "../settings";
 import { size, wantsLarge } from "../tilesize";
-import { FolderTile, GridTile, Marked, type GridSection } from "../ui";
+import { Button, FolderTile, GridTile, Marked, type GridSection } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -114,8 +117,35 @@ function folderCount(dir: DirNode): { count?: string } {
   return dir.counted ? { count: t("folder.tile.files", { count: dir.files }) } : {};
 }
 
+/** The heart in a tile's corner: hidden unless the file is a favourite, outlined under the pointer or the focus. */
+export interface Heart {
+  corner: JSX.Element;
+  cornerShown: boolean;
+}
+
+/** The heart of a file's tile: a click takes the file into favourites or out, without selecting or opening it. */
+export function heartOf(id: number): Heart {
+  const on = coll.favourites.value.has(id);
+  return {
+    cornerShown: on,
+    corner: (
+      <Button
+        variant="plain"
+        size="xs"
+        icon={on ? "heart-filled" : "heart"}
+        iconOnly
+        pressed={on}
+        aria-label={t("favourite.label")}
+        title={t(on ? "favourite.remove" : "favourite.add")}
+        onClick={() => void coll.toggleFavourite([id])}
+      />
+    ),
+  };
+}
+
 export interface PictureTileProps {
   row: FileRow;
+  heart: Heart;
   /** Where the file matched the words searched. */
   label: JSX.Element | undefined;
   src: string;
@@ -126,7 +156,7 @@ export interface PictureTileProps {
 }
 
 /** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35). */
-function PictureTile({ row: r, label, src, state, height, named }: PictureTileProps): JSX.Element {
+function PictureTile({ row: r, heart, label, src, state, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
     <Turned turn={turn}>
@@ -136,6 +166,7 @@ function PictureTile({ row: r, label, src, state, height, named }: PictureTilePr
         height={height}
         title={r.name}
         onPictureError={() => pictureFailed(src)}
+        {...heart}
         {...turnBadge(turn)}
         {...(named ? { name: r.name } : {})}
         {...(label ? { label } : {})}
@@ -158,15 +189,23 @@ function FileTile({ id, selected, editing, cut }: FileTileProps): JSX.Element {
   if (!r) return <GridTile state="loading" height={height} />;
   const state = selected ? "selected" : cut ? "cut" : "default";
   const named: { name?: string; label?: JSX.Element } = editing ? {} : { name: r.name, ...caption(id) };
+  const heart = heartOf(id);
+  if (r.missing && state === "default") {
+    return <GridTile state="error" reason={t("tile.missing")} height={height} title={r.name} {...named} {...heart} />;
+  }
   if (r.thumbFailed && state === "default") {
-    return <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} />;
+    return (
+      <GridTile state="error" reason={failedText(r.thumbFailed)} height={height} title={r.name} {...named} {...heart} />
+    );
   }
   const large = wantsLarge(height, window.devicePixelRatio || 1, thumbSize());
   const src = pictureUrl(r, failedPictures.value, large);
   if (src !== undefined) {
-    return <PictureTile row={r} label={named.label} src={src} state={state} height={height} named={!editing} />;
+    return (
+      <PictureTile row={r} heart={heart} label={named.label} src={src} state={state} height={height} named={!editing} />
+    );
   }
   const icon = iconUrl(r, iconWidth(height) * (window.devicePixelRatio || 1), failedPictures.value);
   const iconed = icon === undefined ? {} : { icon, onIconError: (): void => pictureFailed(icon) };
-  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} />;
+  return <GridTile kind={tileType(r)} state={state} height={height} title={r.name} {...iconed} {...named} {...heart} />;
 }

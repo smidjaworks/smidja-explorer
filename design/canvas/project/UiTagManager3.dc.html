@@ -79,10 +79,9 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The merge question</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Merge &quot;rim lite&quot; into &quot;rim light&quot;?" confirm="Merge" cancel="Cancel" style="display: block">Its 3 files get "rim light", and its 5 suggestions move with it. "rim lite" becomes another name of "rim light", so typing it still finds the tag.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Merge the General tag &quot;aemeath&quot; into the Character &quot;aemeath&quot;?" confirm="Merge" cancel="Cancel" style="display: block">Its 4 files get the Character. A tag of another kind is merged as any other; the kind of the one kept stays.</x-import>
-<span style="color: var(--mute)">Cancel is the default, until undo (phase 3b). A file that has both keeps the stronger state: confirmed, then taken off, then suggested.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A merge, not asked first</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged "rim lite" into "rim light": 3 files</x-import></div>
+<span style="color: var(--mute)">The merge is done at once and is one step of undo (ADR 0046, board 42); the toast has Undo. Its files and suggestions move to the tag kept, and "rim lite" becomes another name of "rim light", so typing it still finds the tag. A tag of another kind is merged as any other; the kind of the one kept stays. A file that has both keeps the stronger state: confirmed, then taken off, then suggested.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -227,7 +226,7 @@ const rules = [
   { n: '1', text: 'Every tag shows two counts: files with it confirmed, and files with it only suggested. Suggested counts the library folders only, like the review screen.' },
   { n: '2', text: 'A suggested count opens the review tab on that tag\'s group; "Review 38 suggested" on the chosen tag does the same.' },
   { n: '3', text: 'Possible duplicates are pairs: names alike, the same name in two kinds, or one tag\'s name that is another\'s other name. The app only points them out; nothing merges without the owner. What is alike: A1; "Not the same" is kept: A2.' },
-  { n: '4', text: 'A merge is asked first, says how many files and suggestions move, and turns the name merged away into another name of the tag kept.' },
+  { n: '4', text: 'A merge is not asked first: it is one step of undo, its toast has Undo, and it turns the name merged away into another name of the tag kept.' },
   { n: '5', text: '"Names from sites" opens the review screen\'s New names with the filter "From sites". A name mapped there becomes another name of the tag and is matched on every file from then on.' },
   { n: '6', text: 'Other names are where site names live: shown and taken off on the chosen tag like any other. Taking one off merges its files again. Their site is not shown (A4).' },
   { n: '7', text: '"Ignored names" lists built-in housekeeping names and the owner\'s "Not a tag" answers. "Stop ignoring" merges every library file again in the background; it is not asked first. A name can be added by hand (A5).' },

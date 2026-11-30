@@ -6,7 +6,8 @@ import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { newFolder } from "../actions";
 import type { SortBy } from "../api";
-import { kindFilters } from "../filter";
+import * as coll from "../collections";
+import { kindFilters, listsCollection } from "../filter";
 import { canGroup, groupsOn, setGroupsOn } from "../grouping";
 import { canGoBack, canGoForward } from "../history";
 import { t } from "../i18n";
@@ -21,6 +22,7 @@ import * as tagging from "../tagging";
 import { Button, Chip, Field, SegmentedControl, Switch, type SegmentOption } from "../ui";
 import { SearchField } from "./SearchField";
 import { segments } from "./segments";
+import { nameOf } from "./Collections";
 import { keyName, SortMore, withArrow } from "./SortOrder";
 
 const viewModes: readonly s.ViewMode[] = ["grid", "list", "details"];
@@ -30,17 +32,25 @@ export function Toolbar(): JSX.Element {
   return (
     <header class="panel toolbar">
       <History />
-      <Address />
-      <PinButton />
+      {listsCollection(s.filter.value) ? (
+        <CollectionTitle />
+      ) : (
+        <>
+          <Address />
+          <PinButton />
+        </>
+      )}
       <NameFilter />
       <div class="toolbar__choices">
         <Scope />
         <KindFilterControl />
         <Sort />
         <View />
-        <Button icon="plus" onClick={() => void newFolder()}>
-          {t("action.newFolder")}
-        </Button>
+        {listsCollection(s.filter.value) ? null : (
+          <Button icon="plus" onClick={() => void newFolder()}>
+            {t("action.newFolder")}
+          </Button>
+        )}
         <Button variant="plain" onClick={openSettings}>
           {t("toolbar.settings")}
         </Button>
@@ -73,15 +83,17 @@ function History(): JSX.Element {
         title={t("toolbar.forward")}
         onClick={s.goForward}
       />
-      <Button
-        variant="plain"
-        icon="arrow-up"
-        iconOnly
-        muted={!up}
-        aria-label={t("toolbar.up")}
-        title={t("toolbar.up")}
-        onClick={s.goUp}
-      />
+      {listsCollection(s.filter.value) ? null : (
+        <Button
+          variant="plain"
+          icon="arrow-up"
+          iconOnly
+          muted={!up}
+          aria-label={t("toolbar.up")}
+          title={t("toolbar.up")}
+          onClick={s.goUp}
+        />
+      )}
     </div>
   );
 }
@@ -123,6 +135,17 @@ function Address(): JSX.Element {
         onChange={setText}
       />
     </form>
+  );
+}
+
+/** In a collection, its name and "Collection" where the address is (board 40). */
+function CollectionTitle(): JSX.Element {
+  const shown = coll.shown();
+  return (
+    <div class="toolbar__title">
+      <span class="toolbar__name">{shown ? nameOf(shown) : ""}</span>
+      <span class="toolbar__kind">{t("collection.kind")}</span>
+    </div>
   );
 }
 
@@ -228,9 +251,9 @@ const scopes: readonly ScopeChoice[] = ["folder", "below"];
 /** A search in a library folder: the strip under the toolbar says where it looks (board 37), and the expanded view's choice gives way. */
 const searchScoped = (): boolean => s.searched.value.search.active && inLibrary();
 
-/** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so. */
+/** This folder alone, or with everything below it (the expanded view). A folder outside the library is walked when it is shown so; a collection has no folders. */
 function Scope(): JSX.Element | null {
-  if (!s.canExpand(s.location.value) || searchScoped()) return null;
+  if (!s.canExpand(s.location.value) || searchScoped() || s.filter.value.collection !== 0) return null;
   return (
     <SegmentedControl
       aria-label={t("toolbar.scope.label")}
@@ -253,7 +276,11 @@ function KindFilterControl(): JSX.Element {
   );
 }
 
-type SortChoice = ord.QuickKey | "match" | "none";
+type SortChoice = ord.QuickKey | "match" | "position" | "none";
+
+/** "Your order", in a collection (board 40): first, before the quick keys. */
+const yourOrderOption = (): SegmentOption<SortChoice>[] =>
+  listsCollection(s.filter.value) ? [{ value: "position", label: t("sort.yourOrder") }] : [];
 
 /** "Best match", offered while words are searched (board 37): first, before the quick keys. */
 const bestMatchOption = (): SegmentOption<SortChoice>[] =>
@@ -261,6 +288,7 @@ const bestMatchOption = (): SegmentOption<SortChoice>[] =>
 
 /** The segment chosen: the best match, the quick key alone in use, or none. */
 function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {
+  if (s.yourOrder()) return "position";
   if (best) return "match";
   return quick && ord.isQuick(quick.key) ? quick.key : "none";
 }
@@ -272,20 +300,21 @@ function chosenSort(best: boolean, quick: SortBy | undefined): SortChoice {
 function Sort(): JSX.Element {
   const best = s.filter.value.bestMatch;
   const alone = ord.single(s.order.value);
-  const quick = !best && alone && ord.isQuick(alone.key) ? alone : undefined;
+  const quick = !best && !s.yourOrder() && alone && ord.isQuick(alone.key) ? alone : undefined;
   const options = ord.quickKeys.map((key): SegmentOption<SortChoice> => ({
     value: key,
     label: quick?.key === key ? withArrow(quick) : keyName(key),
   }));
   const choose = (key: SortChoice): void => {
     if (key === "match") s.setBestMatch(true);
+    else if (key === "position") s.setYourOrder();
     else if (key !== "none") s.quickSort(key);
   };
   return (
     <div class="toolbar__sort">
       <SegmentedControl
         aria-label={t("toolbar.sort.label")}
-        options={[...bestMatchOption(), ...options]}
+        options={[...yourOrderOption(), ...bestMatchOption(), ...options]}
         value={chosenSort(best, quick)}
         onChange={choose}
       />

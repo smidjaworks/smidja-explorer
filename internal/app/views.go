@@ -93,7 +93,7 @@ func (k *Core) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error)
 	}
 	q := v.Query
 	out := c.SavedView{Name: name, Query: c.SavedQuery{
-		Text: strings.TrimSpace(q.Text), Scope: q.Scope, Kinds: q.Kinds, Order: orderIn(q.Order), Mode: q.View, Size: q.Size,
+		Text: strings.TrimSpace(q.Text), Scope: q.Scope, Kinds: q.Kinds, Order: searchOrderIn(q.Order), Mode: q.View, Size: q.Size,
 	}}
 	switch q.Scope {
 	case c.ScopeLibrary:

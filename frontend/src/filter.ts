@@ -33,6 +33,12 @@ export interface Filter {
   readonly scope: Scope;
   /** "Best match" was picked as the order while words are searched; never stored with the folder. */
   readonly bestMatch: boolean;
+  /** The collection listed in place of the folder's files, from every folder; 0 for none (ADR 0046). */
+  readonly collection: number;
+  /** "Your order" orders the collection listed; never stored with the folder. */
+  readonly yourOrder: boolean;
+  /** The saved view the tab opened, which names it; 0 for none. */
+  readonly savedView: number;
 }
 
 export const none: Filter = {
@@ -44,6 +50,9 @@ export const none: Filter = {
   terms: [],
   scope: "below",
   bestMatch: false,
+  collection: 0,
+  yourOrder: false,
+  savedView: 0,
 };
 
 /** The kind a folder stored, as the toolbar names it; every kind for none, or for one this UI does not know. */
@@ -104,6 +113,23 @@ export const withoutSource = (filter: Filter): Filter => ({
 export const acrossLibrary = (filter: Filter): boolean =>
   filter.site !== "" || filter.batch !== 0 || namesSource(filter.terms);
 
+/** A collection is listed in place of the folder's files. */
+export const listsCollection = (filter: Filter): boolean => filter.collection !== 0;
+
+/** The filter that lists a collection: its kind kept, "Your order" or the order last picked in it. */
+export const ofCollection = (filter: Filter, collection: number, yourOrder: boolean): Filter => ({
+  ...none,
+  kind: filter.kind,
+  collection,
+  yourOrder,
+});
+
+/** The kind filter whose kinds are these; every kind for a list no filter has. */
+export function kindFromKinds(list: readonly string[]): KindFilter {
+  const wanted = [...list].sort().join(",");
+  return kindFilters.find((k) => [...kinds[k]].sort().join(",") === wanted) ?? "all";
+}
+
 /** The kinds of file a query asks for; none means every kind. */
 export const kindsOf = (kind: KindFilter): string[] => [...kinds[kind]];
 
@@ -118,7 +144,11 @@ export const searching = (filter: Filter): boolean => searchText(filter) !== "";
 
 /** True while the folder shows less than it holds. */
 export const isActive = (filter: Filter): boolean =>
-  searching(filter) || filter.kind !== "all" || filter.tags.length > 0 || acrossLibrary(filter);
+  searching(filter) ||
+  filter.kind !== "all" ||
+  filter.tags.length > 0 ||
+  acrossLibrary(filter) ||
+  listsCollection(filter);
 
 /** The folders whose name holds the text, whatever its case. The same list when there is no text. */
 export function byName<D extends { readonly name: string }>(dirs: readonly D[], text: string): readonly D[] {

@@ -2,6 +2,7 @@
 
 import * as api from "./api";
 import * as closing from "./closing";
+import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as dupes from "./duplicates";
 import * as filesource from "./filesource";
@@ -12,6 +13,7 @@ import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as pins from "./pins";
 import * as review from "./review";
+import * as savedviews from "./savedviews";
 import * as searching from "./searching";
 import * as sources from "./sources";
 import * as state from "./state";
@@ -20,6 +22,7 @@ import * as tabs from "./tabs";
 import * as tagging from "./tagging";
 import * as tagman from "./tagmanager";
 import * as transfers from "./transfers";
+import * as undo from "./undo";
 import * as viewer from "./viewer";
 
 export { App } from "./views/App";
@@ -51,6 +54,9 @@ function listenToWork(): void {
   pins.start();
   void sources.load();
   searching.listen();
+  collections.listen();
+  savedviews.listen();
+  undo.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -66,6 +72,7 @@ export function listenToChanges(): void {
     if (tabs.tagsShown()) void tagman.load();
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);
+    savedviews.tagsChanged();
   });
   api.onReviewCount(suggestions.countsChanged);
   api.onSourcesChanged(() => {
@@ -91,4 +98,7 @@ export function readShownAgain(): void {
   void pins.load();
   void sources.load();
   filesource.changed();
+  void collections.load();
+  void savedviews.load();
+  void undo.load();
 }

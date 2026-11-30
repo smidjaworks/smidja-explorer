@@ -7,15 +7,16 @@ import { run } from "../actions";
 import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
-import { duplicatesShown, queueShown, reviewShown, tagsShown } from "../tabs";
+import { duplicatesShown, historyShown, queueShown, reviewShown, tagsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { BatchMenu } from "./BatchMenu";
+import { CollectionMenu } from "./Collections";
 import { ContextMenu } from "./ContextMenu";
 import { PinMenu } from "./PinMenu";
 import { Folder } from "./Folder";
-import { Notice } from "./Notice";
 import { Problem } from "./Problem";
+import { ViewMenu } from "./SavedViews";
 import { ScopeStrip } from "./SearchStrip";
 import { Sidebar } from "./Sidebar";
 import { StatusLine } from "./StatusLine";
@@ -23,9 +24,9 @@ import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
-/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates or the review. */
+/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review or the history. */
 const toolShown = (): boolean =>
-  settingsOpen.value || queueShown() || tagsShown() || duplicatesShown() || reviewShown();
+  settingsOpen.value || queueShown() || tagsShown() || duplicatesShown() || reviewShown() || historyShown();
 
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();
@@ -62,7 +63,8 @@ export function Browser(): JSX.Element {
       <TreeMenu />
       <PinMenu />
       <BatchMenu />
-      <Notice />
+      <CollectionMenu />
+      <ViewMenu />
     </div>
   );
 }

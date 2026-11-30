@@ -15,7 +15,6 @@ import * as pairing from "../tagpairs";
 import { Button, EmptyState, Field, ListRow, SidebarRow, type ListCell } from "../ui";
 import { Problem } from "./Problem";
 import { kindName } from "./TagField";
-import { TagManagerDialogs } from "./TagManagerDialogs";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
 import { PairList, PairPanel } from "./TagManagerPairs";
 import { TagPanel } from "./TagManagerPanel";
@@ -44,7 +43,6 @@ function OpenManager(): JSX.Element {
         <Middle />
         <Chosen />
       </div>
-      <TagManagerDialogs />
     </div>
   );
 }
@@ -240,7 +238,7 @@ export interface EmptyActionsProps {
 function EmptyActions({ count }: EmptyActionsProps): JSX.Element {
   return (
     <div class="tagman__actions">
-      <Button size="sm" disabled={count === 0} onClick={() => tm.askDelete("empty")}>
+      <Button size="sm" disabled={count === 0} onClick={() => void tm.remove("empty")}>
         {t("tagman.deleteEmpty")}
       </Button>
     </div>

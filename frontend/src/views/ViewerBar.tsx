@@ -1,7 +1,9 @@
-// The bar of the viewer (boards 5 and 35): back to the folder, which file
-// this is, the zoom, the turn and flips, grey and full screen.
+// The bar of the viewer (boards 5, 35 and 41): back to the folder, which file
+// this is, the zoom, the turn and flips, grey and full screen, the heart of
+// favourites and "Add to a collection".
 
 import type { JSX } from "preact";
+import * as coll from "../collections";
 import { formatNumber, t } from "../i18n";
 import { allowDelete } from "../settings";
 import * as s from "../state";
@@ -9,6 +11,8 @@ import { Button, SegmentedControl, Switch, type IconName, type SegmentOption } f
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import type { ZoomMode } from "../zoom";
+import { PickerButton } from "./CollectionPicker";
+import { nameOf } from "./Collections";
 import type { OpenViewerProps } from "./Viewer";
 import { ZoomField } from "./ZoomField";
 
@@ -68,10 +72,31 @@ function LookTools(): JSX.Element {
   );
 }
 
+export interface FavouriteToggleProps {
+  id: number;
+}
+
+/** The heart: one toggle, outlined while the file is out of favourites, filled and pressed while it is in (board 41). */
+export function FavouriteToggle({ id }: FavouriteToggleProps): JSX.Element {
+  const on = coll.favourites.value.has(id);
+  return (
+    <Button
+      variant="plain"
+      icon={on ? "heart-filled" : "heart"}
+      pressed={on}
+      title={t(on ? "favourite.remove" : "favourite.add")}
+      onClick={v.toggleFavourite}
+    >
+      {t("favourite.label")}
+    </Button>
+  );
+}
+
 /** The bar over the stage. */
 export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
   s.rowsVersion.value; // the name comes with the row
-  const folder = s.location.value?.dir.name ?? "";
+  const shown = coll.shown();
+  const folder = shown ? nameOf(shown) : (s.location.value?.dir.name ?? "");
   const position = { index: formatNumber(index + 1), total: formatNumber(s.ids.value.length) };
   return (
     <div class="panel viewer__bar">
@@ -81,6 +106,9 @@ export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
       <span class="viewer__name">{s.row(id)?.name}</span>
       <span class="viewer__position">{t("viewer.position", position)}</span>
       <div class="viewer__tools">
+        <FavouriteToggle id={id} />
+        <PickerButton label={t("action.addToCollection")} files={() => [id]} size="md" variant="plain" />
+        <span class="viewer__rule" />
         <ZoomTools />
         <span class="viewer__rule" />
         <LookTools />

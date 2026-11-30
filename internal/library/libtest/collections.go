@@ -17,6 +17,7 @@ var collectionTests = map[string]func(*testing.T, Store){
 	"CollectionFilesKeepTheirOrder":  testCollectionFilesKeepTheirOrder,
 	"CollectionsCountMissingFiles":   testCollectionsCountMissingFiles,
 	"CollectionFilesLeaveWithTheRow": testCollectionFilesLeaveWithTheRow,
+	"QueryListsACollection":          testQueryListsACollection,
 	"PruneKeepsACollectionsFolder":   testPruneKeepsACollectionsFolder,
 	"ViewsKeepTheOwnersOrder":        testViewsKeepTheOwnersOrder,
 	"ViewFollowsItsFolder":           testViewFollowsItsFolder,
@@ -157,6 +158,29 @@ func testCollectionsCountMissingFiles(t *testing.T, l Store) {
 		t.Errorf("counts: %d files, %d missing; want 2 and 1", got.Files, got.Missing)
 	}
 	same(t, "a missing file keeps its place, a deleted one is hidden", collectionFiles(t, l, col.ID), []c.FileID{a, b})
+}
+
+func testQueryListsACollection(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	col := newCollection(t, l, "Coats")
+	_, err := l.AddToCollection(ctx, 0, col.ID, []c.FileID{cc, a, b})
+	must(t, err)
+	_, err = l.AddToCollection(ctx, 0, favouritesID(t, l), []c.FileID{b})
+	must(t, err)
+	must(t, l.MarkMissing(ctx, []c.FileID{a}))
+	yours := []c.SortBy{{Key: c.SortPosition, Ascending: true}}
+	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
+	must(t, err)
+	same(t, "your order, a missing file in its place, from every folder",
+		query(t, l, c.Query{Collection: col.ID, Dirs: []c.DirID{deep.ID}, Order: yours}), []c.FileID{cc, a, b})
+	same(t, "your order turned round",
+		query(t, l, c.Query{Collection: col.ID, Order: []c.SortBy{{Key: c.SortPosition}}}), []c.FileID{b, a, cc})
+	same(t, "another key",
+		query(t, l, c.Query{Collection: col.ID, Order: []c.SortBy{{Key: c.SortSize, Ascending: true}}}), []c.FileID{b, cc, a})
+	must(t, l.MarkDeleted(ctx, []c.FileID{cc}, t0))
+	same(t, "a deleted file is hidden", query(t, l, c.Query{Collection: col.ID, Order: yours}), []c.FileID{a, b})
+	same(t, "your order without a collection is left out",
+		query(t, l, c.Query{Order: append(yours, oldestFirst...)}), []c.FileID{b})
 }
 
 func testCollectionFilesLeaveWithTheRow(t *testing.T, l Store) {

@@ -56,7 +56,7 @@ describe("the tag manager", () => {
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light"]));
   });
 
-  it("offers the merge when a rename takes a name, and asks before merging", async () => {
+  it("offers the merge when a rename takes a name, and merges at once (ADR 0046 §9)", async () => {
     const { api } = await opened();
     fireEvent.click(row("rim lite"));
     const name = await screen.findByRole("textbox", { name: "Name" });
@@ -64,9 +64,7 @@ describe("the tag manager", () => {
     fireEvent.submit(name);
     await screen.findByText('A General tag "rim light" exists already.');
     fireEvent.click(screen.getByRole("button", { name: "Merge into it" }));
-    const dialog = await screen.findByRole("dialog", { name: 'Merge "rim lite" into "rim light"?' });
-    within(dialog).getByText(/Its 1 file gets "rim light"/);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Merge" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(2, 1));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim light", "tmp"]));
     expect(screen.getByRole("button", { name: 'Remove "rim lite"' })).toBeTruthy();
@@ -91,27 +89,19 @@ describe("the tag manager", () => {
     expect(api.removeTagAlias).toHaveBeenCalledWith(1, "rim lighting");
   });
 
-  it("asks before deleting a tag, with Cancel where the keyboard lands", async () => {
+  it("deletes a tag at once, without asking", async () => {
     const { api } = await opened();
     fireEvent.click(row("rim light"));
     fireEvent.click(await screen.findByRole("button", { name: "Delete the tag" }));
-    const dialog = await screen.findByRole("dialog", { name: 'Delete the tag "rim light"?' });
-    within(dialog).getByText(/taken off 2 files/);
-    // The browser puts the keyboard on the dialog's first button.
-    expect(within(dialog).getAllByRole("button")[0]?.textContent).toBe("Cancel");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(api.deleteTag).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Delete the tag" }));
-    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete the tag" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await vi.waitFor(() => expect(api.deleteTag).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(tableNames()).toEqual(["rim lite", "tmp"]));
   });
 
-  it("deletes every tag on no file once asked", async () => {
+  it("deletes every tag on no file at once", async () => {
     const { api } = await opened();
     fireEvent.click(screen.getByRole("button", { name: /On no file/ }));
     fireEvent.click(screen.getByRole("button", { name: "Delete them all" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete the 1 tag on no file?" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Delete them all" }));
     await vi.waitFor(() => expect(api.deleteEmptyTags).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(tableNames()).toEqual([]));
   });

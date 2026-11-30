@@ -4,6 +4,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef } from "preact/hooks";
+import { listsCollection } from "../filter";
 import { formatNumber, t } from "../i18n";
 import * as field from "../searchfield";
 import type { SearchTerm, Suggestion } from "../searchterms";
@@ -82,6 +83,12 @@ function errorOf(library: boolean): { error?: string } {
   return error === undefined ? {} : { error };
 }
 
+/** The field's example text: a collection's, the library's, or the name filter's. */
+function placeholderKey(library: boolean): "collection.search" | "search.placeholder" | "toolbar.filter.placeholder" {
+  if (listsCollection(s.filter.value)) return "collection.search";
+  return library ? "search.placeholder" : "toolbar.filter.placeholder";
+}
+
 /** The search field: chips, the text, the error under it, and the list of tags while a tag term is typed. */
 export function SearchField({ children }: SearchFieldProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
@@ -100,7 +107,7 @@ export function SearchField({ children }: SearchFieldProps): JSX.Element {
       <Field
         search
         aria-label={t(library ? "search.label" : "toolbar.filter.label")}
-        placeholder={t(library ? "search.placeholder" : "toolbar.filter.placeholder")}
+        placeholder={t(placeholderKey(library))}
         keyHint={t("key.filter")}
         spellcheck={false}
         value={f.text}

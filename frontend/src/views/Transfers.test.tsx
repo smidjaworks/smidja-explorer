@@ -88,6 +88,14 @@ describe("a transfer under way", () => {
     await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(5));
   });
 
+  it("gives one that undoes a step no toast of its own: the undo toast speaks for it", async () => {
+    const { fake, api } = await started();
+    const before = api.filesIn.mock.calls.length;
+    fake.transfer(transferOf({ id: 1, phase: "done", op: "move", files: 1, done: 1, undoing: true }));
+    await vi.waitFor(() => expect(api.filesIn.mock.calls.length).toBeGreaterThan(before));
+    expect(screen.queryByText(/moved to/)).toBeNull();
+  });
+
   it("opens the dialog of a slow one; closing it leaves the pill, whose Show opens it again", async () => {
     const { fake, api } = await started();
     const slow = { id: 1, phase: "running", files: 10, filesDone: 2, bytes: 4000, bytesDone: 800 } as const;

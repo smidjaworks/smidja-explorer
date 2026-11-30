@@ -106,13 +106,18 @@ export function valid(order: readonly { key: string; ascending: boolean }[] | nu
 /** The best match first, as Go ranks the words. */
 export const BEST_MATCH: ListBy = { key: "match", ascending: false };
 
-/** The order a listing is sent in: the best match first while it is picked, then the folder's keys. */
-export const listedOrder = (order: readonly SortBy[], bestMatch: boolean): ListBy[] =>
-  bestMatch ? [BEST_MATCH, ...order] : [...order];
+/** A collection's own order (ADR 0046 §2): the owner's, from the first file. */
+export const YOUR_ORDER: ListBy = { key: "position", ascending: true };
+
+/** The order a listing is sent in: the best match first while it is picked, else "Your order" while it is, then the folder's keys. */
+export const listedOrder = (order: readonly SortBy[], bestMatch: boolean, yourOrder = false): ListBy[] => {
+  if (bestMatch) return [BEST_MATCH, ...order];
+  return yourOrder ? [YOUR_ORDER, ...order] : [...order];
+};
 
 /** The best match stays picked only while words are searched; without them the folder's order is back. */
 export const keepsBestMatch = (picked: boolean, words: boolean): boolean => picked && words;
 
-/** The first key of the list as it is shown: undefined while the best match orders it. */
-export const firstShownKey = (order: readonly SortBy[], bestMatch: boolean): SortKey | undefined =>
-  bestMatch ? undefined : order[0]?.key;
+/** The first key of the list as it is shown: undefined while the best match or "Your order" orders it. */
+export const firstShownKey = (order: readonly SortBy[], bestMatch: boolean, yourOrder = false): SortKey | undefined =>
+  bestMatch || yourOrder ? undefined : order[0]?.key;
