@@ -74,7 +74,9 @@
     'zoom-in': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4M7 5v4' }]],
     'zoom-out': [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14M5 7h4' }]],
     'full-screen': [['path', { d: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10' }]],
-    'exit-full-screen': [['path', { d: 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' }]]
+    'exit-full-screen': [['path', { d: 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' }]],
+    // A mark that something waits for an answer, in warn beside its words.
+    alert: [['path', { d: 'M8 2.5 14 13H2z' }], ['path', { d: 'M8 6.5v3M8 11.5v.01' }]]
   };
 
   function Icon(p) {
@@ -158,16 +160,23 @@
   function Chip(p) {
     var variant = p.variant || 'tag';
     var pressable = !!(p.onClick || p.pressable);
-    var body = [p.children,
+    var hasMenu = !!(p.onMenu || p.menu);
+    var body = [
+      has(p.kind) ? h('span', { className: 'ap-chip__kind' }, p.kind) : null,
+      p.warning ? h('span', { className: 'ap-chip__warn', title: p.warningLabel }, h(Icon, { name: 'alert', size: 12, label: p.warningLabel })) : null,
+      p.children,
       has(p.count) ? h('span', { className: 'ap-chip__conf' }, p.count) : null,
       has(p.confidence) ? h('span', { className: 'ap-chip__conf' }, p.confidence + '%') : null];
     // With a press, the chip is one stop for Tab: Backspace on the press does what the cross does; Delete does not.
+    // Shift+F10 or the menu key on the press opens the chip's menu, as its button does.
+    var menu = hasMenu ? h('button', { type: 'button', className: 'ap-chip__menu', 'aria-label': p.menuLabel || 'More', 'aria-haspopup': 'menu', 'aria-expanded': p.menuOpen ? true : false, tabIndex: pressable ? -1 : undefined, onClick: p.onMenu }, h(Icon, { name: 'chevron-down', size: 10 })) : null;
     var x = p.onRemove || p.removable ? h('button', { type: 'button', className: 'ap-chip__x', 'aria-label': p.removeLabel || 'Remove tag', tabIndex: pressable ? -1 : undefined, onClick: p.onRemove }, h(Icon, { name: 'close', size: 10 })) : null;
     function onKeyDown(e) {
-      if (e.key === 'Backspace' && p.onRemove) { e.preventDefault(); p.onRemove(); }
+      if (e.key === 'Backspace' && p.onRemove) { e.preventDefault(); p.onRemove(); return; }
+      if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && p.onMenu) { e.preventDefault(); p.onMenu(); }
     }
-    var kids = pressable ? [h.apply(null, ['button', { type: 'button', className: 'ap-chip__press', 'aria-label': p.pressLabel, onClick: p.onClick, onKeyDown: onKeyDown }].concat(body)), x] : body.concat([x]);
-    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.className) }].concat(kids));
+    var kids = pressable ? [h.apply(null, ['button', { type: 'button', className: 'ap-chip__press', 'aria-label': p.pressLabel, onClick: p.onClick, onKeyDown: onKeyDown }].concat(body)), menu, x] : body.concat([menu, x]);
+    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.warning && 'has-warning', p.className), title: p.title }].concat(kids));
   }
 
   function Badge(p) {
@@ -507,6 +516,20 @@
     }));
   }
 
+  // What a tag goes with on the files: a label, a row per related tag with the files they share, and "and N more".
+  function RelationList(p) {
+    var items = Array.isArray(p.items) ? p.items : [];
+    return h('div', { className: cx('ap-rel', p.className) },
+      has(p.title) ? h('span', { className: 'ap-rel__title' }, p.title) : null,
+      items.length ? h('ul', { className: 'ap-rel__list' }, items.map(function (it, i) {
+        return h('li', { key: i }, h('button', { type: 'button', className: 'ap-rel__row', onClick: p.onOpen ? function () { p.onOpen(i); } : undefined },
+          h('span', { className: 'ap-rel__name' }, it.name),
+          has(it.detail) ? h('span', { className: 'ap-rel__detail' }, it.detail) : null,
+          has(it.count) ? h('span', { className: 'ap-rel__count' }, it.count) : null));
+      })) : (has(p.empty) ? h('span', { className: 'ap-rel__empty' }, p.empty) : null),
+      p.moreLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onMore }, p.moreLabel) : null);
+  }
+
   // One download: its name and sizes, its state in words, a bar while it runs, pause and resume, or one button.
   var DOWNLOAD_TONE = { waiting: 'idle', downloading: 'idle', paused: 'warn', checking: 'idle', done: 'ok', failed: 'danger' };
   function DownloadRow(p) {
@@ -547,6 +570,6 @@
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
-    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock
+    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList
   };
 })();

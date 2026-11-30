@@ -15,7 +15,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 3290px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
 <!-- The screen: a tool tab of its own, like Duplicates -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
@@ -26,7 +26,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
 <span style="font-size: 15px; font-weight: 600">Review</span>
 <span style="color: var(--mute)">Tags found beside and inside 612 files in the library folders</span>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 14,New names 380" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Suggested 1,406,Not sure 212,Conflicts 3,New names 380,Check again 6" default-value="Suggested 1,406" aria-label="What to review" style="margin-left: auto"></x-import>
 </div>
 
 <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
@@ -96,19 +96,19 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Conflicts: one answer for the group</span>
-<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Artist: alpha or beta?</span><span style="color: var(--mute)">On 14 files the sources disagree</span></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Conflicts: the medium only</span>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Medium: photo or illustration?</span><span style="color: var(--mute)">On 3 files the sources disagree</span></div>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{cHead}}" columns="{{ccols}}"></x-import><sc-for list="{{cands}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{ccols}}"></x-import></sc-for></div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is alpha</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is beta</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
-<span style="color: var(--mute)">Only for an artist or a medium, of which a file has one. The one chosen is confirmed and the other taken off, so it is not suggested again.</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is photo</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">It is illustration</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Neither</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
+<span style="color: var(--mute)">Only for the medium, of which a file has one. The one chosen is confirmed and the other taken off, so it is not suggested again. Two artists, people, characters or series on a file are each suggested, never a conflict (ADR 0049).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">New names: found, but no tag has them</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{nHead}}" columns="{{ncols}}"></x-import><sc-for list="{{names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{ncols}}"></x-import></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="初音ミク" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
-<span style="color: var(--mute)">The list at the left is 400 wide for them, so the name and the site fit. Ctrl and a click picks several. Once a name is mapped it is matched on every file without asking again. Several selected: "Create 3 tags as their kinds", "Not tags".</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+<span style="color: var(--mute)">The panel of a New name is drawn in full below (ADR 0049). The list at the left is 400 wide for them, so the name and the site fit. Ctrl and a click picks several. Once a name is mapped it is matched on every file without asking again. Several selected: "Create 3 tags as their kinds", "Not tags".</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -157,7 +157,7 @@ body{margin:0}
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">New names from the tagger</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4nh}}" columns="{{p4ncols}}"></x-import><sc-for list="{{p4names}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{p4ncols}}"></x-import></sc-for></div>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag and its series</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Same as an existing tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag and its series</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
 <span style="color: var(--mute)">A character comes with its series proposed, from the tagger's map; creating the character creates the series too, unless it exists.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">General names wait for 20 files</span>
@@ -184,15 +184,88 @@ body{margin:0}
 </div>
 </div>
 </div>
+
+<!-- Tag identity (ADR 0049) -->
+<div style="flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: what a name is, and who drew, shows or made it (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Agreed with the owner</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A New name an artist field states</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="xyz" meta="Artist · stated" count="34 files" style="display: block">From the artist field of a pixiv sidecar on 30, Danbooru's artist part of the name on 4.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-weight: 600">Artist</span><span style="color: var(--mute)">— stated by the sidecar</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Artist" style="margin-left: auto"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.RelationList" title="Its files show" items="{{idShows}}" style="display: block"></x-import>
+<span style="color: var(--mute)">Context for you, not a reason: an artist is never another name of the characters they draw.</span>
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="xyz" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create the tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Another name for…</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Create the tag: a new one, or a name that is taken</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; align-items: flex-end"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="Shenhe" style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="Keep “shenhe (genshin impact)” as another name"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="color: var(--mute)">Series</span><x-import component-from-global-scope="AtelierPaper.Chip" removable="{{yes}}">Genshin Impact</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" icon="plus">Add a series</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" style="align-self: flex-start">Create the tag</x-import>
+<span style="color: var(--mute)">No tag has the name yet: it is made, of the kind chosen, with the series proposed. The name as found is kept as another name only when ticked; ticked at first because the kind is stated.</span>
+<span style="font-weight: 600">When Shenhe (character) exists</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; align-items: flex-end"><x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="Shenhe" hint="Shenhe (character) has this name." style="flex: 1 1 140px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" value="Character"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary" style="align-self: flex-start">Another name for Shenhe (character)?</x-import>
+<span style="color: var(--mute)">Never made silently: the button says what it does before the click, and nothing is created.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Another name for…: the name's kind first, a stated kind never crossed</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Another name for" value="shen" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{idSameAs}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="xyz is an artist, as its source says." style="display: block">Shenhe is a character. Another name has the kind of its tag.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Create xyz as an artist</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet">Not a tag</x-import></div>
+<span style="color: var(--mute)">Tags of the name's kind come first; the other kinds follow the line, each with its kind. With a guessed kind any tag can be picked; the panel says “xyz becomes another name of Shenhe (character)” before the button.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A guessed kind, and pixiv's translated pair</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="shenhe (genshin impact)" meta="Character · a guess" count="12 files" style="display: block">A Zerochan name on 12 files.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-weight: 600">Character</span><span style="color: var(--mute)">— a guess: “genshin impact” in brackets is a series you have</span><x-import component-from-global-scope="AtelierPaper.Picker" value="Character" style="margin-left: auto"></x-import></div>
+<span style="color: var(--mute)">A guess says why and is only what Review proposes. A stated kind says who stated it: “Artist — stated by the sidecar”; changing it shows “The sidecar says artist” under the picker.</span>
+<span style="font-weight: 600">After an answer</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="申鶴 came with it on 41 files." action="Another name too" style="display: block">Pixiv gave 申鶴 with the translation “shenhe”. Another name for Shenhe (character) too?</x-import>
+<span style="color: var(--mute)">Offered on the same panel, one click; never added without it.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Check again: confirmed through a name since split off</span>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Check again" count="6"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Shenhe" meta="Character" count="6 files" style="display: block">Shenhe was confirmed while xyz was its other name. Nothing is ticked first.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{idTiles}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" style="display: block"><div style="position: absolute; top: 8px; left: 8px; display: flex; border-radius: 4px; background: var(--panel)"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{no}}" aria-label="{{t.name}}"></x-import></div></x-import></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Keep on 0 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Take off 0 ticked</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Later</x-import></div>
+<span style="color: var(--mute)">Written when “This is a different tag” splits an other name off (board 38) and a confirmed tag loses the support it had through it. Your confirmation is never taken back without asking.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">One file: two characters, two artists</span>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 1" tone="#7d6a85" name="__shenhe_ganyu_(genshin_impact)_genshin_impact_drawn_by_xyz_and_abc__5e1f.png" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{idHead}}" columns="{{idCols}}"></x-import><sc-for list="{{idCollab}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{idCols}}"></x-import></sc-for></div>
+<span style="color: var(--mute)">drawn_by_xyz_and_abc is two artists because both are known artists; an artist whose name has “_and_” stays whole otherwise. Nothing here is a conflict.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A cosplay photo: who is shown, who made it</span>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 1" tone="#5f7386" name="shenhe_cosplay_0412.jpg" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{idHead}}" columns="{{idCols}}"></x-import><sc-for list="{{idCosplay}}" as="r" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{idCols}}"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{idCosWhy}}"></x-import>
+<span style="color: var(--mute)">The person is who is shown (the cosplayer); the artist is who took the picture; the character is who is portrayed.</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The kinds, in their order</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{idKinds}}"></x-import>
+<span style="color: var(--mute)">The kind picker, the groups, J and K follow this order. No kind has a colour: the group's label says it, and where kinds are mixed the chip says it in words.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" kind="person">mira cos</x-import><x-import component-from-global-scope="AtelierPaper.Chip" kind="artist">k.lens</x-import><x-import component-from-global-scope="AtelierPaper.Chip" kind="character">Shenhe</x-import></div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0049 §3, §5, §8, §9)</span>
+<sc-for list="{{idRules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Decided with the owner (ADR 0049)</span>
+<sc-for list="{{idDecided}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+</div>
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":3290}}'>
 class Component extends DCLogic {
 renderVals() {
 const gcols = 'minmax(0, 1fr) 44px 44px';
 const g = (name, pct, n, selected) => ({ selected: !!selected, cells: [name, { text: pct, mono: true }, { text: n, mono: true }] });
 const groups = [
   { kind: 'Character', count: '6', rows: [g('hatsune miku', '87%', '38', true), g('aemeath', '81%', '24'), g('kagamine rin', '78%', '11')] },
+  { kind: 'Person', count: '3', rows: [g('mira cos', '74%', '6')] },
   { kind: 'Artist', count: '41', rows: [g('some-artist', '85%', '19'), g('painter', '72%', '8')] },
   { kind: 'General', count: '212', rows: [g('portrait', '91%', '377'), g('rim light', '80%', '96'), g('long hair', '80%', '88'), g('outdoors', '70%', '52')] },
 ];
@@ -215,18 +288,18 @@ const why = [
   { label: 'Together', value: '90%: 2 sources agree' },
 ];
 const ccols = 'minmax(0, 1fr) minmax(0, 1.4fr) 44px';
-const cHead = ['Artist', 'Found from', 'How sure'];
+const cHead = ['Medium', 'Found from', 'How sure'];
 const cands = [
-  ['alpha', 'Sidecar .json', { text: '80%', mono: true }],
-  ['beta', 'Sidecar .txt', { text: '80%', mono: true }],
+  ['photo', 'JoyTag: photo_(medium)', { text: '88%', mono: true }],
+  ['illustration', 'PixAI tagger', { text: '58%', mono: true }],
 ];
-const ncols = 'minmax(0, 1fr) 72px 72px 44px';
+const ncols = 'minmax(0, 1fr) 120px 72px 44px';
 const nHead = ['Name as found', 'Kind', 'Site', 'Files'];
 const names = [
-  { selected: true, cells: ['初音ミク', 'Character', 'Pixiv', { text: '64', mono: true }] },
-  { cells: ['オリジナル', 'General', 'Pixiv', { text: '51', mono: true }] },
-  { cells: ['x', 'Artist', 'Danbooru', { text: '22', mono: true }] },
-  { cells: ['sitting', 'General', 'Danbooru', { text: '19', mono: true }] },
+  { selected: true, cells: ['初音ミク', 'Character, a guess', 'Pixiv', { text: '64', mono: true }] },
+  { cells: ['オリジナル', 'General, a guess', 'Pixiv', { text: '51', mono: true }] },
+  { cells: ['x', 'Artist, stated', 'Danbooru', { text: '22', mono: true }] },
+  { cells: ['sitting', 'General, stated', 'Danbooru', { text: '19', mono: true }] },
 ];
 const producers = [
   { label: 'sidecar', value: 'Sidecar .txt, .json or .yaml' },
@@ -242,7 +315,7 @@ const rules = [
   { n: '4', text: 'Suggestions are worked out again when a file is read again or the tags change; only what you have not answered is replaced.' },
   { n: '5', text: 'A name no tag has is never made a tag on its own: create it, map it to a tag, or ignore it. Ignored names are listed in the tag manager.' },
   { n: '6', text: 'Every item says where it was found. A file shows everything to review on it at the right.' },
-  { n: '8', text: 'Groups are listed by the kind of their tag (character, series, artist, medium, subject, general), the most files first within a kind; J and K follow that order. The tab opens on the first kind that has something when the one shown has nothing. A tile shows how sure on its badge; the tick has the panel behind it, so both read on any picture.' },
+  { n: '8', text: 'Groups are listed by the kind of their tag, in the kind order (character, series, person, artist, medium, subject, general, meta; ADR 0049), the most files first within a kind; J and K follow that order. The tab opens on the first kind that has something when the one shown has nothing. A tile shows how sure on its badge; the tick has the panel behind it, so both read on any picture.' },
   { n: '7', text: 'Only files in the library folders are reviewed.' },
 ];
 const p4found = [
@@ -284,7 +357,267 @@ const p4questions = [
   { n: 'Q2', text: 'Creating a character creates its series in the same press.' },
   { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s names: "PixAI tagger v0.9", "JoyTag" (the catalogue has no shorter form).' },
 ];
-return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
+const no = false;
+const idShows = [
+ {
+  "name": "Shenhe",
+  "count": 30,
+  "detail": "character"
+ },
+ {
+  "name": "Ganyu",
+  "count": 4,
+  "detail": "character"
+ }
+];
+const idSameAs = [
+ {
+  "label": "shen_art",
+  "hint": "Artist · 12",
+  "active": true
+ },
+ "-",
+ {
+  "label": "Shenhe",
+  "hint": "Character · 412"
+ },
+ {
+  "label": "shenhe fan",
+  "hint": "General · 2"
+ }
+];
+const idTiles = ['#7d6a85', '#6b7f93', '#8c7767', '#5f7386', '#77647f', '#9a8d7b'].map((tone, i) => ({ tone, name: 'File ' + (i + 1) }));
+const idCols = 'minmax(0, 1fr) 80px 80px 44px';
+const idHead = ['Tag', 'Kind', 'State', ''];
+const idCollab = [
+ [
+  "Shenhe",
+  "Character",
+  "Suggested",
+  {
+   "text": "90%",
+   "mono": true
+  }
+ ],
+ [
+  "Ganyu",
+  "Character",
+  "Suggested",
+  {
+   "text": "90%",
+   "mono": true
+  }
+ ],
+ [
+  "Genshin Impact",
+  "Series",
+  "Suggested",
+  {
+   "text": "90%",
+   "mono": true
+  }
+ ],
+ [
+  "xyz",
+  "Artist",
+  "Suggested",
+  {
+   "text": "85%",
+   "mono": true
+  }
+ ],
+ [
+  "abc",
+  "Artist",
+  "Suggested",
+  {
+   "text": "85%",
+   "mono": true
+  }
+ ],
+ [
+  "long hair",
+  "General",
+  "Suggested",
+  {
+   "text": "80%",
+   "mono": true
+  }
+ ]
+];
+const idCosplay = [
+ [
+  "Shenhe",
+  "Character",
+  "Suggested",
+  {
+   "text": "82%",
+   "mono": true
+  }
+ ],
+ [
+  "Genshin Impact",
+  "Series",
+  "Suggested",
+  {
+   "text": "82%",
+   "mono": true
+  }
+ ],
+ [
+  "mira cos",
+  "Person",
+  "New name",
+  {
+   "text": "90%",
+   "mono": true
+  }
+ ],
+ [
+  "k.lens",
+  "Artist",
+  "Suggested",
+  {
+   "text": "90%",
+   "mono": true
+  }
+ ],
+ [
+  "photo",
+  "Medium",
+  "Suggested",
+  {
+   "text": "88%",
+   "mono": true
+  }
+ ],
+ [
+  "cosplay",
+  "Subject",
+  "Suggested",
+  {
+   "text": "80%",
+   "mono": true
+  }
+ ]
+];
+const idCosWhy = [
+ {
+  "label": "mira cos",
+  "value": "The cosplayer field of the sidecar · person, stated"
+ },
+ {
+  "label": "k.lens",
+  "value": "EXIF creator · artist, stated"
+ },
+ {
+  "label": "Shenhe",
+  "value": "PixAI tagger, 82 %; its series from the tagger's map"
+ }
+];
+const idKinds = [
+ {
+  "label": "Character",
+  "value": "A fictional person or creature; in any number of series"
+ },
+ {
+  "label": "Series",
+  "value": "A work or franchise"
+ },
+ {
+  "label": "Person",
+  "value": "A real person shown: a cosplayer, a model"
+ },
+ {
+  "label": "Artist",
+  "value": "Who made the image: illustrator, photographer"
+ },
+ {
+  "label": "Medium",
+  "value": "What the image is; one per file"
+ },
+ {
+  "label": "Subject",
+  "value": "What it is about: cosplay, portrait"
+ },
+ {
+  "label": "General",
+  "value": "Something visible"
+ },
+ {
+  "label": "Meta",
+  "value": "About the file: official art, scan, comic"
+ }
+];
+const idRules = [
+ {
+  "n": "15",
+  "text": "Every New name has a kind a source stated or a guess with its reason, and says which. A guess only decides what is proposed."
+ },
+ {
+  "n": "16",
+  "text": "\"Create the tag\" never takes an existing tag: on a taken name the button becomes \"Another name for Shenhe (character)?\", its own answer, and nothing is created."
+ },
+ {
+  "n": "17",
+  "text": "A new tag keeps the name as found as another name only when \"Keep … as another name\" is ticked; it is ticked at first only when the key differs and the kind is stated or guessed."
+ },
+ {
+  "n": "18",
+  "text": "\"Another name for…\" lists the name's kind first. A stated kind is never crossed: the refusal offers \"Create xyz as an artist\" and \"Not a tag\"."
+ },
+ {
+  "n": "19",
+  "text": "An artist's panel shows the characters on its files as context; drawing a character never makes the artist another name of it."
+ },
+ {
+  "n": "20",
+  "text": "Pixiv's translated pair: once one name is answered, the other is offered on the same panel, one click."
+ },
+ {
+  "n": "21",
+  "text": "Artists, people, characters and series take any number per file, each suggested; Conflicts are for the medium only."
+ },
+ {
+  "n": "22",
+  "text": "Check again lists confirmed tags that lost their support when an other name was split off; nothing ticked first; Keep or Take off, one undo step."
+ },
+ {
+  "n": "23",
+  "text": "An other name under suspicion (board 38) gives at most Not sure until it is answered."
+ }
+];
+const idDecided = [
+ {
+  "n": "D1",
+  "text": "Several artists per file: two sources naming two artists give two suggestions."
+ },
+ {
+  "n": "D2",
+  "text": "A new kind person for who is shown (a cosplayer, a model); the photographer stays an artist."
+ },
+ {
+  "n": "D3",
+  "text": "A new kind meta for what is about the file (official art, scan)."
+ },
+ {
+  "n": "D4",
+  "text": "A Twitter/X account from the page address alone is Not sure (trust 0.7)."
+ },
+ {
+  "n": "D5",
+  "text": "drawn_by_a_and_b is split only when both parts are known artists."
+ },
+ {
+  "n": "D6",
+  "text": "A pixiv pair's second name is offered on the same panel."
+ },
+ {
+  "n": "D7",
+  "text": "An other name under suspicion gives no suggestion until answered; after a split, confirmed tags are asked again, never taken off."
+ }
+];
+return {  no, idShows, idSameAs, idTiles, idCols, idHead, idCollab, idCosplay, idCosWhy, idKinds, idRules, idDecided, yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }
 }
 </script>

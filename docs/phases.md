@@ -13,6 +13,7 @@ The short form of the [plan](plan.md#phases): what each phase delivers, what it 
 | 3 | Suggested tags, review, search, the tag manager | Large | Design |
 | 3b | Saved views and collections, undo, export and the update path | Medium | Design |
 | 4 | Automatic tags, suggestions learned from your examples, "find similar", groups | Large | Design |
+| 4b | Tags that say what they name: artists apart from characters, a person kind for cosplayers and models, several series per character, several artists per file, kind prefixes in the tag field | Medium | Design: ADR 0049 accepted, boards wait for the owner |
 | 5 | Saving from a web address; Qwen captions | Medium | Design |
 | 6 | Video, documents, browser extension, Linux, other interface languages | Not planned in detail | |
 | 7 | A command line (`rl ls`, `rl find`) and an MCP server | Small to medium | Design |
@@ -123,6 +124,19 @@ Checked by an automated test, with a rename of their folder in the app between (
 | A design note | Settled in [0047](adr/0047-phase-4-fast-models.md); the pause thresholds and the classifier's numbers start from its values, measured on your machine and tags only when you ask |
 
 **Done when:** the whole library is tagged and embedded in the background without a dropped frame in a game, and "find similar" answers in under 200 ms.
+
+## Phase 4b: tag identity
+
+**Delivers:** an other name is only another name of the same thing, of the same kind, and never made without the owner's answer; artists, characters, series and the new kind person (a cosplayer, a model: who is shown, beside the artist who made the image) kept apart; several artists per file and several series per character; a meta kind; "Drawn by", "Cosplayed by" and the other relations shown from the confirmed tags; a kind prefix in the tag field (`artist:xyz`, `person:`, …, the keys search takes); wrong other names found and repaired, one undo step each ([ADR 0049](adr/0049-tag-identity-aliases-and-relations.md)).
+
+**Needs:**
+
+| From | What |
+|---|---|
+| Phase 4 | The merge with the taggers, the name census, the review screen and the tag manager |
+| A design note | Settled in [0049](adr/0049-tag-identity-aliases-and-relations.md); boards 4, 24, 26, 32, 38, 39 and 43 redrawn, to be agreed first |
+
+**Done when:** an artist kept as a character's other name stops being suggested as that character, the owner repairs it in one undo step, and a cosplay photo carries its person, character, series and photographer: as automated tests on synthetic files.
 
 ## Phase 5: capture and captions
 

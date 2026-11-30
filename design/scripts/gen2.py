@@ -18,7 +18,7 @@ T = {
 CSS = r"""/* Atelier Paper components. Every value comes from a token, with the Paper value as fallback. */
 .ap-icon{flex:none;display:block}
 .ap-mono{font-family:$mono;font-size:12px}
-.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+.ap-focus,.ap-btn:focus-visible,.ap-seg button:focus-visible,.ap-switch:focus-visible,.ap-check:focus-visible,.ap-row:focus-visible,.ap-picker:focus-visible,.ap-crumb:focus-visible,.ap-folder:focus-visible,.ap-pill__action:focus-visible,.ap-pill__open:focus-visible,.ap-tab__label:focus-visible,.ap-menu button:focus-visible,.ap-lrow__sort:focus-visible,.ap-disclosure__toggle:focus-visible,.ap-group--button:focus-visible,.ap-iconpick button:focus-visible,.ap-chip__press:focus-visible,.ap-chip__menu:focus-visible,.ap-rel__row:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 
 .ap-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:$ctl;padding:0 12px;border:0;border-radius:$rsm;background:$chip;color:$text;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-btn--primary{padding:0 14px;background:$accent;color:$on;font-weight:600}
@@ -86,6 +86,22 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-chip__press{display:inline-flex;align-items:center;gap:6px;align-self:stretch;margin-left:-8px;padding:0 0 0 8px;border:0;border-radius:$rsm;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}
 .ap-chip__press:last-child{margin-right:-8px;padding-right:8px}
 .ap-chip.is-pressable:hover{background:$raised}
+.ap-chip__kind{color:$mute;font-size:12px}
+.ap-chip__warn{display:inline-flex;margin-left:-2px;color:$warn}
+.ap-chip__menu{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:$mute;cursor:pointer}
+.ap-chip__menu:hover,.ap-chip__menu[aria-expanded=true]{background:$raised;color:$text}
+.ap-chip__menu+.ap-chip__x{margin-left:-4px}
+
+.ap-rel{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ap-rel__title{padding:0 0 2px;font-size:12px;line-height:16px;font-weight:600;color:$mute}
+.ap-rel__list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.ap-rel__row{display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-rel__row:hover{background:$raised}
+.ap-rel__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-rel__detail{color:$mute;white-space:nowrap}
+.ap-rel__count{font-family:$mono;font-size:12px;color:$mute}
+.ap-rel__empty{padding:4px 8px;color:$mute}
+.ap-rel>.ap-btn{align-self:flex-start}
 
 .ap-badge{font-family:$mono;font-size:12px;color:$mute}
 .ap-badge--alert{padding:1px 6px;border-radius:$pill;background:$accent;color:$on;font-size:11px}
@@ -303,7 +319,7 @@ ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-rig
               'plus', 'pause', 'lock', 'tag', 'image', 'trash',
               'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
-              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen']
+              'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen', 'alert']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
              'camera', 'film', 'book', 'flag', 'tag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers']
 assert all(n in ICON_NAMES for n in PIN_ICONS)
@@ -391,8 +407,32 @@ add("Chip", "Inputs", 150, [
     ("pressLabel", "string", "Names the press when the name alone does not say what it does."),
     ("onRemove", "() => void", "Adds the remove button."),
     ("removeLabel", "string", "Names the remove button. Default `Remove tag`."),
+    ("kind", "string", "The tag's kind in words, before the name in `mute`, where tags of several kinds are mixed: `artist`, `person`. Never a colour."),
+    ("warning", "boolean", "A warning mark in `warn` before the name: something about the tag waits for the owner's answer."),
+    ("warningLabel", "string", "What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`."),
+    ("title", "string", "Tooltip of the chip: where the tag or name came from."),
+    ("onMenu", "() => void", "Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press."),
+    ("menuLabel", "string", "Names the menu button, such as `More for 申鶴`. Default `More`."),
+    ("menuOpen", "boolean", "The menu is open: `aria-expanded` on the button."),
     ("children", "ReactNode", "The tag name."),
-], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')))""")
+], """col(row(h(A.Chip,null,'portrait'),h(A.Chip,{onRemove:function(){}},'aemeath'),h(A.Chip,{variant:'filter'},'Filter on'),h(A.Chip,{variant:'excluded'},'Excluded')),row(h(A.Chip,{variant:'suggested',confidence:92},'long hair'),h(A.Chip,{variant:'suggested',confidence:41,muted:true},'outdoors')),row(h(A.Chip,{variant:'suggested',confidence:90,onClick:function(){},onRemove:function(){},removeLabel:'Reject hatsune miku'},'hatsune miku'),h(A.Chip,{variant:'suggested',confidence:50,muted:true,onClick:function(){},onRemove:function(){},removeLabel:'Reject twintails'},'twintails')),row(h(A.Chip,{kind:'artist'},'xyz'),h(A.Chip,{kind:'person',variant:'suggested',confidence:72},'mira cos'),h(A.Chip,{title:'Answered in Review',onMenu:function(){},menuLabel:'More for 申鶴'},'申鶴'),h(A.Chip,{warning:true,warningLabel:'Named as an artist on 34 files',title:'Made before 30 Nov 2026',onMenu:function(){},menuLabel:'More for xyz',onRemove:function(){},removeLabel:'Remove xyz'},'xyz')))""",
+    None, None)
+add("RelationList", "Content", 210, [
+    ("title", "string", "The relation, as a label: `Drawn by`, `Cosplayed by`, `Appears with`."),
+    ("items", "{name, count, detail?}[]", "The related tags, the most files first; `count` is the files they share, `detail` an optional word in `mute` such as a kind."),
+    ("onOpen", "(index: number) => void", "A row is a button: it opens the files with both tags."),
+    ("moreLabel", "string", "The last line when there are more than the rows shown, such as `and 14 more`."),
+    ("onMore", "() => void", "Shows the rest."),
+    ("empty", "string", "Shown when there are no rows, such as `No artist on its files yet`."),
+], """h('div',{style:{display:'flex',gap:24,flexWrap:'wrap'}},h('div',{style:{width:260}},h(A.RelationList,{title:'Drawn by',items:[{name:'xyz',count:34},{name:'abc',count:12},{name:'def',count:9},{name:'mori_k',count:7},{name:'tsubasa',count:5}],moreLabel:'and 14 more'})),h('div',{style:{width:260}},h(A.RelationList,{title:'Cosplayed by',items:[{name:'mira cos',count:6,detail:'person'}]})),h('div',{style:{width:260}},h(A.RelationList,{title:'Appears with',items:[],empty:'No other character on its files yet'})))""",
+    "What a tag goes with on the files, worked out from the confirmed tags: a relation's label, then a row per related tag with the files they share.",
+    ["The label in the `label` type and `mute`, like a SectionLabel without a fold.",
+     "A row is a 28px button: the name, an optional word in `mute`, and the count in mono `mute` at the right; `raised` on hover. It opens the files that have both tags.",
+     "The most files first; the screen shows five and puts the rest behind the last line, a plain button such as `and 14 more`.",
+     "Never an other name and never a stored link: the rows say what the files show, and change with them. A stored relation (a character's series) is shown with Chips, not here.",
+     "With no rows, one line in `mute` says so.",
+     "The words are the screen's: the list writes no text of its own."])
+
 
 add("Tabs", "Navigation", 80, [
     ("items", "(string | {value, label})[]", "The tabs, left to right. A plain string is both value and label; give values when two tabs may share a title."),
@@ -793,14 +833,14 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Thirty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-five coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, RelationList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
 | Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState, DownloadRow |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
