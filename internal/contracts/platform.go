@@ -105,6 +105,24 @@ const (
 // without an implementation.
 var ErrNoGPUReading = errors.New("the graphics card cannot be read on this system")
 
+// GPUInfo is what the graphics card and the system offer the runtime pack
+// (ADR 0047 §16): the NVIDIA card and its driver, read through the
+// driver's own library, and the VC++ runtime DLLs ONNX Runtime imports.
+type GPUInfo struct {
+	NVIDIA       bool   // an NVIDIA card answered through its driver's library
+	Name         string // the card's name
+	Driver       string // the driver's version, "621.01"
+	ComputeMajor int    // the card's compute capability, 8 and 6 for 8.6
+	ComputeMinor int
+	// VCMissing lists the VC++ runtime DLLs not in the system folder, by
+	// name; empty when all of them are there.
+	VCMissing []string
+}
+
+// VCRuntimeDLLs are the VC++ runtime DLLs onnxruntime.dll imports from the
+// system; the app neither ships nor downloads them.
+var VCRuntimeDLLs = []string{"MSVCP140.dll", "MSVCP140_1.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"}
+
 // ErrNoIcons is returned by Platform.FileIcon on a system without an
 // implementation. The UI then shows the file's type in place of an icon.
 var ErrNoIcons = errors.New("file icons are not supported on this system")
@@ -190,6 +208,16 @@ type Platform interface {
 	// the app's, not as other programs'. Called every few seconds by the
 	// governor. ErrNoGPUReading where nothing can be read.
 	GPUUsage(own []int) (GPUUsage, error)
+	// GPUInfo says what the graphics card and its driver are, and whether
+	// the VC++ runtime is there, for the runtime pack. A machine without an
+	// NVIDIA card or its driver's library answers with NVIDIA false, not an
+	// error.
+	GPUInfo() (GPUInfo, error)
+	// Proxy is the proxy the system's settings give for an address, nil
+	// for none: on Windows the current user's WinHTTP settings, a fixed
+	// proxy or the automatic script; elsewhere the environment. Model and
+	// runtime downloads go through it (ADR 0047 §4).
+	Proxy(target *url.URL) (*url.URL, error)
 	// ChildProcesses lists the processes started by pid and, in turn, by
 	// them: the app's worker and its web view's processes.
 	ChildProcesses(pid int) ([]int, error)

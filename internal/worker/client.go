@@ -116,10 +116,12 @@ type flight struct {
 }
 
 // Lost is what was with a worker when it went away: whether a load_runtime
-// was, and the models whose load_model, embed or tag were, each once. The
-// supervisor counts the exit against them (ADR 0047 §13).
+// was, whether a load_model was, and the models whose load_model, embed or
+// tag were, each once. The supervisor counts the exit against them (ADR
+// 0047 §13).
 type Lost struct {
 	Runtime bool
+	Loading bool
 	Models  []string
 }
 
@@ -203,8 +205,11 @@ func lostOf(pending map[int64]flight) Lost {
 	var l Lost
 	seen := map[string]bool{}
 	for _, f := range pending {
-		if f.method == c.MethodLoadRuntime {
+		switch f.method {
+		case c.MethodLoadRuntime:
 			l.Runtime = true
+		case c.MethodLoadModel:
+			l.Loading = true
 		}
 		if f.model != "" && !seen[f.model] {
 			seen[f.model] = true

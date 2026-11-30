@@ -1,0 +1,239 @@
+package models
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"sync"
+	"time"
+
+	"reflib/internal/api"
+	c "reflib/internal/contracts"
+	"reflib/internal/worker"
+)
+
+// Store is what the manager keeps in library.db: the models' rows and
+// roles, and the settings (the models folder, the delete switch).
+type Store interface {
+	c.ModelStore
+	c.SettingsStore
+}
+
+// Runtime is the part of the supervised worker the manager drives:
+// *worker.Supervisor. It loads the runtime and a model for the known-answer
+// check, unloads a model before its files go, and restarts the worker
+// without the runtime before the folder moves.
+type Runtime interface {
+	Worker
+	LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.LoadRuntimeResult, error)
+	UnloadModel(ctx context.Context, model string) error
+	RestartWithoutRuntime(ctx context.Context) error
+	RetryModel(model string)
+	SetPack(p c.LoadRuntimeParams)
+	State() worker.State
+}
+
+var _ Runtime = (*worker.Supervisor)(nil)
+
+// Manager downloads, checks, moves and removes the models and the runtime
+// pack (ADR 0014, 0047 §4, §11, §16). There is one; it is a struct, not an
+// interface. Its tests run it against a local HTTP server.
+type Manager struct {
+	store Store
+	plat  c.Platform
+	cat   Catalogue
+	http  *http.Client
+
+	// ProgramDir is the folder of reflib.exe, where the default models
+	// folder is.
+	ProgramDir string
+	// Runtime is the running worker's supervisor; nil, or a nil result,
+	// while there is none.
+	Runtime func() Runtime
+	// Emit sends an event to the UI; nil sends none.
+	Emit func(name string, data any)
+	// CanLoad is the governor's: whether a model needing that much of the
+	// card's memory may load now. nil lets it.
+	CanLoad func(needMB int) (bool, string)
+	// Updates fetches a newer catalogue. nil: the catalogue is the
+	// built-in one only, until the owner decides where updates come from.
+	Updates Updates
+
+	clock      func() time.Time
+	sameDrive  func(a, b string) bool // whether a rename moves a folder between a and b
+	saveEvery  time.Duration // how often a download's progress is stored
+	emitEvery  time.Duration // and sent
+	mu         sync.Mutex
+	jobs       map[string]*job // downloads and checks running, by model ID
+	moving     bool
+	rev        int64
+	wg         sync.WaitGroup
+	packMu     sync.Mutex // one check of the pack's files at a time
+	stopped    bool
+	stopOnce   sync.Once
+	baseCtx    context.Context
+	cancelBase context.CancelFunc
+}
+
+// job is a download or a check running in the background.
+type job struct {
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+// NewManager makes the manager over the built-in catalogue.
+func NewManager(store Store, plat c.Platform, programDir string) (*Manager, error) {
+	cat, err := BuiltIn()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &Manager{
+		store: store, plat: plat, cat: cat, http: newClient(plat), ProgramDir: programDir,
+		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
+		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
+	}, nil
+}
+
+// Catalogue is the catalogue in use.
+func (m *Manager) Catalogue() Catalogue {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.cat
+}
+
+// Start goes on with what was under way when the app last closed: a
+// download that was running resumes, a check that had not ended runs
+// again. A paused download stays paused.
+func (m *Manager) Start(ctx context.Context) error {
+	rows, err := m.store.Models(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		switch row.State {
+		case c.ModelDownloading:
+			m.begin(row.ID, m.install)
+		case c.ModelChecking:
+			m.begin(row.ID, m.checkJob)
+		}
+	}
+	return nil
+}
+
+// Stop ends the downloads and checks, keeping their parts and their
+// state, and waits for them.
+func (m *Manager) Stop() {
+	m.stopOnce.Do(func() {
+		m.mu.Lock()
+		m.stopped = true
+		m.mu.Unlock()
+		m.cancelBase()
+		m.wg.Wait()
+	})
+}
+
+// begin runs work for a model in the background, unless something runs
+// for it already. It reports whether it started.
+func (m *Manager) begin(id string, work func(ctx context.Context, id string) error) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.stopped || m.jobs[id] != nil {
+		return false
+	}
+	ctx, cancel := context.WithCancel(m.baseCtx)
+	j := &job{cancel: cancel, done: make(chan struct{})}
+	m.jobs[id] = j
+	m.wg.Add(1)
+	go func() {
+		defer m.wg.Done()
+		defer close(j.done)
+		defer cancel()
+		err := work(ctx, id)
+		m.mu.Lock()
+		delete(m.jobs, id)
+		m.mu.Unlock()
+		if err != nil && !errors.Is(err, context.Canceled) {
+			log.Printf("models: %s: %v", id, err)
+		}
+		m.changed(id)
+	}()
+	return true
+}
+
+// halt cancels a model's work and waits for it. It reports whether any
+// ran.
+func (m *Manager) halt(id string) bool {
+	m.mu.Lock()
+	j := m.jobs[id]
+	m.mu.Unlock()
+	if j == nil {
+		return false
+	}
+	j.cancel()
+	<-j.done
+	return true
+}
+
+// running says whether work runs for a model.
+func (m *Manager) running(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.jobs[id] != nil
+}
+
+// anyRunning says whether any download or check runs.
+func (m *Manager) anyRunning() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.jobs) > 0
+}
+
+// runtime is the running worker, or nil.
+func (m *Manager) runtime() Runtime {
+	if m.Runtime == nil {
+		return nil
+	}
+	return m.Runtime()
+}
+
+// changed tells the UI a model's row changed; "" for the folder or all.
+func (m *Manager) changed(id string) {
+	if m.Emit == nil {
+		return
+	}
+	ev := api.ModelsChanged{ID: id}
+	if id != "" {
+		if row, err := m.store.Model(context.Background(), id); err == nil {
+			ev.State, ev.Done, ev.Total = string(row.State), row.BytesDone, row.BytesTotal
+		}
+	}
+	m.mu.Lock()
+	m.rev++
+	ev.Rev = api.Rev{Rev: m.rev}
+	m.mu.Unlock()
+	m.Emit(api.EvModelsChanged, ev)
+}
+
+// installed is a model's row and its entry as installed.
+func (m *Manager) installed(ctx context.Context, id string) (c.InstalledModel, CatalogueEntry, error) {
+	row, err := m.store.Model(ctx, id)
+	if err != nil {
+		return c.InstalledModel{}, CatalogueEntry{}, err
+	}
+	var e CatalogueEntry
+	if err := json.Unmarshal(row.Manifest, &e); err != nil || e.ID == "" {
+		return row, CatalogueEntry{}, errors.New(id + ": the manifest as installed cannot be read")
+	}
+	return row, e, nil
+}
+
+// setState stores a model's state and tells the UI.
+func (m *Manager) setState(ctx context.Context, id string, state c.ModelState, detail string) {
+	if err := m.store.SetModelState(context.WithoutCancel(ctx), id, state, detail); err != nil {
+		log.Printf("models: %s: storing the state %s: %v", id, state, err)
+	}
+	m.changed(id)
+}

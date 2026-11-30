@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"time"
@@ -18,6 +19,10 @@ var ErrModelDisabled = errors.New("worker: the model stopped the worker three ti
 // ErrRuntimeFailed is returned for model work while the worker runs without
 // the runtime because it kept stopping with it, until RetryRuntime.
 var ErrRuntimeFailed = errors.New("worker: the model runtime keeps stopping the worker")
+
+// ErrPackBroken is returned when the runtime pack's files are wrong or
+// missing: load_runtime is not sent (ADR 0047 §16).
+var ErrPackBroken = errors.New("worker: the runtime pack's files are wrong or missing")
 
 // modelFailures is how many exits a model may cause before it is disabled.
 const modelFailures = 3
@@ -36,6 +41,9 @@ type modelState struct {
 	busy      int           // model requests with the worker
 	drained   chan struct{} // closed when busy returns to 0; nil unless waited for
 	retired   *Client       // a worker the app asked to restart: its exit is not counted
+	// check verifies the pack's files before each load_runtime; nil
+	// trusts them.
+	check func(c.LoadRuntimeParams) error
 }
 
 func newModelState() modelState {
@@ -143,6 +151,9 @@ func (s *Supervisor) replay(cl *Client) error {
 		return nil
 	}
 	ctx := context.Background()
+	if err := s.checkPack(*pack); err != nil {
+		return s.replayFailed(err, func() { s.models.drop() })
+	}
 	if _, err := cl.LoadRuntime(ctx, *pack); err != nil {
 		return s.replayFailed(err, func() { s.models.drop() })
 	}
@@ -187,6 +198,9 @@ func (s *Supervisor) LoadRuntime(ctx context.Context, p c.LoadRuntimeParams) (c.
 		return c.LoadRuntimeResult{}, err
 	}
 	defer unlock()
+	if err := s.checkPack(p); err != nil {
+		return c.LoadRuntimeResult{}, err
+	}
 	return onModels(s, ctx, "", func(cl *Client) (c.LoadRuntimeResult, error) {
 		r, err := cl.LoadRuntime(ctx, p)
 		if err == nil {
@@ -253,6 +267,9 @@ func (s *Supervisor) ensureRuntime(ctx context.Context, cl *Client) error {
 	}
 	if pack == nil {
 		return &c.WorkerError{Code: c.ErrNoRuntime, Message: "no model runtime has been loaded"}
+	}
+	if err := s.checkPack(*pack); err != nil {
+		return err
 	}
 	if _, err := cl.LoadRuntime(ctx, *pack); err != nil {
 		return err
@@ -389,4 +406,58 @@ func (s *Supervisor) RetryRuntime() {
 	s.mu.Lock()
 	s.models.failed, s.models.exits = false, nil
 	s.mu.Unlock()
+}
+
+// SetPackCheck sets what verifies the runtime pack's files before each
+// load_runtime, the first load, the load after the card was freed and the
+// replay alike, and after a worker went away during a load_runtime or a
+// load_model: a pack found broken then counts the exit against nothing
+// (ADR 0047 §16). nil trusts the files.
+func (s *Supervisor) SetPackCheck(check func(c.LoadRuntimeParams) error) {
+	s.mu.Lock()
+	s.models.check = check
+	s.mu.Unlock()
+}
+
+// SetPack points the kept runtime at another folder, without loading it:
+// the pack moved with the models folder while the worker ran without it.
+// The next load_runtime, of a load or a replay, uses it.
+func (s *Supervisor) SetPack(p c.LoadRuntimeParams) {
+	s.mu.Lock()
+	if s.models.pack != nil {
+		s.models.pack = &p
+	}
+	s.mu.Unlock()
+}
+
+// checkPack verifies the pack's files, as ErrPackBroken when they are
+// wrong. Called without mu: a check may hash a file.
+func (s *Supervisor) checkPack(p c.LoadRuntimeParams) error {
+	s.mu.Lock()
+	check := s.models.check
+	s.mu.Unlock()
+	if check == nil {
+		return nil
+	}
+	if err := check(p); err != nil {
+		return fmt.Errorf("%w: %w", ErrPackBroken, err)
+	}
+	return nil
+}
+
+// packBroken says whether a worker went away while loading the runtime or
+// a model with a pack that the check now finds broken: then the exit is
+// the pack's, not a model's. Called without mu.
+func (s *Supervisor) packBroken(cl *Client) bool {
+	if cl == nil {
+		return false
+	}
+	lost := cl.Lost()
+	if !lost.Runtime && !lost.Loading {
+		return false
+	}
+	s.mu.Lock()
+	pack := s.models.pack
+	s.mu.Unlock()
+	return pack != nil && s.checkPack(*pack) != nil
 }

@@ -273,6 +273,7 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 // returns false. A worker the app asked to restart is started again at
 // once and counted nowhere.
 func (s *Supervisor) lost(cl *Client, why error) bool {
+	broken := s.packBroken(cl)
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
@@ -287,7 +288,9 @@ func (s *Supervisor) lost(cl *Client, why error) bool {
 		return true
 	}
 	s.state.Stop = stopCode(why)
-	if s.count(cl, time.Now()) {
+	if broken {
+		s.models.drop() // the next load checks the pack again, and refuses it
+	} else if s.count(cl, time.Now()) {
 		s.finished = true
 		s.liftGates()
 		s.mu.Unlock()

@@ -17,7 +17,6 @@ const (
 	EvTagsChanged     = "tags.changed"      // IDsChanged: files whose tags changed
 	EvReviewCount     = "review.count"      // ReviewCount
 	EvJobsProgress    = "jobs.progress"     // JobsProgress
-	EvModelsProgress  = "models.progress"   // []DownloadStatus
 	EvWorkerState     = "worker.state"      // WorkerState
 	EvCaptureProgress = "capture.progress"  // CaptureStatus
 	EvBackgroundState = "background.state"  // BackgroundState

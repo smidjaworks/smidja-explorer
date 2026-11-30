@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -298,4 +299,70 @@ func TestAWorkerHoldingModelsDoesNotRest(t *testing.T) {
 func isCode(err error, code string) bool {
 	var werr *c.WorkerError
 	return errors.As(err, &werr) && werr.Code == code
+}
+
+func TestABrokenPackIsNotLoaded(t *testing.T) {
+	w := supervise(t, scripted)
+	ctx := ctxFor(t)
+	missing := errors.New("cudnn_graph64_9.dll is missing")
+	w.SetPackCheck(func(c.LoadRuntimeParams) error { return missing })
+	if _, err := w.LoadRuntime(ctx, c.LoadRuntimeParams{Dir: `C:\pack`}); !errors.Is(err, ErrPackBroken) || !errors.Is(err, missing) {
+		t.Fatalf("got %v, want the pack refused", err)
+	}
+	if _, err := w.Thumbnail(ctx, c.ThumbnailParams{Path: "x"}); errors.Is(err, ErrStopped) {
+		t.Fatal(err)
+	}
+	if got := lastLog(t); slices.ContainsFunc(got, func(s string) bool { return s != "hello" && s != "thumbnail x" }) {
+		t.Errorf("a broken pack was sent: %q", got)
+	}
+}
+
+func TestAnExitWhileLoadingWithABrokenPackCountsAgainstNoModel(t *testing.T) {
+	w := loaded(t)
+	ctx := ctxFor(t)
+	var broken sync.Mutex
+	bad := false
+	w.SetPackCheck(func(c.LoadRuntimeParams) error {
+		broken.Lock()
+		defer broken.Unlock()
+		if bad {
+			return errors.New("a file changed")
+		}
+		return nil
+	})
+	broken.Lock()
+	bad = true
+	broken.Unlock()
+	if err := w.LoadModel(ctx, model("bad-crash")); !errors.Is(err, ErrStopped) {
+		t.Fatalf("the load that crashed it: %v", err)
+	}
+	for range modelFailures {
+		if err := w.LoadModel(ctx, model("bad-crash")); !errors.Is(err, ErrPackBroken) {
+			t.Fatalf("a load with the pack broken: got %v", err)
+		}
+	}
+	broken.Lock()
+	bad = false
+	broken.Unlock()
+	if err := w.LoadModel(ctx, model("good")); err != nil {
+		t.Errorf("with the pack whole again: %v", err)
+	}
+	if st := w.State(); len(st.Disabled) != 0 || st.Runtime != RuntimeLoaded {
+		t.Errorf("state %+v", st)
+	}
+}
+
+func TestAMovedPackIsLoadedFromItsNewFolder(t *testing.T) {
+	w := loaded(t, "a")
+	ctx := ctxFor(t)
+	if err := w.RestartWithoutRuntime(ctx); err != nil {
+		t.Fatal(err)
+	}
+	w.SetPack(c.LoadRuntimeParams{Dir: `D:\pack`})
+	if err := w.LoadModel(ctx, model("a")); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastLog(t); !slices.Contains(got, `load_runtime D:\pack`) {
+		t.Errorf("sent %q", got)
+	}
 }

@@ -19,6 +19,7 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/models"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -69,6 +70,7 @@ type shell struct {
 	purge   *app.Purger
 	hash    *app.Hasher
 	repair  *app.VectorRepair // nil until library.db can list the embeddings' markers
+	models  *models.Manager
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
@@ -178,9 +180,39 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
 	sh.core = core
+	if err := sh.useModels(plat); err != nil {
+		return err
+	}
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)
 	}
+	sh.wails.RegisterService(application.NewService(models.NewService(sh.models)))
+	return nil
+}
+
+// useModels makes the model manager (ADR 0047 §4, §16): the models folder
+// beside reflib.exe by default, the worker it checks models with, the
+// governor's word on the card's memory, and the check of the runtime
+// pack's files before each load_runtime.
+func (sh *shell) useModels(plat contracts.Platform) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	mgr, err := models.NewManager(sh.lib, plat, filepath.Dir(exe))
+	if err != nil {
+		return err
+	}
+	mgr.Emit = sh.emit
+	mgr.CanLoad = sh.gov.CanLoad
+	mgr.Runtime = func() models.Runtime {
+		if s := sh.host.Supervisor(); s != nil {
+			return s
+		}
+		return nil
+	}
+	sh.host.CheckPack = mgr.VerifyPack
+	sh.models = mgr
 	return nil
 }
 
@@ -332,6 +364,9 @@ func (sh *shell) start() {
 	sh.core.Integrity.Damaged = sh.backlog.Damaged
 	sh.core.Integrity.Start()
 	sh.host.Start()
+	if err := sh.models.Start(context.Background()); err != nil {
+		log.Print("the model downloads and checks: ", err)
+	}
 	sh.gov.Start()
 	sh.prune.Start()
 	sh.hash.Start()
@@ -424,6 +459,7 @@ func (sh *shell) stop() {
 	if sh.repair != nil {
 		sh.repair.Stop() // between two pages, before vectors.db closes
 	}
+	sh.models.Stop()       // the downloads keep their parts; before the worker and the library
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
