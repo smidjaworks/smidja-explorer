@@ -1104,6 +1104,42 @@ export const en = defineMessages({
     "There is no library here. A new one starts empty: no tags, no notes. The old one is not touched and opens again when its drive is back.",
   "startup.newLibrary.start": "Start a new library",
   "startup.back": "Back",
+  "startup.check.title": "Checking the library",
+  "startup.check.updated":
+    "The app was updated to version {version}, so it checks library.db before opening it. Nothing is changed.",
+  "startup.check.unclean":
+    "The app did not end properly last time, so it checks library.db before opening it. Nothing is changed.",
+  "startup.check.damaged":
+    "library.db was found damaged last time, so it is checked again before it opens. Nothing is changed.",
+  "startup.check.bytes": "{file} · {done} of {total}",
+  "startup.check.size": "{file} · {total}",
+  "startup.damaged.title": "The library file is damaged",
+  "startup.damaged.body":
+    "{file} failed its check, so the app did not open or update it. Nothing was changed or deleted.",
+  "startup.damaged.first": "First problem found:",
+  "startup.damaged.useCopy": "Use the copy from {date}",
+  "startup.damaged.fresh": "Start a new library",
+  "startup.damaged.freshImport": "Start a new library and import an export",
+  "startup.damaged.freshImportShort": "Start a new library and import",
+  "startup.damaged.openAnyway": "Open it anyway",
+  "startup.damaged.showLog": "Open the log folder",
+  "startup.damaged.choice.copy": "Use the copy",
+  "startup.damaged.choice.copyText":
+    "Saved before the update of {date}; it passed its check. Changes made since then are not in it",
+  "startup.damaged.choice.import": "Import an export",
+  "startup.damaged.choice.importText": "A new library filled from your export of {date}",
+  "startup.damaged.choice.fresh": "Start a new library",
+  "startup.damaged.choice.freshText": "An empty library; the damaged file stays in the data folder",
+  "startup.damaged.choice.open": "Open it anyway",
+  "startup.damaged.choice.openText":
+    "Not advised: some tags or notes may read wrong or be lost; background work stays paused",
+  "startup.damaged.noCopy":
+    "There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.",
+  "startup.damaged.noCopyNoExport":
+    "There is no copy from before an update, and no export. A new library starts empty; the damaged file stays in the data folder.",
+  "startup.damaged.lastExport": "Last export: {date} · {path}",
+  "startup.damaged.noOpen":
+    "It cannot be opened as it is: this version would have to update it first, and a damaged file is never updated.",
   "settings.library.title": "Library folders",
   "settings.showHidden": "Show hidden and system files",
   "settings.library.add": "Add a folder",
@@ -1240,6 +1276,8 @@ export const en = defineMessages({
   "toast.renamed": 'Renamed to "{name}"',
   "toast.dataMoved": "The data folder was moved. The old one was kept.",
   "toast.dataNotMoved": "The data folder was not moved. The settings say why.",
+  "toast.restored": "Started from the copy of {date}. Changes since then are not in it",
+  "toast.thumbsRemade": "The thumbnails were damaged. They are being made again",
   "toast.copiedTo": { one: "{count} file copied to {dest}", other: "{count} files copied to {dest}" },
   "toast.movedTo": { one: "{count} file moved to {dest}", other: "{count} files moved to {dest}" },
   "toast.show": "Show",
@@ -1300,6 +1338,7 @@ export const en = defineMessages({
   "jobs.stopped.disk_full": "Stopped: the data drive is full",
   "jobs.stopped.write_failed": "Stopped: changes could not be saved",
   "jobs.stopped.worker": "Worker not running",
+  "jobs.stopped.library_damaged": "Paused: library damaged",
 
   // The icon by the clock and its menu (design board 33). Go shows them, as
   // the menu is drawn by Windows; it fills in {count}.
@@ -1318,6 +1357,7 @@ export const en = defineMessages({
   "tray.line.stopped.disk_full": "Stopped: the data drive is full",
   "tray.line.stopped.write_failed": "Stopped: changes could not be saved",
   "tray.line.stopped.worker": "Worker not running",
+  "tray.line.stopped.library_damaged": "Paused: library damaged",
 
   // Closing the window and quitting (design board 33).
   "closing.title": "Reference library keeps running in the tray",
@@ -1351,6 +1391,8 @@ export const en = defineMessages({
   "stop.write_failed.text":
     "Background work has stopped; what you see is still right. The log in the data folder says why.",
   "stop.worker.text": "The worker has stopped. Stored thumbnails still show; new ones cannot be made.",
+  "stop.library_damaged.title": "The library file is damaged.",
+  "stop.library_damaged.text": "Background work is paused. Restart the app to choose what to do.",
   "stop.tryAgain": "Try again",
   "stop.restart": "Restart",
 
@@ -1437,6 +1479,7 @@ export const en = defineMessages({
   "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
+  "error.library_not_replaced": "That could not be done. The log in the data folder says why.",
   "error.tray_text": "The tray icon's menu could not be written.",
   "error.autostart_failed": "Windows did not change starting the app with it: {detail}",
   "error.open_failed": "Could not open the file: {detail}",
@@ -1542,6 +1585,17 @@ export const en = defineMessages({
   "about.kind.thumbnail": "Thumbnail",
   "about.kind.scan": "Folder scan",
   "about.kind.worker": "Worker",
+  "about.kind.library": "Library",
+  "about.problem.library.damaged": "{name} failed its check",
+  "about.check.title": "Check the library",
+  "about.check.hint": "A full check of every page and index. It takes a few minutes.",
+  "about.check.now": "Check now",
+  "about.check.ok": "No problems",
+  "about.check.damaged": "Damaged",
+  "about.check.never": "Not checked yet",
+  "about.check.quick": "Quick check {when}",
+  "about.check.full": "Full check {when}",
+  "about.check.running": "Checking library.db · {percent}",
   "about.problem.thumbnail.decode_failed": "{name}: the file is damaged",
   "about.problem.thumbnail.unsupported": "{name}: this kind of file has no preview",
   "about.problem.thumbnail.not_found": "{name}: the file is no longer there",

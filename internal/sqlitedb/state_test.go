@@ -35,16 +35,17 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 	write(t, older, "older")
 	write(t, newest, "before")
 
-	if err := sqlitedb.PutCopyBack(path); err != nil {
+	aside, err := sqlitedb.PutCopyBack(path)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if got := read(t, path); got != "before" {
 		t.Errorf("the file holds %q, want the copy", got)
 	}
-	if got := read(t, path+sqlitedb.FailedSuffix); got != "half updated" {
+	if got := read(t, aside); got != "half updated" {
 		t.Errorf("the failed file holds %q", got)
 	}
-	if got := read(t, path+sqlitedb.FailedSuffix+"-wal"); got != "log" {
+	if got := read(t, aside+"-wal"); got != "log" {
 		t.Errorf("its log holds %q", got)
 	}
 	if got := read(t, newest); got != "before" {
@@ -58,7 +59,7 @@ func TestPutCopyBackSetsTheFailedFileAsideAndKeepsTheCopy(t *testing.T) {
 func TestPutCopyBackChangesNothingWithoutACopy(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.db")
 	write(t, path, "half updated")
-	if err := sqlitedb.PutCopyBack(path); err == nil {
+	if _, err := sqlitedb.PutCopyBack(path); err == nil {
 		t.Fatal("no error without a copy")
 	}
 	if got := read(t, path); got != "half updated" {
@@ -86,5 +87,31 @@ func TestStateMakesNoTableOfMigrations(t *testing.T) {
 	}
 	if n != 0 {
 		t.Errorf("reading the state made %d tables", n)
+	}
+}
+
+func TestTwoFailedUpdatesInARowKeepBothFailedFiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "library.db")
+	write(t, sqlitedb.BackupName(path, time.Date(2026, 11, 26, 7, 12, 0, 0, time.UTC)), "before")
+	var asides []string
+	for _, half := range []string{"first try", "second try"} {
+		write(t, path, half)
+		aside, err := sqlitedb.PutCopyBack(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		asides = append(asides, aside)
+	}
+	if asides[0] == asides[1] {
+		t.Fatalf("both failed files were set aside as %s", asides[0])
+	}
+	if got := read(t, asides[0]); got != "first try" {
+		t.Errorf("the first failed file holds %q", got)
+	}
+	if got := read(t, asides[1]); got != "second try" {
+		t.Errorf("the second failed file holds %q", got)
+	}
+	if got := read(t, path); got != "before" {
+		t.Errorf("the file holds %q, want the copy", got)
 	}
 }

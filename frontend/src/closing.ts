@@ -37,6 +37,7 @@ const lines: Readonly<Record<string, MessageKey>> = {
   "stopped.disk_full": "tray.line.stopped.disk_full",
   "stopped.write_failed": "tray.line.stopped.write_failed",
   "stopped.worker": "tray.line.stopped.worker",
+  "stopped.library_damaged": "tray.line.stopped.library_damaged",
 };
 
 /** The text of the tray icon and its menu in the active language; Go fills in the counts. */

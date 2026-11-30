@@ -13,12 +13,14 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/platform"
+	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -74,11 +76,12 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if startupFirst(folder) || databasesFirst(folder) {
+	sessions := app.OpenSessions(folder.Path)
+	if startupFirst(folder) || databasesFirst(folder, plat, sessions) {
 		return
 	}
 	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir, folder: folder, webView: webView}
+	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions}
 	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",
@@ -103,14 +106,7 @@ func main() {
 		Windows:    application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		OnShutdown: sh.shutdown,
 	})
-	sh.startLog()
-	log.Printf("web view %s", webView)
-	if placed != "" {
-		log.Printf("places from REFLIB_PLACES only: %s", placed)
-	}
-	if err := folder.Settle(); err != nil {
-		log.Printf("data folder: forget the last move: %v", err)
-	}
+	sh.begin(placed)
 	if err := sh.build(plat); err != nil {
 		log.Fatal(err)
 	}
@@ -120,6 +116,23 @@ func main() {
 	sh.shutdown() // once more, in case Run ended another way than Quit
 	if err != nil {
 		log.Fatal(err)
+	}
+}
+
+// begin starts the log and sets the running marker, past the single
+// instance: this copy is the one that runs. placed is what REFLIB_PLACES
+// named, for the log.
+func (sh *shell) begin(placed string) {
+	sh.startLog()
+	if err := sh.sessions.Begin(os.Getpid()); err != nil {
+		log.Printf("set the running marker: %v", err)
+	}
+	log.Printf("web view %s", sh.webView)
+	if placed != "" {
+		log.Printf("places from REFLIB_PLACES only: %s", placed)
+	}
+	if err := sh.folder.Settle(); err != nil {
+		log.Printf("data folder: forget the last move: %v", err)
 	}
 }
 
@@ -136,18 +149,37 @@ func defaultFolder(plat contracts.Platform) (string, error) {
 	return dir, nil
 }
 
-// openStores opens library.db and thumbs.db in the data folder.
-func openStores(ctx context.Context, dir string) (*sqlitelib.Library, *sqlitethumbs.Store, error) {
-	lib, err := openLibrary(ctx, dir)
+// openStores opens library.db and thumbs.db in the data folder. remade
+// says thumbs.db was damaged and set aside, and an empty one started.
+func openStores(ctx context.Context, dir string) (lib *sqlitelib.Library, thumbs *sqlitethumbs.Store, remade bool, err error) {
+	lib, err = openLibrary(ctx, dir)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
-	thumbs, err := sqlitethumbs.Open(ctx, filepath.Join(dir, sqlitethumbs.FileName))
+	thumbs, remade, err = openThumbs(ctx, filepath.Join(dir, sqlitethumbs.FileName))
 	if err != nil {
 		_ = lib.Close()
-		return nil, nil, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
+		return nil, nil, false, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
 	}
-	return lib, thumbs, nil
+	return lib, thumbs, remade, nil
+}
+
+// openThumbs opens thumbs.db. One that SQLite says is damaged can be made
+// again (ADR 0031, 0046): it is set aside, never deleted, and an empty one
+// takes its place, which the backlog fills.
+func openThumbs(ctx context.Context, path string) (*sqlitethumbs.Store, bool, error) {
+	thumbs, err := sqlitethumbs.Open(ctx, path)
+	if err == nil || !sqlitedb.IsCorrupt(err) {
+		return thumbs, false, err
+	}
+	log.Printf("thumbs.db is damaged: %v", err)
+	aside, err := sqlitedb.SetAside(path, time.Now())
+	if err != nil {
+		return nil, false, err
+	}
+	log.Printf("thumbs.db set aside as %s; the thumbnails are made again", aside)
+	thumbs, err = sqlitethumbs.Open(ctx, path)
+	return thumbs, err == nil, err
 }
 
 // openLibrary opens library.db. Jobs left running by an unclean exit go back

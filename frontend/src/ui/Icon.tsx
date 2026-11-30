@@ -1,10 +1,15 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
+// One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 
 type Rect = { x: number; y: number; width: number; height: number; rx: number };
-type Shape = ["path", { d: string }] | ["circle", { cx: number; cy: number; r: number }] | ["rect", Rect];
+/** A path is filled only where the icon is the filled form of another. */
+type Path = { d: string; fill?: "currentColor" };
+type Shape = ["path", Path] | ["circle", { cx: number; cy: number; r: number }] | ["rect", Rect];
+
+const HEART = "M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z";
 
 const ICONS = {
   search: [
@@ -37,7 +42,8 @@ const ICONS = {
   trash: [["path", { d: "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5" }]],
   pin: [["path", { d: "M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5" }]],
   star: [["path", { d: "M8 2l1.76 3.57 3.94.57-2.85 2.78.67 3.93L8 11l-3.52 1.85.67-3.93L2.3 6.14l3.94-.57z" }]],
-  heart: [["path", { d: "M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z" }]],
+  heart: [["path", { d: HEART }]],
+  "heart-filled": [["path", { d: HEART, fill: "currentColor" }]],
   bookmark: [["path", { d: "M4.5 2.5h7v11L8 10.5l-3.5 3z" }]],
   images: [
     ["rect", { x: 2, y: 5.5, width: 9.5, height: 8, rx: 1.5 }],

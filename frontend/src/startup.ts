@@ -1,6 +1,8 @@
-// The start-up window (design board "Start-up"): what the app shows in
-// place of itself when its data folder cannot be reached, or while it moves.
-// Settling it starts the app again; the Go side does that.
+// The start-up window (design boards "Start-up" and 44): what the app shows
+// in place of itself when its data folder cannot be reached, while it
+// moves, while its databases are updated, and while library.db is checked
+// or when it is damaged. Settling it starts the app again; the Go side does
+// that.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
@@ -21,6 +23,9 @@ export const moving = signal<api.MoveProgress | null>(null);
 
 /** How far bringing the databases up to date is; null before it starts. */
 export const updating = signal<api.UpdateProgress | null>(null);
+
+/** How far the check of library.db is, and what can be done when it failed; null before it starts. */
+export const checking = signal<api.LibraryCheck | null>(null);
 
 /** How often the window asks how far a move or an update is. */
 export const MOVE_POLL_MS = 250;
@@ -71,6 +76,79 @@ export function followUpdate(): () => void {
     (p) => (updating.value = p),
     (p) => p.failed,
   );
+}
+
+/**
+ * Starts the check of library.db and follows it until it passes and the app
+ * starts again, until the update after it takes over, or until it failed.
+ * Returns the function that stops following.
+ */
+export function followCheck(): () => void {
+  void api.startupBeginCheck();
+  return poll(
+    api.startupCheckProgress,
+    (p) => (checking.value = p),
+    (p) => p.state === "damaged" || p.state === "updating",
+  );
+}
+
+/** What the window offers for a damaged library.db, in the board's order (board 44). */
+export interface DamagedChoices {
+  /** The primary button: the copy from before the last update when there is one, else a new library. */
+  first: "copy" | "fresh";
+  /** A new library is filled from the last export, when there is one. */
+  fromExport: boolean;
+  /** "Open it anyway" is offered: not when an update is due. */
+  canOpen: boolean;
+}
+
+/** The choices a failed check leaves. */
+export function choicesFor(check: api.LibraryCheck): DamagedChoices {
+  return {
+    first: check.copyPath ? "copy" : "fresh",
+    fromExport: check.exportPath !== "",
+    canOpen: check.canOpen,
+  };
+}
+
+/** How far a move or an update is, from 0 to 100; 0 until it is known. */
+export function percentOf(now: { done: number; total: number } | null): number {
+  return now && now.total > 0 ? (now.done / now.total) * 100 : 0;
+}
+
+/** The name of a file from its full path. */
+export function fileName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+/** How far the check is, from 0 to 100; full once it passed. */
+export function checkPercent(check: api.LibraryCheck | null): number {
+  if (!check) return 0;
+  if (check.state !== "checking") return 100;
+  return check.total > 0 ? Math.min(100, (check.done / check.total) * 100) : 0;
+}
+
+/** Puts the copy from before the last update in place; the app starts again. */
+export async function useCopy(): Promise<void> {
+  failed.value = null;
+  await api.failInto(failed, api.startupUseCopy);
+}
+
+/** Sets the damaged file aside and starts a new library; the app starts again. */
+export async function startFresh(): Promise<void> {
+  failed.value = null;
+  await api.failInto(failed, api.startupStartFresh);
+}
+
+/** Opens the damaged file as it is; the app starts again with its work paused. */
+export async function openAnyway(): Promise<void> {
+  failed.value = null;
+  await api.failInto(failed, api.startupOpenAnyway);
+}
+
+/** Opens the folder of the log. */
+export async function showLog(): Promise<void> {
+  await api.failInto(failed, api.startupShowLog);
 }
 
 /** Looks for the data folder again; the app starts when it is there. */

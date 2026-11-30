@@ -62,6 +62,8 @@ import type {
   DataFolderInfo,
   MoveProgress,
   UpdateProgress,
+  LibraryCheck,
+  LibraryHealth,
   MoveTarget,
   LibraryDir,
   LicensedPart,
@@ -121,6 +123,8 @@ export type {
   DataFolderInfo,
   MoveProgress,
   UpdateProgress,
+  LibraryCheck,
+  LibraryHealth,
   MoveTarget,
   LibraryDir,
   LicensedPart,
@@ -157,6 +161,10 @@ function on<E extends EventName>(name: E, fn: (data: EventData<E>) => void): () 
 export const boot = (): Promise<BootInfo> => AppService.Boot();
 /** What the page "About and diagnostics" shows (board UiAbout). */
 export const diagnostics = (): Promise<Diagnostics> => AppService.Diagnostics();
+/** The last check of library.db, a full check running, and what the start did to a damaged file. */
+export const libraryHealth = (): Promise<LibraryHealth> => AppService.LibraryHealth();
+/** Starts the full check of library.db ("Check the library"). */
+export const checkLibrary = (): Promise<void> => AppService.CheckLibrary();
 /** What the app is built from that others made, with the licences' texts. */
 export const licences = (): Promise<Licences> => AppService.Licences();
 
@@ -218,6 +226,7 @@ export const REASON_GAME = "game";
 export const REASON_BATTERY = "battery";
 export const REASON_DISK_FULL = "disk_full";
 export const REASON_WRITE_FAILED = "write_failed";
+export const REASON_LIBRARY_DAMAGED = "library_damaged";
 /** The worker's state after it exited three times within a minute. */
 export const WORKER_FAILED = "failed";
 
@@ -270,6 +279,23 @@ export const startupMoveProgress = (): Promise<MoveProgress> => StartupService.M
 export const startupBeginUpdate = (): Promise<void> => StartupService.BeginUpdate();
 /** How far bringing the databases up to date is, and why it failed. */
 export const startupUpdateProgress = (): Promise<UpdateProgress> => StartupService.UpdateProgress();
+/** Starts the check of library.db, once, then the update when one is due; the app starts again when both pass. */
+export const startupBeginCheck = (): Promise<void> => StartupService.BeginCheck();
+/** How far the check of library.db is, and what can be done when it failed. */
+export const startupCheckProgress = (): Promise<LibraryCheck> => StartupService.CheckProgress();
+/** Puts the copy from before the last update in the damaged file's place and starts the app. */
+export const startupUseCopy = (): Promise<void> => StartupService.UseCopy();
+/** Sets the damaged file aside and starts the app with a new library. */
+export const startupStartFresh = (): Promise<void> => StartupService.StartFresh();
+/** Starts the app with the damaged file, its background work paused. */
+export const startupOpenAnyway = (): Promise<void> => StartupService.OpenAnyway();
+/** Opens the folder of the log, from the start-up window. */
+export const startupShowLog = (): Promise<void> => StartupService.ShowLog();
+
+/** Why library.db is checked in the start-up window (LibraryCheck.reason). */
+export type CheckReason = "updated" | "unclean" | "damaged";
+/** Where the check in the start-up window is (LibraryCheck.state). */
+export type CheckState = "checking" | "updating" | "passed" | "damaged";
 
 /** Calls back on every jobs.progress event with its revision. Returns the function that stops it. */
 export const onJobsProgress = (fn: (rev: number, jobs: JobStatus[]) => void): (() => void) =>

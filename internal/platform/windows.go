@@ -31,6 +31,7 @@ var (
 	procGetPowerStatus    = kernel32.NewProc("GetSystemPowerStatus")
 	procNotificationState = shell32.NewProc("SHQueryUserNotificationState")
 	procProcessMemoryInfo = kernel32.NewProc("K32GetProcessMemoryInfo")
+	procProcessIoCounters = kernel32.NewProc("GetProcessIoCounters")
 )
 
 // Created returns when a file landed on this disk, from what a directory
@@ -269,6 +270,35 @@ func (native) ProcessMemory(pid int) (contracts.MemoryUse, error) {
 		return contracts.MemoryUse{}, err
 	}
 	return contracts.MemoryUse{Now: int64(pmc.workingSetSize), Peak: int64(pmc.peakWorkingSetSize)}, nil
+}
+
+// ProcessReadBytes reads the bytes a process has read, from its I/O
+// counters.
+func (native) ProcessReadBytes(pid int) (int64, error) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	var io windows.IO_COUNTERS
+	if r, _, err := procProcessIoCounters.Call(uintptr(h), uintptr(unsafe.Pointer(&io))); r == 0 {
+		return 0, err
+	}
+	return int64(io.ReadTransferCount), nil
+}
+
+// ProcessRunning opens the process and asks whether it has ended.
+func (native) ProcessRunning(pid int) bool {
+	if pid <= 0 {
+		return false
+	}
+	h, err := windows.OpenProcess(windows.SYNCHRONIZE|windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return false
+	}
+	defer func() { _ = windows.CloseHandle(h) }()
+	ev, err := windows.WaitForSingleObject(h, 0)
+	return err == nil && ev == uint32(windows.WAIT_TIMEOUT)
 }
 
 func (native) DriveKind(path string) (string, error) {

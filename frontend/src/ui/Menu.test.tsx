@@ -56,6 +56,112 @@ describe("Menu", () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  describe("with a submenu", () => {
+    type Pick = "open" | "coat" | "armor" | "new" | "rename";
+    const NESTED: readonly MenuEntry<Pick>[] = [
+      { value: "open", label: "Open" },
+      {
+        label: "Add to a collection",
+        items: [
+          { value: "coat", label: "Coat project" },
+          { value: "armor", label: "Armor sheets" },
+          "-",
+          { value: "new", label: "New collection" },
+        ],
+      },
+      { value: "rename", label: "Rename" },
+    ];
+    const parent = (): HTMLElement => item("Add to a collection");
+    const submenu = (): HTMLElement | null => screen.queryByRole("menu", { name: "Add to a collection" });
+
+    it("marks the item that opens it, with a chevron, and draws nothing until it opens", () => {
+      render(<Menu items={NESTED} aria-label="File" />);
+      expect(parent().getAttribute("aria-haspopup")).toBe("menu");
+      expect(parent().getAttribute("aria-expanded")).toBe("false");
+      expect(parent().querySelector("svg")).not.toBeNull();
+      expect(submenu()).toBeNull();
+      expect(screen.getByRole("menu", { name: "File" }).querySelectorAll('[role="none"]').length).toBe(1);
+    });
+
+    it("opens on hover without taking the focus, and closes when another item is hovered", () => {
+      render(<Menu items={NESTED} />);
+      item("Open").focus();
+      fireEvent.mouseEnter(parent());
+      expect(submenu()).not.toBeNull();
+      expect(parent().getAttribute("aria-expanded")).toBe("true");
+      expect(document.activeElement).toBe(item("Open"));
+      fireEvent.mouseEnter(item("Rename"));
+      expect(submenu()).toBeNull();
+    });
+
+    it("opens on ArrowRight and Enter with the focus in it; ArrowLeft and Escape close it and give the focus back", () => {
+      const onClose = vi.fn<() => void>();
+      render(<Menu items={NESTED} onClose={onClose} />);
+      parent().focus();
+      fireEvent.keyDown(parent(), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(item("Coat project"));
+      fireEvent.keyDown(item("Coat project"), { key: "ArrowDown" });
+      expect(document.activeElement).toBe(item("Armor sheets"));
+      fireEvent.keyDown(item("Armor sheets"), { key: "ArrowLeft" });
+      expect(submenu()).toBeNull();
+      expect(document.activeElement).toBe(parent());
+      fireEvent.keyDown(parent(), { key: "Enter" });
+      expect(document.activeElement).toBe(item("Coat project"));
+      fireEvent.keyDown(item("Coat project"), { key: "Escape" });
+      expect(submenu()).toBeNull();
+      expect(document.activeElement).toBe(parent());
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it("moves the focus into a submenu opened by hover when Right is pressed", () => {
+      render(<Menu items={NESTED} />);
+      parent().focus();
+      fireEvent.mouseEnter(parent());
+      fireEvent.keyDown(parent(), { key: "ArrowRight" });
+      expect(document.activeElement).toBe(item("Coat project"));
+    });
+
+    it("keeps the arrows of the menu to its own items while the submenu is open", () => {
+      render(<Menu items={NESTED} />);
+      fireEvent.mouseEnter(parent());
+      parent().focus();
+      fireEvent.keyDown(parent(), { key: "ArrowDown" });
+      expect(document.activeElement).toBe(item("Rename"));
+    });
+
+    it("hands what is chosen in it to the menu's onSelect", () => {
+      const onSelect = vi.fn<(value: Pick) => void>();
+      render(<Menu items={NESTED} onSelect={onSelect} />);
+      fireEvent.click(parent());
+      expect(document.activeElement).toBe(item("Coat project"));
+      fireEvent.click(item("Armor sheets"));
+      expect(onSelect.mock.calls).toEqual([["armor"]]);
+    });
+
+    it("opens to the left when the right has no room", () => {
+      const rect = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(window.innerWidth - 100, 0, 240, 120));
+      render(<Menu items={NESTED} />);
+      fireEvent.mouseEnter(parent());
+      expect(submenu()?.className).toBe("ap-menu ap-menu--sub is-flipped");
+      rect.mockRestore();
+    });
+
+    it("opens to the right when it fits", () => {
+      render(<Menu items={NESTED} />);
+      fireEvent.mouseEnter(parent());
+      expect(submenu()?.className).toBe("ap-menu ap-menu--sub");
+    });
+
+    it("opens nothing from a disabled item", () => {
+      render(<Menu items={[{ label: "Add to a collection", disabled: true, items: NESTED.slice(0, 1) }]} />);
+      fireEvent.click(parent());
+      fireEvent.mouseEnter(parent());
+      expect(submenu()).toBeNull();
+    });
+  });
+
   it("keeps the keys pressed on its items from the window, and Escape without onClose goes on", () => {
     const heard = vi.fn<(event: KeyboardEvent) => void>();
     window.addEventListener("keydown", heard);

@@ -32,6 +32,7 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-btn--icon.ap-btn--xs{width:24px}
 .ap-btn--round{width:44px;height:44px;padding:0;border-radius:22px;background:$panel;box-shadow:0 0 0 1px $line}
 .ap-btn.is-muted{color:$mute}
+.ap-btn[aria-pressed=true]{background:$chip;color:$text;font-weight:600}
 .ap-btn:disabled{background:$raised;color:$line;cursor:default}
 
 .ap-seg{display:inline-flex;padding:2px;border-radius:$rmd;background:$raised}
@@ -144,6 +145,11 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-menu button.is-danger,.ap-menu button.is-danger kbd{color:$danger}
 .ap-menu button:disabled,.ap-menu button:disabled kbd{background:transparent;color:$mute;opacity:.55;cursor:default}
 .ap-menu hr{width:auto;height:1px;margin:4px 6px;border:0;background:$line}
+.ap-menu button>.ap-icon{color:$mute}
+.ap-menu button[aria-expanded=true]{background:$chip}
+.ap-menu__parent{position:relative;display:flex;flex-direction:column}
+.ap-menu--sub{position:absolute;top:-4px;left:calc(100% + 4px);z-index:1}
+.ap-menu--sub.is-flipped{left:auto;right:calc(100% + 4px)}
 
 .ap-tile{display:flex;flex-direction:column;gap:6px;min-width:0}
 .ap-tile__img{position:relative;display:flex;align-items:center;justify-content:center;border-radius:$rsm;background:$cool;color:$mute;overflow:hidden}
@@ -154,6 +160,10 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-tile--loading .ap-tile__img{background:$raised}
 .ap-tile--error .ap-tile__img{background:$raised;box-shadow:inset 0 0 0 1px $line}
 .ap-tile--cut .ap-tile__img{opacity:.45}
+.ap-tile__corner{position:absolute;right:6px;bottom:6px;display:flex;opacity:0}
+.ap-tile--hover .ap-tile__corner,.ap-tile:hover .ap-tile__corner,.ap-tile:focus-within .ap-tile__corner,.ap-tile__corner.is-shown{opacity:1}
+.ap-tile__corner .ap-btn,.ap-tile__corner .ap-btn[aria-pressed=true],.ap-tile__corner .ap-btn--plain:hover{background:$panel;color:$text;box-shadow:0 0 0 1px $line}
+.ap-tile__corner .ap-btn:focus-visible{box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
 .ap-tile__badge{position:absolute;left:6px;bottom:6px;padding:1px 6px;border-radius:4px;background:$panel;color:$text;font-family:$mono;font-size:11px}
 .ap-tile__label{color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -273,7 +283,7 @@ open(os.path.join(comp, "bundle.css"), "w", encoding="utf-8", newline="\n").writ
 
 ICON_NAMES = ['search', 'close', 'folder', 'check', 'chevron-down', 'chevron-right', 'chevron-left', 'arrow-left', 'arrow-right', 'arrow-up',
               'plus', 'pause', 'lock', 'tag', 'image', 'trash',
-              'pin', 'star', 'heart', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
+              'pin', 'star', 'heart', 'heart-filled', 'bookmark', 'images', 'palette', 'brush', 'pencil', 'user', 'users', 'camera', 'film',
               'book', 'flag', 'box', 'home', 'download', 'cloud', 'sparkle', 'eye', 'layers',
               'rotate-left', 'rotate-right', 'flip-horizontal', 'flip-vertical', 'zoom-in', 'zoom-out', 'full-screen', 'exit-full-screen']
 PIN_ICONS = ['folder', 'star', 'heart', 'bookmark', 'pin', 'image', 'images', 'palette', 'brush', 'pencil', 'user', 'users',
@@ -287,18 +297,20 @@ P = {}
 def add(name, group, height, props, js, summary=None, rules=None):
     P[name] = dict(group=group, height=height, props=props, js=js, summary=summary, rules=rules)
 
-add("Button", "Actions", 130, [
+add("Button", "Actions", 170, [
     ("variant", "'primary' | 'quiet' | 'plain' | 'danger'", "Default `quiet`."),
     ("size", "'md' | 'sm' | 'xs'", "32, 28 or 24px tall. Default `md`."),
     ("shape", "'round'", "44px round button, for previous and next in the viewer."),
     ("icon", "IconName", "Icon before the label."),
     ("iconOnly", "boolean", "Square button; give it an `aria-label`."),
+    ("pressed", "boolean", "Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle."),
     ("disabled", "boolean", ""),
     ("title", "string", "Tooltip."),
     ("onClick", "() => void", ""),
     ("children", "ReactNode", "The label: say what happens."),
 ], """col(row(h(A.Button,{variant:'primary'},'Primary'),h(A.Button,null,'Quiet'),h(A.Button,{variant:'plain'},'Plain'),h(A.Button,{variant:'danger'},'Delete'),h(A.Button,{disabled:true},'Disabled')),
-row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'sm'},'Small quiet'),h(A.Button,{icon:'search',iconOnly:true,'aria-label':'Search'}),h(A.Button,{variant:'plain',icon:'close',iconOnly:true,'aria-label':'Close'}),h(A.Button,{icon:'folder'},'Add folder')))""")
+row(h(A.Button,{variant:'primary',size:'sm'},'Small primary'),h(A.Button,{size:'sm'},'Small quiet'),h(A.Button,{icon:'search',iconOnly:true,'aria-label':'Search'}),h(A.Button,{variant:'plain',icon:'close',iconOnly:true,'aria-label':'Close'}),h(A.Button,{icon:'folder'},'Add folder')),
+row(h(A.Button,{variant:'plain',icon:'heart',pressed:false,title:'Add to favourites'},'Favourite'),h(A.Button,{variant:'plain',icon:'heart-filled',pressed:true,title:'Take it out of favourites'},'Favourite')))""")
 
 add("SegmentedControl", "Actions", 70, [
     ("options", "string[] | {value, label}[]", "Two to four choices. A comma-separated string also works."),
@@ -389,15 +401,15 @@ add("SidebarRow", "Navigation", 170, [
     ("onClick", "() => void", ""),
 ], """h('div',{style:{display:'flex',flexDirection:'column',gap:2,maxWidth:300}},h(A.SidebarRow,{icon:'star',tint:'warm',label:'Poses to study'}),h(A.SidebarRow,{icon:'folder',label:'characters',count:'2,104'}),h(A.SidebarRow,{icon:'folder',label:'environments',count:'640',hovered:true}),h(A.SidebarRow,{icon:'image',label:'All images',count:'12,480',current:true}),h(A.SidebarRow,{label:'sketches',count:'88',level:1}),h(A.SidebarRow,{icon:'tag',label:'Review',count:'12',alert:true}))""")
 
-add("Menu", "Navigation", 220, [
-    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?} | '-')[]", "`'-'` is a divider. Put destructive items last."),
+add("Menu", "Navigation", 250, [
+    ("items", "(string | {label, value?, hint?, danger?, disabled?, active?, items?, open?} | '-')[]", "`'-'` is a divider. Put destructive items last. An item with `items` opens a submenu of them; `open` draws its submenu open, for a still board."),
     ("onSelect", "(value: string) => void", "Gets the `value` of the item, or its label when it has none."),
     ("onClose", "() => void", "Called on Escape."),
     ("autoFocus", "boolean", "Move keyboard focus into the menu when it appears."),
     ("aria-label", "string", "What the menu is for."),
-], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
+], """h(A.Menu,{items:[{label:'Open',hint:'Enter',active:true},{label:'Rename',hint:'F2'},{label:'Find similar',hint:'Ctrl M'},{label:'Add to a collection',open:true,items:[{label:'Coat project',hint:'64',active:true},{label:'Armor sheets',hint:'212'},'-','New collection…']},{label:'Paste',hint:'Ctrl V',disabled:true},'-',{label:'Move to the recycle bin',hint:'Del',danger:true}]})""")
 
-add("GridTile", "Content", 600, [
+add("GridTile", "Content", 800, [
     ("src", "string", "The thumbnail. Without one the tile is a flat placeholder."),
     ("alt", "string", ""),
     ("state", "'default' | 'hover' | 'selected' | 'focus' | 'loading' | 'error' | 'cut'", ""),
@@ -415,7 +427,9 @@ add("GridTile", "Content", 600, [
     ("onDblClick", "() => void", "Opens the file."),
     ("onPictureError", "() => void", "The picture did not load."),
     ("children", "ReactNode", "Overlay inside the image box."),
-], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
+    ("corner", "ReactNode", "One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file."),
+    ("cornerShown", "boolean", "Keep the corner control shown without the pointer, such as the filled heart of a favourite."),
+], """h('div',{style:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:12,maxWidth:640}},h(A.GridTile,{tone:'var(--thumb-cool)',label:'Heart, hidden',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Heart under the pointer',corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart',iconOnly:true,pressed:false,'aria-label':'Favourite'})}),h(A.GridTile,{tone:'var(--thumb-cool)',label:'A favourite',cornerShown:true,corner:h(A.Button,{variant:'plain',size:'xs',icon:'heart-filled',iconOnly:true,pressed:true,'aria-label':'Favourite'})}),h(A.GridTile,{label:'Default'}),h(A.GridTile,{state:'hover',tone:'var(--thumb-warm)',label:'Under the pointer'}),h(A.GridTile,{state:'selected',label:'Selected'}),h(A.GridTile,{state:'focus',tone:'var(--thumb-warm)',label:'Keyboard focus'}),h(A.GridTile,{state:'loading',label:'Loading'}),h(A.GridTile,{state:'error',label:'Cannot be read'}),h(A.GridTile,{state:'cut',tone:'var(--thumb-warm)',label:'Cut, waiting for paste'}),h(A.GridTile,{badge:'GIF',label:'With a badge'}),h(A.GridTile,{kind:'PDF',ratio:'4 / 3',name:'brief.pdf'}))""")
 
 add("ListRow", "Content", 170, [
     ("cells", "(string | {text, mono?, onClick?, sort?})[]", "First cell is the name; `text` is a string or a node, such as a Marked for the words a search matched; `mono` sets numbers in `count` type. In the header, `onClick` makes the cell a button that sorts the table, and `sort` (`ascending` or `descending`) marks the column the table is ordered by."),
@@ -466,6 +480,7 @@ add("Icon", "Content", 260, [
      "Decorative by default (hidden from screen readers). Give a `label` only when no text says the same.",
      "The icons a pin can take, in the IconPicker's order: " + ", ".join(PIN_ICONS) + ".",
      "The viewer's tools: rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen.",
+     "One icon is filled: heart-filled, the heart of a pressed toggle (a picture in favourites). It is the heart's outline, filled in the same colour.",
      "Need an icon that is not here? Draw it on the same 16px grid with the same stroke; never use emoji or a filled set."])
 
 add("Banner", "Feedback", 180, [

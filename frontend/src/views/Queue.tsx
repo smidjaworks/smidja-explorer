@@ -95,7 +95,7 @@ function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   return (
     <>
       <HeadingText title={t(`jobs.stopped.${stop}`)} text={stopText(stop)} tone="danger" />
-      {stop === "worker" ? (
+      {stop === "library_damaged" ? null : stop === "worker" ? (
         <Button variant="primary" onClick={() => void jobs.restartWorker()}>
           {t("stop.restart")}
         </Button>

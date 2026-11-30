@@ -22,21 +22,22 @@ type TrayText struct {
 
 // The state lines of the tray: the status pill in words.
 const (
-	TrayIdle               = "idle"                 // nothing waits, or only what is on screen
-	TrayThumbnails         = "thumbnails"           // count: thumbnails left
-	TrayPaused             = "paused"               // by the owner
-	TrayHeldGame           = "held.game"            // a full-screen program is in front
-	TrayHeldBattery        = "held.battery"         // the machine runs on battery
-	TrayFailed             = "failed"               // count: files that failed
-	TrayStoppedDiskFull    = "stopped.disk_full"    // the data drive is full
-	TrayStoppedWriteFailed = "stopped.write_failed" // the databases cannot be written
-	TrayStoppedWorker      = "stopped.worker"       // the worker gave up after repeated crashes
+	TrayIdle               = "idle"                    // nothing waits, or only what is on screen
+	TrayThumbnails         = "thumbnails"              // count: thumbnails left
+	TrayPaused             = "paused"                  // by the owner
+	TrayHeldGame           = "held.game"               // a full-screen program is in front
+	TrayHeldBattery        = "held.battery"            // the machine runs on battery
+	TrayFailed             = "failed"                  // count: files that failed
+	TrayStoppedDiskFull    = "stopped.disk_full"       // the data drive is full
+	TrayStoppedWriteFailed = "stopped.write_failed"    // the databases cannot be written
+	TrayStoppedWorker      = "stopped.worker"          // the worker gave up after repeated crashes
+	TrayStoppedDamaged     = "stopped.library_damaged" // library.db is damaged (board 44)
 )
 
 // TrayLines are every state line, in the order of the constants.
 var TrayLines = []string{
 	TrayIdle, TrayThumbnails, TrayPaused, TrayHeldGame, TrayHeldBattery,
-	TrayFailed, TrayStoppedDiskFull, TrayStoppedWriteFailed, TrayStoppedWorker,
+	TrayFailed, TrayStoppedDiskFull, TrayStoppedWriteFailed, TrayStoppedWorker, TrayStoppedDamaged,
 }
 
 // EvAppRequest asks the UI to do something for the shell: a question

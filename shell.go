@@ -36,6 +36,9 @@ type shell struct {
 	folder  app.DataFolder // how the data folder was found
 	webView string         // the version of the web view, found before the window opened
 	logs    *app.LogFile   // nil when the log could not be opened
+	// sessions is the record of the run in the data folder: the running
+	// marker and what the start-up window decided (ADR 0046).
+	sessions *app.Sessions
 	// restart asks for a new copy of the app once this one has stopped. It
 	// is set by a call of the UI and read by the shutdown.
 	restart atomic.Bool
@@ -133,13 +136,14 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 func (sh *shell) build(plat contracts.Platform) error {
 	sh.gate = app.NewGate(sh.send)
 	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
-	lib, thumbs, err := openStores(context.Background(), sh.dataDir)
+	lib, thumbs, remade, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
 		return err
 	}
 	sh.lib, sh.thumbs = lib, thumbs
 	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat)
+	sh.useIntegrity(core, remade)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.About.WebView = sh.webView
@@ -171,6 +175,22 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// useIntegrity follows library.db's health (board 44) and records this
+// version in it, unless the file is damaged.
+func (sh *shell) useIntegrity(core *app.Core, thumbsRemade bool) {
+	core.Integrity = app.NewIntegrity(filepath.Join(sh.dataDir, sqlitelib.FileName), sh.sessions)
+	core.Integrity.Problems = core.Problems
+	if thumbsRemade {
+		core.Integrity.ThumbsRemade()
+	}
+	if s := sh.sessions.Now(); s.Damaged || s.OpenAnyway {
+		return
+	}
+	if err := app.RecordVersion(context.Background(), sh.lib, version); err != nil {
+		log.Print("record the version in the library: ", err)
+	}
 }
 
 // useLifetime hands the core the window, the end of the app, the tray and
@@ -281,6 +301,8 @@ func (sh *shell) ownPIDs() []int {
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.
 func (sh *shell) start() {
+	sh.core.Integrity.Damaged = sh.backlog.Damaged
+	sh.core.Integrity.Start()
 	sh.host.Start()
 	sh.gov.Start()
 	sh.prune.Start()
@@ -331,6 +353,9 @@ func (sh *shell) shutdownOnce() {
 	select {
 	case <-done:
 		sh.stopped = true
+		if err := sh.sessions.End(); err != nil {
+			log.Print("clear the running marker: ", err)
+		}
 		log.Print("stopped")
 	case <-time.After(shutdownLimit):
 		log.Printf("still stopping after %s; exiting all the same", shutdownLimit)
@@ -373,6 +398,7 @@ func (sh *shell) stop() {
 	sh.core.TagsChanged.Close()
 	sh.core.SourcesChanged.Close()
 	sh.host.Stop()
+	sh.core.Integrity.Stop() // a check on its read connection, before the library closes
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
 	}

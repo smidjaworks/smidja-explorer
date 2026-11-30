@@ -45,7 +45,19 @@ export interface Unignored {
   name: string;
 }
 
-export type Notice = Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed | Unignored;
+/** A damaged library.db was replaced by the copy made at atMs, on the first start after (board 44). */
+export interface Restored {
+  kind: "restored";
+  atMs: number;
+}
+
+/** A damaged thumbs.db was set aside and the thumbnails are made again (board 44). */
+export interface ThumbsRemade {
+  kind: "thumbsRemade";
+}
+
+export type Notice =
+  Counted | Renamed | Transferred | DataMoved | DataNotMoved | Reviewed | Unignored | Restored | ThumbsRemade;
 
 export const notice = signal<Notice | null>(null);
 

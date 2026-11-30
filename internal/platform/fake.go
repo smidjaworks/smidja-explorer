@@ -39,6 +39,8 @@ type Fake struct {
 	FailCopy   map[string]error            // returned by CopyFile and MoveFile for a source of this name
 	BinDir     string                      // when set, Trash moves the files here, as the recycle bin takes them
 	FailTrash  map[string]error            // returned by Trash for a path of this name; nothing of that call moves
+	ReadBytes  int64                       // returned by ProcessReadBytes
+	Running    map[int]bool                // the process IDs ProcessRunning finds
 	Err        error                       // returned by every method when set
 
 	// What the fake was asked to do.
@@ -267,6 +269,20 @@ func (f *Fake) WebViewVersion() (string, error) {
 // ProcessMemory is a small, steady amount for any process.
 func (f *Fake) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{Now: 64 << 20, Peak: 80 << 20}, f.Err
+}
+
+// ProcessReadBytes is ReadBytes, for any process.
+func (f *Fake) ProcessReadBytes(int) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.ReadBytes, f.Err
+}
+
+// ProcessRunning finds the IDs in Running.
+func (f *Fake) ProcessRunning(pid int) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Running[pid]
 }
 
 // SystemVersion is that of a Windows 11.

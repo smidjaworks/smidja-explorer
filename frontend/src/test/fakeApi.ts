@@ -17,6 +17,7 @@ import type {
   BackgroundState,
   DataFolderInfo,
   Diagnostics,
+  LibraryHealth,
   Licences,
   MoveTarget,
   Deleted,
@@ -1050,6 +1051,20 @@ function fakeEvents() {
     }),
     showLog: vi.fn(async () => undefined),
     diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
+    /** library.db as a start with nothing to say leaves it: checked a minute ago, whole. */
+    libraryHealth: vi.fn(async (): Promise<LibraryHealth> => ({
+      damaged: false,
+      problem: "",
+      checkedMs: 1_764_489_600_000,
+      checkKind: "quick",
+      checkOk: true,
+      running: false,
+      done: 0,
+      total: 0,
+      restoredMs: 0,
+      thumbsRemade: false,
+    })),
+    checkLibrary: vi.fn(async () => undefined),
     licences: vi.fn(async (): Promise<Licences> => ({
       parts: [
         { name: "Reference library", version: "0.1.0", licence: "MIT", part: "app", url: "", text: "mit" },
@@ -1432,6 +1447,7 @@ export function fakeApi() {
     REASON_BATTERY: "battery",
     REASON_DISK_FULL: "disk_full",
     REASON_WRITE_FAILED: "write_failed",
+    REASON_LIBRARY_DAMAGED: "library_damaged",
     WORKER_FAILED: "failed",
     ASK_CLOSE: "ask_close",
     ASK_QUIT: "ask_quit",

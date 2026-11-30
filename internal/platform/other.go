@@ -75,6 +75,10 @@ func (native) BindLifetime(int) error               { return ErrNotImplemented }
 func (native) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{}, ErrNotImplemented
 }
+func (native) ProcessReadBytes(int) (int64, error) { return 0, ErrNotImplemented }
+
+// ProcessRunning says no: these systems keep no marker yet.
+func (native) ProcessRunning(int) bool          { return false }
 func (native) DriveKind(string) (string, error) { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
