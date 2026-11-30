@@ -125,7 +125,7 @@ Table `thumbs`, one row per file and size (normal, large): file ID, size, versio
 
 ### `vectors.db`
 
-Table `vectors`: model ID, file ID, view (kind, index, time), and the embedding at half precision ([ADR 0027](adr/0027-embeddings-in-their-own-file.md), [0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Store: `internal/vectors/sqlitevec`. Loaded into memory at start. Not backed up; a file with an embedding marker in `evidence` and no vector here is queued again at start.
+Table `vectors`: model ID, file ID, view (kind, index, time), and the embedding at half precision ([ADR 0027](adr/0027-embeddings-in-their-own-file.md), [0031](adr/0031-stores-for-thumbnails-and-vectors.md)). Store: `internal/vectors/sqlitevec`. Loaded into memory on first use and let go after the window has been hidden 5 minutes ([ADR 0047](adr/0047-phase-4-fast-models.md)). Not backed up; a file with an embedding marker in `evidence` and no vector here is queued again at start.
 
 ### Sizing at 150k images
 
@@ -177,8 +177,8 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 
 ### Models
 
-1. Settings shows the catalogue per role, with size, VRAM need and licence.
-2. Download fetches, verifies and unpacks. The first model download also fetches the GPU pack, and the app checks that its ONNX Runtime version matches the worker's.
+1. The model manager shows the catalogue per role, with size, VRAM need and licence; the owner reads and accepts the licence before a download.
+2. Download fetches, verifies and unpacks into the models folder, `models` next to the app unless changed in Settings ([ADR 0047](adr/0047-phase-4-fast-models.md)). The first model download also fetches the GPU pack, and the app checks that its ONNX Runtime version matches the worker's.
 3. The app tells the worker where the GPU pack is (`load_runtime`) and which models to load.
 4. Selecting a different embedding model makes it pending: the re-embed runs in the background and searches keep using the active model until it finishes.
 
@@ -509,26 +509,34 @@ Done when a tagging of 500 files is undone in one step, and the library is resto
 
 ### Phase 4: fast models
 
-- [ ] Model manager: catalogue, downloader, GPU pack, per-role selection.
-- [ ] The governor, full version: GPU use by other programs, the program list, scheduled hours, run now, unloading models after a long pause.
-- [ ] Worker: the ONNX Runtime shim, `load_runtime`, `load_model`, `unload_model`, `embed_image`, `tag`, batching.
+Settled in [ADR 0047](adr/0047-phase-4-fast-models.md).
+
+- [ ] Model manager: catalogue, downloader, GPU pack, per-role selection; each licence shown and accepted before download, and listed in About › Licences under "Downloaded models and runtime".
+- [ ] The models folder: `models` next to the app by default, changeable in Settings; a move by rename on one drive, by copy and check to another, the old copies to the recycle bin only while deleting is allowed; a read-only or full drive handled.
+- [ ] The tagger and embedder interfaces in `internal/contracts` (`Tagger`, `Embedder`, `ModelInfo`, `Input`), a registry from the catalogue and the roles, one worker runner for every ONNX tagger and embedder; fakes and conformance tests. Roles keyed by file kind; a role's `when` condition and the folder rules of `role_rules`.
+- [ ] Models: SigLIP 2 So400m/16 at 384 (fp16, onnx-community); PixAI v0.9 as the default tagger, WD EVA02-Large v3 in the catalogue; JoyTag on the files whose medium is photo.
+- [ ] The governor, full version: GPU use by other programs (NVML), the program list, set hours, run now, pause for an hour, unloading models after a long pause; set hours and run now configurable in Settings.
+- [ ] Worker: the ONNX Runtime shim, `load_runtime`, `load_model`, `unload_model`, `embed` and `tag` with an input kind, batching, half-precision vectors; the supervisor replays the runtime and the models after a restart.
 - [ ] Known-answer tests per model family.
-- [x] `vectors.db` store and schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); nothing writes to it yet.
-- [ ] Vector index; "find similar".
-- [ ] The classifier ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)): a rule per tag from its confirmed and rejected images, fitted in Go on their stored embeddings: a centroid with cosine similarity, then a linear classifier (logistic regression or a linear SVM) once there are enough negatives. The embedding model is never trained.
-- [ ] Rules stored in `library.db` per tag and embedding model, through a new migration; a confirm or reject in review, or a tag added or taken off by hand, refits the tag's rule in the background.
-- [ ] Scoring every stored embedding against each rule as a background job, written as evidence of the producer `classifier` (rank 5); a changed rule re-scores the library in a fraction of a second. Categories (medium, exactly one; subject, several) and character suggestions come from it.
-- [ ] Zero-shot rules from the describing phrases of categories and tags (`embed_text`, or phrase vectors in the model manifest until the tokenizer), replaced by the examples once there are enough.
-- [ ] Calibration, measured on the owner's tags: the minimum number of examples (5 positives proposed) and a calibrated score threshold per rule.
-- [ ] "Find images like these": the centroid of a selection's embeddings against the vector index.
+- [ ] The tokenizer in Go (`go-sentencepiece`), held to golden token IDs; `embed` of text for descriptions and category phrases.
+- [x] `vectors.db` store and schema ([ADR 0031](adr/0031-stores-for-thumbnails-and-vectors.md)); nothing writes to it yet. 32 KB pages before the first row.
+- [ ] "Find similar": a plain scan over the vectors in memory, loaded on first use.
+- [ ] The classifier ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)): a rule per tag from its confirmed and rejected images, fitted in Go on their stored embeddings: a centroid with cosine similarity, then a linear classifier (logistic regression) once there are enough negatives. The embedding model is never trained.
+- [ ] Rules stored in `library.db` per tag and embedding model (`classifier_rules`, `classifier_due`); a confirm or reject in review, or a tag added or taken off by hand, refits the tag's rule in the background.
+- [ ] Scoring every stored embedding against each rule as a background job, written as evidence of the producer `classifier` (rank 5). Categories (medium, exactly one; subject, several) and character suggestions come from it.
+- [ ] Zero-shot rules from the describing phrases of categories and tags, through SigLIP's own scale and bias, replaced by the examples once there are enough.
+- [ ] The classifier's starting numbers from generated data (5 positives, 5 negatives, a probability of 0.5); checked on the owner's tags only when the owner allows.
+- [ ] "Find images like these": the centroid of a selection's embeddings against the vectors.
 - [ ] Switching the embedding model refits every rule from the confirmed and rejected tags after the re-embed.
-- [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the producer `matcher`, "Find images for this tag" and "Suggest tags", as a job at the front of the queue (board 27). Needs `embed_text`.
-- [ ] Clusters screen.
+- [ ] Tags matched by their description ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)): the producer `matcher`, "Find images for this tag" and "Suggest tags", on embeddings alone, as a job at the front of the queue (board 27).
+- [ ] Look-alike groups: cells, nearest neighbours and mutual pairs, incremental as files arrive; stored in `vectors.db`, the owner's answers in `library.db`.
+- [ ] The tagger's names through the merge: namespaces, thresholds and trust from the catalogue entry; unknown general names in review once on 20 files.
 - [ ] The colour palette of an image in the viewer. Search by colour is not planned.
-- [ ] The tokenizer decision ([0007](adr/0007-ml-runtime-without-python.md)), then `embed_text`: text search by description.
 - [ ] Describers for kinds other than images stay out until phase 6.
 
-To settle first: which embedding and tagger models, sized for the 12 GB card; the classifier's minimum number of examples and its score threshold, measured on the owner's tags ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)); the clustering method and the controls of the clusters design; how the swap to a new embedding model is made safe; the governor's thresholds, measured on the owner's machine.
+Boards, to be drawn and agreed before the UI: the model manager (board 9); the models folder in Settings; the GPU pack and its licences; find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers; the photo tagger's folder rule.
+
+Not in phase 4: text search by description, which comes in phase 5 as natural-language search.
 
 Done when the whole library is embedded and tagged in the background without a dropped frame in a game running at the same time, "find similar" answers in under 200 ms, and each model family passes its known-answer test.
 
@@ -542,6 +550,7 @@ Done when the whole library is embedded and tagged in the background without a d
 - [ ] Caption client for the owner's Qwen API ([0008](adr/0008-two-tier-image-description.md)): new files automatically, the backlog as a pausable job when the tagger is idle. Set up on the Models screen.
 - [ ] Leftover resolver with a constrained candidate list.
 - [ ] The check by Qwen for "Suggest tags" ([0036](adr/0036-tags-with-a-description-matched-on-demand.md)), with a count and estimate before a large run and a fallback to embeddings alone.
+- [ ] Natural-language search: the library searched by a sentence, through SigLIP 2's text embedding and, where it helps, the model server; not built in phase 4 ([0047](adr/0047-phase-4-fast-models.md) §9).
 
 To settle first: the privacy rules and their defaults; whether a caption server may be on another machine ([0032](adr/0032-no-reverse-lookup.md)); the exact shape of the owner's Qwen API.
 
@@ -556,6 +565,7 @@ Done when a pasted post URL arrives in the library with its source and site tags
 - Approximate vector index and in-memory tag bitmaps, past a million files.
 - Linux build.
 - A second interface language ([0030](adr/0030-interface-languages.md)).
+- Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18).
 - Searching inside Japanese and Chinese text: overlapping pairs of characters in the search index ([0045](adr/0045-phase-3-merge-review-and-search.md)); left out of phase 3 by the owner.
 
 ### Phase 7: command line and MCP server
@@ -622,7 +632,7 @@ Each is a proposal the owner can overturn.
 | CUDA, cuDNN and ONNX Runtime version mismatch | Medium | The GPU pack pins all three together; the app refuses a pack that does not match the worker |
 | Corrupt files crash native decoders | Certain at 150k files | Worker isolation, requeue with attempt count |
 | Model input mismatch degrades results silently | Medium | Known-answer test per model family |
-| Text tokenizer has no ready answer | Medium | Three options listed; blocks only text search |
+| The tokenizer in Go differs from the reference | Low | `go-sentencepiece` held to golden token IDs; our own reader as the fallback ([0047](adr/0047-phase-4-fast-models.md)) |
 | gallery-dl breaks when a site changes | High over time | An option, off by default; updatable download |
 | VRAM contention with other GPU work | Medium | Captioning is opt-in and pausable; models unload when idle |
 | Language model invents names in the leftover resolver | High if unconstrained | Candidate list only; new names are proposals |
