@@ -18,7 +18,7 @@ export function evidenceLabel(e: Evidence): string {
   );
 }
 
-/** What a piece of evidence says and gives: "hatsune_miku · 80%", or "…, from the Danbooru name · 50%". */
+/** What a piece of evidence says and gives: "hatsune_miku · 80%", or "…, a tag in the name · 50%". */
 export function evidenceValue(e: Evidence): string {
   const score = formatPercent(e.score);
   return e.from === "name_tag"
