@@ -1,13 +1,17 @@
 package sources
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	c "reflib/internal/contracts"
 )
@@ -33,6 +37,9 @@ var sidecarNames = []struct {
 type Reader struct {
 	Lib     c.Library
 	Origins c.OriginReader
+	// Fatal says whether an error ends the pass rather than failing one
+	// file: a full disk, a write the store refuses. nil names none.
+	Fatal func(error) bool
 }
 
 // Pass is one run of the reader over files; it lists each folder once.
@@ -44,30 +51,60 @@ type Pass struct {
 // NewPass starts a pass.
 func (r Reader) NewPass() *Pass { return &Pass{r: r, names: map[string]map[string]string{}} }
 
+// Tally counts what a pass did with the files it was given: read and
+// saved, skipped for now (their origin cannot be read), or failed (the
+// read could not be saved).
+type Tally struct {
+	Read, Skipped, Failed int
+}
+
+// Add counts o in t as well.
+func (t *Tally) Add(o Tally) {
+	t.Read, t.Skipped, t.Failed = t.Read+o.Read, t.Skipped+o.Skipped, t.Failed+o.Failed
+}
+
 // Read reads the files and saves each read. A file whose origin cannot be
-// read now (its drive went, say) is skipped and left unread; skipped says
-// how many were. A file no longer stored is passed over.
-func (p *Pass) Read(ctx context.Context, ids []c.FileID) (skipped int, err error) {
+// read now (its drive went, say) is skipped and left unread. A file whose
+// read cannot be saved fails alone and stays unread; only an error Fatal
+// names ends the pass. A file no longer stored is passed over.
+func (p *Pass) Read(ctx context.Context, ids []c.FileID) (Tally, error) {
+	var t Tally
 	files, err := p.r.Lib.Files(ctx, ids)
 	if err != nil {
-		return 0, err
+		return t, err
 	}
 	for _, f := range files {
 		if ctx.Err() != nil {
-			return skipped, ctx.Err()
+			return t, ctx.Err()
 		}
 		if f.Missing || !f.DeletedAt.IsZero() {
 			continue
 		}
-		ok, err := p.one(ctx, f)
-		if err != nil {
-			return skipped, err
-		}
-		if !ok {
-			skipped++
+		if err := p.count(ctx, f, &t); err != nil {
+			return t, err
 		}
 	}
-	return skipped, nil
+	return t, nil
+}
+
+// count reads one file and counts how it went. An error of the file's own
+// is logged and counted as failed; an error that ends the pass is returned.
+func (p *Pass) count(ctx context.Context, f c.File, t *Tally) error {
+	ok, err := p.one(ctx, f)
+	switch {
+	case err == nil && ok:
+		t.Read++
+	case err == nil:
+		t.Skipped++
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case p.r.Fatal != nil && p.r.Fatal(err):
+		return err
+	default:
+		log.Printf("sources: file %d (%s): %v", f.ID, f.Name, err)
+		t.Failed++
+	}
+	return nil
 }
 
 // one reads one file and saves the read; ok is false when it was skipped.
@@ -88,6 +125,7 @@ func (p *Pass) one(ctx context.Context, f c.File) (bool, error) {
 // the stream cannot be read now, as on a drive that went away.
 func (p *Pass) origin(path string) (o c.Origin, has, readable bool) {
 	o, has, err := p.r.Origins.ReadOrigin(path)
+	o.HostURL, o.ReferrerURL = noNul(o.HostURL), noNul(o.ReferrerURL)
 	return o, has, err == nil
 }
 
@@ -151,7 +189,26 @@ func readLimited(path string) (string, error) {
 	}
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, maxSidecar))
-	return string(b), err
+	return decodeText(b), err
+}
+
+// decodeText is a file's bytes as text: UTF-16 with a byte order mark, as
+// some Windows tools write, or else UTF-8 as it is.
+func decodeText(b []byte) string {
+	var order binary.ByteOrder
+	switch {
+	case bytes.HasPrefix(b, []byte{0xFF, 0xFE}):
+		order = binary.LittleEndian
+	case bytes.HasPrefix(b, []byte{0xFE, 0xFF}):
+		order = binary.BigEndian
+	default:
+		return string(b)
+	}
+	units := make([]uint16, 0, len(b)/2)
+	for i := 2; i+1 < len(b); i += 2 {
+		units = append(units, order.Uint16(b[i:]))
+	}
+	return string(utf16.Decode(units))
 }
 
 // Group groups into batches the files read that were created from from to
