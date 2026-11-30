@@ -1,0 +1,118 @@
+// Find similar and the look-alike groups of the fake API (boards 25 and
+// 11), kept in memory as a test sets them. Tighter and Looser move τ by 3
+// points; Not alike takes the group out and Take out one file, as the Go
+// side does once the groups are made again; lookalikes.changed is sent
+// after each, as Go sends it.
+
+import { vi } from "vitest";
+import type { FileRow, LookalikeGroup, LookalikeOrder, LookalikePage, Similar, SimilarQuery } from "../api";
+import type { Made } from "./fakeUndo";
+
+/** What the fake's other parts lend it: a refusal set by a test, an error, and a step of undo made. */
+export interface LookalikeHooks {
+  act: () => Promise<void>;
+  reject: (code: string, reason: string) => Error;
+  made: (m: Made) => unknown;
+}
+
+/** One group as a test sets it: its ID (its medoid), how alike, and its files' rows, the medoid among them. */
+export interface FakeGroup {
+  id: number;
+  alike: number;
+  rows: FileRow[];
+}
+
+/** What the fake answers, set by a test. */
+export interface LookalikeData {
+  /** What find similar answers, by the query; undefined finds nothing. */
+  similar: (q: SimilarQuery) => Similar | undefined;
+  /** What find similar fails with; null answers. */
+  similarFails: Error | null;
+  groups: FakeGroup[];
+  /** What the groups fail with; null answers. */
+  groupsFail: Error | null;
+  tau: number;
+}
+
+const empty = (): LookalikeData => ({
+  similar: () => undefined,
+  similarFails: null,
+  groups: [],
+  groupsFail: null,
+  tau: 0.85,
+});
+
+/** A group as the list shows it: its medoid's row and two more. */
+function shown(g: FakeGroup): LookalikeGroup {
+  const medoid = g.rows.find((r) => r.id === g.id) ?? g.rows[0];
+  if (!medoid) throw new Error(`group ${g.id} has no files`);
+  const others = g.rows.filter((r) => r.id !== medoid.id).slice(0, 2);
+  return { id: g.id, size: g.rows.length, alike: g.alike, show: medoid, others };
+}
+
+/** The groups in an order: the most files first, or the most alike; ties by size, then ID. */
+function ordered(groups: readonly FakeGroup[], order: LookalikeOrder): FakeGroup[] {
+  const bySize = (a: FakeGroup, b: FakeGroup): number => b.rows.length - a.rows.length || a.id - b.id;
+  return [...groups].sort((a, b) => (order === "alike" ? b.alike - a.alike || bySize(a, b) : bySize(a, b)));
+}
+
+export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
+  const data = empty();
+  const listeners = new Set<() => void>();
+  const changed = (): void => listeners.forEach((fn) => fn());
+  const find = (id: number): FakeGroup => {
+    const g = data.groups.find((x) => x.id === id);
+    if (!g) throw reject("not_found", "lookalike_group");
+    return g;
+  };
+  const move = async (by: number): Promise<number> => {
+    await act();
+    data.tau = Math.round((data.tau + by) * 100) / 100;
+    changed();
+    return data.tau;
+  };
+  const spies = {
+    findSimilar: vi.fn(async (q: SimilarQuery): Promise<Similar> => {
+      await act();
+      if (data.similarFails) throw data.similarFails;
+      return data.similar(q) ?? { files: [], similarity: [], inScope: 0, read: 0 };
+    }),
+    lookalikeGroups: vi.fn(async (offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> => {
+      if (data.groupsFail) throw data.groupsFail;
+      const all = ordered(data.groups, order);
+      return {
+        groups: all.slice(offset, offset + Math.min(limit, 100)).map(shown),
+        total: all.length,
+        files: all.reduce((n, g) => n + g.rows.length, 0),
+        tau: data.tau,
+      };
+    }),
+    lookalikeGroupFiles: vi.fn(async (id: number): Promise<FileRow[]> => [...find(id).rows]),
+    lookalikesTighter: vi.fn(() => move(0.03)),
+    lookalikesLooser: vi.fn(() => move(-0.03)),
+    notAlike: vi.fn(async (id: number): Promise<void> => {
+      await act();
+      const files = find(id).rows.length;
+      data.groups = data.groups.filter((g) => g.id !== id);
+      made({ action: "lookalike.not_alike", files });
+      changed();
+    }),
+    takeOutOfGroup: vi.fn(async (id: number, file: number): Promise<void> => {
+      await act();
+      const g = find(id);
+      if (file === id || !g.rows.some((r) => r.id === file)) throw reject("not_found", "lookalike_group");
+      g.rows = g.rows.filter((r) => r.id !== file);
+      data.groups = data.groups.filter((x) => x.rows.length >= 3);
+      made({ action: "lookalike.take_out", files: 1 });
+      changed();
+    }),
+    onLookalikesChanged: vi.fn((fn: () => void): (() => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }),
+  };
+  const reset = (): void => {
+    Object.assign(data, empty());
+  };
+  return { spies, data, changed, reset };
+}

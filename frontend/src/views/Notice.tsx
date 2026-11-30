@@ -4,7 +4,7 @@
 // (board 42). It lies over every tab, so its button works over the tools too.
 
 import type { JSX } from "preact";
-import { formatDate, inside, t } from "../i18n";
+import { formatDate, formatPercent, inside, t } from "../i18n";
 import { notice, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
@@ -45,6 +45,14 @@ function undoSentence(told: UndoTold): string {
   });
 }
 
+/** "Tighter: alike from 88 %. 1,120 groups, 48,310 files" (board 11). */
+function lookalikesText(told: Extract<Told, { kind: "lookalikes" }>): string {
+  const groups = t("lookalikes.toast.groups", { count: told.groups });
+  const files = t("lookalikes.toast.files", { count: told.files });
+  const values = { alike: formatPercent(told.tau), groups, files };
+  return t(told.tighter ? "lookalikes.toast.tighter" : "lookalikes.toast.looser", values);
+}
+
 /** What the toast says. */
 function sentence(told: Told): string {
   if (isUndo(told)) return undoSentence(told);
@@ -54,6 +62,7 @@ function sentence(told: Told): string {
   if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
   if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
   if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
+  if (told.kind === "lookalikes") return lookalikesText(told);
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
     return t(key, { name: told.name, count: told.count });

@@ -19,20 +19,21 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Similar to aemeath_fullbody_03.jpg" aria-label="Open tabs"></x-import>
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="flex: 0 0 54px"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to aemeath_fullbody_03.jpg" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. The file itself is left out.</x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" label="In" value="The whole library"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">folder: Refs\anime</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">tag: sketch</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" label="In" value="The whole library"></x-import></div>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{results}}" as="t" hint-placeholder-count="18"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" style="display: block"></x-import></sc-for></div>
-<span style="color: var(--mute)">The likeness is on each tile's badge. The scope is the search's own (board 37): a folder, a tag or anything the search line says. Sorting is by likeness; the view's other sorts are offered too.</span>
+<span style="color: var(--mute)">The likeness is on each tile's badge. The scope's picker offers the whole library, the folder it was asked from, and that folder with every folder below it. Sorting is by likeness only.</span>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 6px">
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a file, the viewer, or a selection</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 selected" detail="21.4 MB"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags</x-import></x-import>
-<span style="color: var(--mute)">In the viewer: the menu and the key S. A selection of 2 or more offers "Find images like these" in place of "Find similar".</span></div>
+<span style="color: var(--mute)">In the viewer: the bar's button and Shift S (S alone is Favourites, board 41). A selection of 2 or more offers "Find images like these" in place of "Find similar".</span></div>
 <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Images like these: several at once</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 6 files" count="200 files">Alike to all of them together, not to any one.</x-import>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px"><sc-for list="{{chosen}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t}}" state="selected" style="display: block"></x-import></sc-for></div>
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The first time after a rest</span>
-<x-import component-from-global-scope="AtelierPaper.Progress" value="64" label="Loading the image index · about a second" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Find similar needs the image similarity model. 41,208 of 150,000 images are read so far; the others are not in the results yet.</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Status">Loading the image index · about a second</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" style="display: block">Find similar needs the image similarity model. Download it in Models; images are found once they are read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">41,208 of 150,000 images here are read by the image similarity model so far; the others are not in the results yet.</x-import></div>
 </div>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy: what leaves this computer (phase 5)</span>
@@ -73,12 +74,12 @@ const tones = ['#6b7f93', '#4f5d72', '#5d7568', '#5f7c80', '#9a8d7b', '#8c7767',
 const pct = [97, 95, 94, 93, 91, 90, 89, 88, 88, 87, 86, 85, 84, 84, 83, 82, 81, 80];
 const results = pct.map((v, i) => ({ tone: tones[i % 8], badge: v + ' %' }));
 const chosen = tones.slice(0, 6);
-const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'S', active: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S', active: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
 const rules = [
-  { n: '1', text: '"Find similar" on a file, in the viewer and with S; "Find images like these" on a selection of 2 or more.' },
+  { n: '1', text: '"Find similar" on a file, in the viewer and with Shift S; "Find images like these" on a selection of 2 or more.' },
   { n: '2', text: 'The results open as a tab: the best 200, most alike first, the likeness on each tile.' },
   { n: '3', text: 'Exact: every image is compared, no index; under a fifth of a second for 150,000.' },
-  { n: '4', text: 'The scope is the search\'s: folders, tags, sites, kinds, and minus to leave out.' },
+  { n: '4', text: 'The scope: the whole library, the folder it was asked from, or that folder and every folder below it.' },
   { n: '5', text: 'Several files: alike to their mean, so the results are what they share.' },
   { n: '6', text: 'The image index is loaded on first use and let go after 5 minutes hidden; loading says so.' },
   { n: '7', text: 'Files not yet read by the model are left out, and the tab says how many are read.' },
@@ -86,7 +87,7 @@ const rules = [
 const questions = [
   { n: 'Q1', text: 'The best 200, most alike first.' },
   { n: 'Q2', text: 'The likeness shows as a percentage on each tile\'s badge.' },
-  { n: 'Q3', text: 'S is the key for find similar in the viewer and the grid.' },
+  { n: 'Q3', text: 'Shift S is the key for find similar in the viewer and the grid; S stays Favourites.' },
   { n: 'Q4', text: 'No "How close" slider: the results are ordered, not cut.' },
 ];
 return Object.assign({ yes: true, tabs, results, chosen, fileMenu, rules, questions }, {"sh": ["When", "File", "To", "Why"], "sent": [[{"text": "Today 11:40", "mono": true}, "concept_sheet_14.png", "saucenao.com", "Find the source"], [{"text": "Today 11:40", "mono": true}, "concept_sheet_15.png", "saucenao.com", "Find the source"], [{"text": "Today 09:02", "mono": true}, "forest_path_02.png", "saucenao.com", "Find the source"], [{"text": "Yesterday", "mono": true}, "armour_back_light.jpg", "danbooru.donmai.us", "Read the tags"], [{"text": "Yesterday", "mono": true}, "pose_run_cycle.gif", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "turnaround_side.png", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "hands_study_3.png", "[REMOTE SERVER]", "Caption"], [{"text": "20 Nov", "mono": true}, "city_night_wide.jpg", "saucenao.com", "Find the source"]]});

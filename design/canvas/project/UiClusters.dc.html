@@ -36,11 +36,12 @@ body{margin:0}
 </div>
 </sc-for>
 </div>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Look-alikes against duplicates" style="display: block"></x-import>
 </div>
 
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="Alike 88 % on average · mostly Refs\anime\wuthering" style="flex: 1 1 300px; display: block">Most carry no character tag yet. Tag them all at once, or take out the ones that don't belong.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="Alike 88 % on average" style="flex: 1 1 300px; display: block">Tag them all at once, or take out the ones that don't belong.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a view</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
@@ -55,7 +56,7 @@ body{margin:0}
 </div>
 <div style="display: flex; gap: 16px; align-items: flex-start">
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
-<span style="flex: 1; color: var(--mute)">On a file of the group. "Take out" removes it from this group for good; it may still join another. A badge "2 copies" marks a duplicates group, counted once by its kept copy.</span>
+<span style="flex: 1; color: var(--mute)">On a file of the group. "Take out" removes it from this group for good; it may still join another. The file the group is named by cannot be taken out. A badge "2 copies" marks a duplicates group, counted once by its kept copy.</span>
 </div>
 </div>
 </div>
@@ -64,7 +65,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look-alikes against duplicates</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look-alikes against duplicates: inside the Disclosure under the list of groups</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{vh}}" columns="{{vcols}}" style="display: block"></x-import><sc-for list="{{vs}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{vcols}}" style="display: block"></x-import></sc-for></div>
 </div>
 
@@ -90,12 +91,12 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the model</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="No look-alike groups yet" action="Open Models" plain="{{yes}}" style="display: block">They come from the image similarity model. Download it, and groups appear once your images are read.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="No look-alike groups yet" plain="{{yes}}" style="display: block">They come from the image similarity model. Download it, and groups appear once your images are read.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §7, §10)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -111,10 +112,10 @@ class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Duplicates', 'Look-alikes'];
 const tones = [['#6b7f93', '#5f7386', '#788b9e'], ['#8c7767', '#7f6b5c', '#998473'], ['#5d7568', '#52695d', '#698174'], ['#7d6a85', '#705e78', '#8a7792'], ['#9a8d7b', '#8c7f6e', '#a79a88'], ['#4f5d72', '#455266', '#5a697f'], ['#85665c', '#7a5c52', '#917166'], ['#5f7c80', '#557074', '#6a878b']];
-const meta = [['214 files · 88 %', 'Refs\\anime\\wuthering'], ['1,940 files · 86 %', 'Mostly from one site'], ['980 files · 87 %', 'Forest and foliage'], ['744 files · 91 %', 'Close-up faces'], ['610 files · 86 %', 'Line drawings'], ['502 files · 89 %', 'Night scenes'], ['388 files · 92 %', 'Refs\\cosplay'], ['301 files · 85 %', 'Hands']];
+const meta = [['214 files · 88 %', 'aemeath_fullbody_03.jpg'], ['1,940 files · 86 %', '8841_p0.jpg'], ['980 files · 87 %', 'forest_path_02.png'], ['744 files · 91 %', 'face_study_11.png'], ['610 files · 86 %', 'line_hands_04.png'], ['502 files · 89 %', 'city_night_wide.jpg'], ['388 files · 92 %', 'cosplay_set_07.jpg'], ['301 files · 85 %', 'hands_study_3.png']];
 const groups = meta.map((m, i) => ({ count: m[0], hint: m[1], thumbs: tones[i], bg: i === 0 ? 'var(--chip)' : 'transparent' }));
 const tiles = Array.from({ length: 14 }, (_, k) => ({ tone: tones[0][k % 3], state: k === 4 ? 'selected' : 'default', badge: k === 2 ? '2 copies' : '' }));
-const fileMenu = [{ label: 'Open', hint: 'Enter' }, 'Find similar', '-', { label: 'Take out of this group', active: true }, '-', 'Show in Explorer'];
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'Shift S' }, '-', { label: 'Take out of this group', active: true }, '-', 'Show in Explorer'];
 const vcols = '160px minmax(0, 1fr) minmax(0, 1fr)';
 const vh = ['', 'Duplicates', 'Look-alikes'];
 const vs = [
@@ -132,6 +133,7 @@ const rules = [
   { n: '6', text: '"Tag all" adds a tag by hand to every file of the group, one step of undo.' },
   { n: '7', text: 'New files join groups as they are read; the groups are made again in the background after growth by a fifth or a model change.' },
   { n: '8', text: 'Never a delete from this tab.' },
+  { n: '9', text: 'The tab opens from the sidebar\'s "Look-alikes" row under To review, shown while there are groups.' },
 ];
 const questions = [
   { n: 'Q1', text: '"Look-alikes" for the tab, "Look-alike groups" for the heading.' },
