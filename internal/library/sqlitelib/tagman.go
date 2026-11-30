@@ -19,8 +19,8 @@ func (l *Library) DeleteAlias(ctx context.Context, step c.StepID, text string) e
 	})
 }
 
-// DeleteTag removes a tag; its aliases and assignments go with it, and the
-// characters of a series lose their parent (the foreign keys).
+// DeleteTag removes a tag; its aliases, assignments and series rows go with
+// it (the foreign keys).
 func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) error {
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		return changed(tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
@@ -176,7 +176,7 @@ func mergeAliases(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
 	if text == "" || text == tagkey.Alias(dst.Name) {
 		return nil
 	}
-	row := aliasRow{Text: text, TagID: dst.ID}
+	row := aliasRow{Text: text, TagID: dst.ID, Origin: string(c.AliasMerge)}
 	_, err := tx.NewInsert().Model(&row).On("CONFLICT (text) DO NOTHING").Exec(ctx)
 	return err
 }
@@ -193,7 +193,5 @@ func mergeTagFields(ctx context.Context, tx bun.Tx, src, dst tagRow) error {
 	if dst.Type != string(c.TagSeries) {
 		return nil
 	}
-	_, err := tx.NewUpdate().Model((*tagRow)(nil)).Set("parent_id = ?", dst.ID).
-		Where("parent_id = ?", src.ID).Exec(ctx)
-	return err
+	return moveCharacters(ctx, tx, src.ID, dst.ID)
 }

@@ -145,6 +145,7 @@ var (
 	ErrNotSupported = errors.New("not supported by this store")
 	ErrIntoItself   = errors.New("a folder cannot go into itself or a folder below it")
 	ErrTagTaken     = errors.New("another tag of this kind has this name")
+	ErrAliasTaken   = errors.New("another tag has this alias") // as an *AliasTakenError
 	ErrBuiltin      = errors.New("a collection the app makes is not renamed or deleted")
 )
 
@@ -324,13 +325,39 @@ type EvidenceStore interface {
 // TagStore holds the tag vocabulary, assignments and review items.
 type TagStore interface {
 	Tags(ctx context.Context, t TagType) ([]Tag, error)
-	// PutTag creates a tag, or changes the type, name and parent of the one
-	// with the given ID. Creating one whose type and name exist returns that
-	// tag's ID; changing one onto them returns ErrTagTaken.
+	// PutTag creates a tag, or changes the type and name of the one with
+	// the given ID; it never writes Series. Creating one whose type and name
+	// exist returns that tag's ID; changing one onto them returns
+	// ErrTagTaken. A tag that stops being a character loses its series, and
+	// one that stops being a series its characters.
 	PutTag(ctx context.Context, step StepID, t Tag) (TagID, error)
-	// PutAlias stores an alias, normalised by the caller (tagkey.Alias); an
-	// alias of another tag moves to this one.
+	// PutAlias stores an alias, normalised by the caller (tagkey.Alias),
+	// with its origin and site; CheckedAt is not written. An alias the tag
+	// has already is left as it is; one another tag has is refused with an
+	// *AliasTakenError (ErrAliasTaken), never moved (ADR 0049 §3).
 	PutAlias(ctx context.Context, step StepID, a Alias) error
+	// CheckAlias keeps the owner's "It is the same" on an alias: its
+	// CheckedAt becomes now. An unknown text is ErrNoRow.
+	CheckAlias(ctx context.Context, step StepID, text string) error
+	// SetSeries replaces a character's series (ADR 0049 §4); none clears
+	// them. A tag that is not a character, or a series that is not one, is
+	// ErrNoRow.
+	SetSeries(ctx context.Context, step StepID, character TagID, series []TagID) error
+	// Series lists the series of each character, by ID; a tag without one
+	// is left out.
+	Series(ctx context.Context, characters []TagID) (map[TagID][]TagID, error)
+	// Characters lists the characters of a series, by ID.
+	Characters(ctx context.Context, series TagID) ([]TagID, error)
+	// Related lists the other tags confirmed on the files that have tag
+	// confirmed, with the count of those files, the most first and then by
+	// ID (ADR 0049 §4). Only files on disk in a library folder count.
+	Related(ctx context.Context, tag TagID) ([]TagCooccurrence, error)
+	// PutNameKinds stores a new name census of stated kinds, replacing the
+	// whole of it (ADR 0049 §11). A row with no files is left out.
+	PutNameKinds(ctx context.Context, kinds []NameKind) error
+	// NameKinds reads the stated kinds of the keys, each key's the most
+	// files first and then by kind; a key with none is left out.
+	NameKinds(ctx context.Context, keys []string) (map[string][]NameKind, error)
 	// DeleteAlias removes the alias with this text.
 	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
@@ -339,10 +366,11 @@ type TagStore interface {
 	// state (confirmed, then rejected, then suggested), and into's row when
 	// they are equal. from's aliases and its name become aliases of into,
 	// its description goes to into if into has none, and the characters of
-	// a series follow it when into is a series. from is deleted.
+	// a series follow it when into is a series. The alias made of from's
+	// name has the origin AliasMerge. from is deleted.
 	MergeTags(ctx context.Context, step StepID, from, into TagID) error
 	// DeleteTag removes a tag with its aliases and its assignments; the
-	// files are not touched, and characters of a series lose their parent.
+	// files are not touched, and characters of a series lose that series.
 	DeleteTag(ctx context.Context, step StepID, tag TagID) error
 	// DeleteEmptyTags deletes every tag that no file carries, confirmed or
 	// suggested, and returns their IDs, in order: a tag with suggestions

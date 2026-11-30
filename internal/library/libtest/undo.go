@@ -120,6 +120,8 @@ type undoFixture struct {
 	files     []c.FileID
 	x, y, z   c.TagID
 	w         c.TagID // confirmed on the third file
+	hero      c.TagID // a character with no series
+	sagas     []c.TagID
 	batch     c.BatchID
 	coll      c.CollectionID
 	viewSaved c.SavedView
@@ -139,6 +141,13 @@ func undoSetUp(t *testing.T, l Store) undoFixture {
 		must(t, err)
 	}
 	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rimlight", Tag: f.x}))
+	f.hero, err = l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero"})
+	must(t, err)
+	for _, name := range []string{"saga", "tales"} {
+		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: name})
+		must(t, err)
+		f.sagas = append(f.sagas, id)
+	}
 	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: f.y, Confidence: 0.8, Producers: []string{"tagger"}}}}))
 	must(t, l.SetState(ctx, 0, []c.FileID{b}, f.y, c.TagConfirmed))
 	must(t, l.SetState(ctx, 0, []c.FileID{cc}, f.w, c.TagConfirmed))
@@ -171,7 +180,16 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 			_, err := l.PutTag(ctx, s, c.Tag{ID: f.z, Type: c.TagMedium, Name: "Sketches"})
 			return err
 		}},
-		{"tag.alias", func(s c.StepID) error { return l.PutAlias(ctx, s, c.Alias{Text: "rimlight", Tag: f.y}) }},
+		{"tag.alias", func(s c.StepID) error {
+			return l.PutAlias(ctx, s, c.Alias{Text: "rim-light", Tag: f.y, Origin: c.AliasManual, Site: "pixiv"})
+		}},
+		{"tag.keepAlias", func(s c.StepID) error { return l.CheckAlias(ctx, s, "rimlight") }},
+		{"tag.series", func(s c.StepID) error { return l.SetSeries(ctx, s, f.hero, f.sagas) }},
+		{"tag.series", func(s c.StepID) error { return l.SetSeries(ctx, s, f.hero, f.sagas[1:]) }},
+		{"tag.kind", func(s c.StepID) error {
+			_, err := l.PutTag(ctx, s, c.Tag{ID: f.sagas[1], Type: c.TagGeneral, Name: "tales"}) // its character goes
+			return err
+		}},
 		{"tag.unalias", func(s c.StepID) error { return l.DeleteAlias(ctx, s, "rimlight") }},
 		{"tag.description", func(s c.StepID) error { return l.SetTagDescription(ctx, s, f.x, "light from behind") }},
 		{"tag.merge", func(s c.StepID) error { return l.MergeTags(ctx, s, f.y, f.x) }},

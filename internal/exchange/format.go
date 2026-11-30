@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 
 	c "reflib/internal/contracts"
@@ -22,7 +23,7 @@ import (
 // §10); a change of meaning raises it.
 const (
 	Format  = "reflib-export"
-	Version = 1
+	Version = 2 // 2: a tag's series is a list (ADR 0049 §11)
 )
 
 // ErrNotExport says the first line is not the header an export starts with.
@@ -90,7 +91,41 @@ type Tag struct {
 	Name        string   `json:"name"`
 	Aliases     []string `json:"aliases"`
 	Description string   `json:"description,omitempty"`
-	Series      int      `json:"series,omitempty"` // a character's series, by its ID in the file
+	// Series are a character's series by their IDs in the file. Version 1
+	// wrote one as a number, which is read as a list of one.
+	Series SeriesList `json:"series,omitempty"`
+	// Parent is the older name of one series, read and never written.
+	Parent int `json:"parent,omitempty"`
+}
+
+// AllSeries is the tag's series, Parent among them, each once.
+func (t Tag) AllSeries() []int {
+	out := slices.Clone(t.Series)
+	if t.Parent != 0 && !slices.Contains(out, t.Parent) {
+		out = append(out, t.Parent)
+	}
+	return out
+}
+
+// SeriesList is a list of IDs in the file, read from a list or from one
+// number.
+type SeriesList []int
+
+func (s *SeriesList) UnmarshalJSON(data []byte) error {
+	var one int
+	if json.Unmarshal(data, &one) == nil {
+		*s = nil
+		if one != 0 {
+			*s = SeriesList{one}
+		}
+		return nil
+	}
+	var list []int
+	if err := json.Unmarshal(data, &list); err != nil {
+		return err
+	}
+	*s = list
+	return nil
 }
 
 // Ignored is the owner's word on a name the merge drops.

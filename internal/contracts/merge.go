@@ -61,6 +61,9 @@ type ReviewItem struct {
 	// the best candidate's.
 	Key   string
 	Score float32
+	// KindSource says whether a source stated the kind of a new name or
+	// the merge guessed it (ADR 0049 §5); empty on the other items.
+	KindSource KindSource
 }
 
 // ReviewKey is the key of an item of these tags, unsure (one) or a

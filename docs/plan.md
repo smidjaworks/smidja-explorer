@@ -100,11 +100,13 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
 | `batches`, `batch_files` | Download runs and their labels | Labels and membership are steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
-| `tags` | Canonical tags: type, name, parent, description | Names stored once |
-| `aliases` | Raw spelling to tag | Normalised text |
+| `tags` | Canonical tags: type, name, description | Names stored once; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md) |
+| `aliases` | Other names of a tag: text, origin, site, when the owner said "It is the same" | Normalised text; one tag per text, never moved to another ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
+| `character_series` | A character's series, any number | Steps of undo; go with either tag ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
+| `name_kinds` | The name census' stated kinds: per key and kind, the files a source states it on | Replaced whole by each census ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
 | `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
-| `review_items` | Unsure picks, conflicts, new names; a key groups them across files, with the item's confidence | Replaced per file by each merge; new names kept apart for the owner's answer ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
+| `review_items` | Unsure picks, conflicts, new names with their kind stated or guessed; a key groups them across files, with the item's confidence | Replaced per file by each merge; new names kept apart for the owner's answer ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
 | `merge_due` | Library files whose evidence, vocabulary or rules changed since their last merge | Marked with each write of evidence, in its transaction; the files an answer or a vocabulary change touches at the front |
 | `ignored_names` | The owner's "Not a tag" names by key, and the built-in ones the owner stopped ignoring | The built-in list is in Go |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
@@ -577,7 +579,7 @@ Settled in [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md), from the 
 Work packages, in this order; WP2 to WP5 run in parallel once WP1 is in:
 
 - [x] WP0 the boards agreed with the owner, and the design-system additions published with the canvas.
-- [ ] WP1 contracts and store: the kinds `person` and `meta`; `Tag.Series []TagID` for `Tag.Parent`; the migration `tag_identity` (`character_series` filled from `parent_id`, the aliases' origin, site and `checked_at`, `review_items.kind_source`, `name_kinds`); `PutAlias` refusing a taken text (`ErrAliasTaken`), `SetSeries`, `Series`, `Characters`, `CheckAlias`, `Related`, `PutNameKinds`, `NameKinds`, each in `sqlitelib` and `memlib` with `libtest`; the undo log's tables; the export's series as a list, the old `parent` still read.
+- [x] WP1 contracts and store: the kinds `person` and `meta`; `Tag.Series []TagID` for `Tag.Parent`; the migration `tag_identity` (`character_series` filled from `parent_id`, the aliases' origin, site and `checked_at`, `review_items.kind_source`, `name_kinds`); `PutAlias` refusing a taken text (`ErrAliasTaken`), `SetSeries`, `Series`, `Characters`, `CheckAlias`, `Related`, `PutNameKinds`, `NameKinds`, each in `sqlitelib` and `memlib` with `libtest`; the undo log's tables; the export's series as a list, the old `parent` still read.
 - [ ] WP2 sources (`sources.readerVersion` 3): `uploader` and `owner` no longer the artist; the person fields and IPTC's person shown; `tag_string_meta` and `meta:` as meta, `cosplayer:`, `model:` and `person:` as person; gallery-dl's pixiv `user` with its account proposed; pixiv's translated pairs; the account role per site in `sites.json`, Twitter/X at trust 0.7; Danbooru's `drawn_by_a_and_b` split when both are known artists.
 - [ ] WP3 merge version 2 and the census: `Lookup` by kind family; a bare name in two kinds and an other name under suspicion capped at Not sure; medium the only single-valued kind; a character's series proposed, several from PixAI's map; the stated or guessed kind with its reason on New names; `merge.Lost`; the census filling `name_kinds`; the golden cases of ADR 0049 §12 (Shenhe by five artists, a collaboration, the old wrong alias, a cosplay photo, a crossover).
 - [ ] WP4 the kind prefixes: one table in `internal/search` (`TagKind`), search's new keys `person:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`; `TagAPI.Complete` and `TagAPI.Add` reading the prefix; an unknown prefix as text.

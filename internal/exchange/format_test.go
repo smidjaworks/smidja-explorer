@@ -53,10 +53,10 @@ func TestLinesComeBackAsWritten(t *testing.T) {
 }
 
 func TestANewerVersionIsRefused(t *testing.T) {
-	_, _, err := NewReader(strings.NewReader(`{"format":"reflib-export","version":2}` + "\n"))
+	_, _, err := NewReader(strings.NewReader(`{"format":"reflib-export","version":3}` + "\n"))
 	var newer *NewerError
-	if !errors.As(err, &newer) || newer.Version != 2 {
-		t.Errorf("format 2: %v", err)
+	if !errors.As(err, &newer) || newer.Version != 3 {
+		t.Errorf("format 3: %v", err)
 	}
 }
 
@@ -82,5 +82,37 @@ func TestUnknownLinesAndFieldsArePassedOver(t *testing.T) {
 	line, err = r.Next()
 	if err != nil || line.Ignored == nil || line.Ignored.Key != "wip" {
 		t.Errorf("ignored %+v, %v", line, err)
+	}
+}
+
+// A character's series is written as a list; version 1's one number under
+// "series", and "parent", are read as a list of one.
+func TestSeriesAreAListAndTheOldSingleIsRead(t *testing.T) {
+	var buf bytes.Buffer
+	w := NewWriter(&buf)
+	if err := w.Write(Tag{Type: TypeTag, ID: 3, Kind: "character", Name: "Saber", Aliases: []string{}, Series: SeriesList{1, 2}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), `"series":[1,2]`) || strings.Contains(buf.String(), "parent") {
+		t.Errorf("written: %s", buf.String())
+	}
+	for line, want := range map[string][]int{
+		buf.String():                         {1, 2},
+		`{"type":"tag","id":3,"series":7}`:   {7},
+		`{"type":"tag","id":3,"parent":7}`:   {7},
+		`{"type":"tag","id":3,"series":0}`:   nil,
+		`{"type":"tag","id":3,"series":[7]}`: {7},
+	} {
+		_, r, err := NewReader(strings.NewReader(`{"format":"reflib-export","version":1}` + "\n" + line))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := r.Next()
+		if err != nil || got.Tag == nil || !reflect.DeepEqual(got.Tag.AllSeries(), want) {
+			t.Errorf("%s: %+v, %v; want %v", line, got.Tag, err, want)
+		}
 	}
 }

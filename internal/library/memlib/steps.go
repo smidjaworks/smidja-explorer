@@ -25,6 +25,14 @@ func (l *Library) PutAlias(_ context.Context, step c.StepID, a c.Alias) error {
 	return l.inStep(step, func() error { return l.putAlias(a) })
 }
 
+func (l *Library) CheckAlias(_ context.Context, step c.StepID, text string) error {
+	return l.inStep(step, func() error { return l.checkAlias(text) })
+}
+
+func (l *Library) SetSeries(_ context.Context, step c.StepID, character c.TagID, series []c.TagID) error {
+	return l.inStep(step, func() error { return l.setSeries(character, series) })
+}
+
 func (l *Library) DeleteAlias(_ context.Context, step c.StepID, text string) error {
 	return l.inStep(step, func() error { return l.deleteAlias(text) })
 }

@@ -367,26 +367,58 @@ type tagRow struct {
 	Type        string `bun:"type"`
 	Name        string `bun:"name"`
 	NameKey     string `bun:"name_key"`
-	ParentID    int64  `bun:"parent_id,nullzero"`
 	Description string `bun:"description"`
+	// parent_id is left unused and empty (ADR 0049 §11): character_series
+	// holds a character's series.
 }
 
 func (r tagRow) tag() c.Tag {
-	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Parent: c.TagID(r.ParentID), Description: r.Description}
+	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Description: r.Description}
 }
 
 func newTagRow(t c.Tag) tagRow {
 	return tagRow{
 		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: tagkey.Fold(t.Name),
-		ParentID: int64(t.Parent), Description: t.Description,
+		Description: t.Description,
 	}
 }
 
 type aliasRow struct {
 	bun.BaseModel `bun:"table:aliases"`
 
-	Text  string `bun:"text,pk"`
-	TagID int64  `bun:"tag_id"`
+	Text      string `bun:"text,pk"`
+	TagID     int64  `bun:"tag_id"`
+	Origin    string `bun:"origin"`
+	Site      string `bun:"site"`
+	CheckedAt int64  `bun:"checked_at"`
+}
+
+func (r aliasRow) alias() c.Alias {
+	return c.Alias{
+		Text: r.Text, Tag: c.TagID(r.TagID), Origin: c.AliasOrigin(r.Origin), Site: r.Site,
+		CheckedAt: fromNanos(r.CheckedAt),
+	}
+}
+
+func newAliasRow(a c.Alias) aliasRow {
+	return aliasRow{Text: a.Text, TagID: int64(a.Tag), Origin: string(a.Origin), Site: a.Site}
+}
+
+// seriesRow is one series of a character.
+type seriesRow struct {
+	bun.BaseModel `bun:"table:character_series,alias:cs"`
+
+	CharacterID int64 `bun:"character_id,pk"`
+	SeriesID    int64 `bun:"series_id,pk"`
+}
+
+// nameKindRow is one count of the name census' stated kinds.
+type nameKindRow struct {
+	bun.BaseModel `bun:"table:name_kinds,alias:nk"`
+
+	Key   string `bun:"key,pk"`
+	Kind  string `bun:"kind,pk"`
+	Files int    `bun:"files"`
 }
 
 type assignmentRow struct {
@@ -434,6 +466,7 @@ type reviewRow struct {
 	Proposed   string  `bun:"proposed"`
 	Key        string  `bun:"key"`
 	Score      float32 `bun:"score"`
+	KindSource string  `bun:"kind_source"`
 }
 
 func (r reviewRow) item() c.ReviewItem {
@@ -447,6 +480,7 @@ func (r reviewRow) item() c.ReviewItem {
 		Proposed:   fromJSON[*c.Tag](r.Proposed),
 		Key:        r.Key,
 		Score:      r.Score,
+		KindSource: c.KindSource(r.KindSource),
 	}
 }
 
@@ -460,6 +494,7 @@ func newReviewRow(file c.FileID, item c.ReviewItem) reviewRow {
 		Proposed:   toJSON(item.Proposed),
 		Key:        item.Key,
 		Score:      item.Score,
+		KindSource: string(item.KindSource),
 	}
 }
 

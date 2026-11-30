@@ -110,8 +110,9 @@ func (r *exportRig) work(t *testing.T, rels []string) {
 		return id
 	}
 	coat, hand := put(c.Tag{Type: c.TagGeneral, Name: "coat", Description: "A coat"}), put(c.Tag{Type: c.TagGeneral, Name: "hand"})
-	saga := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"})
-	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight", Parent: saga})
+	saga, tales := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"}), put(c.Tag{Type: c.TagSeries, Name: "Armor Tales"})
+	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight"})
+	must(t, lib.SetSeries(ctx, 0, knight, []c.TagID{saga, tales})) // a crossover: two series
 	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "coats", Tag: coat}))
 	for i := range 20 {
 		must(t, lib.SetState(ctx, 0, []c.FileID{f(i)}, coat, c.TagConfirmed))
@@ -150,7 +151,7 @@ type libraryWork struct {
 	Files       map[string]fileWork
 	Collections map[string][]string
 	Views       []string
-	Series      map[string]string // character -> series
+	Series      map[string][]string // character -> its series' names, sorted
 }
 
 func (r *exportRig) snapshot(t *testing.T) libraryWork {
@@ -163,11 +164,12 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 	for _, tag := range tags {
 		names[tag.ID] = tag
 	}
-	out := libraryWork{Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string]string{}}
+	out := libraryWork{Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string][]string{}}
 	for _, tag := range tags {
-		if tag.Parent != 0 {
-			out.Series[tag.Name] = names[tag.Parent].Name
+		for _, s := range tag.Series {
+			out.Series[tag.Name] = append(out.Series[tag.Name], names[s].Name)
 		}
+		slices.Sort(out.Series[tag.Name])
 	}
 	paths := map[c.FileID]string{}
 	for rel, id := range ids {
@@ -343,10 +345,10 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 	must(t, os.MkdirAll(filepath.Join(dir, "Refs"), 0o755))
 	r := newExportRig(t, filepath.Join(dir, "Refs"))
 	newer := filepath.Join(dir, "newer.jsonl")
-	must(t, os.WriteFile(newer, []byte(`{"format":"reflib-export","version":2,"roots":[]}`+"\n"), 0o644))
+	must(t, os.WriteFile(newer, []byte(`{"format":"reflib-export","version":3,"roots":[]}`+"\n"), 0o644))
 	err := r.core.startImport(newer, nil)
 	var e *api.APIError
-	if !errors.As(err, &e) || e.Reason != api.ReasonExportNewer || e.Values["version"] != "2" || e.Values["supported"] != "1" {
+	if !errors.As(err, &e) || e.Reason != api.ReasonExportNewer || e.Values["version"] != "3" || e.Values["supported"] != "2" {
 		t.Errorf("newer: %v", err)
 	}
 	other := filepath.Join(dir, "notes.txt")
@@ -356,6 +358,28 @@ func TestImportRefusesANewerOrForeignFile(t *testing.T) {
 	}
 	if r.core.exchangeNow().ID != 0 {
 		t.Errorf("a refused import ran")
+	}
+}
+
+// An export of version 1 gave a character one series, as a number under
+// "series" or under "parent": each is read as a list of one (ADR 0049 §11).
+func TestAnOldExportsSingleSeriesIsRead(t *testing.T) {
+	dir := t.TempDir()
+	root := filepath.Join(dir, "Refs")
+	must(t, os.MkdirAll(root, 0o755))
+	r := newExportRig(t, root)
+	old := filepath.Join(dir, "old.jsonl")
+	must(t, os.WriteFile(old, []byte(strings.Join([]string{
+		`{"format":"reflib-export","version":1,"roots":[{"id":1,"path":"D:\\Refs","library":true,"files":0}],"counts":{"tags":4}}`,
+		`{"type":"tag","id":1,"kind":"series","name":"Saga","aliases":[]}`,
+		`{"type":"tag","id":2,"kind":"character","name":"Knight","aliases":[],"series":1}`,
+		`{"type":"tag","id":3,"kind":"series","name":"Tales","aliases":[]}`,
+		`{"type":"tag","id":4,"kind":"character","name":"Squire","aliases":[],"parent":3}`,
+	}, "\n")+"\n"), 0o644))
+	r.importInto(t, old)
+	want := map[string][]string{"Knight": {"Saga"}, "Squire": {"Tales"}}
+	if got := r.snapshot(t).Series; !reflect.DeepEqual(got, want) {
+		t.Errorf("series %v, want %v", got, want)
 	}
 }
 

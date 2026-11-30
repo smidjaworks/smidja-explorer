@@ -3,6 +3,7 @@ package libtest
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	c "reflib/internal/contracts"
@@ -77,7 +78,8 @@ func testDeletingATag(t *testing.T, l Store) {
 	noSeeds(t, l)
 	a, b, _ := fill(t, l)
 	series, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "saga"})
-	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: series})
+	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero"})
+	must(t, l.SetSeries(ctx, 0, hero, []c.TagID{series}))
 	wip, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "wip"})
 	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "draft", Tag: wip}))
 	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, wip, c.TagConfirmed))
@@ -86,7 +88,7 @@ func testDeletingATag(t *testing.T, l Store) {
 	must(t, l.DeleteTag(ctx, 0, wip))
 	must(t, l.DeleteTag(ctx, 0, series))
 	tags := tagByID(t, l)
-	if _, ok := tags[wip]; ok || len(tags) != 1 || tags[hero].Parent != 0 {
+	if _, ok := tags[wip]; ok || len(tags) != 1 || tags[hero].Series != nil {
 		t.Errorf("after deleting: %v; the character keeps no series", tags)
 	}
 	if got := aliasesOf(t, l); len(got) != 0 {
@@ -162,7 +164,8 @@ func testMergingKeepsTheDescriptionAndMovesCharacters(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
 	old, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "saga"})
 	saga, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "the saga"})
-	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: old})
+	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero"})
+	must(t, l.SetSeries(ctx, 0, hero, []c.TagID{old}))
 	must(t, l.SetTagDescription(ctx, 0, old, "old"))
 	must(t, l.SetTagDescription(ctx, 0, saga, "kept"))
 	must(t, l.SetState(ctx, 0, []c.FileID{a}, old, c.TagSuggested))
@@ -170,7 +173,7 @@ func testMergingKeepsTheDescriptionAndMovesCharacters(t *testing.T, l Store) {
 
 	must(t, l.MergeTags(ctx, 0, old, saga))
 	tags := tagByID(t, l)
-	if tags[saga].Description != "kept" || tags[hero].Parent != saga {
+	if tags[saga].Description != "kept" || !slices.Equal(tags[hero].Series, []c.TagID{saga}) {
 		t.Errorf("after the merge: %v", tags)
 	}
 	if got, want := states(t, l, a), map[c.TagID]c.TagState{saga: c.TagRejected}; !reflect.DeepEqual(got, want) {

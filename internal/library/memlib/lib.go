@@ -63,13 +63,17 @@ type Library struct {
 	evidence []c.Evidence
 	nextEv   c.EvidenceID
 
-	tags     map[c.TagID]c.Tag
-	aliases  map[string]c.TagID
-	assigned map[c.FileID]map[c.TagID]c.TagAssignment
-	reviews  map[c.ReviewID]c.ReviewItem
-	notDupes map[c.TagPair]bool // pairs answered "Not the same"
-	nextTag  c.TagID
-	nextRev  c.ReviewID
+	tags    map[c.TagID]c.Tag
+	aliases map[string]c.Alias
+	// charSeries are the characters' series (ADR 0049 §4); nameKinds the
+	// name census' stated kinds.
+	charSeries map[seriesKey]bool
+	nameKinds  []c.NameKind
+	assigned   map[c.FileID]map[c.TagID]c.TagAssignment
+	reviews    map[c.ReviewID]c.ReviewItem
+	notDupes   map[c.TagPair]bool // pairs answered "Not the same"
+	nextTag    c.TagID
+	nextRev    c.ReviewID
 
 	jobs    map[c.JobID]*c.Job
 	nextJob c.JobID
@@ -110,27 +114,28 @@ func (l *Library) SetClock(now func() time.Time) { l.Clock = now }
 
 func New() *Library {
 	l := &Library{
-		Clock:     time.Now,
-		dirs:      map[c.DirID]*dir{},
-		dirByPath: map[string]c.DirID{},
-		files:     map[c.FileID]*c.File{},
-		fileByKey: map[fileKey]c.FileID{},
-		origins:   map[c.FileID]c.Origin{},
-		sources:   map[c.SourceID]c.Source{},
-		links:     map[c.FileID][]c.SourceID{},
-		batches:   map[c.BatchID]c.Batch{},
-		inBatch:   map[c.FileID]c.BatchID{},
-		tags:      map[c.TagID]c.Tag{},
-		aliases:   map[string]c.TagID{},
-		assigned:  map[c.FileID]map[c.TagID]c.TagAssignment{},
-		reviews:   map[c.ReviewID]c.ReviewItem{},
-		notDupes:  map[c.TagPair]bool{},
-		jobs:      map[c.JobID]*c.Job{},
-		visible:   map[c.FileID]int{},
-		settings:  map[string]string{},
-		fresh:     map[c.FileID]bool{},
-		choices:   map[c.FileID][]c.FileID{},
-		answers:   map[c.DuplicatePair]c.DuplicateAnswer{},
+		Clock:      time.Now,
+		dirs:       map[c.DirID]*dir{},
+		dirByPath:  map[string]c.DirID{},
+		files:      map[c.FileID]*c.File{},
+		fileByKey:  map[fileKey]c.FileID{},
+		origins:    map[c.FileID]c.Origin{},
+		sources:    map[c.SourceID]c.Source{},
+		links:      map[c.FileID][]c.SourceID{},
+		batches:    map[c.BatchID]c.Batch{},
+		inBatch:    map[c.FileID]c.BatchID{},
+		tags:       map[c.TagID]c.Tag{},
+		aliases:    map[string]c.Alias{},
+		charSeries: map[seriesKey]bool{},
+		assigned:   map[c.FileID]map[c.TagID]c.TagAssignment{},
+		reviews:    map[c.ReviewID]c.ReviewItem{},
+		notDupes:   map[c.TagPair]bool{},
+		jobs:       map[c.JobID]*c.Job{},
+		visible:    map[c.FileID]int{},
+		settings:   map[string]string{},
+		fresh:      map[c.FileID]bool{},
+		choices:    map[c.FileID][]c.FileID{},
+		answers:    map[c.DuplicatePair]c.DuplicateAnswer{},
 
 		collections: map[c.CollectionID]memCollection{favourites.ID: favourites},
 		inColl:      map[member]memberRow{},

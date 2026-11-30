@@ -217,8 +217,10 @@ func (k *Core) finishExport(job exportJob, part *exchange.Part, scratch *os.File
 // withSeries adds the series of the characters among the tags.
 func (v *exportVocab) withSeries(tags map[c.TagID]bool) {
 	for _, t := range v.tags {
-		if tags[t.ID] && t.Parent != 0 {
-			tags[t.Parent] = true
+		if tags[t.ID] {
+			for _, s := range t.Series {
+				tags[s] = true
+			}
 		}
 	}
 }

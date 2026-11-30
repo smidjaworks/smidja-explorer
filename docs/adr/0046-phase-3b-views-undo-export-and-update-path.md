@@ -132,7 +132,7 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 | Line | Holds |
 |---|---|
 | The first | `{"format": "reflib-export", "version": 1, "app": "0.3.0", "exportedAt": …, "roots": [{"id": 1, "path": "D:\\Refs", "library": true, "files": …}], "counts": {…}}`; a root is a library folder, or, with `library: false`, the drive of files tagged outside them; `collection` names the collection exported alone |
-| `tag` | An ID local to the file, kind, name, aliases, description, series, parent |
+| `tag` | An ID local to the file, kind, name, aliases, description, and a character's `series` as a list of IDs in the file (version 2); version 1's single `series` number and a `parent` are read as one series |
 | `ignored`, `notSame` | The owner's ignored names; "Not the same" pairs of tags |
 | `collection` | Name, or `builtin: "favourites"`; its order of files is in the file lines |
 | `view` | Name, the saved query (section 1), its folder as a root and a path below it |

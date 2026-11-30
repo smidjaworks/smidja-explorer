@@ -101,6 +101,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 	maps.Copy(tests, foldingTests)
 	maps.Copy(tests, mergeTests)
 	maps.Copy(tests, tagman3Tests)
+	maps.Copy(tests, tagIdentityTests)
 	maps.Copy(tests, searchTests)
 	maps.Copy(tests, collectionTests)
 	maps.Copy(tests, undoTests)

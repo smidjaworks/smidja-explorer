@@ -80,16 +80,15 @@ func (s *TagService) Rename(tag int64, name string) error {
 	info := s.core.tagStep(ctx, "tag.rename", 0, tagArg{"tag", c.TagID(tag)})
 	info.Args["name"] = name
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		_, err := s.change(step, tag, func(t *c.Tag) error {
+		return s.change(step, tag, func(t *c.Tag) error {
 			t.Name = name
 			return nil
 		})
-		return err
 	})
 }
 
 // SetKind changes a tag's kind. A character that becomes something else
-// loses its series, and a series its characters.
+// loses its series, and a series its characters (the store's PutTag).
 func (s *TagService) SetKind(tag int64, kind string) error {
 	k := c.TagType(kind)
 	if !knownKind(k) {
@@ -99,48 +98,38 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{"tag", c.TagID(tag)})
 	info.Args["kind"] = kind
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		was, err := s.change(step, tag, func(t *c.Tag) error {
+		return s.change(step, tag, func(t *c.Tag) error {
 			t.Type = k
-			if k != c.TagCharacter {
-				t.Parent = 0
-			}
 			return nil
 		})
-		if err != nil || was.Type != c.TagSeries || k == c.TagSeries {
-			return err
-		}
-		return s.dropCharacters(step, was.ID)
 	})
 }
 
-// SetSeries sets a character's series; 0 clears it.
+// SetSeries sets a character's one series; 0 clears it. Several series
+// come with phase 4b's TagAPI.SetSeries (ADR 0049 §11).
 func (s *TagService) SetSeries(tag, series int64) error {
-	var parent c.Tag
+	vocab, err := s.vocabulary()
+	if err != nil {
+		return err
+	}
+	t, ok := vocab[c.TagID(tag)]
+	parent, found := vocab[c.TagID(series)]
+	switch {
+	case !ok, series != 0 && !found:
+		return errTagUnknown()
+	case t.Type != c.TagCharacter:
+		return errTagNotCharacter()
+	case series != 0 && parent.Type != c.TagSeries:
+		return errTagNotSeries(parent.Name)
+	}
+	var list []c.TagID
 	if series != 0 {
-		vocab, err := s.vocabulary()
-		if err != nil {
-			return err
-		}
-		found, ok := vocab[c.TagID(series)]
-		if !ok {
-			return errTagUnknown()
-		}
-		parent = found
+		list = []c.TagID{parent.ID}
 	}
 	ctx := context.Background()
 	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{"tag", c.TagID(tag)}, tagArg{"series", c.TagID(series)})
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
-		_, err := s.change(step, tag, func(t *c.Tag) error {
-			switch {
-			case t.Type != c.TagCharacter:
-				return errTagNotCharacter()
-			case series != 0 && parent.Type != c.TagSeries:
-				return errTagNotSeries(parent.Name)
-			}
-			t.Parent = parent.ID
-			return nil
-		})
-		return err
+		return s.vocabularyChanged(s.core.Lib.SetSeries(ctx, step, t.ID, list), t.ID, tagkey.Alias(t.Name))
 	})
 }
 
@@ -248,28 +237,28 @@ func (s *TagService) DeleteEmpty() (int, error) {
 }
 
 // change applies edit to a tag and stores it, unless another tag of its kind
-// has its new name. It returns the tag as it was.
-func (s *TagService) change(step c.StepID, tag int64, edit func(t *c.Tag) error) (c.Tag, error) {
+// has its new name.
+func (s *TagService) change(step c.StepID, tag int64, edit func(t *c.Tag) error) error {
 	vocab, err := s.vocabulary()
 	if err != nil {
-		return c.Tag{}, err
+		return err
 	}
 	was, ok := vocab[c.TagID(tag)]
 	if !ok {
-		return c.Tag{}, errTagUnknown()
+		return errTagUnknown()
 	}
 	t := was
 	if err := edit(&t); err != nil {
-		return was, err
+		return err
 	}
 	if other, taken := named(vocab, t); taken {
-		return was, errTagNameTaken(other)
+		return errTagNameTaken(other)
 	}
 	_, err = s.core.Lib.PutTag(context.Background(), step, t)
 	if errors.Is(err, c.ErrTagTaken) {
-		return was, s.takenNow(t)
+		return s.takenNow(t)
 	}
-	return was, s.vocabularyChanged(err, t.ID, tagkey.Alias(was.Name), tagkey.Alias(t.Name))
+	return s.vocabularyChanged(err, t.ID, tagkey.Alias(was.Name), tagkey.Alias(t.Name))
 }
 
 // takenNow is the refusal of a name another tag took since it was checked.
@@ -292,25 +281,6 @@ func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 		}
 	}
 	return c.Tag{}, false
-}
-
-// dropCharacters clears the series of the characters of a tag that is no
-// longer a series.
-func (s *TagService) dropCharacters(step c.StepID, series c.TagID) error {
-	vocab, err := s.vocabulary()
-	if err != nil {
-		return err
-	}
-	for _, t := range vocab {
-		if t.Parent != series {
-			continue
-		}
-		t.Parent = 0
-		if _, err := s.core.Lib.PutTag(context.Background(), step, t); err != nil {
-			return tagError(err)
-		}
-	}
-	return nil
 }
 
 // vocabulary is every tag by ID.
