@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Saved views, favourites and collections</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1300px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The screen: a collection open in the tab, the sidebar with its new sections -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
+<div style="display: flex; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-right" icon-only="{{yes}}" aria-label="Forward"></x-import></div>
+<span style="font-weight: 600; padding: 0 6px">Coat project</span><span style="color: var(--mute)">Collection</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search this collection" style="flex: 1 1 260px; min-width: 0; margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Picker" label="Sort" value="Your order"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Grid,List,Details" default-value="Grid"></x-import>
+</div>
+
+<div style="flex: 1; display: flex; gap: 8px; align-items: stretch">
+<!-- Sidebar -->
+<div style="flex: 0 0 256px; box-sizing: border-box; padding: 10px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide pinned"></x-import><span style="font-size: 12px; font-weight: 600">Pinned</span></div>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{p.icon}}" tint="{{p.tint}}" label="{{p.label}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide collections"></x-import><span style="font-size: 12px; font-weight: 600">Collections</span></div>
+<sc-for list="{{collections}}" as="c" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="{{c.icon}}" label="{{c.label}}" count="{{c.count}}" current="{{c.current}}" style="display: block"></x-import></sc-for>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="plus" label="New collection" muted="{{yes}}" style="display: block"></x-import></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide saved views"></x-import><span style="font-size: 12px; font-weight: 600">Saved views</span></div>
+<sc-for list="{{views}}" as="v" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="search" label="{{v.label}}" count="{{v.count}}" muted="{{v.muted}}" note="{{v.note}}" title="{{v.title}}" style="display: block"></x-import></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 1px"><div style="display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; color: var(--mute)"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="xs" icon="chevron-down" icon-only="{{yes}}" aria-label="Hide library folders"></x-import><span style="font-size: 12px; font-weight: 600">Library folders</span></div>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Refs" count="148,212" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="Screenshots" count="6,034" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="To review" count="1,204" alert="{{yes}}" style="display: block"></x-import></div>
+</div>
+
+<!-- The collection -->
+<div style="flex: 999 1 600px; min-width: 0; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Coat project" meta="Collection · your order" count="64 files · 2 missing" style="display: block">Picked for the winter coat sheet. Drag a picture to a new place; added files go to the end.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" reason="{{t.reason}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">The two muted tiles are missing files: kept in their place in the order, with "Missing"; their menu has Look again and Remove from this collection. The drop line while dragging is the accent bar the pins use.</span>
+</div>
+</div>
+</div>
+
+<!-- Saving and changing a view -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Save as a view (scope strip, or Ctrl+S)</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Save this search as a view" confirm="Save the view" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Field" label="Name" value="Backlit armour" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{kept}}" style="display: block"></x-import></span></x-import>
+<span style="color: var(--mute)">What is kept is shown as it will be stored. A name another view has, in any case, is refused under the field: "A view called Backlit armour exists".</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">An open view, changed</span>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="armor* backlit" style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">tag:armor</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">tag:sketch</x-import></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--raised)"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="This folder,And below,Whole library" default-value="Whole library"></x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">214</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Save changes</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Save as a new view</x-import></div>
+<span style="color: var(--mute)">The strip of board 37. While the open tab is a view and its search, scope or sort differs from what is saved, the two buttons show; otherwise "Save as a view". The tab's title is the view's name.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Menus in the sidebar</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{viewMenu}}" aria-label="Saved view"></x-import><x-import component-from-global-scope="AtelierPaper.Menu" items="{{collMenu}}" aria-label="Collection"></x-import></div>
+<span style="color: var(--mute)">Favourites has no Rename or Delete. Delete does not ask: the toast has Undo (board 42).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A view whose folder or tag is gone</span>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="search" label="Sketchbook hands" note="Not found" muted="{{yes}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{goneMenu}}" aria-label="Saved view whose folder is gone"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="" error="No tag named rim lite. The view is kept as it is." style="display: block"><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">tag:rim lite</x-import></x-import>
+<span style="color: var(--mute)">A renamed or merged tag is still found by its old name, now an alias. A deleted one is named under the field as on board 37, and that term finds nothing.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Empty</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="star" title="No favourites yet" style="display: block">Press S on a picture, or use the star in the viewer.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="images" title="Nothing in Coat project yet" style="display: block">Drag pictures onto it in the sidebar, or use Add to a collection.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Pins, favourites, collections</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{kinds}}" style="display: block"></x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0046 §1, §2)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Open for the owner (ADR 0046)</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1300}}'>
+class Component extends DCLogic {
+renderVals() {
+const pins = [
+  { icon: 'star', tint: 'warm', label: 'Poses to study' },
+  { icon: 'palette', tint: 'cool', label: 'Colour keys' },
+  { icon: 'user', tint: '', label: 'Aemeath' },
+];
+const collections = [
+  { icon: 'star', label: 'Favourites', count: '318', current: false },
+  { icon: 'images', label: 'Coat project', count: '64', current: true },
+  { icon: 'images', label: 'Armor sheets', count: '212', current: false },
+  { icon: 'images', label: 'Hands, warm light', count: '41', current: false },
+];
+const views = [
+  { label: 'Backlit armour', count: '214', muted: false, note: '', title: 'tag:armor -tag:sketch armor* backlit · whole library' },
+  { label: 'Untagged this month', count: '1,930', muted: false, note: '', title: 'Not tagged yet, added this month · whole library' },
+  { label: 'Pixiv, not reviewed', count: '612', muted: false, note: '', title: 'site:pixiv, to review · Refs and below' },
+  { label: 'Sketchbook hands', count: '', muted: true, note: 'Not found', title: 'E:\\Scans\\Sketchbook 2019 and below' },
+];
+const tiles = [
+  { bg: '#6b7f93', state: 'default', name: 'coat_back_01.jpg', reason: '' },
+  { bg: '#7d6a85', state: 'default', name: 'coat_folds.jpg', reason: '' },
+  { bg: '#85665c', state: 'selected', name: 'wool_texture.png', reason: '' },
+  { bg: '#8c7767', state: 'default', name: 'collar_ref.jpg', reason: '' },
+  { bg: '#9a8d7b', state: 'error', name: 'buttons_brass.jpg', reason: 'Missing' },
+  { bg: '#5f7c80', state: 'default', name: 'snow_light.jpg', reason: '' },
+  { bg: '#5d7568', state: 'default', name: 'lining_red.png', reason: '' },
+  { bg: '#4f5d72', state: 'default', name: '98765432_p0.png', reason: '' },
+  { bg: '#6b7f93', state: 'default', name: 'sleeve_cuff.jpg', reason: '' },
+  { bg: '#7d6a85', state: 'error', name: 'pocket_flap.jpg', reason: 'Missing' },
+  { bg: '#85665c', state: 'default', name: 'hood_fur.jpg', reason: '' },
+  { bg: '#8c7767', state: 'default', name: 'belt_detail.jpg', reason: '' },
+];
+const kept = [
+  { label: 'Search', value: 'tag:armor -tag:sketch armor* backlit', mono: true },
+  { label: 'Where', value: 'Whole library' },
+  { label: 'Kinds', value: 'Images' },
+  { label: 'Sort', value: 'Best match, then added, newest first' },
+  { label: 'View', value: 'Grid, large tiles' },
+];
+const viewMenu = [
+  { label: 'Open', hint: 'Enter', active: true },
+  { label: 'Open in a new tab', hint: 'Middle click' },
+  '-',
+  { label: 'Rename', hint: 'F2' },
+  { label: 'Move up', hint: 'Ctrl Shift Up' },
+  { label: 'Move down', hint: 'Ctrl Shift Down' },
+  '-',
+  { label: 'Delete the view', danger: true },
+];
+const collMenu = [
+  { label: 'Open', hint: 'Enter', active: true },
+  { label: 'Open in a new tab', hint: 'Middle click' },
+  '-',
+  { label: 'Rename', hint: 'F2' },
+  { label: 'Move up', hint: 'Ctrl Shift Up' },
+  { label: 'Move down', hint: 'Ctrl Shift Down' },
+  'Export this collection',
+  '-',
+  { label: 'Delete the collection', danger: true },
+];
+const goneMenu = [
+  { label: 'Look again', active: true },
+  'Search the whole library instead',
+  '-',
+  { label: 'Rename', hint: 'F2' },
+  { label: 'Delete the view', danger: true },
+];
+const kinds = [
+  { label: 'Pin', value: 'A place: one folder or file, opened where it is (board 34)' },
+  { label: 'Favourites', value: 'A collection the app makes: always there, first, cannot be renamed or deleted' },
+  { label: 'Collection', value: 'Files you picked, in your order, from any folder; a file can be in many' },
+  { label: 'Saved view', value: 'A search you named; it fills itself' },
+];
+const rules = [
+  { n: '1', text: 'The sidebar has Pinned, then Collections (Favourites first, then yours in your order, then "New collection"), then Saved views, then Library folders. Each heading folds, as in ADR 0041.' },
+  { n: '2', text: 'A saved view keeps the search line as typed, its scope and folder, the kinds, the sort and the view mode. Not the selection or the scroll.' },
+  { n: '3', text: 'Tags are kept by name in the line: a rename or a merge keeps the view working through the alias; a deleted tag is named under the field and finds nothing.' },
+  { n: '4', text: 'A view of a folder follows the folder\'s row like a pin; a folder that is gone shows "Not found", and the view can search the whole library instead.' },
+  { n: '5', text: 'Opening a view fills the tab: folder, search, scope strip, sort and view mode; the tab is titled with its name. Counts in the sidebar are read when it is drawn and after tags change, at most once a minute.' },
+  { n: '6', text: 'A collection opens as a grid of its files from every folder, sorted "Your order" by default; the other sorts still apply and are kept per collection.' },
+  { n: '7', text: 'In "Your order" a picture is dragged to a new place. Added files go to the end. A file can be in any number of collections.' },
+  { n: '8', text: 'A missing file stays in its place, muted with "Missing", counted apart ("64 · 2 missing"); a file moved outside the app comes back to its place once its MD5 is read (ADR 0043).' },
+  { n: '9', text: 'A file deleted in the app is hidden here as everywhere and comes back when restored or undone; after the 30-day purge, or removed from the library, it leaves the collection with its row.' },
+  { n: '10', text: 'Deleting a view or a collection never touches a file, and does not ask: the toast has Undo.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Views keep the search line with tags by name, not tag IDs.' },
+  { n: 'Q2', text: 'Favourites is a built-in collection, not a mark on the file or a pin.' },
+  { n: 'Q3', text: 'Collections keep your order ("Your order", by drag); other sorts still offered.' },
+  { n: 'Q4', text: 'Collections take any file, as tags do; outside the library a moved file is not followed.' },
+];
+return { yes: true, no: false, pins, collections, views, tiles, kept, viewMenu, collMenu, goneMenu, kinds, rules, questions };
+}
+}
+</script>
+</body>
+</html>
