@@ -66,12 +66,12 @@ There is no CI; the checks run on the owner's machine.
 | libvips and its decoders | Decode, resize, encode | `libvips/build-win64-mxe` releases on GitHub: `vips-dev-x64-web-<version>-static.zip` | Build, by `cmd/fetchdeps` | `libvips-42.dll` beside the worker |
 | ONNX Runtime C header | Compile the ONNX Runtime shim | The ONNX Runtime package | Build | Not shipped |
 | ONNX Runtime with CUDA provider | Inference | Same package, GPU build | Run | GPU pack |
-| CUDA runtime (cuBLAS, cuFFT, cuRAND, NVRTC) and cuDNN | GPU maths | NVIDIA | Run | GPU pack |
+| cuBLAS, cuBLASLt and cuDNN 9 | GPU maths | NVIDIA's redistributable archives | Run | GPU pack |
 | WebView2 runtime | Renders the UI | Preinstalled on Windows 11 | Never | Present; the Wails installer can bootstrap it |
 
 - **libvips.** The `web` variant has no GPL components; `all` adds them. The `-static` flavour is used: every decoder in one 19 MB `libvips-42.dll`, with headers and the import library `lib/libvips.lib`. It reads JPEG, PNG, WebP, GIF, AVIF, TIFF and SVG, not PSD or HEIC. It is built with llvm-mingw, the GNU ABI of Zig's `x86_64-windows-gnu` target.
-- **ONNX Runtime.** The `microsoft/onnxruntime` GitHub releases were unreachable when checked; the binaries are published as the NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) and as a PyPI wheel. NuGet is the planned source *(verify it holds the DLLs and the C headers)*. GPU builds since 1.27 target CUDA 13 with cuDNN 9.
-- **CUDA and cuDNN.** NVIDIA publishes per-component archives that download without a login. Whether an app may fetch them onto a user's machine is a licence question to settle before the app is shared; the fallback is asking the user to install them.
+- **ONNX Runtime.** The `microsoft/onnxruntime` GitHub repository answers 404 (checked 2026-11-30). The NuGet package `Microsoft.ML.OnnxRuntime.Gpu.Windows` (a zip) holds the DLLs and the C headers and is the source; 1.32.0 is checked ([phase 4 spike](phase4-spike.md#2-the-runtime-pack)). GPU builds since 1.27 target CUDA 13.0 with cuDNN 9.
+- **CUDA and cuDNN.** NVIDIA publishes per-component archives that download without a login, listed with size and SHA-256 in its `redistrib_<version>.json` manifests. The app fetches them from NVIDIA onto the owner's machine, showing each archive's licence; we host no mirror ([phase 4 spike](phase4-spike.md#licences)).
 
 ### Programs run as subprocesses
 
@@ -115,7 +115,7 @@ File names never reach libvips: Zig opens the file with the wide-character API a
 
 ### The ONNX Runtime shim
 
-Phase 4. The whole C API is reached through one exported function, `OrtGetApiBase`, so nothing is linked at build time. The shim receives the GPU pack folder from `load_runtime`, opens `onnxruntime.dll` **by full path** with that folder on the DLL search path (Windows ships an old `onnxruntime.dll` of its own), asks for the API version it was compiled against (null means the DLL is older: a version mismatch), and reports the providers. Until it succeeds, model requests fail with `runtime_missing`.
+Phase 4. The whole C API is reached through one exported function, `OrtGetApiBase`, so nothing is linked at build time. The shim receives the GPU pack folder from `load_runtime`, opens `onnxruntime.dll` **by full path** with that folder on the DLL search path (Windows ships an old `onnxruntime.dll` of its own): `SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)`, `AddDllDirectory(folder)`, then `LoadLibraryExW(path, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)`, as cuDNN loads its parts by name ([phase 4 spike](phase4-spike.md#3-loading-onnx-runtime-from-zig)), asks for the API version it was compiled against (null means the DLL is older: a version mismatch), and reports the providers. Until it succeeds, model requests fail with `runtime_missing`.
 
 ```c
 /* ort_shim.h : every function returns 0 on success */
@@ -253,7 +253,7 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
 
 ## The GPU pack
 
-Phase 4. One versioned folder with ONNX Runtime's GPU build and the exact CUDA and cuDNN DLLs it was compiled against (expected for CUDA 13: the runtime, cuBLAS and cuBLASLt, cuFFT, cuRAND, NVRTC, cuDNN and its companions *(verify)*). `catalogue/runtime.json` lists each file with URL, size and SHA-256; the app downloads from the original publishers, verifies and unpacks into one folder. The pack is tied to a worker version (see Pinning) and uses its own copies even when a CUDA Toolkit is installed.
+Phase 4. One versioned folder with ONNX Runtime's GPU build and the exact CUDA and cuDNN DLLs it was compiled against (for ONNX Runtime 1.32.0: its three DLLs, cuBLAS and cuBLASLt 13, and the ten cuDNN 9 DLLs; the CUDA runtime is linked into the provider, cuFFT only for FFT operators; the list with sizes and SHA-256 is in the [phase 4 spike](phase4-spike.md#the-dll-list)). `catalogue/runtime.json` lists each file with URL, size and SHA-256; the app downloads from the original publishers, verifies and unpacks into one folder. The pack is tied to a worker version (see Pinning) and uses its own copies even when a CUDA Toolkit is installed.
 
 ## Licences
 
@@ -264,7 +264,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 | This repository | MIT ([LICENSE](../LICENSE)) | The notice with every copy |
 | libvips and the decoders in `libvips-42.dll` | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped |
 | gallery-dl | GPL-2.0 | A separate program from its own releases |
-| CUDA, cuDNN | NVIDIA licences | Downloaded onto the user's machine, not shipped; open for distribution |
+| CUDA, cuDNN | NVIDIA licences | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored |
 | Geist and Geist Mono | SIL OFL 1.1 | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own |
 | Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1 | Notice |
 | Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |
@@ -287,13 +287,10 @@ Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgp
 Open:
 
 - [ ] The libvips shim thumbnails JPEG, WebP and AVIF from memory (PNG, GIF and SVG pass, with a Japanese name and a space in the path); waits for the test corpus.
-- [ ] Where to get ONNX Runtime: is the GitHub repository back, and does the NuGet package hold DLLs and headers?
-- [ ] The ONNX Runtime shim opens the DLL by full path, creates a CUDA session, runs one model and matches a reference vector.
-- [ ] The exact CUDA and cuDNN DLL list for the pinned ONNX Runtime version, and where each comes from.
-- [ ] Whether `translate-c` handles the ONNX Runtime header well enough to drop that shim.
+- [ ] Whether `translate-c` handles the ONNX Runtime header well enough to drop that shim: it converts the 1.32.0 header without an error in ONNX Runtime's declarations; not yet used to call it ([phase 4 spike](phase4-spike.md#what-each-way-of-loading-does)).
 - [ ] A route serves a 10 KB blob into an `<img>` fast enough for a grid, in production and dev mode.
 - [ ] A route serves a 30 MB original into the viewer without a visible stall (responses are buffered whole on Windows).
 - [ ] Pipe throughput: a thousand thumbnails as base64 JSON lines.
 - [ ] Read `Zone.Identifier` on a sample of real files, to see how much source data exists.
 
-Done: 64-bit Go installed; the worker links the prebuilt libvips (`web-static`, one DLL) through `cmd/fetchdeps`; a truncated file gives `decode_failed` without a crash; the app builds with `CGO_ENABLED=0` and the worker from the Taskfile; files dropped from Explorer arrive with their paths.
+Done: where to get ONNX Runtime (GitHub is still gone; NuGet holds the DLLs and headers); a spike shim opens it by full path, creates CUDA sessions, runs the three phase 4 models and matches reference vectors; the exact CUDA and cuDNN DLL list and the source of each ([phase 4 spike](phase4-spike.md)); 64-bit Go installed; the worker links the prebuilt libvips (`web-static`, one DLL) through `cmd/fetchdeps`; a truncated file gives `decode_failed` without a crash; the app builds with `CGO_ENABLED=0` and the worker from the Taskfile; files dropped from Explorer arrive with their paths.
