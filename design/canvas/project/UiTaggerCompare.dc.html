@@ -71,7 +71,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">After "Make WD the default"</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">WD EVA02-Large v3 is the tagger now. Files are tagged again in the background.</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">WD EVA02-Large v3 is the tagger now. Files are tagged again in the background.</x-import></div>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">PixAI tagger v0.9 stays the tagger.</x-import></div>
 <span style="color: var(--mute)">The same switch as in Models: PixAI's suggestions stay until WD has read a file; your answers are untouched. The last report stays under Compare taggers.</span>
 </div>
@@ -81,9 +81,9 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -115,16 +115,16 @@ const rules = [
   { n: '2', text: 'Read only: no evidence, suggestion or tag is written. The report is kept in the data folder until the next one.' },
   { n: '3', text: 'Right and found per kind, character, series and general, against your confirmed (right) and rejected (wrong) tags.' },
   { n: '4', text: 'Both taggers at their own floors and trust, through the same merge, so the report shows what each would have suggested.' },
-  { n: '5', text: 'Until you choose, PixAI stays the default. "Keep" changes nothing; "Make the default" is the switch of Models, one step of undo.' },
+  { n: '5', text: 'Until you choose, PixAI stays the default. "Keep" changes nothing; "Make the default" is the switch of Models: a setting, not a step of undo.' },
   { n: '6', text: 'The sample groups open as ordinary file views, to see where they differ.' },
   { n: '7', text: 'The pause rules hold it like any GPU work.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Sample size: 2,000 files (as drawn), or every file with answers?' },
-  { n: 'Q2', text: 'At least 200 answered files before it is offered (as drawn)?' },
-  { n: 'Q3', text: 'Words "right" and "found" for precision and recall (as drawn), or the terms themselves?' },
-  { n: 'Q4', text: 'If WD is downloaded only for the comparison, offer to remove it afterwards?' },
-  { n: 'Q5', text: 'Is switching the default an undo step (as drawn, Undo in the toast), or only a setting?' },
+  { n: 'Q1', text: 'A sample of 2,000 files with your answers.' },
+  { n: 'Q2', text: 'Offered once at least 200 files have answers.' },
+  { n: 'Q3', text: 'The words "right" and "found" stand for precision and recall.' },
+  { n: 'Q4', text: 'WD stays installed after a comparison; it is removed in Models like any model.' },
+  { n: 'Q5', text: 'Switching the default tagger is a setting, not a step of undo.' },
 ];
 return { yes: true, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
 }

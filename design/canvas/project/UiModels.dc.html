@@ -24,11 +24,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Embedding 41,208 of 150,000</x-import>
 </div>
 <div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Models" count="3 of 5 installed">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Models" count="3 of 5 installed" style="flex: 1 1 480px; display: block">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check for new models</x-import><span style="color: var(--mute)">From the app's catalogue on its project page. Checked 30 Nov, 14:00: nothing new.</span></span></div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
 <div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Graphics card</span><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 GB · 7.1 GB free now · driver 581.29</span></div>
-<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">GPU pack <x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.23 with CUDA 13 and cuDNN 9</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.9 GB · board 46</span></div>
-<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">Models folder</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" style="margin-left: auto">Change</x-import></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5.8 GB used · 212 GB free on D: · board 45</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">GPU pack <x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB · board 46</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">Models folder</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" style="margin-left: auto">Change</x-import></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5.7 GB used · 212 GB free on D: · board 45</span></div>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
@@ -36,7 +36,7 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Image similarity" note="Find similar, look-alike groups, tags from examples"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The best of the family; recommended. Reads images and the descriptions of tags.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Remove</x-import></span></span></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base" detail="[SIZE] · about 0.7 GB of GPU memory" state="done" status="Becoming active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The light choice: a fifth of the work, for a busy card.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base" detail="0.76 GB · about 0.7 GB of GPU memory" state="done" status="Becoming active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The light choice: a fifth of the work, for a busy card.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line)">
 <span style="font-weight: 600">Switching to SigLIP 2 base</span>
 <x-import component-from-global-scope="AtelierPaper.Progress" value="41208" max="150000" label="Reading every image again · 41,208 of 150,000 · about 25 min of GPU left" style="display: block"></x-import>
@@ -47,10 +47,10 @@ body{margin:0}
 
 <div style="display: flex; flex-direction: column; gap: 8px">
 <x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Tagging" note="Tags, characters and series"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB · about 3 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The default. 13,461 tags with 3,720 characters, and each character's series. Danbooru to January 2025.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Compare taggers</x-import></span></span></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large v3" detail="1.26 GB · about 3 GB of GPU memory" state="downloading" status="Downloading" value="41" progress="520 MB of 1.26 GB · about 1 min left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 4px"><span>More often right on general tags; fewer characters, no series. Danbooru to early 2024.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB · about 4 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The default. 13,461 tags with 3,720 characters, and each character's series. Danbooru to January 2025.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Compare taggers</x-import></span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large v3" detail="1.26 GB · about 4 GB of GPU memory" state="downloading" status="Downloading" value="41" progress="520 MB of 1.26 GB · about 1 min left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 4px"><span>More often right on general tags; fewer characters, no series. Danbooru to early 2024.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
 <x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Photo tagger" note="Runs on photos only · board 48"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · under 1 GB of GPU memory" state="paused" status="Paused" value="63" progress="231 MB of 366 MB · paused by you" resume-label="Resume"><span style="display: flex; flex-direction: column; gap: 4px"><span>Trained on photographs as well as drawings. Its tags meet PixAI's under the same names.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · about 2.2 GB of GPU memory" state="paused" status="Paused" value="63" progress="231 MB of 366 MB · paused by you" resume-label="Resume"><span style="display: flex; flex-direction: column; gap: 4px"><span>Trained on photographs as well as drawings. Its tags meet PixAI's under the same names.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
 </div>
 
 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -75,7 +75,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A model's states, in the order they come</span>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · under 1 GB of GPU memory" state="waiting" status="Not installed" action="Download"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · about 2.2 GB of GPU memory" state="waiting" status="Not installed" action="Download"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="waiting" status="Waiting" action="Cancel">Starts when WD EVA02-Large v3 is done. Downloads go one at a time.</x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="downloading" status="Downloading" value="22" progress="81 MB of 366 MB · 24 MB/s · about 12 s left" pause-label="Pause"></x-import>
 <x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="paused" status="Paused" value="63" progress="231 MB of 366 MB · paused by you" resume-label="Resume"></x-import>
@@ -97,7 +97,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Remove a model</span>
 <x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove WD EVA02-Large v3?" confirm="Remove" cancel="Cancel" style="display: block">Its files (1.26 GB) go to the recycle bin. Its tags stay on your files as suggestions until another tagger reads them.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove WD EVA02-Large v3?" confirm="Remove from the list" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>"Allow deleting files" is off, so the files stay where they are. Remove the folder yourself:</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models\models\wd-eva02-large-v3</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove WD EVA02-Large v3?" confirm="Remove from the list" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>"Allow deleting files" is off, so the files stay where they are. Remove the folder yourself:</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models\wd-eva02-large-tagger-v3</span></span></x-import>
 <span style="color: var(--mute)">The active model of a role can't be removed; make another active first.</span>
 </div>
 
@@ -119,15 +119,15 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1570}}'>
 class Component extends DCLogic {
 renderVals() {
 const tabs = ['References', 'Queue', 'Models'];
@@ -142,13 +142,15 @@ const rules = [
   { n: '8', text: 'Removing sends the files to the recycle bin only while "Allow deleting files" is on; otherwise the folder is listed to remove by hand.' },
   { n: '9', text: 'A catalogue entry this version cannot run says "Needs a newer version of the app" and is not offered.' },
   { n: '10', text: 'The names are the catalogue\'s; no code knows any one model (ADR 0047 §15).' },
+  { n: '11', text: '"Check for new models" reads the catalogue from this project\'s repository for now, and from a separate repository or service later. It only lists; nothing downloads without Accept and download.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Models as a tool tab of its own (as drawn), opened from Settings › Models, the status pill and About, rather than a section of Settings?' },
-  { n: 'Q2', text: 'Downloads one at a time, the rest waiting (as drawn), rather than side by side?' },
-  { n: 'Q3', text: 'Switching the active model asks first with the time it takes (as drawn); is the estimate in minutes of GPU enough, or an end time?' },
-  { n: 'Q4', text: 'SigLIP 2 base\'s size is left as [SIZE] until its files are pinned in the catalogue.' },
-  { n: 'Q5', text: 'Show the speed and time left while downloading (as drawn), or only the bytes?' },
+  { n: 'Q1', text: 'Models is a tab of its own, opened from Settings › Models, the status pill and About.' },
+  { n: 'Q2', text: 'Downloads go one at a time, the rest waiting.' },
+  { n: 'Q3', text: 'Switching the active model asks first, with the time in minutes of GPU.' },
+  { n: 'Q4', text: 'Sizes and GPU memory are the catalogue\'s (internal/models/catalogue.json): SigLIP 2 base is 0.76 GB, about 0.7 GB of GPU memory.' },
+  { n: 'Q5', text: 'The speed and time left show while downloading.' },
+  { n: 'Q6', text: 'New models are offered from this project\'s repository for now; a separate repository or service later.' },
 ];
 return { yes: true, tabs, rules, questions };
 }

@@ -89,9 +89,9 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -151,10 +151,10 @@ const rules = [
   { n: '8', text: 'The menu names the role, "Photo tagger", not the model.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Is a folder rule a step of undo (as drawn, Undo in the toast)? ADR 0046 lists answers and folders, not role rules.' },
-  { n: 'Q2', text: 'The folder\'s note in the sidebar ("Photos", "No photos") as drawn, or no note?' },
-  { n: 'Q3', text: 'Taggers on this file: a section of the panel open at first (as drawn), or folded with its summary?' },
-  { n: 'Q4', text: 'The threshold of 50 % stays fixed (as drawn), or a setting?' },
+  { n: 'Q1', text: 'A folder\'s photo rule is a step of undo, with Undo in the toast.' },
+  { n: 'Q2', text: 'The folder holding a rule shows a note in the sidebar ("Photos", "No photos").' },
+  { n: 'Q3', text: 'Taggers on this file is a section of the panel, open at first.' },
+  { n: 'Q4', text: 'The photo threshold of 50 % is fixed, not a setting.' },
 ];
 return { yes: true, tabs, crumbs, tiles, menu, ran, others, order, rcols, rh, rrows, rules, questions };
 }

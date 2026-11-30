@@ -60,15 +60,15 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §12, §13; ADR 0021)</span>
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
@@ -91,7 +91,8 @@ const pills = [
   { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: another program is using the graphics card', note: 'Others 15 % or more for 10 s, or recording with the video encoder.' },
   { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: a full-screen program is in front', note: 'A game. Run now does not override it.' },
   { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: blender.exe is running', note: 'A program from your list (board 7).' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for 01:00', note: 'Set hours are on: 01:00 to 07:00.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for 01:00', note: 'Only at set hours: 01:00 to 07:00.' },
+  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for you to say', note: 'Only when I say: nothing runs on the card until Run now.' },
   { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for GPU memory: PixAI needs 4 GB', note: 'The model\'s memory and 1 GB more must be free.' },
   { tone: 'idle', icon: 'pause', action: 'Run now', text: 'Models unloaded while held', note: 'After 10 minutes held, to give the memory back.' },
   { tone: 'ok', icon: '', action: 'Stop', text: 'Running now · 1 h 52 min left', note: 'Until the queue is empty or 2 hours pass.' },
@@ -119,9 +120,9 @@ const rules = [
   { n: '8', text: 'The pill says one reason, the first that holds; the Queue tab says the rest.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Does the pill name the other program ("obs64.exe is using the graphics card") when the driver says which, or always the general words (as drawn in the pill)?' },
-  { n: 'Q2', text: 'Show "about 2 hours of GPU left" for the backlog (as drawn), knowing it is an estimate until measured?' },
-  { n: 'Q3', text: 'Run now while a full-screen program is in front: still held (as drawn), as ADR 0047 says?' },
+  { n: 'Q1', text: 'The pill says the general words; the Queue tab names the program when the driver says which.' },
+  { n: 'Q2', text: 'The backlog shows "about 2 hours of GPU left", an estimate until measured.' },
+  { n: 'Q3', text: 'Run now does not override a full-screen program.' },
 ];
 return { yes: true, tabs, jobs, worker, pills, fcols, fh, fails, rules, questions };
 }

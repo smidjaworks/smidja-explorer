@@ -197,9 +197,9 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3, §14)</span>
 <sc-for list="{{p4rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner (phase 4)</span>
-<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner (phase 4)</span>
+<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -272,15 +272,8 @@ const rules = [
   { n: '10', text: 'Only files in the library folders get suggestions (ADR 0043). Outside them, and in an excluded folder, the part says so in one line; tags by hand still work.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'A click on a suggested chip\'s name confirms it, the cross rejects it. Chip gets a press (onClick) in the design system first.' },
-  { n: 'Q2', text: '"Why" is one fold under the suggestions, closed at first and remembered, and "Why" is in the chip\'s right-click menu. No tooltip.' },
-  { n: 'Q3', text: '"Not sure" items show in the viewer, muted, with the same click and cross.' },
-  { n: 'Q4', text: 'New names: "Create the tag" and "Not a tag" in place; "Same as an existing tag" opens the review tab on the name.' },
-  { n: 'Q5', text: '"Ignored" shows in the viewer, folded and closed.' },
-  { n: 'Q6', text: 'Keys: A confirms all suggested; Enter and Backspace on a focused chip; no key to reject all, none for "Review this file".' },
-  { n: 'Q7', text: 'The review tab opens on the file\'s first item in the screen\'s order, with the file under the cursor.' },
-  { n: 'Q8', text: 'Outside the library, one muted line says tags are suggested only in the library folders.' },
-  { n: 'Q9', text: 'No "Review this file" in the browser\'s context menu for now.' },
+  { n: 'Q1', text: '"Taggers on this file" is open at first.' },
+  { n: 'Q2', text: 'A new name from the tagger shows as a banner in the panel, as in review.' },
 ];
 const p4why = [
   { label: 'raiden shogun', value: 'PixAI tagger, 89 % · sidecar .txt · together 96 %' },

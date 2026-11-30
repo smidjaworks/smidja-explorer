@@ -25,26 +25,26 @@ body{margin:0}
 </div>
 <div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The GPU pack" meta="Needed once, before the first model" count="1.9 GB">The runtime that runs the models on your graphics card: ONNX Runtime with NVIDIA's CUDA and cuDNN. It is fetched from Microsoft and NVIDIA onto this computer; the app does not ship it.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download the GPU pack?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>1.9 GB into D:\Apps\reflib\models\runtime. Three parts, each under its own licence. Read them before you accept; they stay in About › Licences.</span>
-<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="ONNX Runtime with its CUDA provider" licence="MIT" summary="Use, change and share it for anything, keeping its notices. Its third-party notices come with it." source="microsoft/onnxruntime · release 1.23.2" read-label="Read the licence" card-label="Third-party notices"></x-import>
-<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="CUDA runtime libraries" licence="NVIDIA CUDA Toolkit EULA" summary="Proprietary. NVIDIA lets these files run on this computer with an NVIDIA graphics card. They are not to be shared further or changed." source="NVIDIA redistributable archives · CUDA 13.0" read-label="Hide the licence" open="{{yes}}">End User License Agreement
+<x-import component-from-global-scope="AtelierPaper.Heading" title="The GPU pack" meta="Needed once, before the first model" count="1.86 GB to download · 1.35 GB on disk">The runtime that runs the models on your graphics card: ONNX Runtime 1.32 with NVIDIA's cuBLAS 13.1 and cuDNN 9.28. ONNX Runtime comes from NuGet, NVIDIA's files from NVIDIA, onto this computer; the app does not ship them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download the GPU pack?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>1.86 GB to download, 1.35 GB on disk, into D:\Apps\reflib\models\runtime\1.32.0. Three parts, each under its own licence. Read them before you accept; they stay in About › Licences.</span>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="ONNX Runtime with its CUDA provider" licence="MIT" summary="Use, change and share it for anything, keeping its notices. Its third-party notices come with it." source="NuGet · Microsoft.ML.OnnxRuntime.Gpu.Windows 1.32.0" read-label="Read the licence" card-label="Third-party notices"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="cuBLAS 13.1" licence="NVIDIA CUDA Toolkit EULA" summary="Proprietary. NVIDIA lets these files run on this computer with an NVIDIA graphics card. They are not to be shared further or changed." source="developer.download.nvidia.com · libcublas 13.1.1.3" read-label="Hide the licence" open="{{yes}}">End User License Agreement
 --------------------------
 
 NVIDIA Software License Agreement and CUDA Supplement to Software License Agreement.
 
 The CUDA Toolkit End User License Agreement applies to the NVIDIA CUDA Toolkit, the NVIDIA CUDA Samples, the NVIDIA Display Driver, NVIDIA Nsight tools (Visual Studio Edition), and NVIDIA CUDA-GDB ...</x-import>
-<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="cuDNN 9" licence="NVIDIA cuDNN SLA" summary="Proprietary, with terms like CUDA's: for use on this computer with an NVIDIA graphics card, not to be shared further." source="NVIDIA redistributable archives · cuDNN 9.x" read-label="Read the licence"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="cuDNN 9.28" licence="NVIDIA cuDNN SLA" summary="Proprietary, with terms like CUDA's: for use on this computer with an NVIDIA graphics card, not to be shared further." source="developer.download.nvidia.com · cuDNN 9.28.1 for CUDA 13" read-label="Read the licence"></x-import>
 <span style="color: var(--mute)">Accepting stores each licence's checksum and the time. A new pack with a changed licence asks again.</span></span></x-import>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Then the download, part by part</span>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="ONNX Runtime 1.23.2" detail="214 MB" state="done" status="Ready"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="CUDA runtime 13.0" detail="612 MB" state="downloading" status="Downloading" value="38" progress="233 MB of 612 MB · from NVIDIA · about 30 s left" pause-label="Pause"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="cuDNN 9" detail="1.07 GB" state="waiting" status="Waiting"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="ONNX Runtime 1.32.0" detail="155 MB · from NuGet" state="done" status="Ready"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="cuBLAS 13.1" detail="404 MB · from NVIDIA" state="downloading" status="Downloading" value="38" progress="153 MB of 404 MB · about 20 s left" pause-label="Pause"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="cuDNN 9.28" detail="1.30 GB · from NVIDIA" state="waiting" status="Waiting"></x-import>
 <span style="color: var(--mute)">Then the pack is tried once: a tiny model is loaded on the card. Only then does the model you asked for start downloading.</span>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="GPU pack" detail="1.9 GB" state="checking" status="Checking" value="90" progress="Trying the pack on the graphics card"></x-import>
-<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="GPU pack" detail="1.9 GB" state="done" status="Ready">Runs on NVIDIA GeForce RTX 3080 Ti with driver 581.29.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="GPU pack" detail="1.35 GB on disk" state="checking" status="Checking" value="90" progress="Trying the pack on the graphics card"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="GPU pack" detail="1.35 GB on disk" state="done" status="Ready">Runs on NVIDIA GeForce RTX 3080 Ti with driver 581.29.</x-import>
 </div>
 </div>
 </div>
@@ -60,21 +60,21 @@ The CUDA Toolkit End User License Agreement applies to the NVIDIA CUDA Toolkit, 
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">An old driver</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The graphics driver is too old for the GPU pack." action="Check again" style="display: block">Driver 528.49 is installed; the pack needs 580 or newer. Update the driver from NVIDIA, then check again. Model features are off until then.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="This graphics card is too old for the GPU pack." style="display: block">NVIDIA GeForce GTX 760 can't run CUDA 13. Model features are off.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The graphics driver is too old for the GPU pack." action="Check again" style="display: block">Driver 528.49 is installed; the pack needs R580 or later. Update the driver from NVIDIA, then check again. Model features are off until then.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="This graphics card is too old for the GPU pack." style="display: block">NVIDIA GeForce GTX 1080 is older than the cards CUDA 13 runs on (Turing and newer). Model features are off.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">A pack that does not match</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="This version of the app needs GPU pack 1.24." action="Download 1.24" primary="{{yes}}" style="display: block">1.23 is installed. Model work waits until the new one is in; 1.23 stays until then.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="This version of the app needs GPU pack 1.33." action="Download 1.33" primary="{{yes}}" style="display: block">1.32 is installed. Model work waits until the new one is in; 1.32 stays until then.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The GPU pack did not start." action="Download again" style="display: block">cudnn64_9.dll is missing or damaged. Model work waits; the log in the data folder says more.</x-import>
 <span style="color: var(--mute)">Same licence text: no question again. A changed one: the dialog again, the changed part first.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">On the processor instead (ADR 0007): only if the owner wants it</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="Models are running on the processor." action="Settings" style="display: block">The graphics card could not be used. Tagging 150,000 images this way takes days, not hours.</x-import>
-<span style="color: var(--mute)">ADR 0007 lets the app load a model on the processor and say so. The brief for these boards says model features are off without a supported card. See Q1.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Never on the processor</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Model features are off." style="display: block">The graphics card could not be used: CUDA did not start on it. The log in the data folder says why.</x-import>
+<span style="color: var(--mute)">CUDA only: without a usable NVIDIA card the models do not run at all, with the reason. There is no slow run on the processor.</span>
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
@@ -82,9 +82,9 @@ The CUDA Toolkit End User License Agreement applies to the NVIDIA CUDA Toolkit, 
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -103,12 +103,14 @@ const rules = [
   { n: '6', text: 'The licences stay readable offline in About › Licences, under "Downloaded models and runtime" (board 17).' },
   { n: '7', text: 'The pack goes in the models folder, under runtime, one folder per version (board 45).' },
   { n: '8', text: 'Downloads go one at a time, with pause and resume, as the models do (board 9).' },
+  { n: '9', text: 'The pack: ONNX Runtime 1.32.0 from NuGet, cuBLAS 13.1 and cuDNN 9.28 from NVIDIA; driver R580 or later; about 1.86 GB to download and 1.35 GB on disk.' },
+  { n: '10', text: 'No run on the processor: CUDA only.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Without a usable card: model features off (as drawn), or the processor with a notice, as ADR 0007 allows? On the processor 150,000 images take days.' },
-  { n: 'Q2', text: 'The driver floor follows the pack\'s CUDA version: 580 for CUDA 13. Is CUDA 13 the pack, or 12 (driver 525 and up)?' },
-  { n: 'Q3', text: 'Accept the three licences at once (as drawn), or each part on its own?' },
-  { n: 'Q4', text: 'The pack\'s exact sizes are placeholders until its archives are pinned.' },
+  { n: 'Q1', text: 'No usable card: model features are off with the reason; no run on the processor.' },
+  { n: 'Q2', text: 'The pack is CUDA 13: cuBLAS 13.1 and cuDNN 9.28, driver R580 or later, ONNX Runtime 1.32 from NuGet.' },
+  { n: 'Q3', text: 'The three licences are shown and accepted at once, before any download; NVIDIA\'s files come from NVIDIA.' },
+  { n: 'Q4', text: 'Sizes from the spike (docs/phase4-spike.md): about 1.86 GB to download, 1.35 GB on disk.' },
 ];
 return { yes: true, tabs, rules, questions };
 }

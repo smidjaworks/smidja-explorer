@@ -51,7 +51,7 @@ a{color:inherit}
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Worker</span>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">State</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
-<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 1</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 2</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Restarts this run</span><span class="mono" style="overflow-wrap: anywhere">0</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Image decoders</span><span class="mono" style="overflow-wrap: anywhere">JPEG, PNG, WebP, GIF, BMP, AVIF</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last failure</span><span class="" style="overflow-wrap: anywhere">None</span></div>
@@ -106,15 +106,15 @@ a{color:inherit}
 <x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="PixAI tagger v0.9" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." source="deepghs/pixai-tagger-v0.9-onnx @ d8cf666" accepted="Accepted 30 Nov 2026" read-label="Hide the licence" card-label="Model card" open="{{yes}}" style="display: block; margin: 4px 0 8px">                                 Apache License
                            Version 2.0, January 2004
  ...</x-import>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>ONNX Runtime with CUDA</span><span class="mono">1.23.2</span><span class="mute">MIT</span></div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>CUDA runtime</span><span class="mono">13.0</span><span class="mute">NVIDIA CUDA Toolkit EULA</span></div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>cuDNN</span><span class="mono">9.x</span><span class="mute">NVIDIA cuDNN SLA</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>ONNX Runtime with CUDA</span><span class="mono">1.32.0</span><span class="mute">MIT</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>cuBLAS</span><span class="mono">13.1.1</span><span class="mute">NVIDIA CUDA Toolkit EULA</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>cuDNN</span><span class="mono">9.28.1</span><span class="mute">NVIDIA cuDNN SLA</span></div>
 <span class="mute" style="padding-top: 8px">A row opens its licence as the block above shows, with when it was accepted and where the files came from. Models removed are not listed.</span>
 <span class="cap" style="padding: 12px 0 4px">When the models folder is not there</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The models folder is not there." style="display: block">E:\Models. The licences of the downloaded models can't be read until it is back; the list below is from the last time they were.</x-import>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line); color: var(--mute)"><span>SigLIP 2 so400m/16-384</span><span class="mono">29f74e6</span><span>Apache-2.0</span></div>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line); color: var(--mute)"><span>PixAI tagger v0.9</span><span class="mono">d8cf666</span><span>Apache-2.0</span></div>
-<span class="mute" style="padding-top: 8px">Open for the owner: with the folder missing, the rows can only come from a copy of the names and licences kept in library.db at install. Keep such a copy (as drawn, greyed), or show the line alone?</span>
+<span class="mute" style="padding-top: 8px">Agreed with the owner: with the folder missing, the rows come from a copy of the names and licences kept in library.db at install, greyed.</span>
 </div>
 </div>
 </div>

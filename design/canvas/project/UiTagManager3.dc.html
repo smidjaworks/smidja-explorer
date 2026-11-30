@@ -167,9 +167,9 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §8, ADR 0044)</span>
 <sc-for list="{{p4rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner (phase 4)</span>
-<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner (phase 4)</span>
+<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -268,12 +268,9 @@ const rules = [
   { n: '8', text: 'Every change sends tags.changed, so every view reads its tags again. There is no undo before phase 3b.' },
 ];
 const questions = [
-  { n: 'A1', text: 'Alike means any of: the same name once folded, with spaces, _ and - left out; one tag\'s other name is another tag\'s name; one edit apart, both names of 6 or more letters. The same name in two kinds is always listed.' },
-  { n: 'A2', text: '"Not the same" is remembered as the pair, until either tag is deleted or merged.' },
-  { n: 'A3', text: '"On no file" and "Delete them all" spare a tag that is only suggested, such as "kagamine rin".' },
-  { n: 'A4', text: 'Other names do not show their site, for now; showing it is a later option (it needs the site stored with the alias).' },
-  { n: 'A5', text: 'The owner can add a name to ignore by hand. "Stop ignoring" is not asked first, for a built-in name either.' },
-  { n: 'A6', text: '"Names from sites" opens the review tab on New names, filtered to sites, as drawn.' },
+  { n: 'Q1', text: 'The "Scored" column shows at first.' },
+  { n: 'Q2', text: 'The rule\'s threshold ("Suggests from 67 %") is shown.' },
+  { n: 'Q3', text: 'Sorting by "Scored" puts "Not scored" first.' },
 ];
 const p4scols = 'minmax(0, 1fr) 120px 200px';
 const p4sh = ['Tag', 'Files', 'Scored'];

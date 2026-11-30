@@ -59,9 +59,9 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §5)</span>
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </x-dc>
@@ -84,10 +84,10 @@ const rules = [
   { n: '7', text: 'Files not yet read by the model are left out, and the tab says how many are read.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'The best 200 (as drawn), or more with "Show more"?' },
-  { n: 'Q2', text: 'The likeness as a percentage on the badge (as drawn), or no number?' },
-  { n: 'Q3', text: 'S as the key for find similar in the viewer and the grid?' },
-  { n: 'Q4', text: 'The "How close" slider of the old board is gone: the results are ordered, not cut. Agreed?' },
+  { n: 'Q1', text: 'The best 200, most alike first.' },
+  { n: 'Q2', text: 'The likeness shows as a percentage on each tile\'s badge.' },
+  { n: 'Q3', text: 'S is the key for find similar in the viewer and the grid.' },
+  { n: 'Q4', text: 'No "How close" slider: the results are ordered, not cut.' },
 ];
 return Object.assign({ yes: true, tabs, results, chosen, fileMenu, rules, questions }, {"sh": ["When", "File", "To", "Why"], "sent": [[{"text": "Today 11:40", "mono": true}, "concept_sheet_14.png", "saucenao.com", "Find the source"], [{"text": "Today 11:40", "mono": true}, "concept_sheet_15.png", "saucenao.com", "Find the source"], [{"text": "Today 09:02", "mono": true}, "forest_path_02.png", "saucenao.com", "Find the source"], [{"text": "Yesterday", "mono": true}, "armour_back_light.jpg", "danbooru.donmai.us", "Read the tags"], [{"text": "Yesterday", "mono": true}, "pose_run_cycle.gif", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "turnaround_side.png", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "hands_study_3.png", "[REMOTE SERVER]", "Caption"], [{"text": "20 Nov", "mono": true}, "city_night_wide.jpg", "saucenao.com", "Find the source"]]});
 }

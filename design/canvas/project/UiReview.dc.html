@@ -178,9 +178,9 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3, §8)</span>
 <sc-for list="{{p4rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner (phase 4)</span>
-<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner (phase 4)</span>
+<sc-for list="{{p4questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -280,9 +280,9 @@ const p4rules = [
   { n: '14', text: 'Switching the tagger keeps your answers; its old suggestions go once the new one has read the file.' },
 ];
 const p4questions = [
-  { n: 'Q1', text: 'Show the 20-file waiting count as a banner in New names (as drawn), or not at all?' },
-  { n: 'Q2', text: 'Create the series with the character in one press (as drawn), or ask for each?' },
-  { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s short names: "PixAI tagger", "JoyTag". Agreed?' },
+  { n: 'Q1', text: 'The 20-file waiting count shows as a banner in New names.' },
+  { n: 'Q2', text: 'Creating a character creates its series in the same press.' },
+  { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s short names: "PixAI tagger", "JoyTag".' },
 ];
 return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }

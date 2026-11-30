@@ -30,7 +30,7 @@ body{margin:0}
 <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 20px 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
 <x-import component-from-global-scope="AtelierPaper.Heading" title="Models">The models and the GPU pack are downloaded into one folder, next to the app unless you choose another. Gigabytes go where you put them; your tags stay in the data folder.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)">
-<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Models folder</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="color: var(--mute)">Next to the app, the default. 5.8 GB used · 212 GB free on D:</span></div>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Models folder</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="color: var(--mute)">Next to the app, the default. 5.7 GB used · 212 GB free on D:</span></div>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Change</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show in Explorer</x-import>
 </div>
@@ -45,7 +45,7 @@ body{margin:0}
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Change, to another drive: copy, check, then the old copies</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move the models to J:\RefLib\models?" confirm="Copy and move" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>5.8 GB is copied to J: and each file checked. Then the app uses the new folder.</span><span>"Allow deleting files" is on, so the old copies then go to the recycle bin. Model work waits until it is done.</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Move the models to J:\RefLib\models?" confirm="Copy and move" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>5.7 GB is copied to J: and each file checked. Then the app uses the new folder.</span><span>"Allow deleting files" is on, so the old copies then go to the recycle bin. Model work waits until it is done.</span></span></x-import>
 </div>
 </div>
 </div>
@@ -57,7 +57,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">While it moves to another drive</span>
-<x-import component-from-global-scope="AtelierPaper.Progress" value="2.1" max="5.8" label="Copying the models to J:\RefLib\models · 2.1 GB of 5.8 GB" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="2.1" max="5.7" label="Copying the models to J:\RefLib\models · 2.1 GB of 5.7 GB" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" ground="raised">Held: moving the models folder</x-import>
 <span style="color: var(--mute)">Browsing and everything without models goes on. Cancel stops the copy, keeps the old folder in use, and sends what was copied to the bin while deleting is allowed.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Cancel</x-import></div>
@@ -66,14 +66,14 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Moved: the old copies</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Moved the models to J:\RefLib\models. The old copies are in the recycle bin.</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\reflib\models." action="Show in Explorer" style="display: block">5.8 GB. "Allow deleting files" is off, so the app did not remove them. Delete them yourself once you are sure.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" title="The old copies were left in D:\Apps\reflib\models." action="Show in Explorer" style="display: block">5.7 GB. "Allow deleting files" is off, so the app did not remove them. Delete them yourself once you are sure.</x-import>
 <span style="color: var(--mute)">Only files whose size and SHA-256 match the installed catalogue go to the bin; anything else in the folder is left. The note stays until hidden or the folder is gone.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">The copy failed</span>
 <x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Show the log" style="display: block">model.onnx of JoyTag could not be read on D:. The app still uses D:\Apps\reflib\models; nothing was removed from it.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Choose another folder" style="display: block">J: has 3.2 GB free; the models need 5.8 GB. The app still uses D:\Apps\reflib\models.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The models were not moved." action="Choose another folder" style="display: block">J: has 3.2 GB free; the models need 5.7 GB. The app still uses D:\Apps\reflib\models.</x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -100,9 +100,9 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--warn)">
-<span style="font-size: 12px; font-weight: 600; color: var(--warn)">Open for the owner</span>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--warn)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -114,8 +114,8 @@ renderVals() {
 const tabs = ['References', 'Models', 'Settings'];
 const side = ['Folders', 'Files', 'Data and thumbnails', 'Models', 'Background work', 'Appearance', 'Downloader', 'Privacy', 'Keyboard', 'About and diagnostics'].map((label) => ({ label, current: label === 'Models' }));
 const inside = [
-  { label: 'models', value: 'One folder per model: its files, its catalogue entry as installed, its licence texts', mono: false },
-  { label: 'runtime', value: 'The GPU pack, one folder per version', mono: false },
+  { label: 'pixai-tagger-v0.9', value: 'One folder per model, straight in the models folder: its files, its catalogue entry as installed, its licence texts', mono: false },
+  { label: 'runtime', value: 'The GPU pack, one folder per version: runtime\\1.32.0', mono: false },
 ];
 const rules = [
   { n: '1', text: 'The default is models in the app\'s folder; the setting is empty until changed, so a copied app folder takes its models with it.' },
@@ -129,10 +129,10 @@ const rules = [
   { n: '9', text: 'Changing the folder is not a step of undo; the move says what it did in a toast or a note.' },
 ];
 const questions = [
-  { n: 'Q1', text: 'Inside the folder the models sit in models\\<model> (ADR 0047 §4), so the default path reads ...\\reflib\\models\\models\\pixai-tagger-v0.9. Keep it, or put each model straight in the folder beside runtime?' },
-  { n: 'Q2', text: 'Cancel during a copy to another drive: keep the partial copy (left and listed) or send it to the bin when deleting is allowed (as drawn)?' },
-  { n: 'Q3', text: 'Settings › Models as its own row in the sidebar (as drawn), between Data and thumbnails and Background work?' },
-  { n: 'Q4', text: 'The note on old copies left behind: shown until hidden, as the data folder\'s note does (board 7)?' },
+  { n: 'Q1', text: 'Models sit straight in the chosen folder (models\\pixai-tagger-v0.9\\), beside runtime\\; no models\\models.' },
+  { n: 'Q2', text: 'Cancel during a copy to another drive sends what was copied to the bin while deleting is allowed; otherwise it is left and listed.' },
+  { n: 'Q3', text: 'Settings › Models is its own row in the sidebar, between Data and thumbnails and Background work.' },
+  { n: 'Q4', text: 'The note on old copies left behind stays until hidden, as the data folder\'s does.' },
 ];
 return { yes: true, tabs, side, inside, rules, questions };
 }
