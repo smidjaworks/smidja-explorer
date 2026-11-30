@@ -55,10 +55,10 @@ describe("the review screen's text", () => {
 });
 
 describe("the evidence of an item", () => {
-  it("says a tag of a Danbooru name came from it, under File name", () => {
+  it("says a tag found in the name came from it, under File name", () => {
     const piece = { producer: "filename", format: "", from: "name_tag", text: "hatsune_miku", score: 0.5 };
     expect(evidenceLabel(piece)).toBe("File name");
-    expect(evidenceValue(piece)).toBe("hatsune_miku, from the Danbooru name · 50%");
+    expect(evidenceValue(piece)).toBe("hatsune_miku, a tag in the name · 50%");
     expect(evidenceValue({ ...piece, producer: "sidecar", from: "tag", score: 0.8 })).toBe("hatsune_miku · 80%");
   });
 });

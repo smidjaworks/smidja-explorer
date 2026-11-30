@@ -548,7 +548,7 @@ export const en = defineMessages({
   "review.entry.typed": "{kind}: {name}",
   "review.why": "Why {name}",
   "review.why.value": "{text} · {score}",
-  "review.why.nameTag": "{text}, from the Danbooru name · {score}",
+  "review.why.nameTag": "{text}, a tag in the name · {score}",
   "review.why.together": "Together",
   "review.why.sum": { one: "{score}: {count} source", other: "{score}: {count} sources agree" },
   "review.why.disagreed": "Disagreed",
