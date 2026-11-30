@@ -92,6 +92,7 @@ export function buttonOf(told: Told): ToastButton | undefined {
   if (told.kind === "undone") return { label: t("toast.redo"), run: () => void undo.redo() };
   if (told.kind === "partly") return { label: t("toast.showThem"), run: openHistory };
   if (told.kind === "refused") return { label: t("toast.showHistory"), run: openHistory };
+  if (told.kind === "restored") return { label: t("toast.showHistory"), run: openHistory };
   return undefined;
 }
 

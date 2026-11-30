@@ -1,0 +1,359 @@
+// Package exchange is the export file (ADR 0046 §4): one JSON value per
+// line, a header first, then the vocabulary, then one line per file that
+// holds something of the owner's. It knows the shape of the lines and
+// their versions; what goes in them is the app's.
+package exchange
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+
+	c "reflib/internal/contracts"
+)
+
+// Format names an export in its header; Version is the version this build
+// writes and the newest it reads. A field added keeps the version; a
+// change of meaning raises it.
+const (
+	Format  = "reflib-export"
+	Version = 1
+)
+
+// ErrNotExport says the first line is not the header an export starts with.
+var ErrNotExport = errors.New("not an export of the library")
+
+// NewerError is an export made by a newer version, which this one does not read.
+type NewerError struct{ Version int }
+
+func (e *NewerError) Error() string {
+	return fmt.Sprintf("the export is format %d; this version reads up to %d", e.Version, Version)
+}
+
+// Header is the first line.
+type Header struct {
+	Format     string `json:"format"`
+	Version    int    `json:"version"`
+	App        string `json:"app"`
+	ExportedAt int64  `json:"exportedAt"` // Unix milliseconds
+	Roots      []Root `json:"roots"`
+	Counts     Counts `json:"counts"`
+	// Collection names the collection exported alone; empty for the library.
+	Collection string `json:"collection,omitempty"`
+	// Rest says the file holds the files an import did not match, kept in
+	// the data folder: its roots are the folders here, and its collections
+	// and views are those that import made.
+	Rest bool `json:"rest,omitempty"`
+}
+
+// Root is a folder the paths of the file lines are below: a library folder,
+// or, with Library false, the drive of a file outside every library folder.
+type Root struct {
+	ID      int    `json:"id"`
+	Path    string `json:"path"`
+	Library bool   `json:"library"`
+	Files   int    `json:"files"`
+}
+
+// Counts are what the file holds.
+type Counts struct {
+	Files       int `json:"files"`
+	Tags        int `json:"tags"`
+	Aliases     int `json:"aliases"`
+	Collections int `json:"collections"`
+	Views       int `json:"views"`
+	Batches     int `json:"batches"`
+}
+
+// The types of the lines after the header.
+const (
+	TypeTag        = "tag"
+	TypeIgnored    = "ignored"
+	TypeNotSame    = "notSame"
+	TypeCollection = "collection"
+	TypeView       = "view"
+	TypeBatch      = "batch"
+	TypeFile       = "file"
+)
+
+// Tag is a tag of the library, numbered inside the file.
+type Tag struct {
+	Type        string   `json:"type"`
+	ID          int      `json:"id"`
+	Kind        string   `json:"kind"`
+	Name        string   `json:"name"`
+	Aliases     []string `json:"aliases"`
+	Description string   `json:"description,omitempty"`
+	Series      int      `json:"series,omitempty"` // a character's series, by its ID in the file
+}
+
+// Ignored is the owner's word on a name the merge drops.
+type Ignored struct {
+	Type    string `json:"type"`
+	Key     string `json:"key"`
+	Ignored bool   `json:"ignored"`
+}
+
+// NotSame is a pair of tags answered "Not the same", by their IDs in the file.
+type NotSame struct {
+	Type string `json:"type"`
+	Tags [2]int `json:"tags"`
+}
+
+// Collection is a collection, in the owner's order of the lines; its files
+// say their place in it.
+type Collection struct {
+	Type    string `json:"type"`
+	ID      int    `json:"id"`
+	Name    string `json:"name,omitempty"`
+	Builtin string `json:"builtin,omitempty"`
+}
+
+// View is a saved view, in the owner's order of the lines. Its folder is a
+// root and a path below it, or, with Root 0, the path as it was.
+type View struct {
+	Type  string       `json:"type"`
+	Name  string       `json:"name"`
+	Query c.SavedQuery `json:"query"`
+	Root  int          `json:"root,omitempty"`
+	Path  string       `json:"path,omitempty"`
+}
+
+// Batch is a batch of downloads, numbered inside the file.
+type Batch struct {
+	Type      string `json:"type"`
+	ID        int    `json:"id"`
+	Site      string `json:"site"`
+	Label     string `json:"label"`
+	Root      int    `json:"root,omitempty"`
+	Path      string `json:"path,omitempty"`
+	StartedAt int64  `json:"startedAt"`
+	EndedAt   int64  `json:"endedAt"`
+}
+
+// File is one file with something of the owner's. Its path is below its
+// root, with / between the parts.
+type File struct {
+	Type        string    `json:"type"`
+	Root        int       `json:"root"`
+	Path        string    `json:"path"`
+	Size        int64     `json:"size"`
+	MD5         string    `json:"md5,omitempty"`
+	Created     int64     `json:"created"`
+	Modified    int64     `json:"modified"`
+	Note        string    `json:"note,omitempty"`
+	Turn        int       `json:"turn,omitempty"`
+	Tags        []TagMark `json:"tags,omitempty"`
+	Collections [][2]int  `json:"collections,omitempty"` // [collection ID, place]
+	Batch       int       `json:"batch,omitempty"`
+	Sources     []Source  `json:"sources,omitempty"`
+	Origin      *Origin   `json:"origin,omitempty"`
+	Answers     []Answer  `json:"answers,omitempty"`
+	// Unmatched is why an import did not match the file, in a file of the
+	// rest (Header.Rest): an api.Unmatched code.
+	Unmatched string `json:"unmatched,omitempty"`
+}
+
+// TagMark is a tag on a file, written as [tagID, "confirmed"].
+type TagMark struct {
+	Tag   int
+	State string
+}
+
+func (m TagMark) MarshalJSON() ([]byte, error) {
+	return json.Marshal([]any{m.Tag, m.State})
+}
+
+func (m *TagMark) UnmarshalJSON(data []byte) error {
+	var pair []json.RawMessage
+	if err := json.Unmarshal(data, &pair); err != nil || len(pair) != 2 {
+		return fmt.Errorf("a tag of a file is [id, state]: %s", data)
+	}
+	if err := json.Unmarshal(pair[0], &m.Tag); err != nil {
+		return err
+	}
+	return json.Unmarshal(pair[1], &m.State)
+}
+
+// Source is a post a file came from.
+type Source struct {
+	Site         string   `json:"site,omitempty"`
+	PostURL      string   `json:"postUrl,omitempty"`
+	MediaURL     string   `json:"mediaUrl,omitempty"`
+	Author       string   `json:"author,omitempty"`
+	AuthorHandle string   `json:"authorHandle,omitempty"`
+	Caption      string   `json:"caption,omitempty"`
+	Hashtags     []string `json:"hashtags,omitempty"`
+	PostedAt     int64    `json:"postedAt,omitempty"`
+}
+
+// Origin is where a download came from, as Windows recorded it.
+type Origin struct {
+	Zone        int    `json:"zone"`
+	HostURL     string `json:"hostUrl,omitempty"`
+	ReferrerURL string `json:"referrerUrl,omitempty"`
+}
+
+// Answer is the owner's answer about this file and another one, named by
+// its root, path and MD5.
+type Answer struct {
+	Root   int    `json:"root"`
+	Path   string `json:"path"`
+	MD5    string `json:"md5,omitempty"`
+	Answer string `json:"answer"`
+}
+
+// Line is one line after the header: the one field of its type is set.
+// Unknown is a line of a type this version does not know, which a reader
+// passes over.
+type Line struct {
+	Tag        *Tag
+	Ignored    *Ignored
+	NotSame    *NotSame
+	Collection *Collection
+	View       *View
+	Batch      *Batch
+	File       *File
+	Unknown    string
+}
+
+// Writer writes an export a line at a time.
+type Writer struct {
+	w   *bufio.Writer
+	err error
+}
+
+func NewWriter(w io.Writer) *Writer { return &Writer{w: bufio.NewWriterSize(w, 1<<16)} }
+
+// Write writes one value as a line. The first error is kept and returned
+// by every later call.
+func (w *Writer) Write(v any) error {
+	if w.err != nil {
+		return w.err
+	}
+	data, err := json.Marshal(v)
+	if err == nil {
+		_, err = w.w.Write(append(data, '\n'))
+	}
+	w.err = err
+	return err
+}
+
+// Flush writes what is buffered.
+func (w *Writer) Flush() error {
+	if w.err != nil {
+		return w.err
+	}
+	return w.w.Flush()
+}
+
+// Reader reads an export a line at a time, after its header.
+type Reader struct {
+	r    *bufio.Reader
+	line int
+}
+
+// maxLine is the longest line read: a file with a very long note and many
+// sources stays far below it.
+const maxLine = 16 << 20
+
+// NewReader reads the header: ErrNotExport when the first line is not one,
+// a *NewerError when it is of a newer version.
+func NewReader(r io.Reader) (Header, *Reader, error) {
+	rd := &Reader{r: bufio.NewReaderSize(r, 1<<16)}
+	first, err := rd.next()
+	if err != nil {
+		return Header{}, nil, ErrNotExport
+	}
+	var h Header
+	if json.Unmarshal(bytes.TrimPrefix(first, []byte("\uFEFF")), &h) != nil || h.Format != Format || h.Version < 1 {
+		return Header{}, nil, ErrNotExport
+	}
+	if h.Version > Version {
+		return h, nil, &NewerError{Version: h.Version}
+	}
+	return h, rd, nil
+}
+
+// next reads one line without its end; io.EOF after the last.
+func (r *Reader) next() ([]byte, error) {
+	var line []byte
+	for {
+		part, isPrefix, err := r.r.ReadLine()
+		if err != nil {
+			if err == io.EOF && len(line) > 0 {
+				return line, nil
+			}
+			return nil, err
+		}
+		line = append(line, part...)
+		if len(line) > maxLine {
+			return nil, fmt.Errorf("line %d is longer than %d bytes", r.line+1, maxLine)
+		}
+		if !isPrefix {
+			r.line++
+			return line, nil
+		}
+	}
+}
+
+// Next reads the next line; io.EOF after the last. An empty line is
+// passed over.
+func (r *Reader) Next() (Line, error) {
+	for {
+		data, err := r.next()
+		if err != nil {
+			return Line{}, err
+		}
+		if len(bytes.TrimSpace(data)) == 0 {
+			continue
+		}
+		line, err := decode(data)
+		if err != nil {
+			return Line{}, fmt.Errorf("line %s: %w", strconv.Itoa(r.line), err)
+		}
+		return line, nil
+	}
+}
+
+// decode reads a line by its type.
+func decode(data []byte) (Line, error) {
+	var head struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal(data, &head); err != nil {
+		return Line{}, err
+	}
+	var line Line
+	var into any
+	switch head.Type {
+	case TypeTag:
+		line.Tag = &Tag{}
+		into = line.Tag
+	case TypeIgnored:
+		line.Ignored = &Ignored{}
+		into = line.Ignored
+	case TypeNotSame:
+		line.NotSame = &NotSame{}
+		into = line.NotSame
+	case TypeCollection:
+		line.Collection = &Collection{}
+		into = line.Collection
+	case TypeView:
+		line.View = &View{}
+		into = line.View
+	case TypeBatch:
+		line.Batch = &Batch{}
+		into = line.Batch
+	case TypeFile:
+		line.File = &File{}
+		into = line.File
+	default:
+		return Line{Unknown: head.Type}, nil
+	}
+	return line, json.Unmarshal(data, into)
+}

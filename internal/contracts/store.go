@@ -412,6 +412,7 @@ type Library interface {
 	UndoStore
 	CollectionStore
 	ViewStore
+	ExchangeStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

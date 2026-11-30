@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Collection } from "../api";
 import * as coll from "../collections";
 import * as drag from "../dragging";
+import * as ex from "../exchange";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
@@ -155,7 +156,7 @@ export function NameField({ name, label, onKeep, onCancel }: NameFieldProps): JS
 }
 
 /** What the menu of a collection runs. */
-export type CollectionCommand = "open" | "newTab" | "rename" | "up" | "down" | "delete";
+export type CollectionCommand = "open" | "newTab" | "rename" | "up" | "down" | "export" | "delete";
 
 /** The entries of a collection's menu, in the order of board 40; Favourites cannot be renamed, moved or deleted. */
 export function collectionItems(c: Collection, at: number, count: number): MenuEntry<CollectionCommand>[] {
@@ -171,6 +172,7 @@ export function collectionItems(c: Collection, at: number, count: number): MenuE
     { value: "rename", label: t("collections.menu.rename"), hint: t("key.rename") },
     { value: "up", label: t("collections.menu.up"), hint: t("key.pinUp"), disabled: at <= 1 },
     { value: "down", label: t("collections.menu.down"), hint: t("key.pinDown"), disabled: at >= count - 1 },
+    { value: "export", label: t("collections.menu.export") },
     "-",
     { value: "delete", label: t("collections.menu.delete"), danger: true },
   ];
@@ -183,6 +185,7 @@ function runCollection(id: number, command: CollectionCommand): void {
   else if (command === "newTab") void tabs.showCollectionInNewTab(id);
   else if (command === "rename") coll.renaming.value = id;
   else if (command === "up" || command === "down") void coll.moveBy(id, command === "up" ? -1 : 1);
+  else if (command === "export") void ex.beginExport(id);
   else void coll.remove(id);
 }
 

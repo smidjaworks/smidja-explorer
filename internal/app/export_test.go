@@ -1,0 +1,429 @@
+package app
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"reflib/internal/api"
+	"reflib/internal/exchange"
+	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
+
+	c "reflib/internal/contracts"
+)
+
+// exportRig is a library on SQLite in a data folder of its own, over one
+// library folder of generated files, listed and hashed.
+type exportRig struct {
+	core *Core
+	root string
+}
+
+func newExportRig(t *testing.T, root string) *exportRig {
+	t.Helper()
+	ctx := context.Background()
+	data := t.TempDir()
+	lib, err := sqlitelib.Open(ctx, filepath.Join(data, sqlitelib.FileName))
+	must(t, err)
+	t.Cleanup(func() { _ = lib.Close() })
+	r := &exportRig{core: NewCore(lib, platform.NewFake()), root: root}
+	r.core.DataDir, r.core.Version = data, "0.3.0"
+	r.core.Scans = nil // the folders are listed here, not in the background
+	d, err := lib.EnsureDir(ctx, root)
+	must(t, err)
+	must(t, lib.SetLibrary(ctx, d.ID, true))
+	_, err = r.core.Scan.ScanTree(ctx, root, nil)
+	must(t, err)
+	must(t, NewHasher(lib).pass(ctx))
+	return r
+}
+
+// writeFiles makes n files of random bytes below root, in a few folders.
+func writeFiles(t *testing.T, root string, n int) []string {
+	t.Helper()
+	var rels []string
+	for i := range n {
+		rel := fmt.Sprintf("sub%d/file_%03d.jpg", i%4, i)
+		body := make([]byte, 64+i)
+		_, _ = rand.Read(body)
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		must(t, os.WriteFile(path, body, 0o644))
+		rels = append(rels, rel)
+	}
+	return rels
+}
+
+// copyTree copies the files below from to the same paths below to, but
+// those left out.
+func copyTree(t *testing.T, from, to string, rels []string, leave map[string]bool) {
+	t.Helper()
+	for _, rel := range rels {
+		if leave[rel] {
+			continue
+		}
+		body, err := os.ReadFile(filepath.Join(from, filepath.FromSlash(rel)))
+		must(t, err)
+		dst := filepath.Join(to, filepath.FromSlash(rel))
+		must(t, os.MkdirAll(filepath.Dir(dst), 0o755))
+		must(t, os.WriteFile(dst, body, 0o644))
+	}
+}
+
+// ids is the file of each path below the root.
+func (r *exportRig) ids(t *testing.T) map[string]c.FileID {
+	t.Helper()
+	ctx := context.Background()
+	all, err := r.core.Lib.QueryIDs(ctx, c.Query{WholeLibrary: true, ShowHidden: true})
+	must(t, err)
+	out := map[string]c.FileID{}
+	for _, id := range all {
+		p, err := r.core.Lib.Path(ctx, id)
+		must(t, err)
+		rel, err := filepath.Rel(r.root, p)
+		must(t, err)
+		out[filepath.ToSlash(rel)] = id
+	}
+	return out
+}
+
+// work gives the library the owner's work: tags confirmed and rejected,
+// a series and its character, an alias, notes, Favourites and a collection
+// in an order, two views and a labelled batch.
+func (r *exportRig) work(t *testing.T, rels []string) {
+	t.Helper()
+	ctx := context.Background()
+	lib, ids := r.core.Lib, r.ids(t)
+	f := func(i int) c.FileID { return ids[rels[i]] }
+	put := func(tag c.Tag) c.TagID {
+		id, err := lib.PutTag(ctx, 0, tag)
+		must(t, err)
+		return id
+	}
+	coat, hand := put(c.Tag{Type: c.TagGeneral, Name: "coat", Description: "A coat"}), put(c.Tag{Type: c.TagGeneral, Name: "hand"})
+	saga := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"})
+	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight", Parent: saga})
+	must(t, lib.PutAlias(ctx, 0, c.Alias{Text: "coats", Tag: coat}))
+	for i := range 20 {
+		must(t, lib.SetState(ctx, 0, []c.FileID{f(i)}, coat, c.TagConfirmed))
+		must(t, lib.SetState(ctx, 0, []c.FileID{f(i + 10)}, hand, c.TagRejected))
+	}
+	must(t, lib.SetState(ctx, 0, []c.FileID{f(5)}, knight, c.TagConfirmed))
+	for i := 0; i < len(rels); i += 7 {
+		must(t, lib.SetNote(ctx, 0, f(i), fmt.Sprintf("note %d", i)))
+	}
+	armor, err := lib.CreateCollection(ctx, 0, "Armor")
+	must(t, err)
+	_, err = lib.AddToCollection(ctx, 0, armor.ID, []c.FileID{f(3), f(1), f(8), f(len(rels) - 1)})
+	must(t, err)
+	_, err = lib.AddToCollection(ctx, 0, 1, []c.FileID{f(9), f(2)})
+	must(t, err)
+	_, err = lib.SaveView(ctx, 0, c.SavedView{Name: "Coats", Query: c.SavedQuery{Text: "tag:coat", Scope: c.ScopeLibrary, Mode: "grid"}})
+	must(t, err)
+	_, err = lib.SaveView(ctx, 0, c.SavedView{Name: "Old", Query: c.SavedQuery{Scope: c.ScopeBelow}, Path: filepath.Join(r.root, "sub1")})
+	must(t, err)
+	batch, err := lib.CreateBatch(ctx, c.Batch{Site: "pixiv.net", StartedAt: time.UnixMilli(1_700_000_000_000)}, []c.FileID{f(20), f(21), f(22)})
+	must(t, err)
+	must(t, lib.LabelBatch(ctx, 0, batch, "Armor sheets"))
+}
+
+// fileWork is what a file carries of the owner's, named so it reads the
+// same in two libraries.
+type fileWork struct {
+	Tags  map[string]c.TagState // kind/name
+	Note  string
+	Batch string // its batch's site and label
+}
+
+// libraryWork is a library's work by file path below its root, with its
+// collections by name, in order, and its views.
+type libraryWork struct {
+	Files       map[string]fileWork
+	Collections map[string][]string
+	Views       []string
+	Series      map[string]string // character -> series
+}
+
+func (r *exportRig) snapshot(t *testing.T) libraryWork {
+	t.Helper()
+	ctx := context.Background()
+	lib, ids := r.core.Lib, r.ids(t)
+	tags, err := lib.Tags(ctx, "")
+	must(t, err)
+	names := map[c.TagID]c.Tag{}
+	for _, tag := range tags {
+		names[tag.ID] = tag
+	}
+	out := libraryWork{Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string]string{}}
+	for _, tag := range tags {
+		if tag.Parent != 0 {
+			out.Series[tag.Name] = names[tag.Parent].Name
+		}
+	}
+	paths := map[c.FileID]string{}
+	for rel, id := range ids {
+		paths[id] = rel
+		out.Files[rel] = r.fileWork(t, id, names)
+	}
+	cols, err := lib.Collections(ctx)
+	must(t, err)
+	for _, col := range cols {
+		files, err := lib.CollectionFiles(ctx, col.ID)
+		must(t, err)
+		for _, id := range files {
+			out.Collections[col.Name+col.Builtin] = append(out.Collections[col.Name+col.Builtin], paths[id])
+		}
+	}
+	views, err := lib.Views(ctx)
+	must(t, err)
+	for _, v := range views {
+		rel := ""
+		if v.Path != "" {
+			rel, _ = filepath.Rel(r.root, v.Path)
+		}
+		out.Views = append(out.Views, fmt.Sprintf("%s|%+v|%s", v.Name, v.Query, filepath.ToSlash(rel)))
+	}
+	return out
+}
+
+func (r *exportRig) fileWork(t *testing.T, id c.FileID, names map[c.TagID]c.Tag) fileWork {
+	t.Helper()
+	ctx := context.Background()
+	w := fileWork{Tags: map[string]c.TagState{}}
+	got, err := r.core.Lib.Assignments(ctx, id)
+	must(t, err)
+	for _, a := range got {
+		if a.State != c.TagSuggested {
+			w.Tags[string(names[a.Tag].Type)+"/"+names[a.Tag].Name] = a.State
+		}
+	}
+	exp, err := r.core.Lib.ExportFiles(ctx, []c.FileID{id})
+	must(t, err)
+	w.Note = exp[0].Note
+	if exp[0].Batch != 0 {
+		batches, err := r.core.Lib.Batches(ctx)
+		must(t, err)
+		for _, b := range batches {
+			if b.ID == exp[0].Batch {
+				w.Batch = b.Site + "|" + b.Label
+			}
+		}
+	}
+	return w
+}
+
+// importInto imports the export into the rig, its one root in the rig's
+// folder, as the job does after the folder was read.
+func (r *exportRig) importInto(t *testing.T, path string) {
+	t.Helper()
+	f, h, _, err := openExport(path)
+	must(t, err)
+	_ = f.Close()
+	job := importJob{path: path, header: h, here: map[int]string{1: r.root}}
+	must(t, r.core.runImport(context.Background(), job))
+}
+
+// The "done when" of phase 3b's export (ADR 0046): a library exported, its
+// files copied to another folder tree with other root paths, then imported
+// into a new data folder, has the same confirmed and rejected tags, notes,
+// collections, views and batch labels on every file. The import is one
+// step, which undoes whole; the file left behind is listed as not found.
+func TestExportAndImportOnAnotherTreeDoneWhen(t *testing.T) {
+	base := t.TempDir()
+	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "elsewhere", "Refs 2")
+	rels := writeFiles(t, rootA, 60)
+	a := newExportRig(t, rootA)
+	a.work(t, rels)
+	out := filepath.Join(base, "out", "reflib-export.jsonl")
+	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
+	must(t, a.core.runExport(context.Background(), exportJob{path: out}))
+	lost := rels[len(rels)-1]
+	copyTree(t, rootA, rootB, rels, map[string]bool{lost: true})
+	b := newExportRig(t, rootB)
+	before := b.snapshot(t)
+	b.importInto(t, out)
+
+	want, got := a.snapshot(t), b.snapshot(t)
+	delete(want.Files, lost)
+	want.Collections["Armor"] = slices.DeleteFunc(want.Collections["Armor"], func(p string) bool { return p == lost })
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("imported:\n got %+v\nwant %+v", got, want)
+	}
+	exported, err := a.core.Lib.ExportIDs(context.Background(), 0)
+	must(t, err)
+	res := b.core.exchangeNow().Import
+	if res == nil || res.Matched != len(exported)-1 || res.NotFound != 1 || res.Changed+res.Several != 0 {
+		t.Fatalf("result %+v of %d exported", res, len(exported))
+	}
+	missed, err := b.core.unmatched(0)
+	must(t, err)
+	if len(missed) != 1 || missed[0].Path != lost || missed[0].Reason != api.UnmatchedNotFound || !reflect.DeepEqual(missed[0].Collections, []string{"Armor"}) {
+		t.Errorf("not found %+v, want %s in Armor", missed, lost)
+	}
+	undoWhole(t, b, before, res.Matched)
+}
+
+// undoWhole undoes the import as one step: the library is as before it.
+func undoWhole(t *testing.T, r *exportRig, before libraryWork, files int) {
+	t.Helper()
+	undo := NewUndoService(r.core)
+	hist, err := undo.History(5)
+	must(t, err)
+	if hist.Undo.Action != "import" || hist.Undo.Files != files {
+		t.Fatalf("the step to undo: %+v", hist.Undo)
+	}
+	res, err := undo.Undo()
+	if err != nil || res.State != api.StepUndone {
+		t.Fatalf("undo: %+v, %v", res, err)
+	}
+	if got := r.snapshot(t); !reflect.DeepEqual(got, before) {
+		t.Errorf("undone:\n got %+v\nwant %+v", got, before)
+	}
+}
+
+// An import adds and never overrides: a tag confirmed here stays, a note
+// here is kept and counted, a collection of the same name with other files
+// comes in as "(imported)", and a second import of the same file changes
+// nothing more.
+func TestImportNeverOverridesTheLibrary(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "Refs")
+	rels := writeFiles(t, root, 40)
+	a := newExportRig(t, root)
+	a.work(t, rels)
+	out := filepath.Join(base, "e.jsonl")
+	must(t, a.core.runExport(context.Background(), exportJob{path: out}))
+
+	copyTree(t, root, filepath.Join(base, "copy"), rels, nil)
+	b := newExportRig(t, filepath.Join(base, "copy"))
+	ctx := context.Background()
+	ids := b.ids(t)
+	hand, err := b.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hand"})
+	must(t, err)
+	must(t, b.core.Lib.SetState(ctx, 0, []c.FileID{ids[rels[10]]}, hand, c.TagConfirmed))
+	must(t, b.core.Lib.SetNote(ctx, 0, ids[rels[0]], "mine"))
+	armor, err := b.core.Lib.CreateCollection(ctx, 0, "armor")
+	must(t, err)
+	_, err = b.core.Lib.AddToCollection(ctx, 0, armor.ID, []c.FileID{ids[rels[11]]})
+	must(t, err)
+	b.importInto(t, out)
+
+	got := b.snapshot(t)
+	if got.Files[rels[10]].Tags["general/hand"] != c.TagConfirmed || got.Files[rels[0]].Note != "mine" {
+		t.Errorf("the library's own work changed: %+v, %+v", got.Files[rels[10]], got.Files[rels[0]])
+	}
+	if got.Files[rels[11]].Tags["general/hand"] != c.TagRejected {
+		t.Errorf("a tag the file had not: %+v", got.Files[rels[11]])
+	}
+	if len(got.Collections["armor"]) != 1 || len(got.Collections["Armor (imported)"]) != 4 {
+		t.Errorf("collections %v", got.Collections)
+	}
+	if res := b.core.exchangeNow().Import; res == nil || res.NotesKept != 1 {
+		t.Errorf("result %+v, want one note kept", res)
+	}
+	b.importInto(t, out)
+	if again := b.snapshot(t); !reflect.DeepEqual(again, got) {
+		t.Errorf("a second import changed the library:\n got %+v\nwant %+v", again, got)
+	}
+}
+
+// An export of a newer version, or a file that is none, is refused with
+// what the dialog says.
+func TestImportRefusesANewerOrForeignFile(t *testing.T) {
+	dir := t.TempDir()
+	must(t, os.MkdirAll(filepath.Join(dir, "Refs"), 0o755))
+	r := newExportRig(t, filepath.Join(dir, "Refs"))
+	newer := filepath.Join(dir, "newer.jsonl")
+	must(t, os.WriteFile(newer, []byte(`{"format":"reflib-export","version":2,"roots":[]}`+"\n"), 0o644))
+	err := r.core.startImport(newer, nil)
+	var e *api.APIError
+	if !errors.As(err, &e) || e.Reason != api.ReasonExportNewer || e.Values["version"] != "2" || e.Values["supported"] != "1" {
+		t.Errorf("newer: %v", err)
+	}
+	other := filepath.Join(dir, "notes.txt")
+	must(t, os.WriteFile(other, []byte("hello\n"), 0o644))
+	if err := r.core.startImport(other, nil); !errors.As(err, &e) || e.Reason != api.ReasonNotExport {
+		t.Errorf("not an export: %v", err)
+	}
+	if r.core.exchangeNow().ID != 0 {
+		t.Errorf("a refused import ran")
+	}
+}
+
+// One collection exported alone holds its files and the tags they carry.
+func TestOneCollectionAlone(t *testing.T) {
+	base := t.TempDir()
+	root := filepath.Join(base, "Refs")
+	rels := writeFiles(t, root, 40)
+	r := newExportRig(t, root)
+	r.work(t, rels)
+	out := filepath.Join(base, "armor.jsonl")
+	cols, err := r.core.Lib.Collections(context.Background())
+	must(t, err)
+	must(t, r.core.runExport(context.Background(), exportJob{in: cols[1].ID, path: out}))
+	body, err := os.ReadFile(out)
+	must(t, err)
+	_, rd, err := exchange.NewReader(strings.NewReader(string(body)))
+	must(t, err)
+	var files, tags, views int
+	for {
+		line, err := rd.Next()
+		if err != nil {
+			break
+		}
+		switch {
+		case line.File != nil:
+			files++
+		case line.Tag != nil:
+			tags++
+		case line.View != nil:
+			views++
+		}
+	}
+	if files != 4 || tags != 1 || views != 0 { // only coat is on its files
+		t.Errorf("files %d, tags %d, views %d", files, tags, views)
+	}
+	if _, err := os.Stat(out + ".part"); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the part is left: %v", err)
+	}
+}
+
+// A stopped export leaves no file behind.
+func TestAStoppedExportLeavesNoFile(t *testing.T) {
+	base := t.TempDir()
+	rels := writeFiles(t, filepath.Join(base, "Refs"), 40)
+	r := newExportRig(t, filepath.Join(base, "Refs"))
+	r.work(t, rels)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	out := filepath.Join(base, "stopped.jsonl")
+	if err := r.core.runExport(ctx, exportJob{path: out}); err == nil {
+		t.Fatal("a stopped export ended well")
+	}
+	left, _ := filepath.Glob(filepath.Join(base, "stopped*"))
+	if len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+// The import waits for a walk only while it is queued or runs: a folder
+// walked and watched since has ended its walk.
+func TestAWatchedFolderIsListed(t *testing.T) {
+	for state, ended := range map[string]bool{
+		api.ScanWaiting: false, api.ScanScanning: false, api.ScanReady: true,
+		api.ScanWatching: true, api.ScanMissing: true, api.ScanFailed: true,
+	} {
+		if scanEnded(state) != ended {
+			t.Errorf("%s: ended %v", state, !ended)
+		}
+	}
+}

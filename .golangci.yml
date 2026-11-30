@@ -77,6 +77,9 @@ linters:
       # The part of a copy that failed or was stopped, which the copy wrote.
       - path: ^internal/platform/copy\.go$
         linters: [forbidigo]
+      # The part of an export that was stopped or failed, which the export wrote.
+      - path: ^internal/exchange/part\.go$
+        linters: [forbidigo]
     paths:
       - frontend
       - worker

@@ -159,6 +159,27 @@ describe("collections from the menu, the sidebar and the tab (boards 40 and 41)"
   });
 });
 
+describe("a collection's export and the history from elsewhere (boards 40, 43 and 44)", () => {
+  it("exports one collection from its menu", async () => {
+    const { coll, api } = await started();
+    const made = await api.createCollection("Coats", []);
+    await coll.load();
+    const row = within(screen.getByRole("region", { name: "Collections" })).getByRole("button", { name: /Coats/ });
+    fireEvent.contextMenu(row);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Export this collection" }));
+    await vi.waitFor(() => expect(api.exportPlan).toHaveBeenCalledWith(made.id));
+  });
+
+  it("gives the toast of a restored copy Show the history, which opens the History tab", async () => {
+    const { buttonOf } = await import("./Notice");
+    const tabs = await import("../tabs");
+    const button = buttonOf({ kind: "restored", atMs: 1000 });
+    expect(button?.label).toBe("Show the history");
+    button?.run();
+    expect(tabs.historyShown()).toBe(true);
+  });
+});
+
 describe("the heart in the viewer (board 41)", () => {
   it("is one toggle labelled Favourite: outlined while out, filled and pressed while in", async () => {
     const { s } = await startedApp();

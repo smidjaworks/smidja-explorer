@@ -61,13 +61,14 @@ describe("the stop banner", () => {
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("says the library is damaged once, over every tab, with no way out but a restart", async () => {
+  it("says the library is damaged once, over every tab, with Export now and a restart as the ways out", async () => {
     const { fake } = await drawn();
     fake.governor("disk_full");
     fake.governor("library_damaged");
     const banner = await screen.findByRole("alert");
     expect(banner.textContent).toContain("The library file is damaged.");
-    expect(banner.textContent).toContain("Restart the app to choose what to do.");
+    expect(banner.textContent).toContain("Export your work, then restart to choose what to do.");
+    expect(screen.getByRole("button", { name: "Export now" })).toBeTruthy();
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.getByText("Paused: library damaged")).toBeTruthy();

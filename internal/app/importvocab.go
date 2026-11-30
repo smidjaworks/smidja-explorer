@@ -1,0 +1,265 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"reflect"
+	"time"
+
+	"reflib/internal/exchange"
+	"reflib/internal/tagkey"
+
+	c "reflib/internal/contracts"
+)
+
+// The vocabulary of an import (ADR 0046 §5), written in the import's step
+// and never over what the library holds: tags by kind and name, made when
+// missing, their aliases and descriptions added where free; the ignored
+// names and the pairs not answered here; views and batches by name.
+// Collections are settled once the files are matched (importwrite.go).
+
+// importVocab is the vocabulary lines of an export, and what each of its
+// IDs is here once settled.
+type importVocab struct {
+	tags        []exchange.Tag
+	ignored     []exchange.Ignored
+	notSame     []exchange.NotSame
+	collections []exchange.Collection
+	views       []exchange.View
+	batches     []exchange.Batch
+
+	tagHere   map[int]c.TagID
+	batchHere map[int]c.BatchID
+}
+
+// keep keeps a vocabulary line; one of a type this version does not know is
+// passed over.
+func (v *importVocab) keep(line exchange.Line) {
+	switch {
+	case line.Tag != nil:
+		v.tags = append(v.tags, *line.Tag)
+	case line.Ignored != nil:
+		v.ignored = append(v.ignored, *line.Ignored)
+	case line.NotSame != nil:
+		v.notSame = append(v.notSame, *line.NotSame)
+	case line.Collection != nil:
+		v.collections = append(v.collections, *line.Collection)
+	case line.View != nil:
+		v.views = append(v.views, *line.View)
+	case line.Batch != nil:
+		v.batches = append(v.batches, *line.Batch)
+	}
+}
+
+// settleVocab writes the vocabulary in the step.
+func (k *Core) settleVocab(ctx context.Context, step c.StepID, run *importRun) error {
+	for _, settle := range []func(context.Context, c.StepID, *importRun) error{
+		k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches,
+	} {
+		if err := settle(ctx, step, run); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// vocabKey is a tag as PutTag finds it: its kind and folded name.
+type vocabKey struct {
+	kind c.TagType
+	name string
+}
+
+// settleTags finds or makes each tag; a new one takes its description and,
+// once all are made, its series.
+func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) error {
+	v := &run.vocab
+	v.tagHere = map[int]c.TagID{}
+	have, err := k.Lib.Tags(ctx, "")
+	if err != nil {
+		return err
+	}
+	byKey := map[vocabKey]c.Tag{}
+	for _, t := range have {
+		byKey[vocabKey{t.Type, tagkey.Fold(t.Name)}] = t
+	}
+	var made []exchange.Tag
+	for _, t := range v.tags {
+		old, exists := byKey[vocabKey{c.TagType(t.Kind), tagkey.Fold(t.Name)}]
+		id, err := k.Lib.PutTag(ctx, step, c.Tag{Type: c.TagType(t.Kind), Name: t.Name, Description: t.Description})
+		if err != nil {
+			return err
+		}
+		v.tagHere[t.ID] = id
+		switch {
+		case !exists:
+			made = append(made, t)
+		case old.Description == "" && t.Description != "":
+			if err := k.Lib.SetTagDescription(ctx, step, id, t.Description); err != nil {
+				return err
+			}
+		}
+	}
+	for _, t := range made {
+		if parent, ok := v.tagHere[t.Series]; ok && t.Series != 0 {
+			tag := c.Tag{ID: v.tagHere[t.ID], Type: c.TagType(t.Kind), Name: t.Name, Parent: parent}
+			if _, err := k.Lib.PutTag(ctx, step, tag); err != nil && !errors.Is(err, c.ErrTagTaken) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// settleAliases adds each alias no tag has here.
+func (k *Core) settleAliases(ctx context.Context, step c.StepID, run *importRun) error {
+	have, err := k.Lib.Aliases(ctx)
+	if err != nil {
+		return err
+	}
+	taken := map[string]bool{}
+	for _, a := range have {
+		taken[a.Text] = true
+	}
+	for _, t := range run.vocab.tags {
+		for _, text := range t.Aliases {
+			text = tagkey.Alias(text)
+			if text == "" || taken[text] {
+				continue
+			}
+			taken[text] = true
+			if err := k.Lib.PutAlias(ctx, step, c.Alias{Text: text, Tag: run.vocab.tagHere[t.ID]}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// settleNames adds the ignored names and the pairs not answered here.
+func (k *Core) settleNames(ctx context.Context, step c.StepID, run *importRun) error {
+	have, err := k.Lib.IgnoredNames(ctx)
+	if err != nil {
+		return err
+	}
+	known := map[string]bool{}
+	for _, n := range have {
+		known[n.Key] = true
+	}
+	for _, n := range run.vocab.ignored {
+		if !known[n.Key] {
+			if err := k.Lib.SetIgnored(ctx, step, n.Key, n.Ignored); err != nil {
+				return err
+			}
+		}
+	}
+	for _, p := range run.vocab.notSame {
+		a, okA := run.vocab.tagHere[p.Tags[0]]
+		b, okB := run.vocab.tagHere[p.Tags[1]]
+		if okA && okB && a != b {
+			if err := k.Lib.SetNotDuplicate(ctx, step, c.NewTagPair(a, b)); err != nil && !errors.Is(err, c.ErrNoRow) {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// settleViews saves each view: one of the same name and the same search is
+// there already; one of the same name with another is saved as "name
+// (imported)", unless that is taken too. The rest of an import adds none.
+func (k *Core) settleViews(ctx context.Context, step c.StepID, run *importRun) error {
+	if run.job.header.Rest {
+		return nil
+	}
+	have, err := k.Lib.Views(ctx)
+	if err != nil {
+		return err
+	}
+	byName := map[string]c.SavedView{}
+	for _, view := range have {
+		byName[tagkey.Fold(view.Name)] = view
+	}
+	for _, line := range run.vocab.views {
+		view := c.SavedView{Name: line.Name, Query: line.Query, Path: run.job.folderHere(line.Root, line.Path)}
+		if old, ok := byName[tagkey.Fold(view.Name)]; ok {
+			if reflect.DeepEqual(old.Query, view.Query) && c.PathKey(old.Path) == c.PathKey(view.Path) {
+				continue
+			}
+			view.Name = importedName(view.Name)
+			if _, taken := byName[tagkey.Fold(view.Name)]; taken {
+				continue
+			}
+		}
+		saved, err := k.Lib.SaveView(ctx, step, view)
+		if err != nil {
+			return err
+		}
+		byName[tagkey.Fold(saved.Name)] = saved
+	}
+	return nil
+}
+
+// importedName is the name of a view or collection whose name is taken
+// here by one with other content.
+func importedName(name string) string { return name + " (imported)" }
+
+// folderHere is a folder of the export as it is here: below a chosen root,
+// or the path as it was; "" for none.
+func (job importJob) folderHere(root int, path string) string {
+	if root == 0 {
+		return path
+	}
+	here, ok := job.here[root]
+	if !ok {
+		return ""
+	}
+	return filepath.Join(here, filepath.FromSlash(path))
+}
+
+// settleBatches finds each batch by site, label and start, or makes it,
+// its label written in the step.
+func (k *Core) settleBatches(ctx context.Context, step c.StepID, run *importRun) error {
+	v := &run.vocab
+	v.batchHere = map[int]c.BatchID{}
+	have, err := k.Lib.Batches(ctx)
+	if err != nil {
+		return err
+	}
+	type batchKey struct {
+		site, label string
+		start       int64
+	}
+	byKey := map[batchKey]c.BatchID{}
+	for _, b := range have {
+		byKey[batchKey{b.Site, b.Label, b.StartedAt.UnixMilli()}] = b.ID
+	}
+	for _, line := range v.batches {
+		if id, ok := byKey[batchKey{line.Site, line.Label, line.StartedAt}]; ok {
+			v.batchHere[line.ID] = id
+			continue
+		}
+		id, err := k.makeBatch(ctx, step, run.job, line)
+		if err != nil {
+			return err
+		}
+		v.batchHere[line.ID] = id
+	}
+	return nil
+}
+
+// makeBatch makes a batch of the export here, with its folder when that
+// has a row.
+func (k *Core) makeBatch(ctx context.Context, step c.StepID, job importJob, line exchange.Batch) (c.BatchID, error) {
+	b := c.Batch{Site: line.Site, StartedAt: time.UnixMilli(line.StartedAt), EndedAt: time.UnixMilli(line.EndedAt)}
+	if dir := job.folderHere(line.Root, line.Path); dir != "" {
+		if d, err := k.Lib.DirByPath(ctx, dir); err == nil {
+			b.Dir = d.ID
+		}
+	}
+	id, err := k.Lib.CreateBatch(ctx, b, nil)
+	if err != nil || line.Label == "" {
+		return id, err
+	}
+	return id, k.Lib.LabelBatch(ctx, step, id, line.Label)
+}

@@ -2338,3 +2338,67 @@ textarea {
 .picker-anchor {
   display: inline-flex;
 }
+
+/* ---- the export and the import (board 43) ---- */
+
+.settings__hint {
+  color: var(--mute);
+}
+
+.exchange__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.exchange__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exchange__list--scroll {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.exchange__chooser,
+.exchange__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.exchange__head > :first-child {
+  flex: 1 1 300px;
+}
+
+.exchange__hint {
+  color: var(--mute);
+}
+
+.exchange__error {
+  color: var(--danger);
+}
+
+.exchange__path {
+  font: var(--type-count);
+  overflow-wrap: anywhere;
+}
+
+/* A long folder in a picker of these dialogs is cut, not widened past the dialog. */
+.exchange__form .ap-picker {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.exchange__form .ap-picker__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exchange__chooser > .ap-picker {
+  flex: 1 1 240px;
+}

@@ -10,6 +10,8 @@ import { CollectionPicker } from "./CollectionPicker";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
+import { ExchangeDialogs, ExchangeToast } from "./Exchange";
+import { ImportDialogs } from "./ImportDialogs";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
 import { KeysHelp } from "./KeysHelp";
@@ -50,6 +52,9 @@ export function App(): JSX.Element {
       <CollectionPicker />
       <NewCollectionDialog />
       <SaveViewDialog />
+      <ExchangeDialogs />
+      <ImportDialogs />
+      <ExchangeToast />
       <DragHint />
       <TagEditor />
       <TagMenu />

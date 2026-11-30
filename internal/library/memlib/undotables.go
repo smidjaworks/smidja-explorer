@@ -113,6 +113,11 @@ var undoTables = []undoTable{
 	table[c.ViewID, memView]{tbl: "saved_views", rows: func(l *Library) map[c.ViewID]memView { return maps.Clone(l.views) }, set: setIn(func(l *Library) map[c.ViewID]memView { return l.views })},
 	table[c.FileID, string]{tbl: "files", rows: noteRows, set: setNote, fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} }},
 	table[c.BatchID, string]{tbl: "batches", rows: labelRows, set: setLabel},
+	table[c.FileID, c.BatchID]{
+		tbl: "batch_files", rows: func(l *Library) map[c.FileID]c.BatchID { return maps.Clone(l.inBatch) },
+		set:    setIn(func(l *Library) map[c.FileID]c.BatchID { return l.inBatch }),
+		fileOf: func(k c.FileID) []c.FileID { return []c.FileID{k} },
+	},
 }
 
 // assignedRows are the tags on files, one row each, their producers copied.

@@ -26,8 +26,7 @@ type LibraryCheckPlan struct {
 	// check is; nil when the system cannot say.
 	ReadBytes func() (int64, error)
 	// LastExport is the owner's last export, which can fill a new library:
-	// its path and when it was made, or "" when there is none. nil, as
-	// until the export is built (ADR 0046 §5), is none.
+	// its path and when it was made, or "" when there is none. nil is none.
 	LastExport func() (path string, at time.Time)
 	// ShowLog opens the folder of the log.
 	ShowLog func() error
@@ -252,8 +251,8 @@ func (s *StartupService) UseCopy() error {
 }
 
 // StartFresh sets the damaged file aside, with its journal, and starts the
-// app, which makes a new library. Filling it from the export is the
-// import's (ADR 0046 §5); until it is built there is no export to offer.
+// app, which makes a new library. With an export, the app then offers to
+// fill it from that export (ADR 0046 §5, §6).
 func (s *StartupService) StartFresh() error {
 	now, err := s.damagedNow()
 	if err != nil {
@@ -265,7 +264,7 @@ func (s *StartupService) StartFresh() error {
 		return notReplaced("Could not set the damaged file aside", err)
 	}
 	log.Printf("library check: a new library starts; the damaged file is %s", aside)
-	s.check.record(func(r *Session) { *r = Session{} })
+	s.check.record(func(r *Session) { *r = Session{ImportPath: now.ExportPath} })
 	s.folders.restart()
 	return nil
 }

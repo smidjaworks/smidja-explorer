@@ -73,6 +73,13 @@ type Core struct {
 	// Pick asks the owner for a folder with the dialog of the system; an
 	// empty answer means cancelled. nil means there is no dialog.
 	Pick func(title string) (string, error)
+	// PickFile asks the owner for a file with the dialog of the system: an
+	// export to open, its filter named name, or, with save, where to write
+	// a file named name. An empty answer means cancelled; nil means there
+	// is no dialog.
+	PickFile func(title string, save bool, name string) (string, error)
+	// Version is the app's version, written in each export.
+	Version string
 	// Transfers copies and moves for the owner. Set it with UseTransfers.
 	Transfers *transfer.Engine
 	// Problems keeps the recent problems of the scans, the backlog and the
@@ -106,6 +113,7 @@ type Core struct {
 	undo     changeEvent  // undo.changed; UseEvents gives it the emitter
 	views    changeEvent  // views.changed
 	colls    changeEvent  // collections.changed
+	exch     exchanges    // the export or import that runs or ran last; UseEvents gives it the emitter
 	life     group        // the core's own background work: refills being queued after the thumbnail settings changed
 	icons    iconCache    // the system's icons the /icon/ route gave
 	folderMu sync.Mutex   // guards Folder once the services run
@@ -161,6 +169,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
+	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
