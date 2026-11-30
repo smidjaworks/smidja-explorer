@@ -190,7 +190,7 @@ func (g *graph) settle(set []c.FileID, tau float32) []c.LookalikeGroup {
 	if g.hidden(set, medoid) {
 		return nil
 	}
-	return []c.LookalikeGroup{{Medoid: medoid, Size: len(set), Members: set}}
+	return []c.LookalikeGroup{{Medoid: medoid, Size: len(set), Members: set, Alike: g.mean(set, medoid)}}
 }
 
 // tooWide reports whether a set is split: too large, or its mean

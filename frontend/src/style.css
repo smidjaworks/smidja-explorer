@@ -2402,3 +2402,214 @@ textarea {
 .exchange__chooser > .ap-picker {
   flex: 1 1 240px;
 }
+
+/* ---- files found and the files of a group (boards 25 and 11) ---- */
+
+.found__files {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: var(--tile);
+}
+
+.found__files > .ap-vgrid {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.found__files > .ap-vgrid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.found__tile {
+  cursor: default;
+}
+
+/* ---- find similar (board 25): a tab of its own ---- */
+
+.similar__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
+}
+
+.similar__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.similar__asked {
+  flex: 0 0 54px;
+}
+
+.similar__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.similar__many {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.similar__chosen {
+  display: grid;
+  grid-template-columns: repeat(6, 48px);
+  gap: var(--space-1);
+}
+
+.similar__scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.similar__state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---- the look-alike groups (board 11): laid out as the duplicates ---- */
+
+.lookalikes__body {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+
+.lookalikes__list {
+  display: flex;
+  flex: 0 1 340px;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.lookalikes__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lookalikes__tau,
+.lookalikes__count {
+  font: var(--type-count);
+}
+
+.lookalikes__tau {
+  color: var(--mute);
+}
+
+.lookalikes__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.lookalikes__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.lookalikes__row.is-selected {
+  background: var(--chip);
+}
+
+.lookalikes__row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.lookalikes__thumbs {
+  display: grid;
+  flex: 0 0 120px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.lookalikes__what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lookalikes__hint {
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lookalikes__against {
+  padding-top: var(--space-2);
+}
+
+/* The comparison's cells are sentences in a narrow column: they wrap. */
+.lookalikes__against .ap-lrow {
+  height: auto;
+  align-items: start;
+  padding-block: var(--space-1);
+}
+
+.lookalikes__against .ap-lrow span {
+  white-space: normal;
+}
+
+.lookalikes__group {
+  display: flex;
+  flex: 999 1 560px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3);
+}
+
+.lookalikes__head,
+.lookalikes__tagall,
+.lookalikes__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.lookalikes__heading {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.lookalikes__tagall {
+  align-items: flex-end;
+  margin: 0;
+}
+
+.lookalikes__tagfield {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.lookalikes__tags {
+  align-items: center;
+}

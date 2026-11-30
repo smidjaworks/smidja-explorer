@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"slices"
@@ -53,7 +54,7 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	keep, err := s.core.similarScope(ctx, q, asked)
+	keep, inScope, err := s.core.similarScope(ctx, q, asked)
 	if err != nil {
 		return api.SimilarResult{}, storeError(err, errFolderUnknown())
 	}
@@ -69,7 +70,21 @@ func (s *LookalikeService) FindSimilar(q api.SimilarQuery) (api.SimilarResult, e
 	if err != nil {
 		return api.SimilarResult{}, err
 	}
-	return s.similarRows(hits)
+	out, err := s.similarRows(hits)
+	out.InScope, out.Read = inScope, readIn(held, keep)
+	return out, err
+}
+
+// readIn counts the files held that keep lets be found.
+func readIn(held *vectors.Loaded, keep func(c.FileID) bool) int {
+	files, _ := held.PerFile()
+	n := 0
+	for _, f := range files {
+		if keep(f) {
+			n++
+		}
+	}
+	return n
 }
 
 // embedderOrFail is the model in use, or the error that there is none.
@@ -109,8 +124,9 @@ func (k *Core) similarQuery(ctx context.Context, model string, asked []c.FileID)
 
 // similarScope is which files may be found: those of the scope (the
 // library, the folder, or it and below it, as search's scope), not hidden
-// unless hidden files are shown, and not the files asked about.
-func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, error) {
+// unless hidden files are shown, and not the files asked about; and how
+// many they are.
+func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.FileID) (func(c.FileID) bool, int, error) {
 	query := c.Query{ShowHidden: k.showsHidden(), WholeLibrary: true}
 	if q.Dir != 0 && (q.Scope == api.ScopeFolder || q.Scope == api.ScopeBelow) {
 		query.WholeLibrary, query.Dirs = false, []c.DirID{c.DirID(q.Dir)}
@@ -118,7 +134,7 @@ func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.F
 	}
 	in, err := k.Lib.QueryIDs(ctx, query)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	keep := make(map[c.FileID]bool, len(in))
 	for _, f := range in {
@@ -127,7 +143,7 @@ func (k *Core) similarScope(ctx context.Context, q api.SimilarQuery, asked []c.F
 	for _, f := range asked {
 		delete(keep, f)
 	}
-	return func(f c.FileID) bool { return keep[f] }, nil
+	return func(f c.FileID) bool { return keep[f] }, len(keep), nil
 }
 
 // similarRows are the hits' rows, with their similarity beside them.
@@ -147,8 +163,8 @@ func (s *LookalikeService) similarRows(hits []vectors.Hit) (api.SimilarResult, e
 	return out, nil
 }
 
-// LookalikeGroups lists a page of the groups, largest first.
-func (s *LookalikeService) LookalikeGroups(offset, limit int) (api.LookalikePage, error) {
+// LookalikeGroups lists a page of the groups, largest or most alike first.
+func (s *LookalikeService) LookalikeGroups(offset, limit int, order string) (api.LookalikePage, error) {
 	ctx := context.Background()
 	model, err := s.core.embedderOrFail(ctx)
 	if err != nil {
@@ -158,19 +174,56 @@ func (s *LookalikeService) LookalikeGroups(offset, limit int) (api.LookalikePage
 	if err != nil {
 		return api.LookalikePage{}, storeError(err, errNotBuilt())
 	}
-	page := pageOf(all, offset, limit)
-	rows, err := NewLibraryService(s.core).Rows(mapSlice(page, func(g c.LookalikeGroup) int64 { return int64(g.Medoid) }))
-	if err != nil {
-		return api.LookalikePage{}, err
+	if order == api.LookalikesAlike {
+		slices.SortStableFunc(all, func(a, b c.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) })
 	}
-	shown := keyed(rows, func(r api.FileRow) int64 { return r.ID })
-	out := api.LookalikePage{Groups: make([]api.LookalikeGroup, 0, len(page)), Total: len(all)}
-	for _, g := range page {
-		out.Groups = append(out.Groups, api.LookalikeGroup{ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)]})
+	page := pageOf(all, offset, limit)
+	out := api.LookalikePage{Total: len(all)}
+	for _, g := range all {
+		out.Files += g.Size
+	}
+	if out.Groups, err = s.pageRows(ctx, model, page); err != nil {
+		return api.LookalikePage{}, err
 	}
 	tau, err := s.tau(ctx)
 	out.Tau = float64(tau)
 	return out, err
+}
+
+// groupOthers is how many files of a group the list shows beside its
+// medoid.
+const groupOthers = 2
+
+// pageRows are the groups of a page as the list shows them: each by its
+// medoid's row and those of a few others of its files.
+func (s *LookalikeService) pageRows(ctx context.Context, model string, page []c.LookalikeGroup) ([]api.LookalikeGroup, error) {
+	others := make(map[c.FileID][]int64, len(page))
+	want := []int64{}
+	for _, g := range page {
+		full, ok, err := s.core.Vectors.GroupOf(ctx, model, g.Medoid)
+		if err != nil {
+			return nil, storeError(err, errNotBuilt())
+		}
+		for _, f := range full.Members {
+			if ok && f != g.Medoid && len(others[g.Medoid]) < groupOthers {
+				others[g.Medoid] = append(others[g.Medoid], int64(f))
+			}
+		}
+		want = append(append(want, int64(g.Medoid)), others[g.Medoid]...)
+	}
+	rows, err := NewLibraryService(s.core).Rows(want)
+	if err != nil {
+		return nil, err
+	}
+	shown := keyed(rows, func(r api.FileRow) int64 { return r.ID })
+	out := make([]api.LookalikeGroup, 0, len(page))
+	for _, g := range page {
+		out = append(out, api.LookalikeGroup{
+			ID: int64(g.Medoid), Size: g.Size, Show: shown[int64(g.Medoid)], Alike: float64(g.Alike),
+			Others: mapSlice(others[g.Medoid], func(f int64) api.FileRow { return shown[f] }),
+		})
+	}
+	return out, nil
 }
 
 // tau is τ as it stands; DefaultTau before the job exists.

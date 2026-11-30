@@ -42,6 +42,7 @@ type MenuCommand =
   | "toEnd"
   | "removeFromCollection"
   | "recycle"
+  | "similar"
   | UndoCommand
   | CollectionPick;
 
@@ -69,11 +70,18 @@ function favouriteItem(): MenuEntry<MenuCommand> {
   return { value: "favourite", label, hint: t("key.favourite") };
 }
 
-/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41). */
+/** "Find similar" on a file, "Find images like these" on several (board 25). */
+function similarItem(): MenuEntry<MenuCommand> {
+  const label = act.selectedFiles().length > 1 ? t("action.findLikeThese") : t("action.findSimilar");
+  return { value: "similar", label, hint: t("key.similar") };
+}
+
+/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41); Find similar before them (board 25). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
   return [
     "-",
+    similarItem(),
     { value: "tags", label: t("tags.title"), hint: t("key.tag") },
     favouriteItem(),
     collectionSubmenu(false),
@@ -98,6 +106,7 @@ function inCollectionItems(): MenuEntry<MenuCommand>[] {
     ...undoItems(),
     { value: "open", label: t("action.open"), hint: t("key.open") },
     { value: "showInFolder", label: t("action.showInFolder") },
+    similarItem(),
     "-",
     favouriteItem(),
     collectionSubmenu(false),

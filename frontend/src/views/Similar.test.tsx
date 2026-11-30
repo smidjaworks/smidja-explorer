@@ -1,0 +1,109 @@
+// Find similar as it is drawn (design board 25), over a fake API: the tab
+// named after the file, the likeness on each tile, the scope's picker, the
+// banner while some of the scope is not read, the banner without the model,
+// Find images like these from a selection of the files found, and Escape.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import type { Similar } from "../api";
+import { rejection } from "../test/fakeApi";
+import { startedApp } from "../test/app";
+import { dupRow } from "../test/fakeDuplicates";
+import { layoutEachTest } from "../test/layout";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+layoutEachTest();
+
+const found: Similar = {
+  files: [dupRow(901, "near.png"), dupRow(902, "close.png"), dupRow(903, "far.png")],
+  similarity: [0.97, 0.9, 0.61],
+  inScope: 10,
+  read: 10,
+};
+
+/** The app with the tabs, the strip and the find similar tab drawn; find similar asked for file 101 from Pictures. */
+async function started(answer: Similar = found) {
+  const app = await startedApp();
+  app.fake.lookalikes.similar = () => answer;
+  await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+  const tabs = await import("../tabs");
+  tabs.start(app.s.info.value);
+  const { WindowStrip } = await import("./WindowStrip");
+  const { Similar } = await import("./Similar");
+  render(
+    <>
+      <WindowStrip />
+      <Similar />
+    </>,
+  );
+  return { ...app, tabs };
+}
+
+/** Asks for the files like 101 from Pictures. */
+function ask(tabs: Awaited<ReturnType<typeof started>>["tabs"]): void {
+  tabs.openSimilar({ files: [101], name: "file_101.png", dir: 4, dirName: "Pictures", rows: [] });
+}
+
+describe("the tab", () => {
+  it("is named after the file and shows the likeness on each tile", async () => {
+    const { tabs } = await started();
+    ask(tabs);
+    await screen.findByRole("heading", { name: "Similar to file_101.png" });
+    expect(screen.getByRole("tab", { name: /Similar to file_101.png/ })).toBeTruthy();
+    expect(screen.getByText("3 files")).toBeTruthy();
+    const grid = screen.getByLabelText("The files found");
+    expect(within(grid).getByText("97%")).toBeTruthy();
+    expect(within(grid).getByText("61%")).toBeTruthy();
+  });
+
+  it("looks in the folder and below it when the picker says so", async () => {
+    const { tabs, api } = await started();
+    ask(tabs);
+    fireEvent.click(await screen.findByRole("button", { name: /The whole library/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Pictures and every folder below it" }));
+    await vi.waitFor(() => expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [101], scope: "below", dir: 4 }));
+    await screen.findByRole("button", { name: /Pictures and every folder below it/ });
+  });
+
+  it("says how many of the scope are read while some are not", async () => {
+    const { tabs } = await started({ ...found, inScope: 150000, read: 41208 });
+    ask(tabs);
+    await screen.findByText(/41,208 of 150,000 images here are read/);
+  });
+
+  it("explains the model is needed, and shows no problem", async () => {
+    const app = await started();
+    app.fake.lookalikes.similarFails = rejection("unavailable", "no_embedder");
+    ask(app.tabs);
+    await screen.findByText(/Find similar needs the image similarity model/);
+    expect(app.s.problem.value).toBeNull();
+  });
+});
+
+describe("the files found", () => {
+  it("asks for images like the ones selected, in a tab of their own", async () => {
+    const { tabs, api } = await started();
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    fireEvent.click(within(grid).getByTitle("near.png"));
+    fireEvent.click(within(grid).getByTitle("close.png"), { ctrlKey: true });
+    fireEvent.contextMenu(within(grid).getByTitle("close.png"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Find images like these/ }));
+    await screen.findByRole("heading", { name: "Like these 2 files" });
+    expect(api.findSimilar).toHaveBeenLastCalledWith({ files: [901, 902], scope: "library", dir: 4 });
+    expect(tabs.tabs.value).toHaveLength(3);
+  });
+
+  it("clears the selection with Escape, then closes the tab", async () => {
+    const { tabs } = await started();
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    fireEvent.click(within(grid).getByTitle("near.png"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tabs.tabs.value).toHaveLength(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tabs.tabs.value).toHaveLength(1);
+    expect(screen.queryByLabelText("The files found")).toBeNull();
+  });
+});

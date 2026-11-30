@@ -31,7 +31,8 @@ export type Command =
   | "groupNext"
   | "togglePin"
   | "favourite"
-  | "saveView";
+  | "saveView"
+  | "similar";
 
 /** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -47,7 +48,7 @@ export interface KeyPress {
   shiftKey: boolean;
 }
 
-type Held = "" | "ctrl" | "alt" | "ctrl+shift";
+type Held = "" | "ctrl" | "alt" | "ctrl+shift" | "shift";
 
 const keys: Readonly<Record<string, Command>> = {
   "alt+ArrowLeft": "back",
@@ -80,13 +81,14 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+d": "togglePin",
   s: "favourite",
   "ctrl+s": "saveView",
+  "shift+s": "similar", // find similar (board 25); S alone is favourites (board 41)
 };
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */
 function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
   if (altKey) return ctrlKey || shiftKey ? undefined : "alt";
   if (ctrlKey) return shiftKey ? "ctrl+shift" : "ctrl";
-  return shiftKey ? undefined : "";
+  return shiftKey ? "shift" : "";
 }
 
 export type TabCommand =
@@ -164,7 +166,8 @@ export type ViewerCommand =
   | "delete"
   | "tag"
   | "confirmAll"
-  | "favourite";
+  | "favourite"
+  | "similar";
 
 const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
@@ -192,6 +195,7 @@ const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   t: "tag",
   a: "confirmAll",
   s: "favourite",
+  "shift+s": "similar", // find similar (board 25)
 };
 
 /**

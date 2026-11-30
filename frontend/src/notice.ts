@@ -100,6 +100,16 @@ export interface Refused {
   reason: string;
 }
 
+/** The look-alike groups made again by Tighter or Looser (board 11): the likeness now, how many groups and files. */
+export interface LookalikesMoved {
+  kind: "lookalikes";
+  tighter: boolean;
+  /** The likeness two files need, from 0 to 1. */
+  tau: number;
+  groups: number;
+  files: number;
+}
+
 export type Notice =
   | Counted
   | Renamed
@@ -115,7 +125,8 @@ export type Notice =
   | StepUndone
   | StepRedone
   | Partly
-  | Refused;
+  | Refused
+  | LookalikesMoved;
 
 export const notice = signal<Notice | null>(null);
 
