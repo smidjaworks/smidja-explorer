@@ -75,7 +75,7 @@ body{margin:0}
 
 
 <!-- Tag identity (ADR 0049) -->
-<div style="grid-column: 1 / -1"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: a kind prefix in the tag field (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Waiting for the owner</x-import></div></div>
+<div style="grid-column: 1 / -1"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Heading" title="Tag identity: a kind prefix in the tag field (ADR 0049)" style="display: block"></x-import><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Agreed with the owner</x-import></div></div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px; min-height: 420px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A kind prefix: a tag of that kind</span>
 <x-import component-from-global-scope="AtelierPaper.Field" icon="plus" value="artist:xyz" focused="{{yes}}" key-hint="T" style="display: block"></x-import>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{idFound}}"></x-import></div>

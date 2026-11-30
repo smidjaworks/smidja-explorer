@@ -564,7 +564,7 @@ What phase 4 delivers:
 - [ ] The colour palette of an image in the viewer. Search by colour is not planned.
 - [ ] Taggers and embedders for kinds other than images stay out until phase 6.
 
-Boards, drawn and waiting for the owner's agreement before the UI: the model manager (board 9); the models folder in Settings (board 45); the GPU pack and its licences (board 46); find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers (board 47); the photo tagger's folder rule (board 48). New design-system components for them: DownloadRow and LicenceBlock.
+Boards, drawn and agreed with the owner: the model manager (board 9); the models folder in Settings (board 45); the GPU pack and its licences (board 46); find similar (board 25); look-alike groups (board 11); the pause settings and the status pill (boards 6 and 7); review's new suggestions (boards 4 and 39); tags with a description (board 27); the tag manager's scoring (board 38); About › Licences (board 17); the comparison of taggers (board 47); the photo tagger's folder rule (board 48). New design-system components for them: DownloadRow and LicenceBlock.
 
 Not in phase 4: text search by description, which comes in phase 5 as natural-language search.
 
@@ -572,11 +572,11 @@ Done when the whole library is embedded and tagged in the background without a d
 
 ### Phase 4b: tag identity
 
-Settled in [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md), from the owner's report that artists showed as other names of the characters they drew ([analysis](tagging-analysis.md)). It follows phase 4 and needs its merge, census and taggers; phase 5 maps hashtags and site tags through other names, so it comes after this. Boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and wait for the owner's agreement before the UI; the design system gains the Chip's kind, warning mark and menu, and RelationList (35 components).
+Settled in [ADR 0049](adr/0049-tag-identity-aliases-and-relations.md), from the owner's report that artists showed as other names of the characters they drew ([analysis](tagging-analysis.md)). It follows phase 4 and needs its merge, census and taggers; phase 5 maps hashtags and site tags through other names, so it comes after this. Boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it, agreed with the owner; the design system gains the Chip's kind, warning mark and menu, and RelationList (35 components).
 
 Work packages, in this order; WP2 to WP5 run in parallel once WP1 is in:
 
-- [ ] WP0 the boards agreed with the owner, and the design-system additions published with the canvas.
+- [x] WP0 the boards agreed with the owner, and the design-system additions published with the canvas.
 - [ ] WP1 contracts and store: the kinds `person` and `meta`; `Tag.Series []TagID` for `Tag.Parent`; the migration `tag_identity` (`character_series` filled from `parent_id`, the aliases' origin, site and `checked_at`, `review_items.kind_source`, `name_kinds`); `PutAlias` refusing a taken text (`ErrAliasTaken`), `SetSeries`, `Series`, `Characters`, `CheckAlias`, `Related`, `PutNameKinds`, `NameKinds`, each in `sqlitelib` and `memlib` with `libtest`; the undo log's tables; the export's series as a list, the old `parent` still read.
 - [ ] WP2 sources (`sources.readerVersion` 3): `uploader` and `owner` no longer the artist; the person fields and IPTC's person shown; `tag_string_meta` and `meta:` as meta, `cosplayer:`, `model:` and `person:` as person; gallery-dl's pixiv `user` with its account proposed; pixiv's translated pairs; the account role per site in `sites.json`, Twitter/X at trust 0.7; Danbooru's `drawn_by_a_and_b` split when both are known artists.
 - [ ] WP3 merge version 2 and the census: `Lookup` by kind family; a bare name in two kinds and an other name under suspicion capped at Not sure; medium the only single-valued kind; a character's series proposed, several from PixAI's map; the stated or guessed kind with its reason on New names; `merge.Lost`; the census filling `name_kinds`; the golden cases of ADR 0049 §12 (Shenhe by five artists, a collaboration, the old wrong alias, a cosplay photo, a crossover).
