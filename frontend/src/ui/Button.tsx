@@ -15,6 +15,8 @@ export interface ButtonProps {
   iconOnly?: boolean;
   /** Mute text, for an action that leads nowhere now but is not disabled. */
   muted?: boolean;
+  /** Makes it a toggle that says aria-pressed: the chip fill and 600 weight while true. Leave out for a plain button. */
+  pressed?: boolean;
   disabled?: boolean;
   /** Default button; submit inside a form. */
   type?: "button" | "submit";
@@ -34,6 +36,7 @@ export function Button({
   icon,
   iconOnly = false,
   muted = false,
+  pressed,
   disabled,
   type = "button",
   "aria-label": ariaLabel,
@@ -51,7 +54,15 @@ export function Button({
     muted && "is-muted",
   );
   return (
-    <button type={type} class={classes} disabled={disabled} aria-label={ariaLabel} title={title} onClick={onClick}>
+    <button
+      type={type}
+      class={classes}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      aria-pressed={pressed}
+      title={title}
+      onClick={onClick}
+    >
       {icon ? <Icon name={icon} /> : null}
       {iconOnly ? null : children}
     </button>

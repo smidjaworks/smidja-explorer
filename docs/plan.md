@@ -490,7 +490,7 @@ Split from phase 3 by the owner; it follows it and needs its tags, merge and sea
 - [ ] Saved views, favourites and collections (0046 §1, §2; boards 40 and 41).
   - [ ] A view keeps the search line with tags by name, its scope and folder (`dir_id` and `path`, as a pin), kinds, sort and view mode; the sidebar section "Saved views"; Save as a view, Save changes, Ctrl+S.
   - [ ] Favourites as a built-in collection (`collections.builtin`); collections in the owner's order (`collection_files.position`, "Your order"); any number per file; missing files kept in place, muted.
-  - [ ] Adding from the grid, the selection bar and the viewer (S, the star, "Add to a collection", a drag onto the sidebar); the viewer's "Collections" part.
+  - [ ] Adding from the grid, the selection bar and the viewer (S, the heart in the viewer and on each thumbnail, "Add to a collection" as a submenu, a drag onto the sidebar); the viewer's "Collections" part.
 - [ ] Undo for tag and file operations (0046 §3; board 42).
   - [ ] `undo_steps` and `undo_rows` by migration: one step per action, the rows before and after written in the change's transaction; 100 steps or 30 days, kept across a restart.
   - [ ] Undo and redo of library rows whole; of renames, moves, copies, new folders and moves to the bin file by file (`Platform.Restore`, new).

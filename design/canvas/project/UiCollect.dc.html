@@ -24,12 +24,12 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="D:,Refs,Clothing,Coats" badge="Library" style="flex: 3 1 300px; min-width: 0"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Search Coats and below" key-hint="Ctrl K" style="flex: 2 1 200px; min-width: 0"></x-import>
 </div>
-<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="412 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="star">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="38 selected" detail="412 MB" style="display: block"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="tag">Tags</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="heart">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="images">Add to a collection</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Clear</x-import></x-import>
 <div style="flex: 1; position: relative; min-height: 600px; box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel)">
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 8px">
-<sc-for list="{{tiles}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" style="display: block"></x-import></sc-for>
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" corner="{{t.heart}}" corner-shown="{{t.fav}}" style="display: block"></x-import></sc-for>
 </div>
-<div style="position: absolute; left: 380px; top: 150px; z-index: 2; display: flex; gap: 4px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import><div style="margin-top: 132px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{pickMenu}}" aria-label="Add to a collection"></x-import></div></div>
+<div style="position: absolute; left: 380px; top: 150px; z-index: 2"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added 38 files to Coat project</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added 35 files to Coat project. 3 were in it already</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added to favourites</x-import></div>
 </div>
@@ -40,7 +40,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Coats</x-import>
 <span style="font-weight: 600">coat_folds.jpg</span>
 <span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">7 of 212</span>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="star" style="margin-left: auto" title="Take it out of favourites (S)">In favourites</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart-filled" pressed="{{yes}}" style="margin-left: auto" title="Take it out of favourites (S)">Favourite</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="images" title="Add to a collection">Add to a collection</x-import>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,100%" default-value="Fit"></x-import>
 </div>
@@ -72,9 +72,19 @@ body{margin:0}
 <div style="flex: 1 1 2900px; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The star, both states</span>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="star" title="Add to favourites (S)">Add to favourites</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="star" title="Take it out of favourites (S)">In favourites</x-import></div>
-<span style="color: var(--mute)">Plain when out, quiet (chip fill) with "In favourites" when in: the label says the state, as Button has no pressed state. A filled star would need a new icon.</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The heart in the viewer, both states</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart" pressed="{{no}}" title="Add to favourites (S)">Favourite</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="heart-filled" pressed="{{yes}}" title="Take it out of favourites (S)">Favourite</x-import></div>
+<span style="color: var(--mute)">One toggle, as on Pixiv: a Button with pressed (aria-pressed). Out: plain with the outlined heart. In: pressed, the chip fill and the filled heart. The label stays "Favourite"; the tooltip says what a press does.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The heart on a thumbnail, three looks</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="Not a favourite" corner="{{heartOut}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#8c7767" state="hover" label="Under the pointer" corner="{{heartOut}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" label="A favourite" corner="{{heartIn}}" corner-shown="{{yes}}" style="display: block"></x-import>
+</div>
+<span style="color: var(--mute)">GridTile's corner, bottom right: hidden on a tile that is not a favourite until the pointer or the focus is on it, then the outlined heart; always the filled heart on a favourite (rule 9).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -86,7 +96,7 @@ body{margin:0}
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Dragging onto a collection</span>
 <div style="display: flex; flex-direction: column; gap: 1px; padding: 6px; border-radius: 8px; background: var(--raised)">
-<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="star" label="Favourites" count="318" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="heart" label="Favourites" count="318" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="Coat project" count="64" current="{{yes}}" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="images" label="Armor sheets" count="212" style="display: block"></x-import></div>
 <span style="color: var(--mute)">Files dragged from the grid onto a collection's row are added; the row under the pointer is drawn as the current one. Nothing moves on disk. A drop on Pinned pins (board 34).</span>
@@ -98,14 +108,14 @@ body{margin:0}
 <span style="color: var(--mute)">In a collection's tab Delete takes the file out of the collection, never the file; the menu and the key help say so. Moving the file to the bin stays in the menu while deleting is allowed.</span>
 </div>
 
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Missing from the design system</span>
-<sc-for list="{{missing}}" as="m" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{m.n}}</span> {{m.text}}</span></sc-for>
+<sc-for list="{{missing}}" as="m" hint-placeholder-count="1"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{m.n}}</span> {{m.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 4">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0046 §2)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="9"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line); grid-column: span 2">
@@ -123,21 +133,21 @@ const bgs = ['#6b7f93', '#7d6a85', '#85665c', '#8c7767', '#9a8d7b', '#5f7c80', '
 const names = ['coat_back_01.jpg', 'coat_folds.jpg', 'wool_texture.png', 'collar_ref.jpg', 'buttons_brass.jpg', 'snow_light.jpg', 'lining_red.png', '98765432_p0.png',
   'sleeve_cuff.jpg', 'pocket_flap.jpg', 'hood_fur.jpg', 'belt_detail.jpg', 'parka_side.jpg', 'trench_walk.jpg', 'duffle_toggle.jpg', 'cape_wind.jpg'];
 const sel = new Set([1, 2, 3, 9, 10]);
-const tiles = names.map((name, i) => ({ name, bg: bgs[i % 8], state: i === 1 ? 'focus' : sel.has(i) ? 'selected' : 'default' }));
-const fileMenu = [
-  { label: 'Open', hint: 'Enter' },
-  'Show in Explorer',
-  { label: 'Copy path', hint: 'Ctrl Shift C' },
-  '-',
-  { label: 'Tags', hint: 'T' },
-  { label: 'Add to favourites', hint: 'S' },
-  { label: 'Add to a collection', active: true },
-  { label: 'Pin to sidebar', hint: 'Ctrl D' },
-  '-',
-  { label: 'Cut', hint: 'Ctrl X' },
-  { label: 'Copy', hint: 'Ctrl C' },
-  { label: 'Rename', hint: 'F2' },
-];
+// The heart in each tile's corner (rule 9): hidden until the pointer or the focus is on the tile, filled on a favourite.
+const A = window.AtelierPaper;
+const heart = (fav) => (A && A.Button ? window.React.createElement(A.Button, {
+  variant: 'plain', size: 'xs', icon: fav ? 'heart-filled' : 'heart', iconOnly: true, pressed: fav,
+  'aria-label': 'Favourite', title: fav ? 'Take it out of favourites (S)' : 'Add to favourites (S)',
+}) : null);
+const heartOut = heart(false);
+const heartIn = heart(true);
+const favs = new Set([1, 5, 11]);
+const hovered = 13;
+const tiles = names.map((name, i) => ({
+  name, bg: bgs[i % 8], fav: favs.has(i), heart: favs.has(i) ? heartIn : heartOut,
+  state: i === 1 ? 'focus' : sel.has(i) ? 'selected' : i === hovered ? 'hover' : 'default',
+}));
+// The collections, a submenu of "Add to a collection" (Menu's items; drawn open in the grid).
 const pickMenu = [
   { label: 'Coat project', hint: '64', active: true },
   { label: 'Armor sheets', hint: '212' },
@@ -148,12 +158,26 @@ const pickMenu = [
   '-',
   'New collection…',
 ];
+const fileMenu = [
+  { label: 'Open', hint: 'Enter' },
+  'Show in Explorer',
+  { label: 'Copy path', hint: 'Ctrl Shift C' },
+  '-',
+  { label: 'Tags', hint: 'T' },
+  { label: 'Add to favourites', hint: 'S' },
+  { label: 'Add to a collection', active: true, open: true, items: pickMenu },
+  { label: 'Pin to sidebar', hint: 'Ctrl D' },
+  '-',
+  { label: 'Cut', hint: 'Ctrl X' },
+  { label: 'Copy', hint: 'Ctrl C' },
+  { label: 'Rename', hint: 'F2' },
+];
 const inMenu = [
   { label: 'Open', hint: 'Enter' },
   'Show in its folder',
   '-',
   { label: 'Add to favourites', hint: 'S' },
-  'Add to a collection',
+  { label: 'Add to a collection', items: pickMenu },
   '-',
   { label: 'Move to the start' },
   { label: 'Move to the end' },
@@ -162,25 +186,24 @@ const inMenu = [
   { label: 'Move to the recycle bin', danger: true },
 ];
 const missing = [
-  { n: 'M1', text: 'Menu has no submenu: "Add to a collection" opens a second Menu beside the first, as drawn. A submenu in Menu would be cleaner.' },
-  { n: 'M2', text: 'Button has no pressed (toggle) state, and there is no filled star icon: the favourite button says its state in words.' },
-  { n: 'M3', text: 'Toast has one action; a second ("Show them") would need a second action or a Banner.' },
+  { n: 'M1', text: 'Toast has one action; a second ("Show them") would need a second action or a Banner. Menu\'s submenu, Button\'s pressed state with the heart icons and GridTile\'s corner are in the design system now and drawn here.' },
 ];
 const rules = [
-  { n: '1', text: '"Add to favourites" (S) and "Add to a collection" are in a file\'s menu, on the selection bar and in the viewer\'s bar; S again takes the file out of favourites. On a selection S adds all, or takes all out when all are in.' },
-  { n: '2', text: '"Add to a collection" lists the last two used first, then every collection with its count, then "New collection…", which names a new one and adds the files to it.' },
+  { n: '1', text: '"Add to favourites" (S) and "Add to a collection" are in a file\'s menu, on the selection bar and in the viewer\'s bar, where the heart is one toggle (Button pressed: outlined, then filled). S again takes the file out of favourites. On a selection S adds all, or takes all out when all are in.' },
+  { n: '2', text: '"Add to a collection" is a submenu of the file\'s menu (hover, Right or Enter opens it; Left or Esc closes it): the last two used first, then every collection with its count, then "New collection…", which names a new one and adds the files to it.' },
   { n: '3', text: 'A file already in the collection stays where it is in its order; the toast counts it apart. Added files go to the end.' },
   { n: '4', text: 'The viewer\'s panel has a part "Collections", under Tags: a chip per collection the file is in, its cross taking it out of that one; "Add" opens the same list.' },
   { n: '5', text: 'Each add or removal is one step of undo, however many files, and its toast has Undo (board 42).' },
   { n: '6', text: 'Any file can be added, in the library or not, as tags can; a folder holding a file of a collection is not pruned.' },
   { n: '7', text: 'Inside a collection Delete removes from the collection; the file itself goes to the bin only through "Move to the recycle bin", with the switch of ADR 0033.' },
   { n: '8', text: 'A pin and a favourite are separate: Ctrl+D pins the file\'s place, S marks the picture. Both can hold.' },
+  { n: '9', text: 'Agreed by the owner: each thumbnail has a heart in its bottom-right corner, as on Pixiv. Hidden on a tile that is not a favourite until the pointer is over it (or the focus is in it), then outlined; always shown, filled, on a favourite. A click toggles Favourites and neither selects nor opens the file. It is a real button (aria-label "Favourite", aria-pressed), reached by Tab from the focused tile; S stays the key.' },
 ];
 const questions = [
   { n: 'Q13', text: 'S adds to favourites in the browser and the viewer (free in both maps today); Ctrl+S saves a view.' },
   { n: 'Q4', text: 'Collections take any file, as tags do.' },
 ];
-return { yes: true, no: false, tiles, fileMenu, pickMenu, inMenu, missing, rules, questions };
+return { yes: true, no: false, tiles, heartOut, heartIn, fileMenu, inMenu, missing, rules, questions };
 }
 }
 </script>

@@ -52,6 +52,33 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Save" }).getAttribute("type")).toBe("submit");
   });
 
+  it("says aria-pressed only as a toggle, true or false", () => {
+    const onClick = vi.fn<() => void>();
+    const { rerender } = render(
+      <>
+        <Button>Open</Button>
+        <Button variant="plain" icon="heart" pressed={false} onClick={onClick}>
+          Favourite
+        </Button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Open" }).hasAttribute("aria-pressed")).toBe(false);
+    const toggle = screen.getByRole("button", { name: "Favourite", pressed: false });
+    fireEvent.click(toggle);
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(
+      <>
+        <Button>Open</Button>
+        <Button variant="plain" icon="heart-filled" pressed onClick={onClick}>
+          Favourite
+        </Button>
+      </>,
+    );
+    const pressed = screen.getByRole("button", { name: "Favourite", pressed: true });
+    expect(pressed.getAttribute("aria-pressed")).toBe("true");
+    expect(pressed.querySelector("path")?.getAttribute("fill")).toBe("currentColor");
+  });
+
   it("carries the class of its variant and size", () => {
     render(
       <Button variant="danger" size="sm">

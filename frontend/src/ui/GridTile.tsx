@@ -34,6 +34,44 @@ export interface GridTileProps {
   onIconError?: () => void;
   /** Overlay inside the image box. */
   children?: ComponentChildren;
+  /**
+   * One control in the bottom-right corner, such as the favourites heart (a
+   * small plain icon Button with pressed). Shown while the pointer is over the
+   * tile or the focus is in it; its presses, clicks and Enter or Space stay in
+   * it, so they neither select nor open the file.
+   */
+  corner?: ComponentChildren;
+  /** Keep the corner control shown without the pointer, such as the filled heart of a favourite. */
+  cornerShown?: boolean;
+}
+
+export interface TileCornerProps {
+  /** Shown without the pointer too. */
+  shown: boolean;
+  children: ComponentChildren;
+}
+
+/** Stops an event at the corner, so the grid under it does not select or open the file. */
+const keep = (event: Event): void => event.stopPropagation();
+
+/** Enter and Space on the corner's control press it and go no further. */
+const keepPress = (event: KeyboardEvent): void => {
+  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+};
+
+/** The corner of a tile that holds one control of its own. */
+function TileCorner({ shown, children }: TileCornerProps): JSX.Element {
+  return (
+    <span
+      class={cx("ap-tile__corner", shown && "is-shown")}
+      onMouseDown={keep}
+      onClick={keep}
+      onDblClick={keep}
+      onKeyDown={keepPress}
+    >
+      {children}
+    </span>
+  );
 }
 
 /** A file that is not an image: it has a type or an icon in place of a picture. */
@@ -64,6 +102,8 @@ function Picture({
   onPictureError,
   onIconError,
   children,
+  corner,
+  cornerShown = false,
 }: GridTileProps): JSX.Element {
   const flat = isFlat(state, isKind(kind, icon));
   return (
@@ -78,6 +118,7 @@ function Picture({
       ) : null}
       {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
+      {corner ? <TileCorner shown={cornerShown}>{corner}</TileCorner> : null}
     </div>
   );
 }

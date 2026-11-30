@@ -24,6 +24,7 @@
     return [current, set];
   }
 
+  var HEART = 'M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z';
   var ICONS = {
     search: [['circle', { cx: 7, cy: 7, r: 4.5 }], ['path', { d: 'M10.5 10.5 14 14' }]],
     close: [['path', { d: 'M4 4l8 8M12 4l-8 8' }]],
@@ -44,7 +45,9 @@
     // The icons a pin in the sidebar can take (with folder, image and tag above).
     pin: [['path', { d: 'M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5' }]],
     star: [['path', { d: 'M8 2l1.76 3.57 3.94.57-2.85 2.78.67 3.93L8 11l-3.52 1.85.67-3.93L2.3 6.14l3.94-.57z' }]],
-    heart: [['path', { d: 'M8 13S2.5 9.8 2.5 6a2.75 2.75 0 0 1 5.5-.8A2.75 2.75 0 0 1 13.5 6c0 3.8-5.5 7-5.5 7z' }]],
+    heart: [['path', { d: HEART }]],
+    // The one filled icon: the heart of a pressed toggle (a picture in favourites).
+    'heart-filled': [['path', { d: HEART, fill: 'currentColor' }]],
     bookmark: [['path', { d: 'M4.5 2.5h7v11L8 10.5l-3.5 3z' }]],
     images: [['rect', { x: 2, y: 5.5, width: 9.5, height: 8, rx: 1.5 }], ['path', { d: 'M4.5 3h8a1.5 1.5 0 0 1 1.5 1.5V11M2 11.5l3-3 3.5 3.5' }]],
     palette: [['path', { d: 'M8 2.5a5.5 5.5 0 0 0 0 11c1 0 1.5-.6 1.5-1.4 0-1 .7-1.6 1.6-1.6h1a1.9 1.9 0 0 0 1.4-1.9A5.8 5.8 0 0 0 8 2.5z' }], ['circle', { cx: 5.5, cy: 7.8, r: 0.5 }], ['circle', { cx: 7, cy: 5.4, r: 0.5 }], ['circle', { cx: 9.8, cy: 5.6, r: 0.5 }]],
@@ -88,6 +91,7 @@
     var variant = p.variant || 'quiet';
     return h('button', {
       type: p.type || 'button', disabled: p.disabled, onClick: p.onClick, 'aria-label': p['aria-label'], title: p.title,
+      'aria-pressed': p.pressed === undefined ? undefined : !!p.pressed,
       className: cx('ap-btn', 'ap-btn--' + variant, p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon',
         p.shape === 'round' && 'ap-btn--round', p.muted && 'is-muted', p.focused && 'ap-focus', p.className)
     }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.children);
@@ -218,20 +222,60 @@
       has(p.count) ? h('span', { className: p.alert ? 'ap-badge ap-badge--alert' : 'ap-row__count' }, p.count) : null);
   }
 
+  // An item with a submenu: the chevron, and the submenu beside it while open.
+  function MenuParent(p) {
+    var row = React.useRef(null);
+    var o = p.item;
+    function back() { p.onClose(); if (row.current) row.current.focus(); }
+    return h('div', { role: 'none', className: 'ap-menu__parent' },
+      h('button', {
+        ref: row, type: 'button', role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': !!p.open, disabled: o.disabled,
+        className: cx(o.active && 'is-active') || undefined,
+        onMouseEnter: function () { if (!o.disabled) p.onOpen(false); },
+        onClick: function () { p.onOpen(true); },
+        onKeyDown: function (e) { if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); p.onOpen(true); } }
+      }, h('span', null, o.label), h(Icon, { name: 'chevron-right' })),
+      p.open ? h(Menu, { key: p.open.n, sub: true, items: o.items, autoFocus: p.open.focus, onSelect: p.onSelect, onClose: back, onBack: back, 'aria-label': o.label }) : null);
+  }
+
   function Menu(p) {
     var items = list(p.items);
     var ref = React.useRef(null);
+    var drawn = items.findIndex(function (it) { return !!(it && it.items && it.open); });
+    var open = useState(drawn >= 0 ? { at: drawn, focus: false, n: 0 } : null);
+    var flipped = useState(false);
     React.useEffect(function () {
       var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled)') : null;
       if (first) first.focus();
     }, []);
-    return h('div', { ref: ref, className: cx('ap-menu', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: function (e) { if (e.key === 'Escape' && p.onClose) p.onClose(); } },
+    React.useLayoutEffect(function () {
+      if (p.sub && ref.current && ref.current.getBoundingClientRect().right > window.innerWidth) flipped[1](true);
+    }, []);
+    function show(i, focus) {
+      open[1](function (now) {
+        if (now && now.at === i && !focus) return now;
+        return { at: i, focus: focus, n: now ? now.n + 1 : 0 };
+      });
+    }
+    function onKey(e) {
+      if (p.sub) e.stopPropagation();
+      if (e.key === 'ArrowLeft' && p.onBack) { e.preventDefault(); p.onBack(); }
+      else if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
+    }
+    return h('div', { ref: ref, className: cx('ap-menu', p.sub && 'ap-menu--sub', flipped[0] && 'is-flipped', p.className), role: 'menu', 'aria-label': p['aria-label'], onKeyDown: onKey },
       items.map(function (it, i) {
         if (it === '-' || (it && it.divider)) return h('hr', { key: i });
         var o = typeof it === 'string' ? { label: it } : it;
+        if (o.items) {
+          return h(MenuParent, {
+            key: i, item: o, open: open[0] && open[0].at === i ? open[0] : null, onSelect: p.onSelect,
+            onOpen: function (focus) { show(i, focus); }, onClose: function () { open[1](null); }
+          });
+        }
         return h('button', {
           key: i, type: 'button', role: 'menuitem', disabled: o.disabled,
           className: cx(o.active && 'is-active', o.danger && 'is-danger'),
+          onMouseEnter: function () { open[1](null); },
           onClick: function () { if (p.onSelect) p.onSelect(o.value !== undefined ? o.value : o.label); }
         }, h('span', null, o.label), o.hint ? h('kbd', null, o.hint) : null);
       }));
@@ -289,7 +333,14 @@
         state === 'error' ? h('span', null, p.reason || 'No preview') : null,
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
-        p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null),
+        p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
+        p.corner ? h('span', {
+          className: cx('ap-tile__corner', p.cornerShown && 'is-shown'),
+          onMouseDown: function (e) { e.stopPropagation(); },
+          onClick: function (e) { e.stopPropagation(); },
+          onDoubleClick: function (e) { e.stopPropagation(); },
+          onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }
+        }, p.corner) : null),
       p.name ? h('span', { className: 'ap-tile__name' }, p.name) : null,
       p.label ? h('span', { className: 'ap-tile__label' }, p.label) : null);
   }

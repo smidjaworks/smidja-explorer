@@ -5,6 +5,7 @@ One image or file in the grid.
 - **Loading:** a flat `raised` tile of the image's shape. **Cannot be read:** `raised` with a `line` edge and the words "No preview".
 - **A file that is not an image:** a flat `raised` tile with the system's icon of its type centred (40% of the tile's width, 16 to 96 px) and the type in mono under it. Without an icon, the type alone.
 - **Cut:** 45% opacity until pasted. A format badge (GIF, video length, page count) sits bottom left on a `panel` fill.
+- **Corner control:** one small control sits bottom right, such as the favourites heart: the smallest plain icon Button with `pressed`, on a `panel` fill with a `line` edge. It shows while the pointer is over the tile or the focus is in it, and always with `cornerShown` (a favourite's filled heart). A press on it stays in it: it neither selects nor opens the file.
 
 ## Props
 
@@ -27,5 +28,7 @@ One image or file in the grid.
 | `onDblClick` | `() => void` | Opens the file. |
 | `onPictureError` | `() => void` | The picture did not load. |
 | `children` | `ReactNode` | Overlay inside the image box. |
+| `corner` | `ReactNode` | One control in the bottom-right corner of the image box, such as the favourites heart: a small plain icon Button with `pressed`. Shown while the pointer is over the tile or the focus is in it; presses, clicks, double clicks and Enter or Space on it stay in it, so they neither select nor open the file. |
+| `cornerShown` | `boolean` | Keep the corner control shown without the pointer, such as the filled heart of a favourite. |
 
 Mount it as `AtelierPaper.GridTile`.

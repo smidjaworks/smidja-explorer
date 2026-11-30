@@ -1,5 +1,7 @@
-import { fireEvent, render } from "@testing-library/preact";
+import { fireEvent, render, screen } from "@testing-library/preact";
+import type { JSX } from "preact";
 import { describe, expect, it, vi } from "vitest";
+import { Button } from "./Button";
 import { GridTile } from "./GridTile";
 
 describe("GridTile", () => {
@@ -40,5 +42,64 @@ describe("GridTile", () => {
   it("leaves the icon out of a tile that failed", () => {
     const { container } = render(<GridTile state="error" reason="Damaged" icon="/icon/psd?s=48" />);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  describe("with a corner control", () => {
+    const heart = (pressed: boolean, onClick: () => void): JSX.Element => (
+      <Button
+        variant="plain"
+        size="xs"
+        icon={pressed ? "heart-filled" : "heart"}
+        iconOnly
+        pressed={pressed}
+        aria-label="Favourite"
+        onClick={onClick}
+      />
+    );
+
+    it("puts it bottom right, shown only on hover or focus unless cornerShown", () => {
+      const { container, rerender } = render(<GridTile src="/thumb/1" corner={heart(false, () => undefined)} />);
+      const corner = container.querySelector(".ap-tile__img > .ap-tile__corner");
+      expect(corner?.className).toBe("ap-tile__corner");
+      rerender(<GridTile src="/thumb/1" cornerShown corner={heart(true, () => undefined)} />);
+      expect(container.querySelector(".ap-tile__corner")?.className).toBe("ap-tile__corner is-shown");
+      expect(screen.getByRole("button", { name: "Favourite", pressed: true })).not.toBeNull();
+    });
+
+    it("draws nothing in the corner without one", () => {
+      const { container } = render(<GridTile src="/thumb/1" />);
+      expect(container.querySelector(".ap-tile__corner")).toBeNull();
+    });
+
+    it("keeps its presses from the tile and the grid: no select, no open", () => {
+      const toggled = vi.fn<() => void>();
+      const opened = vi.fn<() => void>();
+      const grid = vi.fn<(event: Event) => void>();
+      const { container } = render(
+        <div onMouseDown={grid} onClick={grid} onKeyDown={grid}>
+          <GridTile src="/thumb/1" onDblClick={opened} corner={heart(false, toggled)} />
+        </div>,
+      );
+      const button = screen.getByRole("button", { name: "Favourite", pressed: false });
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+      fireEvent.dblClick(button);
+      fireEvent.keyDown(button, { key: "Enter" });
+      fireEvent.keyDown(button, { key: " " });
+      expect(toggled).toHaveBeenCalledOnce();
+      expect(opened).not.toHaveBeenCalled();
+      expect(grid).not.toHaveBeenCalled();
+      const tile = container.querySelector(".ap-tile__img");
+      if (tile) fireEvent.mouseDown(tile);
+      expect(grid).toHaveBeenCalledOnce();
+    });
+
+    it("is reached by the keyboard as a real button", () => {
+      render(<GridTile src="/thumb/1" corner={heart(false, () => undefined)} />);
+      const button = screen.getByRole("button", { name: "Favourite" });
+      button.focus();
+      expect(document.activeElement).toBe(button);
+      expect(button.tabIndex).toBe(0);
+    });
   });
 });

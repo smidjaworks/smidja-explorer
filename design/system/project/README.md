@@ -69,6 +69,6 @@ Rules that hold across all of them:
 
 ## Icons
 
-Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets.
+Use the `Icon` component: stroke icons, 16px, 1.5px stroke, in the text colour. No emoji and no filled icon sets; the one filled icon is `heart-filled`, the heart of a pressed toggle.
 
-Forty-five icons: the interface's own, the 24 a pin in the sidebar can take (offered by `IconPicker`), and the viewer's tools (turn, flip, zoom, full screen). The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.
+Forty-six icons: the interface's own, the 24 a pin in the sidebar can take (offered by `IconPicker`), the viewer's tools (turn, flip, zoom, full screen), and the filled heart of the favourites toggle. The icon of a pin is the one place an icon takes another colour than the text: `thumb-cool` or `thumb-warm`, chosen by the owner, never a state colour.
