@@ -23,6 +23,7 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/search/` | The search syntax: words, phrases, `arm*`, `tag:`, `site:`, `batch:`, `kind:` and minus; turns a typed line into one FTS5 match value and query filters, and finds the excerpt that matched (ADR 0045) |
 | `internal/tagkey/` | The key of a name: NFKC and lower case (`Fold`, shared with search), and an alias's key with `_` as a space and a leading `#` off (`Alias`) |
 | `internal/merge/` | The merge of a file's evidence into suggestions and review items: trust per producer, noisy-OR capped per rank, unsure items, conflicts, new names; pure and deterministic (ADR 0045) |
+| `internal/exchange/` | The export's file: JSON Lines with a versioned header, its reader and writer, and the part file renamed when whole (ADR 0046 §4) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
 | `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |

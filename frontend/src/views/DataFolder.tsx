@@ -9,6 +9,7 @@ import type { DataFolderInfo, MoveTarget } from "../api";
 import * as data from "../datafolder";
 import { formatSize, t } from "../i18n";
 import { Banner, Button, Dialog } from "../ui";
+import { ExchangeCards } from "./ExchangeSettings";
 import { RefusedBanner } from "./RefusedBanner";
 import { ThumbSettings } from "./ThumbSettings";
 
@@ -39,6 +40,7 @@ export function DataSection(): JSX.Element {
       <RefusedBanner title={t("settings.data.refused")} error={refused} onDismiss={data.dismiss} />
       {info ? <MoveNotes info={info} /> : null}
       {target ? <ConfirmMove target={target} /> : null}
+      <ExchangeCards />
       <ThumbSettings />
     </section>
   );

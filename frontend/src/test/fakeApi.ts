@@ -14,6 +14,7 @@
 
 import { vi } from "vitest";
 import type {
+  Exchange,
   BackgroundState,
   DataFolderInfo,
   Diagnostics,
@@ -55,6 +56,7 @@ import type {
 } from "../api";
 import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
+import { fakeExchange, type ExchangeData } from "./fakeExchange";
 import { fakePins } from "./fakePins";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeReview, type ReviewData } from "./fakeReview";
@@ -151,6 +153,10 @@ export interface Controls {
   duplicates: DuplicateData;
   /** The groups, files and items the review screen is answered with (board 4). */
   review: ReviewData;
+  /** The export and the import: what the calls answer. */
+  exchange: ExchangeData;
+  /** Sends exchange.progress. */
+  exchanged: (x: Exchange) => void;
   /** Sends review.count with the counts of what the review holds now. */
   reviewCount: () => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
@@ -1353,6 +1359,7 @@ export function fakeApi() {
   const duplicates = fakeDuplicates(refused.act);
   const search = fakeSearch();
   const review = fakeReview(refused.act);
+  const exchange = fakeExchange();
   const parts = [
     refused,
     dirs,
@@ -1370,6 +1377,7 @@ export function fakeApi() {
     duplicates,
     search,
     review,
+    exchange,
   ];
   const spies = {
     ...dirs.spies,
@@ -1387,6 +1395,7 @@ export function fakeApi() {
     ...duplicates.spies,
     ...search.spies,
     ...review.spies,
+    ...exchange.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1428,6 +1437,8 @@ export function fakeApi() {
     searchIndex: search.send,
     review: review.data,
     reviewCount: review.send,
+    exchange: exchange.data,
+    exchanged: exchange.send,
     suggest: tags.suggest,
     unlisted,
     reset: () => {

@@ -157,7 +157,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 		go sh.quitToRestart()
 	}
 	sh.emitFrom(core)
-	core.Pick = func(title string) (string, error) { return pickFolder(sh.wails, title) }
+	sh.useDialogs(core)
 	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
 	core.UseEvents(sh.emit)
 	sh.useBackground(plat, core)
@@ -175,6 +175,16 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// useDialogs hands the core the system's dialogs, and the version an
+// export names.
+func (sh *shell) useDialogs(core *app.Core) {
+	core.Pick = func(title string) (string, error) { return pickFolder(sh.wails, title) }
+	core.PickFile = func(title string, save bool, name string) (string, error) {
+		return pickFile(sh.wails, title, save, name)
+	}
+	core.Version = version
 }
 
 // useIntegrity follows library.db's health (board 44) and records this
@@ -286,6 +296,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewViewService(core)),
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
+		application.NewService(app.NewExportService(core)),
 	}
 }
 

@@ -102,6 +102,17 @@ func pickFolder(wails *application.App, title string) (string, error) {
 		SetTitle(title).PromptForSingleSelection()
 }
 
+// pickFile asks the owner for a file with the dialog of the system: an
+// export to open, its filter named name, or, with save, where to write a
+// file named name. An empty answer means cancelled.
+func pickFile(wails *application.App, title string, save bool, name string) (string, error) {
+	if save {
+		return wails.Dialog.SaveFile().SetMessage(title).SetFilename(name).PromptForSingleSelection()
+	}
+	return wails.Dialog.OpenFile().CanChooseFiles(true).CanChooseDirectories(false).
+		AddFilter(name, "*.jsonl").SetTitle(title).PromptForSingleSelection()
+}
+
 // startAgainIfAsked starts a new copy of the app once this one has
 // stopped, when the app asked for it (moving the data folder). When a part
 // did not stop in time a database may still be open, so the app does not

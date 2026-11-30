@@ -13,7 +13,7 @@ import (
 )
 
 // The tables the undo log tracks (ADR 0046 §3). The triggers of the
-// migration 20261130000020_undo write their rows as JSON objects of these
+// migrations 20261130000020_undo and 20261130000030_undo_batch_files write their rows as JSON objects of these
 // columns, in this order; undo reads a row the same way, so a row as the
 // step left it is the same text.
 
@@ -61,6 +61,7 @@ func init() {
 		},
 		{name: "files", keys: []string{"id"}, files: []string{"id"}, cols: []string{"note"}, partial: true},
 		{name: "batches", keys: []string{"id"}, cols: []string{"label"}, partial: true},
+		{name: "batch_files", keys: []string{"file_id"}, files: []string{"file_id"}, cols: []string{"file_id", "batch_id"}},
 	} {
 		undoTables[t.name] = t
 	}

@@ -17,6 +17,7 @@ import * as tabs from "../tabs";
 import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
+import { ExchangePill } from "./Exchange";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
@@ -46,6 +47,7 @@ export function WindowStrip(): JSX.Element {
       />
       <span class="window-strip__drag" />
       <TransferPill />
+      <ExchangePill />
       <BackgroundWork />
       <IndexPill />
       <WindowButtons />

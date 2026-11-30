@@ -39,6 +39,10 @@ type Session struct {
 	CheckedMs int64  `json:"checkedMs"`
 	CheckKind string `json:"checkKind"`
 	CheckOK   bool   `json:"checkOk"`
+	// ImportPath is the export a new library is to be filled from: the
+	// start-up window set the damaged file aside for it, and the app
+	// offers its import once (ADR 0046 §6).
+	ImportPath string `json:"importPath,omitempty"`
 }
 
 // sessionPath is the record's path in the data folder dir.

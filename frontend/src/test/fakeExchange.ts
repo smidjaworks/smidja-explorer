@@ -1,0 +1,110 @@
+// The export and the import of the fake API (board 43): the calls are spies
+// over what a test sets; exchange.progress is sent by the test, as Go would.
+
+import { vi } from "vitest";
+import type { Exchange, ExportHeader, ExportPlan, LastExport, RootChoice, UnmatchedFile } from "../api";
+
+/** What the fake answers, set by a test. */
+export interface ExchangeData {
+  plan: ExportPlan;
+  last: LastExport;
+  /** The header each path reads as; a path not in it is refused as not an export. */
+  headers: Map<string, ExportHeader>;
+  /** Paths of exports of a newer version. */
+  newer: Set<string>;
+  unmatched: UnmatchedFile[];
+  /** What the system's dialog for an export answers. */
+  picked: string;
+  pending: string;
+  /** The step Ctrl+Z would undo. */
+  undoable: number;
+}
+
+/** What a rejected call throws: an error whose cause is the Go side's APIError. */
+function refusal(reason: string, values: Record<string, string>): Error {
+  return new Error(`fake ${reason}`, { cause: { code: "invalid", reason, message: `fake ${reason}`, values } });
+}
+
+const freshData = (): ExchangeData => ({
+  plan: {
+    files: 1200,
+    allFiles: 1500,
+    bytes: 360_000,
+    folder: "C:\\Users\\me\\Documents",
+    name: "reflib-export-2026-11-30.jsonl",
+    collection: "",
+    builtin: "",
+  },
+  last: { path: "", ms: 0 },
+  headers: new Map(),
+  newer: new Set(),
+  unmatched: [],
+  picked: "",
+  pending: "",
+  undoable: 0,
+});
+
+/** A report of a job, with what is not given at its start. */
+export const exchangeOf = (x: Partial<Exchange>): Exchange => ({
+  rev: 1,
+  id: 1,
+  kind: "export",
+  state: "writing",
+  path: "",
+  done: 0,
+  total: 0,
+  hashed: 0,
+  toHash: 0,
+  held: "",
+  startedMs: 0,
+  export: null,
+  import: null,
+  failure: null,
+  ...x,
+});
+
+export function fakeExchange() {
+  const data = freshData();
+  const listeners = new Set<(x: Exchange) => void>();
+  const header = async (path: string): Promise<ExportHeader> => {
+    if (data.newer.has(path)) throw refusal("export_newer", { path, version: "2", supported: "1" });
+    const h = data.headers.get(path);
+    if (!h) throw refusal("not_export", { path });
+    return h;
+  };
+  const spies = {
+    exportPlan: vi.fn(async (_collection: number): Promise<ExportPlan> => data.plan),
+    startExport: vi.fn(async (_collection: number, folder: string, _name: string): Promise<void> => {
+      if (folder.startsWith("D:\\Refs")) throw refusal("export_in_library", { path: folder });
+    }),
+    lastExport: vi.fn(async (): Promise<LastExport> => data.last),
+    pickExport: vi.fn(async (_title: string, _filter: string): Promise<string> => data.picked),
+    pendingImport: vi.fn(async (): Promise<string> => {
+      const p = data.pending;
+      data.pending = "";
+      return p;
+    }),
+    exportHeader: vi.fn(header),
+    startImport: vi.fn(async (_path: string, _roots: readonly RootChoice[]): Promise<void> => undefined),
+    exchange: vi.fn(async (): Promise<Exchange> => exchangeOf({ id: 0, rev: 0, state: "" })),
+    stopExchange: vi.fn(async (): Promise<void> => undefined),
+    unmatched: vi.fn(async (limit: number): Promise<UnmatchedFile[]> => data.unmatched.slice(0, limit)),
+    lookAgain: vi.fn(async (): Promise<void> => undefined),
+    saveUnmatched: vi.fn(async (_title: string, _name: string): Promise<string> => "C:\\list.txt"),
+    revealExport: vi.fn(async (): Promise<void> => undefined),
+    undoStep: vi.fn(async (step: number): Promise<boolean> => step === data.undoable),
+    onExchange: vi.fn((fn: (x: Exchange) => void): (() => void) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    }),
+  };
+  return {
+    spies,
+    data,
+    send: (x: Exchange): void => listeners.forEach((fn) => fn(x)),
+    reset: (): void => {
+      Object.assign(data, freshData());
+      listeners.clear();
+    },
+  };
+}
