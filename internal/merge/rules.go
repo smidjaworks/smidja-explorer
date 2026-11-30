@@ -145,17 +145,6 @@ var namespaces = map[string]c.TagType{
 	"meta":      c.TagMeta,
 }
 
-// Why the kind of a new name was guessed (ADR 0049 §5); a bare name the
-// file's stated artist has is read as that artist, and one a tag or alias
-// has is that tag.
-const (
-	GuessCensus     = "census"      // sources elsewhere state the key as one kind on censusMinFiles files
-	GuessSeriesForm = "series_form" // "name (series)", the series a known one
-	GuessAccount    = "account"     // a site's account with no role: a person on a photo, else an artist
-	GuessTagger     = "tagger"      // a counted tagger has it as a label of a kind
-	GuessGeneral    = "general"     // nothing else held
-)
-
 // censusMinFiles is on how many files the census must state a key as one
 // kind for a bare name to be guessed that kind.
 const censusMinFiles = 3

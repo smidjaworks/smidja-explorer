@@ -277,7 +277,7 @@ func TestAZerochanNameIsOneTag(t *testing.T) {
 		Type: c.TagCharacter, Key: "portrait (vocaloid)", Name: "Portrait (Vocaloid)", Confidence: nameTagTrust,
 		Pieces:     []Piece{{Producer: c.ProducerFilename, From: FromNameTag, Text: "Portrait (Vocaloid)", P: nameTagTrust}},
 		Raw:        []c.RawTag{raw("Portrait (Vocaloid)")},
-		KindSource: c.KindGuessed, KindReason: GuessSeriesForm, Series: []c.TagID{vocaloid},
+		KindSource: c.KindGuessed, KindReason: c.RuleNameSeries, Series: []c.TagID{vocaloid},
 	}
 	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Errorf("a new name, not portrait and vocaloid:\n got %+v\nwant %+v", got, want)

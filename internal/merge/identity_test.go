@@ -239,17 +239,16 @@ func TestACosplayPhoto(t *testing.T) {
 		t.Errorf("items %+v", got.Review)
 	}
 	// A Reddit account has no role: who posted it, a person on a photo.
-	account := c.Evidence{
-		Producer: c.ProducerOrigin, Kind: c.EvidenceSource,
-		Payload: payload(t, map[string]any{"site": "reddit", "account": "u_someone", "confidence": 0.5}),
-	}
+	account := claim(t, c.ProducerOrigin, "", c.SourceClaim{Site: "reddit", Artist: "u_someone", Confidence: 0.5, Names: []c.RawTag{
+		{Text: "u_someone", From: c.FromAccount, Site: "reddit"},
+	}})
 	cands := Candidates([]c.Evidence{account, sidecar(t, "txt", raw("photo"))}, v, DefaultRules())
 	if cand := newCandidate(t, cands, "u someone"); cand.Type != c.TagPerson || cand.KindSource != c.KindGuessed ||
-		cand.KindReason != GuessAccount {
+		cand.KindReason != c.RuleAccount {
 		t.Errorf("an account on a photo: %+v", cand)
 	}
 	cands = Candidates([]c.Evidence{account}, v, DefaultRules())
-	if cand := newCandidate(t, cands, "u someone"); cand.Type != c.TagArtist || cand.KindReason != GuessAccount {
+	if cand := newCandidate(t, cands, "u someone"); cand.Type != c.TagArtist || cand.KindReason != c.RuleAccount {
 		t.Errorf("an account elsewhere: %+v", cand)
 	}
 }
@@ -327,12 +326,12 @@ func TestGuessedKinds(t *testing.T) {
 	cands := Candidates(ev, v, DefaultRules())
 	for key, want := range map[string]struct {
 		kind   c.TagType
-		reason string
+		reason c.KindRule
 	}{
-		"foo":                    {c.TagArtist, GuessCensus},
-		"bar":                    {c.TagGeneral, GuessGeneral},
-		"qux":                    {c.TagCharacter, GuessTagger},
-		"ganyu (genshin impact)": {c.TagCharacter, GuessSeriesForm},
+		"foo":                    {c.TagArtist, c.RuleCensus},
+		"bar":                    {c.TagGeneral, c.RuleGeneral},
+		"qux":                    {c.TagCharacter, c.RuleTagger},
+		"ganyu (genshin impact)": {c.TagCharacter, c.RuleNameSeries},
 	} {
 		cand := newCandidate(t, cands, key)
 		if cand.Type != want.kind || cand.KindReason != want.reason || cand.KindSource != c.KindGuessed {
@@ -371,5 +370,35 @@ func TestStatedKindsAndKeys(t *testing.T) {
 	m := pixaiTrust(0.9)
 	if got := LabelKinds([]ModelTrust{m}); !reflect.DeepEqual(got, map[string]c.TagType{"hatsune miku": c.TagCharacter, "vocaloid": c.TagSeries}) {
 		t.Errorf("label kinds %v", got)
+	}
+}
+
+// The names a read of sources hands over (WP2): stated kinds, a guess as
+// the file's artist, an account proposed as another name, a name's own
+// confidence, and the people shown in the IPTC data.
+func TestTheNamesOfARead(t *testing.T) {
+	v := identityVocab(c.Alias{Text: "abc_art", Tag: firstArt})
+	ev := []c.Evidence{
+		claim(t, c.ProducerSidecar, "json", c.SourceClaim{Artist: "abc", Confidence: 0.8, Names: []c.RawTag{
+			{Text: "abc", Kind: c.TagArtist, KindSource: c.KindStated, From: c.FromArtistField},
+			{Text: "abc_art", Kind: c.TagArtist, KindSource: c.KindStated, From: c.FromAccount, Of: "abc"},
+			{Text: "abc_99", Kind: c.TagArtist, KindSource: c.KindStated, From: c.FromAccount, Of: "abc"},
+			{Text: "Lena", Kind: c.TagPerson, KindSource: c.KindStated, From: c.FromPersonField, Score: 0.7},
+		}}),
+		sidecar(t, "json", c.RawTag{Text: "abc", Score: 1, Kind: c.TagArtist, KindSource: c.KindGuessed, Rule: c.RuleSameFileArtist},
+			c.RawTag{Text: "shenhe", Namespace: "character", Score: 1, Kind: c.TagCharacter, KindSource: c.KindStated}),
+	}
+	got := mergeTwice(t, c.MergeInput{Evidence: ev}, v, DefaultRules())
+	wantSuggestions(t, got, map[c.TagID]float64{firstArt: 0.8, lena: 0.7, shenhe: 0.8, genshin: 0.8})
+	if len(got.Review) != 0 {
+		t.Errorf("an account proposed as another name is no new name: %+v", got.Review)
+	}
+	packet := `<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+		`<rdf:Description xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"><Iptc4xmpExt:PersonInImage><rdf:Bag>` +
+		`<rdf:li>Mira</rdf:li></rdf:Bag></Iptc4xmpExt:PersonInImage></rdf:Description></rdf:RDF></x:xmpmeta>`
+	shown := c.Evidence{Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: payload(t, map[string]string{"xmp.packet": packet})}
+	item := newNameOf(t, mergeTwice(t, c.MergeInput{Evidence: []c.Evidence{shown}}, v, DefaultRules()), "mira")
+	if item.Type != c.TagPerson || item.KindSource != c.KindStated {
+		t.Errorf("the person shown %+v", item)
 	}
 }

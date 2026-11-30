@@ -22,9 +22,9 @@ type Candidate struct {
 	Pieces     []Piece
 	Raw        []c.RawTag // the raw tags of a new name
 	// KindSource says whether a source stated a new name's kind or the
-	// merge guessed it, KindReason why it guessed (Guess...); ADR 0049 §5.
+	// merge guessed it, KindReason the rule it guessed by; ADR 0049 §5.
 	KindSource c.KindSource
-	KindReason string
+	KindReason c.KindRule
 	// Series are the known series proposed with a new character.
 	Series []c.TagID
 }
@@ -179,13 +179,19 @@ func (v *Vocabulary) resolve(o observation) []resolved {
 	if key == "" || v.ignored[key] {
 		return nil
 	}
+	var out []resolved
 	if o.kind != "" {
 		if t, byAlias, ok := v.lookup(key, o.kind); ok {
 			return []resolved{{cand: Candidate{Tag: t.ID, Type: t.Type, Key: key}, held: v.heldBy(key, byAlias)}}
 		}
-		return []resolved{{cand: Candidate{Type: o.kind, Key: key}}}
+		out = []resolved{{cand: Candidate{Type: o.kind, Key: key}}}
+	} else {
+		out = v.resolveBare(key)
 	}
-	return v.resolveBare(key)
+	if o.knownOnly {
+		out = slices.DeleteFunc(out, func(r resolved) bool { return r.cand.Tag == 0 })
+	}
+	return out
 }
 
 // resolveBare is what a bare key finds: one tag, each of the tags of two

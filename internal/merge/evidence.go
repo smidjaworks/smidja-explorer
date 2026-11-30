@@ -16,8 +16,10 @@ const (
 	FromCreator = "creator"  // the creator the metadata names
 	FromArtist  = "artist"   // the artist a source claim names
 	FromNameTag = "name_tag" // a tag in a file name: Danbooru's tag part or Zerochan's one tag
-	FromAccount = "account"  // a site's account with no role (ADR 0049 §5)
-	FromSeries  = "series"   // a suggested character's stored series (ADR 0049 §8)
+	FromAccount = "account"  // a site's account (ADR 0049 §5); with no role, a bare name
+	// FromPersonShown is the IPTC Extension's person shown.
+	FromPersonShown = "person_shown"
+	FromSeries      = "series" // a suggested character's stored series (ADR 0049 §8)
 )
 
 // Piece is one piece of evidence for a candidate: who said it, and with
@@ -52,6 +54,9 @@ type observation struct {
 	raw   c.RawTag
 	split bool
 	tag   c.TagID // a known tag by its ID: the classifier's evidence
+	// knownOnly finds a tag or nothing: an account proposed as another
+	// name of an artist.
+	knownOnly bool
 }
 
 // observations reads the evidence the merge uses (ADR 0045 §5, 0047 §3):
@@ -75,8 +80,10 @@ func observations(evidence []c.Evidence, r Rules) []observation {
 	return out
 }
 
-// rawTags are a sidecar's tags. A tag without a namespace may carry one in
-// its text, as a text sidecar's "artist:name".
+// rawTags are a sidecar's tags, each with the kind the read of sources
+// gave it (stated, or guessed as the file's artist), else the one its
+// namespace states. A tag without a namespace may carry one in its text,
+// as a text sidecar's "artist:name".
 func rawTags(e c.Evidence) []observation {
 	var tags []c.RawTag
 	if json.Unmarshal(e.Payload, &tags) != nil {
@@ -85,35 +92,42 @@ func rawTags(e c.Evidence) []observation {
 	out := make([]observation, 0, len(tags))
 	for _, t := range tags {
 		ns, text := t.Namespace, t.Text
-		if prefix, rest, ok := strings.Cut(text, ":"); ok && ns == "" && namespaces[strings.ToLower(prefix)] != "" {
+		if prefix, rest, ok := strings.Cut(text, ":"); ok && ns == "" && t.Kind == "" && namespaces[strings.ToLower(prefix)] != "" {
 			ns, text = strings.ToLower(prefix), rest
 		}
 		score := float64(t.Score)
 		if score <= 0 {
 			score = 1
 		}
-		kind := namespaces[strings.ToLower(ns)]
+		kind, stated := nameKind(t)
+		if kind == "" {
+			kind = namespaces[strings.ToLower(ns)]
+			stated = kind
+		}
 		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromTag, Text: text, P: trusts[e.Producer].p * score, Stated: kind},
+			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromTag, Text: text, P: trusts[e.Producer].p * score, Stated: stated},
 			kind:  kind, raw: t,
 		})
 	}
 	return out
 }
 
-// claimRead is a source claim as the merge reads it: Account is a site's
-// account with no role (ADR 0049 §5), a bare name.
-type claimRead struct {
-	c.SourceClaim
-	Account string `json:"account,omitempty"`
+// nameKind is the kind a read of sources gave a name, and the same kind
+// again when its source stated it; a guess gives it only as the kind.
+func nameKind(t c.RawTag) (kind, stated c.TagType) {
+	if t.KindSource == c.KindStated {
+		return t.Kind, t.Kind
+	}
+	return t.Kind, ""
 }
 
-// claimed is what a source claim names: the artist and an account with no
-// role, at the claim's confidence, the tags of a Danbooru name and the one
-// tag of a Zerochan name, read whole.
+// claimed is what a source claim names: its names (the artists, the
+// people shown, a site's account), each at its own confidence or the
+// claim's, the tags of a Danbooru name and the one tag of a Zerochan name,
+// read whole. A claim read before its names were kept names its artist.
 func claimed(e c.Evidence) []observation {
 	tr, known := trusts[e.Producer]
-	var cl claimRead
+	var cl c.SourceClaim
 	if !known || json.Unmarshal(e.Payload, &cl) != nil {
 		return nil
 	}
@@ -121,18 +135,13 @@ func claimed(e c.Evidence) []observation {
 	if p <= 0 {
 		p = tr.p
 	}
-	var out []observation
-	if cl.Artist != "" {
-		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromArtist, Text: cl.Artist, P: p, Stated: c.TagArtist},
-			kind:  c.TagArtist, raw: c.RawTag{Text: cl.Artist, Namespace: "artist", Score: 1},
-		})
+	names := cl.Names
+	if len(names) == 0 && cl.Artist != "" {
+		names = []c.RawTag{{Text: cl.Artist, Namespace: "artist", Kind: c.TagArtist, KindSource: c.KindStated}}
 	}
-	if cl.Account != "" {
-		out = append(out, observation{
-			Piece: Piece{Producer: e.Producer, Format: e.Model, From: FromAccount, Text: cl.Account, P: p},
-			raw:   c.RawTag{Text: cl.Account, Score: 1},
-		})
+	out := make([]observation, 0, len(names)+2)
+	for _, n := range names {
+		out = append(out, claimedName(e, n, p))
 	}
 	if cl.Tags != "" {
 		out = append(out, observation{
@@ -149,7 +158,27 @@ func claimed(e c.Evidence) []observation {
 	return out
 }
 
-// credits are the keywords and creators of the embedded metadata.
+// claimedName is one name of a claim: its kind, where it came from, and
+// its confidence, the claim's p when it has none. An account proposed as
+// another name of an artist only finds a tag; it is never a new name.
+func claimedName(e c.Evidence, n c.RawTag, p float64) observation {
+	if n.Score > 0 {
+		p = float64(n.Score)
+	}
+	from := string(n.From)
+	if from == "" {
+		from = FromArtist
+	}
+	kind, stated := nameKind(n)
+	return observation{
+		Piece: Piece{Producer: e.Producer, Format: e.Model, From: from, Text: n.Text, P: p, Stated: stated},
+		kind:  kind, raw: c.RawTag{Text: n.Text, Namespace: string(kind), Score: 1},
+		knownOnly: n.Of != "",
+	}
+}
+
+// credits are the keywords, the creators and the people shown of the
+// embedded metadata.
 func credits(e c.Evidence) []observation {
 	var raw map[string]string
 	if json.Unmarshal(e.Payload, &raw) != nil {
@@ -158,6 +187,12 @@ func credits(e c.Evidence) []observation {
 	keywords, creators := metadata.Credits(raw)
 	p := trusts[c.ProducerMetadata].p
 	out := make([]observation, 0, len(keywords)+len(creators))
+	for _, name := range metadata.PersonsShown(raw) {
+		out = append(out, observation{
+			Piece: Piece{Producer: e.Producer, From: FromPersonShown, Text: name, P: p, Stated: c.TagPerson},
+			kind:  c.TagPerson, raw: c.RawTag{Text: name, Namespace: "person", Score: 1},
+		})
+	}
 	for _, k := range keywords {
 		out = append(out, observation{
 			Piece: Piece{Producer: e.Producer, From: FromKeyword, Text: k, P: p},

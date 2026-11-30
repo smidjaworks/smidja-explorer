@@ -308,7 +308,7 @@ func (r *mergeRig) checkFirstRun(t *testing.T) {
 	}
 	r.checkGroupValues(t)
 	r.checkIgnored(t, r.files[4][0], "highres")
-	r.checkConfidence(t, r.files[5][0], "gamma", 0.85) // the origin's 0.9, capped for rank 3
+	r.checkConfidence(t, r.files[5][0], "gamma", 0.7) // a Twitter/X account, at its trust (ADR 0049 §5)
 	r.checkConfidence(t, r.files[1][0], "portrait", 0.94)
 	r.checkConfidence(t, r.files[0][0], "Hatsune Miku", 0.8)
 }

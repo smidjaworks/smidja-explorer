@@ -98,23 +98,23 @@ func statedKind(pieces []Piece) (c.TagType, bool) {
 // (ADR 0049 §5). Rules 1 and 2 never reach here: a bare name with a stated
 // artist's key is read as that artist, and one known in one kind is that
 // tag.
-func (v *Vocabulary) guess(cand Candidate, photo bool) (c.TagType, string) {
+func (v *Vocabulary) guess(cand Candidate, photo bool) (c.TagType, c.KindRule) {
 	if kind, ok := v.censusKind(cand.Key); ok {
-		return kind, GuessCensus
+		return kind, c.RuleCensus
 	}
 	if _, ok := v.seriesForm(cand.Key); ok {
-		return c.TagCharacter, GuessSeriesForm
+		return c.TagCharacter, c.RuleNameSeries
 	}
 	if fromAccount(cand.Pieces) {
 		if photo {
-			return c.TagPerson, GuessAccount
+			return c.TagPerson, c.RuleAccount
 		}
-		return c.TagArtist, GuessAccount
+		return c.TagArtist, c.RuleAccount
 	}
 	if kind, ok := v.hints.Labels[cand.Key]; ok {
-		return kind, GuessTagger
+		return kind, c.RuleTagger
 	}
-	return c.TagGeneral, GuessGeneral
+	return c.TagGeneral, c.RuleGeneral
 }
 
 // fromAccount says whether a piece is a site's account with no role.
