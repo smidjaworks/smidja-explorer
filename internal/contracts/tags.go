@@ -1,41 +1,105 @@
 package contracts
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"time"
 )
 
 // Tags (ADR 0010, 0013)
 
-// TagType separates the kinds of thing a tag can name. Medium and subject are
-// the two categorisation facets.
+// TagType separates the kinds of thing a tag can name (ADR 0049 §1).
+// Character, series, person and artist name one particular thing each;
+// medium, subject, general and meta describe the image. Medium and subject
+// are the two categorisation facets.
 type TagType string
 
 const (
 	TagCharacter TagType = "character"
 	TagSeries    TagType = "series"
-	TagArtist    TagType = "artist"
-	TagGeneral   TagType = "general"
+	TagPerson    TagType = "person"  // a real person shown: a cosplayer, a model
+	TagArtist    TagType = "artist"  // who made the image
 	TagMedium    TagType = "medium"  // photo, illustration, sketch, 3d, ... exactly one per file
 	TagSubject   TagType = "subject" // cosplay, portrait, nature, ... several per file
+	TagGeneral   TagType = "general"
+	TagMeta      TagType = "meta" // about the file, not its content: official art, a scan
 )
+
+// TagKinds are the kinds in the kind order, the order every list of kinds
+// follows (ADR 0049 §1).
+var TagKinds = []TagType{TagCharacter, TagSeries, TagPerson, TagArtist, TagMedium, TagSubject, TagGeneral, TagMeta}
 
 // Tag is a canonical tag. Names are stored once and referenced by ID.
 type Tag struct {
-	ID     TagID
-	Type   TagType
-	Name   string
-	Parent TagID // a character's series; 0 if none
+	ID   TagID
+	Type TagType
+	Name string
+	// Series are a character's series by ID, nil if none (ADR 0049 §4).
+	// Tags fills them; PutTag never writes them, SetSeries does.
+	Series []TagID
 	// Description says what an image with the tag shows (ADR 0036). PutTag
 	// stores it with a new tag and never changes it; SetTagDescription does.
 	Description string
 }
 
-// Alias maps a raw spelling (another language, a hashtag, a booru tag, a typo)
-// to a canonical tag.
+// Alias maps a raw spelling (another language, a hashtag, a booru tag, a
+// typo) to a canonical tag: another name of the same entity (ADR 0049 §3).
 type Alias struct {
 	Text string // normalised by tagkey.Alias: NFKC, lower case, no leading '#', spaces for underscores
 	Tag  TagID
+	// Origin says how the alias was made, Site the site it came from if
+	// any; PutAlias keeps both as given.
+	Origin AliasOrigin
+	Site   string
+	// CheckedAt is when the owner answered "It is the same" (CheckAlias);
+	// zero if never.
+	CheckedAt time.Time
+}
+
+// AliasOrigin is how an alias was made (ADR 0049 §3, §11).
+type AliasOrigin string
+
+const (
+	AliasLegacy AliasOrigin = ""       // made before ADR 0049
+	AliasManual AliasOrigin = "manual" // typed in the tag manager
+	AliasReview AliasOrigin = "review" // answered in Review
+	AliasMerge  AliasOrigin = "merge"  // kept by a merge of two tags
+	AliasImport AliasOrigin = "import" // read from an export
+	AliasSplit  AliasOrigin = "split"  // kept by "This is a different tag"
+)
+
+// AliasTakenError is ErrAliasTaken with the tag that has the text.
+type AliasTakenError struct{ Tag TagID }
+
+func (e *AliasTakenError) Error() string {
+	return fmt.Sprintf("%v (tag %d)", ErrAliasTaken, e.Tag)
+}
+
+func (e *AliasTakenError) Is(target error) bool { return target == ErrAliasTaken }
+
+// TagCooccurrence is another tag confirmed on files that have a tag
+// confirmed, with how many library files have both (ADR 0049 §4).
+type TagCooccurrence struct {
+	Tag   TagID
+	Files int
+}
+
+// KindSource says whether a source stated the kind of a name or the merge
+// guessed it (ADR 0049 §5).
+type KindSource string
+
+const (
+	KindStated  KindSource = "stated"
+	KindGuessed KindSource = "guessed"
+)
+
+// NameKind is a count of the name census: on how many files a source
+// states the key as the kind (ADR 0049 §11).
+type NameKind struct {
+	Key   string // tagkey.Alias
+	Kind  TagType
+	Files int
 }
 
 // TagPair is two tags, the lower ID first (NewTagPair): a pair the tag
@@ -96,4 +160,15 @@ func Answered(producers []string, s TagState) []string {
 		out = append(out, ProducerManual)
 	}
 	return out
+}
+
+// SortNameKinds orders one key's stated kinds: the most files first, then
+// by kind.
+func SortNameKinds(kinds []NameKind) {
+	slices.SortFunc(kinds, func(a, b NameKind) int {
+		if a.Files != b.Files {
+			return b.Files - a.Files
+		}
+		return strings.Compare(string(a.Kind), string(b.Kind))
+	})
 }

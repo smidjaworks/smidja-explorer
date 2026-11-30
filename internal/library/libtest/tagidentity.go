@@ -1,0 +1,210 @@
+package libtest
+
+import (
+	"errors"
+	"reflect"
+	"slices"
+	"testing"
+	"time"
+
+	c "reflib/internal/contracts"
+)
+
+// tagIdentityTests are the store methods of tag identity (ADR 0049 §11);
+// Run runs them with the rest.
+var tagIdentityTests = map[string]func(*testing.T, Store){
+	"AnAliasIsRefusedNeverMoved":        testAnAliasIsRefusedNeverMoved,
+	"AnAliasKeepsItsOriginAndCheck":     testAnAliasKeepsItsOriginAndCheck,
+	"ACharacterHasAnyNumberOfSeries":    testACharacterHasAnyNumberOfSeries,
+	"SeriesFollowTheKindsAndTheMerge":   testSeriesFollowTheKindsAndTheMerge,
+	"RelatedCountsConfirmedLibraryTags": testRelatedCountsConfirmedLibraryTags,
+	"NameKindsAreReplacedWhole":         testNameKindsAreReplacedWhole,
+	"ANewNameKeepsItsKindSource":        testANewNameKeepsItsKindSource,
+}
+
+// typedTag makes a tag of a kind.
+func typedTag(t *testing.T, l Store, kind c.TagType, name string) c.TagID {
+	t.Helper()
+	id, err := l.PutTag(ctx, 0, c.Tag{Type: kind, Name: name})
+	must(t, err)
+	return id
+}
+
+func testAnAliasIsRefusedNeverMoved(t *testing.T, l Store) {
+	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
+	xyz := typedTag(t, l, c.TagArtist, "xyz")
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasManual}))
+
+	err := l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: xyz, Origin: c.AliasReview})
+	var taken *c.AliasTakenError
+	if !errors.Is(err, c.ErrAliasTaken) || !errors.As(err, &taken) || taken.Tag != shenhe {
+		t.Errorf("an alias of another tag: %v, want ErrAliasTaken naming %d", err, shenhe)
+	}
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "申鶴", Tag: shenhe, Origin: c.AliasImport}))
+	got, err := l.Aliases(ctx)
+	must(t, err)
+	if len(got) != 1 || got[0].Tag != shenhe || got[0].Origin != c.AliasManual {
+		t.Errorf("aliases %+v: the alias stays with its tag, as it was made", got)
+	}
+	if err := l.PutAlias(ctx, 0, c.Alias{Text: "x", Tag: 999}); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("an alias of no tag: %v", err)
+	}
+}
+
+func testAnAliasKeepsItsOriginAndCheck(t *testing.T, l Store) {
+	l.SetClock(func() time.Time { return t0 })
+	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
+	old := typedTag(t, l, c.TagCharacter, "shenhe (genshin impact)")
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "shenhe genshin", Tag: shenhe, Origin: c.AliasReview, Site: "danbooru"}))
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "シェンヘ", Tag: shenhe}))
+	must(t, l.CheckAlias(ctx, 0, "シェンヘ"))
+	if err := l.CheckAlias(ctx, 0, "nobody"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("checking an unknown alias: %v", err)
+	}
+	must(t, l.MergeTags(ctx, 0, old, shenhe))
+	got, err := l.Aliases(ctx)
+	must(t, err)
+	want := []c.Alias{
+		{Text: "shenhe (genshin impact)", Tag: shenhe, Origin: c.AliasMerge},
+		{Text: "shenhe genshin", Tag: shenhe, Origin: c.AliasReview, Site: "danbooru"},
+		{Text: "シェンヘ", Tag: shenhe, CheckedAt: t0},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("aliases %+v, want %+v", got, want)
+	}
+	for i, a := range got {
+		w := want[i]
+		if a.Text != w.Text || a.Tag != w.Tag || a.Origin != w.Origin || a.Site != w.Site || !a.CheckedAt.Equal(w.CheckedAt) {
+			t.Errorf("alias %d: %+v, want %+v", i, a, w)
+		}
+	}
+}
+
+func testACharacterHasAnyNumberOfSeries(t *testing.T, l Store) {
+	stay, fgo := typedTag(t, l, c.TagSeries, "Fate/stay night"), typedTag(t, l, c.TagSeries, "Fate/Grand Order")
+	saber, rin := typedTag(t, l, c.TagCharacter, "Saber"), typedTag(t, l, c.TagCharacter, "Rin")
+	coat := typedTag(t, l, c.TagGeneral, "coat")
+	must(t, l.SetSeries(ctx, 0, saber, []c.TagID{fgo, stay, fgo}))
+	must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay}))
+
+	both := []c.TagID{min(stay, fgo), max(stay, fgo)}
+	if got := tagByID(t, l)[saber].Series; !slices.Equal(got, both) {
+		t.Errorf("Saber's series %v, want %v", got, both)
+	}
+	series, err := l.Series(ctx, []c.TagID{saber, rin, coat})
+	must(t, err)
+	if want := map[c.TagID][]c.TagID{saber: both, rin: {stay}}; !reflect.DeepEqual(series, want) {
+		t.Errorf("series %v, want %v", series, want)
+	}
+	chars, err := l.Characters(ctx, stay)
+	must(t, err)
+	if want := []c.TagID{min(saber, rin), max(saber, rin)}; !slices.Equal(chars, want) {
+		t.Errorf("characters of stay night %v, want %v", chars, want)
+	}
+	for name, err := range map[string]error{
+		"a general tag's series": l.SetSeries(ctx, 0, coat, []c.TagID{stay}),
+		"a general tag as one":   l.SetSeries(ctx, 0, rin, []c.TagID{coat}),
+		"an unknown series":      l.SetSeries(ctx, 0, rin, []c.TagID{999}),
+	} {
+		if !errors.Is(err, c.ErrNoRow) {
+			t.Errorf("%s: %v, want ErrNoRow", name, err)
+		}
+	}
+	must(t, l.SetSeries(ctx, 0, saber, nil))
+	if got := tagByID(t, l)[saber].Series; got != nil {
+		t.Errorf("cleared, Saber has %v", got)
+	}
+}
+
+func testSeriesFollowTheKindsAndTheMerge(t *testing.T, l Store) {
+	stay, fate := typedTag(t, l, c.TagSeries, "stay night"), typedTag(t, l, c.TagSeries, "Fate")
+	fgo := typedTag(t, l, c.TagSeries, "FGO")
+	saber, rin := typedTag(t, l, c.TagCharacter, "Saber"), typedTag(t, l, c.TagCharacter, "Rin")
+	must(t, l.SetSeries(ctx, 0, saber, []c.TagID{stay, fgo}))
+	must(t, l.SetSeries(ctx, 0, rin, []c.TagID{stay, fate}))
+
+	must(t, l.MergeTags(ctx, 0, stay, fate)) // stay night's characters go to Fate
+	must(t, l.DeleteTag(ctx, 0, fgo))
+	series, err := l.Series(ctx, []c.TagID{saber, rin})
+	must(t, err)
+	if want := map[c.TagID][]c.TagID{saber: {fate}, rin: {fate}}; !reflect.DeepEqual(series, want) {
+		t.Errorf("after the merge and the delete: %v, want %v", series, want)
+	}
+	_, err = l.PutTag(ctx, 0, c.Tag{ID: rin, Type: c.TagPerson, Name: "Rin"})
+	must(t, err)
+	if chars, _ := l.Characters(ctx, fate); !slices.Equal(chars, []c.TagID{saber}) {
+		t.Errorf("a character that became a person kept its series: %v", chars)
+	}
+	_, err = l.PutTag(ctx, 0, c.Tag{ID: fate, Type: c.TagMeta, Name: "Fate", Series: []c.TagID{fgo}})
+	must(t, err)
+	if series, _ := l.Series(ctx, []c.TagID{saber}); len(series) != 0 {
+		t.Errorf("a series that became meta kept its characters: %v", series)
+	}
+	if got := tagByID(t, l)[fate].Series; got != nil {
+		t.Errorf("PutTag wrote series: %v", got)
+	}
+}
+
+func testRelatedCountsConfirmedLibraryTags(t *testing.T, l Store) {
+	ids := libFiles(t, l, 4)
+	outside := scanOne(t, l, "/elsewhere", "o.png", 1, "")
+	shenhe := typedTag(t, l, c.TagCharacter, "Shenhe")
+	xyz, abc := typedTag(t, l, c.TagArtist, "xyz"), typedTag(t, l, c.TagArtist, "abc")
+	ganyu := typedTag(t, l, c.TagCharacter, "Ganyu")
+	must(t, l.SetState(ctx, 0, append([]c.FileID{outside}, ids[:3]...), shenhe, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids[0], ids[1], outside}, xyz, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, abc, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids[2]}, ganyu, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids[3]}, ganyu, c.TagConfirmed)) // not with Shenhe
+	must(t, l.ReplaceSuggestions(ctx, ids[1], c.MergeResult{Assignments: []c.TagAssignment{suggestion(abc, 0.9)}}))
+
+	got, err := l.Related(ctx, shenhe)
+	must(t, err)
+	want := []c.TagCooccurrence{{Tag: xyz, Files: 2}, {Tag: abc, Files: 1}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("related to Shenhe %+v, want %+v: confirmed on both, library files only", got, want)
+	}
+	if got, err := l.Related(ctx, 999); err != nil || len(got) != 0 {
+		t.Errorf("an unknown tag: %+v, %v", got, err)
+	}
+}
+
+func testNameKindsAreReplacedWhole(t *testing.T, l Store) {
+	must(t, l.PutNameKinds(ctx, []c.NameKind{
+		{Key: "xyz", Kind: c.TagArtist, Files: 34},
+		{Key: "xyz", Kind: c.TagCharacter, Files: 2},
+		{Key: "xyz", Kind: c.TagGeneral, Files: 2},
+		{Key: "old", Kind: c.TagGeneral, Files: 5},
+		{Key: "none", Kind: c.TagArtist},
+	}))
+	got, err := l.NameKinds(ctx, []string{"xyz", "none", "other"})
+	must(t, err)
+	want := map[string][]c.NameKind{"xyz": {
+		{Key: "xyz", Kind: c.TagArtist, Files: 34},
+		{Key: "xyz", Kind: c.TagCharacter, Files: 2},
+		{Key: "xyz", Kind: c.TagGeneral, Files: 2},
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("name kinds %+v, want %+v", got, want)
+	}
+	must(t, l.PutNameKinds(ctx, []c.NameKind{{Key: "new", Kind: c.TagPerson, Files: 3}}))
+	got, err = l.NameKinds(ctx, []string{"xyz", "old", "new"})
+	must(t, err)
+	if want := map[string][]c.NameKind{"new": {{Key: "new", Kind: c.TagPerson, Files: 3}}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("after a new census %+v, want %+v", got, want)
+	}
+}
+
+func testANewNameKeepsItsKindSource(t *testing.T, l Store) {
+	ids := libFiles(t, l, 1)
+	item := c.ReviewItem{
+		Kind: c.ReviewUnresolved, Type: c.TagArtist, Key: "xyz", Score: 0.8, KindSource: c.KindStated,
+		Proposed: &c.Tag{Type: c.TagCharacter, Name: "Saber", Series: []c.TagID{4, 9}},
+	}
+	must(t, l.ReplaceSuggestions(ctx, ids[0], c.MergeResult{Review: []c.ReviewItem{item}}))
+	got, err := l.ReviewItems(ctx, c.ReviewUnresolved, 0)
+	must(t, err)
+	if len(got) != 1 || got[0].KindSource != c.KindStated || !slices.Equal(got[0].Proposed.Series, []c.TagID{4, 9}) {
+		t.Errorf("review items %+v", got)
+	}
+}

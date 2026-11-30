@@ -277,8 +277,21 @@ func tagLine(t c.Tag, aliases []string) exchange.Tag {
 	}
 	return exchange.Tag{
 		Type: exchange.TypeTag, ID: int(t.ID), Kind: string(t.Type), Name: t.Name,
-		Aliases: aliases, Description: t.Description, Series: int(t.Parent),
+		Aliases: aliases, Description: t.Description, Series: seriesLine(t.Series),
 	}
+}
+
+// seriesLine is a character's series by their IDs in the file, which are
+// the tags' own; nil for none.
+func seriesLine(series []c.TagID) []int {
+	if len(series) == 0 {
+		return nil
+	}
+	out := make([]int, len(series))
+	for i, s := range series {
+		out[i] = int(s)
+	}
+	return out
 }
 
 func (v *exportVocab) viewLine(view c.SavedView) exchange.View {

@@ -22,7 +22,8 @@ func (l *Library) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
 	if err := q.Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, tagRow.tag), nil
+	tags := mapSlice(rows, tagRow.tag)
+	return tags, withSeries(ctx, l.db, tags)
 }
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
@@ -44,8 +45,8 @@ func (l *Library) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, 
 	return c.TagID(row.ID), err
 }
 
-// changeTag writes the type, name and parent of a tag, unless another tag of
-// that type has the name.
+// changeTag writes the type and name of a tag, unless another tag of that
+// type has the name; the series rows its new type cannot have go.
 func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	taken, err := tx.NewSelect().Model((*tagRow)(nil)).Where("type = ?", row.Type).
 		Where("name_key = ?", row.NameKey).Where("id <> ?", row.ID).Exists(ctx)
@@ -55,18 +56,32 @@ func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	if taken {
 		return c.ErrTagTaken
 	}
-	return changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx))
+	if err := changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key").WherePK().Exec(ctx)); err != nil {
+		return err
+	}
+	return dropUnfitSeries(ctx, tx, row)
 }
 
+// PutAlias stores an alias with its origin and site; one another tag has
+// is refused, not moved (ADR 0049 §3).
 func (l *Library) PutAlias(ctx context.Context, step c.StepID, a c.Alias) error {
 	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(a.Tag)); err != nil {
 			return err
 		}
-		row := aliasRow{Text: a.Text, TagID: int64(a.Tag)}
-		_, err := tx.NewInsert().Model(&row).
-			On("CONFLICT (text) DO UPDATE").Set("tag_id = EXCLUDED.tag_id").Exec(ctx)
-		return err
+		var owner int64
+		err := tx.NewSelect().Model((*aliasRow)(nil)).Column("tag_id").Where("text = ?", a.Text).Scan(ctx, &owner)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			row := newAliasRow(a)
+			_, err = tx.NewInsert().Model(&row).Exec(ctx)
+			return err
+		case err != nil:
+			return err
+		case owner != int64(a.Tag):
+			return &c.AliasTakenError{Tag: c.TagID(owner)}
+		}
+		return nil
 	})
 }
 
@@ -290,7 +305,7 @@ func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 	if err := l.db.NewSelect().Model(&rows).Order("text").Scan(ctx); err != nil {
 		return nil, err
 	}
-	return mapSlice(rows, func(r aliasRow) c.Alias { return c.Alias{Text: r.Text, Tag: c.TagID(r.TagID)} }), nil
+	return mapSlice(rows, aliasRow.alias), nil
 }
 
 // SetTagDescription stores what an image with the tag shows.

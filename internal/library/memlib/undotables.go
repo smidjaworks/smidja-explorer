@@ -96,7 +96,8 @@ var undoTables = []undoTable{
 		softOf: func(v *c.TagAssignment) bool { return v == nil || v.State == c.TagSuggested },
 	},
 	table[c.TagID, c.Tag]{tbl: "tags", rows: func(l *Library) map[c.TagID]c.Tag { return maps.Clone(l.tags) }, set: setIn(func(l *Library) map[c.TagID]c.Tag { return l.tags })},
-	table[string, c.TagID]{tbl: "aliases", rows: func(l *Library) map[string]c.TagID { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.TagID { return l.aliases })},
+	table[string, c.Alias]{tbl: "aliases", rows: func(l *Library) map[string]c.Alias { return maps.Clone(l.aliases) }, set: setIn(func(l *Library) map[string]c.Alias { return l.aliases })},
+	table[seriesKey, bool]{tbl: "character_series", rows: func(l *Library) map[seriesKey]bool { return maps.Clone(l.charSeries) }, set: setIn(func(l *Library) map[seriesKey]bool { return l.charSeries })},
 	table[string, c.IgnoredName]{tbl: "ignored_names", rows: func(l *Library) map[string]c.IgnoredName { return maps.Clone(l.ignoredNames()) }, set: setIn(func(l *Library) map[string]c.IgnoredName { return l.ignoredNames() })},
 	table[c.DuplicatePair, c.DuplicateAnswer]{
 		tbl: "duplicate_answers", rows: func(l *Library) map[c.DuplicatePair]c.DuplicateAnswer { return maps.Clone(l.answers) },

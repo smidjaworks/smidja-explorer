@@ -136,8 +136,8 @@ func (l *Library) fingerprints() map[c.FileID]int64 {
 		}
 	}
 	aliases := map[c.TagID][]string{}
-	for text, tag := range l.aliases {
-		aliases[tag] = append(aliases[tag], text)
+	for text, a := range l.aliases {
+		aliases[a.Tag] = append(aliases[a.Tag], text)
 	}
 	out := make(map[c.FileID]int64, len(l.files))
 	for id, f := range l.files {

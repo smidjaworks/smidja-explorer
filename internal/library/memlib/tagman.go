@@ -3,6 +3,7 @@ package memlib
 import (
 	"cmp"
 	"context"
+	"maps"
 	"slices"
 
 	"reflib/internal/tagkey"
@@ -31,22 +32,13 @@ func (l *Library) deleteTag(tag c.TagID) error {
 // dropTag does what the foreign keys do in SQLite. The lock is held.
 func (l *Library) dropTag(tag c.TagID) {
 	delete(l.tags, tag)
-	for text, id := range l.aliases {
-		if id == tag {
-			delete(l.aliases, text)
-		}
-	}
+	maps.DeleteFunc(l.aliases, func(_ string, a c.Alias) bool { return a.Tag == tag })
 	for _, on := range l.assigned {
 		delete(on, tag)
 	}
 	l.dropPairs(tag)
 	l.dropPhase4Tag(tag)
-	for id, t := range l.tags {
-		if t.Parent == tag {
-			t.Parent = 0
-			l.tags[id] = t
-		}
-	}
+	maps.DeleteFunc(l.charSeries, func(k seriesKey, _ bool) bool { return k.character == tag || k.series == tag })
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or suggested.
@@ -173,14 +165,15 @@ func (l *Library) mergeAssignments(from, into c.TagID) {
 
 // mergeAliases gives into the aliases and the name of from. The lock is held.
 func (l *Library) mergeAliases(src, dst c.Tag) {
-	for text, id := range l.aliases {
-		if id == src.ID {
-			l.aliases[text] = dst.ID
+	for text, a := range l.aliases {
+		if a.Tag == src.ID {
+			a.Tag = dst.ID
+			l.aliases[text] = a
 		}
 	}
 	text := tagkey.Alias(src.Name)
 	if _, taken := l.aliases[text]; text != "" && !taken && text != tagkey.Alias(dst.Name) {
-		l.aliases[text] = dst.ID
+		l.aliases[text] = c.Alias{Text: text, Tag: dst.ID, Origin: c.AliasMerge}
 	}
 }
 
@@ -193,10 +186,9 @@ func (l *Library) mergeTagFields(src, dst c.Tag) {
 	if dst.Type != c.TagSeries {
 		return
 	}
-	for id, t := range l.tags {
-		if t.Parent == src.ID {
-			t.Parent = dst.ID
-			l.tags[id] = t
+	for k := range l.charSeries {
+		if k.series == src.ID {
+			l.charSeries[seriesKey{character: k.character, series: dst.ID}] = true
 		}
 	}
 }

@@ -72,9 +72,18 @@ func (s *TagService) AnsweredFiles() (map[string]int, error) {
 
 func tagDTO(t c.Tag, count int) api.TagDTO {
 	return api.TagDTO{
-		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(t.Parent),
+		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(firstSeries(t)),
 		Count: count, Aliases: []string{}, Description: t.Description,
 	}
+}
+
+// firstSeries is a character's lowest series, the one the UI shows until
+// phase 4b's several (ADR 0049 §11); 0 for none.
+func firstSeries(t c.Tag) c.TagID {
+	if len(t.Series) == 0 {
+		return 0
+	}
+	return slices.Min(t.Series)
 }
 
 // Counts says how many of the files carry each tag, the most common first.

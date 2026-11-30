@@ -103,12 +103,24 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 			}
 		}
 	}
+	return k.settleSeries(ctx, step, v, made)
+}
+
+// settleSeries gives each character made its series of the file, those
+// that are series here; the old single series is read as one (exchange.Tag).
+func (k *Core) settleSeries(ctx context.Context, step c.StepID, v *importVocab, made []exchange.Tag) error {
 	for _, t := range made {
-		if parent, ok := v.tagHere[t.Series]; ok && t.Series != 0 {
-			tag := c.Tag{ID: v.tagHere[t.ID], Type: c.TagType(t.Kind), Name: t.Name, Parent: parent}
-			if _, err := k.Lib.PutTag(ctx, step, tag); err != nil && !errors.Is(err, c.ErrTagTaken) {
-				return err
+		var series []c.TagID
+		for _, s := range t.AllSeries() {
+			if id, ok := v.tagHere[s]; ok {
+				series = append(series, id)
 			}
+		}
+		if len(series) == 0 || c.TagType(t.Kind) != c.TagCharacter {
+			continue
+		}
+		if err := k.Lib.SetSeries(ctx, step, v.tagHere[t.ID], series); err != nil && !errors.Is(err, c.ErrNoRow) {
+			return err
 		}
 	}
 	return nil

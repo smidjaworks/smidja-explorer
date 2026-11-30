@@ -3,6 +3,7 @@ package memlib
 import (
 	"context"
 	"sort"
+	"time"
 
 	"reflib/internal/tagkey"
 
@@ -16,6 +17,7 @@ func (l *Library) Tags(_ context.Context, t c.TagType) ([]c.Tag, error) {
 	out := []c.Tag{}
 	for _, tag := range l.tags {
 		if t == "" || tag.Type == t {
+			tag.Series = l.seriesOf(tag.ID)
 			out = append(out, tag)
 		}
 	}
@@ -42,14 +44,16 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 			return 0, c.ErrTagTaken
 		}
 		t.Description = old.Description // changed only by SetTagDescription
+		t.Series = nil                  // changed only by SetSeries
 		l.tags[t.ID] = t
+		l.dropUnfitSeries(t)
 		return t.ID, nil
 	}
 	if id, found := l.named(t.Type, t.Name); found {
 		return id, nil
 	}
 	l.nextTag++
-	t.ID = l.nextTag
+	t.ID, t.Series = l.nextTag, nil
 	l.tags[t.ID] = t
 	return t.ID, nil
 }
@@ -64,13 +68,21 @@ func (l *Library) named(t c.TagType, name string) (c.TagID, bool) {
 	return 0, false
 }
 
+// putAlias stores an alias; one another tag has is refused, not moved.
 func (l *Library) putAlias(a c.Alias) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[a.Tag]; !ok {
 		return ErrNotFound
 	}
-	l.aliases[a.Text] = a.Tag
+	if old, ok := l.aliases[a.Text]; ok {
+		if old.Tag != a.Tag {
+			return &c.AliasTakenError{Tag: old.Tag}
+		}
+		return nil
+	}
+	a.CheckedAt = time.Time{}
+	l.aliases[a.Text] = a
 	return nil
 }
 
@@ -80,8 +92,8 @@ func (l *Library) Resolve(raw c.RawTag) (c.Tag, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	text := tagkey.Alias(raw.Text)
-	if id, ok := l.aliases[text]; ok {
-		return l.tags[id], true
+	if a, ok := l.aliases[text]; ok {
+		return l.tags[a.Tag], true
 	}
 	for _, t := range l.tags {
 		if tagkey.Alias(t.Name) == text {
@@ -270,8 +282,8 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := make([]c.Alias, 0, len(l.aliases))
-	for text, tag := range l.aliases {
-		out = append(out, c.Alias{Text: text, Tag: tag})
+	for _, a := range l.aliases {
+		out = append(out, a)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Text < out[j].Text })
 	return out, nil
