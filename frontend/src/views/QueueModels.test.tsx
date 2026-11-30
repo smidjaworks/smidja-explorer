@@ -19,6 +19,13 @@ const tagging: DescribeProgress = {
 };
 const idle = { light: "run", heavy: "run", heavyReason: "", override: "", untilMs: 0 };
 
+/** The lines Go sends with the tagger at work, or held for the reason. */
+const linesWith = (state: "working" | "held", reason = "") => [
+  { kind: "thumbnail", done: 412, total: 412, lastMs: 1 },
+  { kind: "describe", model: "siglip2-so400m", role: "embedder:image", done: 412, total: 412, lastMs: 1 },
+  { kind: "describe", model: "pixai-v0.9", role: "tagger:image", state, reason, done: 100, total: 412, pending: 312 },
+];
+
 /** The strip and the queue, the thumbnails done and the tagger at work. */
 async function drawn() {
   vi.resetModules();
@@ -32,10 +39,11 @@ async function drawn() {
   s.start(tabs.start);
   jobs.start();
   work.start();
+  (await import("../queuelines")).start();
   await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
   await vi.waitFor(() => expect(work.progress.value).not.toBeNull());
   await (await import("../modelnames")).load();
-  fake.jobs(1, { pending: 0, running: 0, failed: 0, done: 412, paused: false });
+  fake.lines(1, linesWith("working"));
   fake.describe(tagging);
   const { WindowStrip } = await import("./WindowStrip");
   const { Queue } = await import("./Queue");
@@ -52,10 +60,10 @@ describe("the models in the pill and the queue", () => {
   it("counts the tagger's files in the pill, and lists each model's backlog in the queue", async () => {
     await drawn();
     fireEvent.click(await screen.findByRole("button", { name: "Tags 100 of 412" }));
-    expect(
-      await screen.findByText("Image similarity with SigLIP 2 so400m/16, 384 px · done · 412 of 412"),
-    ).toBeTruthy();
-    expect(screen.getByText("Tags with PixAI tagger v0.9 · running · 100 of 412")).toBeTruthy();
+    expect(await screen.findByText("Image similarity with SigLIP 2 so400m/16, 384 px")).toBeTruthy();
+    expect(screen.getByText("Tags with PixAI tagger v0.9")).toBeTruthy();
+    expect(screen.getByText("100 of 412")).toBeTruthy();
+    expect(screen.getByText("Working")).toBeTruthy();
     expect(screen.getByText("None")).toBeTruthy(); // no model loaded yet
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading the files with the models");
   });
@@ -63,11 +71,13 @@ describe("the models in the pill and the queue", () => {
   it("says why the models are held, and runs them now", async () => {
     const { api, fake } = await drawn();
     fake.heavy({ ...idle, heavy: "paused", heavyReason: "program:blender.exe" });
+    fake.lines(2, linesWith("held", "program:blender.exe"));
     const pill = await screen.findByRole("button", { name: "Held: blender.exe is running" });
     fireEvent.click(pill);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Held: blender.exe is running");
     expect(screen.getByText("blender.exe is on your list of programs that hold the models.")).toBeTruthy();
-    expect(screen.getByText("Tags with PixAI tagger v0.9 · held · 100 of 412")).toBeTruthy();
+    expect(screen.getByText("100 of 412")).toBeTruthy();
+    expect(screen.getAllByText("Held: blender.exe is running").length).toBeGreaterThan(1); // the pill, the heading, the line
     fireEvent.click(screen.getAllByRole("button", { name: "Run now" })[0] ?? pill);
     expect(api.runNow).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Running now · /));

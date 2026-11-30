@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"reflib/internal/api"
+	"reflib/internal/library/memlib"
 	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
@@ -408,3 +409,44 @@ func scriptedRigWithFakes(t *testing.T) *compareRig {
 }
 
 var _ c.Tagger = scripted{}
+
+func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
+	r := scriptedRigWithFakes(t)
+	b := NewJobBoard(memlib.New())
+	t.Cleanup(b.Close)
+	r.cmp.Line = b.Line(api.JobCompare, "")
+	lineOf := func() (api.JobStatus, bool) {
+		jobs, err := b.Status(context.Background())
+		must(t, err)
+		for _, j := range jobs {
+			if j.Kind == api.JobCompare {
+				return j, true
+			}
+		}
+		return api.JobStatus{}, false
+	}
+	if _, ok := lineOf(); ok {
+		t.Error("an idle comparison has a line")
+	}
+	var seen []api.JobStatus // the line as each compare.progress goes out
+	r.cmp.Emit = func(name string, _ any) {
+		if l, ok := lineOf(); ok && name == api.EvComparisonProgress {
+			seen = append(seen, l)
+		}
+	}
+	must(t, r.cmp.Start(context.Background(), wdID))
+	r.finished(t)
+	working := false
+	for _, l := range seen {
+		working = working || (l.State == api.JobWorking && l.Total == 400 && l.Now.Code == api.NowCompare && l.Now.Path == wdID)
+	}
+	if !working {
+		t.Errorf("no line said the comparison works: %+v", seen)
+	}
+	if _, ok := lineOf(); ok {
+		t.Error("the line stays after the comparison ended")
+	}
+	if a := b.Activity(1); len(a) != 1 || a[0].Kind != api.JobCompare || a[0].Result != api.ActivityDone {
+		t.Errorf("the pass: %+v", a)
+	}
+}

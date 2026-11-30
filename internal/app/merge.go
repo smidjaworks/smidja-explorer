@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"reflib/internal/api"
 	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
@@ -45,6 +46,8 @@ type Merge struct {
 	// any, and at the end of a pass. nil calls nothing. Set them before Start.
 	Changed func(files []c.FileID)
 	Counted func(ctx context.Context)
+	// Line is the merge's line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	wake chan struct{}
 	life group
@@ -87,7 +90,9 @@ func (m *Merge) loop(ctx context.Context) {
 		if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("merge: the rules: %v", err)
 		}
-		if err := m.pass(ctx); err != nil && ctx.Err() == nil {
+		err := m.pass(ctx)
+		m.Line.End(err)
+		if err != nil && ctx.Err() == nil {
 			log.Printf("merge: %v", err)
 		}
 		timer := time.NewTimer(mergePoll)
@@ -122,6 +127,7 @@ func (m *Merge) checkRules(ctx context.Context) error {
 func (m *Merge) pass(ctx context.Context) error {
 	counted := time.Time{}
 	changedAny := false
+	due := m.lineStarts(ctx)
 	defer func() {
 		if changedAny && m.Counted != nil && ctx.Err() == nil {
 			m.Counted(ctx)
@@ -132,6 +138,7 @@ func (m *Merge) pass(ctx context.Context) error {
 		if err != nil || n == 0 {
 			return err
 		}
+		due = m.merged(n, due)
 		if len(changed) == 0 {
 			continue
 		}
@@ -219,6 +226,7 @@ func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, erro
 // what waits. Call it after UseEvents, UseBacklog and UseSources.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
+	m.Line = k.Jobs.Line(api.JobMerge, "")
 	if k.Backlog != nil {
 		m.Held = k.Backlog.Held
 	}

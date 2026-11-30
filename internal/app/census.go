@@ -46,6 +46,8 @@ type Census struct {
 	// Counted is told after each census: the count of names waiting may
 	// have changed. nil tells no one. Set it before Start.
 	Counted func()
+	// Line is the census' line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	wake chan struct{}
 	life group
@@ -75,7 +77,9 @@ func (s *Census) Tagged(n int) {
 	if due {
 		s.since, s.due = 0, true
 	}
+	since := s.since
 	s.mu.Unlock()
+	s.tagged(since)
 	if due {
 		s.kick()
 	}
@@ -137,7 +141,10 @@ func (s *Census) maybeRun(ctx context.Context) error {
 	if !due {
 		return nil
 	}
-	if err := s.Run(ctx, rules); err != nil {
+	s.Line.Start(0)
+	err = s.Run(ctx, rules)
+	s.Line.End(err)
+	if err != nil {
 		return err
 	}
 	value, _ := json.Marshal(version)
@@ -179,6 +186,7 @@ func (s *Census) Run(ctx context.Context, rules merge.Rules) error {
 		return err
 	}
 	log.Printf("census: %d keys counted, %d reached %d files", len(counts), len(crossed), c.CensusMin)
+	s.Line.Made(len(crossed))
 	if len(crossed) == 0 {
 		return nil
 	}

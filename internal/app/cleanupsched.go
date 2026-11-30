@@ -73,6 +73,8 @@ type Cleanup struct {
 	vectors *vectorSweep
 	// Emit sends thumbs.cleanup when a run starts and ends. nil sends nothing.
 	Emit Emit
+	// Line is the clean-up's line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	force atomic.Bool // the owner asked for a run
 	wake  chan struct{}
@@ -112,6 +114,7 @@ func (u *Cleanup) RunNow() {
 
 // look runs the sweep when the owner asked for it or when it is due.
 func (u *Cleanup) look(ctx context.Context) {
+	defer u.cleanupNext(ctx)
 	if !u.force.Swap(false) {
 		due, err := u.due(ctx)
 		if err != nil {
@@ -141,8 +144,10 @@ func (u *Cleanup) due(ctx context.Context) (bool, error) {
 func (u *Cleanup) run(ctx context.Context) {
 	u.setRunning(true)
 	defer u.setRunning(false)
+	u.Line.Start(0)
 	u.sweepThumbs(ctx)
 	u.sweepVectors(ctx)
+	u.Line.End(ctx.Err())
 }
 
 // sweepThumbs sweeps thumbs.db once and records the run.
@@ -159,6 +164,7 @@ func (u *Cleanup) sweepThumbs(ctx context.Context) {
 		log.Printf("clean-up: record the run: %v", err)
 	}
 	log.Printf("clean-up: thumbnails of %d files deleted, %d KB freed", run.Files, run.Bytes>>10)
+	u.Line.Add(run.Files)
 }
 
 func (u *Cleanup) setRunning(on bool) {

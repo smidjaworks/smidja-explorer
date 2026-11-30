@@ -40,6 +40,8 @@ type SearchIndexer struct {
 	Held func() bool
 	// Emit sends search.index; nil sends nothing. Set it before Start.
 	Emit Emit
+	// Line is the search index's line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	wake chan struct{}
 	life group
@@ -73,7 +75,9 @@ func (x *SearchIndexer) loop(ctx context.Context) {
 		log.Printf("search index: %v", err)
 	}
 	for {
-		if err := x.pass(ctx); err != nil && ctx.Err() == nil {
+		err := x.pass(ctx)
+		x.Line.End(err)
+		if err != nil && ctx.Err() == nil {
 			log.Printf("search index: %v", err)
 			if !x.wait(ctx, backlogRetry) {
 				return
@@ -114,6 +118,8 @@ func (x *SearchIndexer) pass(ctx context.Context) error {
 		if n == 0 {
 			break
 		}
+		x.Line.Start(0)
+		x.Line.Add(n)
 		wrote = true
 		x.report(ctx, false)
 	}
@@ -141,6 +147,7 @@ func (x *SearchIndexer) report(ctx context.Context, last bool) {
 		return
 	}
 	x.Emit(api.EvSearchIndex, status)
+	x.Line.Remaining(max(status.Files-status.Indexed, 0))
 }
 
 // Status is how much of the library the index covers, with the next
@@ -184,6 +191,7 @@ func (x *SearchIndexer) wait(ctx context.Context, d time.Duration) bool {
 func (k *Core) UseSearchIndex(x *SearchIndexer, emit Emit) {
 	k.Index = x
 	x.Emit = emit
+	x.Line = k.Jobs.Line(api.JobSearch, "")
 	if k.Backlog != nil {
 		x.Held = k.Backlog.Held
 	}

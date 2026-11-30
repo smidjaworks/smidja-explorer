@@ -112,6 +112,18 @@ func (l *Library) IsMergeDue(_ context.Context, file c.FileID) (bool, error) {
 	return marked && l.mergedNow(file), nil
 }
 
+func (l *Library) CountMergeDue(context.Context) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for id := range l.due {
+		if l.mergedNow(id) {
+			n++
+		}
+	}
+	return n, nil
+}
+
 func (l *Library) MergeDue(_ context.Context, limit int) ([]c.MergeTicket, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"log"
 	"time"
+
+	"reflib/internal/api"
 )
 
 // Pruning of visited folders (ADR 0020, amended 2026-11-25): the rows of a
@@ -73,7 +75,13 @@ func NewPruner(core *Core) *Pruner {
 }
 
 // Start begins the schedule, once.
-func (p *Pruner) Start() { p.runs.Start(p.first, p.every, nil, p.run) }
+func (p *Pruner) Start() {
+	nextIn(p.line(), p.first)
+	p.runs.Start(p.first, p.every, nil, p.run)
+}
+
+// line is the line of the clearing out of deleted files' records.
+func (p *Pruner) line() *JobLine { return p.core.Jobs.Line(api.JobPrune, "") }
 
 // Stop ends the schedule: a pass under way stops between two parts, and
 // Stop waits for it. Start does nothing after it.
@@ -81,7 +89,11 @@ func (p *Pruner) Stop() { p.runs.Stop() }
 
 // run prunes once and says what went.
 func (p *Pruner) run(ctx context.Context) {
+	p.line().Start(0)
 	n, err := p.core.Prune(ctx, time.Now())
+	p.line().Add(n)
+	p.line().End(err)
+	nextIn(p.line(), p.every)
 	switch {
 	case ctx.Err() != nil:
 		log.Printf("prune: stopped after %d files", n)

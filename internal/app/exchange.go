@@ -46,7 +46,9 @@ func (k *Core) startExchange(kind, path string, run func(ctx context.Context) er
 	ctx, cancel := context.WithCancel(context.Background())
 	x.cancel = cancel
 	x.now = api.Exchange{ID: x.now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
+	started := x.now
 	x.mu.Unlock()
+	k.exchangeLine(started, true)
 	ok := k.life.Go(func(life context.Context) {
 		stop := context.AfterFunc(life, cancel)
 		defer stop()
@@ -75,7 +77,9 @@ func (k *Core) endExchange(err error, stopped bool) {
 	default:
 		x.now.State = api.ExchangeDone
 	}
+	ended := x.now
 	x.mu.Unlock()
+	k.exchangeEnded(ended)
 	k.exchanged(true)
 }
 
@@ -94,7 +98,9 @@ func apiErrorOf(err error) *api.APIError {
 func (k *Core) setExchange(now bool, change func(x *api.Exchange)) {
 	k.exch.mu.Lock()
 	change(&k.exch.now)
+	x, running := k.exch.now, k.exch.cancel != nil
 	k.exch.mu.Unlock()
+	k.exchangeLine(x, running)
 	k.exchanged(now)
 }
 

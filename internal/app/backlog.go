@@ -59,8 +59,11 @@ type Backlog struct {
 	// ShowHidden says whether hidden and system files get thumbnails. nil
 	// says no. Set it before Start.
 	ShowHidden func() bool
-	// Emit sends jobs.progress and background.state. nil sends nothing.
+	// Emit sends background.state. nil sends nothing.
 	Emit Emit
+	// Line is the thumbnails' line of the Queue, which sends jobs.progress.
+	// nil reports to no one. Set it before Start.
+	Line *JobLine
 	// Fault says whether an error of a store is a failed write that stops
 	// the backlog: api.ReasonDiskFull, api.ReasonWriteFailed, or "" for an
 	// error that may pass. nil stops for none.
@@ -75,11 +78,9 @@ type Backlog struct {
 	// before Start.
 	Heavy func(*api.BackgroundState)
 
-	wake         chan struct{}
-	life         group // the loop
-	sent         throttle
-	progressRevs sequence // of jobs.progress
-	stateRevs    sequence // of background.state
+	wake      chan struct{}
+	life      group    // the loop
+	stateRevs sequence // of background.state
 
 	mu       sync.Mutex
 	paused   bool   // by the owner
@@ -93,7 +94,7 @@ type Backlog struct {
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
 	return &Backlog{
 		lib: lib, thumbs: thumbs, ready: ready, places: backlogPlaces, Fault: WriteFault,
-		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
+		wake: make(chan struct{}, 1),
 	}
 }
 
@@ -201,9 +202,10 @@ func (b *Backlog) loop(ctx context.Context) {
 			}
 			b.sleep(ctx, backlogIdle)
 		case len(batch) == 0:
-			b.progress(true)
+			b.Line.End(nil) // the pass, if one ran
 			b.sleep(ctx, 0) // until a kick
 		default:
+			b.Line.Start(0)
 			b.run(ctx, batch)
 			b.progress(false)
 		}

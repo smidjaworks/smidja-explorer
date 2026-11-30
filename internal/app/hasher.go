@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"reflib/internal/api"
+
 	c "reflib/internal/contracts"
 )
 
@@ -52,6 +54,8 @@ type Hasher struct {
 	// Hashed is told of each file whose MD5 was stored; nil tells no one.
 	// Set it before Start.
 	Hashed func(ctx context.Context, id c.FileID)
+	// Line is the hashing's line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	wake chan struct{}
 	life group
@@ -74,6 +78,7 @@ func (k *Core) UseHasher(h *Hasher) {
 		h.Held = k.Backlog.Held
 	}
 	h.Hashed = k.probed
+	h.Line = k.Jobs.Line(api.JobHash, "")
 	found := k.Scans.Found
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {
 		if found != nil {
@@ -117,7 +122,9 @@ func (h *Hasher) loop(ctx context.Context) {
 			return
 		case <-h.wake:
 		}
-		if err := h.pass(ctx); err != nil && ctx.Err() == nil {
+		err := h.pass(ctx)
+		h.Line.End(err)
+		if err != nil && ctx.Err() == nil {
 			log.Printf("hashing: %v", err)
 			if !h.turn(ctx) || !sleepFor(ctx, backlogRetry) {
 				return
@@ -136,6 +143,7 @@ func (h *Hasher) pass(ctx context.Context) error {
 		return err
 	}
 	unread := 0
+	h.Line.Begin(len(files))
 	for _, f := range files {
 		if !h.turn(ctx) {
 			return ctx.Err()
@@ -143,9 +151,12 @@ func (h *Hasher) pass(ctx context.Context) error {
 		if h.kicked() {
 			break
 		}
-		switch err := h.one(ctx, f); {
+		err := h.one(ctx, f)
+		h.Line.Add(1)
+		switch {
 		case errors.Is(err, errUnread):
 			unread++
+			h.Line.Later(unread)
 		case err != nil:
 			return err
 		}

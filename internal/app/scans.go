@@ -37,6 +37,8 @@ type Scans struct {
 	// Problems is told of each walk that found its folder missing or
 	// failed. nil tells no one.
 	Problems *Problems
+	// Line is the scans' line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	work sync.Mutex // one walk or one refresh at a time
 
@@ -162,6 +164,7 @@ func (s *Scans) next() (path string, ctx context.Context, ok bool) {
 	defer s.mu.Unlock()
 	if s.stopped || len(s.waiting) == 0 {
 		s.busy = false
+		s.watchingLocked()
 		return "", nil, false
 	}
 	path, s.waiting = s.waiting[0], s.waiting[1:]
@@ -190,13 +193,17 @@ func (s *Scans) run() {
 func (s *Scans) walk(ctx context.Context, path string) {
 	s.progress(path, api.ScanScanning, index.Progress{})
 	sent := throttle{every: scanEvery, last: time.Now()}
+	s.lineStarts(path)
 	s.work.Lock()
 	p, err := s.scan.ScanTree(ctx, path, func(p index.Progress) {
 		if sent.due(false) {
 			s.progress(path, api.ScanScanning, p)
+			s.Line.Progress(p.Files, 0)
 		}
 	})
 	s.work.Unlock()
+	s.Line.Progress(p.Files, 0)
+	s.Line.End(err)
 	switch {
 	case err == nil:
 		s.progress(path, api.ScanReady, p)

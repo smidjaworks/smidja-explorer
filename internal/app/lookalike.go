@@ -87,6 +87,9 @@ func (k *Core) UseLookalikes(l *Lookalikes) {
 	}
 }
 
+// line is the look-alike groups' line of the Queue.
+func (l *Lookalikes) line() *JobLine { return l.core.Jobs.Line(api.JobLookalike, "") }
+
 // Start brings the groups up to date once, then again after each kick
 // once the vectors have settled.
 func (l *Lookalikes) Start() { l.life.Go(l.loop) }
@@ -105,7 +108,9 @@ func (l *Lookalikes) Kick() {
 func (l *Lookalikes) loop(ctx context.Context) {
 	for {
 		if turn(ctx, l.Held) {
-			if err := l.Refresh(ctx); err != nil && ctx.Err() == nil {
+			err := l.Refresh(ctx)
+			l.line().End(err)
+			if err != nil && ctx.Err() == nil {
 				log.Printf("look-alike groups: %v", err)
 			}
 		}
@@ -123,6 +128,7 @@ func (l *Lookalikes) waitSettled(ctx context.Context) bool {
 		return false
 	case <-l.wake:
 	}
+	l.line().Wait(api.JobWaitQuiet)
 	for {
 		timer := time.NewTimer(l.Settle)
 		select {
@@ -160,6 +166,7 @@ func (l *Lookalikes) Refresh(ctx context.Context) error {
 	if err != nil || !ok {
 		return err
 	}
+	l.line().Start(0)
 	built, err := readSettingOr(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{})
 	if err != nil {
 		return err
@@ -386,6 +393,7 @@ func (l *Lookalikes) regroup(ctx context.Context, model string, p *lookalike.Poi
 	if err := l.core.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
 		return err
 	}
+	l.line().Made(len(groups))
 	l.changed.send()
 	return nil
 }
