@@ -16,6 +16,7 @@ import { vi } from "vitest";
 import type {
   Exchange,
   BackgroundState,
+  DescribeProgress,
   DataFolderInfo,
   Diagnostics,
   LibraryHealth,
@@ -58,6 +59,7 @@ import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
+import { fakeModels, type HeavyState, type ModelData } from "./fakeModels";
 import { fakePins } from "./fakePins";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -77,6 +79,14 @@ export type SentJobs = Omit<JobStatus, "kind" | "perMin" | "refill"> & Partial<P
 
 /** What a test steers the fake with. */
 export interface Controls {
+  /** Sends background.state with the models held, or an override in force (phase 4). */
+  heavy: (state: HeavyState) => void;
+  /** Sends worker.state ready with these models loaded. */
+  loaded: (models: string[]) => void;
+  /** Sends describe.progress to whoever listens. */
+  describe: (now: DescribeProgress) => void;
+  /** The data of phase 4's screens: the card, the programs, the rules, the models on files, the scoring, the images for tags. */
+  models: () => ModelData;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -287,7 +297,7 @@ function crumbs(id: number): DirNode[] {
 }
 
 /** File 301 is a text file; every other one is an image. */
-function fileRow(id: number): FileRow {
+export function fileRow(id: number): FileRow {
   const text = id === 301;
   return {
     id,
@@ -356,7 +366,16 @@ function datesOf(ids: readonly number[], first: SortKey | "match" | "position"):
   return first === "modified" ? ids.map((id) => fileRow(id).modifiedMs) : [];
 }
 
-const worker: WorkerState = { rev: 1, state: "ready", restarts: 0, stop: "", message: "", lowered: true };
+const worker: WorkerState = {
+  rev: 1,
+  state: "ready",
+  restarts: 0,
+  stop: "",
+  message: "",
+  lowered: true,
+  runtime: "",
+  models: [],
+};
 
 /** An action on a file or folder, shared by the parts: it fails once after `refuse`. */
 interface Refusals {
@@ -750,6 +769,23 @@ function fakeTagManager(store: TagStore, act: () => Promise<void>) {
 }
 
 /** The settings, the tabs kept in them, and deleting, which they allow. */
+/** Phase 4's rules of the models' work (board 7). */
+type BackgroundRuleKey = "pauseGpu" | "backgroundMode" | "backgroundFrom" | "backgroundTo" | "backgroundPrograms";
+
+/** The rules a save stores: those it carries, the rest as they were. */
+function backgroundRulesOf(
+  next: Partial<Pick<Settings, BackgroundRuleKey>>,
+  was: Partial<Pick<Settings, BackgroundRuleKey>>,
+): Partial<Pick<Settings, BackgroundRuleKey>> {
+  const out = { ...was };
+  if (next.pauseGpu !== undefined) out.pauseGpu = next.pauseGpu;
+  if (next.backgroundMode !== undefined) out.backgroundMode = next.backgroundMode;
+  if (next.backgroundFrom !== undefined) out.backgroundFrom = next.backgroundFrom;
+  if (next.backgroundTo !== undefined) out.backgroundTo = next.backgroundTo;
+  if (next.backgroundPrograms !== undefined) out.backgroundPrograms = next.backgroundPrograms;
+  return out;
+}
+
 function fakeSettings({ act }: Refusals) {
   let allowDelete = false; // off on a new disk, as in the app
   let tabs = "";
@@ -761,6 +797,7 @@ function fakeSettings({ act }: Refusals) {
   let closeAction = ""; // keep running in the tray, the default, until a test stores another
   let autostart = false; // off until the owner turns it on, as in the app
   let atBoot: string[] = [];
+  let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -776,6 +813,7 @@ function fakeSettings({ act }: Refusals) {
         | "dateGroups"
         | "closeAction"
         | "startWithWindows"
+        | BackgroundRuleKey
       >
     > => ({
     allowDelete,
@@ -786,6 +824,7 @@ function fakeSettings({ act }: Refusals) {
     ...(thumbs ?? {}),
     ...(closeAction ? { closeAction } : {}),
     ...(autostart ? { startWithWindows: true } : {}),
+    ...gpuRules,
     defaultOrder,
   });
   const spies = {
@@ -809,10 +848,12 @@ function fakeSettings({ act }: Refusals) {
               | "thumbCleanup"
               | "dateGroups"
               | "closeAction"
+              | BackgroundRuleKey
             >
           >,
       ): Promise<void> => {
         await act();
+        gpuRules = backgroundRulesOf(next, gpuRules);
         allowDelete = next.allowDelete;
         if (next.thumbCleanup) thumbCleanup = next.thumbCleanup;
         if (next.thumbSize && next.thumbQuality)
@@ -849,6 +890,7 @@ function fakeSettings({ act }: Refusals) {
     closeAction = "";
     autostart = false;
     atBoot = [];
+    gpuRules = {};
     changed.clear();
   };
   const askAtBoot = (kinds: string[]): void => {
@@ -1039,21 +1081,26 @@ function fakeEvents() {
   let workerRev = 1;
   const workerState = (state: string): void => {
     workerRev++;
-    workers.send({ rev: workerRev, state, restarts: 0, stop: "", message: "", lowered: true });
+    workers.send({ rev: workerRev, state, restarts: 0, stop: "", message: "", lowered: true, runtime: "", models: [] });
   };
   /** Sends background.state as the Go side does after a pause or a resume. */
   const pauseAll = async (on: boolean): Promise<void> => {
     rev++;
     const state: BackgroundState = on
-      ? { rev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0 }
-      : { rev, light: "run", heavy: "run", reason: "", untilMs: 0 };
+      ? { rev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0, heavyReason: "", override: "" }
+      : { rev, light: "run", heavy: "run", reason: "", untilMs: 0, heavyReason: "", override: "" };
     background.send(state);
   };
   /** Sends background.state as the governor does when it holds the work, or lets it go. */
   const governor = (reason: string): void => {
     rev++;
     const light = reason === "" ? "run" : "paused";
-    background.send({ rev, light, heavy: light, reason, untilMs: 0 });
+    background.send({ rev, light, heavy: light, reason, untilMs: 0, heavyReason: "", override: "" });
+  };
+  /** Sends background.state with the models held, or an override, as phase 4's governor does. */
+  const heavy = (h: HeavyState): void => {
+    rev++;
+    background.send({ rev, reason: "", ...h });
   };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
@@ -1102,6 +1149,8 @@ function fakeEvents() {
       heavy: "run",
       reason: "",
       untilMs: 0,
+      heavyReason: "",
+      override: "",
     })),
     pauseBackground: vi.fn(() => pauseAll(true)),
     resumeBackground: vi.fn(() => pauseAll(false)),
@@ -1131,11 +1180,27 @@ function fakeEvents() {
   const thumbsReady = (files: number[], all = false): void => thumbs.send(files, all);
   const tagsChanged = (files: number[], all = false): void => tagChanges.send(files, all);
   const missedEvent = (): void => missed.send();
+  /** Sends worker.state ready with these models loaded. */
+  const loaded = (models: string[]): void => {
+    workerRev++;
+    workers.send({
+      rev: workerRev,
+      state: "ready",
+      restarts: 0,
+      stop: "",
+      message: "",
+      lowered: true,
+      runtime: "cuda",
+      models,
+    });
+  };
   return {
     spies,
     changedOnDisk,
     sendJobs,
     governor,
+    heavy,
+    loaded,
     workerState,
     fail,
     reset,
@@ -1385,7 +1450,9 @@ export function fakeApi() {
   const search = fakeSearch();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
+  const models = fakeModels(events.heavy);
   const parts = [
+    models,
     refused,
     dirs,
     tags,
@@ -1427,6 +1494,7 @@ export function fakeApi() {
     ...collections.spies,
     ...views.spies,
     ...exchange.spies,
+    ...models.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1475,6 +1543,10 @@ export function fakeApi() {
     made: undo.made,
     answerUndo: undo.answerNext,
     viewAway: views.away,
+    heavy: events.heavy,
+    loaded: events.loaded,
+    describe: models.sendDescribe,
+    models: models.data,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1501,6 +1573,18 @@ export function fakeApi() {
     CLOSE_TO_TRAY: "tray",
     CLOSE_QUITS: "quit",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
+    REASON_GPU_BUSY: "gpu_busy",
+    REASON_SCHEDULE: "schedule",
+    REASON_MANUAL: "manual",
+    REASON_GPU_CHECK: "gpu_check",
+    REASON_GPU_MEMORY: "gpu_memory",
+    REASON_PROGRAM: "program:",
+    OVERRIDE_RUN_NOW: "run_now",
+    OVERRIDE_PAUSE: "pause",
+    RUN_NOW_MINUTES: 120,
+    PAUSE_MINUTES: 60,
+    BACKGROUND_MODES: ["auto", "scheduled", "manual"],
+    ROLE_PHOTO: "tagger:image:photo",
     toApiError,
     failInto,
     [CONTROLS]: controls,

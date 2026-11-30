@@ -59,4 +59,8 @@ type WorkerState struct {
 	Message string `json:"message"` // the error's text, for the log
 	// Lowered says the worker runs below normal priority (ADR 0021).
 	Lowered bool `json:"lowered"`
+	// Runtime is the model runtime: "off" (none asked for, or the card was
+	// freed), "loaded" or "failed"; Models are the models loaded, by ID.
+	Runtime string   `json:"runtime"`
+	Models  []string `json:"models"`
 }

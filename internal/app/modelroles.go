@@ -154,6 +154,9 @@ func MergeModels(reg *models.Registry) []merge.ModelTrust {
 // scheduler made and the census, if any.
 func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	k.Models, k.Describe, k.Census = roles, d, census
+	if census != nil && census.Counted == nil {
+		census.Counted = func() { k.sendReviewCount(context.Background()) }
+	}
 	roles.OnChange(func(reg *models.Registry) {
 		if k.Merge != nil {
 			k.Merge.SetModels(MergeModels(reg))

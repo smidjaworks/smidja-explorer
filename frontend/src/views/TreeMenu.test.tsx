@@ -59,3 +59,19 @@ describe("TreeMenu", () => {
     await vi.waitFor(() => expect(api.rescan).toHaveBeenCalled());
   });
 });
+
+describe("TreeMenu, the photo tagger (board 48)", () => {
+  it("ticks the rule in force on a library folder, and sets another", async () => {
+    const { api } = await opened(node({}));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Photo tagger" }));
+    const found = await screen.findByRole("menuitem", { name: "As found: by the photo score" });
+    expect(found.getAttribute("aria-checked") ?? found.className).toMatch(/true|active/);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Always" }));
+    await vi.waitFor(() => expect(api.setRoleRule).toHaveBeenCalledWith([7], "tagger:image:photo", "always"));
+  });
+
+  it("is not offered on a folder outside the library", async () => {
+    await opened(node({ library: false }));
+    expect(screen.queryByRole("menuitem", { name: "Photo tagger" })).toBeNull();
+  });
+});

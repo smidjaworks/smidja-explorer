@@ -21,6 +21,7 @@ import { EndingDialog } from "./RenameNotices";
 import { Review } from "./Review";
 import { TagEditor } from "./TagEditor";
 import { TagManager } from "./TagManager";
+import { TagMatch } from "./TagMatch";
 import { DescribeTag, TagMenu } from "./TagMenu";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
@@ -43,6 +44,7 @@ export function App(): JSX.Element {
         <Duplicates />
         <Review />
         <History />
+        <TagMatch />
       </div>
       <Notice />
       <DeleteDialog />

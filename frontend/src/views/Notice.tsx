@@ -45,9 +45,18 @@ function undoSentence(told: UndoTold): string {
   });
 }
 
+/** What the toast says of a photo rule set (board 48): the rule, where, and the files it made due or took JoyTag's tags off. */
+function photoRuleSentence(told: Extract<Told, { kind: "photoRule" }>): string {
+  const where = told.folders > 1 ? t("photo.toast.folders", { count: told.folders }) : told.name;
+  if (told.mode === "never") return t("photo.toast.never", { where, count: told.dropped });
+  if (told.mode === "always") return t("photo.toast.always", { where, count: told.due });
+  return t("photo.toast.found", { where });
+}
+
 /** What the toast says. */
 function sentence(told: Told): string {
   if (isUndo(told)) return undoSentence(told);
+  if (told.kind === "photoRule") return photoRuleSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "dataMoved") return t("toast.dataMoved");
   if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
@@ -74,6 +83,7 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "confirmedTag",
   "rejectedTag",
   "unignored",
+  "photoRule",
 ]);
 
 /** The toast's one button, and what it does: Undo, Redo, or the way to the history. */

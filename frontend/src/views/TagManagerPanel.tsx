@@ -1,15 +1,18 @@
 // The chosen tag in the tag manager (design boards 32 and 38): its name,
-// its files and suggested files, kind and series, its other names, its description, and what can be done with it.
+// its files and suggested files, kind and series, its other names, its description, how it is scored
+// (phase 4) with "Find images for this tag", and what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
 // description on leaving it. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import type { Tag, TagKind } from "../api";
-import { errorText, formatNumber, t } from "../i18n";
-import { reviewTag, showTagged } from "../tabs";
+import { errorText, formatNumber, formatPercent, formatShortDateTime, t } from "../i18n";
+import { nameOf } from "../modelnames";
+import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
-import { Button, Chip, Field, Menu, Picker, type MenuEntry } from "../ui";
+import * as scoring from "../tagscoring";
+import { Button, Chip, Field, Menu, Picker, PropertyList, type MenuEntry } from "../ui";
 import { kindName, TagField } from "./TagField";
 
 export interface TagPanelProps {
@@ -26,6 +29,7 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       {tag.type === "character" ? <SeriesPicker tag={tag} /> : null}
       <Aliases tag={tag} />
       <Description key={tag.description} tag={tag} />
+      {scoring.shown() ? <Scoring tag={tag} /> : null}
       <Actions tag={tag} />
     </div>
   );
@@ -209,6 +213,60 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
           onAdd={(into) => typeof into !== "string" && void tm.merge(into)}
         />
       ) : null}
+    </div>
+  );
+}
+
+// ---- how the tag is scored (board 38, phase 4) ----
+
+/** The table's words of how a tag is scored: "From 412 examples", "From its description", "Not scored: 2 of 5 examples". */
+export function scoredText(sc: scoring.Scored): string {
+  if (sc.how === "examples") return t("tagman.scored.examples", { count: sc.examples });
+  if (sc.how === "description") return t("tagman.scored.description");
+  return t("tagman.scored.none", { have: sc.examples, need: sc.needed });
+}
+
+/** The panel's longer words of how it is scored. */
+function scoredLong(sc: scoring.Scored): string {
+  if (sc.how === "examples")
+    return t("tagman.scored.examplesLong", { count: sc.examples, rejected: sc.rule?.negatives ?? 0 });
+  if (sc.how === "description") return t("tagman.scored.descriptionLong", { need: sc.needed });
+  return t("tagman.scored.noneLong", { have: sc.examples, need: sc.needed });
+}
+
+/** The rows: scored, when the rule was fitted and for which model, and from what score it suggests. */
+function scoringRows(sc: scoring.Scored): { label: string; value: string }[] {
+  const rows = [{ label: t("tagman.scoring.scored"), value: scoredLong(sc) }];
+  const rule = sc.rule;
+  if (rule && rule.fittedMs > 0) {
+    const fitted = t("tagman.scoring.fittedFor", {
+      time: formatShortDateTime(rule.fittedMs),
+      model: nameOf(scoring.state.value?.embedder ?? ""),
+    });
+    rows.push({
+      label: t("tagman.scoring.fitted"),
+      value: rule.due ? t("tagman.scoring.again", { text: fitted }) : fitted,
+    });
+  }
+  if (rule && rule.suggestsAt > 0)
+    rows.push({
+      label: t("tagman.scoring.suggests"),
+      value: t("tagman.scoring.from", { score: formatPercent(rule.suggestsAt) }),
+    });
+  return rows;
+}
+
+/** How the tag is scored, and "Find images for this tag" once it can be. */
+function Scoring({ tag }: TagPanelProps): JSX.Element {
+  const sc = scoring.scoredOf(tag);
+  return (
+    <div class="tagman__counts tagman__scoring">
+      <PropertyList items={scoringRows(sc)} />
+      {sc.how === "none" ? null : (
+        <Button size="sm" onClick={() => findImagesFor(tag.id)}>
+          {t("tagmatch.find")}
+        </Button>
+      )}
     </div>
   );
 }

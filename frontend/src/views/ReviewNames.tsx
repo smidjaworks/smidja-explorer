@@ -1,7 +1,8 @@
 // A new name on the review screen (board 4, ADR 0045 §4): found on files,
 // but no tag has it. Create the tag (the name as found and the kind
 // proposed, both editable), say it is the same as an existing tag (an
-// alias), or "Not a tag"; Later goes on. With several names picked: create
+// alias), or "Not a tag"; Later goes on. A character a tagger gave comes
+// with the series it proposes: "Create the tag and its series". With several names picked: create
 // them as their kinds, or "Not tags". An answer settles every file with it.
 
 import type { JSX } from "preact";
@@ -53,6 +54,7 @@ function OneName({ group }: ReviewNameProps): JSX.Element {
   const [name, setName] = useState(group.name);
   const [kind, setKind] = useState<TagKind>(kindOf(group.type));
   const [mapping, setMapping] = useState(false);
+  const series = group.series?.[0] ?? "";
   return (
     <div class="review__name">
       <Heading title={group.name} meta={kindName(group.type)}>
@@ -64,10 +66,17 @@ function OneName({ group }: ReviewNameProps): JSX.Element {
         </span>
         <KindChoice kind={kind} onSelect={setKind} />
       </div>
+      {series && kind === "character" ? <p class="hint">{t("review.name.series", { series })}</p> : null}
       <div class="review__actions">
-        <Button size="sm" variant="primary" onClick={() => void answers.createTag(name.trim(), kind)}>
-          {t("review.name.create")}
-        </Button>
+        {series && kind === "character" ? (
+          <Button size="sm" variant="primary" onClick={() => void answers.createWithSeries(name.trim(), series)}>
+            {t("review.name.createSeries")}
+          </Button>
+        ) : (
+          <Button size="sm" variant="primary" onClick={() => void answers.createTag(name.trim(), kind)}>
+            {t("review.name.create")}
+          </Button>
+        )}
         <Button size="sm" onClick={() => setMapping(!mapping)}>
           {t("review.name.same")}
         </Button>

@@ -31,6 +31,9 @@ const (
 	// settingCensus holds the version of the counted taggers the census was
 	// last made with; another runs it again.
 	settingCensus = "census.models"
+	// settingWaiting holds how many general names the last census found
+	// under the gate: review's "waiting" count.
+	settingWaiting = "census.waiting"
 )
 
 // Census runs the census in the background. The zero value is not usable;
@@ -40,6 +43,9 @@ type Census struct {
 	roles func() *models.Registry
 	// Held says whether background work is held; nil holds never. Set it before Start.
 	Held func() bool
+	// Counted is told after each census: the count of names waiting may
+	// have changed. nil tells no one. Set it before Start.
+	Counted func()
 
 	wake chan struct{}
 	life group
@@ -152,13 +158,17 @@ func taggerRules(reg *models.Registry) merge.Rules {
 // Run counts the keys, stores the count, and marks for the merge the
 // files of the keys that reached the gate with it.
 func (s *Census) Run(ctx context.Context, rules merge.Rules) error {
-	counts := map[string]int{}
-	err := s.walk(ctx, rules, func(_ c.FileID, keys []string) {
-		for _, k := range keys {
-			counts[k]++
+	counts, kinds := map[string]int{}, map[string]c.TagType{}
+	err := s.walk(ctx, rules, func(_ c.FileID, names []censusName) {
+		for _, n := range names {
+			counts[n.key]++
+			kinds[n.key] = n.kind
 		}
 	})
 	if err != nil {
+		return err
+	}
+	if err := s.putWaiting(ctx, counts, kinds); err != nil {
 		return err
 	}
 	crossed, err := s.crossing(ctx, counts)
@@ -199,9 +209,9 @@ func (s *Census) crossing(ctx context.Context, counts map[string]int) (map[strin
 // markCrossed marks the files of the crossing keys for the merge.
 func (s *Census) markCrossed(ctx context.Context, rules merge.Rules, crossed map[string]bool) error {
 	var files []c.FileID
-	err := s.walk(ctx, rules, func(f c.FileID, keys []string) {
-		for _, k := range keys {
-			if crossed[k] {
+	err := s.walk(ctx, rules, func(f c.FileID, names []censusName) {
+		for _, n := range names {
+			if crossed[n.key] {
 				files = append(files, f)
 				return
 			}
@@ -215,7 +225,7 @@ func (s *Census) markCrossed(ctx context.Context, rules merge.Rules, crossed map
 
 // walk streams the taggers' evidence a page of files at a time and hands
 // each file's keys at censusAt or more, held between two pages.
-func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID, []string)) error {
+func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID, []censusName)) error {
 	empty := merge.NewVocabulary(nil, nil, nil)
 	after := c.FileID(0)
 	for turn(ctx, s.Held) {
@@ -228,7 +238,7 @@ func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID
 			for end < len(rows) && rows[end].File == rows[start].File {
 				end++
 			}
-			each(rows[start].File, censusKeys(rows[start:end], empty, rules))
+			each(rows[start].File, censusNames(rows[start:end], empty, rules))
 			start = end
 		}
 		after = rows[len(rows)-1].File
@@ -236,15 +246,60 @@ func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID
 	return ctx.Err()
 }
 
-// censusKeys are the keys of a file's names at censusAt or more, each
-// once: every name is new to an empty vocabulary, so each is one
-// candidate with the confidence of every tagger together.
-func censusKeys(rows []c.Evidence, empty *merge.Vocabulary, rules merge.Rules) []string {
-	var keys []string
+// censusName is a name's key and the kind its tagger proposes.
+type censusName struct {
+	key  string
+	kind c.TagType
+}
+
+// censusNames are a file's names at censusAt or more, each once: every
+// name is new to an empty vocabulary, so each is one candidate with the
+// confidence of every tagger together.
+func censusNames(rows []c.Evidence, empty *merge.Vocabulary, rules merge.Rules) []censusName {
+	var out []censusName
 	for _, cand := range merge.Candidates(rows, empty, rules) {
 		if cand.Confidence >= censusAt {
-			keys = append(keys, cand.Key)
+			out = append(out, censusName{cand.Key, cand.Type})
 		}
 	}
-	return keys
+	return out
+}
+
+// putWaiting stores how many general names no tag has are under the gate,
+// and tells Counted.
+func (s *Census) putWaiting(ctx context.Context, counts map[string]int, kinds map[string]c.TagType) error {
+	v, err := readVocabulary(ctx, s.lib)
+	if err != nil {
+		return err
+	}
+	n := 0
+	for key, files := range counts {
+		if files < c.CensusMin && waitingKind(kinds[key]) && !known(v, key) {
+			n++
+		}
+	}
+	value, _ := json.Marshal(n)
+	if err := s.lib.PutSetting(ctx, settingWaiting, string(value)); err != nil {
+		return err
+	}
+	if s.Counted != nil {
+		s.Counted()
+	}
+	return nil
+}
+
+// waitingKind says whether a name of the kind waits for the gate: a
+// general name, or one whose kind is not known.
+func waitingKind(kind c.TagType) bool { return kind == "" || kind == c.TagGeneral }
+
+// known says whether a tag or an alias has the key, or it is ignored.
+func known(v *merge.Vocabulary, key string) bool {
+	_, ok := v.Lookup(key, "")
+	return ok || v.Ignored(key)
+}
+
+// waitingNames is how many general names the last census found under the
+// gate; 0 before any.
+func waitingNames(ctx context.Context, lib c.SettingsStore) (int, error) {
+	return readSettingOr(ctx, lib, settingWaiting, 0)
 }

@@ -7,7 +7,7 @@ import { run } from "../actions";
 import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
-import { duplicatesShown, historyShown, queueShown, reviewShown, tagsShown } from "../tabs";
+import { duplicatesShown, historyShown, queueShown, reviewShown, tagMatchShown, tagsShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { BatchMenu } from "./BatchMenu";
@@ -24,9 +24,15 @@ import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
-/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review or the history. */
+/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review, the history or the images for a tag. */
 const toolShown = (): boolean =>
-  settingsOpen.value || queueShown() || tagsShown() || duplicatesShown() || reviewShown() || historyShown();
+  settingsOpen.value ||
+  queueShown() ||
+  tagsShown() ||
+  duplicatesShown() ||
+  reviewShown() ||
+  historyShown() ||
+  tagMatchShown();
 
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();

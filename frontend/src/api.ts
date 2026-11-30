@@ -50,6 +50,21 @@ import type {
   RootChoice,
   UnmatchedFile as UnmatchedFileDTO,
 } from "../bindings/reflib/internal/api/models";
+// Phase 4 screens, part 2 (WP11b): the governor's overrides, the backlog per model, the photo rule, the models on a file, tag scoring
+import * as RoleService from "../bindings/reflib/internal/app/roleservice";
+import * as ModelCatalogue from "../bindings/reflib/internal/models/service";
+import { DescribeProgress as DescribeProgressEvent } from "../bindings/events";
+import type {
+  DescribeProgress as DescribeProgressDTO,
+  GPUReading,
+  ModelOnFile as ModelOnFileDTO,
+  ModelProgress,
+  RoleRuleChange,
+  RoleRuleDTO,
+  TagMatches as TagMatchesDTO,
+  TagScoring,
+  TagScoringState as TagScoringStateDTO,
+} from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
   AboutApp,
@@ -406,6 +421,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(ViewsChangedEvent, (d) => check(ViewsChangedEvent, d.rev)),
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
+    on(DescribeProgressEvent, (d) => check(DescribeProgressEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -850,8 +866,10 @@ export type EntryKind = ReviewKind | "ignored";
 /** How much waits of each kind, in all, and on how many files. */
 export type ReviewCounts = Omit<ReviewCountDTO, "rev">;
 /** The files of one kind that share a key: a tag, a set of candidates, or a new name. */
-export interface ReviewGroup extends Omit<ReviewGroupDTO, "kind" | "tags"> {
+export interface ReviewGroup extends Omit<ReviewGroupDTO, "kind" | "tags" | "series"> {
   kind: ReviewKind;
+  /** For a new character a tagger gave, the series its tagger proposes (phase 4). */
+  series?: readonly string[] | null;
   /** The tag of a suggestion or an unsure item; the candidates of a conflict; empty for a new name. */
   tags: readonly number[];
 }
@@ -864,15 +882,20 @@ export interface ReviewGroupPage {
 export interface ReviewFile extends Omit<ReviewFileDTO, "producers"> {
   producers: readonly string[];
 }
-/** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives. */
-export type Evidence = EvidenceDTO;
+/** One piece of evidence: its producer, the sidecar's format, what of it, the text as written, and what it gives; a model's ID and raw score, or the classifier's rule and its examples (phase 4). */
+export interface Evidence
+  extends
+    Omit<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives">,
+    Partial<Pick<EvidenceDTO, "model" | "raw" | "rule" | "positives" | "negatives">> {}
 /** A tag an item proposes (0 for a new name), with its confidence and evidence. */
 export interface Candidate extends Omit<CandidateDTO, "evidence"> {
   evidence: readonly Evidence[];
 }
 /** One thing waiting on a file, with its candidates and those of its kind that disagreed. */
-export interface ReviewEntry extends Omit<ReviewEntryDTO, "kind" | "candidates" | "disagreed"> {
+export interface ReviewEntry extends Omit<ReviewEntryDTO, "kind" | "candidates" | "disagreed" | "series"> {
   kind: EntryKind;
+  /** For a new character a tagger gave, the series its tagger proposes (phase 4). */
+  series?: readonly string[] | null;
   candidates: readonly Candidate[];
   disagreed: readonly Candidate[];
 }
@@ -898,6 +921,7 @@ const countsOf = ({
   newNamesFromSites,
   total,
   files,
+  waiting,
 }: ReviewCountDTO): ReviewCounts => ({
   suggested,
   unsure,
@@ -906,6 +930,7 @@ const countsOf = ({
   newNamesFromSites,
   total,
   files,
+  waiting,
 });
 const entryKindOf = (code: string): EntryKind => (code === "ignored" ? code : reviewKindOf(code));
 const candidateOf = (c: CandidateDTO): Candidate => ({ ...c, evidence: c.evidence ?? [] });
@@ -1240,3 +1265,99 @@ export async function undoStep(step: number): Promise<boolean> {
 }
 /** Calls back on every exchange.progress event. Returns the function that stops it. */
 export const onExchange = (fn: (now: Exchange) => void): (() => void) => on(ExchangeEvent, fn);
+
+// ---- phase 4 screens, part 2 (WP11b) ----
+// The governor's overrides and its readings (boards 6 and 7), the backlog per model, the photo tagger's
+// folder rules and the models on a file (board 48), how tags are scored (board 38), and "Find images for
+// this tag" (board 27).
+
+/** Why the models are held, besides the reasons of a pause (api.ReasonGPUBusy, ...). */
+export const REASON_GPU_BUSY = "gpu_busy";
+export const REASON_SCHEDULE = "schedule";
+export const REASON_MANUAL = "manual";
+export const REASON_GPU_CHECK = "gpu_check";
+export const REASON_GPU_MEMORY = "gpu_memory";
+/** A listed program holds them: the reason is this and the program's name. */
+export const REASON_PROGRAM = "program:";
+/** The owner's overrides (BackgroundState.override). */
+export const OVERRIDE_RUN_NOW = "run_now";
+export const OVERRIDE_PAUSE = "pause";
+/** The longest "Run now" lasts, in minutes. */
+export const RUN_NOW_MINUTES = 120;
+/** "Pause for an hour", in minutes. */
+export const PAUSE_MINUTES = 60;
+/** When the models work (Settings.backgroundMode). */
+export type BackgroundMode = "auto" | "scheduled" | "manual";
+export const BACKGROUND_MODES: readonly BackgroundMode[] = ["auto", "scheduled", "manual"];
+
+/** Lets the models run for up to two hours whatever the card, the list and the hours say. */
+export const runNow = (minutes: number = RUN_NOW_MINUTES): Promise<void> => JobService.RunNow(minutes);
+/** Ends "Run now". */
+export const endRunNow = (): Promise<void> => JobService.RunNow(0);
+/** Holds all background work for an hour. */
+export const pauseFor = (minutes: number = PAUSE_MINUTES): Promise<void> => JobService.PauseFor(minutes);
+/** Ends "Pause for an hour". */
+export const endPause = (): Promise<void> => JobService.PauseFor(0);
+
+export type { GPUReading, ModelProgress, RoleRuleChange, TagScoring };
+/** The last reading of the graphics card. */
+export const gpuReading = (): Promise<GPUReading> => JobService.GPU();
+/** The programs running now, by file name: what "Add a program" offers. */
+export const runningPrograms = (): Promise<string[]> => JobService.RunningPrograms().then((p) => p ?? []);
+
+/** How far each model's backlog is: the jobs in each state, and the files done since the app started. */
+export interface DescribeProgress {
+  rev: number;
+  paused: boolean;
+  models: readonly ModelProgress[];
+}
+const describeOf = (d: DescribeProgressDTO): DescribeProgress => ({
+  rev: d.rev,
+  paused: d.paused,
+  models: d.models ?? [],
+});
+export const describeProgress = (): Promise<DescribeProgress> => JobService.Describe().then(describeOf);
+/** Calls back on every describe.progress event. Returns the function that stops it. */
+export const onDescribeProgress = (fn: (now: DescribeProgress) => void): (() => void) =>
+  on(DescribeProgressEvent, (d) => fn(describeOf(d)));
+
+/** The models of the catalogue and those installed, by ID, with the name the catalogue gives each. */
+export async function modelNames(): Promise<Map<string, string>> {
+  const state = await ModelCatalogue.Models();
+  return new Map((state.models ?? []).map((m) => [m.id, m.name]));
+}
+
+/** The photo tagger's role, which reads only photos (board 48). */
+export const ROLE_PHOTO = "tagger:image:photo";
+/** A folder's rule for a role; "" is as found (the nearest folder above counts). */
+export type RoleMode = "always" | "never" | "";
+/** A library folder's rule for a role. */
+export interface RoleRule extends Omit<RoleRuleDTO, "mode"> {
+  mode: RoleMode;
+}
+const roleModeOf = (code: string): RoleMode => (code === "always" || code === "never" ? code : "");
+/** Every folder's rule. */
+export const roleRules = (): Promise<RoleRule[]> =>
+  RoleService.RoleRules().then((list) => (list ?? []).map((r) => ({ ...r, mode: roleModeOf(r.mode) })));
+/** Sets the rule of library folders for a role, one step of undo; what it made due or took off. */
+export const setRoleRule = (dirs: readonly number[], role: string, mode: RoleMode): Promise<RoleRuleChange> =>
+  RoleService.SetRoleRule([...dirs], role, mode);
+/** What a model of a role did with a file. */
+export type ModelOnFile = ModelOnFileDTO;
+/** Each role's model and what it did with the file: "Taggers on this file". */
+export const fileModels = (file: number): Promise<ModelOnFile[]> => RoleService.FileModels(file).then((m) => m ?? []);
+
+/** How every tag is scored by the classifier; no embedder means the column is not shown. */
+export interface TagScoringState extends Omit<TagScoringStateDTO, "tags"> {
+  tags: readonly TagScoring[];
+}
+export const tagScoring = (): Promise<TagScoringState> =>
+  TagService.Scoring().then((s) => ({ ...s, tags: s.tags ?? [] }));
+/** The images found for a tag, best first, and how much of the library has been read for it. */
+export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity"> {
+  files: readonly FileRow[];
+  similarity: readonly number[];
+}
+/** Finds the library's images for a tag, from its rule or else its description; nothing is written. */
+export const findImages = (tag: number, limit: number): Promise<TagMatches> =>
+  TagService.FindImages(tag, limit).then((m) => ({ ...m, files: m.files ?? [], similarity: m.similarity ?? [] }));

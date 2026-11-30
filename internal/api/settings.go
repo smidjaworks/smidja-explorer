@@ -29,6 +29,18 @@ type SettingsDTO struct {
 	// (ADR 0021). Both on until the owner turns one off.
 	PauseFullScreen bool `json:"pauseFullScreen"`
 	PauseOnBattery  bool `json:"pauseOnBattery"`
+	// The heavy work's rules (ADR 0047 §12, board 7). PauseGPU holds the
+	// models while other programs use the graphics card; on until the
+	// owner turns it off. BackgroundMode is a Background constant; From and
+	// To are the set hours, local, 0 to 23 (01:00 to 07:00 until changed;
+	// the same hour twice is the whole day). BackgroundPrograms hold the
+	// models while one of them runs: file names, none until the owner adds
+	// one.
+	PauseGPU           bool     `json:"pauseGpu"`
+	BackgroundMode     string   `json:"backgroundMode"`
+	BackgroundFrom     int      `json:"backgroundFrom"`
+	BackgroundTo       int      `json:"backgroundTo"`
+	BackgroundPrograms []string `json:"backgroundPrograms"`
 	// DateGroups shows the files in groups by date (Today, Yesterday, ...)
 	// while the first sort key is a date (board 30). One switch for every
 	// folder and tab; on until the owner turns it off.
@@ -60,6 +72,13 @@ type PanelDTO struct {
 	NavigatorOff bool `json:"navigatorOff"`
 	Why          bool `json:"why"`
 }
+
+// When the models work on the graphics card (SettingsDTO.BackgroundMode).
+const (
+	BackgroundAuto      = "auto"      // whenever the card and the programs allow
+	BackgroundScheduled = "scheduled" // only at the set hours
+	BackgroundManual    = "manual"    // "Only when I say": only after "Run now"
+)
 
 // How often the clean-up of thumbs.db runs (the setting "Clean up
 // thumbnails"); every week until the owner changes it.

@@ -125,6 +125,11 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 		return s, err
 	}
 	pausesOut(&s, pauses)
+	rules, err := storedBackgroundRules(ctx, k.Lib)
+	if err != nil {
+		return s, err
+	}
+	rulesOut(&s, rules)
 	if err := k.foldsOut(ctx, &s); err != nil {
 		return s, err
 	}
@@ -173,7 +178,8 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 // Set stores the settings that are built so far: the thumbnail size and
 // quality, how often the thumbnails are cleaned up, the switch for
 // deleting, the default order, the theme, the switch for hidden files, the
-// switches that pause the background work, the switch for the date groups
+// switches that pause the background work and the heavy work's mode, hours
+// and programs, the switch for the date groups
 // and what closing the window does. Starting with Windows has a call of its
 // own.
 // The folder lists have calls of their own. A thumbnail size, quality or
@@ -195,6 +201,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.putPauses(ctx, next); err != nil {
+		return err
+	}
+	if err := s.core.PutBackgroundRules(ctx, rulesIn(next)); err != nil {
 		return err
 	}
 	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {

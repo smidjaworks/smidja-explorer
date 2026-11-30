@@ -6,12 +6,16 @@ import * as collections from "./collections";
 import * as datafolder from "./datafolder";
 import * as dupes from "./duplicates";
 import * as exchange from "./exchange";
+import * as filemodels from "./filemodels";
 import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
 import * as library from "./library";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
+import * as modelwork from "./modelwork";
+import * as photorules from "./photorules";
+import * as tagscoring from "./tagscoring";
 import * as pins from "./pins";
 import * as review from "./review";
 import * as savedviews from "./savedviews";
@@ -59,6 +63,11 @@ function listenToWork(): void {
   savedviews.listen();
   undo.listen();
   exchange.listen();
+  // Phase 4 (WP11b): the models' backlog, the photo tagger's folder rules, how tags are scored
+  modelwork.start();
+  photorules.listen();
+  void photorules.load();
+  void tagscoring.load();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -71,6 +80,7 @@ export function listenToChanges(): void {
     void tagging.changedElsewhere(files, all);
     viewer.tagsChanged(files, all);
     suggestions.tagsChanged(files, all);
+    filemodels.tagsChanged(files, all);
     if (tabs.tagsShown()) void tagman.load();
     if (tabs.duplicatesShown() && dupes.shows(files, all)) void dupes.load();
     review.tagsChanged(files, all);
@@ -92,6 +102,7 @@ export function readShownAgain(): void {
   void tagging.changedElsewhere([], true);
   viewer.tagsChanged([], true);
   suggestions.tagsChanged([], true);
+  filemodels.tagsChanged([], true);
   if (tabs.tagsShown()) void tagman.load();
   if (tabs.duplicatesShown()) void dupes.load();
   dupes.recountSoon();
@@ -103,4 +114,7 @@ export function readShownAgain(): void {
   void collections.load();
   void savedviews.load();
   void undo.load();
+  void modelwork.load();
+  void photorules.load();
+  void tagscoring.load();
 }

@@ -14,12 +14,13 @@ import * as set from "./settings";
 import * as sources from "./sources";
 import * as s from "./state";
 import * as tagman from "./tagmanager";
+import * as tagmatch from "./tagmatch";
 import * as undo from "./undo";
 import * as viewer from "./viewer";
 
 export type TabKind = "folder" | ToolKind;
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history";
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history" | "tagmatch";
 
 /** What is kept of a tab between runs. */
 export interface KeptTab {
@@ -72,6 +73,9 @@ export const duplicatesShown = (): boolean => activeTab()?.kind === "duplicates"
 
 /** The review screen is on screen (design board 4). */
 export const reviewShown = (): boolean => activeTab()?.kind === "review";
+
+/** "Images for a tag" is on screen (board 27). It is not kept between runs. */
+export const tagMatchShown = (): boolean => activeTab()?.kind === "tagmatch";
 
 /** The history of undo is on screen (board 42). */
 export const historyShown = (): boolean => activeTab()?.kind === "history";
@@ -202,6 +206,18 @@ export function reviewGroup(kind: api.ReviewKind, key: string, file?: number): v
 export function reviewSiteNames(): void {
   review.openOn("unresolved", "", true);
   openTool("review");
+}
+
+/** "Find images for this tag" (board 27): its tab, looking afresh for the tag. */
+export function findImagesFor(tag: number): void {
+  void tagmatch.find(tag);
+  openTool("tagmatch");
+}
+
+/** Closes the tab of the images for a tag. */
+export function closeTagMatch(): void {
+  const open = tabs.value.find((t) => t.kind === "tagmatch");
+  if (open) close(open.id);
 }
 
 /** Shows the history of undo in its own tab (board 42): from "Show history" in the menus, a toast, and Settings › Data. */

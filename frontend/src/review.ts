@@ -21,6 +21,8 @@ import { KINDS } from "./tagmanager";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
+/** On how many files a tagger's general name must be before it is a new name (ADR 0047 §8, the census). */
+export const CENSUS_MIN = 20;
 /** The most groups one call returns. */
 const CALL_MAX = 500;
 
@@ -32,6 +34,7 @@ const none: api.ReviewCounts = {
   newNamesFromSites: 0,
   total: 0,
   files: 0,
+  waiting: 0,
 };
 
 /** How much waits, for the sidebar and the kinds. */

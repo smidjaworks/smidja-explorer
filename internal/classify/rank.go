@@ -53,3 +53,24 @@ func Rank(views Views, query []float32, n int) []Match {
 	})
 	return all[:min(n, len(all))]
 }
+
+// RankRule is the n files whose views score highest under a tag's rule,
+// best first, each with its probability in Cosine's place ("Find images
+// for this tag" from the owner's examples). It writes nothing.
+func RankRule(views Views, r c.ClassifierRule, n int) []Match {
+	if n <= 0 {
+		return nil
+	}
+	var all []Match
+	for file, vecs := range views {
+		m := Match{File: file}
+		for _, v := range vecs {
+			m.Cosine = max(m.Cosine, Score(r, v))
+		}
+		all = append(all, m)
+	}
+	slices.SortFunc(all, func(a, b Match) int {
+		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
+	})
+	return all[:min(n, len(all))]
+}

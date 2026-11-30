@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ReviewEntry, Tag } from "../api";
+import { names } from "../modelnames";
 import { vocabulary } from "../tagging";
 import { reviewFiles, reviewGroup } from "../test/fakeReview";
 import { groupCells } from "./ReviewGroups";
@@ -36,15 +37,17 @@ describe("the review screen's text", () => {
     expect(groupBody(g, reviewFiles([1], 0.8, []))).toBe("Suggested for 1 file, 80%.");
   });
 
-  it("gives a group its percentage, and a new name its kind and site", () => {
+  it("gives a group its percentage, and a new name its kind, series and site", () => {
     const tag = reviewGroup("suggested", ",30,", { tags: [30], name: "x", files: 1234, score: 0.874 });
     expect(groupCells(tag).slice(1)).toEqual([
       { text: "87%", mono: true },
       { text: "1,234", mono: true },
     ]);
     const name = reviewGroup("unresolved", "neko", { name: "neko", type: "artist", files: 3, siteName: "Danbooru" });
-    expect(groupCells(name)).toEqual(["neko", "Artist", "Danbooru", { text: "3", mono: true }]);
-    expect(groupCells({ ...name, siteName: "" })[2]).toBe("Not known");
+    expect(groupCells(name)).toEqual(["neko", "Artist", "", "Danbooru", { text: "3", mono: true }]);
+    expect(groupCells({ ...name, siteName: "" })[3]).toBe("Not known");
+    const character = { ...name, name: "cartethyia", type: "character", series: ["wuthering waves"] };
+    expect(groupCells(character).slice(1, 3)).toEqual(["Character", "wuthering waves"]); // the series a tagger proposes
   });
 
   it("names an ignored name on a file without a score", () => {
@@ -60,6 +63,31 @@ describe("the evidence of an item", () => {
     expect(evidenceLabel(piece)).toBe("File name");
     expect(evidenceValue(piece)).toBe("hatsune_miku, a tag in the name · 50%");
     expect(evidenceValue({ ...piece, producer: "sidecar", from: "tag", score: 0.8 })).toBe("hatsune_miku · 80%");
+  });
+  it("names a model by its catalogue name with its own score, the examples, or the description (phase 4)", () => {
+    names.value = new Map([["pixai-v0.9", "PixAI tagger v0.9"]]);
+    const tagger = {
+      producer: "tagger",
+      format: "",
+      from: "",
+      text: "raiden_shogun",
+      score: 0.8,
+      model: "pixai-v0.9",
+      raw: 0.92,
+    };
+    expect(evidenceLabel(tagger)).toBe("PixAI tagger v0.9, 92%");
+    const rule = {
+      producer: "classifier",
+      format: "",
+      from: "",
+      text: "",
+      score: 0.81,
+      rule: "linear",
+      positives: 12,
+      negatives: 3,
+    };
+    expect(evidenceLabel(rule)).toBe("Your examples: 12 confirmed, 3 rejected");
+    expect(evidenceLabel({ ...rule, rule: "phrase" })).toBe("Description");
   });
 });
 

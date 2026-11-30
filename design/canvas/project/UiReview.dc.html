@@ -257,13 +257,13 @@ const p4why = [
   { label: 'Sidecar', value: '.txt: raiden_shogun · 80 %' },
   { label: 'Tagger', value: 'PixAI tagger, 89 % · 80 %' },
 ];
-const p4ncols = 'minmax(0, 1fr) 96px minmax(0, 1fr) 64px';
-const p4nh = ['Name', 'Kind', 'Series proposed', 'Files'];
+const p4ncols = 'minmax(0, 1fr) 72px minmax(0, 1fr) 72px 44px';
+const p4nh = ['Name', 'Kind', 'Series proposed', 'Site', 'Files'];
 const p4names = [
-  { cells: ['cartethyia', 'Character', 'wuthering waves', { text: '38', mono: true }], selected: true },
-  { cells: ['castorice', 'Character', 'honkai: star rail', { text: '21', mono: true }] },
-  { cells: ['wuthering waves', 'Series', '', { text: '412', mono: true }] },
-  { cells: ['phoebe (wuthering waves)', 'Character', 'wuthering waves', { text: '9', mono: true }] },
+  { cells: ['cartethyia', 'Character', 'wuthering waves', 'No site', { text: '38', mono: true }], selected: true },
+  { cells: ['castorice', 'Character', 'honkai: star rail', 'No site', { text: '21', mono: true }] },
+  { cells: ['wuthering waves', 'Series', '', 'No site', { text: '412', mono: true }] },
+  { cells: ['phoebe (wuthering waves)', 'Character', 'wuthering waves', 'No site', { text: '9', mono: true }] },
 ];
 const p4gcols = 'minmax(0, 1fr) 80px';
 const p4gh = ['Name', 'Files'];
@@ -282,7 +282,7 @@ const p4rules = [
 const p4questions = [
   { n: 'Q1', text: 'The 20-file waiting count shows as a banner in New names.' },
   { n: 'Q2', text: 'Creating a character creates its series in the same press.' },
-  { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s short names: "PixAI tagger", "JoyTag".' },
+  { n: 'Q3', text: 'Model names in "Found from" are the catalogue\'s names: "PixAI tagger v0.9", "JoyTag" (the catalogue has no shorter form).' },
 ];
 return { yes: true, mixed: 'mixed', gcols, groups, tiles, fcols, fileItems, why, ccols, cHead, cands, ncols, nHead, names, producers, rules, p4found, p4tiles, p4why, p4ncols, p4nh, p4names, p4gcols, p4gh, p4gen, p4mcols, p4mh, p4med, p4rules, p4questions };
 }

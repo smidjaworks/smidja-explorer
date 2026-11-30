@@ -145,7 +145,7 @@ body{margin:0}
 <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">How a tag is scored, in the table</span>
 <div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{p4sh}}" columns="{{p4scols}}"></x-import><sc-for list="{{p4srows}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{p4scols}}"></x-import></sc-for></div>
-<span style="color: var(--mute)">A column of the table, sortable like the others. "Not scored" says what it lacks.</span>
+<span style="color: var(--mute)">A column of the table, shown while an image similarity model is in use. "Not scored" says what it lacks. The table has no sorting yet; when it has, "Not scored" sorts first (Q3).</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The chosen tag: how it is scored</span>
 <x-import component-from-global-scope="AtelierPaper.Heading" title="hatsune miku" meta="Character · vocaloid"></x-import>

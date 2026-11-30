@@ -486,6 +486,18 @@ func (s *Supervisor) report(state, message string) {
 	}
 }
 
+// reportModels tells onState the models loaded now, after a load or an
+// unload: the state is the same, the list is not (the queue's "Models
+// loaded", board 6).
+func (s *Supervisor) reportModels() {
+	s.mu.Lock()
+	snapshot := s.snapshot()
+	s.mu.Unlock()
+	if s.onState != nil {
+		s.onState(snapshot)
+	}
+}
+
 // snapshot is the state with the models as they are now. Called with mu
 // held.
 func (s *Supervisor) snapshot() State {
