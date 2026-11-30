@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,44 +12,93 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors/sqlitevec"
 )
 
-func TestADamagedThumbsFileIsSetAsideAndMadeAgain(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, sqlitethumbs.FileName)
-	junk := bytes.Repeat([]byte("not a database "), 1000)
-	if err := os.WriteFile(path, junk, 0o644); err != nil {
-		t.Fatal(err)
+// remakeable are the files that are set aside and made again when damaged,
+// each opened as the app opens it.
+var remakeable = map[string]func(ctx context.Context, path string) (io.Closer, bool, error){
+	sqlitethumbs.FileName: func(ctx context.Context, path string) (io.Closer, bool, error) {
+		return openRemakeable(ctx, path, sqlitethumbs.Open)
+	},
+	sqlitevec.FileName: func(ctx context.Context, path string) (io.Closer, bool, error) {
+		return openRemakeable(ctx, path, sqlitevec.Open)
+	},
+}
+
+func TestADamagedFileThatCanBeMadeAgainIsSetAside(t *testing.T) {
+	for name, open := range remakeable {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, name)
+			junk := bytes.Repeat([]byte("not a database "), 1000)
+			if err := os.WriteFile(path, junk, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			store, remade, err := open(context.Background(), path)
+			if err != nil || !remade {
+				t.Fatalf("remade %v, %v", remade, err)
+			}
+			_ = store.Close()
+			if !keptAside(t, dir, name, junk) {
+				t.Errorf("the damaged file is not kept as it was")
+			}
+		})
 	}
-	thumbs, remade, err := openThumbs(context.Background(), path)
-	if err != nil || !remade {
-		t.Fatalf("remade %v, %v", remade, err)
-	}
-	_ = thumbs.Close()
+}
+
+// keptAside reports whether the file set aside as damaged holds junk.
+func keptAside(t *testing.T, dir, name string, junk []byte) bool {
+	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	kept := false
 	for _, e := range entries {
-		if strings.HasPrefix(e.Name(), "thumbs.db.damaged-") && !strings.HasSuffix(e.Name(), "-wal") && !strings.HasSuffix(e.Name(), "-shm") {
+		if strings.HasPrefix(e.Name(), name+".damaged-") && !strings.HasSuffix(e.Name(), "-wal") && !strings.HasSuffix(e.Name(), "-shm") {
 			got, _ := os.ReadFile(filepath.Join(dir, e.Name()))
-			kept = bytes.Equal(got, junk)
+			return bytes.Equal(got, junk)
 		}
 	}
-	if !kept {
-		t.Errorf("the damaged file is not kept as it was: %v", entries)
+	return false
+}
+
+func TestAWholeFileIsOpenedAsItIs(t *testing.T) {
+	for name, open := range remakeable {
+		path := filepath.Join(t.TempDir(), name)
+		for range 2 {
+			store, remade, err := open(context.Background(), path)
+			if err != nil || remade {
+				t.Fatalf("%s: remade %v, %v", name, remade, err)
+			}
+			_ = store.Close()
+		}
 	}
 }
 
-func TestAWholeThumbsFileIsOpenedAsItIs(t *testing.T) {
-	path := filepath.Join(t.TempDir(), sqlitethumbs.FileName)
-	for range 2 {
-		thumbs, remade, err := openThumbs(context.Background(), path)
-		if err != nil || remade {
-			t.Fatalf("remade %v, %v", remade, err)
-		}
-		_ = thumbs.Close()
+// The app opens vectors.db with the others, at 32 KB pages (ADR 0047 §6),
+// and brings it up to date in the start-up window like them.
+func TestTheAppOpensVectorsDBAt32KBPages(t *testing.T) {
+	dir := t.TempDir()
+	opened, err := openStores(context.Background(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opened.vectors == nil {
+		t.Fatal("vectors.db was not opened")
+	}
+	if space, err := opened.vectors.Space(context.Background()); err != nil || space.Bytes%sqlitevec.PageSize != 0 {
+		t.Errorf("vectors.db: %+v, %v; want whole pages of %d", space, err, sqlitevec.PageSize)
+	}
+	for _, closer := range []io.Closer{opened.vectors, opened.thumbs, opened.lib} {
+		_ = closer.Close()
+	}
+	found := false
+	for _, db := range databasesOf(dir) {
+		found = found || db.path == filepath.Join(dir, sqlitevec.FileName)
+	}
+	if !found {
+		t.Errorf("vectors.db is not one of the data folder's databases")
 	}
 }
 

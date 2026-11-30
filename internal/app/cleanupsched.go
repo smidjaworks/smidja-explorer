@@ -67,6 +67,10 @@ func storedCleanupEvery(ctx context.Context, store c.SettingsStore) (string, err
 type Cleanup struct {
 	lib   c.Library
 	sweep sweeper
+	held  func() bool
+	// vectors sweeps vectors.db after thumbs.db; nil when UseVectors was
+	// not called.
+	vectors *vectorSweep
 	// Emit sends thumbs.cleanup when a run starts and ends. nil sends nothing.
 	Emit Emit
 
@@ -83,13 +87,13 @@ type Cleanup struct {
 // held (the owner's pause, the governor, a failed write); the sweep waits
 // while it is. nil holds never.
 func NewCleanup(lib c.Library, store c.ThumbStore, held func() bool) *Cleanup {
-	u := &Cleanup{lib: lib, wake: make(chan struct{}, 1)}
-	u.sweep = sweeper{
-		lib: lib, store: store, now: time.Now,
-		turn: func(ctx context.Context) error { return waitWhile(ctx, held) },
-	}
+	u := &Cleanup{lib: lib, wake: make(chan struct{}, 1), held: held}
+	u.sweep = thumbSweeper(lib, store, u.turn)
 	return u
 }
+
+// turn waits while background work is held.
+func (u *Cleanup) turn(ctx context.Context) error { return waitWhile(ctx, u.held) }
 
 // Start begins the schedule. Call it once the first screen is ready.
 func (u *Cleanup) Start() { u.looks.Start(cleanupFirstWait, cleanupLookEvery, u.wake, u.look) }
@@ -133,10 +137,16 @@ func (u *Cleanup) due(ctx context.Context) (bool, error) {
 	return cleanupDue(last.At, time.Now(), cleanupEvery[every]), nil
 }
 
-// run sweeps once and records the run.
+// run sweeps thumbs.db, then vectors.db, once.
 func (u *Cleanup) run(ctx context.Context) {
 	u.setRunning(true)
 	defer u.setRunning(false)
+	u.sweepThumbs(ctx)
+	u.sweepVectors(ctx)
+}
+
+// sweepThumbs sweeps thumbs.db once and records the run.
+func (u *Cleanup) sweepThumbs(ctx context.Context) {
 	log.Printf("clean-up: sweeping thumbs.db")
 	run, err := u.sweep.run(ctx)
 	if err != nil {

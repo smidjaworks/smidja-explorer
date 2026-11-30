@@ -11,6 +11,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/index"
 	"reflib/internal/transfer"
+	"reflib/internal/vectors"
 
 	c "reflib/internal/contracts"
 )
@@ -28,6 +29,13 @@ type Core struct {
 	// Thumbs makes and keeps the thumbnails. nil means there are none: file
 	// rows then carry no thumbnail address and the route answers 404.
 	Thumbs *Thumbs
+	// Vectors is vectors.db, the embeddings (ADR 0027). nil means there are
+	// none: nothing is embedded or found by likeness.
+	Vectors c.VectorStore
+	// Held is the active model's vectors in memory, read on first use and
+	// let go when the window has been hidden a while (ADR 0047 §5). nil
+	// when Vectors is.
+	Held *vectors.Loader
 	// Scans walks the library folders in the background.
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.

@@ -72,8 +72,16 @@ func (sh *shell) openWindow() {
 	}
 }
 
-// startCleanup starts the clean-up of the thumbnails, once.
-func (sh *shell) startCleanup() { sh.cleanup.Do(sh.core.Cleanup.Start) }
+// startCleanup starts the clean-up of the thumbnails and the embeddings,
+// and the repair of vectors.db, once.
+func (sh *shell) startCleanup() {
+	sh.cleanup.Do(func() {
+		sh.core.Cleanup.Start()
+		if sh.repair != nil {
+			sh.repair.Start()
+		}
+	})
+}
 
 // guardClose keeps the window from closing: its close button, Alt+F4 and
 // the taskbar's Close window ask the core what closing does (ADR 0040).
@@ -197,6 +205,7 @@ func (sh *shell) closeWebview() {
 	win.letGo.Store(true)
 	platform.SetOwnerWindow(0)
 	win.Close()
+	sh.core.Held.Release() // the vectors in memory go with it (ADR 0047 §5)
 	log.Print("window: hidden for ", webviewIdle, "; its webview is closed")
 }
 
