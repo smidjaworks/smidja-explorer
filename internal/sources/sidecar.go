@@ -26,13 +26,17 @@ type Sidecar struct {
 	Format  string
 	Tags    []c.RawTag // as written, with the namespace a key gives ("artist" for tag_string_artist)
 	PostURL string
-	Artist  string
-	Site    string // as written: a site's ID or name, or an address
+	Artist  string // the post's author as the first artist field spells it
+	// Names are the artists and the people shown the fields name, each with
+	// the kind it states (ADR 0049 §5), before the site's account role is
+	// read (Derive); an artist's account proposed with it.
+	Names []c.RawTag
+	Site  string // as written: a site's ID or name, or an address
 }
 
 // Empty says whether the file gave nothing.
 func (s Sidecar) Empty() bool {
-	return len(s.Tags) == 0 && s.PostURL == "" && s.Artist == "" && s.Site == ""
+	return len(s.Tags) == 0 && len(s.Names) == 0 && s.PostURL == "" && s.Artist == "" && s.Site == ""
 }
 
 // Parse reads a sidecar file's text. A text file is tags, separated by
@@ -46,6 +50,15 @@ func Parse(format, text string) Sidecar {
 
 // parse is Parse before the NUL characters are taken out.
 func parse(format, text string) Sidecar {
+	s := parseFormat(format, text)
+	if s.Tags != nil {
+		s.Tags = withKinds(s.Tags)
+	}
+	return s
+}
+
+// parseFormat reads the text in its format.
+func parseFormat(format, text string) Sidecar {
 	switch format {
 	case FormatText:
 		return Sidecar{Format: format, Tags: textTags(text)}
@@ -74,6 +87,7 @@ func textTags(text string) []c.RawTag {
 }
 
 // tagList makes raw tags of the words, trimmed, each once, in order.
+
 func tagList(words []string, ns string) []c.RawTag {
 	out := []c.RawTag{}
 	seen := map[string]bool{}
@@ -90,10 +104,9 @@ func tagList(words []string, ns string) []c.RawTag {
 
 // The keys read from an object, any case; the first one present wins.
 var (
-	postKeys   = []string{"post_url", "posturl", "page_url", "pageurl", "permalink", "post", "link"}
-	artistKeys = []string{"artist", "author", "creator", "user", "uploader", "owner"}
-	siteKeys   = []string{"site", "category", "website", "source_site"}
-	tagKeys    = []string{"tags", "tag_string", "keywords", "hashtags"}
+	postKeys = []string{"post_url", "posturl", "page_url", "pageurl", "permalink", "post", "link"}
+	siteKeys = []string{"site", "category", "website", "source_site"}
+	tagKeys  = []string{"tags", "tag_string", "keywords", "hashtags", "translated_tags", "translated-tags"}
 	// tagStringPrefix starts Danbooru's tag lists by kind: tag_string_artist.
 	tagStringPrefix = "tag_string_"
 )
@@ -113,6 +126,7 @@ func fromObject(format string, v any) Sidecar {
 		PostURL: firstText(low, postKeys),
 		Artist:  firstText(low, artistKeys),
 		Site:    firstText(low, siteKeys),
+		Names:   fieldNames(low),
 	}
 	s.Tags = objectTags(low)
 	return s
@@ -175,13 +189,7 @@ func valueTags(v any, ns string) []c.RawTag {
 	case string:
 		return textTagsNS(v, ns)
 	case []any:
-		words := []string{}
-		for _, x := range v {
-			if t := text(x); t != "" {
-				words = append(words, t)
-			}
-		}
-		return tagList(words, ns)
+		return listTags(v, ns)
 	case map[string]any:
 		keys := make([]string, 0, len(v))
 		for k := range v {
@@ -197,6 +205,38 @@ func valueTags(v any, ns string) []c.RawTag {
 	return nil
 }
 
+// listTags reads a list of tags: texts, objects with a name, and pixiv's
+// tags with their translation ({name, translated_name}), which give both
+// names, each the other's pair (ADR 0049 §3).
+func listTags(items []any, ns string) []c.RawTag {
+	out := []c.RawTag{}
+	for _, x := range items {
+		name, translated := translatedPair(x)
+		if name == "" {
+			continue
+		}
+		t := c.RawTag{Text: name, Namespace: ns, Score: 1, Pair: translated}
+		out = append(out, t)
+		if translated != "" {
+			out = append(out, c.RawTag{Text: translated, Namespace: ns, Score: 1, Pair: name})
+		}
+	}
+	return dedupe(out)
+}
+
+// translatedPair is a tag of a list and its translation, if it has one
+// that differs.
+func translatedPair(x any) (name, translated string) {
+	name = text(x)
+	if obj, ok := x.(map[string]any); ok {
+		translated = firstText(obj, []string{"translated_name", "translation"})
+	}
+	if strings.EqualFold(name, translated) {
+		translated = ""
+	}
+	return name, translated
+}
+
 // textTagsNS is textTags with a namespace.
 func textTagsNS(text, ns string) []c.RawTag {
 	tags := textTags(text)
@@ -206,33 +246,47 @@ func textTagsNS(text, ns string) []c.RawTag {
 	return tags
 }
 
-// dedupe keeps the first of tags with the same text and namespace.
+// dedupe keeps the first of tags that say the same of the same text; a
+// translation a later one came with is kept with the first.
 func dedupe(tags []c.RawTag) []c.RawTag {
-	seen := map[c.RawTag]bool{}
-	return slices.DeleteFunc(tags, func(t c.RawTag) bool {
-		if seen[t] {
-			return true
+	first := map[c.RawTag]int{}
+	out := tags[:0]
+	for _, t := range tags {
+		key := t
+		key.Pair, key.Score = "", 0
+		if i, ok := first[key]; ok {
+			if out[i].Pair == "" {
+				out[i].Pair = t.Pair
+			}
+			continue
 		}
-		seen[t] = true
-		return false
-	})
+		first[key] = len(out)
+		out = append(out, t)
+	}
+	return out
 }
 
 // withoutNul is the sidecar with the NUL characters taken out of its text.
 func withoutNul(s Sidecar) Sidecar {
 	s.PostURL, s.Artist, s.Site = noNul(s.PostURL), noNul(s.Artist), noNul(s.Site)
-	if s.Tags == nil {
-		return s
+	s.Tags, s.Names = tagsWithoutNul(s.Tags), tagsWithoutNul(s.Names)
+	return s
+}
+
+// tagsWithoutNul is the tags with the NUL characters taken out of their
+// text, leaving out those that are empty then; nil stays nil.
+func tagsWithoutNul(list []c.RawTag) []c.RawTag {
+	if list == nil {
+		return nil
 	}
-	tags := make([]c.RawTag, 0, len(s.Tags))
-	for _, t := range s.Tags {
-		t.Text, t.Namespace = noNul(t.Text), noNul(t.Namespace)
+	out := make([]c.RawTag, 0, len(list))
+	for _, t := range list {
+		t.Text, t.Namespace, t.Of, t.Pair = noNul(t.Text), noNul(t.Namespace), noNul(t.Of), noNul(t.Pair)
 		if t.Text != "" {
-			tags = append(tags, t)
+			out = append(out, t)
 		}
 	}
-	s.Tags = tags
-	return s
+	return out
 }
 
 // noNul is the text without its NUL characters: no string the store is

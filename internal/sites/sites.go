@@ -17,9 +17,27 @@ import (
 // Site is one entry of the list. The name is the site's own, a proper noun,
 // shown as it is.
 type Site struct {
-	ID    string
-	Name  string
-	Hosts []string // a URL is on the site when its host is one of these or a subdomain of one
+	ID      string
+	Name    string
+	Hosts   []string // a URL is on the site when its host is one of these or a subdomain of one
+	Account Account  // what the account a post is under says
+}
+
+// Account is what the account a post is under is on a site (ADR 0049 §5):
+// on pixiv the artist who made it, on Reddit whoever posted it. Role is the
+// kind it states, empty when it states none; Trust caps how sure a claim
+// of it is, 0 for no cap (Twitter/X: 0.7, so the account alone is not
+// enough to suggest an artist).
+type Account struct {
+	Role  contracts.TagType
+	Trust float64
+}
+
+// AccountOf is the account role of a site; the zero Account for a site
+// not on the list.
+func AccountOf(id string) Account {
+	s, _ := Find(id)
+	return s.Account
 }
 
 // Evidence says what a result rests on; several may agree.
