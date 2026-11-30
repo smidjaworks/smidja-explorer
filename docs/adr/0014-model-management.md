@@ -24,7 +24,7 @@ Model files are large, carry their own licences and improve often. The app does 
 
 **Captioner as an endpoint** ([0008](0008-two-tier-image-description.md)). The app is only a client of an OpenAI-compatible server: it stores an address and a model name, sends images as base64, tests the connection and may list the server's models. It never starts the server or pulls a model into it.
 
-**Runtime pack.** ONNX Runtime with its CUDA provider, plus the CUDA and cuDNN libraries, is a separate download fetched on first use of a model feature, offered only to an NVIDIA card and driver that CUDA 13 supports; there is no CPU fallback (0047 §16). Its version must match the one the worker was built against; the app refuses one that does not. gallery-dl is fetched the same way ([0009](0009-source-capture.md)). Sources and licence questions are in [0018](0018-build-and-dependencies.md).
+**Runtime pack.** ONNX Runtime with its CUDA provider, plus the CUDA and cuDNN libraries, is a separate download fetched on first use of a model feature, offered only to an NVIDIA card and driver that CUDA 13 supports; there is no CPU fallback (0047 §16). It is ONNX Runtime 1.32.0 from NuGet, and cuBLAS and cuDNN fetched from NVIDIA onto the owner's machine after their licences are shown, never mirrored by us; the VC++ runtime it needs is checked for, not shipped; every file's hash is checked before the worker loads it ([the spike](../phase4-spike.md) §2, §3). Its version must match the one the worker was built against; the app refuses one that does not. gallery-dl is fetched the same way ([0009](0009-source-capture.md)). Sources and licence questions are in [0018](0018-build-and-dependencies.md).
 
 **Switching:**
 

@@ -56,10 +56,12 @@ type Vocabulary struct {
 }
 
 // Label is one of a tagger's names: its text and namespace as the labels
-// file gives them.
+// file gives them, and for a character the series its labels file names
+// (PixAI's ips column; it has no series namespace of its own).
 type Label struct {
-	Name string
-	NS   string
+	Name   string
+	NS     string
+	Series []string
 }
 
 // Licence is a model's terms, as shown before download and in About.
