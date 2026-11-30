@@ -115,6 +115,9 @@ export function ViewerBar({ id, index }: OpenViewerProps): JSX.Element {
         <Switch label={t("viewer.grey")} checked={v.grey.value} onChange={(on) => (v.grey.value = on)} />
         <span class="viewer__rule" />
         <Tool icon="full-screen" label={t("viewer.fullScreen")} command="fullScreen" />
+        <Button title={t("viewer.findSimilar")} onClick={v.findSimilar}>
+          {t("action.findSimilar")}
+        </Button>
         <Button onClick={() => void s.revealFile(id)}>{t("action.reveal")}</Button>
         {allowDelete() ? <Button onClick={v.askDelete}>{t("viewer.delete")}</Button> : null}
       </div>

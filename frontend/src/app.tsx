@@ -10,6 +10,7 @@ import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
 import * as library from "./library";
+import * as lookalikes from "./lookalikes";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as models from "./models";
@@ -52,6 +53,7 @@ function listenToWork(): void {
   transfers.listen();
   missing.listen();
   dupes.listen();
+  lookalikes.listen();
   review.listen();
   pins.start();
   void sources.load();

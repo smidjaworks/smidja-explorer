@@ -62,14 +62,17 @@ func (s *Memory) EachNeighbours(_ context.Context, model string, fn func(c.Neigh
 
 func (s *Memory) ReplaceGroups(_ context.Context, model string, groups []c.LookalikeGroup) error {
 	places := map[c.FileID]c.FileID{}
+	alike := map[c.FileID]float32{}
 	for _, g := range groups {
 		for _, f := range g.Members {
 			places[f] = g.Medoid
 		}
+		alike[g.Medoid] = g.Alike
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.groups[model] = places
+	s.alike[model] = alike
 	return nil
 }
 
@@ -79,10 +82,11 @@ func (s *Memory) Groups(_ context.Context, model string, offset, limit int) ([]c
 	for _, medoid := range s.groups[model] {
 		sizes[medoid]++
 	}
+	alike := s.alike[model]
 	s.mu.RUnlock()
 	out := make([]c.LookalikeGroup, 0, len(sizes))
 	for medoid, size := range sizes {
-		out = append(out, c.LookalikeGroup{Medoid: medoid, Size: size})
+		out = append(out, c.LookalikeGroup{Medoid: medoid, Size: size, Alike: alike[medoid]})
 	}
 	slices.SortFunc(out, func(a, b c.LookalikeGroup) int {
 		return cmp.Or(cmp.Compare(b.Size, a.Size), cmp.Compare(a.Medoid, b.Medoid))
@@ -97,7 +101,7 @@ func (s *Memory) GroupOf(_ context.Context, model string, file c.FileID) (c.Look
 	if !ok {
 		return c.LookalikeGroup{}, false, nil
 	}
-	g := c.LookalikeGroup{Medoid: medoid}
+	g := c.LookalikeGroup{Medoid: medoid, Alike: s.alike[model][medoid]}
 	for f, m := range s.groups[model] {
 		if m == medoid {
 			g.Members = append(g.Members, f)

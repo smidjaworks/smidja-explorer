@@ -9,10 +9,14 @@ import * as s from "../state";
 import { Button, SelectionBar } from "../ui";
 import { PickerButton } from "./CollectionPicker";
 
-/** Tags, Add to favourites (or take out, when every one is in) and Add to a collection. */
+/** Find similar or Find images like these (board 25), Tags, Add to favourites (or take out, when every one is in) and Add to a collection. */
 function FileButtons(): JSX.Element {
+  const several = act.selectedFiles().length > 1;
   return (
     <>
+      <Button size="sm" onClick={act.findSimilar}>
+        {several ? t("action.findLikeThese") : t("action.findSimilar")}
+      </Button>
       <Button size="sm" onClick={act.editTags}>
         {t("tags.title")}
       </Button>

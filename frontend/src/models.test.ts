@@ -4,7 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { freshApi } from "./test/app";
-import { modelOf, modelsStateOf, packOf } from "./test/fakeModels";
+import { modelOf, modelsStateOf } from "./test/fakeModels";
 import type { Model } from "./api";
 
 vi.mock("./api", async () => (await import("./test/fakeApi")).fakeApi());

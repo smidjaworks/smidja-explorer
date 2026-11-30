@@ -60,6 +60,8 @@ func init() {
 	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)
+	// Find similar and the look-alike groups (WP11c)
+	application.RegisterEvent[api.Rev](api.EvLookalikesChanged)
 }
 
 func main() {

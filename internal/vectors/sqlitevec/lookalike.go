@@ -37,9 +37,10 @@ type neighbourRow struct {
 type groupRow struct {
 	bun.BaseModel `bun:"table:lookalike_groups"`
 
-	ModelID string `bun:"model_id,pk"`
-	FileID  int64  `bun:"file_id,pk"`
-	GroupID int64  `bun:"group_id"`
+	ModelID string  `bun:"model_id,pk"`
+	FileID  int64   `bun:"file_id,pk"`
+	GroupID int64   `bun:"group_id"`
+	Alike   float64 `bun:"alike"` // the group's, on each of its rows
 }
 
 // replaceAll deletes the model's rows of a table and inserts rows in their
@@ -130,7 +131,7 @@ func (s *Store) ReplaceGroups(ctx context.Context, model string, groups []c.Look
 	var rows []groupRow
 	for _, g := range groups {
 		for _, f := range g.Members {
-			rows = append(rows, groupRow{ModelID: model, FileID: int64(f), GroupID: int64(g.Medoid)})
+			rows = append(rows, groupRow{ModelID: model, FileID: int64(f), GroupID: int64(g.Medoid), Alike: float64(g.Alike)})
 		}
 	}
 	return replaceAll(ctx, s.db, model, rows)
@@ -138,14 +139,15 @@ func (s *Store) ReplaceGroups(ctx context.Context, model string, groups []c.Look
 
 // groupSize is a group and its size, as Groups reads them.
 type groupSize struct {
-	GroupID int64 `bun:"group_id"`
-	Size    int   `bun:"size"`
+	GroupID int64   `bun:"group_id"`
+	Size    int     `bun:"size"`
+	Alike   float64 `bun:"alike"`
 }
 
 func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]c.LookalikeGroup, error) {
 	var sizes []groupSize
 	err := s.db.NewSelect().Model((*groupRow)(nil)).
-		Column("group_id").ColumnExpr("COUNT(*) AS size").
+		Column("group_id").ColumnExpr("COUNT(*) AS size").ColumnExpr("MAX(alike) AS alike").
 		Where("model_id = ?", model).Group("group_id").
 		OrderExpr("size DESC, group_id").Offset(int64(offset)).Limit(int64(limit)).
 		Scan(ctx, &sizes)
@@ -154,26 +156,26 @@ func (s *Store) Groups(ctx context.Context, model string, offset, limit int) ([]
 	}
 	out := make([]c.LookalikeGroup, len(sizes))
 	for i, g := range sizes {
-		out[i] = c.LookalikeGroup{Medoid: c.FileID(g.GroupID), Size: g.Size}
+		out[i] = c.LookalikeGroup{Medoid: c.FileID(g.GroupID), Size: g.Size, Alike: float32(g.Alike)}
 	}
 	return out, nil
 }
 
 func (s *Store) GroupOf(ctx context.Context, model string, file c.FileID) (c.LookalikeGroup, bool, error) {
-	var groups []int64
-	err := s.db.NewSelect().Model((*groupRow)(nil)).Column("group_id").
+	var place []groupRow
+	err := s.db.NewSelect().Model(&place).Column("group_id", "alike").
 		Where("model_id = ?", model).Where("file_id = ?", int64(file)).
-		Scan(ctx, &groups)
-	if err != nil || len(groups) == 0 {
+		Scan(ctx)
+	if err != nil || len(place) == 0 {
 		return c.LookalikeGroup{}, false, err
 	}
 	var members []int64
 	err = s.db.NewSelect().Model((*groupRow)(nil)).Column("file_id").
-		Where("model_id = ?", model).Where("group_id = ?", groups[0]).Order("file_id").
+		Where("model_id = ?", model).Where("group_id = ?", place[0].GroupID).Order("file_id").
 		Scan(ctx, &members)
 	if err != nil {
 		return c.LookalikeGroup{}, false, err
 	}
 	ids := sqlitedb.Typed[c.FileID](members)
-	return c.LookalikeGroup{Medoid: c.FileID(groups[0]), Size: len(ids), Members: ids}, true, nil
+	return c.LookalikeGroup{Medoid: c.FileID(place[0].GroupID), Size: len(ids), Members: ids, Alike: float32(place[0].Alike)}, true, nil
 }

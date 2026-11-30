@@ -14,6 +14,8 @@ import { ExchangeDialogs, ExchangeToast } from "./Exchange";
 import { ImportDialogs } from "./ImportDialogs";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
+import { Lookalikes } from "./Lookalikes";
+import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
 import { Notice } from "./Notice";
 import { Models } from "./Models";
@@ -47,6 +49,8 @@ export function App(): JSX.Element {
         <History />
         <Models />
         <TaggerCompare />
+        <Lookalikes />
+        <Similar />
       </div>
       <Notice />
       <DeleteDialog />

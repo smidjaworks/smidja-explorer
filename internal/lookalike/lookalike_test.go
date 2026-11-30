@@ -161,6 +161,11 @@ func TestOnlyMutualPairsJoinSoABridgeMakesNoChain(t *testing.T) {
 	if got := memberSets(groups); !reflect.DeepEqual(got, [][]c.FileID{ids(1, 4), ids(11, 14)}) {
 		t.Errorf("groups %v; want 1-4 and 11-14 apart, without 99", got)
 	}
+	for _, g := range groups {
+		if g.Alike != 0.95 {
+			t.Errorf("group %d is alike %v; want 0.95, its files' mean to the medoid", g.Medoid, g.Alike)
+		}
+	}
 }
 
 // A chain of files each like the next makes one connected set at τ; its

@@ -12,6 +12,7 @@ import { t } from "../i18n";
 import * as jobs from "../jobs";
 import { tabCommandAt } from "../keymap";
 import * as searching from "../searching";
+import * as similar from "../similar";
 import * as s from "../state";
 import * as coll from "../collections";
 import type { Filter } from "../filter";
@@ -19,6 +20,7 @@ import * as views from "../savedviews";
 import * as tabs from "../tabs";
 import * as undo from "../undo";
 import { nameOf } from "./Collections";
+import { similarTitle } from "./similarText";
 import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
@@ -99,6 +101,14 @@ function namedBy(f: Filter): string | undefined {
   return f.savedView !== 0 ? views.list.value.find((v) => v.id === f.savedView)?.name : undefined;
 }
 
+/** What a tab of find similar or of a look-alike group shows (boards 25 and 11), or of the look-alikes; undefined for any other. */
+function similarLabel(tab: tabs.Tab): string | undefined {
+  if (tab.kind === "lookalikes") return t("lookalikes.tab");
+  if (tab.kind !== "similar") return undefined;
+  const search = similar.searchOf(tab.id);
+  return search ? similarTitle(search) : t("tabs.starting");
+}
+
 /** What a tab shows: the tool's title, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "settings") return t("settings.title");
@@ -109,6 +119,8 @@ function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "history") return t("history.title");
   if (tab.kind === "models") return t("models.title");
   if (tab.kind === "compare") return t("compare.tab");
+  const tool = similarLabel(tab);
+  if (tool !== undefined) return tool;
   const named = tabNamedBy(tab);
   if (named !== undefined) return named;
   const loc = tab.id === tabs.active.value ? s.location.value : null;

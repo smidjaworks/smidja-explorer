@@ -50,6 +50,10 @@ import type {
   RootChoice,
   UnmatchedFile as UnmatchedFileDTO,
 } from "../bindings/reflib/internal/api/models";
+// Find similar and the look-alike groups (boards 25 and 11)
+import * as LookalikeService from "../bindings/reflib/internal/app/lookalikeservice";
+import { LookalikesChanged as LookalikesChangedEvent } from "../bindings/events";
+import type { LookalikeGroup as LookalikeGroupDTO } from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
   AboutApp,
@@ -407,6 +411,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
     on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
+    on(LookalikesChangedEvent, (d) => check(LookalikesChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -1356,3 +1361,73 @@ export const onModelsChanged = (fn: (e: ModelsChanged) => void): (() => void) =>
 /** Calls back with how far each model in a role has read the library (describe.progress). Returns the function that stops it. */
 export const onModelProgress = (fn: (models: ModelProgress[]) => void): (() => void) =>
   on(DescribeProgressEvent, (d) => fn(d.models ?? []));
+
+// ---- find similar and the look-alike groups (ADR 0047 §5, §7; boards 25 and 11) ----
+
+/** Where find similar looks: every library folder, the folder it was asked from, or that folder and every one below it. */
+export type SimilarScope = "library" | "folder" | "below";
+export const SIMILAR_SCOPES: readonly SimilarScope[] = ["library", "folder", "below"];
+
+/** No image similarity model is in use. */
+export const REASON_NO_EMBEDDER = "no_embedder";
+/** None of the files asked about has been read by the model yet. */
+export const REASON_NOT_EMBEDDED = "not_embedded";
+/** The group is no longer there: the groups were made again. */
+export const REASON_LOOKALIKE_GROUP = "lookalike_group";
+
+/** What find similar is asked: one file, or several ("images like these"); dir is the folder of the scope. */
+export interface SimilarQuery {
+  files: readonly number[];
+  scope: SimilarScope;
+  dir: number;
+}
+
+/** The files found, most alike first, each with its cosine similarity; how many the scope holds and how many of them the model has read. */
+export interface Similar {
+  files: FileRow[];
+  similarity: number[];
+  inScope: number;
+  read: number;
+}
+
+/** The best 200 files like the ones asked about, most alike first; the files asked about are left out. */
+export async function findSimilar(q: SimilarQuery): Promise<Similar> {
+  const res = await LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 });
+  return { files: res.files ?? [], similarity: res.similarity ?? [], inScope: res.inScope, read: res.read };
+}
+
+/** The order of the groups: the most files first, or the most alike first. */
+export type LookalikeOrder = "largest" | "alike";
+
+/** One group as the list shows it: by its medoid, the file most like the others, and two more of its files. */
+export interface LookalikeGroup extends Omit<LookalikeGroupDTO, "others"> {
+  others: FileRow[];
+}
+
+/** A page of the groups, how many there are and how many files they hold, and the likeness two files need to be joined (0 to 1). */
+export interface LookalikePage {
+  groups: LookalikeGroup[];
+  total: number;
+  files: number;
+  tau: number;
+}
+
+/** The groups from offset, at most limit of them (100 at most), in an order. */
+export async function lookalikeGroups(offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> {
+  const page = await LookalikeService.LookalikeGroups(offset, limit, order);
+  const groups = (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] }));
+  return { groups, total: page.total, files: page.files, tau: page.tau };
+}
+/** The files of a group, by its ID. */
+export const lookalikeGroupFiles = (id: number): Promise<FileRow[]> =>
+  LookalikeService.LookalikeGroupFiles(id).then((r) => r ?? []);
+/** Raises the likeness two files need by a step and makes the groups again; the new likeness. */
+export const lookalikesTighter = (): Promise<number> => LookalikeService.LookalikesTighter();
+/** Lowers the likeness two files need by a step and makes the groups again; the new likeness. */
+export const lookalikesLooser = (): Promise<number> => LookalikeService.LookalikesLooser();
+/** Says a group's files are not alike: the group goes. One step of undo. */
+export const notAlike = (id: number): Promise<void> => LookalikeService.NotAlike(id);
+/** Takes one file out of a group. One step of undo. */
+export const takeOutOfGroup = (id: number, file: number): Promise<void> => LookalikeService.TakeOutOfGroup(id, file);
+/** Calls back when the groups were made again. Returns the function that stops it. */
+export const onLookalikesChanged = (fn: () => void): (() => void) => on(LookalikesChangedEvent, () => fn());

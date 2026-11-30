@@ -10,17 +10,19 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as dupes from "./duplicates";
 import * as models from "./models";
+import * as lookalikes from "./lookalikes";
 import * as review from "./review";
 import * as set from "./settings";
+import * as similar from "./similar";
 import * as sources from "./sources";
 import * as s from "./state";
 import * as tagman from "./tagmanager";
 import * as undo from "./undo";
 import * as viewer from "./viewer";
 
-export type TabKind = "folder" | ToolKind;
+export type TabKind = "folder" | ToolKind | "similar";
 /** The tools that open in a tab of their own. */
-export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history" | ModelTool;
+export type ToolKind = "settings" | "queue" | "tags" | "duplicates" | "review" | "history" | "lookalikes" | ModelTool;
 /** The model tools (boards 9 and 47). */
 export type ModelTool = "models" | "compare";
 
@@ -85,6 +87,15 @@ export const modelsShown = (): boolean => activeTab()?.kind === "models";
 /** The comparison of the taggers is on screen (board 47). */
 export const compareShown = (): boolean => activeTab()?.kind === "compare";
 
+/** The look-alike groups are on screen (board 11). */
+export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes";
+
+/** A find similar tab is on screen (board 25): its ID, or undefined. */
+export function similarShown(): number | undefined {
+  const tab = activeTab();
+  return tab?.kind === "similar" ? tab.id : undefined;
+}
+
 /** The active folder tab as it is now: its folder and its order. */
 function described(t: Tab): Tab {
   if (t.kind !== "folder" || t.id !== active.value) return t;
@@ -116,6 +127,8 @@ function show(t: Tab): Promise<void> {
   else review.hide();
   if (t.kind === "history") void undo.load();
   if (t.kind === "models" || t.kind === "compare") void models.load();
+  if (t.kind === "lookalikes") void lookalikes.open();
+  else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
   if (t.state) {
     s.load(t.state);
@@ -235,6 +248,34 @@ export function closeModelTool(kind: ModelTool): void {
   if (open) close(open.id);
 }
 
+/** Shows the look-alike groups in their own tab (board 11). */
+export const openLookalikes = (): void => openTool("lookalikes");
+
+/** Closes the look-alike groups' tab. */
+export function closeLookalikes(): void {
+  const open = tabs.value.find((t) => t.kind === "lookalikes");
+  if (open) close(open.id);
+}
+
+/** A tab for find similar or a group's files, after the active one; never kept between runs. */
+function similarTab(): Tab {
+  const t: Tab = { id: nextId++, kind: "similar", path: "", name: "", state: null };
+  insert(t);
+  void activate(t.id);
+  return t;
+}
+
+/** Opens find similar in a tab of its own (board 25): one file, or images like several. */
+export function openSimilar(asked: similar.Asked): void {
+  if (asked.files.length === 0) return;
+  void similar.begin(similarTab().id, asked);
+}
+
+/** Opens a look-alike group's files as a view in a tab of their own (board 11). */
+export function openGroupView(rows: readonly api.FileRow[]): void {
+  if (rows.length > 0) similar.showGroup(similarTab().id, rows);
+}
+
 /** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. */
 export async function toFolderTab(): Promise<void> {
   if (activeTab()?.kind === "folder") return;
@@ -326,6 +367,7 @@ export function close(id: number): void {
   const at = tabs.value.findIndex((t) => t.id === id);
   if (at < 0) return;
   const rest = tabs.value.filter((t) => t.id !== id);
+  similar.forget(id);
   if (id !== active.value) {
     tabs.value = rest;
     return;
@@ -361,6 +403,7 @@ const tabKinds: readonly TabKind[] = [
   "history",
   "models",
   "compare",
+  "lookalikes",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
@@ -395,7 +438,7 @@ export function parse(text: string): Stored | null {
 
 /** What is stored: every tab's folder and order, and which one is shown. */
 export function record(): string {
-  const list = tabs.value.map(described);
+  const list = tabs.value.filter((t) => t.kind !== "similar").map(described);
   const kept: KeptTab[] = list.map(({ kind, path, name }) => ({ kind, path, name }));
   const out: Stored = {
     active: Math.max(
