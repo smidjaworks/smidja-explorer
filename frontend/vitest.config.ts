@@ -11,8 +11,15 @@ export default defineConfig({
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test/setup.ts"],
+    // Each test file runs in a worker thread, not a child process. With forks
+    // the main process starts one node.exe per file, and on Windows that spawn
+    // is synchronous: profiled, it held the main thread for about 0.6 s per
+    // file (most of the run), so the other workers waited on their module
+    // fetches and a view test's first import passed 20 s under load. Threads
+    // start in milliseconds; isolation per file stays as it was.
+    pool: "threads",
     // A test of a view imports the whole state first; under the full parallel
-    // run that alone can pass the default 5 seconds.
+    // run on a loaded machine that alone can pass the default 5 seconds.
     testTimeout: 20_000,
     restoreMocks: true,
   },

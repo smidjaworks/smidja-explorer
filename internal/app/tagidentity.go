@@ -6,10 +6,10 @@ import (
 	"errors"
 	"log"
 	"slices"
+	"strconv"
 
 	"reflib/internal/api"
 	"reflib/internal/merge"
-	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -26,59 +26,69 @@ const keyAliasChecks = "tags.aliasChecks"
 // relationMax is the most tags one relation lists.
 const relationMax = 50
 
-// AliasesToCheck lists Other names to check, by tag and text.
+// AliasesToCheck lists Other names to check, by tag and text: the aliases
+// the merge holds under suspicion.
 func (s *TagService) AliasesToCheck() ([]api.AliasCheckDTO, error) {
 	checks, err := s.checks(context.Background())
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(checks, func(ch tagalike.Check) api.AliasCheckDTO {
+	return mapSlice(checks, func(ch merge.AliasCheck) api.AliasCheckDTO {
 		return api.AliasCheckDTO{
-			Text: ch.Alias.Text, Tag: int64(ch.Alias.Tag), Reason: ch.Reason, Kind: string(ch.Kind),
+			Text: ch.Text, Tag: int64(ch.Tag), Reason: ch.Reason, Kind: string(ch.Kind),
 			Count: ch.Count, Other: int64(ch.Other),
 		}
 	}), nil
 }
 
 // checks are the other names to check now.
-func (s *TagService) checks(ctx context.Context) ([]tagalike.Check, error) {
-	in, err := s.checkInput(ctx)
+func (s *TagService) checks(ctx context.Context) ([]merge.AliasCheck, error) {
+	tags, err := s.core.Lib.Tags(ctx, "")
 	if err != nil {
 		return nil, tagError(err)
 	}
-	return tagalike.Checks(in), nil
+	aliases, err := s.core.Lib.Aliases(ctx)
+	if err != nil {
+		return nil, tagError(err)
+	}
+	checks, err := aliasChecks(ctx, s.core.Lib, tags, aliases)
+	return checks, tagError(err)
 }
 
-// checkInput reads what the checks need.
-func (s *TagService) checkInput(ctx context.Context) (tagalike.CheckInput, error) {
-	var in tagalike.CheckInput
+// aliasChecks are the aliases under suspicion (ADR 0049 §7): one list for
+// the merge, the census and the tag manager.
+func aliasChecks(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.Alias) ([]merge.AliasCheck, error) {
+	in, err := aliasCheckInput(ctx, lib, tags, aliases)
+	if err != nil {
+		return nil, err
+	}
+	return merge.AliasChecks(in), nil
+}
+
+// aliasCheckInput reads what the alias checks need beside the vocabulary:
+// the census's stated kinds of the aliases' texts, the site accounts and
+// authors the sources recorded, and the counts kept by "It is the same".
+func aliasCheckInput(ctx context.Context, lib c.Library, tags []c.Tag, aliases []c.Alias) (merge.AliasCheckInput, error) {
+	in := merge.AliasCheckInput{Tags: tags, Aliases: aliases, Accounts: map[string]bool{}}
 	var err error
-	if in.Tags, err = s.core.Lib.Tags(ctx, ""); err != nil {
+	if in.Stated, err = lib.NameKinds(ctx, mapSlice(aliases, func(a c.Alias) string { return a.Text })); err != nil {
 		return in, err
 	}
-	if in.Aliases, err = s.core.Lib.Aliases(ctx); err != nil {
-		return in, err
-	}
-	texts := mapSlice(in.Aliases, func(a c.Alias) string { return a.Text })
-	if in.Census, err = s.core.Lib.NameKinds(ctx, texts); err != nil {
-		return in, err
-	}
-	authors, err := s.core.Lib.SourceAuthors(ctx)
+	authors, err := lib.SourceAuthors(ctx)
 	if err != nil {
 		return in, err
 	}
-	in.Accounts = map[string]bool{}
 	for _, a := range authors {
 		in.Accounts[tagkey.Alias(a)] = true
 	}
-	in.Kept, err = s.keptChecks(ctx)
+	in.Kept, err = keptChecks(ctx, lib)
 	return in, err
 }
 
 // keptChecks is the count of each alias's reason when the owner kept it.
-func (s *TagService) keptChecks(ctx context.Context) (map[string]int, error) {
+func keptChecks(ctx context.Context, lib c.SettingsStore) (map[string]int, error) {
 	out := map[string]int{}
-	raw, ok, err := s.core.Lib.Setting(ctx, keyAliasChecks)
+	raw, ok, err := lib.Setting(ctx, keyAliasChecks)
 	if err != nil || !ok {
 		return out, err
 	}
@@ -127,7 +137,7 @@ func (s *TagService) checkCount(ctx context.Context, text string) (int, error) {
 		return 0, err
 	}
 	for _, ch := range checks {
-		if ch.Alias.Text == text {
+		if ch.Text == text {
 			return ch.Count, nil
 		}
 	}
@@ -136,7 +146,7 @@ func (s *TagService) checkCount(ctx context.Context, text string) (int, error) {
 
 // keepCount stores the count an alias was kept at.
 func (s *TagService) keepCount(ctx context.Context, text string, count int) error {
-	kept, err := s.keptChecks(ctx)
+	kept, err := keptChecks(ctx, s.core.Lib)
 	if err != nil {
 		return tagError(err)
 	}
@@ -172,8 +182,9 @@ func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.TagDTO
 	if err != nil {
 		return api.TagDTO{}, err
 	}
-	info := s.core.tagStep(ctx, "tag.split", 0, tagArg{"tag", sp.from.ID})
+	info := s.core.tagStep(ctx, stepSplit, 0, tagArg{"tag", sp.from.ID})
 	info.Args["alias"], info.Args["name"] = sp.text, sp.name
+	info.Args[argSplitTag] = strconv.FormatInt(int64(sp.from.ID), 10)
 	made, err := asStep(ctx, s.core, info, func(step c.StepID) (c.TagID, error) { return s.splitIn(ctx, step, sp) })
 	if err != nil {
 		return api.TagDTO{}, err
@@ -268,27 +279,57 @@ func (s *TagService) recheckLost(ctx context.Context, before *merge.Vocabulary, 
 	rules := s.core.mergeRules()
 	var items []c.ReviewItem
 	for _, in := range inputs {
-		if slices.Contains(lostTags(in.Evidence, before, after, rules), sp.from.ID) {
+		if slices.Contains(merge.Lost(in.Evidence, before, after, rules), sp.from.ID) {
 			items = append(items, recheckItem(in.File, sp))
 		}
 	}
 	return tagError(s.core.Lib.PutRecheck(ctx, items))
 }
 
-// lostTags are the tags a file's evidence gives with one vocabulary and
-// not with another (merge.Lost of ADR 0049 §8, for the split).
-func lostTags(evidence []c.Evidence, before, after *merge.Vocabulary, rules merge.Rules) []c.TagID {
-	now := map[c.TagID]bool{}
-	for _, cand := range merge.Candidates(evidence, after, rules) {
-		now[cand.Tag] = true
+// stepSplit is the action of a split's step.
+const stepSplit = "tag.split"
+
+// argSplitTag is the argument of a split's step that holds the old tag's
+// ID, for its redo.
+const argSplitTag = "tagID"
+
+// splitRedone brings Check again back when a split is done again: the
+// vocabulary before it is the one now with the other name on its old tag.
+func (k *Core) splitRedone(ctx context.Context, st c.Step) error {
+	id, text, ok := splitArgs(st)
+	if !ok {
+		return nil
 	}
-	var out []c.TagID
-	for _, cand := range merge.Candidates(evidence, before, rules) {
-		if cand.Tag != 0 && !now[cand.Tag] {
-			out = append(out, cand.Tag)
-		}
+	vocab, err := k.vocabulary(ctx)
+	if err != nil {
+		return err
 	}
-	return out
+	from, ok := vocab[id]
+	if !ok {
+		return nil
+	}
+	before, err := vocabularyWith(ctx, k.Lib, &c.Alias{Text: text, Tag: from.ID})
+	if err != nil {
+		return err
+	}
+	tags := NewTagService(k)
+	_, confirmed, err := tags.carriers(ctx, from.ID)
+	if err != nil {
+		return err
+	}
+	if err := tags.recheckLost(ctx, before, split{from: from, text: text}, confirmed); err != nil {
+		return err
+	}
+	k.sendReviewCount(ctx)
+	return nil
+}
+
+// splitArgs are the old tag and the other name of a split's step; ok is
+// false for a step that does not say them.
+func splitArgs(st c.Step) (c.TagID, string, bool) {
+	id, err := strconv.ParseInt(st.Args[argSplitTag], 10, 64)
+	text := st.Args["alias"]
+	return c.TagID(id), text, err == nil && text != ""
 }
 
 // recheckItem is Check again for the split's tag on a file.

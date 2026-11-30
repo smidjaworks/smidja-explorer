@@ -172,6 +172,9 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	if census != nil && census.Counted == nil {
 		census.Counted = func() { k.sendReviewCount(context.Background()) }
 	}
+	if census != nil && census.NamesCounted == nil {
+		census.NamesCounted = k.namesCounted
+	}
 	k.modelLines(d, census)
 	roles.OnChange(func(reg *models.Registry) {
 		k.Jobs.Changed()

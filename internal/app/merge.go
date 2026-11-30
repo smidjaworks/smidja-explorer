@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -52,9 +53,10 @@ type Merge struct {
 	wake chan struct{}
 	life group
 
-	mu    sync.Mutex
-	vocab *merge.Vocabulary // nil: read it again
-	now   merge.Rules       // the rules: m.rules, with the models in roles
+	mu     sync.Mutex
+	vocab  *merge.Vocabulary    // nil: read it again
+	now    merge.Rules          // the rules: m.rules, with the models in roles
+	labels map[string]c.TagType // the kinds of the counted models' labels
 }
 
 func NewMerge(lib c.Library) *Merge {
@@ -161,17 +163,17 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 	if err != nil || len(tickets) == 0 {
 		return 0, nil, err
 	}
-	v, err := m.vocabulary(ctx)
-	if err != nil {
-		return 0, nil, err
-	}
 	files := mapSlice(tickets, func(t c.MergeTicket) c.FileID { return t.File })
 	inputs, err := m.lib.MergeInputs(ctx, files)
 	if err != nil {
 		return 0, nil, err
 	}
-	byFile := keyed(inputs, func(in c.MergeInput) c.FileID { return in.File })
 	rules := m.Rules()
+	v, err := m.hinted(ctx, inputs, rules)
+	if err != nil {
+		return 0, nil, err
+	}
+	byFile := keyed(inputs, func(in c.MergeInput) c.FileID { return in.File })
 	out := make([]c.MergeOutput, 0, len(tickets))
 	for _, t := range tickets {
 		in, ok := byFile[t.File]
@@ -182,6 +184,48 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 	}
 	changed, err := m.lib.SaveMerges(ctx, out)
 	return len(tickets), changed, err
+}
+
+// hinted is the vocabulary with the hints a new name's kind is guessed
+// from (ADR 0049 §5): the census's stated kinds of the chunk's names and
+// the kinds of the counted models' labels.
+func (m *Merge) hinted(ctx context.Context, inputs []c.MergeInput, rules merge.Rules) (*merge.Vocabulary, error) {
+	v, err := m.vocabulary(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	labels := m.labels
+	m.mu.Unlock()
+	return withHints(ctx, m.lib, v, inputs, rules, labels)
+}
+
+// withHints is v with the census's stated kinds of the inputs' names and
+// the labels' kinds.
+func withHints(ctx context.Context, lib c.TagStore, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
+	var keys []string
+	for _, in := range inputs {
+		keys = append(keys, merge.Keys(in.Evidence, rules)...)
+	}
+	slices.Sort(keys)
+	stated, err := lib.NameKinds(ctx, slices.Compact(keys))
+	if err != nil {
+		return nil, err
+	}
+	return v.With(merge.Hints{Stated: stated, Labels: labels}), nil
+}
+
+// hintedVocabulary is the vocabulary the merge would read these files
+// with, for explaining what it made of them.
+func (k *Core) hintedVocabulary(ctx context.Context, inputs []c.MergeInput) (*merge.Vocabulary, error) {
+	if k.Merge != nil {
+		return k.Merge.hinted(ctx, inputs, k.Merge.Rules())
+	}
+	v, err := readVocabulary(ctx, k.Lib)
+	if err != nil {
+		return nil, err
+	}
+	return withHints(ctx, k.Lib, v, inputs, merge.DefaultRules(), nil)
 }
 
 // vocabulary is the vocabulary the merge looks names up in, read once
@@ -203,8 +247,16 @@ func (m *Merge) vocabulary(ctx context.Context) (*merge.Vocabulary, error) {
 	return v, nil
 }
 
-// readVocabulary reads the tags, the aliases and the ignored names.
+// readVocabulary reads the tags, the aliases and the ignored names, with
+// the aliases under suspicion (ADR 0049 §7).
 func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, error) {
+	return vocabularyWith(ctx, lib, nil)
+}
+
+// vocabularyWith is readVocabulary with this alias put in place of the
+// stored one of its text, if given: the vocabulary as it was before a
+// split.
+func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vocabulary, error) {
 	tags, err := lib.Tags(ctx, "")
 	if err != nil {
 		return nil, err
@@ -213,11 +265,20 @@ func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, erro
 	if err != nil {
 		return nil, err
 	}
+	if put != nil {
+		aliases = append(slices.DeleteFunc(aliases, func(a c.Alias) bool { return a.Text == put.Text }), *put)
+	}
 	ignored, err := lib.IgnoredNames(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return merge.NewVocabulary(tags, aliases, ignored), nil
+	checks, err := aliasChecks(ctx, lib, tags, aliases)
+	if err != nil {
+		return nil, err
+	}
+	v := merge.NewVocabulary(tags, aliases, ignored)
+	v.Suspect(checks)
+	return v, nil
 }
 
 // UseMerge has the library merged in the background: held with the
@@ -243,6 +304,14 @@ func (k *Core) UseMerge(m *Merge) {
 	}
 }
 
+// namesCounted has the merge read the vocabulary again, if there is a
+// merge: the name census changed which aliases are under suspicion.
+func (k *Core) namesCounted() {
+	if k.Merge != nil {
+		k.Merge.VocabularyChanged()
+	}
+}
+
 // mergeDue wakes the merge, if there is one: a write of evidence or an
 // answer marked files due.
 func (k *Core) mergeDue() {
@@ -262,9 +331,11 @@ func (m *Merge) Rules() merge.Rules {
 // (ADR 0047 §8). When that changes the version of the rules, every library
 // file is merged again at the next pass.
 func (m *Merge) SetModels(models []merge.ModelTrust) {
+	labels := merge.LabelKinds(models)
 	m.mu.Lock()
 	m.now = m.rules
 	m.now.Models = models
+	m.labels = labels
 	m.mu.Unlock()
 	m.Kick()
 }

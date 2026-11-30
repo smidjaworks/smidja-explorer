@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/merge"
 	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
 
@@ -29,7 +30,7 @@ func (s *TagService) Managed() ([]api.TagDTO, error) {
 	}
 	suspect := map[string]bool{}
 	for _, check := range checks {
-		suspect[check.Alias.Text] = true
+		suspect[check.Text] = true
 	}
 	out, err := s.list(true, suspect)
 	if err != nil {
@@ -232,7 +233,7 @@ func (s *TagService) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, an
 	if err != nil {
 		return tagError(err)
 	}
-	if stated, ok := tagalike.Unfitting(census[text], t.Type); ok {
+	if stated, ok := merge.Unfitting(census[text], t.Type); ok {
 		return errAliasKindStated(text, stated)
 	}
 	return nil
@@ -242,7 +243,7 @@ func (s *TagService) aliasFits(vocab map[c.TagID]c.Tag, t c.Tag, text string, an
 // text, a person's and an artist's of one name excepted (ADR 0049 §1).
 func otherKindNamed(vocab map[c.TagID]c.Tag, t c.Tag, text string) (c.Tag, bool) {
 	for _, other := range sortedTags(vocab) {
-		if other.Type != t.Type && !tagalike.Roles(other.Type, t.Type) && tagkey.Alias(other.Name) == text {
+		if other.Type != t.Type && !merge.Roles(other.Type, t.Type) && tagkey.Alias(other.Name) == text {
 			return other, true
 		}
 	}

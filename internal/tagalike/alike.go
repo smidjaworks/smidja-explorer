@@ -12,8 +12,8 @@
 // the pictures, ADR 0049 §1); a pair of two kinds is marked Across, and
 // the tag manager never offers it a plain merge. A tag's name that is an
 // other name of a tag of another kind is not a pair: it goes to Other
-// names to check (checks.go). It is pure and never compares every tag with every other: names are bucketed
-// by their folded form, and the one-edit test looks names up by their
+// names to check (merge.AliasChecks). It is pure and never compares every
+// tag with every other: names are bucketed by their folded form, and the one-edit test looks names up by their
 // deletion neighbourhood, each name with one letter taken out, so the work
 // grows with the letters of all names, not with the square of their number.
 package tagalike
@@ -24,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 
+	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -127,7 +128,7 @@ func (f *finder) sameSquashed(buckets map[string][]c.Tag) {
 			for _, b := range list[i+1:] {
 				reason := Alike
 				if a.Type != b.Type && tagkey.Alias(a.Name) == tagkey.Alias(b.Name) {
-					if Roles(a.Type, b.Type) {
+					if merge.Roles(a.Type, b.Type) {
 						continue
 					}
 					reason = Kind

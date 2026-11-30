@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"reflib/internal/api"
+	"reflib/internal/search"
 
 	c "reflib/internal/contracts"
 )
@@ -153,18 +154,25 @@ func (s *TagService) add(step c.StepID, files []int64, tag c.TagID) error {
 	return tagError(err)
 }
 
-// AddNew puts the tag of that name on the files, making it of the kind
-// General when the library has none of that name and kind.
-func (s *TagService) AddNew(files []int64, name string) (api.TagDTO, error) {
-	name = tagName(name)
-	if name == "" {
+// AddNew puts the tag that was typed on the files (ADR 0049 §6): a kind
+// prefix names its kind; the tag Complete matches, else a new one of the
+// kind, General without a prefix.
+func (s *TagService) AddNew(files []int64, text string) (api.TagDTO, error) {
+	kind, name := search.SplitKind(text)
+	if name = tagName(name); name == "" {
 		return api.TagDTO{}, errTagNameEmpty()
 	}
 	ctx := context.Background()
+	l, err := s.lookup(ctx)
+	if err != nil {
+		return api.TagDTO{}, err
+	}
 	id, err := asStep(ctx, s.core, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) (c.TagID, error) {
-		id, err := s.core.Lib.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: name})
-		if err != nil {
-			return 0, storeError(err, errTagUnknown())
+		id := l.match(kind, name)
+		if id == 0 {
+			if id, err = s.core.Lib.PutTag(ctx, step, c.Tag{Type: cmp.Or(kind, c.TagGeneral), Name: name}); err != nil {
+				return 0, storeError(err, errTagUnknown())
+			}
 		}
 		return id, s.add(step, files, id)
 	})

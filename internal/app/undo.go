@@ -159,6 +159,9 @@ func (k *Core) turnRows(ctx context.Context, st c.Step, back bool) (api.UndoResu
 	if res.Reason == "" && st.Action == stepRoleRule {
 		k.roleRuleTurned(ctx, st)
 	}
+	if res.Reason == "" && !back && st.Action == stepSplit {
+		logError("redo: Check again of a split", k.splitRedone(ctx, st))
+	}
 	return out, nil
 }
 

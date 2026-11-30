@@ -9,7 +9,7 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/exchange"
-	"reflib/internal/tagalike"
+	"reflib/internal/merge"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -189,7 +189,7 @@ func (g aliasGate) admit(text string, tag c.TagID) (reason string, add bool) {
 		return api.ReasonAliasTaken, false
 	}
 	for _, other := range g.named[text] {
-		if other.Type != g.kinds[tag] && !tagalike.Roles(other.Type, g.kinds[tag]) {
+		if other.Type != g.kinds[tag] && !merge.Roles(other.Type, g.kinds[tag]) {
 			return api.ReasonAliasIsTag, false
 		}
 	}

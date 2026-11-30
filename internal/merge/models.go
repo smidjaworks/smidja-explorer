@@ -62,7 +62,10 @@ func labelTags(e c.Evidence, m ModelTrust) []observation {
 			continue
 		}
 		l, score := labels[idx], float32(ls.Scores[i])/1000
-		out = m.observe(out, e, c.RawTag{Text: l.Name, Namespace: l.NS, Score: score}, "")
+		if o, ok := m.observation(e, c.RawTag{Text: l.Name, Namespace: l.NS, Score: score}, ""); ok {
+			o.Series = l.Series
+			out = append(out, o)
+		}
 		for _, s := range l.Series {
 			out = m.observe(out, e, c.RawTag{Text: s, Namespace: "copyright", Score: score * seriesShare}, c.TagSeries)
 		}
@@ -71,23 +74,33 @@ func labelTags(e c.Evidence, m ModelTrust) []observation {
 }
 
 // observe adds a model's raw tag, unless its namespace is ignored. Its kind
-// is the one given, or the one the model's vocabulary gives its namespace;
-// a namespace the vocabulary does not name matches any kind.
+// is the one given, or the one the model's vocabulary gives its namespace,
+// stated (ADR 0049 §5); a namespace the vocabulary does not name leaves the
+// name bare.
 func (m ModelTrust) observe(out []observation, e c.Evidence, t c.RawTag, kind c.TagType) []observation {
+	if o, ok := m.observation(e, t, kind); ok {
+		out = append(out, o)
+	}
+	return out
+}
+
+// observation is a model's raw tag as observe reads it; false when its
+// namespace is ignored.
+func (m ModelTrust) observation(e c.Evidence, t c.RawTag, kind c.TagType) (observation, bool) {
 	ns := strings.ToLower(t.Namespace)
 	if slices.Contains(m.Vocabulary.Ignored, ns) {
-		return out
+		return observation{}, false
 	}
 	if kind == "" {
 		kind = m.Vocabulary.Namespaces[ns]
 	}
-	return append(out, observation{
+	return observation{
 		Piece: Piece{
 			Producer: e.Producer, Model: e.Model, From: FromTag, Text: t.Text,
-			P: m.Trust * float64(t.Score), Raw: float64(t.Score),
+			P: m.Trust * float64(t.Score), Raw: float64(t.Score), Stated: kind,
 		},
 		kind: kind, raw: t,
-	})
+	}, true
 }
 
 // tagScores reads the classifier's tag_scores: the library's tags by ID,

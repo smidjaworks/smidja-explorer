@@ -100,16 +100,15 @@ func TestTheWorkedExamples(t *testing.T) {
 		ev := []c.Evidence{xmpSubjects(t, "portrait"), sidecar(t, "json", raw("portrait"))}
 		wantSuggestions(t, Merge(c.MergeInput{Evidence: ev}, vocab(false), r), map[c.TagID]float64{portrait: 0.94})
 	})
-	t.Run("two sidecars name two artists", func(t *testing.T) {
+	t.Run("two sidecars name two artists: a collaboration", func(t *testing.T) {
 		ev := []c.Evidence{
 			claim(t, c.ProducerSidecar, "json", c.SourceClaim{Artist: "alpha"}),
 			sidecar(t, "txt", raw("artist:beta")),
 		}
 		got := Merge(c.MergeInput{Evidence: ev}, vocab(false), r)
-		wantSuggestions(t, got, nil)
-		if len(got.Review) != 1 || got.Review[0].Kind != c.ReviewConflict || got.Review[0].Key != c.ReviewKey([]c.TagID{alpha, beta}) ||
-			got.Review[0].Type != c.TagArtist || len(got.Review[0].Candidates) != 2 || !near(got.Review[0].Candidates[1].Confidence, 0.8) {
-			t.Errorf("the conflict: %+v", got.Review)
+		wantSuggestions(t, got, map[c.TagID]float64{alpha: 0.8, beta: 0.8})
+		if len(got.Review) != 0 {
+			t.Errorf("items %+v", got.Review)
 		}
 	})
 	t.Run("a Danbooru name alone, then with the sidecar", func(t *testing.T) {
@@ -161,10 +160,10 @@ func TestTheOwnersTagsAreLeftAlone(t *testing.T) {
 	}
 	decided := []c.TagAssignment{
 		{Tag: miku, State: c.TagRejected},
-		{Tag: alpha, State: c.TagConfirmed}, // an artist is set: no other artist
+		{Tag: alpha, State: c.TagConfirmed}, // an artist is set: another is still suggested
 	}
 	got := Merge(c.MergeInput{Evidence: ev, Decided: decided}, vocab(false), DefaultRules())
-	wantSuggestions(t, got, map[c.TagID]float64{portrait: 0.8})
+	wantSuggestions(t, got, map[c.TagID]float64{portrait: 0.8, beta: 0.8})
 	if len(got.Review) != 0 {
 		t.Errorf("items %+v", got.Review)
 	}
@@ -186,6 +185,7 @@ func TestNewNamesAndIgnoredNames(t *testing.T) {
 		Candidates: []c.TagAssignment{{Confidence: 0.8, Producers: []string{c.ProducerSidecar}}},
 		Raw:        []c.RawTag{raw("Neko_Mimi"), {Text: "neko mimi", Namespace: "general", Score: 1}},
 		Proposed:   &c.Tag{Type: c.TagGeneral, Name: "Neko Mimi"},
+		KindSource: c.KindStated,
 	}
 	if !reflect.DeepEqual(item, want) {
 		t.Errorf("new name\n got %+v\nwant %+v", item, want)
@@ -202,14 +202,13 @@ func TestNewNamesAndIgnoredNames(t *testing.T) {
 
 func TestAWeakRunnerUpIsDropped(t *testing.T) {
 	ev := []c.Evidence{
-		claim(t, c.ProducerOrigin, "", c.SourceClaim{Artist: "alpha", Confidence: 0.9}),
-		xmpSubjects(t, "portrait"),
-		claim(t, c.ProducerSidecar, "json", c.SourceClaim{Artist: "beta"}),
+		sidecar(t, "txt", raw("photo")),
+		xmpSubjects(t, "portrait", "illustration"),
 	}
 	r := DefaultRules()
-	r.Conflict = 0.85 // beta's 0.8 is weaker
-	got := Merge(c.MergeInput{Evidence: ev}, vocab(false), r)
-	wantSuggestions(t, got, map[c.TagID]float64{alpha: 0.85, portrait: 0.7})
+	r.Conflict = 0.75 // the illustration's 0.7 is weaker
+	got := Merge(c.MergeInput{Evidence: ev}, mediumVocab(), r)
+	wantSuggestions(t, got, map[c.TagID]float64{photoTag: 0.8, portrait: 0.7})
 	if len(got.Review) != 0 {
 		t.Errorf("items %+v", got.Review)
 	}
@@ -275,9 +274,10 @@ func TestAZerochanNameIsOneTag(t *testing.T) {
 	}
 	got = Candidates(danbooru(t, "Portrait.(Vocaloid).full.42.jpg"), vocab(false), DefaultRules())
 	want := Candidate{
-		Type: c.TagGeneral, Key: "portrait (vocaloid)", Name: "Portrait (Vocaloid)", Confidence: nameTagTrust,
-		Pieces: []Piece{{Producer: c.ProducerFilename, From: FromNameTag, Text: "Portrait (Vocaloid)", P: nameTagTrust}},
-		Raw:    []c.RawTag{raw("Portrait (Vocaloid)")},
+		Type: c.TagCharacter, Key: "portrait (vocaloid)", Name: "Portrait (Vocaloid)", Confidence: nameTagTrust,
+		Pieces:     []Piece{{Producer: c.ProducerFilename, From: FromNameTag, Text: "Portrait (Vocaloid)", P: nameTagTrust}},
+		Raw:        []c.RawTag{raw("Portrait (Vocaloid)")},
+		KindSource: c.KindGuessed, KindReason: c.RuleNameSeries, Series: []c.TagID{vocaloid},
 	}
 	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
 		t.Errorf("a new name, not portrait and vocaloid:\n got %+v\nwant %+v", got, want)

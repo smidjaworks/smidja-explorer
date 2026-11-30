@@ -16,7 +16,9 @@ import (
 //	tag:rim_light       the tag, by name or alias, confirmed on the file
 //	tag:"rim light"     the same, quoted
 //	-tag:wip            without the tag
-//	artist:, character:, series:   a tag of that kind
+//	artist:alpha        a tag of that kind; the keys are TagKind's:
+//	                    character:, series:, copyright:, person:, artist:,
+//	                    medium:, subject:, general:, meta:
 //	site:pixiv, site:-  a site; - is "not known"
 //	batch:"armor refs"  a batch by its label
 //	kind:video          a kind of file, as the kind picker
@@ -46,11 +48,6 @@ type Parsed struct {
 func (p Parsed) Empty() bool {
 	return len(p.Words) == 0 && len(p.Tags) == 0 && p.Site == "" && p.Batch == "" &&
 		len(p.Kinds) == 0 && len(p.BadKind) == 0
-}
-
-// tagKeys are the keys of tag terms, with the kind each names.
-var tagKeys = map[string]c.TagType{
-	"tag": "", "artist": c.TagArtist, "character": c.TagCharacter, "series": c.TagSeries,
 }
 
 // kindValues are the values of kind:, as the kind picker shows them.
@@ -83,7 +80,7 @@ type term struct {
 
 // add puts one term where it belongs.
 func (p *Parsed) add(t term) {
-	if kind, ok := tagKeys[t.key]; ok {
+	if kind, ok := tagKey(t.key); ok {
 		if name := strings.TrimSpace(t.value); name != "" {
 			p.Tags = append(p.Tags, TagTerm{Name: name, Type: kind, Negated: t.negated})
 		}
@@ -180,7 +177,7 @@ func readKey(rs []rune, i int) (key string, after int, ok bool) {
 			continue
 		}
 		key = strings.ToLower(string(rs[i:j]))
-		if _, tag := tagKeys[key]; tag || key == "site" || key == "batch" || key == "kind" {
+		if _, tag := tagKey(key); tag || key == "site" || key == "batch" || key == "kind" {
 			return key, j + 1, true
 		}
 		return "", i, false

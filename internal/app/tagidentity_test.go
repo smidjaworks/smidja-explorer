@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"reflib/internal/api"
+	"reflib/internal/merge"
 
 	c "reflib/internal/contracts"
 )
@@ -152,6 +153,12 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 		if g.Key == "xyz" && (g.From == nil || g.From.Producer != c.ProducerSidecar || g.From.Text != "xyz" || g.From.Format != "txt") {
 			t.Errorf("where xyz came from: %+v", g.From)
 		}
+		if g.Key == "xyz" && (g.KindSource != "stated" || g.KindReason != "") {
+			t.Errorf("xyz's kind %q, %q: stated", g.KindSource, g.KindReason)
+		}
+		if g.Key == "申鶴" && (g.KindSource != "guessed" || g.KindReason != string(c.RuleGeneral)) {
+			t.Errorf("申鶴's kind %q, %q: guessed as general", g.KindSource, g.KindReason)
+		}
 	}
 
 	err = r.review.MapName("xyz", int64(shenhe))
@@ -176,6 +183,19 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 	must(t, r.review.MapName("xyz", int64(xyzArt)))
 	if got := r.aliasesOf(t, xyzArt); !slices.Equal(got, []string{"xyz"}) {
 		t.Errorf("the artist's other names %v", got)
+	}
+}
+
+// A new name's group says the translated name it came with.
+func TestANewNameCarriesItsPair(t *testing.T) {
+	var g api.ReviewGroupDTO
+	fillOrigin(&g, merge.Candidate{
+		KindSource: c.KindGuessed, KindReason: c.RuleTagger,
+		Pieces: []merge.Piece{{Producer: c.ProducerSidecar, Format: "json", Text: "申鶴"}},
+		Raw:    []c.RawTag{{Text: "申鶴"}, {Text: "申鶴", Pair: "Shenhe"}},
+	})
+	if g.Pair != "Shenhe" || g.KindReason != string(c.RuleTagger) || g.From == nil || g.From.Text != "申鶴" {
+		t.Errorf("group %+v", g)
 	}
 }
 
@@ -321,6 +341,12 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	}
 	if counts, _ := r.review.Counts(); counts.Recheck != 0 {
 		t.Errorf("Check again of a split undone stayed: %+v", counts)
+	}
+
+	_, err = NewUndoService(r.core).Redo()
+	must(t, err)
+	if counts, _ := r.review.Counts(); counts.Recheck != 1 {
+		t.Errorf("the redo did not bring Check again back: %+v", counts)
 	}
 }
 

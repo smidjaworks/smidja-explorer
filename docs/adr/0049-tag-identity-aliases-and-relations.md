@@ -167,8 +167,8 @@ Nothing made before this ADR is deleted or changed without the owner. Three part
   - its text is a site account or author the sources recorded (`site_account`, `sources.author`);
   - it was made before this ADR and its tag is a character or series while the census states it as an artist (`legacy`).
 
-  Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step.
-- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. So the wrong suggestions stop as soon as this ships, before the owner answers anything.
+  Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step. Redoing a split writes its Check again items again; undoing it takes them away.
+- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. The list is one, `merge.AliasChecks`: the merge, the census and the tag manager read it alike, with the counts "It is the same" kept in the setting `tags.aliasChecks`. So the wrong suggestions stop as soon as this ships, before the owner answers anything.
 
 No migration rewrites the vocabulary. The new merge rules have a new version, so every library file is merged again in the background ([0045 §6](0045-phase-3-merge-review-and-search.md)); the census runs once over the evidence to fill the stated kinds.
 
@@ -181,7 +181,7 @@ No migration rewrites the vocabulary. The new merge rules have a new version, so
 - **Single-valued kinds: medium only.** Artist, person, character and series take any number. The conflict item remains for medium; two sources naming two artists give two artist suggestions. `open` drops other candidates of a kind only for medium.
 - **A character's series**: a suggested character proposes each of its stored series at the character's confidence, as `Tag.Parent` did for one.
 - **The Danbooru tag part** is split as now, against every key; a known artist key in it is left out (the artist part of the name says who drew it).
-- **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`) and the reason code of the guess; a new character carries every series proposed.
+- **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`); the reason code of the guess is not stored, and Review's group recomputes it with `merge.Candidates` on the group's sample file, with the merge's hints; a new character carries every series proposed.
 - **`merge.Lost(evidence, before, after, rules)`**: the tags a file's evidence gave with one vocabulary and not with another, for §7.
 - **Trust** stays as in 0045 and 0047, except an account taken from a Twitter/X page address (0.7). `merge.Version` goes to `2`.
 
@@ -233,7 +233,7 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 | `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
 | `TagAPI.KeepAlias(tag, alias)` | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured |
 | `TagAPI.Related(tag) ([]RelationDTO, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
-| `TagAPI.Complete(text)` / `TagAPI.Add(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
+| `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
 | `TagDTO.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []AliasDTO{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
 | `TagDTO.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
 | `TagPairDTO` | `Across` when the two are of two kinds |

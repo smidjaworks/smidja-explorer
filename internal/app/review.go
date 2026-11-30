@@ -10,7 +10,6 @@ import (
 
 	"reflib/internal/api"
 	"reflib/internal/merge"
-	"reflib/internal/tagalike"
 	"reflib/internal/tagkey"
 
 	c "reflib/internal/contracts"
@@ -129,15 +128,17 @@ func groupDTO(g c.ReviewGroup, series func(string) []string) api.ReviewGroupDTO 
 	return out
 }
 
-// nameOrigins says where each new name came from: the first piece of
-// evidence behind it on the group's first file (ADR 0049 §9).
+// nameOrigins says of each new name where it came from (the first piece
+// of evidence behind it on the group's first file), the rule its kind was
+// guessed by and the translated name it came with (ADR 0049 §9): the merge
+// keeps none of them, so the sample file is merged again here.
 func (s *ReviewService) nameOrigins(ctx context.Context, groups []c.ReviewGroup, out []api.ReviewGroupDTO) error {
 	samples := mapSlice(groups, func(g c.ReviewGroup) c.FileID { return g.Sample })
 	inputs, err := s.core.Lib.MergeInputs(ctx, slices.Compact(slices.Sorted(slices.Values(samples))))
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
-	v, err := readVocabulary(ctx, s.core.Lib)
+	v, err := s.core.hintedVocabulary(ctx, inputs)
 	if err != nil {
 		return tagError(err)
 	}
@@ -146,21 +147,37 @@ func (s *ReviewService) nameOrigins(ctx context.Context, groups []c.ReviewGroup,
 		byFile[in.File] = merge.Candidates(in.Evidence, v, s.core.mergeRules())
 	}
 	for i, g := range groups {
-		out[i].From = nameFrom(byFile[g.Sample], g.Key)
+		if cand, ok := newNameIn(byFile[g.Sample], g.Key); ok {
+			fillOrigin(&out[i], cand)
+		}
 	}
 	return nil
 }
 
-// nameFrom is where a new name of the key came from among a file's
-// candidates; nil when none gives it.
-func nameFrom(cands []merge.Candidate, key string) *api.NameFromDTO {
+// newNameIn is the new name of the key among a file's candidates.
+func newNameIn(cands []merge.Candidate, key string) (merge.Candidate, bool) {
 	for _, cand := range cands {
 		if cand.Tag == 0 && cand.Key == key && len(cand.Pieces) > 0 {
-			p := cand.Pieces[0]
-			return &api.NameFromDTO{Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text}
+			return cand, true
 		}
 	}
-	return nil
+	return merge.Candidate{}, false
+}
+
+// fillOrigin puts where a new name came from, its kind's rule and its pair
+// on its group.
+func fillOrigin(g *api.ReviewGroupDTO, cand merge.Candidate) {
+	p := cand.Pieces[0]
+	g.From = &api.NameFromDTO{Producer: p.Producer, Format: p.Format, From: p.From, Text: p.Text}
+	if cand.KindSource == c.KindGuessed {
+		g.KindReason = string(cand.KindReason)
+	}
+	for _, raw := range cand.Raw {
+		if raw.Pair != "" {
+			g.Pair = raw.Pair
+			break
+		}
+	}
 }
 
 func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error) {
@@ -255,7 +272,7 @@ func (s *ReviewService) MapName(key string, tag int64) error {
 	if err != nil {
 		return err
 	}
-	if stated != "" && !tagalike.SameFamily(stated, t.Type) {
+	if stated != "" && !merge.SameFamily(stated, t.Type) {
 		return errAliasKindMismatch(key, stated, t)
 	}
 	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{"tag", t.ID})
@@ -285,11 +302,9 @@ func (k *Core) statedKind(ctx context.Context, key string) (c.TagType, error) {
 	return "", nil
 }
 
-// stated says whether a source stated a new name's kind. An item of merge
-// version 1 has no kind source: a kind other than general was stated.
-func stated(item c.ReviewItem) bool {
-	return item.KindSource == c.KindStated || (item.KindSource == "" && item.Type != c.TagGeneral)
-}
+// stated says whether a source stated a new name's kind; a guessed kind
+// is no reason to refuse.
+func stated(item c.ReviewItem) bool { return item.KindSource == c.KindStated }
 
 // CreateTags makes a tag of each new name, in one step; a name taken in its
 // kind is refused before anything is made (ADR 0049 §3).
@@ -378,7 +393,7 @@ func (s *ReviewService) planOne(ctx context.Context, vocab map[c.TagID]c.Tag, n 
 		return p, nil
 	}
 	stated, err := s.core.statedKind(ctx, p.key)
-	p.keep = stated == "" || tagalike.SameFamily(stated, p.tag.Type)
+	p.keep = stated == "" || merge.SameFamily(stated, p.tag.Type)
 	return p, err
 }
 
