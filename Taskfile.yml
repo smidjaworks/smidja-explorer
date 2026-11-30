@@ -65,11 +65,12 @@ tasks:
       - zig build --release=safe --prefix .. --prefix-exe-dir {{.BIN_DIR}}
 
   worker:deps:
-    summary: Fetches the prebuilt libraries of deps.lock.json (libvips) into worker/deps, checked by SHA-256
+    summary: Fetches the prebuilt libraries of deps.lock.json (libvips, ONNX Runtime) into worker/deps, checked by SHA-256
     sources:
       - deps.lock.json
     generates:
       - worker/deps/vips/.fetched
+      - worker/deps/onnxruntime/.fetched
     cmds:
       - go run ./cmd/fetchdeps
 

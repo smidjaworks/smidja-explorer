@@ -323,3 +323,104 @@ char *rl_vips_formats(void) {
     g_string_append_c(list, ']');
     return g_string_free(list, FALSE);
 }
+
+/* The decoded image upright, in 8-bit sRGB (alpha kept), held in memory so
+   each model's input is made from one decode. NULL when it fails. */
+static VipsImage *decode_srgb(const void *file, size_t len) {
+    VipsImage *t[4] = {NULL, NULL, NULL, NULL};
+    VipsImage *held = NULL;
+    if (!(t[0] = vips_image_new_from_buffer(file, len, "", NULL))) goto done;
+    if (vips_autorot(t[0], &t[1], NULL)) goto done;
+    /* An embedded profile is honoured; one libvips cannot read falls back
+       to the plain conversion. */
+    if (!vips_image_get_typeof(t[1], VIPS_META_ICC_NAME) ||
+        vips_icc_transform(t[1], &t[2], "srgb", "embedded", TRUE, NULL)) {
+        vips_error_clear();
+        if (vips_colourspace(t[1], &t[2], VIPS_INTERPRETATION_sRGB, NULL)) goto done;
+    }
+    if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
+    held = vips_image_copy_memory(t[3]);
+done:
+    for (int i = 0; i < 4; i++)
+        if (t[i]) g_object_unref(t[i]);
+    return held;
+}
+
+/* Transparent parts on the spec's colour. Gives a new reference either way. */
+static VipsImage *flatten_on(VipsImage *in, const unsigned char rgb[3]) {
+    VipsImage *out = NULL;
+    if (!vips_image_hasalpha(in)) {
+        g_object_ref(in);
+        return in;
+    }
+    VipsArrayDouble *bg = vips_array_double_newv(3, (double)rgb[0], (double)rgb[1], (double)rgb[2]);
+    int failed = vips_flatten(in, &out, "background", bg, NULL);
+    vips_area_unref(VIPS_AREA(bg));
+    return failed ? NULL : out;
+}
+
+/* The image made square before it is resized: padded centred on the
+   spec's colour (as JoyTag's reference does), or its centre cut out; a
+   squash keeps it as it is. */
+static int squared(VipsImage *in, const rl_prep *p, VipsImage **out) {
+    int w = vips_image_get_width(in), h = vips_image_get_height(in);
+    int side = p->fit == RL_FIT_PAD ? MAX(w, h) : MIN(w, h);
+    if (p->fit == RL_FIT_SQUASH || w == h) {
+        g_object_ref(in);
+        *out = in;
+        return 0;
+    }
+    if (p->fit == RL_FIT_CROP) return vips_extract_area(in, out, (w - side) / 2, (h - side) / 2, side, side, NULL);
+    VipsArrayDouble *bg = vips_array_double_newv(3, (double)p->pad_rgb[0], (double)p->pad_rgb[1], (double)p->pad_rgb[2]);
+    int failed = vips_gravity(in, out, VIPS_COMPASS_DIRECTION_CENTRE, side, side,
+                              "extend", VIPS_EXTEND_BACKGROUND, "background", bg, NULL);
+    vips_area_unref(VIPS_AREA(bg));
+    return failed;
+}
+
+/* Resized to exactly size by size with the spec's kernel, with no box
+   shrink first (gap 0), as a convolution resize such as Pillow's does. */
+static int resized(VipsImage *in, const rl_prep *p, VipsImage **out) {
+    double hs = (double)p->size / vips_image_get_width(in), vs = (double)p->size / vips_image_get_height(in);
+    VipsKernel k = p->interp == RL_INTERP_BICUBIC ? VIPS_KERNEL_CUBIC : VIPS_KERNEL_LINEAR;
+    VipsImage *r = NULL;
+    if (vips_resize(in, &r, hs, "vscale", vs, "kernel", k, "gap", 0.0, NULL)) return -1;
+    /* Rounding may leave a pixel more or less: the edge is copied or cut. */
+    int failed = vips_embed(r, out, 0, 0, p->size, p->size, "extend", VIPS_EXTEND_COPY, NULL);
+    g_object_unref(r);
+    return failed;
+}
+
+static int make_input(VipsImage *rgb, const rl_prep *p, unsigned char *dst) {
+    VipsImage *t[4] = {NULL, NULL, NULL, NULL};
+    void *px = NULL;
+    size_t n = 0;
+    int rc = RL_DECODE_FAILED;
+    if (!(t[0] = flatten_on(rgb, p->pad_rgb))) goto done;
+    if (squared(t[0], p, &t[1])) goto done;
+    if (resized(t[1], p, &t[2])) goto done;
+    if (vips_cast_uchar(t[2], &t[3], NULL)) goto done;
+    if (!(px = vips_image_write_to_memory(t[3], &n))) goto done;
+    if (n == (size_t)p->size * p->size * 3) {
+        memcpy(dst, px, n);
+        rc = RL_OK;
+    }
+done:
+    g_free(px);
+    for (int i = 0; i < 4; i++)
+        if (t[i]) g_object_unref(t[i]);
+    return rc;
+}
+
+int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs) {
+    vips_error_clear();
+    int rc = RL_UNSUPPORTED;
+    if (vips_foreign_find_load_buffer(file, file_len)) {
+        VipsImage *rgb = decode_srgb(file, file_len);
+        rc = rgb ? RL_OK : RL_DECODE_FAILED;
+        for (int i = 0; i < n && rc == RL_OK; i++) rc = make_input(rgb, &specs[i], outs[i]);
+        if (rgb) g_object_unref(rgb);
+    }
+    vips_thread_shutdown();
+    return rc;
+}

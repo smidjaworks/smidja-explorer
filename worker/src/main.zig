@@ -202,4 +202,11 @@ test {
     _ = handlers;
     _ = pool;
     _ = image;
+    _ = @import("labels.zig");
+    _ = @import("cache.zig");
+    _ = @import("prep.zig");
+    _ = @import("ort.zig");
+    _ = @import("models.zig");
+    _ = @import("infer.zig");
+    _ = @import("modeltest.zig");
 }

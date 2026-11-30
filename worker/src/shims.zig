@@ -1,6 +1,6 @@
-//! Hand-written declarations of the C shims (vips_shim.h). Zig never sees a
-//! library header. A change to a shim header must be made here too; only the
-//! tests check that the two agree.
+//! Hand-written declarations of the C shims (vips_shim.h, ort_shim.h). Zig
+//! never sees a library header. A change to a shim header must be made here
+//! too; only the tests check that the two agree.
 
 pub const ok: c_int = 0;
 pub const unsupported: c_int = 1;
@@ -33,6 +33,76 @@ pub extern fn rl_thumbnail(
     meta: ?*?[*]u8,
     meta_len: ?*usize,
 ) c_int;
+pub const fit_squash: c_int = 0;
+pub const fit_crop: c_int = 1;
+pub const fit_pad: c_int = 2;
+pub const interp_bilinear: c_int = 0;
+pub const interp_bicubic: c_int = 1;
+
+pub const Prep = extern struct {
+    size: c_int,
+    fit: c_int,
+    interp: c_int,
+    pad_rgb: [3]u8,
+};
+
+pub extern fn rl_prepare(file: [*]const u8, file_len: usize, specs: [*]const Prep, n: c_int, outs: [*]const [*]u8) c_int;
 pub extern fn rl_exif_value_length(s: [*:0]const u8) usize;
 pub extern fn rl_vips_error() ?[*:0]u8;
 pub extern fn rl_vips_free(p: ?*anyopaque) void;
+
+/// ort_shim.h.
+pub const ort = struct {
+    /// RL_ORT_VERSION: the release of the header the shim is built with.
+    pub const version = "1.32.0";
+
+    pub const ok: c_int = 0;
+    pub const failed: c_int = 1;
+    pub const no_api: c_int = 2;
+    pub const no_provider: c_int = 3;
+
+    pub const float: c_int = 1;
+    pub const int8: c_int = 3;
+    pub const int32: c_int = 6;
+    pub const int64: c_int = 7;
+    pub const float16: c_int = 10;
+
+    pub const max_rank = 8;
+
+    pub const Session = opaque {};
+
+    pub const Io = extern struct {
+        name: [128]u8,
+        elem: c_int,
+        rank: c_int,
+        dims: [max_rank]i64,
+    };
+
+    pub const Options = extern struct {
+        cuda: c_int,
+        device_id: c_int,
+        gpu_mem_limit: usize,
+    };
+
+    pub extern fn rl_ort_init(get_api_base: *anyopaque, log: LogFn, verbose: c_int, version: *[32]u8, has_cuda: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn rl_ort_open(path: [*:0]const u16, opts: *const Options, out: *?*Session, err: [*]u8, err_len: usize) c_int;
+    pub extern fn rl_ort_close(s: *Session) void;
+    pub extern fn rl_ort_inputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn rl_ort_outputs(s: *Session, out: [*]Io, max: c_int, n: *c_int, err: [*]u8, err_len: usize) c_int;
+    pub extern fn rl_ort_run(
+        s: *Session,
+        input: [*:0]const u8,
+        elem: c_int,
+        data: [*]const u8,
+        bytes: usize,
+        dims: [*]const i64,
+        rank: c_int,
+        output: [*:0]const u8,
+        out: *?[*]f32,
+        out_dims: *[max_rank]i64,
+        out_rank: *c_int,
+        err: [*]u8,
+        err_len: usize,
+    ) c_int;
+    pub extern fn rl_ort_free(p: ?*anyopaque) void;
+};

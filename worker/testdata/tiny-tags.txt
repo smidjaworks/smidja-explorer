@@ -1,0 +1,8 @@
+red
+round
+hatsune_miku
+vocaloid
+general
+say_"hi", twice
+blue
+artist_x

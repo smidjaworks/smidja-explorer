@@ -61,6 +61,29 @@ int rl_thumbnail(const void *file, size_t file_len,
                  unsigned char *grey,
                  char **meta, size_t *meta_len);
 
+/* How a non-square image is fitted to a model's square input, and the
+   resampling. */
+#define RL_FIT_SQUASH 0
+#define RL_FIT_CROP 1
+#define RL_FIT_PAD 2
+#define RL_INTERP_BILINEAR 0
+#define RL_INTERP_BICUBIC 1
+
+/* One model's pre-processing up to the pixels: the square side, the fit,
+   the resampling and the colour of padding and of transparent parts. */
+typedef struct {
+    int size;
+    int fit;
+    int interp;
+    unsigned char pad_rgb[3];
+} rl_prep;
+
+/* Decodes a file held in memory once and makes each of the n inputs from
+   it: specs[i].size squared RGB pixels, 8 bits, row by row, into outs[i]
+   (size * size * 3 bytes, the caller's). The orientation tag is applied,
+   colours are converted to sRGB, an animation gives its first frame. */
+int rl_prepare(const void *file, size_t file_len, const rl_prep *specs, int n, unsigned char *const *outs);
+
 /* How much of an EXIF field as libvips writes it is the value: "Canon" of
    "Canon (Canon, ASCII, 6 components, 6 bytes)". */
 size_t rl_exif_value_length(const char *s);

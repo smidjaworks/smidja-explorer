@@ -10,6 +10,17 @@
       "size": 9398858,
       "dir": "worker/deps/vips",
       "strip": 1
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "about": "ONNX Runtime's CPU build from NuGet: the C headers the worker's shim is compiled against, and onnxruntime.dll for the worker's tests only (never shipped; the app's runtime is the GPU pack)",
+      "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg",
+      "sha256": "a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db",
+      "size": 184391411,
+      "dir": "worker/deps/onnxruntime",
+      "strip": 0,
+      "keep": ["build/native/include/", "runtimes/win-x64/native/", "LICENSE", "ThirdPartyNotices.txt"]
     }
   ]
 }
