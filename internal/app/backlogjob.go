@@ -181,6 +181,8 @@ func (b *Backlog) background(rev api.Rev) api.BackgroundState {
 	defer b.mu.Unlock()
 	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run"}
 	switch {
+	case b.damaged: // nothing helps in this run
+		st.Light, st.Heavy, st.Reason = "paused", "paused", api.ReasonLibraryDamaged
 	case b.stopped != "": // nothing else helps until the write works
 		st.Light, st.Heavy, st.Reason = "paused", "paused", b.stopped
 	case b.paused: // the owner's pause is the one to undo first

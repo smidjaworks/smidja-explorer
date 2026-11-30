@@ -56,6 +56,23 @@ type StartupAPI interface {
 	BeginUpdate()
 	// UpdateProgress says how far the update is, and why it failed.
 	UpdateProgress() UpdateProgress
+	// BeginCheck starts the check of library.db (kind "checking"), once;
+	// then the update when one is due. The app starts again when both pass.
+	BeginCheck()
+	// CheckProgress says how far the check is, and what can be done when
+	// it failed.
+	CheckProgress() LibraryCheck
+	// UseCopy puts the copy from before the last update in the damaged
+	// file's place and starts the app. The damaged file is set aside.
+	UseCopy() error
+	// StartFresh sets the damaged file aside and starts the app with a new
+	// library, filled from the last export when there is one.
+	StartFresh() error
+	// OpenAnyway starts the app with the damaged file, its background work
+	// paused. Not when an update is due.
+	OpenAnyway() error
+	// ShowLog opens the folder of the log.
+	ShowLog() error
 	Quit()
 }
 
@@ -65,6 +82,7 @@ const (
 	StartupMoving      = "moving"      // not a problem: the data folder is being moved to To
 	StartupNewer       = "newer"       // the database at Path was written by a newer version of the app
 	StartupUpdating    = "updating"    // not a problem: the databases are brought up to date after an update
+	StartupChecking    = "checking"    // library.db is checked before it is opened, then updated if due (LibraryCheck)
 )
 
 // UpdateProgress is how far bringing the databases up to date is.
@@ -138,6 +156,12 @@ type AppAPI interface {
 	// ShowLog shows the log in the file manager, in its folder; the
 	// diagnostics page calls it "Open the log folder".
 	ShowLog() error
+	// LibraryHealth is the last check of library.db, a full check running,
+	// and what the start did to a damaged file (board 44).
+	LibraryHealth() (LibraryHealth, error)
+	// CheckLibrary starts the full check of library.db, "Check the library"
+	// in Settings; LibraryHealth follows it. A check running is left to run.
+	CheckLibrary() error
 	// Licences lists what the app is built from that others made, each
 	// part with its version and licence, and the licences' texts.
 	Licences() (Licences, error)
@@ -239,4 +263,5 @@ const (
 	ProblemThumbnail = "thumbnail"
 	ProblemScan      = "scan"
 	ProblemWorker    = "worker"
+	ProblemLibrary   = "library" // library.db failed a check; Code is ProblemLibraryDamaged
 )

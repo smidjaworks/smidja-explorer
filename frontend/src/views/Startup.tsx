@@ -1,14 +1,18 @@
 // The start-up window (design board "Start-up"): the data folder cannot be
 // reached, and a chosen folder without a library is asked about before a
-// new one is started; or the data folder is being moved. The only markup
-// written here is layout.
+// new one is started; or the data folder is being moved; or the databases
+// are updated. library.db is checked first after an update or an unclean
+// end, and a damaged one gets its own dialog (StartupCheck.tsx, board 44).
+// The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
-import type { MoveProgress, StartupProblem, UpdateProgress } from "../api";
+import type { MoveProgress, StartupProblem } from "../api";
 import { errorText, formatSize, t } from "../i18n";
 import * as up from "../startup";
 import { Button, Dialog, Progress } from "../ui";
+import { Checking } from "./StartupCheck";
+import { Updating } from "./StartupUpdate";
 
 /** The start-up window: one dialog on the app's background. */
 export function Startup(): JSX.Element {
@@ -28,16 +32,12 @@ function Problem({ problem }: ProblemProps): JSX.Element | null {
   if (problem.kind === "moving") return <Moving to={problem.to} />;
   if (problem.kind === "newer") return <Newer path={problem.path} version={problem.version} />;
   if (problem.kind === "updating") return <Updating />;
+  if (problem.kind === "checking") return <Checking />;
   return <Unreachable path={problem.path} />;
 }
 
 export interface MovingProps {
   to: string;
-}
-
-/** How far a move or an update is, from 0 to 100; 0 until it is known. */
-function percentOf(now: { done: number; total: number } | null): number {
-  return now && now.total > 0 ? (now.done / now.total) * 100 : 0;
 }
 
 /** The data folder is being copied to its new place; the app starts again when it is done. */
@@ -48,7 +48,7 @@ function Moving({ to }: MovingProps): JSX.Element {
     <Dialog title={t("startup.moving.title")} onClose={() => undefined}>
       <span class="startup__body">
         <span>{t("startup.moving.body", { path: to })}</span>
-        <Progress value={percentOf(now)} label={movingLabel(now)} />
+        <Progress value={up.percentOf(now)} label={movingLabel(now)} />
       </span>
     </Dialog>
   );
@@ -81,51 +81,6 @@ function Newer({ path, version }: NewerProps): JSX.Element {
         <span>{t("startup.newer.body", { version })}</span>
         <span class="startup__path">{path}</span>
         {up.failed.value ? <span class="startup__note">{errorText(up.failed.value)}</span> : null}
-      </span>
-    </Dialog>
-  );
-}
-
-/** The databases are brought up to date after an update of the app; the app starts again when they are. */
-function Updating(): JSX.Element {
-  useEffect(() => up.followUpdate(), []);
-  const now = up.updating.value;
-  if (now?.failed) return <UpdateFailed now={now} />;
-  return (
-    <Dialog title={t("startup.updating.title")} onClose={() => undefined}>
-      <span class="startup__body">
-        <span>{t("startup.updating.body")}</span>
-        <Progress
-          value={percentOf(now)}
-          label={
-            now && now.total > 0
-              ? t("startup.updating.step", { step: Math.min(now.done + 1, now.total), total: now.total })
-              : ""
-          }
-        />
-      </span>
-    </Dialog>
-  );
-}
-
-export interface UpdateFailedProps {
-  now: UpdateProgress;
-}
-
-/** The update failed: the copy is back in place, and the reason and the log are named. */
-function UpdateFailed({ now }: UpdateFailedProps): JSX.Element {
-  return (
-    <Dialog
-      title={t("startup.updateFailed.title")}
-      confirm={t("startup.quit")}
-      onConfirm={() => void up.quit()}
-      onClose={() => undefined}
-    >
-      <span class="startup__body">
-        <span>{t("startup.updateFailed.body", { file: now.file })}</span>
-        <span class="startup__path">{now.detail}</span>
-        <span>{t("startup.updateFailed.log")}</span>
-        <span class="startup__path">{now.logFolder}</span>
       </span>
     </Dialog>
   );

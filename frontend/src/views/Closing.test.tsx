@@ -43,7 +43,7 @@ describe("the tray's text", () => {
     });
     expect(text?.lines?.["failed"]).toEqual({ one: "{count} file failed", other: "{count} files failed" });
     expect(text?.lines?.["held.game"]).toEqual({ other: "Paused while a full-screen program is in front" });
-    expect(Object.keys(text?.lines ?? {})).toHaveLength(9);
+    expect(Object.keys(text?.lines ?? {})).toHaveLength(10);
   });
 });
 

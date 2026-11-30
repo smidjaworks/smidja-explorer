@@ -49,6 +49,7 @@ func TestTheTrayLineFollowsTheStatusPill(t *testing.T) {
 		{trayFacts{thumbs: thumbs(5, 3)}, api.TrayThumbnails, 5, TrayIconWorking},
 		{trayFacts{reason: api.ReasonDiskFull}, api.TrayStoppedDiskFull, 0, TrayIconFailed},
 		{trayFacts{reason: api.ReasonWriteFailed}, api.TrayStoppedWriteFailed, 0, TrayIconFailed},
+		{trayFacts{reason: api.ReasonLibraryDamaged}, api.TrayStoppedDamaged, 0, TrayIconFailed},
 		{trayFacts{thumbs: thumbs(5, 0), worker: "failed"}, api.TrayStoppedWorker, 0, TrayIconFailed},
 	} {
 		code, count := trayLine(c.facts)

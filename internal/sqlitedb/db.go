@@ -76,6 +76,23 @@ func ConnectReadOnly(path string) (*bun.DB, error) {
 	return bun.NewDB(sqldb, sqlitedialect.New()), nil
 }
 
+// connectImmutable opens a file that must be there and that nothing
+// changes, a copy made before a migration: SQLite takes no lock and leaves
+// no journal beside it, and reads no write-ahead log.
+func connectImmutable(path string) (*bun.DB, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("no database file at %s: %w", path, err)
+	}
+	opts := url.Values{}
+	opts.Add("mode", "ro")
+	opts.Add("immutable", "1")
+	sqldb, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?"+opts.Encode())
+	if err != nil {
+		return nil, err
+	}
+	return bun.NewDB(sqldb, sqlitedialect.New()), nil
+}
+
 // IDs turns typed IDs into what a query takes: bun.List(sqlitedb.IDs(ids)).
 func IDs[T ~int64](in []T) []int64 {
 	out := make([]int64, len(in))

@@ -8,11 +8,23 @@ import { t } from "../i18n";
 import * as s from "../state";
 import { Banner } from "../ui";
 
-/** The most serious stop, as a banner with its one way out; nothing when the work runs. */
+/** The most serious stop, as a banner with its one way out; nothing when the work runs, or when the library is damaged, which has a banner over every tab. */
 export function StopBanner(): JSX.Element | null {
   const stop = jobs.stop(s.worker.value?.state);
-  if (!stop) return null;
+  if (!stop || stop === "library_damaged") return null;
   return <div class="stop-banner">{bannerFor(stop)}</div>;
+}
+
+/** library.db is damaged (board 44): a banner over every tab, with no close button, while the app runs. */
+export function DamagedBanner(): JSX.Element | null {
+  if (jobs.stop(s.worker.value?.state) !== "library_damaged") return null;
+  return (
+    <div class="damaged-banner">
+      <Banner tone="danger" title={t("stop.library_damaged.title")}>
+        {t("stop.library_damaged.text")}
+      </Banner>
+    </div>
+  );
 }
 
 function bannerFor(stop: jobs.Stop): JSX.Element {
@@ -38,6 +50,7 @@ function bannerFor(stop: jobs.Stop): JSX.Element {
 /** What a stop means and what to do, as the banner and the queue say it. */
 export function stopText(stop: jobs.Stop): string {
   if (stop === "worker") return t("stop.worker.text");
+  if (stop === "library_damaged") return t("stop.library_damaged.text");
   return stop === "disk_full" ? fullText() : t("stop.write_failed.text");
 }
 

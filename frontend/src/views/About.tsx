@@ -1,6 +1,6 @@
 // The section "About and diagnostics" of the settings (board UiAbout):
-// versions, the worker, the data folder, the library's counts and the
-// recent problems, with "Copy details" and "Open the log folder", then the
+// versions, the worker, the data folder, the library's counts, "Check the
+// library" (board 44) and the recent problems, with "Copy details" and "Open the log folder", then the
 // licences of what the app is built from (Licences.tsx). The rows
 // come from about.ts; the only markup written here is layout.
 
@@ -11,6 +11,7 @@ import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { errorText, t } from "../i18n";
 import { Banner, Button, ListRow, Status } from "../ui";
+import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
 
 /** The columns of the recent problems: when, what kind, what happened. */
@@ -40,6 +41,7 @@ export function AboutPage(): JSX.Element {
               <AboutCard key={s.title} section={s} />
             ))}
           </div>
+          <LibraryCheckCard />
           <Problems problems={info.problems ?? []} />
           <LicencesCard />
         </>

@@ -36,8 +36,8 @@ body{margin:0}
 <!-- 3 Damaged, no copy -->
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 Damaged, with no copy</span>
-<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The library file is damaged" confirm="Start a new library and import" cancel="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 10px"><span>There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.</span><span class="mono">Last export: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open it anyway</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></span></span></x-import></div>
-<span style="color: var(--mute)">With no export either, the first button is "Start a new library", and the window says the damaged file stays in the data folder.</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.Dialog" title="The library file is damaged" confirm="Start a new library and import" cancel="Quit" style="display: block; width: 440px"><span style="display: flex; flex-direction: column; gap: 10px"><span>library.db failed its check, so the app did not open or update it. Nothing was changed or deleted.</span><span class="mono">D:\RefLibrary\library.db</span><span>First problem found:</span><span class="mono">database disk image is malformed (11)</span><span>There is no copy from before an update. Your last export can fill a new library; the damaged file is kept beside it.</span><span class="mono">Last export: 12 Nov 2026 · D:\Backups\reflib-export-2026-11-12.jsonl</span><span style="display: flex; flex-wrap: wrap; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open it anyway</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></span></span></x-import></div>
+<span style="color: var(--mute)">With no export either, the first button is "Start a new library", and the window says the damaged file stays in the data folder. "Open it anyway" is left out, here and in 2, when an update of the schema is due: a damaged file is never updated, and the window says so.</span>
 </div>
 
 <!-- 4 Set aside -->
@@ -51,9 +51,9 @@ body{margin:0}
 <!-- 5 Open anyway -->
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Opened anyway, or failed in the background</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The library file is damaged." action="Export now" style="display: block">Background work is paused. Export your work, then restart to choose what to do.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="The library file is damaged." style="display: block">Background work is paused. Restart the app to choose what to do.</x-import>
 <div style="display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: var(--bg)"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="danger" icon="pause">Paused: library damaged</x-import></div>
-<span style="color: var(--mute)">The banner has no close button and stays in every tab. The next start opens the window of 2 or 3.</span>
+<span style="color: var(--mute)">The banner has no close button and stays over every tab. The next start opens the window of 2 or 3. With the export (board 43) it gains "Export now" and says "Export your work, then restart to choose what to do."</span>
 </div>
 
 <!-- 6 Thumbnails -->
@@ -104,12 +104,12 @@ const folder = [
   { label: 'library.db.before-migration-…bak', value: 'The other copies, kept as they were', mono: true },
 ];
 const rules = [
-  { n: '1', text: 'library.db gets SQLite\'s quick check in the start-up window after an app update (another version than the one last started) and after an unclean end (the running marker left in the data folder). Otherwise a minute after start, in the background, on a read connection.' },
+  { n: '1', text: 'library.db gets SQLite\'s quick check in the start-up window after an app update (another version than app.lastVersion) and after an unclean end (the running marker in session.json names a copy that no longer runs). Otherwise a minute after start, in the background, on a read connection. The bar is the bytes the check has read.' },
   { n: '2', text: 'A damaged file is never migrated. After a migration the links between rows (foreign_key_check) and the quick check run before the app starts.' },
-  { n: '3', text: 'On a failure the window names the file and the first problem found, and offers: the copy from before the last update, when there is one; a new library filled from an export; open it anyway (never the default); quit.' },
+  { n: '3', text: 'On a failure the window names the file and the first problem found, and offers: the newest copy from before an update that passes the check, when there is one; a new library filled from an export; open it anyway (never the default, not when an update is due); quit.' },
   { n: '4', text: 'Nothing is deleted: the damaged file is set aside as library.db.damaged-<time> with its -wal and -shm, the copies are kept.' },
   { n: '5', text: 'Opened anyway or failed in the background: a danger banner that stays, with Export now; background work paused; the pill says why.' },
-  { n: '6', text: 'thumbs.db and vectors.db are not checked at start; a corrupt read sets the file aside and an empty one is filled again by the queue, with a toast.' },
+  { n: '6', text: 'thumbs.db and vectors.db are not checked at start; one SQLite calls corrupt when it opens is set aside and an empty one is filled again by the queue, with a toast.' },
   { n: '7', text: 'The full integrity check runs only on request, from Settings › About and diagnostics, as a job with progress.' },
   { n: '8', text: 'Until backups (phase 7), the safety nets are the copies before each update (the last three) and the export; Settings › Data says how old the last export is.' },
   { n: '9', text: 'In phase 7 the newest backup that passes the check is offered first, in the same window.' },

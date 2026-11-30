@@ -19,6 +19,10 @@ type DatabaseUpdate struct {
 	// HasCopy is set for a file that is copied before its schema changes
 	// (library.db): a failed update puts the copy back.
 	HasCopy bool
+	// Verify checks the file after the update (library.db: the links
+	// between rows and the quick check, ADR 0046); a failure is a failed
+	// update. nil checks nothing.
+	Verify func(ctx context.Context) error
 }
 
 // updating is the update the start-up window runs, and how far it is.
@@ -72,24 +76,43 @@ func (s *StartupService) UpdateProgress() api.UpdateProgress {
 // runUpdate updates each file in turn and starts the app again. On a
 // failure it stops there and the window says why; the app does not start.
 func (s *StartupService) runUpdate() {
+	if s.updateAll() {
+		s.folders.restart()
+	}
+}
+
+// updateAll updates each file in turn and reports whether all were. On a
+// failure it stops there, and the progress says why.
+func (s *StartupService) updateAll() bool {
 	u := s.update
 	for i, f := range u.files {
 		u.set(func(p *api.UpdateProgress) { p.File, p.Done = filepath.Base(f.Path), i })
 		if err := updateOne(f); err != nil {
 			u.set(func(p *api.UpdateProgress) { p.Failed, p.Detail, p.LogFolder = true, err.Error(), u.logDir })
-			return
+			return false
 		}
 	}
 	u.set(func(p *api.UpdateProgress) { p.Done = len(u.files) })
 	log.Printf("database update: done")
-	s.folders.restart()
+	return true
+}
+
+// runAndVerify runs the update of one file and its check after.
+func runAndVerify(f DatabaseUpdate) error {
+	if err := f.Run(context.Background()); err != nil {
+		return err
+	}
+	if f.Verify == nil {
+		return nil
+	}
+	return f.Verify(context.Background())
 }
 
 // updateOne runs the update of one file; when it fails and the file was
 // copied first, the copy is put back.
 func updateOne(f DatabaseUpdate) error {
 	log.Printf("database update: %s", f.Path)
-	err := f.Run(context.Background())
+	err := runAndVerify(f)
 	if err == nil {
 		return nil
 	}
