@@ -22,7 +22,7 @@ The owner downloads runs of images from one source and wants each to keep its or
 
 There is no reverse lookup ([0032](0032-no-reverse-lookup.md)).
 
-**Where metadata lives.** In the database, as evidence ([0012](0012-evidence-and-merge-pipeline.md)). Image files are never modified, since that changes their hash. A sidecar JSON per image is available as an export.
+**Where metadata lives.** In the database, as evidence ([0012](0012-evidence-and-merge-pipeline.md)). Image files are never modified, since that changes their hash. The export is one file per library, written where the owner picks; nothing is written beside the images ([0046](0046-phase-3b-views-undo-export-and-update-path.md)).
 
 **gallery-dl is an option.** It is not bundled: it is downloaded as the standalone executable from the project's Codeberg releases and updated like a model ([0014](0014-model-management.md)), and switched on in settings, off by default. The background enrich job needs a second switch, also off by default.
 

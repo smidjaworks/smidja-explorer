@@ -1,6 +1,6 @@
 # 0046: Phase 3b: saved views, favourites and collections, undo, the export and the update path
 
-Status: Proposed. The design note phase 3b asks for ([phases](../phases.md#phase-3b-views-undo-and-export)); the "Open for the owner" list is to be agreed first. Drawn on boards 40 to 44 of the [design canvas](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M).
+Status: Accepted (the owner, 2026-11-30), with every point under "Agreed with the owner" as recommended. The design note phase 3b asks for ([phases](../phases.md#phase-3b-views-undo-and-export)). Drawn on boards 40 to 44 of the [design canvas](https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M).
 
 ## Context
 
@@ -172,7 +172,10 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 - **Once backups exist** (phase 7), the first offer is the newest backup that passes the check, with its date; the copy before an update and the export stay as the next offers. The restore reuses this window.
 - **Until then**, the safety net is the copies before a migration, the export, and a hint in Settings › Data that the export is the only copy of the owner's work outside the data folder, with the date of the last one.
 
-## Open for the owner
+## Agreed with the owner
+
+Each as recommended. The design system gains a pressed state for Button (the favourites star) and a submenu for Menu ("Add to a collection") before the UI is built; Toast keeps one action.
+
 
 1. **Saved views keep the search line, with tags by name**, not tag IDs. Recommended: a merge or a rename keeps the view working through aliases, and the line is what the owner typed.
 2. **Favourites is a built-in collection**, not a mark on the file or a pin. Recommended: one table, one grid, one export path, and pins stay places.
