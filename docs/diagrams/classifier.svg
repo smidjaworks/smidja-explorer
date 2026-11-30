@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 720" width="1620" height="720" role="img" aria-label="A frozen embedding model in the worker turns each image into one vector in vectors.db and each describing phrase into a phrase vector; Go fits a small rule per tag from the vectors of the images the owner confirmed and rejected, stores it in library.db and scores every stored vector against it; the scores are evidence for the merge, its suggestions go to review, and each answer comes back as a new example.">
-<title>Reference library: How the classifier learns from examples</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1120" width="1620" height="1120" role="img" aria-label="A frozen embedding model in the worker turns each image into one vector in vectors.db and each describing phrase into a phrase vector; Go fits a small rule per tag from the vectors of the images the owner confirmed and rejected, stores it in library.db and scores every stored vector against it; the scores are evidence for the merge, its suggestions go to review, and each answer comes back as a new example. The vectors are held in memory on first use and follow every write; find similar scans them exactly, and a background job groups files alike by cells, nearest neighbours and mutual pairs, heeding the owner's Not alike answers.">
+<title>Reference library: How the embeddings are used: the classifier, find similar and look-alike groups</title>
 <style>
 .bg{fill:#fbfbfd}
 .node{fill:#fff;stroke:#3b4252;stroke-width:1.3}
@@ -34,7 +34,7 @@ text{fill:#e7ebf3}
 }
 </style>
 <defs><marker id="arr-classifier" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="8" refX="8.5" refY="4" orient="auto"><path d="M0 0 L9 4 L0 8 z" class="head"/></marker></defs>
-<rect class="bg" width="1620" height="720"/>
+<rect class="bg" width="1620" height="1120"/>
 
 <!-- groups -->
 <rect x="290" y="20" width="340" height="420" rx="10" class="group"/>
@@ -126,4 +126,49 @@ text{fill:#e7ebf3}
 <!-- feedback -->
 <path d="M1340 630 H1200" class="edge dash" marker-end="url(#arr-classifier)"/>
 <text x="1270" y="622" class="l" text-anchor="middle">new example</text>
+
+<!-- find similar and look-alike groups (ADR 0047 §5, §7) -->
+<rect x="290" y="740" width="990" height="360" rx="10" class="group"/>
+<text x="306" y="762" class="g">Go core: find similar and look-alike groups</text>
+<text x="306" y="779" class="s">CPU; the job held like the classifier</text>
+<rect x="310" y="800" width="300" height="90" rx="6" class="node inner"/>
+<text x="460" y="828" class="t" text-anchor="middle">Vectors in memory</text>
+<text x="460" y="846" class="s" text-anchor="middle">loaded on first use, let go when hidden</text>
+<text x="460" y="864" class="s" text-anchor="middle">follow every write (Loader.Watch)</text>
+<rect x="700" y="790" width="260" height="70" rx="6" class="node inner"/>
+<text x="830" y="821" class="t" text-anchor="middle">Find similar</text>
+<text x="830" y="839" class="s" text-anchor="middle">exact scan, best N in a scope</text>
+<rect x="700" y="900" width="260" height="70" rx="6" class="node inner"/>
+<text x="830" y="931" class="t" text-anchor="middle">Look-alike job</text>
+<text x="830" y="949" class="s" text-anchor="middle">cells, 10 neighbours, mutual pairs at τ</text>
+<path class="store" d="M1040 906 A110 6 0 0 1 1260 906 V974 A110 6 0 0 1 1040 974 Z"/>
+<path class="lip" d="M1040 906 A110 6 0 0 0 1260 906"/>
+<text x="1150" y="940" class="s strong" text-anchor="middle">vectors.db: look-alike</text>
+<text x="1150" y="958" class="s" text-anchor="middle">cells, neighbours, groups</text>
+<path class="store" d="M1040 1016 A110 6 0 0 1 1260 1016 V1084 A110 6 0 0 1 1040 1084 Z"/>
+<path class="lip" d="M1040 1016 A110 6 0 0 0 1260 1016"/>
+<text x="1150" y="1050" class="s strong" text-anchor="middle">library.db: answers</text>
+<text x="1150" y="1068" class="s" text-anchor="middle">lookalike_dismissed</text>
+<rect x="1320" y="740" width="280" height="200" rx="10" class="group"/>
+<text x="1336" y="762" class="g">Preact UI</text>
+<rect x="1340" y="790" width="240" height="70" rx="6" class="node inner"/>
+<text x="1460" y="821" class="t" text-anchor="middle">Similar and groups</text>
+<text x="1460" y="839" class="s" text-anchor="middle">planned: boards of WP11</text>
+
+<!-- edges: find similar and look-alike groups -->
+<path d="M690 150 H660 V845 H610" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="668" y="700" class="l">first use</text>
+<path d="M610 815 H700" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="680" y="807" class="l" text-anchor="middle">scan</text>
+<path d="M610 875 H650 V935 H700" class="edge" marker-end="url(#arr-classifier)"/>
+<path d="M960 935 H1040" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1000" y="927" class="l" text-anchor="middle">groups</text>
+<path d="M1040 1050 H900 V970" class="edge dash" marker-end="url(#arr-classifier)"/>
+<text x="908" y="1030" class="l">Not alike</text>
+<path d="M960 825 H1340" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1150" y="817" class="l" text-anchor="middle">files, similarity</text>
+<path d="M1260 925 H1460 V860" class="edge" marker-end="url(#arr-classifier)"/>
+<text x="1360" y="917" class="l" text-anchor="middle">groups</text>
+<path d="M1420 860 V1050 H1260" class="edge dash" marker-end="url(#arr-classifier)"/>
+<text x="1428" y="1010" class="l">Not alike, take out</text>
 </svg>

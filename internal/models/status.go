@@ -2,13 +2,11 @@ package models
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 
 	"reflib/internal/api"
-	"reflib/internal/classify"
 	c "reflib/internal/contracts"
 )
 
@@ -179,6 +177,7 @@ func (m *Manager) Select(ctx context.Context, role c.ModelRole, id string) error
 	}
 	if err == nil {
 		m.changed(id)
+		m.rolesChanged()
 	}
 	return err
 }
@@ -236,26 +235,4 @@ func (m *Manager) CheckForUpdates(ctx context.Context) error {
 	m.mu.Unlock()
 	m.changed("")
 	return nil
-}
-
-// Scale is an installed embedder's calibration, for the classifier.
-func (m *Manager) Scale(ctx context.Context, id string) (classify.Scale, error) {
-	_, e, err := m.installed(ctx, id)
-	if err != nil {
-		return classify.Scale{}, err
-	}
-	return e.Scale(), nil
-}
-
-// Runner is what the registry needs of an installed, ready model: its
-// info and load_model, with its files where the folder is now.
-func (m *Manager) Runner(ctx context.Context, id string) (Entry, error) {
-	row, e, err := m.installed(ctx, id)
-	if err != nil {
-		return Entry{}, err
-	}
-	if row.State != c.ModelReady {
-		return Entry{}, errors.New(id + " is " + string(row.State))
-	}
-	return e.Runner(modelDir(m.rootPath(ctx), id), row.Labels), nil
 }

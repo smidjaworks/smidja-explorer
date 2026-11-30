@@ -31,6 +31,7 @@ type importWriter struct {
 	chunk   []c.ImportFile
 	places  map[int][]placed    // export collection -> its matched files
 	answers []pendingAnswer     // answers whose two files may both be matched
+	anchors []pendingAnchor     // look-alike answers whose two files may both be matched
 	keyHere map[string]c.FileID // root/path of a matched line -> its file here
 	rest    *exchange.Writer    // the lines not matched
 	restOut *os.File
@@ -50,6 +51,13 @@ type pendingAnswer struct {
 	file   c.FileID
 	other  string
 	answer c.DuplicateAnswer
+}
+
+// pendingAnchor is a look-alike group a matched file was taken out of,
+// named by its anchor's line of the export.
+type pendingAnchor struct {
+	file   c.FileID
+	anchor string
 }
 
 // lineKey names a line of the export by its root and path.
@@ -82,7 +90,10 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	if err := k.settleCollections(ctx, w); err != nil {
 		return err
 	}
-	return k.settleAnswers(ctx, w)
+	if err := k.settleAnswers(ctx, w); err != nil {
+		return err
+	}
+	return k.settleNotAlike(ctx, w)
 }
 
 // countMissed counts a line not matched.
@@ -164,6 +175,9 @@ func (w *importWriter) take(line *exchange.File, id c.FileID) {
 	}
 	for _, a := range line.Answers {
 		w.answers = append(w.answers, pendingAnswer{file: id, other: lineKey(a.Root, a.Path), answer: c.DuplicateAnswer(a.Answer)})
+	}
+	for _, a := range line.NotAlike {
+		w.anchors = append(w.anchors, pendingAnchor{file: id, anchor: lineKey(a.Root, a.Path)})
 	}
 }
 
@@ -300,6 +314,38 @@ func (k *Core) settleAnswers(ctx context.Context, w *importWriter) error {
 		if err := k.Lib.AnswerDuplicates(ctx, w.step, []c.FileID{a.file, other}, a.answer); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// settleNotAlike writes the look-alike answers whose file and anchor are
+// both matched and not answered here.
+func (k *Core) settleNotAlike(ctx context.Context, w *importWriter) error {
+	if len(w.anchors) == 0 {
+		return nil
+	}
+	files := make([]c.FileID, 0, len(w.anchors))
+	for _, a := range w.anchors {
+		files = append(files, a.file)
+	}
+	have, err := k.Lib.LookalikeDismissed(ctx, files)
+	if err != nil {
+		return err
+	}
+	answered := map[c.LookalikePair]bool{}
+	for _, p := range have {
+		answered[p] = true
+	}
+	for _, a := range w.anchors {
+		anchor, ok := w.keyHere[a.anchor]
+		pair := c.LookalikePair{File: a.file, Anchor: anchor}
+		if !ok || anchor == a.file || answered[pair] {
+			continue
+		}
+		if err := k.Lib.DismissLookalikes(ctx, w.step, anchor, []c.FileID{a.file}); err != nil {
+			return err
+		}
+		answered[pair] = true
 	}
 	return nil
 }

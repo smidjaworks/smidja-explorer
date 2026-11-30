@@ -36,6 +36,9 @@ type Core struct {
 	// let go when the window has been hidden a while (ADR 0047 §5). nil
 	// when Vectors is.
 	Held *vectors.Loader
+	// Lookalikes builds and keeps the look-alike groups (ADR 0047 §7).
+	// nil means there are none.
+	Lookalikes *Lookalikes
 	// Scans walks the library folders in the background.
 	Scans *Scans
 	// Open watches the open folder when it is not in the library.
@@ -67,6 +70,15 @@ type Core struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// Models holds the models in their roles (ADR 0047 §15); Describe runs
+	// them over the library's files; Census counts the taggers' names for
+	// the gate of New names. nil means none: set them with UseModels.
+	Models   *ModelRoles
+	Describe *Describe
+	Census   *Census
+	// Classifier fits the tags' rules and scores the vectors (ADR 0044);
+	// nil means none: set it with UseClassifier.
+	Classifier *Classifier
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string

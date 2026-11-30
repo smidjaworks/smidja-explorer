@@ -131,13 +131,6 @@ type VocabularySpec struct {
 	Floor      float32              `json:"floor,omitempty"`
 }
 
-// When is a conditional role's default condition (ADR 0047 §3).
-type When struct {
-	TagType c.TagType `json:"tag_type"`
-	TagName string    `json:"tag_name"`
-	Min     float64   `json:"min"`
-}
-
 // CheckSpec is the known-answer check of an entry (ADR 0047 §1):
 // "embedding" or "tags" against the reference Ref in the known answers,
 // or "sanity" for a model that has none yet.

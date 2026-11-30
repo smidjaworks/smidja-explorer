@@ -32,8 +32,8 @@ func (s *ReviewService) explain(ctx context.Context, file c.FileID) (explained, 
 	}
 	e := explained{byTag: map[c.TagID]merge.Candidate{}, byKey: map[string]merge.Candidate{}}
 	if len(inputs) == 1 {
-		e.all = merge.Candidates(inputs[0].Evidence, v)
-		e.ignored = merge.Ignored(inputs[0].Evidence, v)
+		e.all = merge.Candidates(inputs[0].Evidence, v, s.core.mergeRules())
+		e.ignored = merge.Ignored(inputs[0].Evidence, v, s.core.mergeRules())
 	}
 	for _, cand := range e.all {
 		if cand.Tag != 0 {

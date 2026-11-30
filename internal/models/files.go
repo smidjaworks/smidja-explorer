@@ -152,6 +152,7 @@ func (m *Manager) Remove(ctx context.Context, id string) (api.ModelRemoval, erro
 		return out, err
 	}
 	m.changed(id)
+	m.rolesChanged()
 	return out, nil
 }
 

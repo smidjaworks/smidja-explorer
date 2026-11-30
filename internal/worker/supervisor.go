@@ -44,6 +44,9 @@ type State struct {
 	// version and the image formats it decodes. Empty until one has.
 	Version string
 	Formats []string
+	// OrtVersion is the ONNX Runtime the last worker was built against,
+	// from its hello; a runtime pack of another version is not loaded.
+	OrtVersion string
 	// Runtime is one of the Runtime states; Models the models loaded, in
 	// the order they were; Disabled those that stopped the worker three
 	// times, until RetryModel.
@@ -261,7 +264,7 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 		return false
 	}
 	s.client, s.lastUse = cl, time.Now()
-	s.state.Version, s.state.Formats = hello.Version, hello.Formats
+	s.state.Version, s.state.Formats, s.state.OrtVersion = hello.Version, hello.Formats, hello.OrtVersion
 	s.up.lift()
 	s.mu.Unlock()
 	s.report(StateReady, hello.Version)

@@ -427,3 +427,53 @@ func TestAWatchedFolderIsListed(t *testing.T) {
 		}
 	}
 }
+
+// A folder's rule for the photo tagger and a file taken out of a look-alike
+// group go out with the export and come back in the import, on the files
+// and folder of the other tree, in the import's one step (ADR 0047 §10).
+func TestRoleRulesAndLookalikeAnswersSurviveTheExport(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	rootA, rootB := filepath.Join(base, "a", "Refs"), filepath.Join(base, "b", "Refs 2")
+	rels := writeFiles(t, rootA, 8)
+	a := newExportRig(t, rootA)
+	sub, err := a.core.Lib.DirByPath(ctx, filepath.Join(rootA, "sub1"))
+	must(t, err)
+	must(t, a.core.Lib.SetRoleRule(ctx, 0, sub.ID, c.RoleTaggerImagePhoto, c.RoleNever))
+	idsA := a.ids(t)
+	must(t, a.core.Lib.DismissLookalikes(ctx, 0, idsA[rels[0]], []c.FileID{idsA[rels[1]]}))
+	out := filepath.Join(base, "out", "export.jsonl")
+	must(t, os.MkdirAll(filepath.Dir(out), 0o755))
+	must(t, a.core.runExport(ctx, exportJob{path: out}))
+
+	copyTree(t, rootA, rootB, rels, nil)
+	b := newExportRig(t, rootB)
+	b.importInto(t, out)
+	rules, err := b.core.Lib.RoleRules(ctx)
+	must(t, err)
+	if len(rules) != 1 || rules[0].Path != filepath.Join(rootB, "sub1") || rules[0].Role != c.RoleTaggerImagePhoto || rules[0].Mode != c.RoleNever {
+		t.Errorf("rules imported: %+v", rules)
+	}
+	idsB := b.ids(t)
+	pairs, err := b.core.Lib.LookalikeDismissed(ctx, nil)
+	must(t, err)
+	want := []c.LookalikePair{{File: idsB[rels[1]], Anchor: idsB[rels[0]]}}
+	if !reflect.DeepEqual(pairs, want) {
+		t.Errorf("look-alike answers imported: %+v, want %+v", pairs, want)
+	}
+	b.importInto(t, out) // a second import adds nothing
+	if again, err := b.core.Lib.LookalikeDismissed(ctx, nil); err != nil || len(again) != 1 {
+		t.Errorf("after a second import: %+v, %v", again, err)
+	}
+	undo := NewUndoService(b.core)
+	_, err = undo.Undo() // the second import
+	must(t, err)
+	_, err = undo.Undo() // the first: rules and answers go with it
+	must(t, err)
+	if rules, _ := b.core.Lib.RoleRules(ctx); len(rules) != 0 {
+		t.Errorf("rules after the undo: %+v", rules)
+	}
+	if pairs, _ := b.core.Lib.LookalikeDismissed(ctx, nil); len(pairs) != 0 {
+		t.Errorf("answers after the undo: %+v", pairs)
+	}
+}

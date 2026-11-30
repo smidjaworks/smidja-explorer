@@ -27,6 +27,7 @@ type answering struct {
 	extra    bool // adds a tag the reference does not list
 	turn     bool // gives each vector reversed
 	runtime  string
+	ort      string // the ONNX Runtime of its hello
 	loaded   []string
 	unloaded []string
 }
@@ -113,7 +114,7 @@ func (a *answering) SetPack(c.LoadRuntimeParams)                 {}
 func (a *answering) State() worker.State {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return worker.State{Runtime: a.runtime}
+	return worker.State{Runtime: a.runtime, OrtVersion: a.ort}
 }
 
 // checkTest installs a catalogue entry's row, as downloaded, and a ready
@@ -237,5 +238,30 @@ func TestTheRealModelsGiveTheKnownAnswers(t *testing.T) {
 		if err != nil || detail != "" {
 			t.Errorf("%s: %q %v", id, detail, err)
 		}
+	}
+}
+
+func TestAPackOfAnotherOnnxRuntimeIsNotLoaded(t *testing.T) {
+	d, p := packTest(t)
+	a := newAnswering(t)
+	a.ort = "1.99.0"
+	d.m.Runtime = func() Runtime { return a }
+	d.e.OrtVersion = "1.32.0"
+	if err := d.m.VerifyPack(p); err != nil {
+		t.Fatalf("a pack without its version named: %v", err)
+	}
+	pack := d.e
+	pack.OrtVersion = "1.32.0"
+	manifest, _ := json.Marshal(pack)
+	row := rowOf(t, d.lib, pack.ID)
+	row.Manifest = manifest
+	if err := d.lib.PutModel(context.Background(), row); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.m.VerifyPack(p); err == nil {
+		t.Fatal("a pack of another ONNX Runtime passed")
+	}
+	if row := rowOf(t, d.lib, pack.ID); row.State != c.ModelFailed || row.StateDetail != "ort_version:1.99.0" {
+		t.Fatalf("state %s %q", row.State, row.StateDetail)
 	}
 }

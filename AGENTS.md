@@ -14,10 +14,11 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/library/` | `sqlitelib/`: `library.db`, the `Library` interface over SQLite with Bun, schema in `migrations/`; `memlib/`: in memory, for tests; `libtest/`: the tests both run |
 | `internal/sqlitedb/` | How each of the three database files is opened and migrated; `dbtest/`: the tests every schema must pass |
 | `internal/thumbs/` | `ThumbStore` in memory; `sqlitethumbs/`: `thumbs.db` and its `migrations/`; `thumbtest/`: the tests both run |
-| `internal/vectors/` | `VectorStore` and the half-precision form in memory; `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
+| `internal/vectors/` | `VectorStore`, the half-precision form in memory and find similar's exact scan over it (`similar.go`, ADR 0047 §5); `sqlitevec/`: `vectors.db` and its `migrations/`; `vectest/`: the tests both run |
 | `internal/phash/` | The perceptual hash from the worker's 32 by 32 grey image; its definition never changes |
 | `internal/metadata/` | Sorts the embedded metadata the probe stored (EXIF, XMP, IPTC, PNG text) into the parts of the viewer's panel, with codes for the well-known fields |
 | `internal/dupes/` | Duplicate groups: exact by size and MD5, near by the perceptual hash within `NearDistance` bits, found by multi-index hashing on four 16-bit bands; the copy suggested to keep (ADR 0043) |
+| `internal/lookalike/` | Look-alike groups by the embedding (ADR 0047 §7): seeded k-means cells, 10 nearest neighbours in the 3 nearest cells, mutual pairs at τ, groups named by their medoid, split when too large or loose, the owner's "Not alike" heeded; the incremental `State`; pure. The job and its service are `internal/app/lookalike*.go` |
 | `internal/tagalike/` | The tag manager's possible duplicates: names alike once folded, an alias that is another tag's name, one edit apart (deletion neighbourhoods), the same name in two kinds (ADR 0045 §9) |
 | `internal/sites/` | The curated site list (`sites.json`, built in): hosts and file-name patterns with test names; `Match` turns a recorded origin and a name into a site, post and artist (ADR 0043) |
 | `internal/search/` | The search syntax: words, phrases, `arm*`, `tag:`, `site:`, `batch:`, `kind:` and minus; turns a typed line into one FTS5 match value and query filters, and finds the excerpt that matched (ADR 0045) |

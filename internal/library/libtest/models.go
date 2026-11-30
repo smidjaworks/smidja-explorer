@@ -22,6 +22,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
 	"EvidenceAfterStreamsByFile":          testEvidenceAfterStreamsByFile,
+	"EmbeddingMarkersAreListed":           testEmbeddingMarkersAreListed,
 }
 
 const (
@@ -373,4 +374,37 @@ func testEvidenceAfterStreamsByFile(t *testing.T, l Store) {
 	same(t, "the first file's rows", page(0), []c.FileID{files[0], files[0]})
 	same(t, "the next file with any", page(files[0]), files[2:])
 	same(t, "the end", page(files[2]), nil)
+}
+
+func testEmbeddingMarkersAreListed(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	marker := func(file c.FileID, model string, index int) c.Evidence {
+		return c.Evidence{
+			File: file, View: c.ViewRef{Kind: c.ViewImage, Index: index}, Producer: c.ProducerEmbedder,
+			Model: model, Kind: c.EvidenceEmbedding, Payload: []byte(`{}`),
+		}
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		marker(files[2], siglip, 0), marker(files[0], siglip, 0), marker(files[0], siglip, 1),
+		marker(files[1], "base-v1", 0), labelRow(files[1], pixai),
+	}))
+	models, err := l.MarkerModels(ctx)
+	must(t, err)
+	if !reflect.DeepEqual(models, []string{"base-v1", siglip}) {
+		t.Errorf("the models with markers: %v", models)
+	}
+	n, err := l.CountMarkers(ctx, siglip)
+	must(t, err)
+	if n != 3 {
+		t.Errorf("siglip's markers: %d, want 3 (one per view)", n)
+	}
+	page, err := l.MarkedFiles(ctx, siglip, 0, 1)
+	must(t, err)
+	same(t, "the first page", page, files[:1])
+	page, err = l.MarkedFiles(ctx, siglip, files[0], 10)
+	must(t, err)
+	same(t, "after the first", page, files[2:])
+	none, err := l.MarkedFiles(ctx, pixai, 0, 10)
+	must(t, err)
+	same(t, "a tagger has no markers", none, []c.FileID{})
 }

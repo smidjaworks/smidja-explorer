@@ -1,0 +1,207 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"time"
+
+	"reflib/internal/models"
+
+	c "reflib/internal/contracts"
+)
+
+// One batch of describe jobs: the files read, a conditional role's files
+// checked again, the views made, the model asked once for all of them,
+// and each file's answer written or its error recorded on its job alone.
+
+// errNoRole is the reason of a job whose model holds no role that runs.
+const errNoRole = "model_not_running"
+
+// batchFile is one job's file with its views.
+type batchFile struct {
+	job   c.Job
+	views []c.View
+}
+
+// batch runs one model's jobs. Its error is a write that failed; every
+// other failure is recorded on the jobs.
+func (d *Describe) batch(ctx context.Context, b modelBatch) error {
+	if b.role.Tagger == nil && b.role.Embedder == nil {
+		d.retryAll(b.jobs, errNoRole)
+		return nil
+	}
+	files, err := d.prepare(ctx, b)
+	if err != nil || len(files) == 0 {
+		return err
+	}
+	var inputs []c.Input
+	for _, f := range files {
+		for _, v := range f.views {
+			inputs = append(inputs, c.Input{File: f.job.File, View: v})
+		}
+	}
+	d.busy.Add(1)
+	answers, err := d.ask(ctx, b.role, inputs)
+	d.busy.Add(-1)
+	if err != nil {
+		d.batchFailed(ctx, files, err)
+		return nil
+	}
+	return d.record(ctx, b.role, files, answers)
+}
+
+// answer is one input's answer, whichever kind of model gave it.
+type answer struct {
+	file   c.FileID
+	ref    c.ViewRef
+	tags   []c.RawTag
+	vector []float32
+	err    error
+}
+
+// ask hands the inputs to the role's model.
+func (d *Describe) ask(ctx context.Context, role models.Role, in []c.Input) ([]answer, error) {
+	if role.Tagger != nil {
+		res, err := role.Tagger.Tag(ctx, in)
+		return mapSlice(res, func(r c.TagResult) answer {
+			return answer{file: r.File, ref: r.Ref, tags: r.Tags, err: r.Err}
+		}), err
+	}
+	res, err := role.Embedder.Embed(ctx, in)
+	return mapSlice(res, func(r c.EmbedResult) answer {
+		return answer{file: r.File, ref: r.Ref, vector: r.Vector, err: r.Err}
+	}), err
+}
+
+// prepare reads the jobs' files and makes their views. A file gone, or
+// one a conditional role no longer runs on, needs nothing more: its job is
+// done, and a file that stopped matching loses the model's evidence.
+func (d *Describe) prepare(ctx context.Context, b modelBatch) ([]batchFile, error) {
+	ids := mapSlice(b.jobs, func(j c.Job) c.FileID { return j.File })
+	rows, err := d.lib.Files(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := keyed(rows, func(f c.File) c.FileID { return f.ID })
+	keep, err := d.stillMatching(ctx, b.role, ids)
+	if err != nil {
+		return nil, err
+	}
+	var out []batchFile
+	for _, j := range b.jobs {
+		f, ok := byID[j.File]
+		if !ok || f.Missing || !f.DeletedAt.IsZero() || !keep[j.File] {
+			d.finish(ctx, j)
+			continue
+		}
+		views, err := d.views(ctx, f)
+		if err != nil {
+			d.failed(ctx, j, err)
+			continue
+		}
+		out = append(out, batchFile{job: j, views: views})
+	}
+	return out, nil
+}
+
+// stillMatching says which files the role runs on now; a file of a
+// conditional role that no longer matches loses the model's evidence.
+func (d *Describe) stillMatching(ctx context.Context, role models.Role, ids []c.FileID) (map[c.FileID]bool, error) {
+	keep := map[c.FileID]bool{}
+	if role.When == nil {
+		for _, f := range ids {
+			keep[f] = true
+		}
+		return keep, nil
+	}
+	cond := conditionModel(d.roles().Running(c.KindImage))
+	answers, err := d.lib.FilesMatching(ctx, ids, role.Name, roleCondition(role.When, cond))
+	if err != nil {
+		return nil, err
+	}
+	info := role.Info()
+	for _, f := range ids {
+		switch answers[f] {
+		case c.MatchYes:
+			keep[f] = true
+		case c.MatchNo:
+			if err := d.lib.DeleteEvidence(ctx, f, info.Producer, info.ID); err != nil && !errors.Is(err, c.ErrNoRow) {
+				return nil, err
+			}
+		}
+	}
+	return keep, nil
+}
+
+// views are a file's views, from the extractor of its kind.
+func (d *Describe) views(ctx context.Context, f c.File) ([]c.View, error) {
+	path, err := d.lib.Path(ctx, f.ID)
+	if err != nil {
+		return nil, err
+	}
+	got, err := d.extract.Extract(ctx, path, f)
+	return got.Views, err
+}
+
+// batchFailed records an error of the whole batch: a cancelled context
+// puts the jobs back as they were; anything else (no runtime, the model
+// disabled, the card out of memory) is tried again later.
+func (d *Describe) batchFailed(ctx context.Context, files []batchFile, err error) {
+	jobs := mapSlice(files, func(f batchFile) c.Job { return f.job })
+	if ctx.Err() != nil {
+		d.release([]modelBatch{{jobs: jobs}})
+		return
+	}
+	log.Printf("describe: a batch of %s: %v", jobs[0].Model, err)
+	d.retryAll(jobs, retryReason(err))
+}
+
+func (d *Describe) retryAll(jobs []c.Job, reason string) {
+	for _, j := range jobs {
+		if err := d.lib.Retry(context.Background(), j.ID, time.Now().Add(backlogRetry), reason); err != nil {
+			log.Printf("describe: job %d: %v", j.ID, err)
+		}
+	}
+}
+
+// failed records one file's error on its job: a file that cannot be read
+// or decoded fails for good; anything else is tried again later.
+func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
+	var werr *c.WorkerError
+	var rerr error
+	if errors.As(err, &werr) && permanent(werr.Code) {
+		rerr = d.lib.Fail(ctx, j.ID, werr.Code)
+	} else {
+		rerr = d.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))
+	}
+	if rerr != nil {
+		log.Printf("describe: job %d: %v", j.ID, rerr)
+	}
+}
+
+// permanent are the codes of a file no retry can help.
+func permanent(code string) bool {
+	switch code {
+	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrBadRequest:
+		return true
+	}
+	return false
+}
+
+// finish ends a job that needs nothing more.
+func (d *Describe) finish(ctx context.Context, j c.Job) {
+	if err := d.lib.Complete(ctx, j.ID); err != nil {
+		log.Printf("describe: job %d: %v", j.ID, err)
+	}
+}
+
+// imageExtractor is the extractor of images: the file itself is its one
+// view (ADR 0015).
+type imageExtractor struct{}
+
+func (imageExtractor) Kinds() []c.MediaKind { return []c.MediaKind{c.KindImage} }
+
+func (imageExtractor) Extract(_ context.Context, path string, _ c.File) (c.Extracted, error) {
+	return c.Extracted{Views: []c.View{{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: path}}}, nil
+}

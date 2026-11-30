@@ -15,12 +15,15 @@ import (
 type Views = iter.Seq2[c.FileID, [][]float32]
 
 // Held is the views of every file of vectors held in memory, by file ID,
-// each widened from halves as it is read.
+// each widened from halves as it is read; only the current ones, as the
+// held vectors follow the writes.
 func Held(l *vectors.Loaded) Views {
 	return func(yield func(c.FileID, [][]float32) bool) {
-		order := make([]int, l.Len())
-		for i := range order {
-			order[i] = i
+		order := make([]int, 0, l.Len())
+		for i := range l.Len() {
+			if l.Alive(i) { // a vector replaced or deleted since the load is passed over
+				order = append(order, i)
+			}
 		}
 		slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(l.Files[a], l.Files[b]) })
 		var bufs [][]float32

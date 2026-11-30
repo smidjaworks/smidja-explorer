@@ -57,6 +57,9 @@ type Manager struct {
 	// CanLoad is the governor's: whether a model needing that much of the
 	// card's memory may load now. nil lets it.
 	CanLoad func(needMB int) (bool, string)
+	// StateChanged is told after a model's state or a role changed: the
+	// registry is built again. nil tells nothing.
+	StateChanged func()
 	// Updates fetches a newer catalogue. nil: the catalogue is the
 	// built-in one only, until the owner decides where updates come from.
 	Updates Updates
@@ -235,4 +238,12 @@ func (m *Manager) setState(ctx context.Context, id string, state c.ModelState, d
 		log.Printf("models: %s: storing the state %s: %v", id, state, err)
 	}
 	m.changed(id)
+	m.rolesChanged()
+}
+
+// rolesChanged tells StateChanged.
+func (m *Manager) rolesChanged() {
+	if m.StateChanged != nil {
+		m.StateChanged()
+	}
 }

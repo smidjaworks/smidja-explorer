@@ -43,6 +43,7 @@ const (
 	minComputeMajor    = 7   // and a card of compute capability 7.5 (Turing) or more
 	minComputeMinor    = 5
 	detailPackFile     = "pack_file:"
+	detailOrtVersion   = "ort_version:" // the worker's ONNX Runtime is another version
 	licencesFolderName = "licences/"
 )
 
@@ -124,7 +125,30 @@ func (m *Manager) VerifyPack(p c.LoadRuntimeParams) error {
 		m.setState(ctx, row.ID, c.ModelFailed, detailPackFile+bad)
 		return err
 	}
+	if built := m.workerOrt(); built != "" && e.OrtVersion != "" && !sameMinor(built, e.OrtVersion) {
+		m.setState(ctx, row.ID, c.ModelFailed, detailOrtVersion+built)
+		return fmt.Errorf("the pack has ONNX Runtime %s, the worker was built against %s", e.OrtVersion, built)
+	}
 	return nil
+}
+
+// sameMinor says whether two versions are of one minor release, "1.32.0"
+// and "1.32.1", as the worker's own check of the DLL it loads.
+func sameMinor(a, b string) bool {
+	minor := func(v string) string {
+		parts := strings.SplitN(v, ".", 3)
+		return strings.Join(parts[:min(2, len(parts))], ".")
+	}
+	return minor(a) == minor(b)
+}
+
+// workerOrt is the ONNX Runtime the running worker was built against, as
+// its hello said; "" before one has.
+func (m *Manager) workerOrt() string {
+	if rt := m.runtime(); rt != nil {
+		return rt.State().OrtVersion
+	}
+	return ""
 }
 
 // recorded is one file of the pack as last checked.
