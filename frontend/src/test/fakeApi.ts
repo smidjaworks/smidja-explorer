@@ -80,7 +80,7 @@ interface Folder {
 
 /** A jobs.progress of the thumbnails as a test sends it; refill is false unless given. */
 export type SentJobs = Pick<JobStatus, "pending" | "running" | "failed" | "done" | "paused"> &
-  Partial<Omit<JobStatus, "kind" | "perMin">>;
+  Partial<Omit<JobStatus, "kind">>;
 
 /** A line of the Queue as a test gives it: its kind and what it says; the rest zero. */
 export type SentLine = Pick<JobStatus, "kind"> & Partial<JobStatus>;
@@ -101,7 +101,6 @@ export const lineOf = (l: SentLine): JobStatus => ({
   lastMs: 0,
   nextMs: 0,
   paused: false,
-  perMin: 0,
   refill: false,
   ...l,
 });

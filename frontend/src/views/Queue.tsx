@@ -14,7 +14,7 @@ import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
 import { Button, SegmentedControl, Status, type Tone } from "../ui";
-import { lastText, lineName, stepText } from "./linesText";
+import { lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
@@ -105,12 +105,15 @@ function headingParts(h: queue.Heading): JSX.Element {
 /** Everything is up to date, when the last of it finished, and the one Pause (rule 13). */
 function IdleHeading(): JSX.Element {
   const busy = lines.busyLine();
+  const held = lines.heldLine();
   const last = lines.lastOf(lines.lines.value);
   const text = last > 0 ? t("lines.idle.text", { last: lastText(last) }) : t("queue.text.idle");
   return (
     <>
       {busy ? (
         <HeadingText title={t("lines.busy.title", { line: lineName(busy) })} text={t("lines.busy.text")} />
+      ) : held ? (
+        <HeadingText title={stateText(held)} text={t("lines.held.text", { line: lineName(held) })} />
       ) : (
         <HeadingText title={t("queue.heading.idle")} text={text} />
       )}

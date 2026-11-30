@@ -204,6 +204,16 @@ describe("every line of background work (board 6)", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Working: Comparison of the taggers"),
     );
     expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
+    fake.lines(4, [
+      { kind: "thumbnail", done: 412 },
+      { kind: "compare", state: "held", reason: "gpu_busy", done: 10, total: 40 },
+    ]);
+    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/^Working/));
+    const title = screen.getByRole("heading", { level: 1 }).textContent ?? "";
+    expect(title).toMatch(/^Held/);
+    expect(
+      screen.getByText("Comparison of the taggers goes on when the hold ends. Everything else is up to date."),
+    ).toBeTruthy();
   });
 
   it("lists the passes that ended in this run", async () => {

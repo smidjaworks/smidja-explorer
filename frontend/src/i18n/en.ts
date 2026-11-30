@@ -2658,6 +2658,7 @@ export const en = defineMessages({
   "queue.failed.step": "Step",
   "lines.busy.title": "Working: {line}",
   "lines.busy.text": "Everything else is up to date.",
+  "lines.held.text": "{line} goes on when the hold ends. Everything else is up to date.",
   "lines.idle.text": "{last}. New and changed files are read as the scans find them.",
   "lines.activity.title": "Recent activity",
   "lines.activity.meta": "Since the app started",
