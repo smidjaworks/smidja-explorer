@@ -18,11 +18,12 @@ const (
 	FromNameTag = "name_tag" // a tag in a file name: Danbooru's tag part or Zerochan's one tag
 )
 
-// Piece is one piece of evidence for a candidate: who said it, in which
-// format (a sidecar's), what of it, the text as written, and what it is
-// worth, trust times score.
+// Piece is one piece of evidence for a candidate: who said it, and with
+// which model for a model's evidence, in which format (a sidecar's), what
+// of it, the text as written, and what it is worth, trust times score.
 type Piece struct {
 	Producer string
+	Model    string
 	Format   string
 	From     string
 	Text     string

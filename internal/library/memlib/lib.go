@@ -99,6 +99,8 @@ type Library struct {
 	nextView    c.ViewID
 	steps       []*memStep // the undo log, oldest first (ADR 0046)
 	nextStep    c.StepID
+
+	phase4 // the models, their roles and the classifier's tables (ADR 0047); models.go
 }
 
 var _ c.Library = (*Library)(nil)
@@ -107,7 +109,7 @@ var _ c.Library = (*Library)(nil)
 func (l *Library) SetClock(now func() time.Time) { l.Clock = now }
 
 func New() *Library {
-	return &Library{
+	l := &Library{
 		Clock:     time.Now,
 		dirs:      map[c.DirID]*dir{},
 		dirByPath: map[string]c.DirID{},
@@ -135,6 +137,9 @@ func New() *Library {
 		nextColl:    favourites.ID,
 		views:       map[c.ViewID]memView{},
 	}
+	l.phase4 = newPhase4()
+	l.seedMedia()
+	return l
 }
 
 // pathKey is how a folder path is compared. Windows paths differ only by
@@ -431,6 +436,7 @@ func (l *Library) PruneVisited(ctx context.Context, before time.Time, open []str
 				delete(l.dirByPath, c.PathKey(d.Path)) // a row set aside no longer holds its path
 			}
 			delete(l.dirs, id)
+			l.dropRoleRules(id)
 		}
 	}
 	sort.Slice(removed, func(i, j int) bool { return removed[i] < removed[j] })
@@ -487,6 +493,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.due, id)
 	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
 	l.dropAnswers(id)
+	l.dropPhase4File(id)
 	kept := l.evidence[:0]
 	for _, e := range l.evidence {
 		if e.File != id {

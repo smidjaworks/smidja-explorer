@@ -17,6 +17,7 @@ var tagman3Tests = map[string]func(*testing.T, Store){
 }
 
 func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
+	noSeeds(t, l)
 	ids := libFiles(t, l, 2)
 	outside := scanOne(t, l, "/elsewhere", "o.png", 1, "")
 	tags := makeTags(t, l, "kagamine rin", "kafka", "tmp")

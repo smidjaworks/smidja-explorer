@@ -21,6 +21,9 @@ func (l *Library) Ensure(_ context.Context, jobs []c.Job, retryFailed bool) erro
 	defer l.mu.Unlock()
 next:
 	for _, want := range jobs {
+		if want.Kind == c.JobDescribe && !l.settled(want.File) {
+			continue // it waits for the new-file claim (ADR 0043, 0047 §17)
+		}
 		for _, have := range l.jobs {
 			if !sameJob(have, &want) {
 				continue
@@ -123,6 +126,12 @@ func (l *Library) before(x, y *c.Job) bool {
 	}
 	if tx, ty := l.created(x.File), l.created(y.File); !tx.Equal(ty) {
 		return tx.After(ty)
+	}
+	switch {
+	case x.File != y.File:
+		return x.File > y.File
+	case x.Rank != y.Rank:
+		return x.Rank < y.Rank
 	}
 	return x.ID < y.ID
 }

@@ -50,7 +50,7 @@ func (l *Library) holdsWork(f *c.File) bool {
 			return true
 		}
 	}
-	return false
+	return len(l.anchorsOf(f.ID)) > 0
 }
 
 // ownTags says whether a file has a tag confirmed or rejected. The caller
@@ -81,7 +81,7 @@ func (l *Library) exportFile(f *c.File) c.ExportFile {
 	e := c.ExportFile{
 		ID: f.ID, Path: filepath.Join(l.dirs[f.Dir].Path, f.Name), Size: f.Size, MD5: f.MD5,
 		Created: f.CreatedAt, Modified: f.ModifiedAt, Note: f.Note, Turn: f.Turn,
-		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{},
+		Tags: []c.FileTag{}, Batch: l.inBatch[f.ID], Sources: []c.Source{}, NotAlike: l.anchorsOf(f.ID),
 	}
 	for _, a := range l.assigned[f.ID] {
 		if a.State != c.TagSuggested {
@@ -170,6 +170,11 @@ func (l *Library) ImportFiles(_ context.Context, step c.StepID, files []c.Import
 			}
 			l.importTags(in.File, in.Tags)
 			l.importSources(in)
+			for _, a := range in.NotAlike {
+				if l.files[a] != nil && a != in.File {
+					l.lookalikes[c.LookalikePair{File: in.File, Anchor: a}] = true
+				}
+			}
 			l.markDue(false, in.File)
 		}
 		return n, nil

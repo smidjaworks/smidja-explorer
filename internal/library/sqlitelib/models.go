@@ -475,6 +475,7 @@ type jobRow struct {
 	Model     string `bun:"model"`
 	Arg       string `bun:"arg"`
 	Priority  int    `bun:"priority"`
+	Rank      int    `bun:"rank_in_file"`
 	State     string `bun:"state"`
 	Attempts  int    `bun:"attempts"`
 	NotBefore int64  `bun:"not_before"`
@@ -494,6 +495,7 @@ func (r jobRow) job() c.Job {
 		Model:     r.Model,
 		Arg:       r.Arg,
 		Priority:  c.Priority(r.Priority),
+		Rank:      r.Rank,
 		State:     c.JobState(r.State),
 		Attempts:  r.Attempts,
 		NotBefore: fromNanos(r.NotBefore),
@@ -511,6 +513,7 @@ func newJobRow(j c.Job) jobRow {
 		Model:     j.Model,
 		Arg:       j.Arg,
 		Priority:  int(j.Priority),
+		Rank:      j.Rank,
 		State:     string(c.JobPending),
 		NotBefore: nanos(j.NotBefore),
 	}

@@ -65,7 +65,16 @@ func testAliasesAreAddedAndRemoved(t *testing.T, l Store) {
 	}
 }
 
+// noSeeds deletes the medium tags a new library is seeded with, for a
+// test that counts every tag.
+func noSeeds(t *testing.T, l Store) {
+	t.Helper()
+	_, err := l.DeleteEmptyTags(ctx, 0)
+	must(t, err)
+}
+
 func testDeletingATag(t *testing.T, l Store) {
+	noSeeds(t, l)
 	a, b, _ := fill(t, l)
 	series, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "saga"})
 	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: series})
@@ -95,6 +104,7 @@ func testDeletingATag(t *testing.T, l Store) {
 }
 
 func testDeletingTheEmptyTags(t *testing.T, l Store) {
+	noSeeds(t, l)
 	a, b, _ := fill(t, l)
 	used, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "used"})
 	tmp, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tmp"})
