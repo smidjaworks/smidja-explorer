@@ -19,6 +19,12 @@ import (
 // written to review once its key is on contracts.CensusMin files. A key
 // that reaches the gate has its files marked for the merge, found in a
 // second stream.
+//
+// The name census (ADR 0049 §11) counts in the same run, per key, the
+// library files on which a source states a kind: namespaced sidecar tags,
+// artists and people the sources claim, creators, the taggers'
+// namespaces. It fills name_kinds, which the merge guesses a bare name's
+// kind from and puts aliases under suspicion with.
 
 const (
 	// censusEvery is how many files the taggers write evidence for before
@@ -34,7 +40,16 @@ const (
 	// settingWaiting holds how many general names the last census found
 	// under the gate: review's "waiting" count.
 	settingWaiting = "census.waiting"
+	// namesVersion is the version of the name census, kept with the
+	// counted taggers': another counts again.
+	namesVersion = "names:1"
 )
+
+// statingProducers are the producers whose evidence can state a name's
+// kind, in the order the name census reads them.
+var statingProducers = []string{
+	c.ProducerSidecar, c.ProducerFilename, c.ProducerOrigin, c.ProducerSourcePost, c.ProducerMetadata, c.ProducerTagger,
+}
 
 // Census runs the census in the background. The zero value is not usable;
 // call NewCensus.
@@ -46,6 +61,9 @@ type Census struct {
 	// Counted is told after each census: the count of names waiting may
 	// have changed. nil tells no one. Set it before Start.
 	Counted func()
+	// NamesCounted is told after each name census: the aliases under
+	// suspicion may have changed. nil tells no one. Set it before Start.
+	NamesCounted func()
 	// Line is the census' line of the Queue. nil reports to no one.
 	Line *JobLine
 
@@ -127,7 +145,7 @@ func (s *Census) loop(ctx context.Context) {
 // maybeRun runs the census when it is due or the counted taggers changed.
 func (s *Census) maybeRun(ctx context.Context) error {
 	rules := taggerRules(s.roles())
-	version := rules.Version()
+	version := rules.Version() + "|" + namesVersion
 	raw, ok, err := s.lib.Setting(ctx, settingCensus)
 	if err != nil {
 		return err
@@ -163,8 +181,17 @@ func taggerRules(reg *models.Registry) merge.Rules {
 }
 
 // Run counts the keys, stores the count, and marks for the merge the
-// files of the keys that reached the gate with it.
+// files of the keys that reached the gate with it; then counts the stated
+// kinds of the names.
 func (s *Census) Run(ctx context.Context, rules merge.Rules) error {
+	if err := s.runTaggers(ctx, rules); err != nil {
+		return err
+	}
+	return s.runNames(ctx, rules)
+}
+
+// runTaggers is the census of the taggers' names.
+func (s *Census) runTaggers(ctx context.Context, rules merge.Rules) error {
 	counts, kinds := map[string]int{}, map[string]c.TagType{}
 	err := s.walk(ctx, rules, func(_ c.FileID, names []censusName) {
 		for _, n := range names {
