@@ -47,9 +47,13 @@ const (
 	// EvidenceLabelScores is a tagger's answer in short form (ADR 0047 §3):
 	// LabelScores, indexes into the labels stored with the model's row.
 	EvidenceLabelScores EvidenceKind = "label_scores"
-	EvidenceCaption     EvidenceKind = "caption"   // Caption; the only stored copy of the text
-	EvidenceEmbedding   EvidenceKind = "embedding" // marker row; the vector is in the vector table
-	EvidenceMetadata    EvidenceKind = "metadata"  // map[string]string
+	// EvidenceTagScores is the classifier's answer for a file (ADR 0047
+	// §8): TagScores, the library's tags by ID. Its Model is
+	// "<rule kind>:<embedding model ID>".
+	EvidenceTagScores EvidenceKind = "tag_scores"
+	EvidenceCaption   EvidenceKind = "caption"   // Caption; the only stored copy of the text
+	EvidenceEmbedding EvidenceKind = "embedding" // marker row; the vector is in the vector table
+	EvidenceMetadata  EvidenceKind = "metadata"  // map[string]string
 )
 
 // RawTag is a tag exactly as a producer emitted it, before normalisation.
@@ -64,6 +68,13 @@ type RawTag struct {
 // thousandths. About 500 bytes for 50 tags, against 2.5 KB as RawTag.
 type LabelScores struct {
 	Labels []int32  `json:"i"`
+	Scores []uint16 `json:"s"`
+}
+
+// TagScores is the classifier's evidence for a file: Tags[i] is a tag's
+// ID and Scores[i] its probability in thousandths, by tag ID.
+type TagScores struct {
+	Tags   []TagID  `json:"t"`
 	Scores []uint16 `json:"s"`
 }
 
