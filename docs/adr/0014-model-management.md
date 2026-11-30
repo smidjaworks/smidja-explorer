@@ -20,7 +20,7 @@ Model files are large, carry their own licences and improve often. The app does 
 
 **Catalogue.** A manifest lists known models: an ID including the version, role, family, files with URL, size and SHA-256, approximate VRAM, licence, and the pre-processing values. A new model of a supported family is a manifest entry, not a code change.
 
-**Downloader.** Resumable, checksum-verified, with progress, into a models folder the user can relocate.
+**Downloader.** Resumable, checksum-verified, with progress, into the models folder the owner picks in Settings: there is none until the owner picks one, at the first download; the runtime pack goes into the same folder. Moving it, a missing or full drive, and how old copies leave (only through the recycle bin, [0033](0033-deleting-is-an-option-with-guards.md)) are in [0047](0047-phase-4-fast-models.md) §4. Each model's licence is shown and accepted before its download and kept with its files (0047 §11).
 
 **Captioner as an endpoint** ([0008](0008-two-tier-image-description.md)). The app is only a client of an OpenAI-compatible server: it stores an address and a model name, sends images as base64, tests the connection and may list the server's models. It never starts the server or pulls a model into it.
 
@@ -42,4 +42,4 @@ Bundling a default set (gigabyte installer, mixed licences), one hard-coded mode
 - "Any model" is true for the captioner; for embeddings and taggers it means any model of a supported family.
 - The default catalogue lists only ungated models, so no Hugging Face token is needed.
 - Download URLs can rot; the catalogue should be updatable without an app release.
-- Models and the runtime pack can exceed ten gigabytes, so the models folder location matters.
+- Models and the runtime pack can exceed ten gigabytes, so the owner chooses where they go.
