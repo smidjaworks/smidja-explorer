@@ -8,6 +8,8 @@ import { Browser } from "./Browser";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
+import { ExchangeDialogs, ExchangeToast } from "./Exchange";
+import { ImportDialogs } from "./ImportDialogs";
 import { Duplicates } from "./Duplicates";
 import { KeysHelp } from "./KeysHelp";
 import { Queue } from "./Queue";
@@ -41,6 +43,9 @@ export function App(): JSX.Element {
       <EndingDialog />
       <TransferDialog />
       <ClashDialog />
+      <ExchangeDialogs />
+      <ImportDialogs />
+      <ExchangeToast />
       <DragHint />
       <TagEditor />
       <TagMenu />

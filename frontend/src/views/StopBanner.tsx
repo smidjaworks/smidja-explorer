@@ -3,6 +3,7 @@
 // sits at the foot of the open folder and has no close button.
 
 import type { JSX } from "preact";
+import * as exchange from "../exchange";
 import * as jobs from "../jobs";
 import { t } from "../i18n";
 import * as s from "../state";
@@ -20,8 +21,14 @@ export function DamagedBanner(): JSX.Element | null {
   if (jobs.stop(s.worker.value?.state) !== "library_damaged") return null;
   return (
     <div class="damaged-banner">
-      <Banner tone="danger" title={t("stop.library_damaged.title")}>
-        {t("stop.library_damaged.text")}
+      <Banner
+        tone="danger"
+        title={t("stop.library_damaged.title")}
+        action={t("stop.library_damaged.export")}
+        primary
+        onAction={() => void exchange.beginExport()}
+      >
+        {t("stop.library_damaged.exportText")}
       </Banner>
     </div>
   );

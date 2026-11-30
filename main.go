@@ -54,6 +54,7 @@ func init() {
 	application.RegisterEvent[api.Rev](api.EvViewsChanged)
 	application.RegisterEvent[api.Rev](api.EvCollectionsChanged)
 	application.RegisterEvent[api.Rev](api.EvUndoChanged)
+	application.RegisterEvent[api.Exchange](api.EvExchange)
 	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 }

@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/app"
@@ -110,8 +111,9 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform) app.LibraryChec
 			defer l.Close()
 			return app.RecordVersion(ctx, l, version)
 		},
-		ReadBytes: func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
-		ShowLog:   func() error { return plat.RevealInFileManager(filepath.Join(app.LogDir(dir), app.LogName)) },
+		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
+		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
+		ShowLog:    func() error { return plat.RevealInFileManager(filepath.Join(app.LogDir(dir), app.LogName)) },
 	}
 }
 

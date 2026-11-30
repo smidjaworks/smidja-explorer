@@ -98,7 +98,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 3b: views, undo and export
 
-**Delivers:** saved views, favourites and collections; undo for tag and file operations; a sidecar JSON export; the update path between versions (an integrity check at start, and a repair that rebuilds from the backup once it exists).
+**Delivers:** saved views, favourites and collections; undo for tag and file operations; an export of the owner's work in one file, imported on another machine; the update path between versions (an integrity check at start, and a repair that rebuilds from the backup once it exists).
 
 **Needs:**
 

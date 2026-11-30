@@ -4,6 +4,7 @@ import * as api from "./api";
 import * as closing from "./closing";
 import * as datafolder from "./datafolder";
 import * as dupes from "./duplicates";
+import * as exchange from "./exchange";
 import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
@@ -41,7 +42,7 @@ export function start(): void {
   listenToChanges();
 }
 
-/** Reads the background work, the transfers, the missing files, the count of duplicates, the review counts, the pins, the sites and batches and the search index, and listens to their events. */
+/** Reads the background work, the transfers, the missing files, the count of duplicates, the review counts, the pins, the sites and batches, the search index and the export or import, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
   transfers.listen();
@@ -51,6 +52,7 @@ function listenToWork(): void {
   pins.start();
   void sources.load();
   searching.listen();
+  exchange.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
