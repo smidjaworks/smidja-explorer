@@ -184,9 +184,9 @@ func testQuery(t *testing.T, l Store) {
 	same(t, "by text", query(t, l, c.Query{Words: words("B.PN")}), []c.FileID{b})
 	same(t, "by kind", query(t, l, c.Query{Kinds: []c.MediaKind{c.KindVideo}}), nil)
 
-	tag, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "tree"})
+	tag, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tree"})
 	must(t, err)
-	must(t, l.SetState(ctx, []c.FileID{a}, tag, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, tag, c.TagConfirmed))
 	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: tag, Confidence: 0.5}}}))
 	same(t, "confirmed only by default", query(t, l, c.Query{AllTags: []c.TagID{tag}}), []c.FileID{a})
 	same(t, "with suggestions", query(t, l, c.Query{AnyTags: []c.TagID{tag}, TagStates: []c.TagState{c.TagConfirmed, c.TagSuggested}}), []c.FileID{b, a})
@@ -204,7 +204,7 @@ func testQuery(t *testing.T, l Store) {
 
 func testDeletedFilesAreHiddenUntilFoundAgain(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	must(t, l.SetNote(ctx, a, "keep me"))
+	must(t, l.SetNote(ctx, 0, a, "keep me"))
 	must(t, l.MarkDeleted(ctx, []c.FileID{a}, t0.Add(24*time.Hour)))
 	must(t, l.MarkDeleted(ctx, nil, t0))
 
@@ -242,15 +242,15 @@ func testSettingsAreKeptByKey(t *testing.T, l Store) {
 
 func testSuggestionsNeverTouchTheOwnersDecisions(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
-	yes, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "yes"})
-	no, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "no"})
-	old, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "old"})
-	fresh, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "fresh"})
-	if dup, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "Fresh"}); dup != fresh {
+	yes, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "yes"})
+	no, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "no"})
+	old, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "old"})
+	fresh, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "fresh"})
+	if dup, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "Fresh"}); dup != fresh {
 		t.Errorf("the same name made a second tag")
 	}
-	must(t, l.SetState(ctx, []c.FileID{a}, yes, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{a}, no, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, yes, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, no, c.TagRejected))
 	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{{Tag: old}}}))
 
 	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{
@@ -294,7 +294,7 @@ func testPruneKeepsWhatCannotBeMadeAgain(t *testing.T, l Store) {
 	must(t, l.UpsertScan(ctx, p("/drop/plain"), []c.ScanEntry{entry("p.png", 1, t0)}))
 	must(t, l.UpsertScan(ctx, p("/lib/x"), []c.ScanEntry{entry("x.png", 1, t0)}))
 	ids := query(t, l, c.Query{Order: []c.SortBy{{Key: c.SortName, Ascending: true}}}) // n, p, x
-	must(t, l.SetNote(ctx, ids[0], "mine"))
+	must(t, l.SetNote(ctx, 0, ids[0], "mine"))
 	lib, _ := l.EnsureDir(ctx, p("/lib"))
 	must(t, l.SetLibrary(ctx, lib.ID, true))
 
@@ -337,7 +337,7 @@ func testSources(t *testing.T, l Store) {
 	same(t, "by site", query(t, l, c.Query{Site: "EXAMPLE.test"}), []c.FileID{a})
 
 	bid, _ := l.CreateBatch(ctx, c.Batch{Site: "example.test"}, []c.FileID{a, b, 999})
-	must(t, l.LabelBatch(ctx, bid, "trip"))
+	must(t, l.LabelBatch(ctx, 0, bid, "trip"))
 	bs, _ := l.Batches(ctx)
 	if len(bs) != 1 || bs[0].FileCount != 2 || bs[0].Label != "trip" {
 		t.Errorf("batches: %+v", bs)
@@ -507,7 +507,7 @@ func testMissingFilesAreRemovedByHand(t *testing.T, l Store) {
 	}
 	seen := files[0].SeenAt
 	must(t, l.MarkMissing(ctx, []c.FileID{a}))
-	must(t, l.SetNote(ctx, a, "gone"))
+	must(t, l.SetNote(ctx, 0, a, "gone"))
 	must(t, l.PutEvidence(ctx, []c.Evidence{{File: a, View: c.ViewRef{Kind: c.ViewImage}, Producer: c.ProducerSidecar, Kind: c.EvidenceRawTags, Payload: []byte(`[]`)}}))
 	if f, _ := l.Files(ctx, []c.FileID{a}); !f[0].SeenAt.Equal(seen) {
 		t.Errorf("a missing file lost when it was last seen: %v, want %v", f[0].SeenAt, seen)

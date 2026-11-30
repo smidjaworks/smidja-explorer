@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"reflib/internal/api"
@@ -37,7 +38,9 @@ func (s *LibraryService) Delete(fileIDs []int64) (api.DeleteResult, error) {
 		return none, storeError(err, errFileUnknown())
 	}
 	ready := s.core.unchanged(ctx, files)
+	at := time.Now()
 	moved, err := s.core.recycle(ctx, ready)
+	s.core.deleteStep(ctx, files, ready, moved, at)
 	res := api.DeleteResult{Recycled: plain(moved), Skipped: len(fileIDs) - len(ready)}
 	if err != nil {
 		return res, trashError(err)
@@ -102,6 +105,23 @@ func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) 
 		return moved, err
 	}
 	return moved, trashErr
+}
+
+// deleteStep records the files that went to the recycle bin as one step:
+// an undo takes them back out.
+func (k *Core) deleteStep(ctx context.Context, files []c.File, ready []doomed, moved []c.FileID, at time.Time) {
+	rows := keyed(files, func(f c.File) c.FileID { return f.ID })
+	var changes []c.PathChange
+	for _, d := range ready {
+		if f := rows[d.id]; slices.Contains(moved, d.id) {
+			changes = append(changes, c.PathChange{Kind: c.PathFile, ID: int64(d.id), Before: d.path, Size: f.Size, Modified: f.ModifiedAt, At: at})
+		}
+	}
+	info := stepOf("file.delete", len(changes))
+	if len(changes) > 0 {
+		info.Args["name"] = filepath.Base(changes[0].Before)
+	}
+	k.fileStep(ctx, info, changes)
 }
 
 func gone(path string) bool {

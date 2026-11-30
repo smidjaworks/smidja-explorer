@@ -195,8 +195,18 @@ func (l *Library) foldJobs(from, into c.FileID) {
 	}
 }
 
-// moveRest gives into the review items, sent records and pins of from.
+// moveRest gives into the review items, sent records, pins and
+// collections of from; into keeps its place in a collection it is in.
 func (l *Library) moveRest(from, into c.FileID) {
+	for k, r := range l.inColl {
+		if k.file != from {
+			continue
+		}
+		delete(l.inColl, k)
+		if _, in := l.inColl[member{k.coll, into}]; !in {
+			l.inColl[member{k.coll, into}] = r
+		}
+	}
 	for id, r := range l.reviews {
 		if r.File == from {
 			r.File = into

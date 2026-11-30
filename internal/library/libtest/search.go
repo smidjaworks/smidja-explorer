@@ -100,7 +100,7 @@ func testSearchIndexIsKeptInStep(t *testing.T, l Store) {
 	same(t, "nothing due once indexed", due(t, l), nil)
 	coverage(t, l, 3, 3)
 
-	must(t, l.SetNote(ctx, a, "Golden armor at dusk"))
+	must(t, l.SetNote(ctx, 0, a, "Golden armor at dusk"))
 	same(t, "a note marks the file", due(t, l), []c.FileID{a})
 	coverage(t, l, 3, 2)
 	indexAll(t, l)
@@ -131,43 +131,43 @@ func testSearchIndexIsKeptInStep(t *testing.T, l Store) {
 
 func testSearchIndexFollowsTheTags(t *testing.T, l Store) {
 	a, b, _ := library(t, l)
-	rim, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	rim, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
 	must(t, l.ReplaceSuggestions(ctx, b, c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9}}}))
 	same(t, "a suggestion is not indexed", due(t, l), nil)
 
-	must(t, l.SetState(ctx, []c.FileID{a}, rim, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, rim, c.TagConfirmed))
 	same(t, "a confirmed tag marks the file", due(t, l), []c.FileID{a})
 	indexAll(t, l)
 	same(t, "the tag's name", found(t, l, "rim"), []c.FileID{a})
 
-	must(t, l.PutAlias(ctx, c.Alias{Text: "halo", Tag: rim}))
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "halo", Tag: rim}))
 	same(t, "an alias marks the tag's files", due(t, l), []c.FileID{a})
 	indexAll(t, l)
 	same(t, "the alias", found(t, l, "halo"), []c.FileID{a})
 
-	_, err = l.PutTag(ctx, c.Tag{ID: rim, Type: c.TagGeneral, Name: "edge light"})
+	_, err = l.PutTag(ctx, 0, c.Tag{ID: rim, Type: c.TagGeneral, Name: "edge light"})
 	must(t, err)
 	same(t, "a rename marks the tag's files", due(t, l), []c.FileID{a})
 	indexAll(t, l)
 	same(t, "the new name", found(t, l, "edge"), []c.FileID{a})
 	same(t, "not the old one", found(t, l, "rim"), nil)
 
-	must(t, l.TakeOff(ctx, []c.FileID{a}, rim))
+	must(t, l.TakeOff(ctx, 0, []c.FileID{a}, rim))
 	same(t, "a tag taken off marks the file", due(t, l), []c.FileID{a})
 	indexAll(t, l)
 	same(t, "the tag is gone from the index", found(t, l, "edge"), nil)
 
-	glow, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "glow"})
+	glow, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "glow"})
 	must(t, err)
-	must(t, l.SetState(ctx, []c.FileID{b}, glow, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, glow, c.TagConfirmed))
 	indexAll(t, l)
-	must(t, l.MergeTags(ctx, glow, rim))
+	must(t, l.MergeTags(ctx, 0, glow, rim))
 	same(t, "a merge marks the files", due(t, l), []c.FileID{b})
 	indexAll(t, l)
 	same(t, "the tag merged into", found(t, l, "edge"), []c.FileID{b})
 	same(t, "the old name, now an alias", found(t, l, "glow"), []c.FileID{b})
-	must(t, l.DeleteTag(ctx, rim))
+	must(t, l.DeleteTag(ctx, 0, rim))
 	same(t, "a deleted tag marks its files", due(t, l), []c.FileID{b})
 	indexAll(t, l)
 	same(t, "a deleted tag is not found", found(t, l, "edge"), nil)
@@ -175,7 +175,7 @@ func testSearchIndexFollowsTheTags(t *testing.T, l Store) {
 
 func testSearchIndexDropsAPurgedFile(t *testing.T, l Store) {
 	a, _, _ := library(t, l)
-	must(t, l.SetNote(ctx, a, "unicorn"))
+	must(t, l.SetNote(ctx, 0, a, "unicorn"))
 	indexAll(t, l)
 	must(t, l.MarkMissing(ctx, []c.FileID{a}))
 	removed, err := l.RemoveMissing(ctx, []c.FileID{a})
@@ -188,8 +188,8 @@ func testSearchIndexDropsAPurgedFile(t *testing.T, l Store) {
 
 func testSearchIndexLeavesAFolderTakenOut(t *testing.T, l Store) {
 	a, b, cc := library(t, l)
-	must(t, l.SetNote(ctx, a, "unicorn"))
-	must(t, l.SetNote(ctx, cc, "unicorn"))
+	must(t, l.SetNote(ctx, 0, a, "unicorn"))
+	must(t, l.SetNote(ctx, 0, cc, "unicorn"))
 	indexAll(t, l)
 	lib, err := l.EnsureDir(ctx, p("/lib"))
 	must(t, err)
@@ -216,10 +216,10 @@ func testSearchIndexLeavesAFolderTakenOut(t *testing.T, l Store) {
 
 func testSearchIndexKeepsAFileMarkedAgain(t *testing.T, l Store) {
 	a, _, _ := library(t, l)
-	must(t, l.SetNote(ctx, a, "first"))
+	must(t, l.SetNote(ctx, 0, a, "first"))
 	listed, err := l.SearchDue(ctx, 10)
 	must(t, err)
-	must(t, l.SetNote(ctx, a, "second")) // while the indexer writes the row of "first"
+	must(t, l.SetNote(ctx, 0, a, "second")) // while the indexer writes the row of "first"
 	doc := search.Build(search.Input{File: c.File{ID: a, ScanEntry: c.ScanEntry{Name: "a.png"}, Note: "first"}}).Doc(a)
 	must(t, l.SaveSearch(ctx, listed, []c.SearchDoc{doc}))
 	same(t, "a file marked again stays due", due(t, l), []c.FileID{a})
@@ -230,7 +230,7 @@ func testSearchIndexKeepsAFileMarkedAgain(t *testing.T, l Store) {
 
 func testSearchIndexIsMadeAgain(t *testing.T, l Store) {
 	a, b, cc := library(t, l)
-	must(t, l.SetNote(ctx, b, "unicorn"))
+	must(t, l.SetNote(ctx, 0, b, "unicorn"))
 	indexAll(t, l)
 	must(t, l.ResetSearch(ctx))
 	same(t, "an emptied index finds no note", found(t, l, "unicorn"), nil)
@@ -244,7 +244,7 @@ func testSearchIndexIsMadeAgain(t *testing.T, l Store) {
 func testSearchFindsWordsInTheirScope(t *testing.T, l Store) {
 	a, b, cc := library(t, l)
 	for _, id := range []c.FileID{a, b, cc} {
-		must(t, l.SetNote(ctx, id, "unicorn"))
+		must(t, l.SetNote(ctx, 0, id, "unicorn"))
 	}
 	must(t, l.UpsertScan(ctx, p("/other"), []c.ScanEntry{entry("unicorn.png", 5, t0)}))
 	indexAll(t, l)
@@ -266,9 +266,9 @@ func testSearchFindsWordsInTheirScope(t *testing.T, l Store) {
 
 func testSearchWordsPrefixesPhrasesAndMinus(t *testing.T, l Store) {
 	a, b, cc := library(t, l)
-	must(t, l.SetNote(ctx, a, "golden armor"))
-	must(t, l.SetNote(ctx, b, "armory of gold"))
-	must(t, l.SetNote(ctx, cc, "ＧＯＬＤＥＮ ARMOR"))
+	must(t, l.SetNote(ctx, 0, a, "golden armor"))
+	must(t, l.SetNote(ctx, 0, b, "armory of gold"))
+	must(t, l.SetNote(ctx, 0, cc, "ＧＯＬＤＥＮ ARMOR"))
 	indexAll(t, l)
 	same(t, "whole words", found(t, l, "armor"), []c.FileID{a, cc})
 	same(t, "a prefix", found(t, l, "arm*"), []c.FileID{a, b, cc})
@@ -281,17 +281,17 @@ func testSearchWordsPrefixesPhrasesAndMinus(t *testing.T, l Store) {
 
 func testSearchTagSetsAndBestMatch(t *testing.T, l Store) {
 	a, b, cc := library(t, l)
-	x, err := l.PutTag(ctx, c.Tag{Type: c.TagCharacter, Name: "x"})
+	x, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "x"})
 	must(t, err)
-	y, err := l.PutTag(ctx, c.Tag{Type: c.TagSeries, Name: "x"})
+	y, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "x"})
 	must(t, err)
-	must(t, l.SetState(ctx, []c.FileID{a}, x, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{b}, y, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, x, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, y, c.TagConfirmed))
 	same(t, "one tag of a set", query(t, l, c.Query{TagSets: [][]c.TagID{{x, y}}, Order: oldestFirst}), []c.FileID{a, b})
 	same(t, "each set", query(t, l, c.Query{TagSets: [][]c.TagID{{x, y}, {y}}}), []c.FileID{b})
 
-	must(t, l.SetNote(ctx, a, "armor and more words that make this note a long one"))
-	must(t, l.SetNote(ctx, b, "armor armor armor"))
+	must(t, l.SetNote(ctx, 0, a, "armor and more words that make this note a long one"))
+	must(t, l.SetNote(ctx, 0, b, "armor armor armor"))
 	dir, err := l.EnsureDir(ctx, p("/lib/a/deep"))
 	must(t, err)
 	must(t, l.MoveFile(ctx, cc, dir.ID, "armorless.png", c.KindImage))

@@ -88,7 +88,7 @@ func testALibraryFolderTakenOutHides(t *testing.T, l Store) {
 	root := markLibrary(t, l, "/lib")
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f...)}))
 	b := batchOf(t, l, f[0])
-	must(t, l.LabelBatch(ctx, b.ID, "trip"))
+	must(t, l.LabelBatch(ctx, 0, b.ID, "trip"))
 	read(t, l, f[0], "v1", "pixiv", "https://www.pixiv.net/artworks/1")
 	same(t, "by site, in the library", query(t, l, c.Query{Site: "pixiv"}), f[:1])
 	must(t, l.SetLibrary(ctx, root, false))
@@ -307,7 +307,7 @@ func testBatchesAreSavedAndPaged(t *testing.T, l Store) {
 	if b := batchOf(t, l, a); b.ID != 0 {
 		t.Errorf("a file in none: %+v", b)
 	}
-	if err := l.LabelBatch(ctx, 9999, "x"); !errors.Is(err, c.ErrNoRow) {
+	if err := l.LabelBatch(ctx, 0, 9999, "x"); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown batch: %v", err)
 	}
 }
@@ -337,7 +337,7 @@ func testLabelledBatchesAreKept(t *testing.T, l Store) {
 	f, d := timed(t, l, "pixiv", 0, 1, 2)
 	must(t, l.SaveBatches(ctx, nil, []c.BatchGroup{group(0, d, f[0], f[1]), group(0, d, f[2])}))
 	one, two := batchOf(t, l, f[0]).ID, batchOf(t, l, f[2]).ID
-	must(t, l.LabelBatch(ctx, one, "trip"))
+	must(t, l.LabelBatch(ctx, 0, one, "trip"))
 	items, _ := l.BatchItems(ctx, time.Time{}, time.Time{})
 	if !items[0].Labelled || items[2].Labelled {
 		t.Errorf("items %+v", items)
@@ -359,7 +359,7 @@ func testLabelledBatchesAreKept(t *testing.T, l Store) {
 	if b := batchOf(t, l, f[2]); b.ID != moved.ID {
 		t.Errorf("kept %+v", b)
 	}
-	must(t, l.LabelBatch(ctx, one, ""))
+	must(t, l.LabelBatch(ctx, 0, one, ""))
 	must(t, l.SaveBatches(ctx, []c.BatchID{one, moved.ID}, []c.BatchGroup{group(one, d, f...)}))
 	page, total, _ := l.BatchPage(ctx, 0, -1)
 	if total != 1 || page[0].ID != one || page[0].FileCount != 3 {

@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -43,6 +45,7 @@ type Fake struct {
 
 	// What the fake was asked to do.
 	Trashed  []string
+	Restored []string // the paths Restore put back
 	Revealed []string
 	Opened   []string
 	URLs     []string // the web addresses OpenURL opened
@@ -54,6 +57,7 @@ type Fake struct {
 	Copied   [][2]string
 	Moved    [][2]string
 
+	bin     []binItem                               // what Trash took, oldest first
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
 	trees   map[string]bool                         // whether each watch takes the folders below
 }
@@ -164,14 +168,53 @@ func (f *Fake) Trash(paths []string) error {
 		}
 	}
 	f.Trashed = append(f.Trashed, paths...)
-	if f.BinDir == "" {
-		return nil
-	}
 	for i, p := range paths {
-		if err := renameChecked(p, filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))); err != nil {
+		item := binItem{from: p, at: time.Now()}
+		if f.BinDir != "" {
+			item.held = filepath.Join(f.BinDir, fmt.Sprintf("%d-%d-%s", len(f.Trashed), i, filepath.Base(p)))
+			if err := renameChecked(p, item.held); err != nil {
+				return err
+			}
+		}
+		f.bin = append(f.bin, item)
+	}
+	return nil
+}
+
+// binItem is a file Trash took: where it was, when, and where the fake
+// keeps it ("" without BinDir).
+type binItem struct {
+	from, held string
+	at         time.Time
+}
+
+// Restore puts back the newest file Trash took from path at after or later,
+// as the shell's Restore does; with BinDir, the file itself.
+func (f *Fake) Restore(path string, after time.Time) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil {
+		return f.Err
+	}
+	at := -1
+	for i, item := range f.bin {
+		if contracts.PathKey(item.from) == contracts.PathKey(path) && !item.at.Before(after) {
+			at = i
+		}
+	}
+	if at < 0 {
+		return fmt.Errorf("restore %s: %w", path, contracts.ErrNotInBin)
+	}
+	if _, err := os.Lstat(path); err == nil {
+		return fmt.Errorf("restore %s: %w", path, contracts.ErrNameTaken)
+	}
+	if held := f.bin[at].held; held != "" {
+		if err := renameChecked(held, path); err != nil {
 			return err
 		}
 	}
+	f.bin = slices.Delete(f.bin, at, at+1)
+	f.Restored = append(f.Restored, path)
 	return nil
 }
 

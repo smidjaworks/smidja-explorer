@@ -1,0 +1,208 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// CollectionService is api.CollectionAPI: favourites and the owner's
+// collections (ADR 0046 §2, board 41). Every change is one step of undo and
+// sends collections.changed.
+type CollectionService struct {
+	core *Core
+}
+
+var _ api.CollectionAPI = (*CollectionService)(nil)
+
+func NewCollectionService(core *Core) *CollectionService { return &CollectionService{core: core} }
+
+func (s *CollectionService) Collections() ([]api.CollectionDTO, error) {
+	all, err := s.core.Lib.Collections(context.Background())
+	if err != nil {
+		return nil, collectionError(err)
+	}
+	return listOut(all, collectionOut), nil
+}
+
+func (s *CollectionService) Create(name string, files []int64) (api.CollectionDTO, error) {
+	name = tagName(name)
+	if name == "" {
+		return api.CollectionDTO{}, errCollectionNameless()
+	}
+	ctx := context.Background()
+	made, err := asStep(ctx, s.core, stepOf("collection.create", len(files), "name", name), func(step c.StepID) (c.Collection, error) {
+		made, err := s.core.Lib.CreateCollection(ctx, step, name)
+		if err != nil {
+			return made, s.nameError(err, name)
+		}
+		made.Files, err = s.core.Lib.AddToCollection(ctx, step, made.ID, ids[c.FileID](files))
+		return made, collectionError(err)
+	})
+	s.core.colls.send()
+	return collectionOut(made), err
+}
+
+func (s *CollectionService) Rename(id int64, name string) error {
+	name = tagName(name)
+	if name == "" {
+		return errCollectionNameless()
+	}
+	return s.change(id, "collection.rename", 0, func(ctx context.Context, step c.StepID) error {
+		return s.nameError(s.core.Lib.RenameCollection(ctx, step, c.CollectionID(id), name), name)
+	}, "newName", name)
+}
+
+func (s *CollectionService) Move(id int64, to int) error {
+	return s.change(id, "collection.move", 0, func(ctx context.Context, step c.StepID) error {
+		return collectionError(s.core.Lib.MoveCollection(ctx, step, c.CollectionID(id), to))
+	})
+}
+
+func (s *CollectionService) Delete(id int64) error {
+	return s.change(id, "collection.delete", 0, func(ctx context.Context, step c.StepID) error {
+		return collectionError(s.core.Lib.DeleteCollection(ctx, step, c.CollectionID(id)))
+	})
+}
+
+func (s *CollectionService) Add(id int64, files []int64) (api.AddResult, error) {
+	var added int
+	err := s.change(id, "collection.add", len(files), func(ctx context.Context, step c.StepID) error {
+		n, err := s.core.Lib.AddToCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files))
+		added = n
+		return collectionError(err)
+	})
+	return api.AddResult{Added: added, Already: len(slices.Compact(slices.Sorted(slices.Values(files)))) - added}, err
+}
+
+func (s *CollectionService) Remove(id int64, files []int64) (int, error) {
+	var gone int
+	err := s.change(id, "collection.remove", len(files), func(ctx context.Context, step c.StepID) error {
+		n, err := s.core.Lib.RemoveFromCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files))
+		gone = n
+		return collectionError(err)
+	})
+	return gone, err
+}
+
+func (s *CollectionService) Reorder(id int64, files []int64, to int) error {
+	return s.change(id, "collection.reorder", len(files), func(ctx context.Context, step c.StepID) error {
+		return collectionError(s.core.Lib.ReorderCollection(ctx, step, c.CollectionID(id), ids[c.FileID](files), to))
+	})
+}
+
+func (s *CollectionService) Files(id int64) ([]int64, error) {
+	files, err := s.core.Lib.CollectionFiles(context.Background(), c.CollectionID(id))
+	return plain(files), collectionError(err)
+}
+
+func (s *CollectionService) Of(file int64) ([]int64, error) {
+	in, err := s.core.Lib.CollectionsOf(context.Background(), c.FileID(file))
+	return plain(in), collectionError(err)
+}
+
+// ToggleFavourites puts the files in favourites, or takes them out when
+// every one is in already.
+func (s *CollectionService) ToggleFavourites(files []int64) (bool, error) {
+	ctx := context.Background()
+	fav, err := s.core.favourites(ctx)
+	if err != nil {
+		return false, err
+	}
+	in, err := s.core.Lib.CollectionFiles(ctx, fav.ID)
+	if err != nil {
+		return false, collectionError(err)
+	}
+	all := len(files) > 0
+	for _, f := range files {
+		all = all && slices.Contains(in, c.FileID(f))
+	}
+	if all {
+		_, err = s.Remove(int64(fav.ID), files)
+		return false, err
+	}
+	_, err = s.Add(int64(fav.ID), files)
+	return true, err
+}
+
+// change runs one change of a collection as a step whose label names it,
+// then says the collections changed.
+func (s *CollectionService) change(id int64, action string, files int, do func(ctx context.Context, step c.StepID) error, pairs ...string) error {
+	ctx := context.Background()
+	info := stepOf(action, files, pairs...)
+	if named, err := s.core.collection(ctx, c.CollectionID(id)); err == nil {
+		info.Args["name"], info.Args["builtin"] = named.Name, named.Builtin
+	}
+	err := s.core.inStep(ctx, info, func(step c.StepID) error { return do(ctx, step) })
+	s.core.colls.send()
+	return err
+}
+
+// nameError is a store error of naming a collection.
+func (s *CollectionService) nameError(err error, name string) error {
+	if errors.Is(err, c.ErrNameTaken) {
+		return fail(api.APIInvalid, api.ReasonCollectionTaken, "Another collection is called "+name, map[string]string{"name": name})
+	}
+	return collectionError(err)
+}
+
+// collection is one collection by ID.
+func (k *Core) collection(ctx context.Context, id c.CollectionID) (c.Collection, error) {
+	all, err := k.Lib.Collections(ctx)
+	if err != nil {
+		return c.Collection{}, collectionError(err)
+	}
+	for _, col := range all {
+		if col.ID == id {
+			return col, nil
+		}
+	}
+	return c.Collection{}, errCollectionUnknown()
+}
+
+// favourites is the built-in collection.
+func (k *Core) favourites(ctx context.Context) (c.Collection, error) {
+	all, err := k.Lib.Collections(ctx)
+	if err != nil {
+		return c.Collection{}, collectionError(err)
+	}
+	for _, col := range all {
+		if col.Builtin == c.BuiltinFavourites {
+			return col, nil
+		}
+	}
+	return c.Collection{}, errCollectionUnknown()
+}
+
+// collectionOut is a collection as the sidebar draws it.
+func collectionOut(col c.Collection) api.CollectionDTO {
+	return api.CollectionDTO{ID: int64(col.ID), Name: col.Name, Builtin: col.Builtin, Files: col.Files, Missing: col.Missing}
+}
+
+// listOut maps a list for the UI; never nil.
+func listOut[T, D any](in []T, out func(T) D) []D {
+	if len(in) == 0 {
+		return []D{}
+	}
+	return mapSlice(in, out)
+}
+
+// collectionError is a store error of a call about a collection.
+func collectionError(err error) error {
+	if errors.Is(err, c.ErrBuiltin) {
+		return fail(api.APIInvalid, api.ReasonCollectionBuiltin, "Favourites cannot be renamed, moved or deleted", nil)
+	}
+	return storeError(err, errCollectionUnknown())
+}
+
+func errCollectionUnknown() error {
+	return fail(api.APINotFound, api.ReasonCollectionUnknown, "This collection is no longer there", nil)
+}
+
+func errCollectionNameless() error {
+	return fail(api.APIInvalid, api.ReasonCollectionNameless, "A collection needs a name", nil)
+}

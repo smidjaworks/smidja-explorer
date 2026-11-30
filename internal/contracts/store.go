@@ -137,6 +137,7 @@ var (
 	ErrNotSupported = errors.New("not supported by this store")
 	ErrIntoItself   = errors.New("a folder cannot go into itself or a folder below it")
 	ErrTagTaken     = errors.New("another tag of this kind has this name")
+	ErrBuiltin      = errors.New("a collection the app makes is not renamed or deleted")
 )
 
 // FileStore is the file index.
@@ -154,7 +155,7 @@ type FileStore interface {
 	// that is not marked missing is left alone. It returns the files removed.
 	RemoveMissing(ctx context.Context, ids []FileID) ([]FileID, error)
 	SetProbe(ctx context.Context, id FileID, p ProbeInfo) error
-	SetNote(ctx context.Context, id FileID, note string) error
+	SetNote(ctx context.Context, step StepID, id FileID, note string) error
 	// SetTurn stores the quarter turns the owner gave a file in the viewer,
 	// taken through TurnOf (ADR 0042). An unknown file is ErrNoRow.
 	SetTurn(ctx context.Context, id FileID, turn int) error
@@ -245,10 +246,11 @@ type FileStore interface {
 	// It keeps a library folder and every folder below it, excluded or not;
 	// the folders open in the app (open, by path) with every folder below
 	// them; a folder that holds a file with tags, notes or a source;
-	// a folder with a pin or holding a pinned file (ADR 0041); and every
-	// folder above a kept one. Nothing on disk is touched. It deletes
-	// in short parts, deepest folders first, and stops between two parts
-	// when ctx ends: removed then holds what went before, with ctx's error.
+	// a folder with a pin or holding a pinned file (ADR 0041) or a file in
+	// a collection (ADR 0046); and every folder above a kept one. Nothing
+	// on disk is touched. It deletes in short parts, deepest folders first,
+	// and stops between two parts when ctx ends: removed then holds what
+	// went before, with ctx's error.
 	PruneVisited(ctx context.Context, before time.Time, open []string) (removed []FileID, err error)
 
 	// QueryIDs returns every matching ID in order. The UI holds this list
@@ -280,7 +282,7 @@ type SourceStore interface {
 
 	CreateBatch(ctx context.Context, b Batch, files []FileID) (BatchID, error)
 	Batches(ctx context.Context) ([]Batch, error)
-	LabelBatch(ctx context.Context, id BatchID, label string) error
+	LabelBatch(ctx context.Context, step StepID, id BatchID, label string) error
 }
 
 // EvidenceStore holds raw evidence.
@@ -296,12 +298,12 @@ type TagStore interface {
 	// PutTag creates a tag, or changes the type, name and parent of the one
 	// with the given ID. Creating one whose type and name exist returns that
 	// tag's ID; changing one onto them returns ErrTagTaken.
-	PutTag(ctx context.Context, t Tag) (TagID, error)
+	PutTag(ctx context.Context, step StepID, t Tag) (TagID, error)
 	// PutAlias stores an alias, normalised by the caller (tagkey.Alias); an
 	// alias of another tag moves to this one.
-	PutAlias(ctx context.Context, a Alias) error
+	PutAlias(ctx context.Context, step StepID, a Alias) error
 	// DeleteAlias removes the alias with this text.
-	DeleteAlias(ctx context.Context, text string) error
+	DeleteAlias(ctx context.Context, step StepID, text string) error
 	// MergeTags folds one tag into another in one transaction (ADR 0034).
 	// The pairs answered "Not the same" of either tag go.
 	// The files of from get into; a file that has both keeps the stronger
@@ -309,14 +311,14 @@ type TagStore interface {
 	// they are equal. from's aliases and its name become aliases of into,
 	// its description goes to into if into has none, and the characters of
 	// a series follow it when into is a series. from is deleted.
-	MergeTags(ctx context.Context, from, into TagID) error
+	MergeTags(ctx context.Context, step StepID, from, into TagID) error
 	// DeleteTag removes a tag with its aliases and its assignments; the
 	// files are not touched, and characters of a series lose their parent.
-	DeleteTag(ctx context.Context, tag TagID) error
+	DeleteTag(ctx context.Context, step StepID, tag TagID) error
 	// DeleteEmptyTags deletes every tag that no file carries, confirmed or
 	// suggested, and returns their IDs, in order: a tag with suggestions
 	// alone is spared (ADR 0045 §9).
-	DeleteEmptyTags(ctx context.Context) ([]TagID, error)
+	DeleteEmptyTags(ctx context.Context, step StepID) ([]TagID, error)
 	// SuggestedCounts says, for each tag, how many files have it suggested;
 	// only the library folders' files on disk count, as in ReviewCounts. A
 	// tag suggested on none is left out.
@@ -327,7 +329,7 @@ type TagStore interface {
 	NotDuplicates(ctx context.Context) ([]TagPair, error)
 	// SetNotDuplicate keeps a pair answered "Not the same"; a pair kept
 	// already is left. An unknown tag, or a tag paired with itself, is ErrNoRow.
-	SetNotDuplicate(ctx context.Context, p TagPair) error
+	SetNotDuplicate(ctx context.Context, step StepID, p TagPair) error
 	Assignments(ctx context.Context, file FileID) ([]TagAssignment, error)
 
 	// ReplaceSuggestions swaps a file's suggested rows and review items for
@@ -336,11 +338,11 @@ type TagStore interface {
 	// merge does not write. SaveMerges does the same for many files at once.
 	ReplaceSuggestions(ctx context.Context, file FileID, r MergeResult) error
 	// SetState is the owner confirming, rejecting or adding a tag by hand.
-	SetState(ctx context.Context, files []FileID, tag TagID, s TagState) error
+	SetState(ctx context.Context, step StepID, files []FileID, tag TagID, s TagState) error
 	// TakeOff is the owner taking a tag off files by hand (ADR 0034). The tag
 	// is rejected, so nothing suggests it for those files again; a row that
 	// only the owner ever supported is removed instead.
-	TakeOff(ctx context.Context, files []FileID, tag TagID) error
+	TakeOff(ctx context.Context, step StepID, files []FileID, tag TagID) error
 	// CountTags says, for each tag, how many of the files carry it confirmed.
 	CountTags(ctx context.Context, files []FileID) (map[TagID]int, error)
 	// CountTagsIn does the same over the files a query matches; its order
@@ -349,7 +351,7 @@ type TagStore interface {
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).
-	SetTagDescription(ctx context.Context, tag TagID, text string) error
+	SetTagDescription(ctx context.Context, step StepID, tag TagID, text string) error
 	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
 	// one is left out.
 	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)
@@ -399,6 +401,9 @@ type Library interface {
 	DuplicateStore
 	MergeStore
 	SearchStore
+	UndoStore
+	CollectionStore
+	ViewStore
 }
 
 // ThumbStore holds the previews of a file: a normal one, and a large one

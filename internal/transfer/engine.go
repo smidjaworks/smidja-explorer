@@ -58,6 +58,7 @@ type job struct {
 	below   []string        // the folders below Dest the run made or put files in, parents first
 	seen    map[string]bool // below, by c.PathKey
 	made    map[string]bool // the source folders whose folder at the destination was made, by c.PathKey
+	done    []Done          // what it copied, moved and made, in order
 }
 
 // New starts the engine's goroutine; Close ends it.

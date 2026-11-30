@@ -27,7 +27,7 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 		{File: outside, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(rin, 0.9)}}},
 	})
 	must(t, err)
-	must(t, l.SetState(ctx, []c.FileID{ids[1]}, kafka, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{ids[1]}, kafka, c.TagConfirmed))
 
 	counts, err := l.SuggestedCounts(ctx)
 	must(t, err)
@@ -35,7 +35,7 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 	if want := map[c.TagID]int{rin: 2, kafka: 1}; !reflect.DeepEqual(counts, want) {
 		t.Errorf("suggested %v, want %v", counts, want)
 	}
-	gone, err := l.DeleteEmptyTags(ctx)
+	gone, err := l.DeleteEmptyTags(ctx, 0)
 	must(t, err)
 	if want := []c.TagID{tmp}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v: a tag only suggested is spared", gone, want)
@@ -45,14 +45,14 @@ func testSuggestedTagsAreCountedAndSpared(t *testing.T, l Store) {
 func testNotDuplicatesAreKeptAndDropped(t *testing.T, l Store) {
 	tags := makeTags(t, l, "rim light", "rim lite", "aemeath", "aemeth", "other")
 	rim, lite, aem, aemeth, other := tags[0], tags[1], tags[2], tags[3], tags[4]
-	must(t, l.SetNotDuplicate(ctx, c.TagPair{A: lite, B: rim})) // either way round
-	must(t, l.SetNotDuplicate(ctx, c.NewTagPair(rim, lite)))    // twice is once
-	must(t, l.SetNotDuplicate(ctx, c.NewTagPair(aem, aemeth)))
-	must(t, l.SetNotDuplicate(ctx, c.NewTagPair(other, aemeth)))
-	if err := l.SetNotDuplicate(ctx, c.NewTagPair(rim, 999)); !errors.Is(err, c.ErrNoRow) {
+	must(t, l.SetNotDuplicate(ctx, 0, c.TagPair{A: lite, B: rim})) // either way round
+	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, lite)))    // twice is once
+	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(aem, aemeth)))
+	must(t, l.SetNotDuplicate(ctx, 0, c.NewTagPair(other, aemeth)))
+	if err := l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, 999)); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("a pair with an unknown tag: %v", err)
 	}
-	if err := l.SetNotDuplicate(ctx, c.NewTagPair(rim, rim)); !errors.Is(err, c.ErrNoRow) {
+	if err := l.SetNotDuplicate(ctx, 0, c.NewTagPair(rim, rim)); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("a tag paired with itself: %v", err)
 	}
 	pairs := func() []c.TagPair {
@@ -65,9 +65,9 @@ func testNotDuplicatesAreKeptAndDropped(t *testing.T, l Store) {
 	if got := pairs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("pairs %v, want %v", got, want)
 	}
-	must(t, l.DeleteTag(ctx, lite))
+	must(t, l.DeleteTag(ctx, 0, lite))
 	// A merge drops the pairs of both tags: aemeath's with aemeth, and other's into it.
-	must(t, l.MergeTags(ctx, other, aem))
+	must(t, l.MergeTags(ctx, 0, other, aem))
 	if got := pairs(); len(got) != 0 {
 		t.Errorf("pairs left after a delete and a merge: %v", got)
 	}

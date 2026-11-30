@@ -71,3 +71,27 @@ func Reordered[T comparable](ids []T, id T, to int) []T {
 	out := slices.Delete(slices.Clone(ids), at, at+1)
 	return slices.Insert(out, max(0, min(to, len(out))), id)
 }
+
+// ReorderedBlock is ids with the elements of block taken out and put back
+// together, in block's order, at position to of what is left, held between
+// 0 and the end. Elements of block not in ids are left out.
+func ReorderedBlock[T comparable](ids, block []T, to int) []T {
+	in := map[T]bool{}
+	for _, id := range ids {
+		in[id] = true
+	}
+	moved := []T{}
+	taken := map[T]bool{}
+	for _, id := range block {
+		if in[id] && !taken[id] {
+			moved, taken[id] = append(moved, id), true
+		}
+	}
+	rest := make([]T, 0, len(ids))
+	for _, id := range ids {
+		if !taken[id] {
+			rest = append(rest, id)
+		}
+	}
+	return slices.Insert(rest, max(0, min(to, len(rest))), moved...)
+}

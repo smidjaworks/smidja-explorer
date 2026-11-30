@@ -147,8 +147,8 @@ func suggestion(tag c.TagID, conf float32) c.TagAssignment {
 func testSaveMergesReplacesOnlyItsOwn(t *testing.T, l Store) {
 	ids := libFiles(t, l, 2)
 	tags := makeTags(t, l, "kept", "rejected", "old", "new")
-	must(t, l.SetState(ctx, ids[:1], tags[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, ids[:1], tags[1], c.TagRejected))
+	must(t, l.SetState(ctx, 0, ids[:1], tags[0], c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, ids[:1], tags[1], c.TagRejected))
 	first := c.MergeResult{
 		Assignments: []c.TagAssignment{suggestion(tags[2], 0.8)},
 		Review:      []c.ReviewItem{{Kind: c.ReviewUnresolved, Key: "neko", Score: 0.8}},
@@ -183,7 +183,7 @@ func testSaveMergesReplacesOnlyItsOwn(t *testing.T, l Store) {
 func testMergeInputsReadEvidenceAndDecided(t *testing.T, l Store) {
 	ids := libFiles(t, l, 2)
 	tags := makeTags(t, l, "kept", "maybe")
-	must(t, l.SetState(ctx, ids[:1], tags[0], c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, ids[:1], tags[0], c.TagConfirmed))
 	_, err := l.SaveMerges(ctx, []c.MergeOutput{{File: ids[0], Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(tags[1], 0.7)}}}})
 	must(t, err)
 	must(t, l.PutEvidence(ctx, []c.Evidence{rawRow(ids[0], c.ProducerSidecar), rawRow(ids[0], c.ProducerMetadata)}))
@@ -273,12 +273,12 @@ func testReviewIsCountedAndGrouped(t *testing.T, l Store) {
 func testSettleTagsAnswersEveryFileAtOnce(t *testing.T, l Store) {
 	ids, tags := reviewFixture(t, l)
 	// Confirm the suggestion on both files and the unsure tag on its file.
-	must(t, l.SettleTags(ctx, ids[:2], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}, {Tag: tags[1], State: c.TagConfirmed}}))
+	must(t, l.SettleTags(ctx, 0, ids[:2], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}, {Tag: tags[1], State: c.TagConfirmed}}))
 	// The conflict: it is alpha.
-	must(t, l.SettleTags(ctx, []c.FileID{ids[0], ids[2], 999}, []c.TagDecision{
+	must(t, l.SettleTags(ctx, 0, []c.FileID{ids[0], ids[2], 999}, []c.TagDecision{
 		{Tag: tags[2], State: c.TagConfirmed}, {Tag: tags[3], State: c.TagRejected},
 	}))
-	if err := l.SettleTags(ctx, ids, []c.TagDecision{{Tag: 999, State: c.TagConfirmed}}); !errors.Is(err, c.ErrNoRow) {
+	if err := l.SettleTags(ctx, 0, ids, []c.TagDecision{{Tag: 999, State: c.TagConfirmed}}); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown tag: %v", err)
 	}
 	a, err := l.Assignments(ctx, ids[1])
@@ -315,15 +315,15 @@ func testAVocabularyChangeMarksWhatItTouches(t *testing.T, l Store) {
 }
 
 func testIgnoredNamesAreKept(t *testing.T, l Store) {
-	must(t, l.SetIgnored(ctx, "highres", false))
-	must(t, l.SetIgnored(ctx, "watermark", true))
-	must(t, l.SetIgnored(ctx, "highres", true))
+	must(t, l.SetIgnored(ctx, 0, "highres", false))
+	must(t, l.SetIgnored(ctx, 0, "watermark", true))
+	must(t, l.SetIgnored(ctx, 0, "highres", true))
 	got, err := l.IgnoredNames(ctx)
 	must(t, err)
 	if len(got) != 2 || got[0].Key != "highres" || !got[0].Ignored || got[1].Key != "watermark" || !got[1].Ignored {
 		t.Errorf("ignored names %+v", got)
 	}
-	must(t, l.SetIgnored(ctx, "watermark", false))
+	must(t, l.SetIgnored(ctx, 0, "watermark", false))
 	got, err = l.IgnoredNames(ctx)
 	must(t, err)
 	if len(got) != 2 || got[1].Ignored {
@@ -363,7 +363,7 @@ func clearDue(t *testing.T, l Store) {
 // the indexer has run, and a rejected one is not.
 func testAConfirmInReviewIsFoundByTag(t *testing.T, l Store) {
 	a, b, _ := library(t, l)
-	rim, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	rim, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
 	_, err = l.SaveMerges(ctx, []c.MergeOutput{
 		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{{Tag: rim, Confidence: 0.9, Producers: []string{"sidecar"}}}}},
@@ -373,8 +373,8 @@ func testAConfirmInReviewIsFoundByTag(t *testing.T, l Store) {
 	indexAll(t, l)
 	same(t, "a suggestion is not found", found(t, l, "rim"), nil)
 
-	must(t, l.SettleTags(ctx, []c.FileID{a}, []c.TagDecision{{Tag: rim, State: c.TagConfirmed}}))
-	must(t, l.SettleTags(ctx, []c.FileID{b}, []c.TagDecision{{Tag: rim, State: c.TagRejected}}))
+	must(t, l.SettleTags(ctx, 0, []c.FileID{a}, []c.TagDecision{{Tag: rim, State: c.TagConfirmed}}))
+	must(t, l.SettleTags(ctx, 0, []c.FileID{b}, []c.TagDecision{{Tag: rim, State: c.TagRejected}}))
 	same(t, "the confirm marks its file for the index", due(t, l), []c.FileID{a})
 	indexAll(t, l)
 	same(t, "tag:", query(t, l, c.Query{TagSets: [][]c.TagID{{rim}}, WholeLibrary: true}), []c.FileID{a})

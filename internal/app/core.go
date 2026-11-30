@@ -103,6 +103,9 @@ type Core struct {
 
 	pins     pinEvents    // pins.changed; UseEvents gives it the emitter
 	review   reviewEvents // review.count; UseEvents gives it the emitter
+	undo     changeEvent  // undo.changed; UseEvents gives it the emitter
+	views    changeEvent  // views.changed
+	colls    changeEvent  // collections.changed
 	life     group        // the core's own background work: refills being queued after the thumbnail settings changed
 	icons    iconCache    // the system's icons the /icon/ route gave
 	folderMu sync.Mutex   // guards Folder once the services run
@@ -155,6 +158,9 @@ func (k *Core) UseEvents(emit Emit) {
 	k.SourcesChanged = NewIDHub(api.EvSourcesChanged, emit)
 	k.pins.emit = emit
 	k.review.emit = emit
+	k.undo = changeEvent{name: api.EvUndoChanged, emit: emit}
+	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
+	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}

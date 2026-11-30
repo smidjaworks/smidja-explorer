@@ -283,6 +283,9 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewPinService(core)),
 		application.NewService(app.NewSourceService(core)),
 		application.NewService(app.NewReviewService(core)),
+		application.NewService(app.NewViewService(core)),
+		application.NewService(app.NewCollectionService(core)),
+		application.NewService(app.NewUndoService(core)),
 	}
 }
 

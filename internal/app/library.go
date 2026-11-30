@@ -197,11 +197,14 @@ func (s *LibraryService) SetVisible(fileIDs []int64) error {
 }
 
 func (s *LibraryService) SetNote(id int64, note string) error {
-	err := s.core.Lib.SetNote(context.Background(), c.FileID(id), note)
+	ctx := context.Background()
+	err := s.core.inStep(ctx, stepOf("file.note", 1), func(step c.StepID) error {
+		return storeError(s.core.Lib.SetNote(ctx, step, c.FileID(id), note), errFileUnknown())
+	})
 	if err == nil {
 		s.core.indexChanged()
 	}
-	return storeError(err, errFileUnknown())
+	return err
 }
 
 func (s *LibraryService) SetTurn(id int64, turn int) error {

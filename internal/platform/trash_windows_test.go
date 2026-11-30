@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reflib/internal/contracts"
 )
@@ -88,5 +89,36 @@ func TestTrashMovesAFileToTheRecycleBin(t *testing.T) {
 	}
 	if after := binItems(t, root); after != before+2 {
 		t.Errorf("the recycle bin of %s holds %d items, want %d: the files did not land in it", root, after, before+2)
+	}
+}
+
+// This one too puts a file in the recycle bin, and takes it back out
+// through the shell's Restore, so it runs only when asked for:
+//
+//	REFLIB_TEST_TRASH=1 go test ./internal/platform -run Restore -v
+func TestRestorePutsAFileBackFromTheRecycleBin(t *testing.T) {
+	if os.Getenv("REFLIB_TEST_TRASH") == "" {
+		t.Skip("set REFLIB_TEST_TRASH=1 to put a file in the recycle bin and take it back")
+	}
+	dir := t.TempDir()
+	a := filepath.Join(dir, "reflib test éè restore.txt")
+	if err := os.WriteFile(a, []byte("made by a test of reflib; safe to remove"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := New().Restore(a, time.Now()); !errors.Is(err, contracts.ErrNameTaken) {
+		t.Errorf("Restore onto a file that is there: %v, want ErrNameTaken", err)
+	}
+	start := time.Now()
+	if err := New().Trash([]string{a}); err != nil {
+		t.Fatalf("Trash: %v", err)
+	}
+	if err := New().Restore(a, start.Add(time.Hour)); !errors.Is(err, contracts.ErrNotInBin) {
+		t.Errorf("Restore of a file deleted before the time given: %v, want ErrNotInBin", err)
+	}
+	if err := New().Restore(a, start); err != nil {
+		t.Fatalf("Restore: %v", err)
+	}
+	if got, err := os.ReadFile(a); err != nil || len(got) == 0 {
+		t.Errorf("the file is not back: %v", err)
 	}
 }

@@ -52,6 +52,7 @@ There is no CI; the checks run on the owner's machine.
 | `modernc.org/sqlite` (pure Go, FTS5) | App | Go module proxy | BSD-style |
 | Bun and its SQLite dialect ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | Go module proxy | BSD-2-Clause |
 | `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
+| `github.com/go-ole/go-ole`, the shell's recycle bin for `Platform.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
 | Vitest 5, `@testing-library/preact`, happy-dom | UI tests only | npm | MIT |
@@ -269,7 +270,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 | Build and test tools (Vite, TypeScript, Prettier, Vitest, jsonschema and the like) | MIT, Apache-2.0, BSD | None: not shipped |
 | Models | Per model | Shown in the catalogue before download |
 
-Indirect Go modules: go-humanize, go-ole, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause). This is a planning summary, not legal advice.
+Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause). This is a planning summary, not legal advice.
 
 ## Linux, later
 

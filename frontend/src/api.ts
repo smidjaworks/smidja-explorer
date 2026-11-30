@@ -16,6 +16,7 @@ import * as ReviewService from "../bindings/reflib/internal/app/reviewservice";
 import {
   AppRequest as AppRequestEvent,
   BackgroundState as BackgroundStateEvent,
+  CollectionsChanged as CollectionsChangedEvent,
   DirsChanged as DirsChangedEvent,
   JobsProgress as JobsProgressEvent,
   FilesChanged as FilesChangedEvent,
@@ -28,6 +29,8 @@ import {
   ThumbsCleanup as ThumbsCleanupEvent,
   ThumbsReady as ThumbsReadyEvent,
   TransferProgress as TransferEvent,
+  UndoChanged as UndoChangedEvent,
+  ViewsChanged as ViewsChangedEvent,
   WalkProgress as WalkEvent,
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
@@ -375,6 +378,9 @@ export function onMissedEvent(fn: () => void): () => void {
     on(PinsChangedEvent, (d) => check(PinsChangedEvent, d.rev)),
     on(SourcesChangedEvent, (d) => check(SourcesChangedEvent, d.rev)),
     on(ReviewCountEvent, (d) => check(ReviewCountEvent, d.rev)),
+    on(ViewsChangedEvent, (d) => check(ViewsChangedEvent, d.rev)),
+    on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
+    on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }

@@ -61,6 +61,18 @@ type Request struct {
 	// or a missing entry is Dest with the source's name. A retry sets it,
 	// so a file from deep in a folder goes back where it was to go.
 	To []string
+	// Undoing says the transfer undoes one, or does it again (ADR 0046
+	// §3): it is not a step of undo of its own.
+	Undoing bool
+}
+
+// Done is one file or folder a transfer copied or moved, and where to; a
+// folder it made has no From. Replaced says it took the place of a file,
+// which went to the recycle bin.
+type Done struct {
+	From, To string
+	Dir      bool
+	Replaced bool
 }
 
 // Stat is what the clash question says of a file.
@@ -136,4 +148,7 @@ type Library interface {
 	// removed, deepest first, so their rows are marked as a listing of the
 	// folder above them would mark them.
 	Tidied(ctx context.Context, removed []string)
+	// Finished is told what a transfer did, once it ended and Landed was
+	// told, in the order done: the step of undo it is.
+	Finished(ctx context.Context, r Request, done []Done)
 }

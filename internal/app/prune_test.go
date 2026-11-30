@@ -42,7 +42,7 @@ func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
 	if err := lib.SetLibrary(ctx, marked.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	if err := lib.SetNote(ctx, file["noted"], "mine"); err != nil {
+	if err := lib.SetNote(ctx, 0, file["noted"], "mine"); err != nil {
 		t.Fatal(err)
 	}
 	tabs, _ := json.Marshal(map[string]any{"active": 0, "tabs": []map[string]string{{"kind": "folder", "path": at("tab")}}})

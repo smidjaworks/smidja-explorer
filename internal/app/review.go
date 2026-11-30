@@ -5,6 +5,7 @@ import (
 	"log"
 	"math"
 	"slices"
+	"strconv"
 	"sync"
 
 	"reflib/internal/api"
@@ -127,11 +128,13 @@ func (s *ReviewService) GroupFiles(kind, key string) ([]api.ReviewFileDTO, error
 func share(p float64) float64 { return math.Round(p*1000) / 1000 }
 
 func (s *ReviewService) Confirm(files []int64, tag int64) error {
-	return s.answer(files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
+	info := s.core.tagStep(context.Background(), "review.confirm", len(files), tagArg{"tag", c.TagID(tag)})
+	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagConfirmed}})
 }
 
 func (s *ReviewService) Reject(files []int64, tag int64) error {
-	return s.answer(files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
+	info := s.core.tagStep(context.Background(), "review.reject", len(files), tagArg{"tag", c.TagID(tag)})
+	return s.answer(info, files, []c.TagDecision{{Tag: c.TagID(tag), State: c.TagRejected}})
 }
 
 func (s *ReviewService) ConfirmFile(file int64, tags []int64) error {
@@ -141,7 +144,9 @@ func (s *ReviewService) ConfirmFile(file int64, tags []int64) error {
 	decisions := mapSlice(slices.Compact(slices.Sorted(slices.Values(tags))), func(t int64) c.TagDecision {
 		return c.TagDecision{Tag: c.TagID(t), State: c.TagConfirmed}
 	})
-	return s.answer([]int64{file}, decisions)
+	info := s.core.tagStep(context.Background(), "review.confirmFile", 1, tagArg{"tag", decisions[0].Tag})
+	info.Args["count"] = strconv.Itoa(len(decisions))
+	return s.answer(info, []int64{file}, decisions)
 }
 
 func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
@@ -155,15 +160,19 @@ func (s *ReviewService) Pick(files []int64, key string, chosen int64) error {
 		}
 		return c.TagDecision{Tag: t, State: c.TagRejected}
 	})
-	return s.answer(files, decisions)
+	info := s.core.tagStep(context.Background(), "review.pick", len(files), tagArg{"tag", c.TagID(chosen)})
+	return s.answer(info, files, decisions)
 }
 
 // answer stores the owner's answers for the files in one call, then says
 // what changed and has the files merged again.
-func (s *ReviewService) answer(files []int64, decisions []c.TagDecision) error {
+func (s *ReviewService) answer(info c.StepInfo, files []int64, decisions []c.TagDecision) error {
 	ctx := context.Background()
-	if err := s.core.Lib.SettleTags(ctx, ids[c.FileID](files), decisions); err != nil {
-		return tagError(err)
+	err := s.core.inStep(ctx, info, func(step c.StepID) error {
+		return tagError(s.core.Lib.SettleTags(ctx, step, ids[c.FileID](files), decisions))
+	})
+	if err != nil {
+		return err
 	}
 	s.core.TagsChanged.Add(files...)
 	s.core.mergeDue()
@@ -176,28 +185,41 @@ func (s *ReviewService) MapName(key string, tag int64) error {
 	if key == "" {
 		return errAliasEmpty()
 	}
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "review.alias", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["name"] = key
 	// The alias has the files of the name merged again.
-	return NewTagService(s.core).AddAlias(tag, key)
+	return s.core.inStep(ctx, info, func(step c.StepID) error { return NewTagService(s.core).addAlias(step, tag, key) })
 }
 
 func (s *ReviewService) CreateTags(names []api.NewTagDTO) ([]api.TagDTO, error) {
 	ctx := context.Background()
-	made := make([]c.Tag, 0, len(names))
-	for _, n := range names {
-		t, err := s.create(ctx, n)
-		if err != nil {
-			return nil, err
+	info := stepOf("review.create", 0, "count", strconv.Itoa(len(names)))
+	if len(names) > 0 {
+		info.Args["name"] = tagName(names[0].Name)
+	}
+	made, err := asStep(ctx, s.core, info, func(step c.StepID) ([]c.Tag, error) {
+		made := make([]c.Tag, 0, len(names))
+		for _, n := range names {
+			t, err := s.create(ctx, step, n)
+			if err != nil {
+				return nil, err
+			}
+			made = append(made, t)
 		}
-		made = append(made, t)
+		return made, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	keys := mapSlice(names, func(n api.NewTagDTO) string { return tagkey.Alias(n.Key) })
-	err := s.core.vocabularyChanged(ctx, mapSlice(made, func(t c.Tag) c.TagID { return t.ID }), keys)
+	err = s.core.vocabularyChanged(ctx, mapSlice(made, func(t c.Tag) c.TagID { return t.ID }), keys)
 	return mapSlice(made, func(t c.Tag) api.TagDTO { return tagDTO(t, 0) }), err
 }
 
 // create makes the tag of one new name, and the name an alias of it when
 // the tag's own name does not give its key.
-func (s *ReviewService) create(ctx context.Context, n api.NewTagDTO) (c.Tag, error) {
+func (s *ReviewService) create(ctx context.Context, step c.StepID, n api.NewTagDTO) (c.Tag, error) {
 	kind, name, key := c.TagType(n.Kind), tagName(n.Name), tagkey.Alias(n.Key)
 	switch {
 	case !knownKind(kind):
@@ -207,12 +229,12 @@ func (s *ReviewService) create(ctx context.Context, n api.NewTagDTO) (c.Tag, err
 	case key == "":
 		return c.Tag{}, errAliasEmpty()
 	}
-	id, err := s.core.Lib.PutTag(ctx, c.Tag{Type: kind, Name: name})
+	id, err := s.core.Lib.PutTag(ctx, step, c.Tag{Type: kind, Name: name})
 	if err != nil {
 		return c.Tag{}, tagError(err)
 	}
 	if tagkey.Alias(name) != key {
-		if err := NewTagService(s.core).AddAlias(int64(id), key); err != nil {
+		if err := NewTagService(s.core).addAlias(step, int64(id), key); err != nil {
 			return c.Tag{}, err
 		}
 	}
@@ -225,6 +247,16 @@ func (s *ReviewService) NotATag(keys []string) error {
 	if err != nil {
 		return tagError(err)
 	}
+	info := stepOf("review.notATag", 0, "count", strconv.Itoa(len(keys)))
+	if len(keys) > 0 {
+		info.Args["name"] = tagkey.Alias(keys[0])
+	}
+	return s.core.inStep(ctx, info, func(step c.StepID) error { return s.ignore(ctx, step, v, keys) })
+}
+
+// ignore keeps the names as not tags, as part of a step, and has their files
+// merged again.
+func (s *ReviewService) ignore(ctx context.Context, step c.StepID, v *merge.Vocabulary, keys []string) error {
 	var tags []c.TagID
 	normal := []string{}
 	for _, raw := range keys {
@@ -232,7 +264,7 @@ func (s *ReviewService) NotATag(keys []string) error {
 		if key == "" {
 			continue
 		}
-		if err := s.core.Lib.SetIgnored(ctx, key, true); err != nil {
+		if err := s.core.Lib.SetIgnored(ctx, step, key, true); err != nil {
 			return tagError(err)
 		}
 		if t, ok := v.Lookup(key, ""); ok {
@@ -245,8 +277,11 @@ func (s *ReviewService) NotATag(keys []string) error {
 
 func (s *ReviewService) StopIgnoring(key string) error {
 	ctx := context.Background()
-	if err := s.core.Lib.SetIgnored(ctx, tagkey.Alias(key), false); err != nil {
-		return tagError(err)
+	err := s.core.inStep(ctx, stepOf("review.stopIgnoring", 0, "name", tagkey.Alias(key)), func(step c.StepID) error {
+		return tagError(s.core.Lib.SetIgnored(ctx, step, tagkey.Alias(key), false))
+	})
+	if err != nil {
+		return err
 	}
 	// Which files carry the name is not kept while it is ignored.
 	if err := s.core.Lib.MarkAllMergeDue(ctx); err != nil {

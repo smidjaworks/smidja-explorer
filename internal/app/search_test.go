@@ -94,11 +94,11 @@ func TestSearchTextBecomesTheQuery(t *testing.T) {
 	top := r.put(t, "lib", "a.png", "b.png")
 	deep := r.put(t, "lib/deep", "c.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
-	rim, err := r.lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	rim, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
-	must(t, r.lib.PutAlias(ctx, c.Alias{Text: "初音ミク", Tag: rim}))
-	must(t, r.lib.SetState(ctx, []c.FileID{top[0], deep[0]}, rim, c.TagConfirmed))
-	must(t, r.lib.SetNote(ctx, top[1], "golden armor"))
+	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "初音ミク", Tag: rim}))
+	must(t, r.lib.SetState(ctx, 0, []c.FileID{top[0], deep[0]}, rim, c.TagConfirmed))
+	must(t, r.lib.SetNote(ctx, 0, top[1], "golden armor"))
 	r.index(t)
 	in := func(text, scope string) api.Filter {
 		return api.Filter{Text: text, Dirs: []int64{int64(r.dirs["lib"])}, Scope: scope}
@@ -146,8 +146,8 @@ func TestBestMatchIsOfferedWhileWordsAreSearched(t *testing.T) {
 	r := newSearchRig(t, memlib.New())
 	ids := r.put(t, "lib", "a.png", "b.png", "c-armory.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
-	must(t, r.lib.SetNote(ctx, ids[0], "armor and a long note about other things"))
-	must(t, r.lib.SetNote(ctx, ids[1], "armor armor"))
+	must(t, r.lib.SetNote(ctx, 0, ids[0], "armor and a long note about other things"))
+	must(t, r.lib.SetNote(ctx, 0, ids[1], "armor armor"))
 	r.index(t)
 	f := api.Filter{Text: "armor", Dirs: []int64{int64(r.dirs["lib"])}, Order: []api.SortBy{{Key: api.SortMatch}}}
 	res, err := r.svc.Query(ctx, f)
@@ -165,8 +165,8 @@ func TestMatchesMarkTheWordsWithTheSameFolding(t *testing.T) {
 	ids := r.put(t, "lib", "a.png")
 	outside := r.put(t, "elsewhere", "armor-ref.png")
 	must(t, r.lib.SetLibrary(ctx, r.dirs["lib"], true))
-	must(t, r.lib.SetNote(ctx, ids[0], "😀 Golden Ärmor at dusk"))
-	must(t, r.lib.SetNote(ctx, outside[0], "armor"))
+	must(t, r.lib.SetNote(ctx, 0, ids[0], "😀 Golden Ärmor at dusk"))
+	must(t, r.lib.SetNote(ctx, 0, outside[0], "armor"))
 	r.index(t)
 	got, err := r.svc.Matches([]int64{int64(ids[0]), int64(outside[0]), 999}, "armor golden -dusk")
 	must(t, err)
@@ -190,7 +190,7 @@ func TestTheIndexerMakesTheIndexAgainForANewVersion(t *testing.T) {
 	r := newSearchRig(t, lib)
 	ids := r.put(t, "lib", "a.png", "b.png")
 	must(t, lib.SetLibrary(ctx, r.dirs["lib"], true))
-	must(t, lib.SetNote(ctx, ids[0], "unicorn"))
+	must(t, lib.SetNote(ctx, 0, ids[0], "unicorn"))
 	r.index(t)
 	must(t, lib.PutSetting(ctx, settingIndexed, `"0:an older index"`))
 
@@ -225,7 +225,7 @@ func TestTheIndexerRunsAndStops(t *testing.T) {
 	r := newSearchRig(t, lib)
 	ids := r.put(t, "lib", "a.png")
 	must(t, lib.SetLibrary(ctx, r.dirs["lib"], true))
-	must(t, lib.SetNote(ctx, ids[0], "unicorn"))
+	must(t, lib.SetNote(ctx, 0, ids[0], "unicorn"))
 	var held atomic.Bool
 	held.Store(true)
 	x := NewSearchIndexer(lib)
@@ -307,7 +307,7 @@ func fillSynthetic(t *testing.T, r *searchRig) synthetic {
 // carry gives each file the words of its number.
 func carry(t *testing.T, r *searchRig, files []c.FileID, s *synthetic) {
 	t.Helper()
-	tag, err := r.lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	tag, err := r.lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
 	must(t, err)
 	meta, _ := json.Marshal(map[string]string{
 		"png.Title":      "Moonlit study",
@@ -321,7 +321,7 @@ func carry(t *testing.T, r *searchRig, files []c.FileID, s *synthetic) {
 			}
 		}
 		if n%4 == 0 {
-			must(t, r.lib.SetNote(ctx, id, fmt.Sprintf("Lantern study %d", n)))
+			must(t, r.lib.SetNote(ctx, 0, id, fmt.Sprintf("Lantern study %d", n)))
 		}
 		ev := []c.Evidence{}
 		if n%5 == 0 {
@@ -332,7 +332,7 @@ func carry(t *testing.T, r *searchRig, files []c.FileID, s *synthetic) {
 		}
 		must(t, r.lib.PutEvidence(ctx, ev))
 	}
-	must(t, r.lib.SetState(ctx, s.byWhere["tag"], tag, c.TagConfirmed))
+	must(t, r.lib.SetState(ctx, 0, s.byWhere["tag"], tag, c.TagConfirmed))
 }
 
 // within is the files of want in the folders a scope of rel covers.

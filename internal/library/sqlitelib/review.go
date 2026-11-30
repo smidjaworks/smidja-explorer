@@ -233,8 +233,8 @@ func (l *Library) ReviewOf(ctx context.Context, file c.FileID) ([]c.ReviewItem, 
 	return rowsOfFile(ctx, l.db, file, "id", reviewRow.item)
 }
 
-func (l *Library) SettleTags(ctx context.Context, files []c.FileID, decisions []c.TagDecision) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		for _, d := range decisions {
 			if err := mustExist(ctx, tx, "tags", int64(d.Tag)); err != nil {
 				return err
@@ -357,9 +357,11 @@ func (l *Library) IgnoredNames(ctx context.Context) ([]c.IgnoredName, error) {
 	}), nil
 }
 
-func (l *Library) SetIgnored(ctx context.Context, key string, ignored bool) error {
+func (l *Library) SetIgnored(ctx context.Context, step c.StepID, key string, ignored bool) error {
 	row := ignoredRow{Key: key, Ignored: ignored, ChangedAt: nanos(l.clock())}
-	_, err := l.db.NewInsert().Model(&row).On("CONFLICT (key) DO UPDATE").
-		Set("ignored = EXCLUDED.ignored").Set("changed_at = EXCLUDED.changed_at").Exec(ctx)
-	return err
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		_, err := tx.NewInsert().Model(&row).On("CONFLICT (key) DO UPDATE").
+			Set("ignored = EXCLUDED.ignored").Set("changed_at = EXCLUDED.changed_at").Exec(ctx)
+		return err
+	})
 }

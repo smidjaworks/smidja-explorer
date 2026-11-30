@@ -10,10 +10,13 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"reflib/internal/contracts"
 
+	ole "github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
@@ -423,4 +426,143 @@ func addDelete(op unsafe.Pointer, path string) error {
 	}
 	defer release(item)
 	return comCall("queue "+path, op, vtDeleteItem, uintptr(item), 0)
+}
+
+// ---- putting a file back: the shell's own Restore ----
+
+// binFolder is the shell's number for the recycle bin (ssfBITBUCKET).
+const binFolder = 10
+
+// deletedSlack is how far before after an item may be dated: the bin keeps
+// the time of a deletion to the second.
+const deletedSlack = 2 * time.Second
+
+// Restore finds the file in the bin by its original folder and name, the
+// newest deleted at after or later, and has the shell restore it with the
+// item's "undelete" verb, as Explorer's Restore does. The shell would ask
+// before replacing a file at the old path, so a taken name is refused
+// first.
+func (native) Restore(path string, after time.Time) error {
+	abs, err := filepath.Abs(plainPath(path))
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(abs); err == nil {
+		return fmt.Errorf("restore %s: %w", abs, contracts.ErrNameTaken)
+	}
+	if err := onShellThread(func() error { return undelete(abs, after.Add(-deletedSlack)) }); err != nil {
+		return err
+	}
+	if _, err := os.Lstat(abs); err != nil {
+		return fmt.Errorf("restore %s: %w", abs, contracts.ErrNotRestored)
+	}
+	return nil
+}
+
+// undelete restores the newest item of the bin that was at path and was
+// deleted after the time given.
+func undelete(path string, after time.Time) error {
+	unknown, err := oleutil.CreateObject("Shell.Application")
+	if err != nil {
+		return fmt.Errorf("restore: the shell: %w", err)
+	}
+	defer unknown.Release()
+	shell, err := unknown.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		return fmt.Errorf("restore: the shell: %w", err)
+	}
+	defer shell.Release()
+	items, err := shellBinItems(shell)
+	if err != nil {
+		return err
+	}
+	defer items.Release()
+	item, err := newestFrom(items, path, after)
+	if err != nil {
+		return err
+	}
+	defer item.Release()
+	if _, err := oleutil.CallMethod(item, "InvokeVerb", "undelete"); err != nil {
+		return fmt.Errorf("restore %s: %w: %w", path, contracts.ErrNotRestored, err)
+	}
+	return nil
+}
+
+// shellBinItems is the list of the recycle bin's items, of every drive.
+func shellBinItems(shell *ole.IDispatch) (*ole.IDispatch, error) {
+	folder, err := oleutil.CallMethod(shell, "NameSpace", binFolder)
+	if err != nil {
+		return nil, fmt.Errorf("restore: the recycle bin: %w", err)
+	}
+	bin := folder.ToIDispatch()
+	if bin == nil {
+		return nil, fmt.Errorf("restore: %w", contracts.ErrNotInBin)
+	}
+	defer bin.Release()
+	items, err := oleutil.CallMethod(bin, "Items")
+	if err != nil {
+		return nil, fmt.Errorf("restore: the recycle bin's items: %w", err)
+	}
+	return items.ToIDispatch(), nil
+}
+
+// newestFrom is the newest item deleted from path after the time given.
+func newestFrom(items *ole.IDispatch, path string, after time.Time) (*ole.IDispatch, error) {
+	count, err := oleutil.GetProperty(items, "Count")
+	if err != nil {
+		return nil, fmt.Errorf("restore: the recycle bin's items: %w", err)
+	}
+	var best *ole.IDispatch
+	var bestAt time.Time
+	for i := range int(count.Val) {
+		item, at, ok := itemFrom(items, i, path)
+		if !ok || at.Before(after) || (best != nil && !at.After(bestAt)) {
+			if item != nil {
+				item.Release()
+			}
+			continue
+		}
+		if best != nil {
+			best.Release()
+		}
+		best, bestAt = item, at
+	}
+	if best == nil {
+		return nil, fmt.Errorf("restore %s: %w", path, contracts.ErrNotInBin)
+	}
+	return best, nil
+}
+
+// itemFrom reads item i of the bin: ok when it was at path, with when it
+// was deleted. The bin's dates are in UTC.
+func itemFrom(items *ole.IDispatch, i int, path string) (*ole.IDispatch, time.Time, bool) {
+	v, err := oleutil.CallMethod(items, "Item", i)
+	if err != nil {
+		return nil, time.Time{}, false
+	}
+	item := v.ToIDispatch()
+	if item == nil {
+		return nil, time.Time{}, false
+	}
+	from := property(item, "System.Recycle.DeletedFrom")
+	name := property(item, "System.FileName")
+	if !strings.EqualFold(filepath.Join(from, name), path) {
+		return item, time.Time{}, false
+	}
+	when, err := oleutil.CallMethod(item, "ExtendedProperty", "System.Recycle.DateDeleted")
+	if err != nil {
+		return item, time.Time{}, false
+	}
+	at, ok := when.Value().(time.Time)
+	return item, at, ok
+}
+
+// property is a text property of a shell item; empty when it has none.
+func property(item *ole.IDispatch, name string) string {
+	v, err := oleutil.CallMethod(item, "ExtendedProperty", name)
+	if err != nil {
+		return ""
+	}
+	s, _ := v.Value().(string)
+	return s
 }

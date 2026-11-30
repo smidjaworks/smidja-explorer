@@ -86,16 +86,16 @@ func testDuplicateAnswersArePerPair(t *testing.T, l Store) {
 	a := scanOne(t, l, "/lib", "a.png", 10, "m1")
 	b := scanOne(t, l, "/lib", "b.png", 10, "m1")
 	cc := scanOne(t, l, "/lib", "c.png", 10, "m1")
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{cc, a, b}, c.AnswerKeepAll))
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{b, a}, c.AnswerNotSame))
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{a}, c.AnswerNotSame))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{cc, a, b}, c.AnswerKeepAll))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{b, a}, c.AnswerNotSame))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{a}, c.AnswerNotSame))
 	want := map[c.DuplicatePair]c.DuplicateAnswer{
 		{A: a, B: b}: c.AnswerNotSame, {A: a, B: cc}: c.AnswerKeepAll, {A: b, B: cc}: c.AnswerKeepAll,
 	}
 	if got := answers(t, l); !mapsEqual(got, want) {
 		t.Errorf("answers %v, want %v", got, want)
 	}
-	if err := l.AnswerDuplicates(ctx, []c.FileID{a, 9999}, c.AnswerKeepAll); !errors.Is(err, c.ErrNoRow) {
+	if err := l.AnswerDuplicates(ctx, 0, []c.FileID{a, 9999}, c.AnswerKeepAll); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
 	gone(t, l, cc)
@@ -115,8 +115,8 @@ func testMergeDuplicateFoldsIntoTheKept(t *testing.T, l Store) {
 	stored := keep(t, l, removed, tags)
 	must(t, l.Ensure(ctx, []c.Job{{File: removed, Kind: c.JobThumbnail}}, false))
 	kept := scanOne(t, l, "/lib", "a.png", 10, "m1")
-	must(t, l.SetNote(ctx, kept, "the best one"))
-	must(t, l.SetState(ctx, []c.FileID{kept}, tags[2], c.TagConfirmed))
+	must(t, l.SetNote(ctx, 0, kept, "the best one"))
+	must(t, l.SetState(ctx, 0, []c.FileID{kept}, tags[2], c.TagConfirmed))
 	must(t, l.MarkDeleted(ctx, []c.FileID{removed}, t0))
 
 	must(t, l.MergeDuplicate(ctx, removed, kept))
@@ -186,8 +186,8 @@ func checkEmptied(t *testing.T, l Store, removed c.FileID) {
 func testPurgeDeletedTakesOnlyOldDeletedRows(t *testing.T, l Store) {
 	tags := makeTags(t, l, "hands")
 	old := scanOne(t, l, "/lib", "old.png", 10, "m1")
-	must(t, l.SetState(ctx, []c.FileID{old}, tags[0], c.TagConfirmed))
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{old, scanOne(t, l, "/lib", "twin.png", 10, "m1")}, c.AnswerKeepAll))
+	must(t, l.SetState(ctx, 0, []c.FileID{old}, tags[0], c.TagConfirmed))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{old, scanOne(t, l, "/lib", "twin.png", 10, "m1")}, c.AnswerKeepAll))
 	recent := scanOne(t, l, "/lib", "recent.png", 10, "m1")
 	lost := scanOne(t, l, "/lib", "lost.png", 10, "m1")
 	onDisk := scanOne(t, l, "/lib", "here.png", 10, "m1")

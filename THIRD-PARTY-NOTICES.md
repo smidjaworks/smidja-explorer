@@ -12,13 +12,14 @@ It is a summary, not legal advice. The full list, with the version and the licen
 | [Bun](https://github.com/uptrace/bun) and its SQLite dialect | Reading and writing the library | BSD-2-Clause |
 | [modernc.org/sqlite](https://gitlab.com/cznic/sqlite) | SQLite, translated to Go | BSD-3-Clause; SQLite itself is in the public domain |
 | [golang.org/x/sys](https://pkg.go.dev/golang.org/x/sys) | Windows system calls | BSD-3-Clause |
+| [go-ole](https://github.com/go-ole/go-ole) | The shell's recycle bin, to put a file back when a move to the bin is undone ([ADR 0046](docs/adr/0046-phase-3b-views-undo-export-and-update-path.md)) | MIT |
 | [golang.org/x/text](https://pkg.go.dev/golang.org/x/text) | The plural form and the digits of the count in the tray's state line; NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](docs/adr/0045-phase-3-merge-review-and-search.md)) | BSD-3-Clause |
 | [Preact](https://github.com/preactjs/preact) and `@preact/signals` | The UI | MIT |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font) | The interface's fonts, shipped as files | SIL Open Font License 1.1; the text is `frontend/src/ui/fonts/OFL.txt` |
 | The Go and Zig standard libraries | Everything else | BSD-3-Clause; MIT |
 | The mingw-w64 runtime, as Zig builds it into the worker | The worker's start-up and C runtime on Windows | ZPL-2.1, with parts in the public domain |
 
-These bring further modules with them (listed as indirect in `go.mod` and in `frontend/package-lock.json`): go-humanize, go-ole, inflection, go-isatty, go-strftime, msgpack and tagparser (MIT, BSD-2-Clause), xsync (Apache-2.0), bigfft, go-hex and the other modernc.org modules (BSD-3-Clause), and `@preact/signals-core` (MIT). Each is in the generated list with its text.
+These bring further modules with them (listed as indirect in `go.mod` and in `frontend/package-lock.json`): go-humanize, inflection, go-isatty, go-strftime, msgpack and tagparser (MIT, BSD-2-Clause), xsync (Apache-2.0), bigfft, go-hex and the other modernc.org modules (BSD-3-Clause), and `@preact/signals-core` (MIT). Each is in the generated list with its text.
 
 ## Shipped beside the worker today
 

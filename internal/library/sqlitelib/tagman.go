@@ -13,21 +13,25 @@ import (
 // The tag manager's changes to the vocabulary (ADR 0034).
 
 // DeleteAlias removes the alias with this text.
-func (l *Library) DeleteAlias(ctx context.Context, text string) error {
-	return changed(l.db.NewDelete().Model((*aliasRow)(nil)).Where("text = ?", text).Exec(ctx))
+func (l *Library) DeleteAlias(ctx context.Context, step c.StepID, text string) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return changed(tx.NewDelete().Model((*aliasRow)(nil)).Where("text = ?", text).Exec(ctx))
+	})
 }
 
 // DeleteTag removes a tag; its aliases and assignments go with it, and the
 // characters of a series lose their parent (the foreign keys).
-func (l *Library) DeleteTag(ctx context.Context, tag c.TagID) error {
-	return changed(l.db.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
+func (l *Library) DeleteTag(ctx context.Context, step c.StepID, tag c.TagID) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return changed(tx.NewDelete().Model((*tagRow)(nil)).Where("id = ?", int64(tag)).Exec(ctx))
+	})
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or
 // suggested.
-func (l *Library) DeleteEmptyTags(ctx context.Context) ([]c.TagID, error) {
+func (l *Library) DeleteEmptyTags(ctx context.Context, step c.StepID) ([]c.TagID, error) {
 	var ids []int64
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err := l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		used := tx.NewSelect().Model((*assignmentRow)(nil)).Column("a.tag_id").
 			Where("a.state IN (?)", bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested}))
 		if err := tx.NewSelect().Model((*tagRow)(nil)).Column("t.id").
@@ -50,8 +54,8 @@ func stateRank(alias string) string {
 }
 
 // MergeTags folds from into into, in one transaction.
-func (l *Library) MergeTags(ctx context.Context, from, into c.TagID) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) MergeTags(ctx context.Context, step c.StepID, from, into c.TagID) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		src, dst, err := mergePair(ctx, tx, from, into)
 		if err != nil {
 			return err
@@ -103,12 +107,12 @@ func (l *Library) NotDuplicates(ctx context.Context) ([]c.TagPair, error) {
 	}), err
 }
 
-func (l *Library) SetNotDuplicate(ctx context.Context, p c.TagPair) error {
+func (l *Library) SetNotDuplicate(ctx context.Context, step c.StepID, p c.TagPair) error {
 	p = c.NewTagPair(p.A, p.B)
 	if p.A == p.B {
 		return c.ErrNoRow
 	}
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		for _, id := range []c.TagID{p.A, p.B} {
 			if err := mustExist(ctx, tx, "tags", int64(id)); err != nil {
 				return err

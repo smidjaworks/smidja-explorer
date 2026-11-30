@@ -25,7 +25,7 @@ body{margin:0}
 </div>
 <div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="History" count="37 steps" style="flex: 1 1 400px; display: block">What you changed, newest first. Ctrl+Z undoes the top step that is done; Ctrl+Y does it again. Kept for 30 days, the last 100 steps, also after the app restarts.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="History" count="37 steps" style="flex: 1 1 400px; display: block">What you changed, newest first. Ctrl+Z undoes the top step that is done; Ctrl+Y does it again. Kept for 30 days, the last 50 steps, also after the app restarts.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Undo to here</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm">Redo</x-import>
 </div>
@@ -150,7 +150,7 @@ const rules = [
   { n: '2', text: 'Covered: tags by hand, answers in review and the viewer, new names and ignored names, the tag manager, notes, batch labels, duplicate answers, collections and views, and in-app renames, moves, copies, new folders and moves to the recycle bin.' },
   { n: '3', text: 'Not covered, asked first with "This can\'t be undone": removing missing files from the library, removing the copies of a duplicate, a copy or move that replaced a file. Settings, pins and the app\'s own background work are not steps.' },
   { n: '4', text: 'One line: Ctrl+Z undoes the newest done step, Ctrl+Y does the newest undone one again. A new change drops the undone steps. Nothing is undone out of order; "Undo to here" undoes every step above it first.' },
-  { n: '5', text: 'Kept in library.db: the last 100 steps, none older than 30 days, the time a deleted file\'s row is kept. After a restart the history is there; the toast is not.' },
+  { n: '5', text: 'Kept in library.db: the last 50 steps, none older than 30 days, the time a deleted file\'s row is kept. After a restart the history is there; the toast is not.' },
   { n: '6', text: 'Tags, notes, collections and views are undone whole or not at all; files one by one, the rest counted with "Show them".' },
   { n: '7', text: 'A move to the recycle bin is undone by the shell\'s own Restore; a copy is undone by sending the copies to the bin, only while deleting is allowed.' },
   { n: '8', text: 'Answers undone make their files due for the merge, which brings back their suggestions and review items.' },
@@ -158,7 +158,7 @@ const rules = [
   { n: '10', text: 'History is a tab of its own, from "Show history" in the menus and from Settings › Data.' },
 ];
 const questions = [
-  { n: 'Q5', text: '100 steps or 30 days, kept across a restart.' },
+  { n: 'Q5', text: '50 steps or 30 days, kept across a restart.' },
   { n: 'Q6', text: 'Linear with "Undo to here", not any step out of order (board 24\'s sketch).' },
   { n: 'Q9', text: 'The bulk questions of review (over 100 files) and the tag manager go; Undo in the toast instead.' },
   { n: 'Q10', text: 'Undoing a copy sends the copies to the bin, only while deleting is allowed.' },

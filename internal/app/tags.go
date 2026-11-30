@@ -89,7 +89,10 @@ func (s *TagService) InView(f api.Filter) ([]api.TagCount, error) {
 
 // SetDescription stores what an image with the tag shows. Blanks around it go.
 func (s *TagService) SetDescription(tag int64, text string) error {
-	return tagError(s.core.Lib.SetTagDescription(context.Background(), c.TagID(tag), strings.TrimSpace(text)))
+	ctx := context.Background()
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+		return tagError(s.core.Lib.SetTagDescription(ctx, step, c.TagID(tag), strings.TrimSpace(text)))
+	})
 }
 
 // countList is a count of tags, the most common first, then by ID.
@@ -106,7 +109,15 @@ func countList(counts map[c.TagID]int) []api.TagCount {
 
 // Add puts a tag on files by hand: confirmed at once.
 func (s *TagService) Add(files []int64, tag int64) error {
-	err := s.core.Lib.SetState(context.Background(), ids[c.FileID](files), c.TagID(tag), c.TagConfirmed)
+	ctx := context.Background()
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.add", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+		return s.add(step, files, c.TagID(tag))
+	})
+}
+
+// add puts a tag on files as part of a step.
+func (s *TagService) add(step c.StepID, files []int64, tag c.TagID) error {
+	err := s.core.Lib.SetState(context.Background(), step, ids[c.FileID](files), tag, c.TagConfirmed)
 	if err == nil {
 		s.core.TagsChanged.Add(files...)
 	}
@@ -121,11 +132,14 @@ func (s *TagService) AddNew(files []int64, name string) (api.TagDTO, error) {
 		return api.TagDTO{}, errTagNameEmpty()
 	}
 	ctx := context.Background()
-	id, err := s.core.Lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: name})
+	id, err := asStep(ctx, s.core, stepOf("tags.add", len(files), "tag", name), func(step c.StepID) (c.TagID, error) {
+		id, err := s.core.Lib.PutTag(ctx, step, c.Tag{Type: c.TagGeneral, Name: name})
+		if err != nil {
+			return 0, storeError(err, errTagUnknown())
+		}
+		return id, s.add(step, files, id)
+	})
 	if err != nil {
-		return api.TagDTO{}, storeError(err, errTagUnknown())
-	}
-	if err := s.Add(files, int64(id)); err != nil {
 		return api.TagDTO{}, err
 	}
 	return s.tag(id)
@@ -150,11 +164,14 @@ func (s *TagService) tag(id c.TagID) (api.TagDTO, error) {
 
 // TakeOff takes a tag off files by hand.
 func (s *TagService) TakeOff(files []int64, tag int64) error {
-	err := s.core.Lib.TakeOff(context.Background(), ids[c.FileID](files), c.TagID(tag))
-	if err == nil {
-		s.core.TagsChanged.Add(files...)
-	}
-	return tagError(err)
+	ctx := context.Background()
+	return s.core.inStep(ctx, s.core.tagStep(ctx, "tags.off", len(files), tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+		err := s.core.Lib.TakeOff(ctx, step, ids[c.FileID](files), c.TagID(tag))
+		if err == nil {
+			s.core.TagsChanged.Add(files...)
+		}
+		return tagError(err)
+	})
 }
 
 // tagError is a store error of a call about a tag: a missing row is the tag.

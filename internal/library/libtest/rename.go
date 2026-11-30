@@ -35,7 +35,7 @@ func renameFile(t *testing.T, l Store, id c.FileID, name string, kind c.MediaKin
 // rename finds it under its new name.
 func testRenameFileKeepsTheRow(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
-	must(t, l.SetNote(ctx, a, "the good one"))
+	must(t, l.SetNote(ctx, 0, a, "the good one"))
 	must(t, l.SetProbe(ctx, a, c.ProbeInfo{Width: 4, Height: 3, Format: "png"}))
 	must(t, renameFile(t, l, a, "pose.png", c.KindImage))
 	if got := pathOf(t, l, a); got != p("/lib/a/pose.png") {
@@ -135,7 +135,7 @@ func testRenameDirOntoATakenPath(t *testing.T, l Store) {
 // refused, and a listing of the new folder finds the same row.
 func testMoveFileToAnotherFolder(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetNote(ctx, a, "the good one"))
+	must(t, l.SetNote(ctx, 0, a, "the good one"))
 	deep, err := l.EnsureDir(ctx, p("/lib/a/deep"))
 	must(t, err)
 	if err := l.MoveFile(ctx, a, deep.ID, "c.png", c.KindImage); !errors.Is(err, c.ErrNameTaken) {
@@ -192,7 +192,7 @@ func testMoveDirIntoAnother(t *testing.T, l Store) {
 // finds the new file makes a new row, without the old one's note.
 func testSetFileAsideMakesANewRow(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	must(t, l.SetNote(ctx, a, "the old one"))
+	must(t, l.SetNote(ctx, 0, a, "the old one"))
 	if err := l.SetFileAside(ctx, a); !errors.Is(err, c.ErrNameTaken) {
 		t.Fatalf("a row on screen: %v, want ErrNameTaken", err)
 	}

@@ -191,8 +191,10 @@ func (l *Library) SetProbe(ctx context.Context, id c.FileID, p c.ProbeInfo) erro
 		Column("width", "height", "duration_ms", "md5", "phash", "format", "probed").WherePK().Exec(ctx))
 }
 
-func (l *Library) SetNote(ctx context.Context, id c.FileID, note string) error {
-	return setColumn[fileRow](ctx, l.db, "note", note, int64(id))
+func (l *Library) SetNote(ctx context.Context, step c.StepID, id c.FileID, note string) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return setColumn[fileRow](ctx, tx, "note", note, int64(id))
+	})
 }
 
 func (l *Library) SetTurn(ctx context.Context, id c.FileID, turn int) error {

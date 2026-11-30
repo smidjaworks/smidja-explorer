@@ -95,7 +95,7 @@ func TestMergingKeepsAChoiceToKeep(t *testing.T) {
 	rim, _ := tags.AddNew([]int64{b}, "rim light")
 	lite, _ := tags.AddNew([]int64{a, b}, "rim lite")
 	ctx := context.Background()
-	if err := core.Lib.SetState(ctx, []c.FileID{c.FileID(a)}, c.TagID(rim.ID), c.TagRejected); err != nil {
+	if err := core.Lib.SetState(ctx, 0, []c.FileID{c.FileID(a)}, c.TagID(rim.ID), c.TagRejected); err != nil {
 		t.Fatal(err)
 	}
 	if err := tags.SetDescription(lite.ID, "Light from behind."); err != nil {
@@ -266,7 +266,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := c.FileID(o.rows[0].ID)
-	if err := core.Lib.SetState(context.Background(), []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
+	if err := core.Lib.SetState(context.Background(), 0, []c.FileID{a}, c.TagID(rin.ID), c.TagSuggested); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := tags.DeleteEmpty(); err != nil || n != 1 {

@@ -113,10 +113,11 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `sent_log` | What left the machine: file, producer, host, what, when | |
 | `models`, `model_roles` | Installed models with their manifest; the active and the pending model per role | |
 | `settings` | One row per setting, the value as JSON | Also holds the exclusions and name patterns ([0025](adr/0025-library-folder-rules-and-exclusions.md)) and the open tabs ([0022](adr/0022-tabs-and-window-chrome.md)) |
-| `saved_views` | A stored filter under a name | Phase 3b |
-| `collections`, `collection_files` | Hand-picked sets of files | Phase 3b |
+| `saved_views` | A stored search under a name, its folder by row and path, in the owner's order | Steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
+| `collections`, `collection_files` | Hand-picked sets of files in the owner's order; Favourites built in | Steps of undo; a file's membership goes with its row ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
+| `undo_steps`, `undo_rows`, `undo_now` | The steps of undo: one per action, with the rows before and after, or the paths a file operation changed | The last 50 steps, none older than 30 days ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
 
-Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models`, `model_roles`, `saved_views` and the collections have no store methods yet; phase 3b adds the undo log and changes views and collections as [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md) proposes. Not in the schema, because their shape is not decided: clusters (phase 4) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
+Every table above exists in the schema ([ADR 0029](adr/0029-bun-and-sql-migrations.md)). `models` and `model_roles` have no store methods yet. Phase 3b's `undo_steps`, `undo_rows` and `undo_now` hold the steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)). Not in the schema, because their shape is not decided: clusters (phase 4) and the classifier's rules (phase 4, [ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)).
 
 ### `thumbs.db`
 
@@ -444,9 +445,9 @@ Done when, as automated tests on synthetic files, files with recorded origins an
 
 ### Phase 3: tags and search
 
-Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), proposed; its "Open for the owner" list is to be agreed first. Boards 4 (review), 37 (search) and 38 (tag manager).
+Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), accepted. Boards 4 (review), 37 (search) and 38 (tag manager).
 
-- [ ] Typed tags, aliases, tag states.
+- [x] Typed tags, aliases, tag states.
   - [x] The tables, tags by hand, the first tag manager ([0034](adr/0034-tags-added-by-hand.md)).
   - [x] Keys folded with NFKC as well; existing aliases and names keyed again by a migration (0045 §3).
   - [x] Ignored names: a table, a built-in seed list, "Stop ignoring" in the tag manager (0045 §3).
@@ -488,12 +489,14 @@ Done when 500 files get suggestions from their evidence, can be reviewed, and ar
 Split from phase 3 by the owner; it follows it and needs its tags, merge and search. Designed in [0046](adr/0046-phase-3b-views-undo-export-and-update-path.md), proposed; its "Open for the owner" list is to be agreed first. Boards 40 (views and collections), 41 (adding to favourites and collections), 42 (undo and redo), 43 (export and import) and 44 (the start-up check); board 24's sketch is replaced by them.
 
 - [ ] Saved views, favourites and collections (0046 §1, §2; boards 40 and 41).
-  - [ ] A view keeps the search line with tags by name, its scope and folder (`dir_id` and `path`, as a pin), kinds, sort and view mode; the sidebar section "Saved views"; Save as a view, Save changes, Ctrl+S.
-  - [ ] Favourites as a built-in collection (`collections.builtin`); collections in the owner's order (`collection_files.position`, "Your order"); any number per file; missing files kept in place, muted.
-  - [ ] Adding from the grid, the selection bar and the viewer (S, the heart in the viewer and on each thumbnail, "Add to a collection" as a submenu, a drag onto the sidebar); the viewer's "Collections" part.
+  - [x] A view keeps the search line with tags by name, its scope and folder (`dir_id` and `path`, following the folder's row as a pin does), kinds, sort and view mode: `ViewStore`, `ViewAPI` (`Views`, `Save`, `Update`, `Move`, `Delete`), `views.changed`.
+  - [x] Favourites as a built-in collection (`collections.builtin`); collections in the owner's order (`collections.position`, `collection_files.position`, "Your order"); any number per file; missing files kept in place and counted, deleted ones left out and gone with the purge: `CollectionStore`, `CollectionAPI` (with `ToggleFavourites` for S), `collections.changed`.
+  - [ ] The sidebar section "Saved views"; Save as a view, Save changes, Ctrl+S.
+  - [ ] Adding from the grid, the selection bar and the viewer (S, the heart in the viewer and on each thumbnail, "Add to a collection" as a submenu, a drag onto the sidebar); the viewer's "Collections" part; the sidebar's collections, muted missing files.
 - [ ] Undo for tag and file operations (0046 §3; board 42).
-  - [ ] `undo_steps` and `undo_rows` by migration: one step per action, the rows before and after written in the change's transaction; 100 steps or 30 days, kept across a restart.
-  - [ ] Undo and redo of library rows whole; of renames, moves, copies, new folders and moves to the bin file by file (`Platform.Restore`, new).
+  - [x] `undo_steps` and `undo_rows` by migration, written by triggers while `undo_now` names the step: one step per action, the rows before and after in the change's transaction; 50 steps or 30 days, kept across a restart, dropped with each new step and by the daily purge.
+  - [x] Every action of the owner's is a step: tags by hand, review's answers and new names, the tag manager, notes, a batch's label, duplicate answers, collections and views, renames, new folders, copies, moves and moves to the bin; a copy or move that replaced a file is listed as not undoable.
+  - [x] Undo and redo of library rows whole, blocked after a change outside the log; of renames, moves, copies, new folders and moves to the bin file by file, the files left counted with a code (`Platform.Restore`, new: the shell's `undelete` on Windows); `UndoAPI` (`Undo`, `Redo`, `History`, `UndoTo`), `undo.changed`.
   - [ ] Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z in the tabs' key map; the toasts, the menu entries naming the step, the History tab with "Undo to here"; what can't be undone said in its question.
   - [ ] The bulk questions of review and the tag manager replaced by Undo (0045 §7, 0034).
 - [ ] Sidecar JSON export (0046 §4, §5; board 43): one JSON Lines file per library, written where the owner picks, not beside the images; import as a merge, matched by size and MD5 with the roots chosen anew; a job held by the governor; one step of undo.
