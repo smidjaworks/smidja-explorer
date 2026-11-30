@@ -1,0 +1,234 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"sync"
+
+	"reflib/internal/merge"
+	"reflib/internal/models"
+
+	c "reflib/internal/contracts"
+)
+
+// The census of the taggers' names (ADR 0047 §3): how many library files
+// each name's key is on at a confidence of 0.5 or more, from the counted
+// taggers' evidence, streamed a page of files at a time. The store holds
+// the 20-file gate with it: a new general name that only taggers give is
+// written to review once its key is on contracts.CensusMin files. A key
+// that reaches the gate has its files marked for the merge, found in a
+// second stream.
+
+const (
+	// censusEvery is how many files the taggers write evidence for before
+	// the census runs again.
+	censusEvery = 5_000
+	// censusPage is how many files one read of the stream takes.
+	censusPage = 500
+	// censusAt is the confidence from which a file counts for a key.
+	censusAt = 0.5
+	// settingCensus holds the version of the counted taggers the census was
+	// last made with; another runs it again.
+	settingCensus = "census.models"
+)
+
+// Census runs the census in the background. The zero value is not usable;
+// call NewCensus.
+type Census struct {
+	lib   c.Library
+	roles func() *models.Registry
+	// Held says whether background work is held; nil holds never. Set it before Start.
+	Held func() bool
+
+	wake chan struct{}
+	life group
+
+	mu    sync.Mutex
+	since int  // files tagged since the last census
+	due   bool // run at the next wake
+}
+
+func NewCensus(lib c.Library, roles func() *models.Registry) *Census {
+	return &Census{lib: lib, roles: roles, wake: make(chan struct{}, 1)}
+}
+
+// Start runs the census when the taggers changed since the last one, then
+// each time it is due.
+func (s *Census) Start() { s.life.Go(s.loop) }
+
+// Stop ends it between two pages and waits for it.
+func (s *Census) Stop() { s.life.Stop() }
+
+// Tagged counts files a tagger wrote evidence for; every censusEvery the
+// census runs again.
+func (s *Census) Tagged(n int) {
+	s.mu.Lock()
+	s.since += n
+	due := s.since >= censusEvery
+	if due {
+		s.since, s.due = 0, true
+	}
+	s.mu.Unlock()
+	if due {
+		s.kick()
+	}
+}
+
+// RolesChanged has the census look whether the counted taggers changed.
+func (s *Census) RolesChanged(*models.Registry) { s.kick() }
+
+func (s *Census) kick() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Census) loop(ctx context.Context) {
+	for {
+		if err := s.maybeRun(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("census: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+		}
+	}
+}
+
+// maybeRun runs the census when it is due or the counted taggers changed.
+func (s *Census) maybeRun(ctx context.Context) error {
+	rules := taggerRules(s.roles())
+	version := rules.Version()
+	raw, ok, err := s.lib.Setting(ctx, settingCensus)
+	if err != nil {
+		return err
+	}
+	var stored string
+	same := ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == version
+	s.mu.Lock()
+	due := s.due || !same
+	s.due = false
+	s.mu.Unlock()
+	if !due {
+		return nil
+	}
+	if err := s.Run(ctx, rules); err != nil {
+		return err
+	}
+	value, _ := json.Marshal(version)
+	return s.lib.PutSetting(ctx, settingCensus, string(value))
+}
+
+// taggerRules are the merge's rules with the counted taggers only.
+func taggerRules(reg *models.Registry) merge.Rules {
+	r := merge.DefaultRules()
+	for _, m := range MergeModels(reg) {
+		if m.Producer == c.ProducerTagger {
+			r.Models = append(r.Models, m)
+		}
+	}
+	return r
+}
+
+// Run counts the keys, stores the count, and marks for the merge the
+// files of the keys that reached the gate with it.
+func (s *Census) Run(ctx context.Context, rules merge.Rules) error {
+	counts := map[string]int{}
+	err := s.walk(ctx, rules, func(_ c.FileID, keys []string) {
+		for _, k := range keys {
+			counts[k]++
+		}
+	})
+	if err != nil {
+		return err
+	}
+	crossed, err := s.crossing(ctx, counts)
+	if err != nil {
+		return err
+	}
+	if err := s.lib.ReplaceCensus(ctx, counts); err != nil {
+		return err
+	}
+	log.Printf("census: %d keys counted, %d reached %d files", len(counts), len(crossed), c.CensusMin)
+	if len(crossed) == 0 {
+		return nil
+	}
+	return s.markCrossed(ctx, rules, crossed)
+}
+
+// crossing are the keys at the gate now that were under it before.
+func (s *Census) crossing(ctx context.Context, counts map[string]int) (map[string]bool, error) {
+	var at []string
+	for k, n := range counts {
+		if n >= c.CensusMin {
+			at = append(at, k)
+		}
+	}
+	before, err := s.lib.CensusCounts(ctx, at)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, k := range at {
+		if before[k] < c.CensusMin {
+			out[k] = true
+		}
+	}
+	return out, nil
+}
+
+// markCrossed marks the files of the crossing keys for the merge.
+func (s *Census) markCrossed(ctx context.Context, rules merge.Rules, crossed map[string]bool) error {
+	var files []c.FileID
+	err := s.walk(ctx, rules, func(f c.FileID, keys []string) {
+		for _, k := range keys {
+			if crossed[k] {
+				files = append(files, f)
+				return
+			}
+		}
+	})
+	if err != nil {
+		return err
+	}
+	return s.lib.MarkMergeDue(ctx, files, false)
+}
+
+// walk streams the taggers' evidence a page of files at a time and hands
+// each file's keys at censusAt or more, held between two pages.
+func (s *Census) walk(ctx context.Context, rules merge.Rules, each func(c.FileID, []string)) error {
+	empty := merge.NewVocabulary(nil, nil, nil)
+	after := c.FileID(0)
+	for turn(ctx, s.Held) {
+		rows, err := s.lib.EvidenceAfter(ctx, c.ProducerTagger, after, censusPage)
+		if err != nil || len(rows) == 0 {
+			return err
+		}
+		for start := 0; start < len(rows); {
+			end := start
+			for end < len(rows) && rows[end].File == rows[start].File {
+				end++
+			}
+			each(rows[start].File, censusKeys(rows[start:end], empty, rules))
+			start = end
+		}
+		after = rows[len(rows)-1].File
+	}
+	return ctx.Err()
+}
+
+// censusKeys are the keys of a file's names at censusAt or more, each
+// once: every name is new to an empty vocabulary, so each is one
+// candidate with the confidence of every tagger together.
+func censusKeys(rows []c.Evidence, empty *merge.Vocabulary, rules merge.Rules) []string {
+	var keys []string
+	for _, cand := range merge.Candidates(rows, empty, rules) {
+		if cand.Confidence >= censusAt {
+			keys = append(keys, cand.Key)
+		}
+	}
+	return keys
+}

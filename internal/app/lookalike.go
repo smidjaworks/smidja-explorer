@@ -2,11 +2,14 @@ package app
 
 import (
 	"context"
+	"log"
 	"sync"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/dupes"
 	"reflib/internal/lookalike"
+	"reflib/internal/models"
 
 	c "reflib/internal/contracts"
 )
@@ -39,15 +42,99 @@ type lookalikeBuilt struct {
 
 // Lookalikes builds and keeps the groups of the active embedding model.
 type Lookalikes struct {
+	// Held says whether the job must wait: the owner's pause and the
+	// governor's hold of heavy work, as for the classifier; nil holds never.
+	Held func() bool
+	// Settle is how long the job waits after the last batch of new vectors
+	// before it runs, so a backlog being embedded is taken in one go.
+	Settle time.Duration
+
 	core    *Core
 	mu      sync.Mutex // one build or regroup at a time
 	changed changeEvent
+	wake    chan struct{}
+	life    group
 }
+
+// lookalikeSettle is Settle as the app runs it.
+const lookalikeSettle = time.Minute
 
 // NewLookalikes keeps the groups of the core's vectors; emit says when
 // they changed (lookalike.changed), nil says nothing.
 func NewLookalikes(core *Core, emit Emit) *Lookalikes {
-	return &Lookalikes{core: core, changed: changeEvent{name: api.EvLookalikesChanged, emit: emit}}
+	return &Lookalikes{
+		core: core, Settle: lookalikeSettle, wake: make(chan struct{}, 1),
+		changed: changeEvent{name: api.EvLookalikesChanged, emit: emit},
+	}
+}
+
+// UseLookalikes hands the core the job and has it run after the embedder
+// wrote vectors (beside the classifier) and when the models in their
+// roles change. Call it after UseModels.
+func (k *Core) UseLookalikes(l *Lookalikes) {
+	k.Lookalikes = l
+	if k.Describe != nil {
+		before := k.Describe.Embedded
+		k.Describe.Embedded = func(files []c.FileID) {
+			if before != nil {
+				before(files)
+			}
+			l.Kick()
+		}
+	}
+	if k.Models != nil {
+		k.Models.OnChange(func(*models.Registry) { l.Kick() })
+	}
+}
+
+// Start brings the groups up to date once, then again after each kick
+// once the vectors have settled.
+func (l *Lookalikes) Start() { l.life.Go(l.loop) }
+
+// Stop ends the job between two steps and waits for it.
+func (l *Lookalikes) Stop() { l.life.Stop() }
+
+// Kick says vectors were written or the model changed.
+func (l *Lookalikes) Kick() {
+	select {
+	case l.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (l *Lookalikes) loop(ctx context.Context) {
+	for {
+		if turn(ctx, l.Held) {
+			if err := l.Refresh(ctx); err != nil && ctx.Err() == nil {
+				log.Printf("look-alike groups: %v", err)
+			}
+		}
+		if !l.waitSettled(ctx) {
+			return
+		}
+	}
+}
+
+// waitSettled waits for a kick, then until Settle passes without another;
+// false once ctx ends.
+func (l *Lookalikes) waitSettled(ctx context.Context) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-l.wake:
+	}
+	for {
+		timer := time.NewTimer(l.Settle)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return false
+		case <-l.wake:
+			timer.Stop()
+		case <-timer.C:
+			return true
+		}
+	}
 }
 
 // embedder is the active model of the image embedder's role; "" for none.

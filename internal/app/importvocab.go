@@ -28,6 +28,7 @@ type importVocab struct {
 	collections []exchange.Collection
 	views       []exchange.View
 	batches     []exchange.Batch
+	roleRules   []exchange.RoleRule
 
 	tagHere   map[int]c.TagID
 	batchHere map[int]c.BatchID
@@ -49,13 +50,15 @@ func (v *importVocab) keep(line exchange.Line) {
 		v.views = append(v.views, *line.View)
 	case line.Batch != nil:
 		v.batches = append(v.batches, *line.Batch)
+	case line.RoleRule != nil:
+		v.roleRules = append(v.roleRules, *line.RoleRule)
 	}
 }
 
 // settleVocab writes the vocabulary in the step.
 func (k *Core) settleVocab(ctx context.Context, step c.StepID, run *importRun) error {
 	for _, settle := range []func(context.Context, c.StepID, *importRun) error{
-		k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches,
+		k.settleTags, k.settleAliases, k.settleNames, k.settleViews, k.settleBatches, k.settleRoleRules,
 	} {
 		if err := settle(ctx, step, run); err != nil {
 			return err
@@ -196,6 +199,43 @@ func (k *Core) settleViews(ctx context.Context, step c.StepID, run *importRun) e
 			return err
 		}
 		byName[tagkey.Fold(saved.Name)] = saved
+	}
+	return nil
+}
+
+// settleRoleRules gives each folder of the export found here its rule for
+// a conditional role, unless the folder has one for that role already. A
+// folder not here, or a mode this version does not know, is passed over.
+// The rest of an import adds none.
+func (k *Core) settleRoleRules(ctx context.Context, step c.StepID, run *importRun) error {
+	if run.job.header.Rest || len(run.vocab.roleRules) == 0 {
+		return nil
+	}
+	have, err := k.Lib.RoleRules(ctx)
+	if err != nil {
+		return err
+	}
+	ruled := map[string]bool{}
+	for _, r := range have {
+		ruled[c.PathKey(r.Path)+"|"+string(r.Role)] = true
+	}
+	for _, line := range run.vocab.roleRules {
+		mode := c.RoleMode(line.Mode)
+		folder := run.job.folderHere(line.Root, line.Path)
+		if folder == "" || (mode != c.RoleAlways && mode != c.RoleNever) || ruled[c.PathKey(folder)+"|"+line.Role] {
+			continue
+		}
+		d, err := k.Lib.DirByPath(ctx, folder)
+		if errors.Is(err, c.ErrNoRow) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err := k.Lib.SetRoleRule(ctx, step, d.ID, c.ModelRole(line.Role), mode); err != nil {
+			return err
+		}
+		ruled[c.PathKey(folder)+"|"+line.Role] = true
 	}
 	return nil
 }

@@ -38,15 +38,19 @@ type observation struct {
 	kind  c.TagType
 	raw   c.RawTag
 	split bool
+	tag   c.TagID // a known tag by its ID: the classifier's evidence
 }
 
-// observations reads the evidence the merge uses in phase 3 (ADR 0045 §5):
+// observations reads the evidence the merge uses (ADR 0045 §5, 0047 §3):
 // the sidecars' raw tags, the artists and name tags of source claims, the
-// keywords and creators of the metadata. Everything else is left out.
-func observations(evidence []c.Evidence) []observation {
+// keywords and creators of the metadata, and the tags of the counted
+// models. Everything else is left out.
+func observations(evidence []c.Evidence, r Rules) []observation {
 	var out []observation
 	for _, e := range evidence {
 		switch {
+		case modelProducers[e.Producer]:
+			out = append(out, modelTags(e, r)...)
 		case e.Kind == c.EvidenceRawTags && e.Producer == c.ProducerSidecar:
 			out = append(out, rawTags(e)...)
 		case e.Kind == c.EvidenceSource:

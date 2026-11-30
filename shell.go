@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"log"
 	"log/slog"
@@ -19,6 +20,7 @@ import (
 	"reflib/internal/app"
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/models"
 	"reflib/internal/thumbs/sqlitethumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -68,7 +70,8 @@ type shell struct {
 	prune   *app.Pruner
 	purge   *app.Purger
 	hash    *app.Hasher
-	repair  *app.VectorRepair // nil until library.db can list the embeddings' markers
+	repair  *app.VectorRepair
+	roles   *app.ModelRoles // the models in their roles
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
@@ -170,6 +173,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
 	sh.useVectors(core)
+	sh.useModels(core)
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
 	sh.hash = app.NewHasher(lib)
@@ -185,18 +189,58 @@ func (sh *shell) build(plat contracts.Platform) error {
 }
 
 // useVectors hands the core vectors.db and the vectors in memory, makes the
-// clean-up sweep it, and prepares the repair at start (ADR 0027). Which
-// models keep their data is the embedding role's business: until the
-// library holds roles, the clean-up keeps every model's. The repair needs
-// the library to list the embeddings' markers, and runs once it can.
+// clean-up sweep it, keeping the data of the models in an embedder's
+// role, and prepares the repair at start (ADR 0027, 0047 §17). It makes
+// the models in their roles first, which useModels fills.
 func (sh *shell) useVectors(core *app.Core) {
+	sh.roles = app.NewModelRoles(sh.lib, models.ReadManifest(modelsDir(sh.lib)), app.WorkerRunners(sh.host))
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
-	core.Lookalikes = app.NewLookalikes(core, sh.emit)
-	core.Cleanup.UseVectors(core.Vectors, nil)
-	if marks, ok := any(sh.lib).(app.EmbeddingMarkers); ok {
-		sh.repair = app.NewVectorRepair(marks, core.Vectors, sh.backlog.Held)
+	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
+	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
+}
+
+// useModels makes the scheduler of model work and the census, has the
+// governor free the card through the worker when it holds heavy work, and
+// builds the registry of the models in their roles (ADR 0047 §12, §15).
+func (sh *shell) useModels(core *app.Core) {
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry)
+	d.Held = sh.backlog.Held
+	d.Emit = sh.emit
+	d.UseGovernor(sh.gov)
+	census := app.NewCensus(core.Lib, sh.roles.Registry)
+	census.Held = sh.backlog.Held
+	d.Tagged = census.Tagged
+	sh.gov.FreeCard = sh.host.FreeCard
+	sh.gov.ModelBusy = d.Busy
+	core.UseModels(sh.roles, d, census)
+	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
+	heavy := cl.Held
+	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
+	core.UseClassifier(cl)
+	look := app.NewLookalikes(core, sh.emit)
+	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
+	core.UseLookalikes(look)
+}
+
+// settingModelsFolder is the models folder the owner chose; empty is the
+// default, models beside the app (ADR 0047 §4).
+const settingModelsFolder = "models.folder"
+
+// modelsDir is the folder that holds a folder per installed model.
+func modelsDir(lib *sqlitelib.Library) string {
+	folder := ""
+	if raw, ok, err := lib.Setting(context.Background(), settingModelsFolder); err == nil && ok {
+		_ = json.Unmarshal([]byte(raw), &folder)
 	}
+	if folder == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			return "models"
+		}
+		folder = filepath.Join(filepath.Dir(exe), "models")
+	}
+	return filepath.Join(folder, "models")
 }
 
 // useDialogs hands the core the system's dialogs, and the version an
@@ -341,6 +385,11 @@ func (sh *shell) start() {
 	sh.backlog.Start()
 	sh.core.Sources.Start()
 	sh.core.Merge.Start()
+	sh.core.Census.Start()
+	sh.core.Describe.Start()
+	sh.core.Classifier.Start()
+	sh.core.Lookalikes.Start()
+	sh.repair.Start()
 	sh.core.Index.Start()
 	sh.startTray()
 	if err := sh.core.ScanLibrary(context.Background()); err != nil {
@@ -412,20 +461,22 @@ func (sh *shell) stop() {
 	// scans and the hubs: what they read is told on through sources.changed,
 	// tags.changed, review.count and the scans' events, and what the scans
 	// find wakes them. The merge before the indexer: it changes indexed tags.
-	sh.core.Sources.Stop() // between two files; it needs only the library
-	sh.core.Merge.Stop()   // between two chunks; it needs only the library
-	sh.hash.Stop()         // within a chunk of the file it reads; it needs only the library
-	sh.core.Index.Stop()   // between two chunks; it needs only the library
+	sh.core.Sources.Stop()    // between two files; it needs only the library
+	sh.core.Merge.Stop()      // between two chunks; it needs only the library
+	sh.core.Census.Stop()     // between two pages; it needs only the library
+	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
+	sh.core.Lookalikes.Stop() // between two steps, before vectors.db
+	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
+	sh.core.Index.Stop()      // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
 	sh.core.Walks.Close()
 	sh.prune.Stop()
 	sh.purge.Stop()
-	sh.core.Stop()    // the refills it queues, before the backlog they feed
-	sh.backlog.Stop() // before the worker, so the jobs with it end well
+	sh.core.Stop()          // the refills it queues, before the backlog they feed
+	sh.core.Describe.Stop() // after its batch, before the worker and vectors.db
+	sh.backlog.Stop()       // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
-	if sh.repair != nil {
-		sh.repair.Stop() // between two pages, before vectors.db closes
-	}
+	sh.repair.Stop()       // between two pages, before vectors.db closes
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()

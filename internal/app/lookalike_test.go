@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -289,5 +290,54 @@ func TestANewFileIsAddedWithoutANewBuild(t *testing.T) {
 	must(t, err)
 	if !ok || g.Size != 5 || !slices.Contains(g.Members, l.clusters[2][0]) {
 		t.Errorf("the new file is in %+v; want the group of cluster 2, of 5", g)
+	}
+}
+
+// The job runs after the embedder wrote vectors, beside the classifier,
+// and waits while heavy work is held.
+func TestTheJobRunsAfterTheEmbedderAndWaitsWhileHeld(t *testing.T) {
+	ctx := context.Background()
+	r := newModelRig(t, 6)
+	r.core.Held = vectors.NewLoader(r.vecs)
+	r.core.Vectors = r.vecs
+	r.core.UseClassifier(NewClassifier(r.lib, r.vecs, r.core.Held, r.gov))
+	look := NewLookalikes(r.core, nil)
+	look.Settle = 0
+	var held atomic.Bool
+	held.Store(true)
+	look.Held = held.Load
+	r.core.UseLookalikes(look)
+	look.Start()
+	t.Cleanup(look.Stop)
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.drain(t)
+	cells := func() int {
+		got, err := r.vecs.Cells(ctx, siglipID)
+		must(t, err)
+		return len(got)
+	}
+	time.Sleep(100 * time.Millisecond) // a chance to run, were it not held
+	if n := cells(); n != 0 {
+		t.Fatalf("%d cells made while heavy work was held", n)
+	}
+	held.Store(false)
+	deadline := time.Now().Add(10 * time.Second)
+	for cells() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the job did not run after the embedder wrote vectors")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	var lists int
+	for {
+		lists = 0
+		must(t, r.vecs.EachNeighbours(ctx, siglipID, func(c.Neighbours) error { lists++; return nil }))
+		if lists == len(r.files) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if lists != len(r.files) {
+		t.Errorf("%d neighbour lists; want one for each of the %d files embedded", lists, len(r.files))
 	}
 }
