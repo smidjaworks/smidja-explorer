@@ -304,6 +304,16 @@ type EvidenceStore interface {
 	// kind, and marks the file for the merge: a file that no longer matches
 	// a role's condition loses that tagger's evidence (ADR 0047 §3).
 	DeleteEvidence(ctx context.Context, file FileID, producer, model string) error
+
+	// The embeddings' markers (evidence of producer embedder and kind
+	// embedding), which the repair of vectors.db compares with the vectors
+	// (ADR 0027, 0047 §17). MarkerModels lists the models with a marker,
+	// sorted; CountMarkers counts one model's marker rows; MarkedFiles
+	// lists the files with a marker of the model, by ID after the given
+	// one, each once, at most limit of them.
+	MarkerModels(ctx context.Context) ([]string, error)
+	CountMarkers(ctx context.Context, model string) (int, error)
+	MarkedFiles(ctx context.Context, model string, after FileID, limit int) ([]FileID, error)
 }
 
 // TagStore holds the tag vocabulary, assignments and review items.

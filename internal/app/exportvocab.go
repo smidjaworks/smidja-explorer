@@ -29,6 +29,9 @@ type exportVocab struct {
 	batchDirs   map[c.BatchID]string
 	places      map[c.FileID][][2]int // [collection, place] of each file
 	answers     map[c.FileID][]exchange.Answer
+	roleRules   []c.RoleRule
+	notAlike    map[c.FileID][]exchange.Anchor // the look-alike groups each file was taken out of
+	lookalikes  []c.LookalikePair
 }
 
 // readVocab reads the vocabulary; in, not 0, keeps only that collection
@@ -40,7 +43,7 @@ func (k *Core) readVocab(ctx context.Context, in c.CollectionID) (*exportVocab, 
 		return nil, err
 	}
 	for _, read := range []func(context.Context, *exportVocab, c.CollectionID) error{
-		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers,
+		k.readTagVocab, k.readCollections, k.readBatches, k.readAnswers, k.readRoleRules, k.readNotAlike,
 	} {
 		if err := read(ctx, v, in); err != nil {
 			return nil, err
@@ -142,6 +145,68 @@ func (k *Core) readAnswers(ctx context.Context, v *exportVocab, _ c.CollectionID
 	return nil
 }
 
+// readRoleRules reads the folders' rules for the conditional roles; an
+// export of one collection leaves them out, as it leaves out the views.
+func (k *Core) readRoleRules(ctx context.Context, v *exportVocab, in c.CollectionID) error {
+	if in != 0 {
+		return nil
+	}
+	var err error
+	v.roleRules, err = k.Lib.RoleRules(ctx)
+	return err
+}
+
+// readNotAlike reads the owner's look-alike answers, each kept on the line
+// of the file taken out and naming its anchor by root, path and MD5, as a
+// duplicate answer names the other file (ADR 0047 §10).
+func (k *Core) readNotAlike(ctx context.Context, v *exportVocab, _ c.CollectionID) error {
+	pairs, err := k.Lib.LookalikeDismissed(ctx, nil)
+	if err != nil || len(pairs) == 0 {
+		return err
+	}
+	v.lookalikes = pairs
+	anchors := make([]c.FileID, 0, len(pairs))
+	for _, p := range pairs {
+		anchors = append(anchors, p.Anchor)
+	}
+	files, err := k.Lib.ExportFiles(ctx, anchors)
+	if err != nil {
+		return err
+	}
+	byID := map[c.FileID]c.ExportFile{}
+	for _, f := range files {
+		byID[f.ID] = f
+	}
+	v.notAlike = map[c.FileID][]exchange.Anchor{}
+	for _, p := range pairs {
+		if anchor, ok := byID[p.Anchor]; ok {
+			root, rel := v.roots.place(anchor.Path)
+			v.notAlike[p.File] = append(v.notAlike[p.File], exchange.Anchor{Root: root, Path: rel, MD5: anchor.MD5})
+		}
+	}
+	return nil
+}
+
+// withAnchors adds to the files of an export the anchors their look-alike
+// answers name, so an import can find the anchor by its line.
+func (v *exportVocab) withAnchors(ids []c.FileID) []c.FileID {
+	if len(v.lookalikes) == 0 {
+		return ids
+	}
+	have := map[c.FileID]bool{}
+	for _, id := range ids {
+		have[id] = true
+	}
+	for _, p := range v.lookalikes {
+		if have[p.File] && !have[p.Anchor] {
+			have[p.Anchor] = true
+			ids = append(ids, p.Anchor)
+		}
+	}
+	slices.Sort(ids)
+	return ids
+}
+
 // rootSet is the roots of an export: the library folders, then the drives
 // of files outside them, as they are met. It counts the files of each.
 type rootSet struct {
@@ -192,7 +257,8 @@ func (s *rootSet) count(id int) {
 
 // vocabLines are the lines after the header: the tags (with tags, only
 // those, and their series), the ignored names, the pairs, the collections,
-// the views and the batches (with batches, only those).
+// the views, the batches (with batches, only those) and the folders' rules
+// for the conditional roles.
 func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bool) []any {
 	var out []any
 	for _, t := range v.tags {
@@ -216,6 +282,11 @@ func (v *exportVocab) vocabLines(tags map[c.TagID]bool, batches map[c.BatchID]bo
 		if b, ok := v.batches[id]; ok {
 			out = append(out, v.batchLine(b))
 		}
+	}
+	for _, r := range v.roleRules {
+		line := exchange.RoleRule{Type: exchange.TypeRoleRule, Role: string(r.Role), Mode: string(r.Mode)}
+		line.Root, line.Path = v.roots.placeDir(r.Path)
+		out = append(out, line)
 	}
 	return out
 }

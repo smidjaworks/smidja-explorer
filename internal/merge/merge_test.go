@@ -254,12 +254,12 @@ func TestIgnoredNamesAreListed(t *testing.T) {
 		sidecar(t, "json", raw("HighRes")),
 	}
 	v := NewVocabulary(nil, nil, []c.IgnoredName{{Key: "watermark", Ignored: true}})
-	got := Ignored(ev, v)
+	got := Ignored(ev, v, DefaultRules())
 	if len(got) != 2 || got[0].Key != "highres" || got[0].Name != "highres" || len(got[0].Pieces) != 2 ||
 		got[1].Key != "watermark" || got[1].Name != "watermark" || got[0].Confidence != 0 {
 		t.Errorf("ignored %+v", got)
 	}
-	if got := Ignored(ev, NewVocabulary(nil, nil, []c.IgnoredName{{Key: "highres"}})); len(got) != 0 {
+	if got := Ignored(ev, NewVocabulary(nil, nil, []c.IgnoredName{{Key: "highres"}}), DefaultRules()); len(got) != 0 {
 		t.Errorf("with none ignored %+v", got)
 	}
 }
@@ -268,12 +268,12 @@ func TestIgnoredNamesAreListed(t *testing.T) {
 // known tag by its whole name, an unknown one as one new name, never split
 // into words.
 func TestAZerochanNameIsOneTag(t *testing.T) {
-	got := Candidates(danbooru(t, "Hatsune.Miku.full.1234567.png"), vocab(false))
+	got := Candidates(danbooru(t, "Hatsune.Miku.full.1234567.png"), vocab(false), DefaultRules())
 	if len(got) != 1 || got[0].Tag != miku || got[0].Confidence != nameTagTrust ||
 		got[0].Pieces[0].From != FromNameTag || got[0].Pieces[0].Producer != c.ProducerFilename {
 		t.Errorf("a known tag: %+v", got)
 	}
-	got = Candidates(danbooru(t, "Portrait.(Vocaloid).full.42.jpg"), vocab(false))
+	got = Candidates(danbooru(t, "Portrait.(Vocaloid).full.42.jpg"), vocab(false), DefaultRules())
 	want := Candidate{
 		Type: c.TagGeneral, Key: "portrait (vocaloid)", Name: "Portrait (Vocaloid)", Confidence: nameTagTrust,
 		Pieces: []Piece{{Producer: c.ProducerFilename, From: FromNameTag, Text: "Portrait (Vocaloid)", P: nameTagTrust}},

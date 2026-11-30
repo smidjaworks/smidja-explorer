@@ -84,6 +84,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 	if err != nil {
 		return err
 	}
+	ids = vocab.withAnchors(ids)
 	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
 	part, err := exchange.NewPart(job.path)
 	if err != nil {
@@ -147,7 +148,7 @@ func (w *exportWriter) fileLine(f c.ExportFile) exchange.File {
 	line := exchange.File{
 		Type: exchange.TypeFile, Root: root, Path: rel, Size: f.Size, MD5: f.MD5,
 		Created: unixMs(f.Created), Modified: unixMs(f.Modified), Note: f.Note, Turn: f.Turn,
-		Collections: w.vocab.places[f.ID], Batch: int(f.Batch), Answers: w.vocab.answers[f.ID],
+		Collections: w.vocab.places[f.ID], Batch: int(f.Batch), Answers: w.vocab.answers[f.ID], NotAlike: w.vocab.notAlike[f.ID],
 	}
 	for _, t := range f.Tags {
 		line.Tags = append(line.Tags, exchange.TagMark{Tag: int(t.Tag), State: string(t.State)})

@@ -34,11 +34,15 @@ type Rules struct {
 	Models []ModelTrust
 }
 
-// ModelTrust is a counted model and its trust, 0 to 1.
+// ModelTrust is a counted model and its trust, 0 to 1, with its
+// vocabulary: the labels its label_scores index, the kind each namespace
+// gives and the namespaces never read. The version hashes the trust only:
+// the labels of an installed model do not change.
 type ModelTrust struct {
-	Producer string
-	Model    string
-	Trust    float64
+	Producer   string
+	Model      string
+	Trust      float64
+	Vocabulary c.Vocabulary
 }
 
 // DefaultRules are the thresholds agreed with the owner.
@@ -73,12 +77,18 @@ func modelsHash(models []ModelTrust) string {
 // Trust is the trust of a model's evidence, and whether it counts: only
 // the evidence of a counted model does.
 func (r Rules) Trust(producer, model string) (float64, bool) {
+	m, ok := r.model(producer, model)
+	return m.Trust, ok
+}
+
+// model is a counted model.
+func (r Rules) model(producer, model string) (ModelTrust, bool) {
 	for _, m := range r.Models {
 		if m.Producer == producer && m.Model == model {
-			return m.Trust, true
+			return m, true
 		}
 	}
-	return 0, false
+	return ModelTrust{}, false
 }
 
 // maxConfidence is the most the merge gives: only the owner makes a tag
