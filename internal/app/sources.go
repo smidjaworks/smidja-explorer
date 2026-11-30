@@ -61,12 +61,17 @@ type Sources struct {
 }
 
 func NewSources(lib c.Library, origins c.OriginReader) *Sources {
-	return &Sources{
-		lib: lib, reader: sources.Reader{Lib: lib, Origins: origins},
-		wake: make(chan struct{}, 1), Fault: WriteFault,
+	s := &Sources{
+		lib: lib, wake: make(chan struct{}, 1), Fault: WriteFault,
 		dirs: map[c.DirID]bool{}, files: map[c.FileID]bool{},
 	}
+	s.reader = sources.Reader{Lib: lib, Origins: origins, Fatal: s.fatal}
+	return s
 }
+
+// fatal says whether an error ends a pass: a failed write of the store.
+// Any other error fails only the file it came with.
+func (s *Sources) fatal(err error) bool { return s.Fault != nil && s.Fault(err) != "" }
 
 // Start reads what is not read in the whole library, then waits for more.
 func (s *Sources) Start() {
@@ -170,22 +175,23 @@ func (s *Sources) toLook(ctx context.Context, whole bool, dirs []c.DirID, files 
 	return s.Files(ctx, dirs)
 }
 
-// read reads the files a chunk at a time, waiting while the work is held.
+// read reads the files a chunk at a time, waiting while the work is held,
+// and logs what the pass did.
 func (s *Sources) read(ctx context.Context, todo []c.FileID) error {
 	p := s.reader.NewPass()
-	skipped := 0
+	var t sources.Tally
+	defer func() {
+		log.Printf("sources: read %d, skipped %d, failed %d, of %d", t.Read, t.Skipped, t.Failed, len(todo))
+	}()
 	for start := 0; start < len(todo); start += sourcesChunk {
 		if !s.turn(ctx) {
 			return ctx.Err()
 		}
-		n, err := p.Read(ctx, todo[start:min(start+sourcesChunk, len(todo))])
+		got, err := p.Read(ctx, todo[start:min(start+sourcesChunk, len(todo))])
+		t.Add(got)
 		if err != nil {
 			return err
 		}
-		skipped += n
-	}
-	if skipped > 0 {
-		log.Printf("sources: %d files could not be read now; they are read again later", skipped)
 	}
 	return nil
 }

@@ -38,9 +38,14 @@ func (s Sidecar) Empty() bool {
 // Parse reads a sidecar file's text. A text file is tags, separated by
 // commas or, with no comma, by white space; JSON and YAML are objects whose
 // well-known keys are read and the rest left out. Text that does not parse
-// gives an empty Sidecar.
+// gives an empty Sidecar. No string of it holds a NUL character, which the
+// store refuses: a JSON "\u0000" gives one.
 func Parse(format, text string) Sidecar {
-	text = strings.TrimPrefix(text, "\uFEFF")
+	return withoutNul(parse(format, strings.TrimPrefix(text, "\uFEFF")))
+}
+
+// parse is Parse before the NUL characters are taken out.
+func parse(format, text string) Sidecar {
 	switch format {
 	case FormatText:
 		return Sidecar{Format: format, Tags: textTags(text)}
@@ -212,3 +217,24 @@ func dedupe(tags []c.RawTag) []c.RawTag {
 		return false
 	})
 }
+
+// withoutNul is the sidecar with the NUL characters taken out of its text.
+func withoutNul(s Sidecar) Sidecar {
+	s.PostURL, s.Artist, s.Site = noNul(s.PostURL), noNul(s.Artist), noNul(s.Site)
+	if s.Tags == nil {
+		return s
+	}
+	tags := make([]c.RawTag, 0, len(s.Tags))
+	for _, t := range s.Tags {
+		t.Text, t.Namespace = noNul(t.Text), noNul(t.Namespace)
+		if t.Text != "" {
+			tags = append(tags, t)
+		}
+	}
+	s.Tags = tags
+	return s
+}
+
+// noNul is the text without its NUL characters: no string the store is
+// given may hold one, and a padded stream or an escaped "\u0000" has them.
+func noNul(text string) string { return strings.ReplaceAll(text, "\x00", "") }
