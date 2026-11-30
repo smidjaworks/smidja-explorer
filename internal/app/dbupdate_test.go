@@ -71,7 +71,11 @@ func TestAFailedUpdatePutsTheCopyBackAndSaysWhy(t *testing.T) {
 	if b, _ := os.ReadFile(lib); string(b) != "before" {
 		t.Errorf("library.db holds %q, want the copy", b)
 	}
-	if b, _ := os.ReadFile(lib + sqlitedb.FailedSuffix); string(b) != "half" {
+	failed, _ := filepath.Glob(lib + sqlitedb.FailedInfix + "*")
+	if len(failed) != 1 {
+		t.Fatalf("failed files %v", failed)
+	}
+	if b, _ := os.ReadFile(failed[0]); string(b) != "half" {
 		t.Errorf("the failed file holds %q", b)
 	}
 }

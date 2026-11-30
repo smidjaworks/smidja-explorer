@@ -20,14 +20,16 @@ const thumbnailsOf = (jobs: readonly api.JobStatus[]): api.JobStatus | null =>
 export type HoldReason = "game" | "battery";
 
 /**
- * What stops the work until the owner acts, by how serious it is (board 28):
- * the data drive is full, a write failed, the worker gave up.
+ * What stops the work until the owner acts, by how serious it is (boards 28
+ * and 44): library.db is damaged, the data drive is full, a write failed,
+ * the worker gave up.
  */
-export type Stop = "disk_full" | "write_failed" | "worker";
+export type Stop = "library_damaged" | "disk_full" | "write_failed" | "worker";
 
 /** The most serious stop, or null when none; workerState is the worker's state. */
 export function stop(workerState: string | undefined): Stop | null {
   const reason = background.value?.reason;
+  if (reason === api.REASON_LIBRARY_DAMAGED) return "library_damaged";
   if (reason === api.REASON_DISK_FULL) return "disk_full";
   if (reason === api.REASON_WRITE_FAILED) return "write_failed";
   if (workerState === api.WORKER_FAILED) return "worker";

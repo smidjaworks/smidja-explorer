@@ -49,6 +49,21 @@ type newStartup func(pick func(title string) (string, error), restart, quit func
 // that started itself again stays (waitForNewCopy), so a lock shared by every
 // folder would keep any other start-up window from opening.
 func runStartup(dataDir string, newService newStartup) {
+	runStartupSized(dataDir, startupWindow, newService)
+}
+
+// windowSize is the size of the start-up window, in pixels.
+type windowSize struct{ width, height int }
+
+// startupWindow is the window of board "Start-up"; checkWindow is the
+// taller one of board 44, which names a damaged file and the choices.
+var (
+	startupWindow = windowSize{640, 420}
+	checkWindow   = windowSize{720, 640}
+)
+
+// runStartupSized is runStartup with a window of the given size.
+func runStartupSized(dataDir string, size windowSize, newService newStartup) {
 	var wails *application.App
 	pick := func(title string) (string, error) { return pickFolder(wails, title) }
 	quit := func() { wails.Quit() }
@@ -70,8 +85,8 @@ func runStartup(dataDir string, newService newStartup) {
 	})
 	wails.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "Reference library",
-		Width:            640,
-		Height:           420,
+		Width:            size.width,
+		Height:           size.height,
 		BackgroundColour: application.NewRGB(0xe7, 0xe7, 0xe7), // Paper "bg"
 		URL:              "/?startup",
 	})

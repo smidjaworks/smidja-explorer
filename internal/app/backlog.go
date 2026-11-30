@@ -81,6 +81,7 @@ type Backlog struct {
 	paused   bool   // by the owner
 	held     string // by the governor: why, or empty
 	stopped  string // by a failed write: its reason, or empty
+	damaged  bool   // library.db is damaged: nothing ends it but a start with a whole file
 	finished int    // jobs done since the queue was last empty
 	refill   bool   // the queue holds a refill after the thumbnail settings changed
 }
@@ -111,6 +112,15 @@ func (b *Backlog) Hold(reason string) {
 func (b *Backlog) TryAgain() {
 	if swap(&b.mu, &b.stopped, "") {
 		log.Printf("backlog: trying the writes again")
+		b.changed()
+	}
+}
+
+// Damaged stops the background work for good in this run: library.db is
+// damaged (board 44). Try again does not end it.
+func (b *Backlog) Damaged() {
+	if swap(&b.mu, &b.damaged, true) {
+		log.Printf("backlog: stopped, library.db is damaged")
 		b.changed()
 	}
 }
@@ -241,7 +251,9 @@ func (b *Backlog) isPaused() bool {
 }
 
 // pausedLocked is isPaused; the caller holds mu.
-func (b *Backlog) pausedLocked() bool { return b.paused || b.held != "" || b.stopped != "" }
+func (b *Backlog) pausedLocked() bool {
+	return b.paused || b.held != "" || b.stopped != "" || b.damaged
+}
 
 // run hands a batch to the worker, places jobs at a time. A pause, a stop
 // or a worker that went away ends it early: the jobs not started go back

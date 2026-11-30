@@ -136,7 +136,7 @@ const char *rl_ort_error(void);
 reflib/
   main.go                    wiring: the data folder and its stores
   shell.go, window.go        services, log, single instance, window, shutdown
-  startup.go, databases.go   the start-up window: data folder out of reach or moving, databases to update
+  startup.go, databases.go   the start-up window: data folder out of reach or moving, library.db to check, databases to update
   places.go                  REFLIB_PLACES
   Taskfile.yml               build tasks
   deps.lock.json             every fetched binary, pinned
@@ -236,7 +236,10 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
   data-folder.json           in the default folder only: names the data folder after a move
   library.db
   library.db.before-migration-<UTC time>.bak   the copies made before a schema change, the last three
-  thumbs.db
+  library.db.failed-update-<UTC time>   a file whose update failed, set aside when the copy is put back; never replaced or deleted
+  library.db.damaged-<UTC time>   a file that failed its check, set aside with its -wal and -shm; never deleted (ADR 0046)
+  session.json               the running marker (the copy that runs) and what the start-up window decided about a damaged library.db
+  thumbs.db                  thumbs.db.damaged-<UTC time> when one SQLite called damaged was set aside
   vectors.db                 phase 4
   logs/                      reflib.log, reflib.old.log, crash.log
   window.json                where the window was

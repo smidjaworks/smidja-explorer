@@ -46,6 +46,20 @@ describe("Settings, about and diagnostics", () => {
     expect(text).toContain("Folder scan  E:\\backup: the folder cannot be read");
   });
 
+  it("checks the library on request and shows how far, then the result", async () => {
+    const { api } = await opened();
+    await screen.findByText("No problems");
+    expect(screen.getByText(/^Quick check /)).toBeTruthy();
+    const base = await api.libraryHealth();
+    api.libraryHealth.mockResolvedValueOnce({ ...base, running: true, done: 1, total: 4 });
+    api.libraryHealth.mockResolvedValue({ ...base, checkKind: "full" });
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+    await vi.waitFor(() => expect(api.checkLibrary).toHaveBeenCalled());
+    await screen.findByText("Checking library.db · 25%");
+    await screen.findByText(/^Full check /, undefined, { timeout: 2000 });
+    expect(screen.queryByText(/^Checking library\.db/)).toBeNull();
+  });
+
   it("opens the log folder", async () => {
     const { api } = await opened();
     fireEvent.click(screen.getByRole("button", { name: "Open the log folder" }));

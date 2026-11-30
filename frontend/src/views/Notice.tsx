@@ -1,7 +1,7 @@
 // The toast: what just happened, for a few seconds, over the bottom of the window.
 
 import type { JSX } from "preact";
-import { t } from "../i18n";
+import { formatDate, t } from "../i18n";
 import { notice, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { Toast } from "../ui";
@@ -21,6 +21,8 @@ function sentence(told: Told): string {
   if (told.kind === "dataMoved") return t("toast.dataMoved");
   if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
   if (told.kind === "dataNotMoved") return t("toast.dataNotMoved");
+  if (told.kind === "restored") return t("toast.restored", { date: formatDate(told.atMs) });
+  if (told.kind === "thumbsRemade") return t("toast.thumbsRemade");
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
     return t(key, { name: told.name, count: told.count });

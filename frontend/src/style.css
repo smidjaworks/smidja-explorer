@@ -242,6 +242,11 @@ textarea {
   margin-top: auto;
 }
 
+/* library.db is damaged (board 44): over every tab */
+.damaged-banner {
+  padding: 0 var(--space-2) var(--space-2);
+}
+
 /* ---- the tree beside the open folder ---- */
 
 .body {
@@ -1627,6 +1632,12 @@ textarea {
   color: var(--warn);
 }
 
+.startup__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .settings__data {
   display: flex;
   flex: 1 1 240px;
@@ -1660,6 +1671,33 @@ textarea {
   padding: var(--space-4);
   border-radius: var(--radius-md);
   background: var(--raised);
+}
+
+/* "Check the library" (board 44, 7) */
+.about__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.about__check-text {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.about__check-text > :first-child {
+  font-weight: 600;
+}
+
+.about__check-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .about__title {

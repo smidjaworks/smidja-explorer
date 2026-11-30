@@ -13,11 +13,13 @@ async function drawn() {
   const jobs = await import("../jobs");
   const { Folder } = await import("./Folder");
   const { WindowStrip } = await import("./WindowStrip");
+  const { DamagedBanner } = await import("./StopBanner");
   jobs.start();
   await vi.waitFor(() => expect(s.info.value).not.toBeNull());
   render(
     <>
       <WindowStrip />
+      <DamagedBanner />
       <Folder />
     </>,
   );
@@ -57,6 +59,18 @@ describe("the stop banner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(api.restartWorker).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("says the library is damaged once, over every tab, with no way out but a restart", async () => {
+    const { fake } = await drawn();
+    fake.governor("disk_full");
+    fake.governor("library_damaged");
+    const banner = await screen.findByRole("alert");
+    expect(banner.textContent).toContain("The library file is damaged.");
+    expect(banner.textContent).toContain("Restart the app to choose what to do.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByText("Paused: library damaged")).toBeTruthy();
   });
 
   it("shows the most serious stop when several apply", async () => {

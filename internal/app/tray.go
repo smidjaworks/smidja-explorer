@@ -48,6 +48,8 @@ type trayFacts struct {
 // pause; the app's own hold shows only while there is work it holds.
 func trayLine(f trayFacts) (string, int) {
 	switch {
+	case f.reason == api.ReasonLibraryDamaged:
+		return api.TrayStoppedDamaged, 0
 	case f.reason == api.ReasonDiskFull:
 		return api.TrayStoppedDiskFull, 0
 	case f.reason == api.ReasonWriteFailed:
@@ -86,7 +88,7 @@ func trayIcon(code string, count, seen int) string {
 			return TrayIconFailed
 		}
 		return TrayIconIdle
-	case api.TrayStoppedDiskFull, api.TrayStoppedWriteFailed, api.TrayStoppedWorker:
+	case api.TrayStoppedDiskFull, api.TrayStoppedWriteFailed, api.TrayStoppedWorker, api.TrayStoppedDamaged:
 		return TrayIconFailed
 	}
 	return TrayIconIdle

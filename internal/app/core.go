@@ -78,6 +78,9 @@ type Core struct {
 	// Problems keeps the recent problems of the scans, the backlog and the
 	// worker for the diagnostics page.
 	Problems *Problems
+	// Integrity is the health of library.db (board 44). nil in tests that
+	// do not follow it.
+	Integrity *Integrity
 	// About is what main.go found at the start, for the diagnostics page.
 	About About
 	// ThumbsReady sends thumbs.ready, TagsChanged tags.changed and

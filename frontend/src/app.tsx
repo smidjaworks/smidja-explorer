@@ -5,6 +5,7 @@ import * as closing from "./closing";
 import * as datafolder from "./datafolder";
 import * as dupes from "./duplicates";
 import * as filesource from "./filesource";
+import * as integrity from "./integrity";
 import * as jobs from "./jobs";
 import * as library from "./library";
 import * as metadata from "./metadata";
@@ -34,6 +35,7 @@ export function start(): void {
   void booted.then(closing.booted);
   void booted.then(metadata.startPanel);
   void datafolder.announce();
+  void integrity.announce();
   void tagging.readVocabulary();
   tagging.start();
   listenToChanges();

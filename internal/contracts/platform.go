@@ -217,6 +217,13 @@ type Platform interface {
 	// ProcessMemory says how much memory a process holds: this app or its
 	// worker, for the measured targets (cmd/measure).
 	ProcessMemory(pid int) (MemoryUse, error)
+	// ProcessReadBytes says how many bytes a process has read from files
+	// since it started, cached reads counted: how far a check of a database
+	// is (ADR 0046).
+	ProcessReadBytes(pid int) (int64, error)
+	// ProcessRunning says whether a process with this ID runs now: whether
+	// the copy of the app that left the running marker is still there.
+	ProcessRunning(pid int) bool
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
 	// Rename gives a file or folder another name or place, and never

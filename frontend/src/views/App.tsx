@@ -17,6 +17,7 @@ import { TagEditor } from "./TagEditor";
 import { TagManager } from "./TagManager";
 import { DescribeTag, TagMenu } from "./TagMenu";
 import { Settings } from "./Settings";
+import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
 import { Viewer } from "./Viewer";
 import { WindowStrip } from "./WindowStrip";
@@ -26,6 +27,7 @@ export function App(): JSX.Element {
   return (
     <div class="frame">
       <WindowStrip />
+      <DamagedBanner />
       <div class="stage">
         <Browser />
         <Viewer />
