@@ -623,7 +623,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <text x="930" y="334" class="s" text-anchor="middle">SigLIP or CLIP</text>
 <rect x="1020" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1100" y="316" class="t" text-anchor="middle">Tagger</text>
-<text x="1100" y="334" class="s" text-anchor="middle">WD tagger</text>
+<text x="1100" y="334" class="s" text-anchor="middle">PixAI, WD, JoyTag</text>
 <rect x="1190" y="285" width="160" height="70" rx="6" class="node inner"/>
 <text x="1270" y="316" class="t" text-anchor="middle">Captioner</text>
 <text x="1270" y="334" class="s" text-anchor="middle">Qwen VL, pausable</text>
@@ -640,10 +640,10 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- merge nodes -->
 <rect x="390" y="615" width="210" height="70" rx="6" class="node inner"/>
 <text x="495" y="646" class="t" text-anchor="middle">Normalise</text>
-<text x="495" y="664" class="s" text-anchor="middle">alias table to typed tags</text>
+<text x="495" y="664" class="s" text-anchor="middle">kind stated or guessed, by kind</text>
 <rect x="675" y="615" width="210" height="70" rx="6" class="node inner"/>
 <text x="780" y="646" class="t" text-anchor="middle">Merge by trust</text>
-<text x="780" y="664" class="s" text-anchor="middle">manual, site, tagger, classifier</text>
+<text x="780" y="664" class="s" text-anchor="middle">per rank, capped; one medium</text>
 <rect x="960" y="615" width="210" height="70" rx="6" class="node inner"/>
 <text x="1065" y="646" class="t" text-anchor="middle">Resolve leftovers</text>
 <text x="1065" y="664" class="s" text-anchor="middle">local LLM, picks from a list</text>
@@ -702,7 +702,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1290 775 V480 H916" class="edge dash" marker-end="url(#arr-pipeline)"/>
 <text x="1100" y="472" class="l" text-anchor="middle">scores as evidence</text>
 </svg>
-<figcaption>Every producer writes what it found as raw evidence and nothing else. A separate merge step, which can be re-run at any time, normalises spellings through the alias table, combines producers by trust, and writes suggestions only. The owner confirms or rejects. The dashed path is the feedback loop: confirmed tags become examples for the classifier, which scores categories and known characters from the stored embeddings and writes those scores back as evidence.</figcaption>
+<figcaption>Every producer writes what it found as raw evidence and nothing else. A separate merge step, which can be re-run at any time, reads each name with its kind, stated by its source or guessed, finds its tag by name or other name within that kind's family (an artist never finds a character), combines producers by trust with a cap per rank, and writes suggestions only. Only a medium is one per file, so two artists or two series of one file are both suggested; a name two kinds have, or one found through an other name under suspicion, stays Not sure. The owner confirms or rejects. The dashed path is the feedback loop: confirmed tags become examples for the classifier, which scores categories and known characters from the stored embeddings and writes those scores back as evidence.</figcaption>
 </figure>
 
 <h2>The life of a file's row</h2>
@@ -777,7 +777,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <!-- UI -->
 <rect x="50" y="100" width="300" height="70" rx="6" class="node inner"/>
 <text x="200" y="131" class="t" text-anchor="middle">Tag manager</text>
-<text x="200" y="149" class="s" text-anchor="middle">a tab: rename, kind, aliases, merge, delete</text>
+<text x="200" y="149" class="s" text-anchor="middle">rename, kind, other names, series, merge</text>
 <rect x="50" y="210" width="300" height="70" rx="6" class="node inner"/>
 <text x="200" y="241" class="t" text-anchor="middle">Viewer panel</text>
 <text x="200" y="259" class="s" text-anchor="middle">Tags: the field (T), × to take off</text>
@@ -803,7 +803,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path class="store" d="M1100 106 A110 6 0 0 1 1320 106 V164 A110 6 0 0 1 1100 164 Z"/>
 <path class="lip" d="M1100 106 A110 6 0 0 0 1320 106"/>
 <text x="1210" y="134" class="s strong" text-anchor="middle">library.db</text>
-<text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, file_tags</text>
+<text x="1210" y="152" class="s" text-anchor="middle">tags, aliases, series, file_tags</text>
 <rect x="1100" y="300" width="220" height="50" rx="25" class="ext"/>
 <text x="1210" y="321" class="t" text-anchor="middle">Metadata and models</text>
 <text x="1210" y="339" class="s" text-anchor="middle">phases 2 to 4</text>
@@ -826,7 +826,7 @@ svg .l{font-size:12px;fill:var(--link)}
 <path d="M1210 300 V170" class="edge dash" marker-end="url(#arr-tags)"/>
 <text x="1218" y="240" class="l">suggested only</text>
 </svg>
-<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another and deletes tags; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
+<figcaption>Tags by hand, phase 1c, and the first tag manager. A tag added in the viewer's panel or in the editor of a selection is stored as <b>confirmed</b> on each file; a new name makes a tag of the kind "General" first. Taking one off stores <b>rejected</b>, so no later suggestion brings it back, or deletes the row when the owner was its only source. The tag service then names the changed files to a hub, and <code>tags.changed</code> makes every view read its tags and counts again. The tag manager (board 32), a tab of its own, renames a tag, changes its kind and series, edits its other names, merges one tag into another of its kind and deletes tags; an other name names the same thing in the tag's kind, never an artist of a character; each change is sent as a reset, so every view reads its tags again. Tags belong to the file's row: a rename or move in the app keeps them, and one outside the app finds them again by file identity once the file is read. Dashed: metadata and models write only the <b>suggested</b> state, which only the owner can confirm.</figcaption>
 </figure>
 
 <h2>How the embeddings are used: the classifier, find similar and look-alike groups</h2>

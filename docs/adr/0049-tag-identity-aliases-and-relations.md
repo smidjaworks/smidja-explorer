@@ -1,6 +1,6 @@
 # 0049: Tag identity, other names and relations
 
-Status: Accepted (the owner, 2026-11-30). Built in phase 4b ([plan](../plan.md#phase-4b-tag-identity)); boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and wait for the owner before UI code.
+Status: Accepted (the owner, 2026-11-30). Built in phase 4b ([plan](../plan.md#phase-4b-tag-identity)); boards 4, 24, 26, 32, 38, 39 and 43 are redrawn for it and agreed with the owner.
 
 ## Context
 
@@ -15,7 +15,7 @@ The analysis is [tagging-analysis.md](../tagging-analysis.md). In short:
 - Review has no answer for "this name is the artist who drew these files", so co-occurrence ends up stored as identity.
 - A real person on a photo, such as a cosplayer, has no kind of their own.
 
-This ADR corrects the model. It changes [0010](0010-typed-tags-and-character-identification.md), [0034](0034-tags-added-by-hand.md), [0045](0045-phase-3-merge-review-and-search.md) §1 to §4 and §9, and [0047](0047-phase-4-fast-models.md) §3 where they speak of aliases, single-valued kinds, a character's series, the kinds and merging tags; those ADRs are edited in place to match as phase 4b builds each part.
+This ADR corrects the model. It changes [0010](0010-typed-tags-and-character-identification.md), [0034](0034-tags-added-by-hand.md), [0045](0045-phase-3-merge-review-and-search.md) §1 to §4 and §9, and [0047](0047-phase-4-fast-models.md) §3 where they speak of aliases, single-valued kinds, a character's series, the kinds and merging tags; those ADRs, and [0012](0012-evidence-and-merge-pipeline.md), [0013](0013-categorisation.md) and [0046](0046-phase-3b-views-undo-export-and-update-path.md) where they touch the same, are edited in place to match.
 
 ## Decision
 
@@ -107,7 +107,7 @@ Every name the merge reads has a kind that is **stated** by its source, or **gue
 
 | Source | Kind | Stated or guessed |
 |---|---|---|
-| Sidecar tag with a namespace (`tag_string_artist`, `artist:`, `character`, `copyright`, `general`, `meta`; `cosplayer:`, `model:`, `person:`) | That kind; `copyright` is series; `cosplayer`, `model` and `person` are person | Stated |
+| Sidecar tag with a namespace (`tag_string_artist`, `artist:`, `character`, `copyright`, `series`, `general`, `meta`; `cosplayer:`, `model:`, `person:`) | That kind; `copyright` is series; `cosplayer`, `model` and `person` are person | Stated |
 | Sidecar `artist`, `author`, `creator`, `user` field (gallery-dl's pixiv `user` object: `name`, and `account` and `id` as its other names proposed with it) | Artist | Stated; `uploader` and `owner` are **not** read as the artist (they are the person who uploaded to a booru) |
 | Sidecar `cosplayer`, `model`, `person`, `people`, `performer` field | Person | Stated |
 | Danbooru name `drawn_by_<artist>` | Artist; `a_and_b` is two artists when both are known artist keys, else one name | Stated |
@@ -120,15 +120,15 @@ Every name the merge reads has a kind that is **stated** by its source, or **gue
 
 **Guessing a bare name**, in this order, the first rule that holds:
 
-1. Its key is an artist stated on the **same file** (pixiv lists the artist's name among the tags): artist, 0.9.
-2. Its key is known in one kind only, by name or other name: that kind, 0.8.
-3. Sources elsewhere in the library state the key as one kind on at least 3 files (the name census of §11): that kind, 0.7.
-4. It has the form `name (series)` and `series` is a known series key: character, with that series proposed, 0.7.
-5. It is a site's account with no role on a file whose medium or subject is photo or cosplay: person, 0.5; otherwise an account with no role is artist, 0.5.
-6. A tagger has it as a label of a kind: that kind, 0.6.
-7. Otherwise general, 0.3.
+1. Its key is an artist stated on the **same file** (pixiv lists the artist's name among the tags): artist.
+2. Its key is known in one kind only, by name or other name: that tag (§8), so it is no new name.
+3. Sources elsewhere in the library state the key as one kind on at least 3 files, more than any other kind (the name census of §11): that kind.
+4. It has the form `name (series)` and `series` is a known series key: character, with that series proposed.
+5. It is a site's account with no role on a file whose medium or subject, suggested or confirmed, is photo or cosplay: person; otherwise an account with no role is artist.
+6. A tagger has it as a label of a kind: that kind.
+7. Otherwise general.
 
-A guess decides only what Review proposes; Review shows it as a guess ("Character — a guess: Shenhe (Genshin Impact) has a series in brackets"), never as stated.
+A guess decides only the kind Review proposes and the reason it gives (`contracts.KindRule`); the name's confidence is its evidence's, combined as for any name ([0045 §2](0045-phase-3-merge-review-and-search.md)), so a Reddit account claimed at 0.5 is a New name at 0.5. Review shows it as a guess ("Character — a guess: Shenhe (Genshin Impact) has a series in brackets"), never as stated.
 
 ### 6. A kind prefix in the tag field
 
@@ -148,7 +148,7 @@ The tag field (the viewer's panel, the selection's tag editor of board 24) takes
 - **One table, in Go**: `internal/search` holds the keys (`search.TagKind(key) (TagType, bool)`); search's `tag:` (any kind) and the kind keys read it, so search gains `person:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`. The UI never has its own copy: the tag field's list asks Go (`TagAPI.Complete(text)`), which answers the kind the prefix names with the tags found.
 - **Case and space**: the key is read without regard to case, before the first `:`; the name after it is trimmed and may be quoted (`artist:"xyz art"`), as in search.
 - **With a prefix**: the tag of that kind by name, then by an other name of a tag of that kind; else a **new tag of that kind**, even when another kind has the name ("New artist tag “Shenhe”" says so). A stated kind is never crossed, as in the merge (§8). A new character typed this way has no series; the tag manager sets them.
-- **Without a prefix**: as now: the tag of the name in any kind, the list showing each with its kind; else a new General tag.
+- **Without a prefix**: as now: the tag of the name in any kind, General first and then in the kind order, the list showing each with its kind and the tags an other name finds; else a new General tag.
 - **An unknown prefix is text**: `wip:coat` is a General tag named `wip:coat`, and the list's last line says so ("New tag “wip:coat” · General"); a key with nothing after it (`artist:`) adds nothing and the list shows the tags of that kind.
 - **No short forms**: one-letter keys (`a:`, `c:`) would catch names that start that way and do not survive translation. **Localised keys** come with a language ([0030](0030-interface-languages.md)): each language may add its own keys beside the English ones, which always work; the table is the one place they are added.
 
@@ -164,7 +164,7 @@ Nothing made before this ADR is deleted or changed without the owner. Three part
 - **Other names to check**: a row under the tag manager's "Needs attention", with a count. An other name is listed when:
   - sources state its text as another kind on library files (`stated_kind`: "Named as an artist on 34 files"), from the name census;
   - its text is the name of a tag of another kind (`other_kind_name`), except a person's other name that is an artist's name and the reverse (§1);
-  - its text is a site account or author the sources recorded (`site_account`, `sources.author`);
+  - its text is a site account or author the sources recorded (`site_account`, `sources.author`) and its tag is neither an artist nor a person;
   - it was made before this ADR and its tag is a character or series while the census states it as an artist (`legacy`).
 
   Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step. Redoing a split writes its Check again items again; undoing it takes them away.
@@ -179,7 +179,7 @@ No migration rewrites the vocabulary. The new merge rules have a new version, so
 - **A bare name equal to the file's stated artist** is read as that artist (§5 rule 1) and is not proposed again as a general name.
 - **An other name under suspicion** (§7) gives at most Not sure in the same way, until the owner answers.
 - **Single-valued kinds: medium only.** Artist, person, character and series take any number. The conflict item remains for medium; two sources naming two artists give two artist suggestions. `open` drops other candidates of a kind only for medium.
-- **A character's series**: a suggested character proposes each of its stored series at the character's confidence, as `Tag.Parent` did for one.
+- **A character's series**: a suggested character (at the suggestion threshold or more) proposes each of its stored series at the character's confidence, as `Tag.Parent` did for one.
 - **The Danbooru tag part** is split as now, against every key; a known artist key in it is left out (the artist part of the name says who drew it).
 - **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`); the reason code of the guess is not stored, and Review's group recomputes it with `merge.Candidates` on the group's sample file, with the merge's hints; a new character carries every series proposed.
 - **`merge.Lost(evidence, before, after, rules)`**: the tags a file's evidence gave with one vocabulary and not with another, for §7.
@@ -314,4 +314,4 @@ CREATE TABLE name_kinds (
 - Collaborations work; crossovers work; the conflict item is for medium only.
 - Cosplay photos say who is shown, who they portray and who took the picture, each searchable (`person:`, `character:`, `artist:`).
 - The tag manager shows where each other name came from and what a tag co-occurs with, which makes "Drawn by" a first-class view rather than a misuse of other names.
-- 0010, 0012, 0013, 0034, 0045 and 0047 are edited in place as phase 4b builds each part; `docs/plan.md`, `docs/phases.md` and the diagrams follow with the code.
+- 0010, 0012, 0013, 0034, 0045, 0046 and 0047 are edited in place to match; `docs/plan.md`, `docs/phases.md` and the diagrams follow with the code.
