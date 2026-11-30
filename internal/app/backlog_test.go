@@ -40,6 +40,7 @@ func newBacklogTest(t *testing.T) *backlogTest {
 	b := NewBacklog(lib, core.Thumbs, func() bool { return !maker.gone.Load() })
 	ev := &events{}
 	b.Emit = ev.add
+	core.Jobs.Emit, core.Jobs.Every = ev.add, 5*time.Millisecond
 	core.UseBacklog(b)
 	t.Cleanup(core.Scans.Stop)
 	return &backlogTest{core: core, b: b, maker: maker, lib: lib, plat: plat, root: root, ev: ev}
@@ -122,8 +123,9 @@ func TestTheBacklogMakesTheThumbnailsOfALibraryFolder(t *testing.T) {
 		t.Errorf("the worker was asked for %+v", bt.maker.last.Load())
 	}
 	eventually(t, "the last jobs.progress says so", func() bool {
-		last, ok := bt.ev.last(api.EvJobsProgress).(api.JobsProgress)
-		return ok && len(last.Jobs) == 1 && last.Jobs[0].Pending == 0 && last.Jobs[0].Failed == 1
+		last, _ := bt.ev.last(api.EvJobsProgress).(api.JobsProgress)
+		st, ok := lineIn(last.Jobs, api.JobThumbnail)
+		return ok && st.Pending == 0 && st.Failed == 1
 	})
 }
 
@@ -145,7 +147,8 @@ func TestThePauseHoldsTheBacklog(t *testing.T) {
 	if got, ok := bt.ev.last(api.EvBackgroundState).(api.BackgroundState); !ok || got.Reason != api.ReasonUserPause {
 		t.Errorf("background.state: %+v", bt.ev.last(api.EvBackgroundState))
 	}
-	if st, _ := jobs.Status(); len(st) != 1 || !st[0].Paused {
+	lines, _ := jobs.Status()
+	if st, ok := lineIn(lines, api.JobThumbnail); !ok || !st.Paused || st.State != api.JobPaused {
 		t.Errorf("status while paused: %+v", st)
 	}
 	if err := jobs.Resume(""); err != nil {

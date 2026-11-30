@@ -43,9 +43,11 @@ func TestTheQueueListsWhatFailedAndPutsItBack(t *testing.T) {
 	eventually(t, "the .tif is tried again and fails again", func() bool {
 		return bt.idle(t) && bt.counts(t).Failed == 1
 	})
-	if last, ok := bt.ev.last(api.EvJobsProgress).(api.JobsProgress); !ok || len(last.Jobs) != 1 {
-		t.Errorf("no jobs.progress after Retry all: %+v", bt.ev.last(api.EvJobsProgress))
-	}
+	eventually(t, "jobs.progress after Retry all", func() bool {
+		last, _ := bt.ev.last(api.EvJobsProgress).(api.JobsProgress)
+		_, ok := lineIn(last.Jobs, api.JobThumbnail)
+		return ok
+	})
 }
 
 func TestTheWorkerStateCountsTheOwnersRestarts(t *testing.T) {

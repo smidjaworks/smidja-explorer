@@ -1550,6 +1550,83 @@ export interface TagMatches extends Omit<TagMatchesDTO, "files" | "similarity"> 
 export const findImages = (tag: number, limit: number): Promise<TagMatches> =>
   TagService.FindImages(tag, limit).then((m) => ({ ...m, files: m.files ?? [], similarity: m.similarity ?? [] }));
 
+// ---- the Queue's lines (board 6): every kind of background work, the passes that ended ----
+
+import { JobsActivity as JobsActivityEvent } from "../bindings/events";
+import type { Activity, JobNow } from "../bindings/reflib/internal/api/models";
+
+export type { Activity, JobNow };
+
+/** The kinds of background work, one line each (api.JobScan, ...). */
+export type LineKind =
+  | "scan"
+  | "thumbnail"
+  | "sources"
+  | "hash"
+  | "describe"
+  | "classify"
+  | "merge"
+  | "census"
+  | "lookalike"
+  | "search"
+  | "cleanup"
+  | "check"
+  | "prune"
+  | "export"
+  | "import"
+  | "download"
+  | "transfer"
+  | "compare";
+export const LINE_KINDS: readonly LineKind[] = [
+  "scan",
+  "thumbnail",
+  "sources",
+  "hash",
+  "describe",
+  "classify",
+  "merge",
+  "census",
+  "lookalike",
+  "search",
+  "cleanup",
+  "check",
+  "prune",
+  "export",
+  "import",
+  "download",
+  "transfer",
+  "compare",
+];
+/** A line's state (api.JobWorking, ...). */
+export type LineState = "working" | "waiting" | "held" | "paused" | "idle";
+export const LINE_STATES: readonly LineState[] = ["working", "waiting", "held", "paused", "idle"];
+/** A reason that names the line one waits for: "waits:describe". */
+export const WAITS_FOR = "waits:";
+/** The reasons a line waits of its own. */
+export const WAIT_MORE_TAGS = "more_tags";
+export const WAIT_QUIET = "quiet";
+export const WAIT_SCHEDULE = "schedule";
+export const WAIT_WATCHING = "watching";
+/** The library check's reason when it passed. */
+export const CHECK_PASSED = "passed";
+/** The results of a pass. */
+export type ActivityResult = "done" | "stopped" | "failed";
+/** How many passes Recent activity keeps. */
+export const ACTIVITY_KEPT = 20;
+/** The failures of every kind. */
+export const ALL_KINDS = "all";
+
+/** The files a job of the kind could not be done for, the latest first: "" the thumbnails, "all" every kind, "describe:<model>" one model. */
+export const failuresOf = (kind: string, limit: number): Promise<JobFailure[]> =>
+  JobService.Failures(kind, limit).then((f) => f ?? []);
+/** Puts every failed job of the kind back in the queue. */
+export const retryFailedOf = (kind: string): Promise<void> => JobService.RetryFailed(kind);
+/** The passes that ended in this run, newest first. */
+export const activity = (limit: number = ACTIVITY_KEPT): Promise<Activity[]> =>
+  JobService.Activity(limit).then((a) => a ?? []);
+/** Calls back with each pass as it ends (jobs.activity). Returns the function that stops it. */
+export const onJobsActivity = (fn: (a: Activity) => void): (() => void) => on(JobsActivityEvent, fn);
+
 // ---- the comparison of the taggers (board 47; ADR 0047 §3) ----
 
 import { CompareProgress as CompareProgressEvent } from "../bindings/events";

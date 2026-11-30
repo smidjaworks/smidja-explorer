@@ -17,6 +17,7 @@ var mergeTests = map[string]func(*testing.T, Store){
 	"MergeDueTakesLibraryFilesFrontFirst": testMergeDueTakesLibraryFilesFrontFirst,
 	"ALaterMarkOutlivesTheMerge":          testALaterMarkOutlivesTheMerge,
 	"IsMergeDueSaysWhatWaits":             testIsMergeDueSaysWhatWaits,
+	"CountMergeDueCountsWhatWaits":        testCountMergeDueCountsWhatWaits,
 	"SaveMergesReplacesOnlyItsOwn":        testSaveMergesReplacesOnlyItsOwn,
 	"MergeInputsReadEvidenceAndDecided":   testMergeInputsReadEvidenceAndDecided,
 	"ReviewIsCountedAndGrouped":           testReviewIsCountedAndGrouped,
@@ -137,6 +138,26 @@ func testIsMergeDueSaysWhatWaits(t *testing.T, l Store) {
 		t.Error("a file outside the library, or an unknown one, is due")
 	}
 	same(t, "asking drops no mark", mergeDueFiles(t, l), ids[1:2])
+}
+
+func testCountMergeDueCountsWhatWaits(t *testing.T, l Store) {
+	ids := libFiles(t, l, 3)
+	outside := scanOne(t, l, "/elsewhere", "o.png", 1, "")
+	mergeAll(t, l)
+	count := func() int {
+		t.Helper()
+		n, err := l.CountMergeDue(ctx)
+		must(t, err)
+		return n
+	}
+	if n := count(); n != 0 {
+		t.Errorf("due after the merge: %d, want 0", n)
+	}
+	must(t, l.MarkMergeDue(ctx, []c.FileID{ids[0], ids[2], outside}, false))
+	if n := count(); n != 2 {
+		t.Errorf("due: %d, want the 2 library files marked", n)
+	}
+	same(t, "counting drops no mark", mergeDueFiles(t, l), []c.FileID{ids[0], ids[2]})
 }
 
 // suggestion is a merge's suggestion of a tag.

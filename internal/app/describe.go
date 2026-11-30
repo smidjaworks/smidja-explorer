@@ -66,6 +66,9 @@ type Describe struct {
 	// SwitchDone is told a role whose pending model has described every
 	// file it must cover: the switch can end (ADR 0014). nil tells no one.
 	SwitchDone func(ctx context.Context, role c.ModelRole)
+	// Jobs has a line for each model in a role. nil reports to no one.
+	// Set it with UseModels.
+	Jobs *JobBoard
 
 	wake chan struct{}
 	life group
@@ -156,6 +159,7 @@ func (d *Describe) loop(ctx context.Context) {
 			log.Printf("describe: the conditions that changed: %v", err)
 		}
 		if !d.mayRun() {
+			d.stopPasses()
 			d.sleep(ctx, backlogIdle)
 			continue
 		}
@@ -177,6 +181,7 @@ func (d *Describe) loop(ctx context.Context) {
 		}
 		if n == 0 {
 			d.endSwitches(ctx, running)
+			d.endPasses()
 		}
 		if n == 0 && d.sleep(ctx, describePoll) {
 			d.Kick()
@@ -323,5 +328,6 @@ func (d *Describe) counted(model string, n int) {
 	d.mu.Lock()
 	d.done[model] += n
 	d.mu.Unlock()
+	d.line(model).Add(n)
 	d.progress(false)
 }

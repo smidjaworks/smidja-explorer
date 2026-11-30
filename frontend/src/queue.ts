@@ -14,6 +14,8 @@ export const LIST_LIMIT = 200;
 
 /** The failed files, the latest first; null until they are read. */
 export const failures = signal<readonly api.JobFailure[] | null>(null);
+/** Whose failures the list shows: "all", a kind, or "describe:<model>" (board 6, rule 9). */
+export const failKind = signal<string>(api.ALL_KINDS);
 
 /**
  * What the heading says (board 29): the work runs, the owner paused it, the
@@ -37,27 +39,6 @@ export function heading(): Heading {
   return pill;
 }
 
-/** What a line of the backlog says of its work now. */
-export type LineState = "done" | "running" | "held" | "paused";
-
-/** The state of the thumbnails' line. */
-export function thumbnailState(): LineState {
-  const { done, total } = progress();
-  const h = heading();
-  if (done >= total) return "done";
-  if (h.kind === "paused" || h.kind === "pausedUntil" || h.kind === "stopped") return "paused";
-  return h.kind === "held" ? "held" : "running";
-}
-
-/** The state of a model's line: done when nothing is left, else held while the models are, else running. */
-export function modelState(left: number): LineState {
-  if (left === 0) return "done";
-  const h = heading();
-  if (h.kind === "paused" || h.kind === "pausedUntil" || h.kind === "stopped") return "paused";
-  const bg = jobs.background.value;
-  return jobs.heavyHold(bg?.heavyReason) ? "held" : "running";
-}
-
 /** How far the thumbnails are: made since the queue was last empty, of all there are to make. */
 export function progress(): { done: number; total: number } {
   const t = jobs.thumbnails.value;
@@ -69,7 +50,7 @@ export function progress(): { done: number; total: number } {
 /** Reads the failed files again. A failed read leaves the list as it was. */
 export async function load(): Promise<void> {
   try {
-    failures.value = await api.failures(LIST_LIMIT);
+    failures.value = await api.failuresOf(failKind.value, LIST_LIMIT);
   } catch (err: unknown) {
     s.report(err);
   }
@@ -78,10 +59,16 @@ export async function load(): Promise<void> {
 /** Puts every failed file back in the queue, then reads the list again. */
 export async function retryAll(): Promise<void> {
   try {
-    await api.retryFailed();
+    await api.retryFailedOf(failKind.value);
   } catch (err: unknown) {
     s.report(err);
   }
+  await load();
+}
+
+/** Shows the failures of one line, or all ("N failed" on a line, or the choice above the list). */
+export async function showFailures(kind: string): Promise<void> {
+  failKind.value = kind;
   await load();
 }
 

@@ -83,6 +83,8 @@ type Classifier struct {
 	// the scheduler looks at their conditional roles again at once. nil
 	// tells no one. Set it before Start.
 	Conditioned func(files []c.FileID)
+	// Line is the classifier's line of the Queue. nil reports to no one.
+	Line *JobLine
 
 	clock func() time.Time
 	wake  chan struct{}
@@ -131,7 +133,9 @@ func (k *Classifier) Enqueue(files []c.FileID) {
 
 func (k *Classifier) loop(ctx context.Context) {
 	for {
-		if err := k.pass(ctx); err != nil && ctx.Err() == nil {
+		err := k.pass(ctx)
+		k.Line.End(err)
+		if err != nil && ctx.Err() == nil {
 			log.Printf("classifier: %v", err)
 		}
 		if !k.wait(ctx) {
@@ -266,6 +270,7 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 	if err != nil || len(tickets) == 0 {
 		return 0, err
 	}
+	k.fitting(ctx, len(tickets))
 	model := m.Embedder.Info().ID
 	loaded, err := k.loader.Get(ctx, model)
 	if err != nil {
@@ -291,6 +296,7 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 			return 0, err
 		}
 	}
+	k.Line.Made(len(tickets))
 	return len(tickets), nil
 }
 
@@ -495,6 +501,8 @@ func (k *Classifier) scoreNew(ctx context.Context, m ClassifierModel) (int, erro
 	if err != nil || len(files) == 0 {
 		return 0, err
 	}
+	k.Line.Start(0)
+	defer k.Line.Add(len(files))
 	vecs, err := k.vecs.GetVectors(ctx, model, files)
 	if err != nil {
 		return 0, err

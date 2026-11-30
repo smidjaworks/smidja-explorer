@@ -10,6 +10,7 @@ import * as filemodels from "./filemodels";
 import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
+import * as queuelines from "./queuelines";
 import * as library from "./library";
 import * as lookalikes from "./lookalikes";
 import * as metadata from "./metadata";
@@ -54,6 +55,7 @@ export function start(): void {
 /** Reads the background work, the transfers, the missing files, the count of duplicates, the review counts, the pins, the sites and batches, the search index and the export or import, and listens to their events. */
 function listenToWork(): void {
   jobs.start();
+  queuelines.start(); // every line of the Queue and the passes that ended (board 6)
   transfers.listen();
   missing.listen();
   dupes.listen();

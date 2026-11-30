@@ -42,7 +42,9 @@ func (d *Describe) batch(ctx context.Context, b modelBatch) error {
 		}
 	}
 	d.busy.Add(1)
+	line := d.batchStarts(b.role, len(files))
 	answers, err := d.ask(ctx, b.role, inputs)
+	line.Doing("", "", 0)
 	d.busy.Add(-1)
 	if err != nil {
 		d.batchFailed(ctx, files, err)
@@ -173,6 +175,7 @@ func (d *Describe) failed(ctx context.Context, j c.Job, err error) {
 	var werr *c.WorkerError
 	var rerr error
 	if errors.As(err, &werr) && permanent(werr.Code) {
+		d.line(j.Model).Failed(1)
 		rerr = d.lib.Fail(ctx, j.ID, werr.Code)
 	} else {
 		rerr = d.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), retryReason(err))

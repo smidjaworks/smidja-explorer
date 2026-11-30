@@ -20,6 +20,7 @@ const ComparisonFile = "tagger-comparison.json"
 func (k *Core) UseComparison(held func() bool, emit Emit) {
 	cmp := NewComparison(k.Lib, k.Models, k.mergeRules, filepath.Join(k.DataDir, ComparisonFile))
 	cmp.Held, cmp.Emit = held, emit
+	cmp.Line = k.Jobs.Line(api.JobCompare, "")
 	if k.Governor != nil {
 		cmp.Governor = k.Governor
 	}

@@ -30,6 +30,7 @@ import type {
   FileList,
   FileMetadata,
   FileRow,
+  Activity,
   JobFailure,
   JobStatus,
   LibraryDir,
@@ -78,7 +79,46 @@ interface Folder {
 }
 
 /** A jobs.progress of the thumbnails as a test sends it; refill is false unless given. */
-export type SentJobs = Omit<JobStatus, "kind" | "perMin" | "refill"> & Partial<Pick<JobStatus, "refill">>;
+export type SentJobs = Pick<JobStatus, "pending" | "running" | "failed" | "done" | "paused"> &
+  Partial<Omit<JobStatus, "kind">>;
+
+/** A line of the Queue as a test gives it: its kind and what it says; the rest zero. */
+export type SentLine = Pick<JobStatus, "kind"> & Partial<JobStatus>;
+
+/** A whole line from what a test gives. */
+export const lineOf = (l: SentLine): JobStatus => ({
+  model: "",
+  role: "",
+  state: "idle",
+  reason: "",
+  done: 0,
+  total: 0,
+  pending: 0,
+  running: 0,
+  failed: 0,
+  later: 0,
+  now: { code: "", path: "", count: 0 },
+  lastMs: 0,
+  nextMs: 0,
+  paused: false,
+  refill: false,
+  ...l,
+});
+
+/** A pass that ended, as a test gives it. */
+export const activityOf = (a: Pick<Activity, "kind"> & Partial<Activity>): Activity => ({
+  model: "",
+  startMs: 1_764_510_000_000,
+  endMs: 1_764_510_060_000,
+  result: "done",
+  reason: "",
+  files: 0,
+  failed: 0,
+  later: 0,
+  made: 0,
+  path: "",
+  ...a,
+});
 
 /** What a test steers the fake with. */
 export interface Controls {
@@ -118,6 +158,10 @@ export interface Controls {
   scan: (status: ScanStatus) => void;
   /** Sends a jobs.progress event with the thumbnail backlog, to whoever listens. */
   jobs: (rev: number, thumbnails: SentJobs) => void;
+  /** Sends jobs.progress with these lines of the Queue (board 6). */
+  lines: (rev: number, lines: readonly SentLine[]) => void;
+  /** Sends jobs.activity with a pass that ended, and keeps it for Activity(). */
+  activity: (a: Activity) => void;
   /** Sends background.state as the governor does: held for a reason, or let go with "". */
   governor: (reason: string) => void;
   /** Sends a worker.state event with this state ("failed", "starting", "ready"). */
@@ -1092,6 +1136,8 @@ function fakeEvents() {
   const thumbs = listeners<[number[], boolean]>();
   const tagChanges = listeners<[number[], boolean]>();
   const missed = listeners<[]>();
+  const passes = listeners<[Activity]>();
+  let ended: Activity[] = [];
   let failed: JobFailure[] = [];
   let rev = 0;
   let workerRev = 1;
@@ -1130,10 +1176,19 @@ function fakeEvents() {
     /** Starts the worker again, which says so. */
     restartWorker: vi.fn(async () => workerState("starting")),
     /** The files that could not be processed; Retry all empties the list. */
-    failures: vi.fn(async (): Promise<JobFailure[]> => [...failed]),
+    failures: vi.fn(async (): Promise<JobFailure[]> => failed.filter((f) => f.kind === "thumbnail")),
     retryFailed: vi.fn(async () => {
-      failed = [];
+      failed = failed.filter((f) => f.kind !== "thumbnail");
     }),
+    /** The failed files of a kind: "all" every kind. */
+    failuresOf: vi.fn(async (kind: string): Promise<JobFailure[]> =>
+      failed.filter((f) => kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)),
+    ),
+    retryFailedOf: vi.fn(async (kind: string) => {
+      failed = failed.filter((f) => !(kind === "all" || f.kind === (kind === "" ? "thumbnail" : kind)));
+    }),
+    activity: vi.fn(async (): Promise<Activity[]> => [...ended]),
+    onJobsActivity: vi.fn(passes.on),
     showLog: vi.fn(async () => undefined),
     diagnostics: vi.fn(async (): Promise<Diagnostics> => diagnosticsOf()),
     /** library.db as a start with nothing to say leaves it: checked a minute ago, whole. */
@@ -1183,9 +1238,15 @@ function fakeEvents() {
     else dirs.send(changed);
   };
   const sendJobs = (at: number, thumbnails: SentJobs): void =>
-    jobs.send(at, [{ kind: "thumbnail", perMin: 0, refill: false, ...thumbnails }]);
+    jobs.send(at, [lineOf({ kind: "thumbnail", ...thumbnails })]);
+  const sendLines = (at: number, lines: readonly SentLine[]): void => jobs.send(at, lines.map(lineOf));
+  const sendActivity = (a: Activity): void => {
+    ended = [a, ...ended].slice(0, 20);
+    passes.send(a);
+  };
   const reset = (): void => {
-    [dirs, resets, jobs, background, workers, thumbs, tagChanges, missed].forEach((l) => l.reset());
+    [dirs, resets, jobs, background, workers, thumbs, tagChanges, missed, passes].forEach((l) => l.reset());
+    ended = [];
     rev = 0;
     workerRev = 1;
     failed = [];
@@ -1214,6 +1275,8 @@ function fakeEvents() {
     spies,
     changedOnDisk,
     sendJobs,
+    sendLines,
+    sendActivity,
     governor,
     heavy,
     loaded,
@@ -1529,6 +1592,8 @@ export function fakeApi() {
     addFile: (dir, id) => added.set(dir, [...(added.get(dir) ?? []), id]),
     removeFile: (id) => gone.add(id),
     jobs: events.sendJobs,
+    lines: events.sendLines,
+    activity: events.sendActivity,
     governor: events.governor,
     workerState: events.workerState,
     fail: events.fail,
@@ -1617,6 +1682,35 @@ export function fakeApi() {
     PAUSE_MINUTES: 60,
     BACKGROUND_MODES: ["auto", "scheduled", "manual"],
     ROLE_PHOTO: "tagger:image:photo",
+    LINE_KINDS: [
+      "scan",
+      "thumbnail",
+      "sources",
+      "hash",
+      "describe",
+      "classify",
+      "merge",
+      "census",
+      "lookalike",
+      "search",
+      "cleanup",
+      "check",
+      "prune",
+      "export",
+      "import",
+      "download",
+      "transfer",
+      "compare",
+    ],
+    LINE_STATES: ["working", "waiting", "held", "paused", "idle"],
+    WAITS_FOR: "waits:",
+    WAIT_MORE_TAGS: "more_tags",
+    WAIT_QUIET: "quiet",
+    WAIT_SCHEDULE: "schedule",
+    WAIT_WATCHING: "watching",
+    CHECK_PASSED: "passed",
+    ACTIVITY_KEPT: 20,
+    ALL_KINDS: "all",
     toApiError,
     failInto,
     [CONTROLS]: controls,

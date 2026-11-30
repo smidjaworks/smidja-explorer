@@ -1,6 +1,7 @@
-// The queue (design board 29): what the background work is doing and why,
-// the worker, and the files that could not be processed. A tab of its own,
-// opened from the pill. The only markup written here is layout.
+// The queue (design board 6): every kind of background work and why it
+// waits, the files that could not be processed, the passes that ended, and
+// the worker. A tab of its own, opened from the pill. The only markup
+// written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
@@ -9,12 +10,15 @@ import * as bg from "../bgrules";
 import { t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
+import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
-import { Button, Progress, Status, type Tone } from "../ui";
+import { Button, SegmentedControl, Status, type Tone } from "../ui";
+import { lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
+import { QueueActivity } from "./QueueActivity";
+import { QueueLines } from "./QueueLines";
 import {
-  BacklogLines,
   HeadingText,
   HeavyHeading,
   OverrideButtons,
@@ -31,20 +35,21 @@ export function Queue(): JSX.Element | null {
 
 /** The open screen; the list of failures is read again whenever their count changes. */
 function OpenQueue(): JSX.Element {
-  const failed = jobs.thumbnails.value?.failed ?? 0;
+  const failed = lines.failedAll();
   useEffect(() => void queue.load(), [failed]);
+  useEffect(() => void lines.load(), []); // the whole state when opened (rule 16)
   useEffect(() => bg.watch(), []); // the card's reading, for why the models are held and its memory
   return (
     <div class="queue">
       <Problem />
       <Heading />
+      <QueueLines />
       <div class="queue__body">
-        <section class="panel queue__work" aria-label={t("queue.work")}>
-          <h2 class="queue__subheading">{t("queue.work")}</h2>
-          <Work />
-          <Worker />
-        </section>
         <Failures />
+        <div class="queue__side">
+          <QueueActivity />
+          <Worker />
+        </div>
       </div>
     </div>
   );
@@ -93,8 +98,28 @@ function headingParts(h: queue.Heading): JSX.Element {
     case "stopped":
       return <StoppedHeading stop={h.stop} />;
     default:
-      return <HeadingText title={t("queue.heading.idle")} text={t("queue.text.idle")} />;
+      return <IdleHeading />;
   }
+}
+
+/** Everything is up to date, when the last of it finished, and the one Pause (rule 13). */
+function IdleHeading(): JSX.Element {
+  const busy = lines.busyLine();
+  const held = lines.heldLine();
+  const last = lines.lastOf(lines.lines.value);
+  const text = last > 0 ? t("lines.idle.text", { last: lastText(last) }) : t("queue.text.idle");
+  return (
+    <>
+      {busy ? (
+        <HeadingText title={t("lines.busy.title", { line: lineName(busy) })} text={t("lines.busy.text")} />
+      ) : held ? (
+        <HeadingText title={stateText(held)} text={t("lines.held.text", { line: lineName(held) })} />
+      ) : (
+        <HeadingText title={t("queue.heading.idle")} text={text} />
+      )}
+      <Button onClick={() => void jobs.pause()}>{t("jobs.pause")}</Button>
+    </>
+  );
 }
 
 export interface StoppedHeadingProps {
@@ -117,30 +142,6 @@ function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   );
 }
 
-/** The word beside the kind of work. */
-function workWord(): string {
-  const h = queue.heading();
-  if (h.kind === "stopped") return t("queue.work.stopped");
-  if (h.kind === "paused" || h.kind === "held") return t("queue.work.paused");
-  return h.kind === "running" ? t("queue.work.running") : t("queue.work.done");
-}
-
-/** The thumbnails: how far they are, with a bar while there are some to make. */
-function Work(): JSX.Element {
-  const { done, total } = queue.progress();
-  return (
-    <div class="queue__job">
-      <div class="queue__job-line">
-        <span class="queue__job-name">{t("queue.work.thumbnails")}</span>
-        <span class="queue__mute">{workWord()}</span>
-        {total > 0 ? <span class="queue__count">{t("queue.work.count", { done, total })}</span> : null}
-      </div>
-      {total > 0 ? <Progress value={done} max={total} aria-label={t("queue.work.thumbnails")} /> : null}
-      <BacklogLines />
-    </div>
-  );
-}
-
 const workerTones: Readonly<Record<string, Tone>> = {
   ready: "ok",
   starting: "warn",
@@ -154,7 +155,7 @@ function Worker(): JSX.Element {
   const state = w?.state ?? "starting";
   const stop = w?.stop ? textFor(`queue.worker.stop.${w.stop}`) : undefined;
   return (
-    <div class="queue__worker">
+    <div class="panel queue__worker">
       <div class="queue__worker-head">
         <span class="queue__job-name">{t("queue.worker")}</span>
         <Status tone={workerTones[state] ?? "idle"}>{textFor(`queue.worker.state.${state}`) ?? state}</Status>
@@ -176,10 +177,37 @@ function Worker(): JSX.Element {
   );
 }
 
-/** The files that could not be processed, with Retry all and the log. */
+/** The choices above the failures: All, then each line with failures (rule 9). */
+function FailChoice(): JSX.Element | null {
+  const choices = lines.failChoices();
+  if (choices.length < 3) return null; // one line with failures: All says the same
+  const options = choices.map((c) => ({
+    value: c.key,
+    label: c.line
+      ? t("lines.fail.line", { name: lineName(c.line), count: c.count })
+      : t("lines.fail.all", { count: c.count }),
+  }));
+  return (
+    <SegmentedControl
+      options={options}
+      value={queue.failKind.value}
+      onChange={(kind) => void queue.showFailures(kind)}
+      aria-label={t("lines.fail.which")}
+    />
+  );
+}
+
+/** The failed count of the choice shown. */
+function failedShown(): number {
+  const kind = queue.failKind.value;
+  const choice = lines.failChoices().find((c) => c.key === kind);
+  return choice?.count ?? 0;
+}
+
+/** The files that could not be processed, with the choice of line, Retry all and the log. */
 function Failures(): JSX.Element {
   const list = queue.failures.value ?? [];
-  const count = Math.max(jobs.thumbnails.value?.failed ?? 0, list.length);
+  const count = Math.max(failedShown(), list.length);
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")}>
       <div class="queue__failures-head">
@@ -195,6 +223,7 @@ function Failures(): JSX.Element {
           {t("action.openLogFolder")}
         </Button>
       </div>
+      <FailChoice />
       {list.length > 0 ? <FailureTable rows={list} /> : <p class="queue__mute">{t("queue.failed.none")}</p>}
       {count > list.length ? <p class="queue__mute">{t("queue.failed.more", { shown: list.length, count })}</p> : null}
       <p class="queue__hint">{t("queue.failed.hint")}</p>
@@ -214,6 +243,7 @@ function FailureTable({ rows }: FailureTableProps): JSX.Element {
         <tr>
           <th>{t("queue.failed.file")}</th>
           <th>{t("queue.failed.folder")}</th>
+          <th>{t("queue.failed.step")}</th>
           <th>{t("queue.failed.reason")}</th>
           <th class="queue__tries">{t("queue.failed.tries")}</th>
         </tr>
@@ -244,6 +274,7 @@ function FailureRow({ failure: f }: FailureRowProps): JSX.Element {
     >
       <td class="queue__cell">{f.name}</td>
       <td class="queue__cell queue__path">{f.dir}</td>
+      <td class="queue__cell">{stepText(f.kind)}</td>
       <td>{textFor(`queue.reason.${f.code}`) ?? t("queue.reason.other")}</td>
       <td class="queue__tries queue__count">{Math.max(f.attempts, 1)}</td>
     </tr>

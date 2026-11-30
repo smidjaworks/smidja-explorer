@@ -100,6 +100,14 @@ func (l *Library) IsMergeDue(ctx context.Context, file c.FileID) (bool, error) {
 		Exists(ctx)
 }
 
+func (l *Library) CountMergeDue(ctx context.Context) (int, error) {
+	n, err := l.db.NewSelect().Model((*mergeDueRow)(nil)).
+		Join("JOIN files AS f ON f.id = md.file_id").
+		Where("NOT f.missing AND f.deleted_at = 0 AND f.dir_id IN " + inLibraries).
+		Count(ctx)
+	return int(n), err
+}
+
 // takenMark is a mark with whether its file is merged now.
 type takenMark struct {
 	Seq    int64 `bun:"seq"`

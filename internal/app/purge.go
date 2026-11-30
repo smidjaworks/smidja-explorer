@@ -5,6 +5,8 @@ import (
 	"log"
 	"time"
 
+	"reflib/internal/api"
+
 	c "reflib/internal/contracts"
 )
 
@@ -58,7 +60,11 @@ func (p *Purger) Stop() { p.runs.Stop() }
 
 // run purges once and says what went.
 func (p *Purger) run(ctx context.Context) {
+	line := p.core.Jobs.Line(api.JobPrune, "")
+	line.Start(0)
 	n, err := p.core.Purge(ctx, p.now())
+	line.Add(n)
+	line.End(err)
 	if err != nil {
 		if ctx.Err() == nil {
 			log.Printf("purge: %v", err)

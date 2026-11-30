@@ -47,6 +47,8 @@ type Comparison struct {
 	Governor c.Governor
 	// Emit sends compare.progress. nil sends nothing.
 	Emit Emit
+	// Line is the comparison's line of the Queue; nil has none.
+	Line *JobLine
 	// Unload unloads a model from the worker: the candidate once the run
 	// ends, unless it holds a role. nil unloads nothing.
 	Unload func(ctx context.Context, model string) error
@@ -171,6 +173,7 @@ func (k *Comparison) begin(taggers pair, kinds []c.TagType) error {
 		State: api.ComparisonRunning, Active: taggers[0].Info().ID, Candidate: taggers[1].Info().ID,
 	}
 	k.mu.Unlock()
+	k.Line.Start(0)
 	k.progress(true)
 	started := k.life.Go(func(life context.Context) {
 		stop := context.AfterFunc(life, cancel)
@@ -194,6 +197,7 @@ func (k *Comparison) finish(err error) {
 		st = api.ComparisonProgress{State: api.ComparisonFailed, Reason: retryReason(err)}
 	}
 	k.change(true, func(now *api.ComparisonProgress) { *now = st })
+	k.Line.End(err)
 	k.mu.Lock()
 	k.cancel = nil
 	k.mu.Unlock()
@@ -220,7 +224,9 @@ func (k *Comparison) unload(model string) {
 func (k *Comparison) change(now bool, edit func(st *api.ComparisonProgress)) {
 	k.mu.Lock()
 	edit(&k.now)
+	st := k.now
 	k.mu.Unlock()
+	k.follow(st)
 	k.progress(now)
 }
 

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"reflib/internal/api"
 	"reflib/internal/classify"
 	"reflib/internal/merge"
 	"reflib/internal/models"
@@ -171,7 +172,9 @@ func (k *Core) UseModels(roles *ModelRoles, d *Describe, census *Census) {
 	if census != nil && census.Counted == nil {
 		census.Counted = func() { k.sendReviewCount(context.Background()) }
 	}
+	k.modelLines(d, census)
 	roles.OnChange(func(reg *models.Registry) {
+		k.Jobs.Changed()
 		if k.Merge != nil {
 			k.Merge.SetModels(MergeModels(reg))
 		}
@@ -210,6 +213,7 @@ func (k *Core) claimSettled(ctx context.Context, files ...c.FileID) {
 func (k *Core) UseClassifier(cl *Classifier) {
 	k.Classifier = cl
 	roles := k.Models
+	cl.Line = k.Jobs.Line(api.JobClassify, "")
 	cl.Model = func() (ClassifierModel, bool) {
 		reg := roles.Registry()
 		e, ok := reg.Embedder(c.KindImage)

@@ -1,0 +1,91 @@
+package app
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// failEvery makes the jobs and has every one fail for good.
+func failEvery(t *testing.T, bt *backlogTest, jobs []c.Job) {
+	t.Helper()
+	ctx := context.Background()
+	if err := bt.lib.Ensure(ctx, jobs, false); err != nil {
+		t.Fatal(err)
+	}
+	taken, err := bt.lib.Take(ctx, []c.JobKind{c.JobThumbnail, c.JobDescribe}, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, j := range taken {
+		if err := bt.lib.Fail(ctx, j.ID, c.ErrDecodeFailed); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// settled has the file read with an MD5 of its own and claimed: its
+// describe jobs may be made.
+func settled(t *testing.T, bt *backlogTest, f c.File) {
+	t.Helper()
+	ctx := context.Background()
+	if err := bt.lib.SetProbe(ctx, f.ID, c.ProbeInfo{Width: 4, Height: 3, MD5: "md5-" + f.Name}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bt.lib.ClaimNew(ctx, f.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFailuresAreListedByKindByModelAndAll(t *testing.T) {
+	bt := newBacklogTest(t)
+	bt.addLibrary(t)
+	files := bt.files(t)
+	a, b := files["a.png"], files["c.jpg"]
+	settled(t, bt, a)
+	settled(t, bt, b)
+	failEvery(t, bt, []c.Job{
+		{File: a.ID, Kind: c.JobDescribe, Producer: c.ProducerTagger, Model: "pixai"},
+		{File: b.ID, Kind: c.JobDescribe, Producer: c.ProducerEmbedder, Model: "siglip"},
+	}) // and the 3 thumbnails queued by the walk
+	jobs := NewJobService(bt.core)
+	kinds := func(kind string) []string {
+		t.Helper()
+		got, err := jobs.Failures(kind, 50)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := mapSlice(got, func(f api.JobFailure) string { return f.Kind })
+		slices.Sort(out)
+		return out
+	}
+	if got := kinds(""); len(got) != 3 || got[0] != "thumbnail" {
+		t.Errorf("the thumbnails: %v", got)
+	}
+	if got := kinds("describe:pixai"); !slices.Equal(got, []string{"describe:pixai"}) {
+		t.Errorf("one model's: %v", got)
+	}
+	if got := kinds("all"); len(got) != 5 || got[0] != "describe:pixai" || got[1] != "describe:siglip" {
+		t.Errorf("every kind: %v", got)
+	}
+	if got, _ := jobs.Failures("all", 2); len(got) != 2 {
+		t.Errorf("at most 2: %d", len(got))
+	}
+
+	if err := jobs.RetryFailed("describe:pixai"); err != nil {
+		t.Fatal(err)
+	}
+	if got := kinds("all"); len(got) != 4 || slices.Contains(got, "describe:pixai") {
+		t.Errorf("after retrying one model's: %v", got)
+	}
+	if err := jobs.RetryFailed("all"); err != nil {
+		t.Fatal(err)
+	}
+	if got := kinds("all"); len(got) != 0 {
+		t.Errorf("after Retry all: %v", got)
+	}
+}

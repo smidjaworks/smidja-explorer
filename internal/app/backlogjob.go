@@ -24,6 +24,7 @@ func (b *Backlog) one(ctx context.Context, j c.Job) error {
 		err = b.lib.Retry(ctx, j.ID, time.Now().Add(backlogRetry), c.JobErrAway)
 	case errors.Is(err, errNoThumb):
 		b.problem(ctx, j.File, failReason(err))
+		b.Line.Failed(1)
 		err = b.lib.Fail(ctx, j.ID, failReason(err))
 	case errors.Is(err, worker.ErrHung):
 		b.hung(j)
@@ -127,7 +128,7 @@ func (b *Backlog) count() {
 	b.mu.Lock()
 	b.finished++
 	b.mu.Unlock()
-	b.progress(false)
+	b.Line.Add(1)
 }
 
 // Status is how far the backlog is. A refill ends here, when the queue is
@@ -155,21 +156,24 @@ func (b *Backlog) Status(ctx context.Context) (api.JobStatus, error) {
 	return st, nil
 }
 
-// progress sends jobs.progress, at most every progressEvery unless now is
-// set. The status is read under the sequence's lock, so the newest event
-// always says the newest state.
-func (b *Backlog) progress(now bool) {
-	if b.Emit == nil || !b.sent.due(now) {
-		return
+// progress has the board send the thumbnails' line with the others; now
+// is kept for the callers' sake, the board sends at most once a second.
+func (b *Backlog) progress(bool) { b.Line.Changed() }
+
+// fillLine completes the thumbnails' line from the queue: what is due,
+// with the worker, failed and done since it was last empty; it works while
+// anything is due.
+func (b *Backlog) fillLine(ctx context.Context, st *api.JobStatus) error {
+	own, err := b.Status(ctx)
+	if err != nil {
+		return err
 	}
-	b.progressRevs.send(b.Emit, api.EvJobsProgress, func(rev api.Rev) (any, bool) {
-		st, err := b.Status(context.Background())
-		if err != nil {
-			log.Printf("backlog: %v", err)
-			return nil, false
-		}
-		return api.JobsProgress{Rev: rev, Jobs: []api.JobStatus{st}}, true
-	})
+	st.Pending, st.Running, st.Failed, st.Done = own.Pending, own.Running, own.Failed, own.Done
+	st.Paused, st.Refill = own.Paused, own.Refill
+	if own.Pending+own.Running > 0 && st.State == api.JobIdle {
+		st.State = api.JobWorking
+	}
+	return nil
 }
 
 // Background is whether background work runs, and why not.
@@ -187,7 +191,10 @@ func (b *Backlog) background(rev api.Rev) api.BackgroundState {
 
 // Announce sends background.state again: the heavy work's hold or the
 // owner's override changed.
-func (b *Backlog) Announce() { b.sendBackground() }
+func (b *Backlog) Announce() {
+	b.sendBackground()
+	b.progress(true)
+}
 
 // lightState is the backlog's own state.
 func (b *Backlog) lightState(rev api.Rev) api.BackgroundState {
