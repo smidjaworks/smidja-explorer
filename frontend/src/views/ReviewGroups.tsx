@@ -8,13 +8,13 @@ import type { JSX } from "preact";
 import type { ReviewGroup } from "../api";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
-import { GroupHeader, ListRow, Button, type ListCell } from "../ui";
+import { Banner, GroupHeader, ListRow, Button, type ListCell } from "../ui";
 import { kindName } from "./TagField";
 
 /** The name, how sure, how many files. */
 const COLUMNS = "minmax(0, 1fr) 44px 44px";
-/** A new name: the name as found, its kind, its site, how many files. */
-const NAME_COLUMNS = "minmax(0, 1fr) 72px 72px 44px";
+/** A new name: the name as found, its kind, the series proposed with it, its site, how many files. */
+const NAME_COLUMNS = "minmax(0, 1fr) 72px minmax(0, 1fr) 72px 44px";
 
 export interface ReviewGroupsProps {
   groups: readonly ReviewGroup[];
@@ -62,7 +62,8 @@ const moreLabel = (names: boolean, count: number): string =>
 export function groupCells(g: ReviewGroup): readonly (string | ListCell)[] {
   const files: ListCell = { text: formatNumber(g.files), mono: true };
   const name = review.groupName(g);
-  if (g.kind === "unresolved") return [name, kindName(g.type), g.siteName || t("review.site.none"), files];
+  if (g.kind === "unresolved")
+    return [name, kindName(g.type), g.series?.[0] ?? "", g.siteName || t("review.site.none"), files];
   return [name, { text: formatPercent(g.score), mono: true }, files];
 }
 
@@ -76,11 +77,18 @@ function NameRows({ groups, chosen }: NameRowsProps): JSX.Element {
   const head = [
     t("review.names.head.name"),
     t("review.names.head.kind"),
+    t("review.names.head.series"),
     t("review.names.head.site"),
     t("review.names.head.files"),
   ];
+  const waiting = review.counts.value.waiting;
   return (
     <div class="dupes__kind" role="table" aria-label={t("review.kind.names")}>
+      {waiting > 0 ? (
+        <Banner title={t("review.waiting", { count: waiting })}>
+          {t("review.waitingBody", { count: review.CENSUS_MIN })}
+        </Banner>
+      ) : null}
       <ListRow header columns={NAME_COLUMNS} cells={head} />
       {groups.map((g) => (
         <GroupRow key={g.key} group={g} selected={g.key === chosen || review.picked.value.has(g.key)} />

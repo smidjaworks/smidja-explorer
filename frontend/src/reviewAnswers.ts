@@ -10,7 +10,7 @@ import * as api from "./api";
 import { say } from "./notice";
 import * as review from "./review";
 import * as s from "./state";
-import { readVocabulary } from "./tagging";
+import { readVocabulary, withSeries } from "./tagging";
 
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
@@ -100,6 +100,13 @@ export async function createTag(name: string, kind: api.TagKind): Promise<void> 
   const g = review.current();
   if (!g || g.kind !== "unresolved") return;
   await created(() => api.createTags([{ key: g.key, name, kind }]));
+}
+
+/** Makes a character of the new name shown and gives it the series its tagger proposed, made when new. */
+export async function createWithSeries(name: string, series: string): Promise<void> {
+  const g = review.current();
+  if (!g || g.kind !== "unresolved") return;
+  await created(async () => withSeries(await api.createTags([{ key: g.key, name, kind: "character" }]), series));
 }
 
 /** Makes a tag of each new name picked, as found and of its kind. */

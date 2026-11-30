@@ -93,6 +93,16 @@ export interface Partly {
   left: readonly UndoLeft[];
 }
 
+/** The photo tagger's rule set on folders (board 48): the mode, the first folder's name, how many, and the files it made due or took JoyTag's tags off; Undo. */
+export interface PhotoRuleSet {
+  kind: "photoRule";
+  mode: "always" | "never" | "";
+  name: string;
+  folders: number;
+  due: number;
+  dropped: number;
+}
+
 /** An undo or a redo refused, with the reason code; "Show the history". */
 export interface Refused {
   kind: "refused";
@@ -133,6 +143,7 @@ export type Notice =
   | StepRedone
   | Partly
   | Refused
+  | PhotoRuleSet
   | ModelsMoved
   | LookalikesMoved;
 

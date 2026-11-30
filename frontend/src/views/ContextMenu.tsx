@@ -19,6 +19,10 @@ import {
   undoItems,
   type CollectionPick,
   type UndoCommand,
+  isPhotoPick,
+  photoSubmenu,
+  runPhotoPick,
+  type PhotoPick,
 } from "./menuParts";
 import { Popover } from "./Popover";
 
@@ -44,7 +48,8 @@ type MenuCommand =
   | "recycle"
   | "similar"
   | UndoCommand
-  | CollectionPick;
+  | CollectionPick
+  | PhotoPick;
 
 /** Cut and Copy, and Paste into a folder while something waits to be pasted. */
 function moveItems(): MenuEntry<MenuCommand>[] {
@@ -86,6 +91,12 @@ function tagItems(): MenuEntry<MenuCommand>[] {
     favouriteItem(),
     collectionSubmenu(false),
   ];
+}
+
+/** "Photo tagger ›" while library folders are selected (board 48). */
+function photoItems(): MenuEntry<MenuCommand>[] {
+  const dirs = act.selectedLibraryDirs();
+  return dirs.length === 0 ? [] : ["-", photoSubmenu<MenuCommand>(dirs.map((d) => d.path))];
 }
 
 /** Pin to sidebar, or Unpin when every selected entry has a pin (board 34). */
@@ -130,6 +141,7 @@ function entryItems(): MenuEntry<MenuCommand>[] {
     ...moveItems(),
     { value: "rename", label: t("action.rename"), hint: t("key.rename") },
     ...tagItems(),
+    ...photoItems(),
     ...deleteItems(),
   ];
 }
@@ -170,6 +182,7 @@ function chooseCollected(command: Collected): void {
 function choose(command: MenuCommand): void {
   act.closeMenu();
   if (isUndoCommand(command)) runUndo(command);
+  else if (isPhotoPick(command)) runPhotoPick(command, act.selectedLibraryDirs());
   else if (isCollected(command)) chooseCollected(command);
   else if (command === "open") act.openTarget();
   else act.run(command);

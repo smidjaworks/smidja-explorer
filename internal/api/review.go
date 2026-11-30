@@ -19,6 +19,9 @@ type ReviewCount struct {
 	NewNamesFromSites int `json:"newNamesFromSites"`
 	Total             int `json:"total"`
 	Files             int `json:"files"`
+	// Waiting are the taggers' general names under the 20-file gate (ADR
+	// 0047 §3): not in review until a tagger gives each on 20 files.
+	Waiting int `json:"waiting"`
 }
 
 // IgnoredNameDTO is a name the merge drops, by key, and whether it is one
@@ -49,6 +52,9 @@ type ReviewGroupDTO struct {
 	// none is known, and for suggestions.
 	Site     string `json:"site"`
 	SiteName string `json:"siteName"`
+	// Series are, for a new character name a tagger gave, the series its
+	// map proposes; created with it, unless a tag has them.
+	Series []string `json:"series"`
 }
 
 // ReviewGroupPage is a page of groups with how many there are.
@@ -72,12 +78,24 @@ type ReviewFileDTO struct {
 // "source_post"), the sidecar's format ("txt", "json", "yaml"), what of it
 // ("tag", "keyword", "creator", "artist", "name_tag"), the text as written,
 // and what it gives, 0 to 1.
+//
+// The models' evidence (producers "tagger" and "classifier", ADR 0047 §3,
+// §8) adds Model, the model's ID, which the UI names by its catalogue
+// entry, and Raw, the model's own score before its trust, 0 to 1. The
+// classifier's adds its rule: Rule "phrase" is the tag's description,
+// "centroid" and "linear" the owner's examples, with Positives confirmed
+// and Negatives rejected.
 type EvidenceDTO struct {
-	Producer string  `json:"producer"`
-	Format   string  `json:"format"`
-	From     string  `json:"from"`
-	Text     string  `json:"text"`
-	Score    float64 `json:"score"`
+	Producer  string  `json:"producer"`
+	Format    string  `json:"format"`
+	From      string  `json:"from"`
+	Text      string  `json:"text"`
+	Score     float64 `json:"score"`
+	Model     string  `json:"model"`
+	Raw       float64 `json:"raw"`
+	Rule      string  `json:"rule"`
+	Positives int     `json:"positives"`
+	Negatives int     `json:"negatives"`
 }
 
 // CandidateDTO is a tag an item proposes (0 for a new name) with its
@@ -102,6 +120,9 @@ type ReviewEntryDTO struct {
 	Score      float64        `json:"score"`
 	Candidates []CandidateDTO `json:"candidates"`
 	Disagreed  []CandidateDTO `json:"disagreed"`
+	// Series are, for a new character name a tagger gave, the series its
+	// map proposes.
+	Series []string `json:"series"`
 }
 
 // FileReviewDTO is everything waiting on one file. Due is true while the

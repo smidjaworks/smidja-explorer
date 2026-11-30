@@ -27,6 +27,8 @@ export interface ReviewData {
   onFile: Map<number, FileReview>;
   /** The ignored names, as Ignored lists them. */
   ignored: IgnoredName[];
+  /** The general names that wait for 20 files (phase 4). */
+  waiting: number;
 }
 
 /** A group as Go sends it, with what a test does not give. */
@@ -50,7 +52,7 @@ export const reviewFiles = (
   producers: readonly string[] = ["sidecar"],
 ): ReviewFile[] => ids.map((file) => ({ file, item: 0, score, producers }));
 
-const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map(), ignored: [] });
+const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: new Map(), ignored: [], waiting: 0 });
 
 export function fakeReview(act: () => Promise<void>) {
   const data = empty();
@@ -65,7 +67,7 @@ export function fakeReview(act: () => Promise<void>) {
       newNamesFromSites: (data.groups.get("unresolved") ?? []).filter((g) => g.site !== "").length,
     };
     const files = new Set([...data.files.values()].flat().map((f) => f.file)).size;
-    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files };
+    return { ...c, total: c.suggested + c.unsure + c.conflicts + c.newNames, files, waiting: data.waiting };
   };
   /** Takes answered files out of every group of a kind with that key; a group left empty goes. */
   const answered = (kinds: readonly ReviewKind[], key: string, files: readonly number[]): void => {

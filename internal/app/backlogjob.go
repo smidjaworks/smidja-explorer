@@ -175,8 +175,22 @@ func (b *Backlog) progress(now bool) {
 // Background is whether background work runs, and why not.
 func (b *Backlog) Background() api.BackgroundState { return b.background(b.stateRevs.last()) }
 
-// background is the state with its revision.
+// background is the state with its revision, with the heavy work's hold
+// and the owner's override when Heavy is set.
 func (b *Backlog) background(rev api.Rev) api.BackgroundState {
+	st := b.lightState(rev)
+	if b.Heavy != nil {
+		b.Heavy(&st)
+	}
+	return st
+}
+
+// Announce sends background.state again: the heavy work's hold or the
+// owner's override changed.
+func (b *Backlog) Announce() { b.sendBackground() }
+
+// lightState is the backlog's own state.
+func (b *Backlog) lightState(rev api.Rev) api.BackgroundState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	st := api.BackgroundState{Rev: rev, Light: "run", Heavy: "run"}

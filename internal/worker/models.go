@@ -257,6 +257,7 @@ func (s *Supervisor) load(ctx context.Context, cl *Client, p c.LoadModelParams, 
 	s.mu.Lock()
 	s.models.remember(p)
 	s.mu.Unlock()
+	s.reportModels()
 	return nil
 }
 
@@ -317,6 +318,9 @@ func (s *Supervisor) UnloadModel(ctx context.Context, model string) error {
 		cl = nil
 	}
 	s.mu.Unlock()
+	if loaded {
+		defer s.reportModels()
+	}
 	if !loaded || cl == nil {
 		return nil
 	}

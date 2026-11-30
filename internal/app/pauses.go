@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"slices"
 	"strings"
@@ -20,28 +21,46 @@ import (
 type Pauses struct {
 	FullScreen bool `json:"fullScreen"` // a full-screen program is in front
 	Battery    bool `json:"battery"`    // the machine runs on battery
+	// GPU holds heavy work while other programs use the graphics card
+	// (phase 4). Stored switches from before it read as on.
+	GPU bool `json:"gpu"`
 }
 
-// DefaultPauses are the switches until the owner changes them: both on.
-var DefaultPauses = Pauses{FullScreen: true, Battery: true}
+// DefaultPauses are the switches until the owner changes them: all on.
+var DefaultPauses = Pauses{FullScreen: true, Battery: true, GPU: true}
 
 // keyPauses is the key of the switches.
 const keyPauses = "backgroundPauses"
 
 // storedPauses are the stored switches, or the defaults when none are
 // stored or what is stored does not parse.
+// A switch missing from what is stored keeps its default.
 func storedPauses(ctx context.Context, store c.SettingsStore) (Pauses, error) {
-	return readSettingOr(ctx, store, keyPauses, DefaultPauses)
+	text, ok, err := store.Setting(ctx, keyPauses)
+	if err != nil || !ok {
+		return DefaultPauses, err
+	}
+	return pausesFrom(text), nil
+}
+
+// pausesFrom reads stored switches over the defaults; text that does not
+// parse is the defaults.
+func pausesFrom(text string) Pauses {
+	p := DefaultPauses
+	if json.Unmarshal([]byte(text), &p) != nil {
+		return DefaultPauses
+	}
+	return p
 }
 
 // pausesIn is what the UI asks for.
 func pausesIn(next api.SettingsDTO) Pauses {
-	return Pauses{FullScreen: next.PauseFullScreen, Battery: next.PauseOnBattery}
+	return Pauses{FullScreen: next.PauseFullScreen, Battery: next.PauseOnBattery, GPU: next.PauseGPU}
 }
 
 // pausesOut adds the switches to what the UI gets.
 func pausesOut(s *api.SettingsDTO, p Pauses) {
-	s.PauseFullScreen, s.PauseOnBattery = p.FullScreen, p.Battery
+	s.PauseFullScreen, s.PauseOnBattery, s.PauseGPU = p.FullScreen, p.Battery, p.GPU
 }
 
 // LoadPauses hands the stored switches and rules to the governor. Call it
@@ -67,16 +86,16 @@ func (k *Core) putPauses(ctx context.Context, next api.SettingsDTO) error {
 		return err
 	}
 	if k.Governor != nil && k.Governor.SetPauses(p) {
-		log.Printf("governor: pause for a full-screen program %v, on battery %v", p.FullScreen, p.Battery)
+		log.Printf("governor: pause for a full-screen program %v, on battery %v, for others' use of the card %v", p.FullScreen, p.Battery, p.GPU)
 	}
 	return nil
 }
 
 // The modes of the heavy work, the values of contracts.Settings.BackgroundMode.
 const (
-	ModeAuto      = "auto"      // whenever the card and the programs allow
-	ModeScheduled = "scheduled" // set hours: only inside them
-	ModeManual    = "manual"    // "Only when I say": only after "Run now"
+	ModeAuto      = api.BackgroundAuto      // whenever the card and the programs allow
+	ModeScheduled = api.BackgroundScheduled // set hours: only inside them
+	ModeManual    = api.BackgroundManual    // "Only when I say": only after "Run now"
 )
 
 // BackgroundRules are the heavy work's settings of phase 4: its mode, the
@@ -117,6 +136,20 @@ func (k *Core) PutBackgroundRules(ctx context.Context, r BackgroundRules) error 
 		log.Printf("governor: heavy work %s, hours %d to %d, %d programs listed", r.Mode, r.Hours[0], r.Hours[1], len(r.Programs))
 	}
 	return nil
+}
+
+// rulesIn are the rules the UI asks for.
+func rulesIn(next api.SettingsDTO) BackgroundRules {
+	return BackgroundRules{
+		Mode: next.BackgroundMode, Hours: [2]int{next.BackgroundFrom, next.BackgroundTo},
+		Programs: next.BackgroundPrograms,
+	}
+}
+
+// rulesOut adds the rules to what the UI gets.
+func rulesOut(s *api.SettingsDTO, r BackgroundRules) {
+	s.BackgroundMode, s.BackgroundFrom, s.BackgroundTo = r.Mode, r.Hours[0], r.Hours[1]
+	s.BackgroundPrograms = append([]string{}, r.Programs...)
 }
 
 // sound is r with an unknown mode as ModeAuto, hours outside a day as the

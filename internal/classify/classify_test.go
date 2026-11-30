@@ -187,3 +187,22 @@ func TestRankIsNearestFirst(t *testing.T) {
 		t.Errorf("ranked %+v", got)
 	}
 }
+
+func TestRankRuleIsMostProbableFirst(t *testing.T) {
+	r := c.ClassifierRule{Kind: c.RuleCentroid, Weights: []float32{1, 0}, CalibA: 10, CalibB: -5}
+	views := Given(map[c.FileID][]c.ViewVector{
+		1: {{Vec: []float32{0, 1}}},
+		2: {{Vec: []float32{0.6, 0.8}}, {Vec: []float32{1, 0}}},
+		3: {{Vec: []float32{0.8, 0.6}}},
+	})
+	got := RankRule(views, r, 2)
+	if len(got) != 2 || got[0].File != 2 || got[1].File != 3 {
+		t.Fatalf("ranked %+v", got)
+	}
+	if got[0].Cosine <= got[1].Cosine || got[0].Cosine > 1 || got[1].Cosine < 0 {
+		t.Errorf("the scores are not probabilities, best first: %+v", got)
+	}
+	if RankRule(views, r, 0) != nil {
+		t.Error("none asked for")
+	}
+}

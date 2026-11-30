@@ -369,10 +369,18 @@ func (l *Library) FilesMatching(_ context.Context, files []c.FileID, role c.Mode
 		if f == nil {
 			continue
 		}
-		switch l.nearestRule(f.Dir, role) {
-		case c.RoleAlways:
+		state := c.TagState("")
+		if ok {
+			state = l.assigned[id][tag].State
+		}
+		switch rule := l.nearestRule(f.Dir, role); {
+		case state == c.TagConfirmed:
 			out[id] = c.MatchYes
-		case c.RoleNever:
+		case state == c.TagRejected:
+			out[id] = c.MatchNo
+		case rule == c.RoleAlways:
+			out[id] = c.MatchYes
+		case rule == c.RoleNever:
 			out[id] = c.MatchNo
 		default:
 			out[id] = l.conditionOf(id, tag, ok, cond)
@@ -408,16 +416,11 @@ func (l *Library) nearestRule(dir c.DirID, role c.ModelRole) c.RoleMode {
 	return ""
 }
 
-// conditionOf answers the condition from the owner's state of the tag and
-// the condition score. The lock is held.
+// conditionOf answers the condition from the condition score, the owner's
+// state of the tag and the folders' rules having said nothing. The lock is
+// held.
 func (l *Library) conditionOf(id c.FileID, tag c.TagID, known bool, cond c.RoleCondition) c.Matching {
 	if !known {
-		return c.MatchNo
-	}
-	switch l.assigned[id][tag].State {
-	case c.TagConfirmed:
-		return c.MatchYes
-	case c.TagRejected:
 		return c.MatchNo
 	}
 	score, ok := l.scores[scoreKey{id, tag, cond.Model}]
