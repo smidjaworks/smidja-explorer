@@ -100,6 +100,13 @@ export interface Refused {
   reason: string;
 }
 
+/** The models folder was moved (board 45): where to, and whether the old copies went to the recycle bin. */
+export interface ModelsMoved {
+  kind: "modelsMoved";
+  path: string;
+  binned: boolean;
+}
+
 /** The look-alike groups made again by Tighter or Looser (board 11): the likeness now, how many groups and files. */
 export interface LookalikesMoved {
   kind: "lookalikes";
@@ -126,6 +133,7 @@ export type Notice =
   | StepRedone
   | Partly
   | Refused
+  | ModelsMoved
   | LookalikesMoved;
 
 export const notice = signal<Notice | null>(null);

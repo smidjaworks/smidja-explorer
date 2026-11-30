@@ -11,7 +11,16 @@ import { applyTheme, asTheme, type Theme } from "./theme";
 export const open = signal(false);
 
 /** The sections of the screen, in the order of their list. */
-export const sections = ["folders", "files", "data", "background", "appearance", "keyboard", "about"] as const;
+export const sections = [
+  "folders",
+  "files",
+  "data",
+  "models",
+  "background",
+  "appearance",
+  "keyboard",
+  "about",
+] as const;
 export type Section = (typeof sections)[number];
 
 /** The section that is shown. */

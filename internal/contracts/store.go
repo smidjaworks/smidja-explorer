@@ -377,6 +377,10 @@ type TagStore interface {
 	// CountTagsIn does the same over the files a query matches; its order
 	// does not matter.
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// CountAnswered says, for each tag type, how many files not deleted
+	// carry a tag of it the owner confirmed or rejected: the answers the
+	// comparison of taggers checks against (ADR 0047 §3).
+	CountAnswered(ctx context.Context) (map[TagType]int, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).

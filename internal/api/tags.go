@@ -86,4 +86,8 @@ type TagAPI interface {
 	// NotDuplicates keeps the answer "Not the same" for two tags, until
 	// either is deleted or merged.
 	NotDuplicates(a, b int64) error
+	// AnsweredFiles says, by tag type ("general", "character", ...), how
+	// many files carry a tag of it the owner confirmed or rejected: what
+	// the comparison of taggers needs (board 47, ADR 0047 §3).
+	AnsweredFiles() (map[string]int, error)
 }

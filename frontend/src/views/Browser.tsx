@@ -8,6 +8,7 @@ import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagsShown } from "../tabs";
+import { compareShown, modelsShown } from "../tabs";
 import { lookalikesShown, similarShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
@@ -33,6 +34,8 @@ const toolShown = (): boolean =>
   duplicatesShown() ||
   reviewShown() ||
   historyShown() ||
+  modelsShown() ||
+  compareShown() ||
   lookalikesShown() ||
   similarShown() !== undefined;
 

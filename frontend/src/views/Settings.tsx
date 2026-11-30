@@ -16,6 +16,7 @@ import { themes } from "../theme";
 import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { AboutPage } from "./About";
 import { DataSection } from "./DataFolder";
+import { ModelsSection } from "./ModelsSettings";
 import { Exclusions } from "./Exclusions";
 import { RefusedBanner } from "./RefusedBanner";
 import { BackgroundSection, KeyboardSection } from "./SettingsMore";
@@ -72,6 +73,8 @@ function SectionContent(): JSX.Element {
       );
     case "data":
       return <DataSection />;
+    case "models":
+      return <ModelsSection />;
     case "background":
       return <BackgroundSection />;
     case "appearance":

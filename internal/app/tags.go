@@ -56,6 +56,20 @@ func (s *TagService) list(hidden bool) ([]api.TagDTO, error) {
 	return out, nil
 }
 
+// AnsweredFiles counts, by tag type, the files with a tag of it the owner
+// confirmed or rejected.
+func (s *TagService) AnsweredFiles() (map[string]int, error) {
+	counts, err := s.core.Lib.CountAnswered(context.Background())
+	if err != nil {
+		return nil, storeError(err, errTagUnknown())
+	}
+	out := make(map[string]int, len(counts))
+	for typ, n := range counts {
+		out[string(typ)] = n
+	}
+	return out, nil
+}
+
 func tagDTO(t c.Tag, count int) api.TagDTO {
 	return api.TagDTO{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Parent: int64(t.Parent),

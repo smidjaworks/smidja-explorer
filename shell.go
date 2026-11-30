@@ -241,6 +241,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 		return err
 	}
 	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), app.WorkerRunners(sh.host))
+	sh.roles.Announce = sh.manager.RolesMoved
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)

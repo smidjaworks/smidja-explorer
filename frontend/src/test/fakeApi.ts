@@ -13,6 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
+import type { ModelProgress, ModelsChanged } from "../api";
 import type {
   Exchange,
   BackgroundState,
@@ -64,6 +65,7 @@ import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
 import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
+import { fakeModels, type ModelsData } from "./fakeModels";
 import { fakeSearch, searchStateOf, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
 
 interface Folder {
@@ -174,6 +176,12 @@ export interface Controls {
   reviewCount: () => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
+  /** The model manager's screen, licence texts and downloaded licences (boards 9, 17, 45, 46). */
+  models: ModelsData;
+  /** Sends models.changed to whoever listens. */
+  modelsChanged: (e: ModelsChanged) => void;
+  /** Sends describe.progress with these models to whoever listens. */
+  modelProgress: (p: ModelProgress[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1391,7 +1399,9 @@ export function fakeApi() {
   const search = fakeSearch();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
+  const modelParts = fakeModels(refused.act, rejection);
   const parts = [
+    modelParts,
     refused,
     dirs,
     tags,
@@ -1435,6 +1445,7 @@ export function fakeApi() {
     ...collections.spies,
     ...views.spies,
     ...exchange.spies,
+    ...modelParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1485,6 +1496,9 @@ export function fakeApi() {
     made: undo.made,
     answerUndo: undo.answerNext,
     viewAway: views.away,
+    models: modelParts.data,
+    modelsChanged: modelParts.changed,
+    modelProgress: modelParts.progress,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());

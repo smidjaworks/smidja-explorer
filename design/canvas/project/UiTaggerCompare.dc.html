@@ -66,7 +66,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not enough answers yet</span>
-<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="tag" title="Not enough answers to compare" plain="{{yes}}" style="display: block">Confirm or reject tags on at least 200 files first: in Review or the viewer. 64 files have answers now.</x-import>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="tag" title="Not enough answers to compare" plain="{{yes}}" style="display: block"><span style="display: flex; flex-direction: column; gap: 4px"><span>37 of 200 answered</span><span>Confirm or reject tags on at least 200 files first, in Review or the viewer.</span></span></x-import>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -84,6 +84,11 @@ body{margin:0}
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built (WP11a)</span>
+<sc-for list="{{asBuilt}}" as="a" hint-placeholder-count="1"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{a.n}}</span> {{a.text}}</span></sc-for>
 </div>
 
 </div>
@@ -126,7 +131,10 @@ const questions = [
   { n: 'Q4', text: 'WD stays installed after a comparison; it is removed in Models like any model.' },
   { n: 'Q5', text: 'Switching the default tagger is a setting, not a step of undo.' },
 ];
-return { yes: true, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
+const asBuilt = [
+  { n: 'B1', text: "With fewer than 200 files answered in a kind, \"Not enough answers to compare\" with \"37 of 200 answered\" (the kind with most, general or character); from 200, \"No comparison yet\" until the report is built." },
+];
+return { yes: true, asBuilt, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
 }
 }
 </script>

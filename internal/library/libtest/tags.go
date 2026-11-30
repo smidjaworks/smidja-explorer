@@ -3,6 +3,7 @@ package libtest
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	c "reflib/internal/contracts"
 )
@@ -93,6 +94,30 @@ func testCountingTags(t *testing.T, l Store) {
 	must(t, err)
 	if want := []c.Alias{{Text: "crimson", Tag: red}}; !reflect.DeepEqual(aliases, want) {
 		t.Errorf("aliases: got %v, want %v", aliases, want)
+	}
+}
+
+func testCountingAnswers(t *testing.T, l Store) {
+	a, b, cc := fill(t, l)
+	red, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "red"})
+	blue, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "blue"})
+	miku, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "miku"})
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, red, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, blue, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{cc}, miku, c.TagRejected))
+	must(t, l.ReplaceSuggestions(ctx, cc, c.MergeResult{Assignments: []c.TagAssignment{
+		{File: cc, Tag: blue, State: c.TagSuggested, Confidence: 0.6, Producers: []string{"tagger"}},
+	}}))
+	got, err := l.CountAnswered(ctx)
+	must(t, err)
+	if want := map[c.TagType]int{c.TagGeneral: 2, c.TagCharacter: 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v (a suggestion is not an answer; a file counts once a type)", got, want)
+	}
+	must(t, l.MarkDeleted(ctx, []c.FileID{b}, time.Unix(100, 0)))
+	got, err = l.CountAnswered(ctx)
+	must(t, err)
+	if want := map[c.TagType]int{c.TagGeneral: 1, c.TagCharacter: 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("after a deletion: got %v, want %v", got, want)
 	}
 }
 
