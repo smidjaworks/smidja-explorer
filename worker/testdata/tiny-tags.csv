@@ -1,0 +1,9 @@
+id,tag_id,name,category,count,ips
+0,100,red,0,500,[]
+1,101,round,0,400,[]
+2,102,hatsune_miku,4,300,"[""vocaloid""]"
+3,103,vocaloid,3,200,[]
+4,104,general,9,100,[]
+5,105,"say_""hi"", twice",0,90,[]
+6,106,blue,0,80,[]
+7,107,artist_x,1,70,[]

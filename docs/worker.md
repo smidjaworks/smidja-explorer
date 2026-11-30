@@ -1,6 +1,6 @@
 # The worker: everything written in Zig
 
-`rlworker.exe` is the one part of the project that is not Go or TypeScript ([diagram](diagrams/worker.svg)). The decision is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the shim interfaces and the build are in [build.md](build.md#the-worker-in-detail); what exists today is listed in [worker/README.md](../worker/README.md). The model parts (8 to 10) are phase 4 design.
+`rlworker.exe` is the one part of the project that is not Go or TypeScript ([diagram](diagrams/worker.svg)). The decision is [ADR 0005](adr/0005-worker-process.md); the wire format is [protocol.md](design/protocol.md); the shim interfaces and the build are in [build.md](build.md#the-worker-in-detail); what exists today is listed in [worker/README.md](../worker/README.md).
 
 ## What the worker is
 
@@ -31,14 +31,14 @@ Why not Go: libvips and ONNX Runtime are C libraries, calling them from Go needs
 | 5 | Perceptual hash | In the Go app | |
 | 6 | Windows specifics | `os.zig` | 1 |
 | 7 | libvips shim and its Zig declarations | `vips_shim.c`, `vips_shim.h`, `shims.zig` | 1 |
-| 8 | Inference | `infer.zig` | 4 |
-| 9 | Model families | `models.zig` | 4 |
-| 10 | ONNX Runtime shim | `ort_shim.c`, `ort_shim.h` | 4 |
+| 8 | Inference | `infer.zig`, `prep.zig`, `cache.zig` | 4 |
+| 9 | Model families | `models.zig`, `labels.zig` | 4 |
+| 10 | ONNX Runtime shim | `ort.zig`, `ort_shim.c`, `ort_shim.h` | 4 |
 | 11 | Tokenizer | In the Go app | |
-| 12 | Tests | `test` blocks in each source file | 1 onwards |
+| 12 | Tests | `test` blocks in each source file; `modeltest.zig`, `gputest.zig` | 1 onwards |
 | 13 | Build script | `build.zig` (no `build.zig.zon`; libraries come from `cmd/fetchdeps`) | 0 |
 
-The whole worker should stay between 1,000 and 2,000 lines of Zig and a few hundred of C.
+The worker was planned at 1,000 to 2,000 lines of Zig and a few hundred of C; with the model path and its tests it is about 5,000 in all.
 
 ### 1. Start-up and reader loop (`main.zig`)
 
@@ -96,7 +96,7 @@ A metadata value is made valid UTF-8 first and cut to 64 KiB after, at a charact
 
 - The runtime state (not loaded, or loaded from a folder with a version and providers) and a table of loaded models, each with one ONNX session per input kind (image; tokens opened on first use), preprocessing settings, family, and what each session's input reads: element type (`float` or `float16`) and whether its batch size can vary.
 - One inference thread per model takes the first waiting request, waits up to `batch_wait_ms` for more and runs them as one batch, up to `max_batch` (1 for a model whose batch size is fixed).
-- Decoding for a batch runs on the pool in parallel; a file that fails is answered alone and left out. The resized inputs of every loaded image model are made from one decode and kept 10 seconds, at most 96 MB ([protocol](design/protocol.md#batches)).
+- Each request is read, decoded and turned into its tensor on the decode pool before it is queued; a file that fails is answered alone and never reaches the batch. The resized inputs of every loaded image model are made from one decode and kept 10 seconds, at most 96 MB ([protocol](design/protocol.md#batches)).
 - The output is split into one reply per request. Runtime failures map to `out_of_memory` or `internal`; a sticky CUDA error answers `internal` and exits with code 3.
 - `unload_model` stops accepting, finishes the queue, closes the sessions and frees their GPU memory. The CUDA context goes only with the process, so the app restarts the worker without the runtime when the card must be free at once.
 
@@ -123,13 +123,13 @@ Tokenizing is plain computation, so it is Go ([ADR 0007](adr/0007-ml-runtime-wit
 
 | Test | Checks | Built |
 |---|---|---|
-| Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, float formatting | Yes, without float formatting |
+| Unit tests (`zig build test`) | Parser, validation, the line reader and its 8 MiB limit, JSON strings (always valid UTF-8), base64, the thumbnail and metadata on PNGs made in the test (`testpng.zig`), the EXIF value cut, labels files, the cache, squash, crop and pad, transparency on the padding colour, tensors, score formatting | Yes |
 | Golden transcripts, shape | The parser accepts every request in the [golden folder](design/protocol/golden) | No |
 | Golden transcripts, replay | A real worker gives the listed `id` and error codes (`internal/worker/golden_test.go`) | Yes |
-| Model path on the CPU | The CPU build of ONNX Runtime (a test dependency fetched by `cmd/fetchdeps`) and a tiny ONNX model generated once into `worker/testdata` (a 16 by 16 input, a fixed linear layer and a sigmoid head, with its labels and reference outputs): `load_model` with `device` `cpu`, `embed`, `tag`, batching, both input element types, a fixed batch size; in `wails3 task test`, without a GPU ([ADR 0047](adr/0047-phase-4-fast-models.md) §16) | No |
+| Model path on the CPU | The CPU build of ONNX Runtime (a test dependency fetched by `cmd/fetchdeps`) and a tiny ONNX model generated once into `worker/testdata` (a 16 by 16 input, a fixed linear layer and a sigmoid head, with its labels and reference outputs): `load_model` with `device` `cpu`, `embed`, `tag`, batching, both input element types, a fixed batch size; in `wails3 task test`, without a GPU ([ADR 0047](adr/0047-phase-4-fast-models.md) §16). Generated by `cmd/tinyonnx` (Go, protobuf written by hand), which a Go test keeps in step with the committed files | Yes (`modeltest.zig`) |
 | Corpus run | Every corpus file gives a thumbnail or the expected error, never a crash or hang | No |
 | Parser fuzzing | Damaged lines never crash the reader | No |
-| Known-answer tests | Each model family matches its reference | Phase 4 |
+| Known-answer tests | SigLIP 2, PixAI and JoyTag on the graphics card match `internal/models/testdata/known-answer`: image cosine at least 0.99, text at least 0.999, the best phrase per image, strong tags within 0.2 (most within 0.01; the checkerboard's fine pattern resizes differently in libvips and Pillow) | Yes, when `REFLIB_TEST_MODELS` is set (`gputest.zig`) |
 | Soak run | Many thousands of requests with steady memory | No |
 
 ### 13. Build script

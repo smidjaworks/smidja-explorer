@@ -33,6 +33,28 @@ pub const ErrorCode = enum {
     }
 };
 
+/// Why a step failed, as the reply will say it: the code and a message of
+/// at most 400 bytes. `fail` fills it and gives the error to return, so a
+/// step deep inside reports exactly what the reply says:
+///
+///     return why.fail(.unsupported, "input {s} is {s}", .{ name, kind });
+pub const Failure = struct {
+    code: ErrorCode = .internal,
+    mem: [400]u8 = undefined,
+    len: usize = 0,
+
+    pub fn fail(self: *Failure, code: ErrorCode, comptime fmt: []const u8, args: anytype) error{Failed} {
+        self.code = code;
+        const written: []const u8 = std.fmt.bufPrint(&self.mem, fmt, args) catch &self.mem;
+        self.len = written.len;
+        return error.Failed;
+    }
+
+    pub fn message(self: *const Failure) []const u8 {
+        return self.mem[0..self.len];
+    }
+};
+
 pub const Method = enum {
     hello,
     thumbnail,
@@ -105,6 +127,13 @@ pub const Buf = struct {
 
     pub fn int(self: *Buf, v: anytype) !void {
         var tmp: [32]u8 = undefined;
+        try self.raw(std.fmt.bufPrint(&tmp, "{d}", .{v}) catch unreachable);
+    }
+
+    /// A finite float32 as the shortest JSON number that reads back as the
+    /// same float32.
+    pub fn float(self: *Buf, v: f32) !void {
+        var tmp: [64]u8 = undefined;
         try self.raw(std.fmt.bufPrint(&tmp, "{d}", .{v}) catch unreachable);
     }
 
@@ -370,23 +399,94 @@ pub const Fields = struct {
         if (v.array.items.len < min_len or v.array.items.len > max_len) self.fail(name, "has the wrong length");
     }
 
-    /// The required object `input` of `embed` and `tag`: its `kind` and that
-    /// kind's fields. A kind the worker does not know is no problem here; it
-    /// is answered `unsupported` once a model is reached.
-    pub fn input(self: *Fields) void {
-        const v = self.obj.get("input") orelse return self.fail("input", "is required");
-        if (v != .object) return self.fail("input", "must be an object");
-        var inner = Fields{ .obj = v.object, .alloc = self.alloc };
-        const kind = inner.str("kind");
-        if (std.mem.eql(u8, kind, "image")) {
-            _ = inner.str("path");
-        } else if (std.mem.eql(u8, kind, "tokens")) {
-            inner.intList("ids", 1, 4096);
+    /// The object `name` as its own `Fields`, or null when it is not there
+    /// (a problem when `required`). Read it, then hand it to `adopt`.
+    pub fn nested(self: *Fields, name: []const u8, required: bool) ?Fields {
+        const v = self.obj.get(name) orelse {
+            if (required) self.fail(name, "is required");
+            return null;
+        };
+        if (v != .object) {
+            self.fail(name, "must be an object");
+            return null;
         }
+        return .{ .obj = v.object, .alloc = self.alloc };
+    }
+
+    /// Takes the first problem of a nested object's fields, named under
+    /// `prefix`.
+    pub fn adopt(self: *Fields, inner: Fields, prefix: []const u8) void {
         if (self.problem != null) return;
         if (inner.problem) |msg| {
-            self.problem = std.fmt.allocPrint(self.alloc, "input.{s}", .{msg}) catch msg;
+            self.problem = std.fmt.allocPrint(self.alloc, "{s}.{s}", .{ prefix, msg }) catch msg;
         }
+    }
+
+    /// An optional number from `min` to `max`.
+    pub fn numberOr(self: *Fields, name: []const u8, min: f64, max: f64, default: f64) f64 {
+        if (self.obj.get(name) == null) return default;
+        return self.number(name, min, max);
+    }
+
+    /// A required list of three numbers.
+    pub fn triple(self: *Fields, name: []const u8) [3]f32 {
+        var out: [3]f32 = .{ 0, 0, 1 };
+        const v = self.obj.get(name) orelse {
+            self.fail(name, "is required");
+            return out;
+        };
+        if (v != .array or v.array.items.len != 3) {
+            self.fail(name, "must be a list of three numbers");
+            return out;
+        }
+        for (v.array.items, 0..) |item, i| {
+            out[i] = switch (item) {
+                .float => |f| @floatCast(f),
+                .integer => |n| @floatFromInt(n),
+                else => {
+                    self.fail(name, "must be a list of three numbers");
+                    return .{ 0, 0, 1 };
+                },
+            };
+        }
+        return out;
+    }
+
+    /// An optional colour: three integers from 0 to 255.
+    pub fn rgbOr(self: *Fields, name: []const u8, default: [3]u8) [3]u8 {
+        const v = self.obj.get(name) orelse return default;
+        var out = default;
+        if (v != .array or v.array.items.len != 3) {
+            self.fail(name, "must be three integers from 0 to 255");
+            return default;
+        }
+        for (v.array.items, 0..) |item, i| {
+            if (item != .integer or item.integer < 0 or item.integer > 255) {
+                self.fail(name, "must be three integers from 0 to 255");
+                return default;
+            }
+            out[i] = @intCast(item.integer);
+        }
+        return out;
+    }
+
+    /// A required, non-empty list of strings.
+    pub fn strList(self: *Fields, name: []const u8) []const std.json.Value {
+        const v = self.obj.get(name) orelse {
+            self.fail(name, "is required");
+            return &.{};
+        };
+        if (v != .array or v.array.items.len == 0) {
+            self.fail(name, "must be a list of strings");
+            return &.{};
+        }
+        for (v.array.items) |item| {
+            if (item != .string) {
+                self.fail(name, "must be a list of strings");
+                return &.{};
+            }
+        }
+        return v.array.items;
     }
 
     /// An optional string that must be one of `allowed`.
@@ -430,6 +530,8 @@ pub const Fields = struct {
 pub const ReplyWriter = struct {
     lock: os.Mutex = .{},
     line: Buf,
+    /// Tests only: lines go here instead of stdout.
+    capture: ?*Buf = null,
 
     pub fn init(alloc: std.mem.Allocator) ReplyWriter {
         return .{ .line = Buf.init(alloc) };
@@ -473,6 +575,7 @@ pub const ReplyWriter = struct {
     }
 
     fn flush(self: *ReplyWriter) void {
+        if (self.capture) |c| return c.raw(self.line.slice()) catch fatal("out of memory in a test");
         os.writeAll(.stdout, self.line.slice()) catch fatal("writing to stdout failed");
     }
 };
@@ -491,6 +594,12 @@ pub const Level = enum(u8) { err = 0, warn = 1, info = 2, debug = 3 };
 
 var log_level: Level = .info;
 var log_lock: os.Mutex = .{};
+
+/// Whether debug lines are logged: libraries are then asked for their
+/// verbose output too.
+pub fn debugging() bool {
+    return log_level == .debug;
+}
 
 pub fn setLevel(name: []const u8) bool {
     const map = [_]struct { []const u8, Level }{ .{ "error", .err }, .{ "warn", .warn }, .{ "info", .info }, .{ "debug", .debug } };

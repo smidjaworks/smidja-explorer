@@ -35,6 +35,9 @@ type dep struct {
 	Size    int64  `json:"size"`
 	Dir     string `json:"dir"`   // where it is unpacked, from the lock file's folder
 	Strip   int    `json:"strip"` // leading path parts of the archive to drop
+	// Keep lists the folders of the archive (after Strip) that are unpacked;
+	// empty means all. A package for many systems is cut to the one used.
+	Keep []string `json:"keep"`
 }
 
 // stamp is the file in a dep's folder that records what was unpacked there.
@@ -163,7 +166,7 @@ func fetch(client *http.Client, d dep, dir string) error {
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
-	if err := unzip(archive, dir, d.Strip); err != nil {
+	if err := unzip(archive, dir, d.Strip, d.Keep); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, stamp), []byte(d.SHA256+"\n"), 0o600)
@@ -195,14 +198,14 @@ func download(client *http.Client, d dep) ([]byte, error) {
 	return raw, nil
 }
 
-func unzip(archive []byte, dir string, strip int) error {
+func unzip(archive []byte, dir string, strip int, keep []string) error {
 	r, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 	if err != nil {
 		return err
 	}
 	for _, f := range r.File {
 		name, ok := stripped(f.Name, strip)
-		if !ok || f.FileInfo().IsDir() {
+		if !ok || f.FileInfo().IsDir() || !kept(name, keep) {
 			continue
 		}
 		if !filepath.IsLocal(filepath.FromSlash(name)) {
@@ -223,6 +226,21 @@ func stripped(name string, n int) (string, bool) {
 		return "", false
 	}
 	return strings.Join(parts[n:], "/"), true
+}
+
+// kept says whether a file of the archive is unpacked: keep is empty, or
+// the name is one of its entries or inside one of its folders.
+func kept(name string, keep []string) bool {
+	if len(keep) == 0 {
+		return true
+	}
+	for _, k := range keep {
+		folder := strings.TrimSuffix(k, "/")
+		if name == folder || strings.HasPrefix(name, folder+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func unzipFile(f *zip.File, to string) error {

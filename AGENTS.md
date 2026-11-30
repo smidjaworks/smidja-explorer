@@ -31,7 +31,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
 | `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES` |
 | `cmd/dbtool/` | Migrations for development: status, migrate, rollback, new; `-store` picks library, thumbs or vectors |
-| `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips into `worker/deps/`, checked by size and SHA-256 |
+| `cmd/fetchdeps/`, `deps.lock.json` | Fetches libvips and the CPU build of ONNX Runtime (for the worker's tests) into `worker/deps/`, checked by size and SHA-256 |
+| `cmd/tinyonnx/` | Writes `worker/testdata`: tiny ONNX models, their labels and reference outputs, small images; a test keeps them in step |
 | `cmd/notices/` | Writes `internal/notices/licences.json` on every build |
 | `cmd/portable/` | `wails3 task portable`: `bin/portable/reflib` and its zip |
 | `cmd/synthlib/`, `cmd/measure/` | The synthetic library (same tree for the same seed) and the measured targets, headless through the real worker ([results](docs/measured-targets.md)) |

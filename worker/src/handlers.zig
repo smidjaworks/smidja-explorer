@@ -1,7 +1,6 @@
-//! One function per method. `hello` and `thumbnail` are real; the model
-//! methods check their params and then answer as the protocol says a worker
-//! with no runtime does, so the Go client can be built and tested against
-//! this binary.
+//! One function per method. `hello` and `thumbnail` are here; the model
+//! methods are in ort.zig (`load_runtime`), models.zig (`load_model`,
+//! `unload_model`) and infer.zig (`embed`, `tag`).
 //!
 //! To add a method: read its fields with `protocol.Fields`, do the work, build
 //! the result object in a `protocol.Buf`, and call `reply.ok`.
@@ -9,6 +8,10 @@
 const std = @import("std");
 const protocol = @import("protocol.zig");
 const image = @import("image.zig");
+const shims = @import("shims.zig");
+const ort = @import("ort.zig");
+const models = @import("models.zig");
+const infer = @import("infer.zig");
 
 pub const Context = struct {
     reply: *protocol.ReplyWriter,
@@ -18,53 +21,26 @@ pub const Context = struct {
     images: bool = false,
 };
 
-/// Runs one request and frees it. Called on a pool thread.
+/// Runs one request and frees it, unless a model's queue took it: that
+/// answers and frees it.
 pub fn handle(ctx: *Context, req: *protocol.Request) void {
-    defer req.destroy();
-    const result = switch (req.method) {
-        .hello => hello(ctx, req),
-        .thumbnail => thumbnail(ctx, req),
-        .load_runtime, .load_model, .unload_model, .embed, .tag => notBuilt(ctx, req),
+    const kept = run(ctx, req) catch blk: {
+        ctx.reply.fail(req.id, .out_of_memory, "out of memory");
+        break :blk false;
     };
-    result catch ctx.reply.fail(req.id, .out_of_memory, "out of memory");
+    if (!kept) req.destroy();
 }
 
-/// A model method while there is no runtime. Bad params are `bad_request`
-/// first, as they will be with one; unloading a model that is not loaded
-/// succeeds; the rest is `runtime_missing`.
-fn notBuilt(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {
-    if (modelParamsProblem(req)) |msg| return ctx.reply.fail(req.id, .bad_request, msg);
+fn run(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!bool {
     switch (req.method) {
-        .unload_model => ctx.reply.ok(req.id, "{}"),
-        .load_runtime => ctx.reply.fail(req.id, .runtime_missing, "the inference runtime is not built yet"),
-        else => ctx.reply.fail(req.id, .runtime_missing, "ONNX Runtime is not loaded"),
+        .hello => try hello(ctx, req),
+        .thumbnail => try thumbnail(ctx, req),
+        .load_runtime => try ort.handleLoad(ctx.reply, req),
+        .load_model => try models.handleLoad(ctx.reply, req),
+        .unload_model => models.handleUnload(ctx.reply, req),
+        .embed, .tag => return infer.submit(ctx.reply, req, ctx.max_file_mb.load(.monotonic), ctx.images),
     }
-}
-
-/// The first problem with the required params of a model method, or null.
-fn modelParamsProblem(req: *protocol.Request) ?[]const u8 {
-    var f = protocol.Fields.init(req);
-    switch (req.method) {
-        .load_runtime => _ = f.str("dir"),
-        .load_model => {
-            _ = f.str("model");
-            _ = f.str("family");
-            _ = f.str("dir");
-        },
-        .unload_model => _ = f.str("model"),
-        .embed => {
-            _ = f.str("model");
-            f.input();
-            _ = f.oneOf("encoding", &.{ "f32", "f16" }, "f32");
-        },
-        .tag => {
-            _ = f.str("model");
-            f.input();
-            _ = f.number("threshold", 0, 1);
-        },
-        .hello, .thumbnail => {},
-    }
-    return f.problem;
+    return false;
 }
 
 fn thumbnail(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {
@@ -85,31 +61,7 @@ fn hello(ctx: *Context, req: *protocol.Request) error{OutOfMemory}!void {
         .protocol = protocol.version,
         .version = protocol.worker_version,
         .formats = protocol.Raw{ .json = formats },
-        .ort_version = "",
+        .ort_version = shims.ort.version,
     });
     ctx.reply.ok(req.id, b.slice());
-}
-
-const t = std.testing;
-
-test "a model method's params are checked before the missing runtime" {
-    const cases = [_]struct { []const u8, ?[]const u8 }{
-        .{ "{\"id\":1,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":1.5}}", "threshold is out of range" },
-        .{ "{\"id\":2,\"method\":\"tag\",\"params\":{\"input\":{\"kind\":\"image\",\"path\":\"a\"},\"model\":\"m\",\"threshold\":0.35}}", null },
-        .{ "{\"id\":3,\"method\":\"embed\",\"params\":{\"model\":\"m\",\"input\":{\"kind\":\"image\"}}}", "input.path is required" },
-        .{ "{\"id\":4,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[262,-1]},\"model\":\"m\"}}", "input.ids must be a list of non-negative integers" },
-        .{ "{\"id\":5,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[]},\"model\":\"m\"}}", "input.ids has the wrong length" },
-        .{ "{\"id\":6,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[262,1]},\"model\":\"m\",\"encoding\":\"f16\"}}", null },
-        .{ "{\"id\":9,\"method\":\"embed\",\"params\":{\"model\":\"m\"}}", "input is required" },
-        .{ "{\"id\":10,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"audio\"},\"model\":\"m\"}}", null },
-        .{ "{\"id\":11,\"method\":\"embed\",\"params\":{\"input\":{\"kind\":\"tokens\",\"ids\":[1]},\"model\":\"m\",\"encoding\":\"f8\"}}", "encoding has an unknown value" },
-        .{ "{\"id\":7,\"method\":\"unload_model\",\"params\":{}}", "model is required" },
-        .{ "{\"id\":8,\"method\":\"load_runtime\",\"params\":{\"dir\":\"Z:\\\\pack\"}}", null },
-    };
-    for (cases) |c| {
-        const req = (try protocol.parseLine(t.allocator, c[0])).request;
-        defer req.destroy();
-        const got = modelParamsProblem(req);
-        if (c[1]) |want| try t.expectEqualStrings(want, got.?) else try t.expect(got == null);
-    }
 }
