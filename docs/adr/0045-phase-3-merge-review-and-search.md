@@ -108,7 +108,7 @@ Names from sites (Pixiv tags, often Japanese; Danbooru tags in English with `_`)
 - **A rejection is stored as rejected** ([0034](0034-tags-added-by-hand.md)), so the merge never suggests that tag on that file again, whatever new evidence comes.
 - **A confirmation** turns the row confirmed and adds `manual` to its producers; the evidence stays and still shows.
 - **Bulk is one call in one transaction**, however many files (review finding G8); the files whose conflicts it settled are merged again after.
-- **Until undo (phase 3b)**, a confirm or reject of more than 100 files asks first, Cancel the default.
+- **A confirm or reject is not asked first**, however many files: it is one step of undo, and its toast has Undo ([0046](0046-phase-3b-views-undo-export-and-update-path.md) §3).
 - **Every item shows its evidence**, worked out from the stored evidence when shown: "Found from: sidecar (.txt), XMP keyword", the score and the rows that disagreed.
 - **Per file**: selecting a file in the review screen shows all its items, and the viewer's panel shows its suggestions under the confirmed tags. It also lists, as "Ignored", the names of its evidence the merge drops as ignored, with their evidence and no score.
 - **The values of a group**, all worked out from the stored suggestions, review items and reads of sources, with no schema of their own:
@@ -187,7 +187,7 @@ The second half of the tag manager ([0034](0034-tags-added-by-hand.md), board 32
   - one tag's alias is the other's name;
   - the names are one edit apart, both of 6 or more letters.
 
-  Two tags of different kinds with the same name are always listed. The app only points pairs out; the owner merges either way (asked first, as in 0034, saying how many files and suggestions move) or answers **"Not the same"**, which is kept as the pair and holds until either tag is deleted or merged.
+  Two tags of different kinds with the same name are always listed. The app only points pairs out; the owner merges either way (not asked first: the merge is one step of undo, 0046) or answers **"Not the same"**, which is kept as the pair and holds until either tag is deleted or merged.
 - **Names from sites**, a row with the count of new names that came with a site, opens the review tab on New names with the filter "From sites" (section 4); the filter's chip takes it off. A name mapped there is an alias like any other.
 - **Other names** are shown and taken off on the chosen tag as in 0034, those mapped from a site among them, without their site. Taking one off makes its files due for the merge (section 6).
 - **Ignored names**, a row under "Needs attention", list the built-in names and the owner's, each saying which it is, with **"Stop ignoring"**, not asked first, for either; the library is merged again in the background (section 3). The owner can also add a name to ignore by hand, as "Not a tag" does.
@@ -224,7 +224,7 @@ Each as recommended; site tag names stay out of the vocabulary until the owner m
 4. AI prompts indexed for text only in phase 3, not merged.
 5. The field searches the open folder and below by default, where the filter now follows the view (the folder alone unless expanded).
 6. A file name still matches any part of a word, other text whole words only.
-7. A bulk confirm or reject of more than 100 files asks first, until undo.
+7. A bulk confirm or reject is not asked first; Undo in the toast instead (0046).
 8. A built-in list of ignored housekeeping names.
 9. "Best match" offered as a sort while words are searched.
 10. The tag manager of section 9 and board 38: what makes two tags alike, "Not the same" kept, suggested tags spared by "On no file", no site on aliases for now, ignored names added by hand and "Stop ignoring" not asked, "Names from sites" opening the review tab.

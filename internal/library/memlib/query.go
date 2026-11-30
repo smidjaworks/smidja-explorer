@@ -41,8 +41,11 @@ func (l *Library) QueryDated(_ context.Context, q c.Query) ([]c.DatedFile, error
 	}
 	order := q.Ordered()
 	var scores map[c.FileID]float64
-	if order[0].Key == c.SortMatch {
+	switch order[0].Key {
+	case c.SortMatch:
 		scores = l.rankScores(q.Words)
+	case c.SortPosition:
+		scores = l.positions(q.Collection)
 	}
 	sort.Slice(hits, func(i, j int) bool { return before(order, scores, hits[i], hits[j]) })
 
@@ -96,8 +99,9 @@ func (m *matcher) matches(f *c.File) bool {
 // place: which folder, which kind, present or missing.
 func (m *matcher) place(f *c.File) bool {
 	switch {
-	case f.Missing != m.q.Missing, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
-	case m.dirs != nil && !m.dirs[f.Dir]:
+	case f.Missing != m.q.Missing && m.q.Collection == 0, !f.DeletedAt.IsZero(), f.Hidden && !m.q.ShowHidden:
+	case m.q.Collection != 0 && !m.l.inCollectionNow(m.q.Collection, f.ID):
+	case m.q.Collection == 0 && m.dirs != nil && !m.dirs[f.Dir]:
 	case len(m.kinds) > 0 && !m.kinds[f.Kind]:
 	case m.q.Unprobed && f.Probed:
 	default:
@@ -142,7 +146,7 @@ func (m *matcher) rest(f *c.File) bool {
 func before(order []c.SortBy, scores map[c.FileID]float64, a, b *c.File) bool {
 	for _, by := range order {
 		n := compare(by.Key, a, b)
-		if by.Key == c.SortMatch {
+		if by.Key == c.SortMatch || by.Key == c.SortPosition {
 			n = cmp.Compare(scores[a.ID], scores[b.ID]) // no score sorts as the worst, as NULL does in SQLite
 		}
 		if n != 0 {

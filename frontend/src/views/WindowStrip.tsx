@@ -10,10 +10,15 @@ import * as closing from "../closing";
 import * as drag from "../dragging";
 import { t } from "../i18n";
 import * as jobs from "../jobs";
-import { tabCommandFor } from "../keymap";
+import { tabCommandAt } from "../keymap";
 import * as searching from "../searching";
 import * as s from "../state";
+import * as coll from "../collections";
+import type { Filter } from "../filter";
+import * as views from "../savedviews";
 import * as tabs from "../tabs";
+import * as undo from "../undo";
+import { nameOf } from "./Collections";
 import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
@@ -73,32 +78,51 @@ function item(tab: tabs.Tab): TabItem<number> {
   };
 }
 
-/** The folder a tab shows; the open folder's for the active tab, none for a tool. */
+/** The collection's or the saved view's name a folder tab lists, if any. */
+function tabNamedBy(tab: tabs.Tab): string | undefined {
+  if (tab.kind !== "folder") return undefined;
+  const shown = tab.id === tabs.active.value ? s.filter.value : tab.state?.filter;
+  return shown ? namedBy(shown) : undefined;
+}
+
+/** The folder a tab shows; the open folder's for the active tab, none for a tool, a collection or a view. */
 function folderOf(tab: tabs.Tab): string {
-  if (tab.kind !== "folder") return "";
+  if (tab.kind !== "folder" || tabNamedBy(tab) !== undefined) return "";
   const loc = tab.id === tabs.active.value ? s.location.value : null;
   return loc ? loc.dir.path : tab.path;
 }
 
-/** What a tab shows: the settings' title, or the folder's name; the open folder's for the active tab. */
+/** The name of the collection or the saved view a filter lists, if any (board 40). */
+function namedBy(f: Filter): string | undefined {
+  const c = f.collection !== 0 ? coll.byId(f.collection) : undefined;
+  if (c) return nameOf(c);
+  return f.savedView !== 0 ? views.list.value.find((v) => v.id === f.savedView)?.name : undefined;
+}
+
+/** What a tab shows: the tool's title, the collection's or the view's name, or the folder's name; the open folder's for the active tab. */
 function labelOf(tab: tabs.Tab): string {
   if (tab.kind === "settings") return t("settings.title");
   if (tab.kind === "queue") return t("queue.title");
   if (tab.kind === "tags") return t("tagman.title");
   if (tab.kind === "duplicates") return t("dupes.title");
   if (tab.kind === "review") return t("review.title");
+  if (tab.kind === "history") return t("history.title");
+  const named = tabNamedBy(tab);
+  if (named !== undefined) return named;
   const loc = tab.id === tabs.active.value ? s.location.value : null;
   const name = loc ? loc.dir.name || loc.dir.path : tab.name || tab.path;
   return name || t("tabs.starting");
 }
 
-/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, and Ctrl+Q, on every tab, unless a question is asked. */
+/** Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+, and Ctrl+Q, and Ctrl+Z and Ctrl+Y outside a text field, on every tab, unless a question is asked. */
 function onTabKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen()) return;
-  const command = tabCommandFor(event);
+  const command = tabCommandAt(event, event.target);
   if (command === undefined) return;
   event.preventDefault();
-  if (command === "tab.new") tabs.newTab();
+  if (command === "edit.undo") void undo.undo();
+  else if (command === "edit.redo") void undo.redo();
+  else if (command === "tab.new") tabs.newTab();
   else if (command === "tab.close") tabs.closeActive();
   else if (command === "tab.settings") tabs.openSettings();
   else if (command === "app.quit") void closing.quit();

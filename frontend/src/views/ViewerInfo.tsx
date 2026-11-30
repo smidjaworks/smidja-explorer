@@ -17,6 +17,7 @@ import { ViewerMetadata } from "./ViewerMetadata";
 import { ViewerSource } from "./ViewerSource";
 import { ViewerSuggestions } from "./ViewerSuggestions";
 import { ViewerTags } from "./TagEditor";
+import { ViewerCollections } from "./ViewerCollections";
 
 export interface ViewerInfoProps {
   /** The file shown. */
@@ -140,6 +141,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       {row ? <ViewerMetadata id={id} kind={row.kind} /> : null}
       <ViewerSource id={id} />
       <ViewerTags />
+      <ViewerCollections id={id} />
       <ViewerSuggestions id={id} />
       <NoteField id={id} />
       <div class="viewer__keys">

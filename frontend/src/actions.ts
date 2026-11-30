@@ -5,6 +5,7 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import * as clip from "./clipboard";
+import * as coll from "./collections";
 import type { DirNode } from "./api";
 import { entryAt, pick, type Entry, type Picked } from "./entries";
 import * as del from "./deleting";
@@ -16,6 +17,7 @@ import * as pins from "./pins";
 import type { Point } from "./popup";
 import * as rn from "./renaming";
 import * as sel from "./selection";
+import * as views from "./savedviews";
 import * as s from "./state";
 import * as tagging from "./tagging";
 import type { Items } from "./transfers";
@@ -140,7 +142,63 @@ export const selectedFiles = (): number[] => picked().files;
 
 /** Asks whether the selected files may go to the recycle bin. */
 export function askDelete(): void {
+  const from = s.filter.value.collection;
+  if (from !== 0) void coll.removeFrom(from, selectedFiles());
+  else del.ask(selectedFiles());
+}
+
+// ---- favourites and collections (board 41) ----
+
+/** S, the heart of the selection bar and the menu: the selected files go into favourites, or out when all are in. */
+export function toggleFavourite(): void {
+  void coll.toggleFavourite(selectedFiles());
+}
+
+/** Whether every selected file is in favourites: the menu offers to take them out. */
+export const allFavourite = (): boolean => coll.allFavourite(selectedFiles(), coll.favourites.value);
+
+/** "Add to a collection ›": the selected files go to the end of that collection. */
+export function addToCollection(id: number): void {
+  void coll.addTo(id, selectedFiles());
+}
+
+/** "New collection…": asks its name, for the selected files. */
+export function newCollection(): void {
+  coll.askNew(selectedFiles());
+}
+
+/** "Move to the recycle bin" on a file in a collection: the question of board 8, with the switch of ADR 0033. */
+export function askRecycle(): void {
   del.ask(selectedFiles());
+}
+
+/** The folder a file's path is in: "D:\\" for a file at the top of a drive. */
+export function folderOf(path: string): string {
+  const cut = path.lastIndexOf("\\");
+  if (cut < 0) return "";
+  return cut === 2 ? path.slice(0, 3) : path.slice(0, cut);
+}
+
+/** "Show in its folder": a new tab on the file's folder, with the file selected. */
+export async function showInFolder(): Promise<void> {
+  const id = selectedFiles()[0];
+  if (id === undefined) return;
+  try {
+    const dir = folderOf((await api.detail(id)).path);
+    if (dir === "") return;
+    await tabs.openFolder(dir, dir.slice(dir.lastIndexOf("\\") + 1));
+    const at = s.ids.value.indexOf(id);
+    if (at >= 0) s.selection.value = sel.only(at);
+  } catch (err) {
+    s.complain(err);
+  }
+}
+
+/** "Move to the start" and "Move to the end" in a collection in your order. */
+export function moveInCollection(to: "start" | "end"): void {
+  const id = s.filter.value.collection;
+  if (id === 0) return;
+  void coll.reorder(id, selectedFiles(), to === "start" ? 0 : s.ids.value.length);
 }
 
 // ---- renaming and new folders (board 15) ----
@@ -288,6 +346,8 @@ const commands: Readonly<Record<Command, () => void>> = {
   groupPrevious: () => stepGroup(-1),
   groupNext: () => stepGroup(1),
   togglePin: () => void pins.togglePinned(pinTargets()),
+  favourite: toggleFavourite,
+  saveView: views.askSave,
 };
 
 export function run(command: Command): void {

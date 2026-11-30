@@ -31,6 +31,13 @@ export interface Visit {
   top: number;
 }
 
+/** A filter and an order a folder is opened with, in place of its own. */
+export interface Shown {
+  filter: flt.Filter;
+  /** The keys; none for the folder's own order. */
+  order: readonly api.SortBy[];
+}
+
 /** How a folder comes on screen, which decides what the history and the scroll position do. */
 type Arrival = "visit" | "back" | "forward" | "sorted" | "refreshed";
 type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
@@ -38,6 +45,8 @@ type Opener = () => Promise<api.Location> | api.Stoppable<api.Location>;
 interface Request {
   open: Opener;
   arrival: Arrival;
+  /** What the folder is shown with in place of its own filter and order: a saved view (board 40). */
+  with?: Shown;
   /** Whether a long listing is of the folder asked for, so its files may be shown as they are found. */
   wants?: (status: api.ListingStatus) => boolean;
 }
@@ -156,6 +165,7 @@ export const listsLibraryFiles = (): boolean => placeOf(location.value).inLibrar
 const shownDirs = computed<readonly api.DirNode[]>(() =>
   expands(location.value) ||
   flt.acrossLibrary(filter.value) ||
+  flt.listsCollection(filter.value) ||
   !scope.listsOwnFolders(filter.value, placeOf(location.value))
     ? []
     : flt.byName(location.value?.dirs ?? [], filter.value.text),
@@ -187,7 +197,7 @@ const listing = (
   loc: api.Location | null,
   expanded = expands(loc),
 ): api.Listing => ({
-  order: ord.listedOrder(by, f.bestMatch && flt.searching(f)),
+  order: ord.listedOrder(by, f.bestMatch && flt.searching(f), f.yourOrder && flt.listsCollection(f)),
   text: flt.searchText(f),
   kinds: flt.kindsOf(f.kind),
   allTags: [...f.tags],
@@ -195,7 +205,11 @@ const listing = (
   site: f.site,
   batch: f.batch,
   scope: scope.scopeSent(f, placeOf(loc, expanded)),
+  collection: f.collection,
 });
+
+/** "Your order" orders the list: a collection is listed in the owner's order. */
+export const yourOrder = (): boolean => filter.value.yourOrder && flt.listsCollection(filter.value);
 
 /** The listing of the open folder with the filter as it is: what the sidebar counts tags over. */
 export const currentListing = (): api.Listing => listing(filter.value, order.value, location.value);
@@ -342,8 +356,8 @@ function timesOf(list: api.FileList): Map<number, number> {
 }
 
 /** Replaces the list and drops everything held for the old one: its rows and its selection. */
-function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted): void {
-  if (!stays(arrival)) filter.value = flt.forAnotherFolder(loc.shows);
+function replace(loc: api.Location, list: Listed, arrival: Arrival, sorted: Sorted, kept: flt.Filter): void {
+  if (!stays(arrival)) filter.value = kept;
   keepSearched(list);
   dropRows();
   batch(() => {
@@ -413,7 +427,7 @@ async function showSoFar(dir: number): Promise<void> {
     const sorted = first ? orderOf(loc) : { order: order.value, own: ownOrder.value };
     const list = await listFiles(loc, kept, sorted.order, false);
     if (mine !== opening || !pending) return;
-    if (first) replace(loc, list, "visit", sorted);
+    if (first) replace(loc, list, "visit", sorted, kept);
     else carryOver(loc, list);
     partly = mine;
     current = () => api.openDir(dir);
@@ -456,6 +470,13 @@ export function stopReading(): void {
   end();
 }
 
+/** The order a folder is listed in: the one on screen while it stays, the one it is shown with, else its own. */
+function sortedFor(loc: api.Location, keep: boolean, shown: Shown | undefined): Sorted {
+  if (keep) return { order: order.value, own: ownOrder.value };
+  const own = orderOf(loc);
+  return shown && shown.order.length > 0 ? { order: shown.order, own: own.own } : own;
+}
+
 /** Opens a folder and lists its files. Every navigation goes through here. */
 async function show(request: Request): Promise<void> {
   const mine = ++opening;
@@ -466,13 +487,13 @@ async function show(request: Request): Promise<void> {
     const loc = await asked;
     const early = partly === mine; // on screen already, from what its listing found so far
     const keep = stays(request.arrival) || early;
-    const kept: flt.Filter = keep ? filter.value : flt.forAnotherFolder(loc.shows);
-    const sorted = keep ? { order: order.value, own: ownOrder.value } : orderOf(loc);
+    const kept: flt.Filter = request.with?.filter ?? (keep ? filter.value : flt.forAnotherFolder(loc.shows));
+    const sorted = sortedFor(loc, keep, request.with);
     const list = await listFiles(loc, kept, sorted.order);
     if (mine !== opening) return;
     current = () => api.openDir(loc.dir.id);
     if (early) carryOver(loc, list);
-    else replace(loc, list, request.arrival, sorted);
+    else replace(loc, list, request.arrival, sorted, kept);
   } catch (err) {
     if (mine !== opening) return;
     failed = request;
@@ -518,6 +539,10 @@ export const openNearest = (path: string): Promise<void> =>
   show({ open: () => nearest(path), arrival: "visit", wants: listingAt(path) });
 export const openDir = (dir: number): Promise<void> =>
   show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir });
+
+/** Opens a folder with a filter and an order of its own: a saved view (board 40). */
+export const openDirWith = (dir: number, shown: Shown): Promise<void> =>
+  show({ open: () => api.openDir(dir), arrival: "visit", wants: (status) => status.dir === dir, with: shown });
 
 function travel(arrival: "back" | "forward"): void {
   const to = hist.peek(history.value, arrival === "back" ? -1 : 1);
@@ -626,13 +651,38 @@ function resort(): void {
 /** The open folder is listed in this order from now on, and it is stored with the folder (ADR 0035). */
 export function pickOrder(next: readonly api.SortBy[]): void {
   const dir = location.value?.dir.id;
+  const inCollection = flt.listsCollection(filter.value);
   batch(() => {
     order.value = next;
-    ownOrder.value = true;
-    if (filter.value.bestMatch) filter.value = { ...filter.value, bestMatch: false };
+    if (!inCollection) ownOrder.value = true;
+    if (filter.value.bestMatch || filter.value.yourOrder)
+      filter.value = { ...filter.value, bestMatch: false, yourOrder: false };
   });
-  if (dir !== undefined) api.setOrder(dir, next).catch(report);
+  if (inCollection) collectionOrders.set(filter.value.collection, { yourOrder: false, order: next });
+  else if (dir !== undefined) api.setOrder(dir, next).catch(report);
   resort();
+}
+
+/** The order last picked in each collection this session: "Your order", or keys (ADR 0046 §2). */
+const collectionOrders = new Map<number, { yourOrder: boolean; order: readonly api.SortBy[] }>();
+
+/** "Your order" orders the collection listed again, and is kept for it. */
+export function setYourOrder(): void {
+  const f = filter.value;
+  if (!flt.listsCollection(f) || f.yourOrder) return;
+  collectionOrders.set(f.collection, { yourOrder: true, order: order.value });
+  changeFilter({ ...f, yourOrder: true, bestMatch: false });
+}
+
+/** Lists a collection in place of the open folder's files: in "Your order", or the order last picked in it. */
+export function showCollection(collection: number): void {
+  const kept = collectionOrders.get(collection);
+  batch(() => {
+    if (kept && !kept.yourOrder) order.value = kept.order;
+    selection.value = sel.none;
+    startTop.value = 0;
+  });
+  changeFilter(flt.ofCollection(filter.value, collection, kept?.yourOrder ?? true));
 }
 
 /** A quick key, or a click on a column: that key alone. Choosing the key that is already alone turns it round. */

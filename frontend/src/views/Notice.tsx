@@ -1,10 +1,16 @@
-// The toast: what just happened, for a few seconds, over the bottom of the window.
+// The toast: what just happened, for a few seconds, over the bottom of the
+// window. A step of undo says what it did and offers Undo; an undo offers
+// Redo; an undo that went in part, or not at all, leads to the history
+// (board 42). It lies over every tab, so its button works over the tools too.
 
 import type { JSX } from "preact";
-import { formatDate, t } from "../i18n";
+import { formatDate, inside, t } from "../i18n";
 import { notice, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
+import { openHistory } from "../tabs";
 import { Toast } from "../ui";
+import * as undo from "../undo";
+import { partlyText, refusedText, stepText } from "./stepText";
 
 const sentences = {
   copied: "toast.pathsCopied",
@@ -15,8 +21,33 @@ const sentences = {
   duplicates: "toast.duplicates",
 } as const satisfies Record<Counted["kind"], string>;
 
+/** The toasts of undo (board 42) and of adding to a collection (board 41). */
+type UndoTold = Extract<Told, { kind: "step" | "added" | "undone" | "redone" | "partly" | "refused" }>;
+
+const undoKinds: ReadonlySet<string> = new Set(["step", "added", "undone", "redone", "partly", "refused"]);
+
+const isUndo = (told: Told): told is UndoTold => undoKinds.has(told.kind);
+
+/** What a toast of undo says: a step made, undone, done again, undone in part, or refused. */
+function undoSentence(told: UndoTold): string {
+  if (told.kind === "step") return stepText(told.step);
+  if (told.kind === "undone") return t("toast.undone", { step: inside(stepText(told.step)) });
+  if (told.kind === "redone") return t("toast.redone", { step: inside(stepText(told.step)) });
+  if (told.kind === "partly") return partlyText(told.step, told.done, told.left);
+  if (told.kind === "refused") return refusedText(told.step, told.reason);
+  if (told.favourites)
+    return told.added === 1 ? t("toast.favourited") : t("toast.favouritedMany", { count: told.added });
+  if (told.already === 0) return t("toast.added", { count: told.added, name: told.name });
+  return t("toast.addedAlready", {
+    added: t("toast.files", { count: told.added }),
+    name: told.name,
+    count: told.already,
+  });
+}
+
 /** What the toast says. */
 function sentence(told: Told): string {
+  if (isUndo(told)) return undoSentence(told);
   if (told.kind === "renamed") return t("toast.renamed", { name: told.name });
   if (told.kind === "dataMoved") return t("toast.dataMoved");
   if (told.kind === "unignored") return t("toast.unignored", { name: told.name });
@@ -33,19 +64,51 @@ function sentence(told: Told): string {
   return t(sentences[told.kind], { count: told.count });
 }
 
-/** The toast for the last thing done, or nothing. Files copied or moved somewhere offer to show that folder. */
+/** The toasts of steps that can be undone: their one button is Undo (ADR 0046 §3). */
+const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
+  "step",
+  "added",
+  "redone",
+  "deleted",
+  "renamed",
+  "confirmedTag",
+  "rejectedTag",
+  "unignored",
+]);
+
+/** The toast's one button, and what it does: Undo, Redo, or the way to the history. */
+export interface ToastButton {
+  label: string;
+  run: () => void;
+}
+
+/** The button a toast has, if any. Files copied or moved somewhere keep Show, which opens that folder (board 23); Ctrl+Z undoes them. */
+export function buttonOf(told: Told): ToastButton | undefined {
+  if (told.kind === "copiedTo" || told.kind === "movedTo") {
+    const dir = told.dir;
+    return { label: t("toast.show"), run: () => void s.openDir(dir) };
+  }
+  if (undoable.has(told.kind)) return { label: t("toast.undo"), run: () => void undo.undo() };
+  if (told.kind === "undone") return { label: t("toast.redo"), run: () => void undo.redo() };
+  if (told.kind === "partly") return { label: t("toast.showThem"), run: openHistory };
+  if (told.kind === "refused") return { label: t("toast.showHistory"), run: openHistory };
+  if (told.kind === "restored") return { label: t("toast.showHistory"), run: openHistory };
+  return undefined;
+}
+
+/** The toast for the last thing done, or nothing. */
 export function Notice(): JSX.Element | null {
   const now = notice.value;
   if (!now) return null;
-  const place = now.kind === "copiedTo" || now.kind === "movedTo" ? now.dir : undefined;
+  const button = buttonOf(now);
   return (
     <div class="toast-spot">
-      {place === undefined ? (
-        <Toast>{sentence(now)}</Toast>
-      ) : (
-        <Toast action={t("toast.show")} onAction={() => void s.openDir(place)}>
+      {button ? (
+        <Toast action={button.label} onAction={button.run}>
           {sentence(now)}
         </Toast>
+      ) : (
+        <Toast>{sentence(now)}</Toast>
       )}
     </div>
   );

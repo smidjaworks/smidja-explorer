@@ -88,6 +88,14 @@ describe("a transfer under way", () => {
     await vi.waitFor(() => expect(api.openDir).toHaveBeenCalledWith(5));
   });
 
+  it("gives one that undoes a step no toast of its own: the undo toast speaks for it", async () => {
+    const { fake, api } = await started();
+    const before = api.filesIn.mock.calls.length;
+    fake.transfer(transferOf({ id: 1, phase: "done", op: "move", files: 1, done: 1, undoing: true }));
+    await vi.waitFor(() => expect(api.filesIn.mock.calls.length).toBeGreaterThan(before));
+    expect(screen.queryByText(/moved to/)).toBeNull();
+  });
+
   it("opens the dialog of a slow one; closing it leaves the pill, whose Show opens it again", async () => {
     const { fake, api } = await started();
     const slow = { id: 1, phase: "running", files: 10, filesDone: 2, bytes: 4000, bytesDone: 800 } as const;
@@ -188,6 +196,9 @@ describe("a name that is taken", () => {
     const { fake, api } = await started();
     fake.transfer(transferOf({ id: 1, phase: "asking", clash, clashesLeft: 2, mayReplace: true }));
     await screen.findByRole("dialog", { name: "a.png is already in Art" });
+    expect(
+      screen.getByText("Replace sends the one in the folder to the recycle bin. This can't be undone."),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "Do the same for the other 2 clashes" }));
     fireEvent.click(button("Replace"));
     await vi.waitFor(() => expect(api.answerClash).toHaveBeenCalledWith(1, 3, "replace", false));

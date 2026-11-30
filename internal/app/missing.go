@@ -78,6 +78,7 @@ func (s *LibraryService) RemoveMissing(fileIDs []int64) (api.RemoveResult, error
 		return api.RemoveResult{}, storeError(err, errFileUnknown())
 	}
 	s.core.dropThumbs(ctx, removed)
+	s.core.notUndoable(ctx, stepOf("missing.remove", len(removed)), c.UndoRemoved)
 	log.Printf("missing: %d removed from the library, %d on disk again and kept", len(removed), back)
 	return api.RemoveResult{Removed: plain(removed), Back: back}, nil
 }

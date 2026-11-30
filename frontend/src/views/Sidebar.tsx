@@ -1,4 +1,5 @@
-// The panel at the left: the pins (board 34), the missing files (board 18)
+// The panel at the left: the pins (board 34), the collections and saved
+// views (board 40), the missing files (board 18)
 // the duplicates (board 12) and what waits for review (board 4), the folder tree under a heading
 // per group of roots with the sites and batches of the library below its
 // library folders (board 36), and the tags of the open folder with the way
@@ -15,8 +16,10 @@ import * as s from "../state";
 import { duplicatesShown, openDuplicates, openReview, openTags, reviewShown } from "../tabs";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
+import { Collections } from "./Collections";
 import { FolderTree } from "./FolderTree";
 import { Pins } from "./Pins";
+import { SavedViews } from "./SavedViews";
 import { SidebarHeading } from "./SidebarHeading";
 import { SourcesGroups } from "./Sources";
 import { onTagContextMenu } from "./TagMenu";
@@ -35,6 +38,8 @@ export function Sidebar(): JSX.Element {
       {p ? (
         <>
           <Pins />
+          <Collections />
+          <SavedViews />
           <MissingRow />
           <DuplicatesRow />
           <ReviewRow />

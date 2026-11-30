@@ -6,6 +6,7 @@ import { useEffect } from "preact/hooks";
 import type { LastExport } from "../api";
 import * as ex from "../exchange";
 import { formatDate, t } from "../i18n";
+import { openHistory } from "../tabs";
 import { Banner, Button } from "../ui";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,6 +50,11 @@ export function ExchangeCards(): JSX.Element {
           {ageText(last, Date.now())}
         </Banner>
       ) : null}
+      <div>
+        <Button size="sm" variant="plain" onClick={openHistory}>
+          {t("undo.menu.history")}
+        </Button>
+      </div>
     </>
   );
 }

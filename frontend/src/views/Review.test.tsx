@@ -72,16 +72,14 @@ describe("the review screen", () => {
     expect(api.confirmTag).toHaveBeenCalledTimes(1);
   });
 
-  it("asks before rejecting more than 100 files, and Cancel sends nothing", async () => {
+  it("rejects 377 files at once, without asking (ADR 0046 §9), and the toast offers Undo", async () => {
     const { api } = await started(377);
     await open(377);
     fireEvent.click(screen.getByRole("button", { name: "Reject 377 ticked" }));
-    await screen.findByText('Reject "portrait" on 377 files?');
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(api.rejectTag).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Reject 377 ticked" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Reject on 377 files" }));
     await vi.waitFor(() => expect(api.rejectTag).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await vi.waitFor(() => expect(api.undo).toHaveBeenCalledTimes(1));
   });
 
   it("shows the files in the subtitle, the group's percentage and where its files were found", async () => {

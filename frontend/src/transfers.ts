@@ -93,13 +93,13 @@ function showLater(tr: api.Transfer): void {
   }, wait);
 }
 
-/** The end of a transfer: the toast, or the banner when files failed, and the open folder read again. */
+/** The end of a transfer: the toast (not for one that undoes a step: "Undid" says it), or the banner when files failed, and the open folder read again. */
 function finished(tr: api.Transfer): void {
   if (shown.value === tr.id) shown.value = null;
   if ((tr.failed ?? []).length > 0) {
     failedOf.value = tr.id;
     listOpen.value = false;
-  } else if (tr.done > 0) {
+  } else if (tr.done > 0 && !tr.undoing) {
     say({ kind: tr.op === "move" ? "movedTo" : "copiedTo", count: tr.done, dest: tr.destName, dir: tr.dest });
   }
   const from = origins.get(tr.id);

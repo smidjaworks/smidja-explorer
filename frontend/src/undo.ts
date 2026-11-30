@@ -1,0 +1,117 @@
+// Undo and redo (ADR 0046 §3, board 42). Go keeps one line of steps; this
+// module holds the history as last read, announces a step just made with a
+// toast that offers Undo, and runs Ctrl+Z, Ctrl+Y and "Undo to here",
+// saying in a toast what each did. A step is undone whole, or, for files,
+// file by file; the files left are kept for "Show them" in the History tab.
+
+import { signal } from "@preact/signals";
+import * as api from "./api";
+import { latest } from "./latest";
+import { say } from "./notice";
+import * as s from "./state";
+
+/** How many steps the history lists: all Go keeps. */
+export const HISTORY = 50;
+
+/** The steps as last read; null until the first read. */
+export const history = signal<api.UndoHistory | null>(null);
+/** The files the last undo or redo left as they were, for "Show them"; null when none was left. */
+export const left = signal<{ step: api.Step; files: readonly api.UndoLeft[] } | null>(null);
+/** The row chosen in the History tab, for "Undo to here"; 0 for none. */
+export const chosen = signal(0);
+
+/**
+ * The actions whose toast their caller says, with what only it knows: an
+ * add counts the files that were in already, a delete those that went, a
+ * transfer those that arrived. Those toasts offer Undo too. A note is
+ * saved as it is typed, so it says nothing.
+ */
+const saidByCaller: ReadonlySet<string> = new Set([
+  "collection.add",
+  "file.note",
+  "file.delete",
+  "file.rename",
+  "file.move",
+  "file.copy",
+  "review.confirm",
+  "review.reject",
+  "review.stopIgnoring",
+]);
+
+/** No step to undo or to do again: Ctrl+Z says nothing (board 42). */
+export const NOTHING = "nothing";
+
+let seen = 0; // the newest step known: one made after it is announced
+const reads = latest();
+
+/** The step made since the last read that a toast announces, if any: the newest, done and undoable, and newer than `known`. */
+export function madeSince(before: api.UndoHistory | null, now: api.UndoHistory, known: number): api.Step | undefined {
+  const top = now.steps[0];
+  if (!before || !top || top.id <= known || top.state !== "done" || !top.undoable) return undefined;
+  return saidByCaller.has(top.action) ? undefined : top;
+}
+
+/** Takes a read history: announces a step made since, and remembers the newest. */
+function took(now: api.UndoHistory): void {
+  const made = madeSince(history.value, now, seen);
+  history.value = now;
+  seen = Math.max(seen, now.steps[0]?.id ?? 0);
+  if (made) say({ kind: "step", step: made });
+}
+
+/** Reads the history again; only the newest answer is taken. */
+export const load = (): Promise<void> => reads.read(() => api.undoHistory(HISTORY), took, s.complain);
+
+let listening = false;
+
+/** Reads the history, and again whenever a step is made, undone or done again. */
+export function listen(): void {
+  void load();
+  if (listening) return;
+  listening = true;
+  api.onUndoChanged(() => void load());
+}
+
+/** Says what an undo (`back`) or a redo did: nothing, refused, in part, or whole. */
+export function tell(r: api.UndoResult, back: boolean): void {
+  if (r.reason === NOTHING) return;
+  if (r.left.length > 0) left.value = { step: r.step, files: r.left };
+  if (r.reason !== "") say({ kind: "refused", step: r.step, reason: r.reason });
+  else if (r.left.length > 0) say({ kind: "partly", step: r.step, done: r.done, left: r.left });
+  else say({ kind: back ? "undone" : "redone", step: r.step });
+}
+
+/** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
+async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
+  try {
+    tell(await call(), back);
+  } catch (err) {
+    s.complain(err);
+  }
+}
+
+/** Ctrl+Z: undoes the newest step that is done. With none, nothing happens and nothing is said. */
+export const undo = (): Promise<void> => walk(api.undo, true);
+
+/** Ctrl+Y and Ctrl+Shift+Z: does the oldest undone step again. */
+export const redo = (): Promise<void> => walk(api.redo, false);
+
+/** "Undo to here": the step and every done step after it, newest first; the toast says how the last went. */
+export async function undoTo(step: number): Promise<void> {
+  try {
+    const done = await api.undoTo(step);
+    const last = done.find((r) => r.reason !== "" || r.left.length > 0) ?? done[done.length - 1];
+    if (last) tell(last, true);
+  } catch (err) {
+    s.complain(err);
+  }
+}
+
+/** Whether a step can be taken by "Undo to here": it is done, and can be undone. */
+export const canUndoTo = (step: api.Step): boolean => step.state === "done" && step.undoable;
+
+/** The step Ctrl+Z would undo, or undefined while there is none. */
+export function next(h: api.UndoHistory | null, back: boolean): api.Step | undefined {
+  const step = back ? h?.undo : h?.redo;
+  return step && step.id !== 0 ? step : undefined;
+}

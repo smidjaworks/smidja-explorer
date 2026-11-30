@@ -6,12 +6,13 @@ import type { RefObject } from "preact";
 import { useEffect } from "preact/hooks";
 import { open as helpOpen } from "../keyhelp";
 import { asking as closingAsks } from "../closing";
+import { making } from "../collections";
 import { asking } from "../deleting";
 import { asking as removingCopies } from "../duplicates";
+import { asked as removingMissing } from "../missing";
 import { ending } from "../renaming";
-import { asking as reviewAsks } from "../reviewAnswers";
+import { saving } from "../savedviews";
 import * as tagging from "../tagging";
-import * as tagman from "../tagmanager";
 import * as transfers from "../transfers";
 import { useTakeFocus } from "../ui/focus";
 import { useWindowKey } from "../ui/windowKey";
@@ -21,16 +22,17 @@ const transferOpen = (): boolean =>
   transfers.asking.value !== undefined ||
   (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
 
-/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate, before a review answer of many files, the tag editor, a tag's description, the tag manager's, a transfer's dialog, or closing's and quitting's. */
+/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate or removing missing files, the tag editor, a tag's description, a transfer's dialog, or closing's and quitting's. */
 export const questionAsked = (): boolean =>
   asking.value !== null ||
   removingCopies.value ||
-  reviewAsks.value !== null ||
+  removingMissing.value ||
   closingAsks.value !== null ||
   ending.value !== null ||
   tagging.editing.value !== null ||
   tagging.describing.value !== null ||
-  tagman.asking() ||
+  making.value !== null ||
+  saving.value !== null ||
   transferOpen();
 
 /** A dialog is open and has the keys: a question, or the keyboard help. */

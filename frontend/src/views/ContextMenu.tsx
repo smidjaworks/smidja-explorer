@@ -1,12 +1,25 @@
 // The context menu: on a file or a folder, and on the empty part of the
-// folder. It floats over everything; a press anywhere else closes it.
+// folder; on a file in a collection, its own (board 41). Undo, Redo and
+// Show history come first (board 42). It floats over everything; a press
+// anywhere else closes it.
 
 import type { JSX } from "preact";
 import * as act from "../actions";
 import { canPaste } from "../clipboard";
+import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
 import { Menu, type MenuEntry } from "../ui";
+import * as s from "../state";
+import {
+  collectionSubmenu,
+  isUndoCommand,
+  pickedId,
+  runUndo,
+  undoItems,
+  type CollectionPick,
+  type UndoCommand,
+} from "./menuParts";
 import { Popover } from "./Popover";
 
 type MenuCommand =
@@ -22,7 +35,15 @@ type MenuCommand =
   | "copy"
   | "paste"
   | "pasteInto"
-  | "togglePin";
+  | "togglePin"
+  | "favourite"
+  | "showInFolder"
+  | "toStart"
+  | "toEnd"
+  | "removeFromCollection"
+  | "recycle"
+  | UndoCommand
+  | CollectionPick;
 
 /** Cut and Copy, and Paste into a folder while something waits to be pasted. */
 function moveItems(): MenuEntry<MenuCommand>[] {
@@ -42,10 +63,21 @@ function deleteItems(): MenuEntry<MenuCommand>[] {
   return ["-", { value: "delete", label: t("action.recycle"), hint: t("key.delete"), danger: true }];
 }
 
-/** Tags, while a file is selected. */
+/** "Add to favourites" (S), or "Take out of favourites" when every selected file is in. */
+function favouriteItem(): MenuEntry<MenuCommand> {
+  const label = act.allFavourite() ? t("action.unfavourite") : t("action.favourite");
+  return { value: "favourite", label, hint: t("key.favourite") };
+}
+
+/** Tags, Add to favourites and Add to a collection ›, while a file is selected (board 41). */
 function tagItems(): MenuEntry<MenuCommand>[] {
   if (act.selectedFiles().length === 0) return [];
-  return ["-", { value: "tags", label: t("tags.title"), hint: t("key.tag") }];
+  return [
+    "-",
+    { value: "tags", label: t("tags.title"), hint: t("key.tag") },
+    favouriteItem(),
+    collectionSubmenu(false),
+  ];
 }
 
 /** Pin to sidebar, or Unpin when every selected entry has a pin (board 34). */
@@ -54,9 +86,33 @@ function pinItem(): MenuEntry<MenuCommand> {
   return { value: "togglePin", label, hint: t("key.pin") };
 }
 
+/** On a file in a collection (board 41): Remove from this collection is what Delete does; the recycle bin is apart. */
+function inCollectionItems(): MenuEntry<MenuCommand>[] {
+  const recycle: MenuEntry<MenuCommand>[] = allowDelete()
+    ? [{ value: "recycle", label: t("action.recycle"), danger: true }]
+    : [];
+  const order: MenuEntry<MenuCommand>[] = s.yourOrder()
+    ? [{ value: "toStart", label: t("action.toStart") }, { value: "toEnd", label: t("action.toEnd") }, "-"]
+    : [];
+  return [
+    ...undoItems(),
+    { value: "open", label: t("action.open"), hint: t("key.open") },
+    { value: "showInFolder", label: t("action.showInFolder") },
+    "-",
+    favouriteItem(),
+    collectionSubmenu(false),
+    "-",
+    ...order,
+    { value: "removeFromCollection", label: t("action.removeFromCollection"), hint: t("key.delete"), active: true },
+    ...recycle,
+  ];
+}
+
 /** On a file or a folder: what the selection bar offers, and Open. */
 function entryItems(): MenuEntry<MenuCommand>[] {
+  if (listsCollection(s.filter.value)) return inCollectionItems();
   return [
+    ...undoItems(),
     { value: "open", label: t("action.open"), hint: t("key.open"), active: true },
     { value: "reveal", label: t("action.reveal") },
     { value: "copyPath", label: t("action.copyPath"), hint: t("key.copyPath") },
@@ -72,6 +128,7 @@ function entryItems(): MenuEntry<MenuCommand>[] {
 /** On the empty part: Paste, greyed while nothing waits, then the open folder itself. */
 function folderItems(): MenuEntry<MenuCommand>[] {
   return [
+    ...undoItems(),
     { value: "paste", label: t("action.paste"), hint: t("key.paste"), disabled: !canPaste() },
     "-",
     { value: "reveal", label: t("action.reveal") },
@@ -82,9 +139,30 @@ function folderItems(): MenuEntry<MenuCommand>[] {
   ];
 }
 
+/** The commands of collections (board 41), which the key map does not name. */
+type Collected = CollectionPick | "showInFolder" | "toStart" | "toEnd" | "removeFromCollection" | "recycle";
+
+const collected: ReadonlySet<string> = new Set(["showInFolder", "toStart", "toEnd", "removeFromCollection", "recycle"]);
+
+const isCollected = (command: MenuCommand): command is Collected =>
+  collected.has(command) || command.startsWith("collection.");
+
+/** What the commands of a collection do: the submenu, the order, removing, the bin, and the file's folder. */
+function chooseCollected(command: Collected): void {
+  const id = pickedId(command);
+  if (id !== undefined) act.addToCollection(id);
+  else if (command === "collection.new") act.newCollection();
+  else if (command === "toStart" || command === "toEnd") act.moveInCollection(command === "toStart" ? "start" : "end");
+  else if (command === "removeFromCollection") act.askDelete();
+  else if (command === "recycle") act.askRecycle();
+  else if (command === "showInFolder") void act.showInFolder();
+}
+
 function choose(command: MenuCommand): void {
   act.closeMenu();
-  if (command === "open") act.openTarget();
+  if (isUndoCommand(command)) runUndo(command);
+  else if (isCollected(command)) chooseCollected(command);
+  else if (command === "open") act.openTarget();
   else act.run(command);
 }
 

@@ -129,10 +129,10 @@ export function PairPanel(): JSX.Element {
         <PairTag tag={shown.first} />
         <PairTag tag={shown.second} />
         <div class="tagman__row-actions">
-          <Button size="sm" onClick={() => tm.askMerge(keep, other.id)}>
+          <Button size="sm" onClick={() => void tm.merge(keep, other.id)}>
             {t("tagman.pairs.mergeInto", { name: keep.name })}
           </Button>
-          <Button size="sm" variant="quiet" onClick={() => tm.askMerge(other, keep.id)}>
+          <Button size="sm" variant="quiet" onClick={() => void tm.merge(other, keep.id)}>
             {t("tagman.pairs.mergeInto", { name: other.name })}
           </Button>
           <Button size="sm" variant="plain" onClick={() => void pairing.notTheSame()}>

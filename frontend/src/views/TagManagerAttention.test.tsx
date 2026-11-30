@@ -43,20 +43,18 @@ describe("the tag manager's second half", () => {
     expect(review.chosen.value).toBe(",2,");
   });
 
-  it("lists possible duplicates and asks before a merge, with the files and suggestions that move", async () => {
+  it("lists possible duplicates and merges one at once (ADR 0046 §9)", async () => {
     const { api } = await opened();
     await vi.waitFor(() => expect(line(/Possible duplicates/).textContent).toContain("1"));
     fireEvent.click(line(/Possible duplicates/));
     await screen.findByText("Names alike");
     fireEvent.click(screen.getByRole("button", { name: 'Merge into "hatsune miku"' }));
-    const dialog = await screen.findByRole("dialog", { name: 'Merge "hatsune_miku" into "hatsune miku"?' });
-    within(dialog).getByText(/Its 1 file gets "hatsune miku"\. Its 5 suggestions move with it\./);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Merge" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(2, 1));
     await screen.findByText("No possible duplicates");
   });
 
-  it("asks before merging tags of two kinds, naming both kinds", async () => {
+  it("merges tags of two kinds at once too", async () => {
     const { api } = await opened();
     await api.setTagKind(1, "character");
     await api.renameTag(2, "Hatsune Miku");
@@ -64,11 +62,7 @@ describe("the tag manager's second half", () => {
     fireEvent.click(line(/Possible duplicates/));
     await screen.findByText("Same name, another kind");
     fireEvent.click(screen.getByRole("button", { name: 'Merge into "Hatsune Miku"' }));
-    const dialog = await screen.findByRole("dialog", {
-      name: 'Merge the Character tag "hatsune miku" into the General "Hatsune Miku"?',
-    });
-    within(dialog).getByText(/Its 3 files get the General\./);
-    within(dialog).getByText(/the kind of the one kept stays/);
+    await vi.waitFor(() => expect(api.mergeTags).toHaveBeenCalledWith(1, 2));
   });
 
   it("forgets a pair answered Not the same", async () => {

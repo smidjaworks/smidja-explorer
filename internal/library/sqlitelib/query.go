@@ -61,8 +61,11 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 	if q.Semantic || q.SimilarTo != 0 || q.Sorts(c.SortSimilarity) {
 		return nil, c.ErrNotSupported
 	}
-	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.missing = ?", q.Missing).Where("f.deleted_at = 0")
-	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byTags, bySource, byWords} {
+	sel := l.db.NewSelect().Model((*fileRow)(nil)).Column("f.id").Where("f.deleted_at = 0")
+	if q.Collection == 0 {
+		sel = sel.Where("f.missing = ?", q.Missing) // a collection keeps its missing files in their place
+	}
+	for _, filter := range []func(*bun.SelectQuery, c.Query) *bun.SelectQuery{byPlace, byCollection, byTags, bySource, byWords} {
 		sel = filter(sel, q)
 	}
 	return sel, nil
@@ -71,6 +74,7 @@ func (l *Library) matching(q c.Query) (*bun.SelectQuery, error) {
 // byPlace: which folders, and which kinds of file.
 func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	switch {
+	case q.Collection != 0: // its files come from every folder
 	case q.WholeLibrary:
 		sel = sel.Where("f.dir_id IN " + inLibraries)
 	case len(q.Dirs) == 0:
@@ -91,6 +95,17 @@ func byPlace(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		sel = sel.Where("NOT f.hidden")
 	}
 	return sel
+}
+
+// inCollection is the position of the file in the collection listed.
+const inCollection = `(SELECT cf.position FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)`
+
+// byCollection: the files of one collection.
+func byCollection(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
+	if q.Collection == 0 {
+		return sel
+	}
+	return sel.Where(`EXISTS (SELECT 1 FROM collection_files AS cf WHERE cf.file_id = f.id AND cf.collection_id = ?)`, int64(q.Collection))
 }
 
 // tagged is an EXISTS test for a tag on the file in one of the wanted states.
@@ -186,11 +201,14 @@ func direction(ascending bool) string {
 func inOrder(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 	order := q.Ordered()
 	for _, by := range order {
-		if by.Key == c.SortMatch {
+		switch by.Key {
+		case c.SortMatch:
 			sel = byRank(sel, q, by.Ascending)
-			continue
+		case c.SortPosition:
+			sel = sel.OrderExpr(inCollection+direction(by.Ascending), int64(q.Collection))
+		default:
+			sel = sel.OrderExpr(sortColumns[by.Key] + direction(by.Ascending))
 		}
-		sel = sel.OrderExpr(sortColumns[by.Key] + direction(by.Ascending))
 	}
 	return sel.OrderExpr("f.id" + direction(order[len(order)-1].Ascending))
 }

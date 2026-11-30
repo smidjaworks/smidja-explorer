@@ -5,7 +5,7 @@
 // matches names as it always did, with no chips and no list.
 
 import * as api from "./api";
-import { searching } from "./filter";
+import { listsCollection, searching } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
 import * as terms from "./searchterms";
@@ -13,8 +13,9 @@ import * as src from "./sources";
 import * as s from "./state";
 import * as tagging from "./tagging";
 
-/** The open folder is a library folder: its files are indexed. */
+/** The open folder is a library folder, or a collection is listed: its files are indexed. */
 export function inLibrary(): boolean {
+  if (listsCollection(s.filter.value)) return true; // a collection is searched as the library is
   const dir = s.location.value?.dir;
   return Boolean(dir?.library && !dir.excluded);
 }

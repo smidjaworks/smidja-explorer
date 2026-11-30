@@ -417,3 +417,21 @@ func (l *Library) syncViews() {
 		}
 	}
 }
+
+// inCollectionNow says whether a file is in a collection. The caller holds mu.
+func (l *Library) inCollectionNow(id c.CollectionID, file c.FileID) bool {
+	_, ok := l.inColl[member{coll: id, file: file}]
+	return ok
+}
+
+// positions are the positions of a collection's files, as a sort key reads
+// them. The caller holds mu.
+func (l *Library) positions(id c.CollectionID) map[c.FileID]float64 {
+	out := map[c.FileID]float64{}
+	for k, row := range l.inColl {
+		if k.coll == id {
+			out[k.file] = float64(row.Position)
+		}
+	}
+	return out
+}

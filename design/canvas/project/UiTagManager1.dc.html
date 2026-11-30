@@ -61,12 +61,13 @@ body{margin:0}
 <span style="color: var(--mute)">Renaming, or changing the kind, onto a tag that exists offers the merge instead. A Character can have a Series (a picker under Kind).</span></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Merging</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Merge &quot;rim lite&quot; into &quot;rim light&quot;?" confirm="Merge" cancel="Cancel" style="display: block">Its 3 files get "rim light", and "rim lite" becomes another name of it, so typing it still finds the tag.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged "rim lite" into "rim light": 3 files</x-import></div>
+<span style="color: var(--mute)">Not asked first: one step of undo (board 42). "rim lite" becomes another name of "rim light", so typing it still finds the tag.</span>
 <span style="color: var(--mute)">Where a file has one tag confirmed and the other taken off, the file keeps the tag: a choice to keep wins.</span></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting a tag</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Delete the tag &quot;wip&quot;?" confirm="Delete the tag" cancel="Cancel" style="display: block">It is taken off 41 files, with its other names. The files themselves are not touched.</x-import>
-<span style="color: var(--mute)">Cancel is the default; there is no undo before phase 3. "On no file" lists tags left empty, with "Delete them all" there, asked the same way.</span></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Deleted the tag "wip"</x-import></div>
+<span style="color: var(--mute)">Not asked first: one step of undo (board 42). The tag is taken off its files, with its other names; the files themselves are not touched. "On no file" lists tags left empty, with "Delete them all" there, done the same way.</span></div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Later, on board 5</span>
 <span style="color: var(--mute)">Suggested counts, possible duplicates and site-tag mapping come with the suggestions of phase 3.</span></div>

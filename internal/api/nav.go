@@ -181,6 +181,7 @@ type Transfer struct {
 	MayReplace  bool              `json:"mayReplace"` // deleting is on, so Replace may be offered
 	Failed      []TransferFailure `json:"failed"`
 	StartedMs   int64             `json:"startedMs"`
+	Undoing     bool              `json:"undoing"` // it undoes or redoes a step; the undo toast speaks for it
 }
 
 // TransferClash is a file arriving where one of the same name is.

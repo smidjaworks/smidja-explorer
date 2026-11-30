@@ -400,3 +400,13 @@ func waitIndexed(t *testing.T, r *searchRig, n int) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+// A leading "Best match" or "Your order" reaches the store as itself.
+func TestSearchOrderKeepsTheLeadingKey(t *testing.T) {
+	for _, key := range []string{api.SortMatch, api.SortPosition} {
+		got := searchOrderIn([]api.SortBy{{Key: key, Ascending: true}, {Key: "name", Ascending: true}})
+		if len(got) == 0 || string(got[0].Key) != key {
+			t.Errorf("%s: order sent %v", key, got)
+		}
+	}
+}

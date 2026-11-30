@@ -7,6 +7,7 @@ import type { ComponentChildren, JSX } from "preact";
 import * as act from "../actions";
 import type { DirNode } from "../api";
 import { isCutDir, isCutFile } from "../clipboard";
+import * as coll from "../collections";
 import * as drag from "../dragging";
 import { groups } from "../grouping";
 import { t } from "../i18n";
@@ -100,22 +101,87 @@ function startDrag(index: number, event: DragEvent): void {
   drag.begin(event, act.selectedItems());
 }
 
-/** One entry: what takes the clicks and the drags, and shows where the keyboard is. A folder takes drops. */
+// ---- a collection in "Your order" (board 40): a picture dragged to a new place ----
+
+/** The line a drag over a file would drop at: before it, or after it when the pointer is past its middle. */
+function reorderLineAt(event: DragEvent, index: number): number {
+  const box = event.currentTarget instanceof Element ? event.currentTarget.getBoundingClientRect() : undefined;
+  if (!box) return index;
+  const wide = s.view.value === "grid";
+  const past = wide ? event.clientX > box.left + box.width / 2 : event.clientY > box.top + box.height / 2;
+  return past ? index + 1 : index;
+}
+
+/** Files of the collection dragged over a file: the drop line shows where they would go. */
+function onReorderOver(event: DragEvent, index: number): void {
+  if (!drag.carriedItems()) return;
+  event.preventDefault();
+  drag.hint.value = null;
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+  coll.reorderLine.value = reorderLineAt(event, index);
+}
+
+/** The drop: the files dragged take the place of the line, in the order they had. */
+function onReorderDrop(event: DragEvent): void {
+  const items = drag.carriedItems();
+  const line = coll.reorderLine.value;
+  coll.reorderLine.value = null;
+  const id = s.filter.value.collection;
+  if (!items || line === null || id === 0) return;
+  event.preventDefault();
+  drag.end();
+  void coll.reorder(id, items.files, coll.reorderTo(s.ids.value, items.files, line));
+}
+
+/** The class of the drop line on an entry: before it, or after the last. */
+function dropLineClass(index: number): string {
+  const line = coll.reorderLine.value;
+  if (line === null) return "";
+  if (line === index) return " is-drop-before";
+  return line === index + 1 && index === s.ids.value.length - 1 ? " is-drop-after" : "";
+}
+
+/** What an entry does with a drag over it and a drop on it. */
+export interface EntryDrops {
+  onDragOver?: (event: DragEvent) => void;
+  onDragLeave?: (event: DragEvent) => void;
+  onDrop?: (event: DragEvent) => void;
+  [data: `data-${string}`]: string;
+}
+
+/** The drops an entry takes: in "Your order" a file takes the files of the collection; a folder takes what is dropped in it. */
+function dropsOf(index: number, folder: DirNode | undefined): EntryDrops {
+  if (!folder && s.yourOrder()) {
+    return { onDragOver: (e) => onReorderOver(e, index), onDrop: onReorderDrop };
+  }
+  if (!folder) return {};
+  const target = { id: folder.id, name: folder.name };
+  return {
+    ...drag.dropTarget({ id: folder.id }),
+    onDragOver: (e) => drag.over(e, target),
+    onDragLeave: drag.leave,
+    onDrop: (e) => drag.drop(e, target),
+  };
+}
+
+/** A drag ends: the drop line goes. */
+function endDrag(): void {
+  coll.reorderLine.value = null;
+  drag.end();
+}
+
+/** One entry: what takes the clicks and the drags, and shows where the keyboard is. A folder takes drops; in "Your order" a file does. */
 function Entry({ index, folder, cursor, cut, children }: EntryProps): JSX.Element {
-  const target = folder ? { id: folder.id, name: folder.name } : undefined;
   return (
     <div
-      {...(folder ? drag.dropTarget({ id: folder.id }) : {})}
-      class={`entry${cursor ? " is-cursor" : ""}${cut ? " is-cut" : ""}`}
+      {...dropsOf(index, folder)}
+      class={`entry${cursor ? " is-cursor" : ""}${cut ? " is-cut" : ""}${dropLineClass(index)}`}
       data-index={index}
       draggable
       onClick={(e) => act.click(index, e)}
       onDblClick={() => act.open(index)}
       onDragStart={(e) => startDrag(index, e)}
-      onDragEnd={drag.end}
-      onDragOver={target ? (e) => drag.over(e, target) : undefined}
-      onDragLeave={target ? drag.leave : undefined}
-      onDrop={target ? (e) => drag.drop(e, target) : undefined}
+      onDragEnd={endDrag}
     >
       {children}
     </div>

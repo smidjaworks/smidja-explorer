@@ -101,30 +101,23 @@ describe("changes to a tag", () => {
 });
 
 describe("merging and deleting", () => {
-  it("merges only once asked, and chooses the tag merged into", async () => {
+  it("merges at once, without asking (ADR 0046 §9), and chooses the tag merged into", async () => {
     const { api, tm, rim, lite } = await started();
     tm.choose(lite.id);
-    tm.askMerge(lite); // into itself: nothing to ask
-    expect(tm.mergeInto.value).toBeNull();
-    tm.askMerge(known(tm.tagById(rim.id)));
-    expect(tm.asking()).toBe(true);
-    tm.cancel();
+    expect(await tm.merge(lite)).toBe(false); // into itself: nothing to do
     expect(api.mergeTags).not.toHaveBeenCalled();
-    tm.askMerge(known(tm.tagById(rim.id)));
-    expect(await tm.confirmMerge()).toBe(true);
+    expect(await tm.merge(known(tm.tagById(rim.id)))).toBe(true);
     expect(api.mergeTags).toHaveBeenCalledWith(lite.id, rim.id);
     expect(tm.chosen.value).toBe(rim.id);
     expect(tm.current()).toMatchObject({ count: 3, aliases: ["rim lite"] });
   });
 
-  it("deletes a tag, and every tag on no file, once asked", async () => {
+  it("deletes a tag, and every tag on no file, at once", async () => {
     const { api, tm, rim, tmp } = await started();
     tm.choose(rim.id);
-    tm.askDelete(known(tm.tagById(rim.id)));
-    expect(await tm.confirmDelete()).toBe(true);
+    expect(await tm.remove(known(tm.tagById(rim.id)))).toBe(true);
     expect(tm.chosen.value).toBe(0);
-    tm.askDelete("empty");
-    expect(await tm.confirmDelete()).toBe(true);
+    expect(await tm.remove("empty")).toBe(true);
     expect(api.deleteEmptyTags).toHaveBeenCalledTimes(1);
     expect(tm.tagById(tmp.id)).toBeUndefined();
     expect(tm.tags.value.map((t) => t.name)).toEqual(["rim lite"]);
@@ -144,20 +137,6 @@ describe("reading the list", () => {
     await older;
     expect(tm.tagById(rim.id)?.name).toBe("rim glow");
   });
-
-  it("lets a question go when a tag it is about is gone, so the keys are not held by a dialog not drawn", async () => {
-    const { api, tm, rim, lite, tmp } = await started();
-    tm.choose(rim.id);
-    tm.askMerge(known(tm.tagById(lite.id)));
-    await api.deleteTag(rim.id);
-    await tm.load();
-    expect(tm.mergeInto.value).toBeNull();
-    tm.askDelete(known(tm.tagById(tmp.id)));
-    await api.deleteTag(tmp.id);
-    await tm.load();
-    expect(tm.deleting.value).toBeNull();
-    expect(tm.asking()).toBe(false);
-  });
 });
 
 describe("the second half (board 38)", () => {
@@ -173,9 +152,7 @@ describe("the second half (board 38)", () => {
   it("merges one tag of a pair into the other, whichever tag is chosen", async () => {
     const { api, tm, rim, lite, tmp } = await started();
     tm.choose(tmp.id);
-    tm.askMerge(rim, lite.id);
-    expect(tm.mergeSource()?.name).toBe("rim lite");
-    expect(await tm.confirmMerge()).toBe(true);
+    expect(await tm.merge(rim, lite.id)).toBe(true);
     expect(api.mergeTags).toHaveBeenCalledWith(lite.id, rim.id);
     expect(tm.chosen.value).toBe(rim.id);
   });
@@ -186,8 +163,7 @@ describe("the second half (board 38)", () => {
     controlsOf(api).suggest(rin.id, 11);
     await tm.load();
     expect(tm.tagById(rin.id)?.suggested).toBe(11);
-    tm.askDelete("empty");
-    expect(await tm.confirmDelete()).toBe(true);
+    expect(await tm.remove("empty")).toBe(true);
     expect(tm.tagById(tmp.id)).toBeUndefined();
     expect(tm.tagById(rin.id)?.name).toBe("kagamine rin");
   });

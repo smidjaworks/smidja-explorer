@@ -80,7 +80,7 @@ function NameField({ tag }: TagPanelProps): JSX.Element {
       />
       {taken ? (
         <div class="tagman__row-actions">
-          <Button size="sm" onClick={() => tm.askMerge(taken)}>
+          <Button size="sm" onClick={() => void tm.merge(taken)}>
             {t("tagman.mergeIntoIt")}
           </Button>
         </div>
@@ -196,7 +196,7 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
         <Button size="sm" variant="quiet" onClick={() => void showTagged(tag.id)}>
           {t("tagman.showFiles")}
         </Button>
-        <Button size="sm" variant="quiet" onClick={() => tm.askDelete(tag)}>
+        <Button size="sm" variant="quiet" onClick={() => void tm.remove(tag)}>
           {t("tagman.delete")}
         </Button>
       </div>
@@ -206,7 +206,7 @@ function Actions({ tag }: TagPanelProps): JSX.Element {
           allowNew={false}
           on={new Set([tag.id])}
           placeholder={t("tagman.mergeTarget")}
-          onAdd={(into) => typeof into !== "string" && tm.askMerge(into)}
+          onAdd={(into) => typeof into !== "string" && void tm.merge(into)}
         />
       ) : null}
     </div>

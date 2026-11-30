@@ -23,7 +23,10 @@ type Filter struct {
 	Kinds       []string `json:"kinds"`
 	Site        string   `json:"site"`
 	Batch       int64    `json:"batch"`
-	SimilarTo   int64    `json:"similarTo"`
+	// Collection lists a collection's files from every folder, its missing
+	// ones in their place, in place of Dirs (ADR 0046 §2); 0 for none.
+	Collection int64 `json:"collection"`
+	SimilarTo  int64 `json:"similarTo"`
 	// Order is the keys in turn; empty is the default, added, newest first (ADR 0035).
 	// "match" (best match) counts only first, and only while words are searched.
 	Order []SortBy `json:"order"`
@@ -34,7 +37,7 @@ type Filter struct {
 }
 
 // SortBy is one key of an order: created, modified, name, size, kind,
-// ext or match, with its direction.
+// ext, match or position, with its direction.
 type SortBy struct {
 	Key       string `json:"key"`
 	Ascending bool   `json:"ascending"`

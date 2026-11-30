@@ -12,7 +12,7 @@ import { isTyping, reviewCommandFor, type ReviewCommand } from "../keymap";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { closeReview, reviewShown, showFile } from "../tabs";
-import { Chip, Dialog, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { Chip, EmptyState, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { Problem } from "./Problem";
 import { ReviewFile } from "./ReviewFile";
 import { ReviewGroup } from "./ReviewGroup";
@@ -60,7 +60,6 @@ function OpenReview(): JSX.Element {
       <Bar />
       <Problem />
       <Body />
-      <AskDialog />
     </div>
   );
 }
@@ -127,47 +126,5 @@ function Nothing(): JSX.Element {
         {all ? t("review.noneBody") : null}
       </EmptyState>
     </div>
-  );
-}
-
-/** The words of the question for an answer of many files. */
-function asked(a: answers.Answer): { title: string; confirm: string; body: string } {
-  const v = { name: a.name, count: a.files.length };
-  if (a.act === "confirm") {
-    return {
-      title: t("review.ask.confirm.title", v),
-      confirm: t("review.ask.confirm.button", v),
-      body: t("review.ask.confirm.body"),
-    };
-  }
-  if (a.act === "reject") {
-    return {
-      title: t("review.ask.reject.title", v),
-      confirm: t("review.ask.reject.button", v),
-      body: t("review.ask.reject.body"),
-    };
-  }
-  return {
-    title: t("review.ask.pick.title", v),
-    confirm: t("review.ask.pick.button", v),
-    body: t("review.ask.pick.body"),
-  };
-}
-
-/** The question before an answer of more than 100 files; Cancel comes first. Nothing while none is asked. */
-function AskDialog(): JSX.Element | null {
-  const a = answers.asking.value;
-  if (!a) return null;
-  const words = asked(a);
-  return (
-    <Dialog
-      title={words.title}
-      cancel={t("review.ask.cancel")}
-      confirm={words.confirm}
-      onCancel={answers.cancel}
-      onConfirm={() => void answers.confirmAsked()}
-    >
-      {words.body}
-    </Dialog>
   );
 }

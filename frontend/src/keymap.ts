@@ -29,7 +29,9 @@ export type Command =
   | "view.details"
   | "groupPrevious"
   | "groupNext"
-  | "togglePin";
+  | "togglePin"
+  | "favourite"
+  | "saveView";
 
 /** True while the keys go into a text: there Backspace deletes and Ctrl+A selects the text. */
 export function isTyping(target: EventTarget | null): boolean {
@@ -76,6 +78,8 @@ const keys: Readonly<Record<string, Command>> = {
   "ctrl+ArrowUp": "groupPrevious",
   "ctrl+ArrowDown": "groupNext",
   "ctrl+d": "togglePin",
+  s: "favourite",
+  "ctrl+s": "saveView",
 };
 
 /** The keys held with it, or undefined for a combination the map has no keys for. */
@@ -85,9 +89,10 @@ function held({ ctrlKey, altKey, shiftKey }: KeyPress): Held | undefined {
   return shiftKey ? undefined : "";
 }
 
-export type TabCommand = "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings" | "app.quit";
+export type TabCommand =
+  "tab.new" | "tab.close" | "tab.next" | "tab.previous" | "tab.settings" | "app.quit" | "edit.undo" | "edit.redo";
 
-/** The keys of the tabs, the one that opens the settings' tab, and Quit (board 33). They work on every tab, the settings' too. */
+/** The keys of the tabs, the one that opens the settings' tab, Quit (board 33), and undo and redo (board 42). They work on every tab, the settings' too. */
 const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+t": "tab.new",
   "ctrl+w": "tab.close",
@@ -95,7 +100,13 @@ const tabKeys: Readonly<Record<string, TabCommand>> = {
   "ctrl+shift+Tab": "tab.previous",
   "ctrl+,": "tab.settings",
   "ctrl+q": "app.quit",
+  "ctrl+z": "edit.undo",
+  "ctrl+y": "edit.redo",
+  "ctrl+shift+z": "edit.redo",
 };
+
+/** The tab commands a text field keeps for itself: there Ctrl+Z and Ctrl+Y are the field's own undo. */
+const fieldOwns: ReadonlySet<TabCommand> = new Set<TabCommand>(["edit.undo", "edit.redo"]);
 
 /** The command a key press asks for, or undefined when it is not in the map. */
 export function commandFor(press: KeyPress): Command | undefined {
@@ -107,6 +118,12 @@ export function commandFor(press: KeyPress): Command | undefined {
 export function tabCommandFor(press: KeyPress): TabCommand | undefined {
   const name = nameOf(press);
   return name !== undefined && Object.hasOwn(tabKeys, name) ? tabKeys[name] : undefined;
+}
+
+/** The tab command a key press asks for where it was pressed: undo and redo are left to a text field. */
+export function tabCommandAt(press: KeyPress, target: EventTarget | null): TabCommand | undefined {
+  const command = tabCommandFor(press);
+  return command !== undefined && fieldOwns.has(command) && isTyping(target) ? undefined : command;
 }
 
 /** The press as the maps name it, such as ctrl+shift+c; undefined for keys held together that no map uses. */
@@ -146,7 +163,8 @@ export type ViewerCommand =
   | "back"
   | "delete"
   | "tag"
-  | "confirmAll";
+  | "confirmAll"
+  | "favourite";
 
 const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   ArrowLeft: "previous",
@@ -173,6 +191,7 @@ const viewerKeys: Readonly<Record<string, ViewerCommand>> = {
   Delete: "delete",
   t: "tag",
   a: "confirmAll",
+  s: "favourite",
 };
 
 /**

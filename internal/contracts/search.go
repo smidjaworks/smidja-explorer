@@ -14,6 +14,12 @@ import (
 // searched, and only as the first key: the keys after it break its ties.
 const SortMatch SortKey = "match"
 
+// SortPosition orders a collection's files in the owner's order ("Your
+// order", ADR 0046 §2). It counts only first, and only with
+// Query.Collection; the keys after it break no ties, positions being
+// distinct, but are kept.
+const SortPosition SortKey = "position"
+
 // SearchWord is one term of a search: a word, a phrase (several words in
 // Text) or, with Prefix, the words starting with it. Text is folded as the
 // index is: NFKC, then lower case.
@@ -60,10 +66,10 @@ func RankMatch(words []SearchWord) string {
 func (q Query) Ranked() bool { return RankMatch(q.Words) != "" }
 
 // CleanSearchOrder is CleanOrder for the order of a query: a leading
-// SortMatch is kept, the keys after it cleaned. A folder's stored order
+// SortMatch or SortPosition is kept, the keys after it cleaned. A folder's stored order
 // never holds SortMatch; CleanOrder drops it.
 func CleanSearchOrder(order []SortBy) []SortBy {
-	if len(order) > 0 && order[0].Key == SortMatch {
+	if len(order) > 0 && (order[0].Key == SortMatch || order[0].Key == SortPosition) {
 		return append([]SortBy{order[0]}, CleanOrder(order[1:])...)
 	}
 	return CleanOrder(order)

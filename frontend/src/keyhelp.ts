@@ -9,7 +9,10 @@ export const groups = [
   { id: "move", rows: ["open", "up", "backForward", "address", "filter", "refresh", "pin", "openPin"] },
   { id: "tabs", rows: ["newTab", "closeTab", "stepTab", "middleClick"] },
   { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
-  { id: "files", rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal"] },
+  {
+    id: "files",
+    rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal", "undo", "redo", "favourite"],
+  },
   {
     id: "viewer",
     rows: [
@@ -27,7 +30,7 @@ export const groups = [
       "back",
     ],
   },
-  { id: "view", rows: ["views", "size", "settings", "quit"] },
+  { id: "view", rows: ["views", "size", "saveView", "settings", "quit"] },
 ] as const;
 
 export type Group = (typeof groups)[number];

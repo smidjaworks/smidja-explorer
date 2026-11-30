@@ -1,17 +1,21 @@
 // The whole window: the strip at the top, and under it the browser with
 // what lies over it: the viewer while a file is open, the settings, the
-// queue, the tag manager, the question before a delete, and those of
-// closing the window and quitting.
+// queue, the tag manager, the history of undo, the question before a delete,
+// and those of closing the window and quitting; the toast over every tab.
 
 import type { JSX } from "preact";
 import { Browser } from "./Browser";
+import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
+import { CollectionPicker } from "./CollectionPicker";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
 import { ExchangeDialogs, ExchangeToast } from "./Exchange";
 import { ImportDialogs } from "./ImportDialogs";
 import { Duplicates } from "./Duplicates";
+import { History } from "./History";
 import { KeysHelp } from "./KeysHelp";
+import { Notice } from "./Notice";
 import { Queue } from "./Queue";
 import { EndingDialog } from "./RenameNotices";
 import { Review } from "./Review";
@@ -38,11 +42,16 @@ export function App(): JSX.Element {
         <TagManager />
         <Duplicates />
         <Review />
+        <History />
       </div>
+      <Notice />
       <DeleteDialog />
       <EndingDialog />
       <TransferDialog />
       <ClashDialog />
+      <CollectionPicker />
+      <NewCollectionDialog />
+      <SaveViewDialog />
       <ExchangeDialogs />
       <ImportDialogs />
       <ExchangeToast />

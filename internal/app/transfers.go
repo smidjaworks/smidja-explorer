@@ -42,7 +42,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 		ID: s.ID, Op: string(s.Op), DestName: filepath.Base(s.Dest), Phase: string(s.Phase),
 		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
 		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: ms(s.Started),
-		Failed: make([]api.TransferFailure, 0, len(s.Failed)),
+		Undoing: s.Undoing, Failed: make([]api.TransferFailure, 0, len(s.Failed)),
 	}
 	// Only read: a finished transfer stays in the list, and its folder may
 	// be gone or moved since; making a row for it would put back a folder
@@ -175,7 +175,7 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		return
 	}
 	at := time.Now()
-	info := stepOf("file."+string(r.Op), 0, "dest", r.Dest, "count", strconv.Itoa(len(r.Sources)))
+	info := stepOf("file."+string(r.Op), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
 	if len(r.Sources) > 0 {
 		info.Args["name"] = filepath.Base(r.Sources[0])
 	}

@@ -124,10 +124,10 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asked first, until undo (phase 3b)</span>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Reject &quot;portrait&quot; on 377 files?" cancel="Cancel" confirm="Reject on 377 files" style="display: block">It will not be suggested on them again. You can still add it by hand.</x-import>
-<span style="color: var(--mute)">Only for more than 100 files; Cancel is the default. Afterwards a toast; it gets Undo in phase 3b:</span>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">hatsune miku confirmed on 36 files</x-import></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Not asked first: Undo in the toast</span>
+<span style="color: var(--mute)">However many files, an answer is sent at once and is one step of undo (ADR 0046, board 42). The toast says what was done and has Undo; Ctrl+Z does the same.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">portrait rejected on 377 files</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">hatsune miku confirmed on 36 files</x-import></div>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">

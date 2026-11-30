@@ -3,7 +3,9 @@
 // filled, and the empty state when nothing matches.
 
 import type { JSX } from "preact";
+import { listsCollection } from "../filter";
 import { t } from "../i18n";
+import * as views from "../savedviews";
 import * as scope from "../scope";
 import * as field from "../searchfield";
 import { coverText, index, libraryCount } from "../searching";
@@ -28,10 +30,32 @@ function WholeLibraryButton(): JSX.Element | null {
   );
 }
 
-/** Where the search looks, how many files match there, and the way to the whole library. Only while a library folder is searched. */
+/** "Save as a view", or, while the open view was changed, "Save changes" and "Save as a new view" (board 40). */
+function SaveButtons(): JSX.Element | null {
+  if (!views.canSave()) return null;
+  if (!views.changed()) {
+    return (
+      <Button variant="plain" size="sm" onClick={views.askSave}>
+        {t("views.saveAs")}
+      </Button>
+    );
+  }
+  return (
+    <>
+      <Button size="sm" onClick={() => void views.saveChanges()}>
+        {t("views.saveChanges")}
+      </Button>
+      <Button variant="plain" size="sm" onClick={views.askSave}>
+        {t("views.saveAsNew")}
+      </Button>
+    </>
+  );
+}
+
+/** Where the search looks, how many files match there, the way to the whole library, and saving it as a view. Only while a library folder is searched, never in a collection. */
 export function ScopeStrip(): JSX.Element | null {
   const { search } = s.searched.value;
-  if (!scope.stripShown(search, place())) return null;
+  if (listsCollection(s.filter.value) || !scope.stripShown(search, place())) return null;
   return (
     <div class="panel search-strip">
       <SegmentedControl
@@ -43,6 +67,7 @@ export function ScopeStrip(): JSX.Element | null {
       <span class="search-strip__found">{field.foundText(search, s.ids.value.length, field.folderName())}</span>
       <span class="search-strip__more">
         <WholeLibraryButton />
+        <SaveButtons />
       </span>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   choicesIn,
   coordinateIn,
   dateIn,
+  insideIn,
   dateTimeIn,
   listIn,
   monthIn,
@@ -15,6 +16,8 @@ import {
   percentIn,
   shortDateTimeIn,
   sizeIn,
+  timeIn,
+  dayMonthIn,
   spanIn,
   yearIn,
 } from "./format";
@@ -73,4 +76,8 @@ export const formatSize = (bytes: number): string => sizeIn(language.value, byte
 export const formatCoordinate = (degrees: number): string => coordinateIn(language.value, degrees);
 export const formatSpan = (from: number, to: number): string => spanIn(language.value, from, to);
 export const formatShortDateTime = (ms: number): string => shortDateTimeIn(language.value, ms);
+export const formatTime = (ms: number): string => timeIn(language.value, ms);
+export const formatDayMonth = (ms: number): string => dayMonthIn(language.value, ms);
 export const formatPercent = (share: number): string => percentIn(language.value, share);
+/** A sentence set inside another after a colon: its first letter as the language writes it there. */
+export const inside = (text: string): string => insideIn(language.value, text);
