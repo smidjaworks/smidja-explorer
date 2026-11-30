@@ -1,0 +1,118 @@
+// Package models holds the taggers and embedders of phase 4 (ADR 0047 §15):
+// the worker runners, which answer contracts.Tagger and contracts.Embedder
+// through the worker, one type for every model the worker runs, each
+// parameterised by its catalogue entry. The registry, the scheduler's view
+// of the roles, and the model manager come here too (work packages 6 and 8).
+package models
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/worker"
+)
+
+// Entry is what a runner needs of a model's catalogue entry, as installed:
+// its info, and the load_model params handed to the worker (with dir set to
+// the model's folder).
+type Entry struct {
+	Info c.ModelInfo
+	Load c.LoadModelParams
+}
+
+// Worker is the part of the supervised worker a runner calls:
+// *worker.Supervisor, which loads the runtime first, replays the models
+// after a restart and counts its exits per model.
+type Worker interface {
+	LoadModel(ctx context.Context, p c.LoadModelParams) error
+	Embed(ctx context.Context, p c.EmbedParams) (c.EmbedReply, error)
+	Tag(ctx context.Context, p c.TagParams) (c.TagReply, error)
+}
+
+var _ Worker = (*worker.Supervisor)(nil)
+
+// inputError is the error of one input the runner refuses itself, coded as
+// the worker would.
+func inputError(in c.Input, format string, args ...any) error {
+	return &c.WorkerError{Code: c.ErrUnsupported, Message: fmt.Sprintf("view %s: ", in.View.Ref.Kind) + fmt.Sprintf(format, args...)}
+}
+
+// ownError reports whether err belongs to one input alone: the file is
+// missing, corrupt or of a kind the model cannot read, or the worker failed
+// on it. Anything else (no runtime, a model not ready or disabled, the card
+// out of memory, a cancelled context) is the whole batch's.
+func ownError(err error) bool {
+	var werr *c.WorkerError
+	if !errors.As(err, &werr) {
+		return false
+	}
+	switch werr.Code {
+	case c.ErrNotFound, c.ErrDecodeFailed, c.ErrUnsupported, c.ErrBadRequest, c.ErrInternal:
+		return true
+	}
+	return false
+}
+
+// runBatch answers a batch through the worker: the model loaded (a no-op
+// when it is), then one request per input, all at once, so the worker can
+// fill its GPU batches. When the worker went away with some of them in
+// flight, those are sent again one at a time, so the file that stops it is
+// found and fails alone, and the supervisor counts each exit against the
+// model (ADR 0047 §13).
+func runBatch[R any](ctx context.Context, w Worker, load c.LoadModelParams, in []c.Input,
+	one func(context.Context, c.Input) (R, error),
+) ([]R, []error, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
+	}
+	if len(in) == 0 {
+		return nil, nil, nil
+	}
+	if err := w.LoadModel(ctx, load); err != nil {
+		return nil, nil, err
+	}
+	out, errs := make([]R, len(in)), make([]error, len(in))
+	var wg sync.WaitGroup
+	for i := range in {
+		wg.Go(func() { out[i], errs[i] = one(ctx, in[i]) })
+	}
+	wg.Wait()
+	if err := rerunStopped(ctx, w, load, in, out, errs, one); err != nil {
+		return nil, nil, err
+	}
+	for _, err := range errs {
+		if err != nil && !ownError(err) && !errors.Is(err, worker.ErrStopped) {
+			return nil, nil, err
+		}
+	}
+	return out, errs, nil
+}
+
+// rerunStopped sends again, one at a time, the inputs whose worker went
+// away; in a batch of one, the input was sent alone already.
+func rerunStopped[R any](ctx context.Context, w Worker, load c.LoadModelParams, in []c.Input,
+	out []R, errs []error, one func(context.Context, c.Input) (R, error),
+) error {
+	var stopped []int
+	for i, err := range errs {
+		if errors.Is(err, worker.ErrStopped) {
+			stopped = append(stopped, i)
+		}
+	}
+	if len(stopped) == 0 || len(in) == 1 {
+		return nil
+	}
+	for _, i := range stopped {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := w.LoadModel(ctx, load); err != nil {
+			return err
+		}
+		out[i], errs[i] = one(ctx, in[i])
+	}
+	return nil
+}
