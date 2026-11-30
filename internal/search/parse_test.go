@@ -35,6 +35,20 @@ func TestParse(t *testing.T) {
 		{"artist:alpha character:miku series:vocaloid", Parsed{Tags: []TagTerm{
 			{Name: "alpha", Type: c.TagArtist}, {Name: "miku", Type: c.TagCharacter}, {Name: "vocaloid", Type: c.TagSeries},
 		}}},
+		{"person:lee medium:photo subject:cosplay general:coat meta:scan copyright:genshin", Parsed{Tags: []TagTerm{
+			{Name: "lee", Type: c.TagPerson},
+			{Name: "photo", Type: c.TagMedium},
+			{Name: "cosplay", Type: c.TagSubject},
+			{Name: "coat", Type: c.TagGeneral},
+			{Name: "scan", Type: c.TagMeta},
+			{Name: "genshin", Type: c.TagSeries},
+		}}},
+		{`-Artist:"xyz art" META:wip`, Parsed{Tags: []TagTerm{
+			{Name: "xyz art", Type: c.TagArtist, Negated: true}, {Name: "wip", Type: c.TagMeta},
+		}}},
+		{"artist:re:zero", Parsed{Tags: []TagTerm{{Name: "re:zero", Type: c.TagArtist}}}},
+		{"person:", Parsed{}},
+		{"a:alpha c:miku wip:coat", Parsed{Words: []c.SearchWord{word("a:alpha"), word("c:miku"), word("wip:coat")}}},
 		{"site:Pixiv", Parsed{Site: "pixiv"}},
 		{"site:-", Parsed{Site: "-"}},
 		{"site:pixiv site:x", Parsed{Site: "x"}},

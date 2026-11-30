@@ -232,7 +232,7 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 | `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count |
 | `TagAPI.KeepAlias(tag, alias)` | "It is the same" |
 | `TagAPI.Related(tag) ([]RelationDTO, error)` | Per kind of the other tags: tag ID and files, the most first, at most 50 per kind |
-| `TagAPI.Complete(text)` / `TagAPI.Add(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
+| `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
 | `TagDTO.Aliases` | Becomes `[]AliasDTO{text, origin, suspect}` |
 | `TagDTO.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
 | `ImportDTO` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}` |
