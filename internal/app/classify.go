@@ -393,7 +393,7 @@ func flatten(m map[c.FileID][]c.ViewVector) [][]float32 {
 // background is the tag's weak negatives: library vectors of files not
 // confirmed for it, picked by a seed of the tag.
 func background(loaded *vectors.Loaded, pos map[c.FileID][]c.ViewVector, seed uint64) [][]float32 {
-	skip := func(i int) bool { _, ok := pos[loaded.Files[i]]; return ok }
+	skip := func(i int) bool { _, ok := pos[loaded.Files[i]]; return ok || !loaded.Alive(i) }
 	picked := classify.Background(loaded.Len(), classify.BackgroundSize, skip, seed)
 	out := make([][]float32, len(picked))
 	for j, i := range picked {

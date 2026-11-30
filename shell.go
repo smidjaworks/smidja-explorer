@@ -194,17 +194,17 @@ func (sh *shell) build(plat contracts.Platform) error {
 // the models in their roles first, which useModels fills.
 func (sh *shell) useVectors(core *app.Core) {
 	sh.roles = app.NewModelRoles(sh.lib, models.ReadManifest(modelsDir(sh.lib)), app.WorkerRunners(sh.host))
-	core.Vectors = sh.vectors
 	core.Held = vectors.NewLoader(sh.vectors)
-	core.Cleanup.UseVectors(sh.vectors, sh.roles.KeepModels)
-	sh.repair = app.NewVectorRepair(sh.lib, sh.vectors, sh.backlog.Held)
+	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
+	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
+	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
 }
 
 // useModels makes the scheduler of model work and the census, has the
 // governor free the card through the worker when it holds heavy work, and
 // builds the registry of the models in their roles (ADR 0047 §12, §15).
 func (sh *shell) useModels(core *app.Core) {
-	d := app.NewDescribe(core.Lib, sh.vectors, sh.roles.Registry)
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry)
 	d.Held = sh.backlog.Held
 	d.Emit = sh.emit
 	d.UseGovernor(sh.gov)
@@ -214,10 +214,13 @@ func (sh *shell) useModels(core *app.Core) {
 	sh.gov.FreeCard = sh.host.FreeCard
 	sh.gov.ModelBusy = d.Busy
 	core.UseModels(sh.roles, d, census)
-	cl := app.NewClassifier(core.Lib, sh.vectors, core.Held, sh.gov)
+	cl := app.NewClassifier(core.Lib, core.Vectors, core.Held, sh.gov)
 	heavy := cl.Held
 	cl.Held = func() bool { return sh.backlog.Held() || heavy() }
 	core.UseClassifier(cl)
+	look := app.NewLookalikes(core, sh.emit)
+	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
+	core.UseLookalikes(look)
 }
 
 // settingModelsFolder is the models folder the owner chose; empty is the
@@ -361,6 +364,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewCollectionService(core)),
 		application.NewService(app.NewUndoService(core)),
 		application.NewService(app.NewExportService(core)),
+		application.NewService(app.NewLookalikeService(core)),
 	}
 }
 
@@ -384,6 +388,7 @@ func (sh *shell) start() {
 	sh.core.Census.Start()
 	sh.core.Describe.Start()
 	sh.core.Classifier.Start()
+	sh.core.Lookalikes.Start()
 	sh.repair.Start()
 	sh.core.Index.Start()
 	sh.startTray()
@@ -460,6 +465,7 @@ func (sh *shell) stop() {
 	sh.core.Merge.Stop()      // between two chunks; it needs only the library
 	sh.core.Census.Stop()     // between two pages; it needs only the library
 	sh.core.Classifier.Stop() // between two batches, before the worker and vectors.db
+	sh.core.Lookalikes.Stop() // between two steps, before vectors.db
 	sh.hash.Stop()            // within a chunk of the file it reads; it needs only the library
 	sh.core.Index.Stop()      // between two chunks; it needs only the library
 	sh.core.Scans.Stop()
