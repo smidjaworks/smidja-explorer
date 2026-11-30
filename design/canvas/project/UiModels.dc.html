@@ -13,76 +13,146 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-a{color:inherit}a:hover{opacity:.8}
-button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
 
-<div style="padding: 8px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Queue,Models" default-value="Models"></x-import>
+<!-- The Models tab: the catalogue per role -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Models" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok" action="Pause">Embedding 41,208 of 150,000</x-import>
 </div>
-
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
-<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Graphics card</span><span style="color: var(--mute)">[YOUR GPU] · [N] GB of memory, [N] GB free now</span></div>
-<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">GPU pack <span style="font-weight: 400; color: var(--ok)">Installed</span></span><span style="color: var(--mute)">The runtime the models need. Downloaded once, [SIZE] on disk.</span></div>
-<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Models on disk</span><span style="color: var(--mute)">2 models, [SIZE] in the data folder</span></div>
-</div>
-
-<div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600">Tagging</span><span style="color: var(--mute)">Reads an image and suggests tags and characters.</span></div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--accent)">
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">wd-eva02-large-v3</span><span style="color: var(--ok)">In use</span></div>
-<span style="color: var(--mute)">Best on illustration and anime. [SIZE] on disk · needs [N] GB of GPU memory · [LICENCE]</span>
-<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Remove</x-import></div>
-</div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">[SMALLER TAGGER]</span><span style="color: var(--mute)">Not downloaded</span></div>
-<span style="color: var(--mute)">Faster, less exact. [SIZE] to download · needs [N] GB of GPU memory · [LICENCE]</span>
-<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Download</x-import></div>
-</div>
+<div style="flex: 1; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Heading" title="Models" count="3 of 5 installed" style="flex: 1 1 480px; display: block">Downloaded only when you ask, each after you accept its licence, and checked against the catalogue before it is used. One model is active for each role.</x-import><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Check for new models</x-import><span style="color: var(--mute)">From the app's catalogue on its project page. Checked 30 Nov, 14:00: nothing new.</span></span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Graphics card</span><span>NVIDIA GeForce RTX 3080 Ti</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 GB · 7.1 GB free now · driver 581.29</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">GPU pack <x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span><span>ONNX Runtime 1.32 with cuBLAS 13.1 and cuDNN 9.28</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">1.35 GB · board 46</span></div>
+<div style="padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-weight: 600">Models folder</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain" style="margin-left: auto">Change</x-import></span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">5.7 GB used · 212 GB free on D: · board 45</span></div>
 </div>
 
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600">Similarity and search</span><span style="color: var(--mute)">Finds images that look alike, and images that match a description.</span></div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--accent)">
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">siglip-so400m-384</span><span style="color: var(--ok)">In use</span></div>
-<span style="color: var(--mute)">[SIZE] on disk · needs [N] GB of GPU memory · [LICENCE]</span>
-</div>
-<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between"><span style="font-weight: 600">[LARGER MODEL]</span><span style="color: var(--warn)">Switching: 27% done</span></div>
-<span style="color: var(--mute)">Every image is read again for the new model. Search keeps using the current model until this finishes.</span>
-<x-import component-from-global-scope="AtelierPaper.Progress" value="27%" style="display: block"></x-import>
-<div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Cancel the switch</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Image similarity" note="Find similar, look-alike groups, tags from examples"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 so400m" detail="2.28 GB · about 1.8 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The best of the family; recommended. Reads images and the descriptions of tags.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Remove</x-import></span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="SigLIP 2 base" detail="0.76 GB · about 0.7 GB of GPU memory" state="done" status="Becoming active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The light choice: a fifth of the work, for a busy card.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line)">
+<span style="font-weight: 600">Switching to SigLIP 2 base</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="41208" max="150000" label="Reading every image again · 41,208 of 150,000 · about 25 min of GPU left" style="display: block"></x-import>
+<span style="color: var(--mute)">Find similar, look-alike groups and tags from examples keep using SigLIP 2 so400m until every image is read. Then the switch is made in one step and the groups are made again.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Cancel the switch</x-import></div>
 </div>
 </div>
 
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600">Captions with Qwen</span><span style="color: var(--mute)">A sentence or two about each image, written by a Qwen vision model. The app does not run Qwen itself: you start it in a local server such as llama.cpp, LM Studio or Ollama, and the app sends it images.</span></div>
-<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: var(--raised)">
-<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">Local caption server</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Connected</x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Field" ground="panel" label="Address" value="http://localhost:8080/v1" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" ground="panel" label="Model name" value="qwen2.5-vl-7b-instruct" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Test the connection</x-import><span style="color: var(--mute)">Answered in 1.8 s with a caption for a test image</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Tagging" note="Tags, characters and series"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="PixAI tagger v0.9" detail="1.27 GB · about 4 GB of GPU memory" state="done" status="Active"><span style="display: flex; flex-direction: column; gap: 4px"><span>The default. 13,461 tags with 3,720 characters, and each character's series. Danbooru to January 2025.</span><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Read the licence</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="xs" variant="plain">Compare taggers</x-import></span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="WD EVA02-Large v3" detail="1.26 GB · about 4 GB of GPU memory" state="downloading" status="Downloading" value="41" progress="520 MB of 1.26 GB · about 1 min left" pause-label="Pause"><span style="display: flex; flex-direction: column; gap: 4px"><span>More often right on general tags; fewer characters, no series. Danbooru to early 2024.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Photo tagger" note="Runs on photos only · board 48"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · about 2.2 GB of GPU memory" state="paused" status="Paused" value="63" progress="231 MB of 366 MB · paused by you" resume-label="Resume"><span style="display: flex; flex-direction: column; gap: 4px"><span>Trained on photographs as well as drawings. Its tags meet PixAI's under the same names.</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">Apache-2.0</span></span></x-import>
 </div>
-<div style="display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Other states of the server</span>
-<div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Status" tone="idle">Not set up</x-import><span style="color: var(--mute)">No address yet. Captions are off; everything else works.</span></div>
-<div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Status" tone="warn">Not running</x-import><span style="color: var(--mute)">Nothing answers at this address. Start the server; captions wait in the queue.</span></div>
-<div style="display: flex; align-items: baseline; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Status" tone="danger">Wrong model</x-import><span style="color: var(--mute)">The server answers but has no model with this name, or the model cannot read images.</span></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.GroupHeader" name="Before a download" note="Accept and download"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Download WD EVA02-Large v3?" confirm="Accept and download" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><span>1.26 GB into D:\Apps\reflib\models. 212 GB is free. It is checked before it is used.</span><x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="WD EVA02-Large v3" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices. The tags it learned come from Danbooru, whose images have their own terms." source="SmilingWolf/wd-eva02-large-tagger-v3 @ [COMMIT]" read-label="Hide the licence" card-label="Model card" open="{{yes}}">                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+   ...</x-import></span></x-import>
+<span style="color: var(--mute)">Accepting stores the licence's checksum and the time with the installed model. A new version with another licence text asks again.</span>
 </div>
-<span style="color: var(--mute)">Captions run when the tagger is idle, since both need the graphics card. They run only on this computer unless you add a remote server under Privacy in Settings.</span>
+
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A model's states, in the order they come</span>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB · about 2.2 GB of GPU memory" state="waiting" status="Not installed" action="Download"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="waiting" status="Waiting" action="Cancel">Starts when WD EVA02-Large v3 is done. Downloads go one at a time.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="downloading" status="Downloading" value="22" progress="81 MB of 366 MB · 24 MB/s · about 12 s left" pause-label="Pause"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="paused" status="Paused" value="63" progress="231 MB of 366 MB · paused by you" resume-label="Resume"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="checking" status="Checking" value="70" progress="Checking the files against the catalogue"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="done" status="Ready" action="Make it active"></x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Failed check" action="Download again">model.onnx is not the file the catalogue names. It was not used and was moved aside as model.onnx.failed.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Failed its test" action="Download again">Its answers on the test images differ from the reference, so it is not used. The files are kept for the log.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="JoyTag" detail="366 MB" state="failed" status="Could not be loaded">The worker stopped 3 times while loading it. Its work waits; everything else goes on.</x-import>
+<x-import component-from-global-scope="AtelierPaper.DownloadRow" name="ram-plus-swin-l" detail="2.9 GB" state="waiting" status="Needs a newer version of the app">This model reads files this version cannot. It is not offered until the app is updated.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">A licence with strings attached</span>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="my-anime-tagger" licence="CC-BY-NC-4.0" note="Non-commercial licence" summary="Added by hand. Not for any use that earns money." read-label="Read the licence" card-label="Model card" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="z3d-e621" licence="Other" note="Licence not clear" summary="Added by hand. The model card names no terms." card-label="Model card" style="display: block"></x-import>
+<span style="color: var(--mute)">Only a model added by hand can carry one; the catalogue lists only licences that let you use a model for anything. It is accepted the same way, with the note in the dialog.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Remove a model</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove WD EVA02-Large v3?" confirm="Remove" cancel="Cancel" style="display: block">Its files (1.26 GB) go to the recycle bin. Its tags stay on your files as suggestions until another tagger reads them.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Remove WD EVA02-Large v3?" confirm="Remove from the list" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 6px"><span>"Allow deleting files" is off, so the files stay where they are. Remove the folder yourself:</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">D:\Apps\reflib\models\wd-eva02-large-tagger-v3</span></span></x-import>
+<span style="color: var(--mute)">The active model of a role can't be removed; make another active first.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Change the active model</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Make SigLIP 2 base active?" confirm="Switch" cancel="Cancel" style="display: block">Every image is read again for it: about 25 minutes of GPU for 150,000 images, in the background. Until then everything keeps using SigLIP 2 so400m. Your rules from examples are fitted again.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Make WD EVA02-Large v3 the tagger?" confirm="Switch" cancel="Cancel" style="display: block">Files are tagged again by it in the background. PixAI's suggestions stay until WD has read a file; your answers stay as they are.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the parts it needs</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The models folder is not there." action="Choose a folder" style="display: block">D:\Apps\reflib\models. Tagging and find similar wait; browsing and everything else works.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The GPU pack is needed first." action="Download the GPU pack" style="display: block">Models run on the graphics card through it (board 46).</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Model features are off." style="display: block">No NVIDIA graphics card was found (board 46).</x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §3, §4, §11, §15; ADR 0014)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1570}}'>
 class Component extends DCLogic {
 renderVals() {
-return {};
+const tabs = ['References', 'Queue', 'Models'];
+const rules = [
+  { n: '1', text: 'Three roles in phase 4: image similarity, tagging, and the photo tagger. Each has one active model; the catalogue lists the others.' },
+  { n: '2', text: 'Each model shows its size, its GPU memory (an estimate from the catalogue), its licence and its state in words.' },
+  { n: '3', text: 'Nothing downloads without "Accept and download". The licence is shown first; a different licence text in a new version asks again.' },
+  { n: '4', text: 'A download writes a part file and resumes from it after a pause, a restart or a full disk. It is checked by size and SHA-256, then by the known-answer test, before it is used.' },
+  { n: '5', text: 'A failed check never uses the file. A model the worker could not load 3 times waits, marked, and the rest goes on.' },
+  { n: '6', text: 'Changing the active embedder reads every image again in the background; the old model serves until the new one has read them all, then the switch is one step.' },
+  { n: '7', text: 'Changing the tagger keeps the old tagger\'s suggestions until the new one has read a file. Answers you gave are never touched.' },
+  { n: '8', text: 'Removing sends the files to the recycle bin only while "Allow deleting files" is on; otherwise the folder is listed to remove by hand.' },
+  { n: '9', text: 'A catalogue entry this version cannot run says "Needs a newer version of the app" and is not offered.' },
+  { n: '10', text: 'The names are the catalogue\'s; no code knows any one model (ADR 0047 §15).' },
+  { n: '11', text: '"Check for new models" reads the catalogue from this project\'s repository for now, and from a separate repository or service later. It only lists; nothing downloads without Accept and download.' },
+];
+const questions = [
+  { n: 'Q1', text: 'Models is a tab of its own, opened from Settings › Models, the status pill and About.' },
+  { n: 'Q2', text: 'Downloads go one at a time, the rest waiting.' },
+  { n: 'Q3', text: 'Switching the active model asks first, with the time in minutes of GPU.' },
+  { n: 'Q4', text: 'Sizes and GPU memory are the catalogue\'s (internal/models/catalogue.json): SigLIP 2 base is 0.76 GB, about 0.7 GB of GPU memory.' },
+  { n: 'Q5', text: 'The speed and time left show while downloading.' },
+  { n: 'Q6', text: 'New models are offered from this project\'s repository for now; a separate repository or service later.' },
+];
+return { yes: true, tabs, rules, questions };
 }
 }
 </script>

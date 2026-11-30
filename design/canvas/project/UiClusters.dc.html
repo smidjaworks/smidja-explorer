@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Groups of similar images</title>
+<title>Look-alike groups</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
 <script src="ds/atelier-paper/components/bundle.js"></script>
@@ -13,50 +13,133 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 body{margin:0}
-a{color:inherit}a:hover{opacity:.8}
-button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
 
-<div style="padding: 8px 4px 0">
-<x-import component-from-global-scope="AtelierPaper.Tabs" items="References,Review,Groups" default-value="Groups"></x-import>
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Look-alikes" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="ok">Up to date</x-import>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; margin-top: -8px; border-radius: 10px; background: var(--panel)">
-<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 600">Images that look alike and have no tags yet</span><span style="color: var(--mute)">Name a group once and every image in it gets the tag. 116,252 untagged images fall into 840 groups; 9,300 fit no group.</span></div>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Tightest first" default-value="Largest first"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Slider" label="Group size" value="60" aria-label="How alike images in a group must be"></x-import>
+<!-- The tab: groups at the left, the chosen group at the right, as Duplicates -->
+<div style="display: flex; gap: 8px; min-height: 640px">
+<div style="flex: 0 0 340px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Look-alike groups" count="840 groups · 61,204 files">Different pictures alike in what they show. Nothing here is deleted.</x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Tighter</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Looser</x-import><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">alike from 85 %</span></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Largest first,Most alike first" default-value="Largest first" fill="{{yes}}" aria-label="Order of the groups"></x-import>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 6px; background: {{g.bg}}">
+<div style="flex: 0 0 120px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px"><sc-for list="{{g.thumbs}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t}}" style="display: block"></x-import></sc-for></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{g.count}}</span><span style="color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{g.hint}}</span></div>
 </div>
-
-<div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
-<sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px">
-<sc-for list="{{g.thumbs}}" as="t" hint-placeholder-count="12">
-<div style="aspect-ratio: 3 / 4; border-radius: 6px; background: {{t.bg}}"></div>
 </sc-for>
 </div>
-<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{g.count}}</span><span style="color: var(--mute)">{{g.hint}}</span><a href="#open" style="margin-left: auto">See all</a></div>
-<div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px">
-<x-import component-from-global-scope="AtelierPaper.Field" aria-label="Tag for this group" placeholder="{{g.guess}}" style="flex: 1 1 160px; min-width: 0"></x-import>
+</div>
+
+<div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="214 files alike" meta="Alike 88 % on average · mostly Refs\anime\wuthering" style="flex: 1 1 300px; display: block">Most carry no character tag yet. Tag them all at once, or take out the ones that don't belong.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open as a view</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm">Select all</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Not alike</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Field" label="Tag all 214" value="aemeath" icon="tag" style="flex: 1 1 240px; min-width: 0"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Tag all</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Split</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Skip</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><span style="color: var(--mute)">Tags already on some:</span><x-import component-from-global-scope="AtelierPaper.Chip" count="38">aemeath</x-import><x-import component-from-global-scope="AtelierPaper.Chip" count="12">wuthering waves</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="81" count="140">aemeath</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" state="{{t.state}}" badge="{{t.badge}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
+<span style="flex: 1; color: var(--mute)">On a file of the group. "Take out" removes it from this group for good; it may still join another. A badge "2 copies" marks a duplicates group, counted once by its kept copy.</span>
 </div>
 </div>
-</sc-for>
 </div>
 
+<!-- States and rules -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Look-alikes against duplicates</span>
+<div style="display: flex; flex-direction: column"><x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{vh}}" columns="{{vcols}}" style="display: block"></x-import><sc-for list="{{vs}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="{{vcols}}" style="display: block"></x-import></sc-for></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">While the groups are made</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="62" label="Making the look-alike groups · sorting 150,000 images · about 2 min left" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="41208" max="150000" tone="warn" label="Waiting for image similarity · 41,208 of 150,000 read · paused" style="display: block"></x-import>
+<span style="color: var(--mute)">The first time, and when the library has grown by a fifth or the model changes. Groups shown meanwhile are the last ones made.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Tighter and looser</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Tighter: alike from 88 %. 1,120 groups, 48,310 files</x-import></div>
+<span style="color: var(--mute)">Each press moves the bar by 3 points and makes the groups again in a second or two. The bar is kept.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Answers, with Undo</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Added "aemeath" to 214 files</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Marked 214 files not alike</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Took 1 file out of the group</x-import></div>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Without the model</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" icon="layers" title="No look-alike groups yet" action="Open Models" plain="{{yes}}" style="display: block">They come from the image similarity model. Download it, and groups appear once your images are read.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §7, §10)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1740}}'>
 class Component extends DCLogic {
 renderVals() {
-const tones = [['#6b7f93', '#5f7386', '#788b9e', '#647a90'], ['#8c7767', '#7f6b5c', '#998473', '#86705f'], ['#5d7568', '#52695d', '#698174', '#587063'], ['#7d6a85', '#705e78', '#8a7792', '#77647f'], ['#9a8d7b', '#8c7f6e', '#a79a88', '#948774'], ['#4f5d72', '#455266', '#5a697f', '#4a586c']];
-const meta = [['1,940 images', 'Mostly from one site', 'Maybe: aemeath'], ['1,212 images', 'Warm interiors', 'Type a tag'], ['980 images', 'Forest and foliage', 'Maybe: environment'], ['744 images', 'Close-up faces', 'Maybe: portrait'], ['610 images', 'Line drawings', 'Maybe: sketch'], ['502 images', 'Night scenes', 'Type a tag']];
-const groups = meta.map((m, i) => ({ count: m[0], hint: m[1], guess: m[2], thumbs: Array.from({ length: 12 }, (_, k) => ({ bg: tones[i][(k * 3 + (k >> 2)) % 4] })) }));
-return { groups };
+const tabs = ['References', 'Duplicates', 'Look-alikes'];
+const tones = [['#6b7f93', '#5f7386', '#788b9e'], ['#8c7767', '#7f6b5c', '#998473'], ['#5d7568', '#52695d', '#698174'], ['#7d6a85', '#705e78', '#8a7792'], ['#9a8d7b', '#8c7f6e', '#a79a88'], ['#4f5d72', '#455266', '#5a697f'], ['#85665c', '#7a5c52', '#917166'], ['#5f7c80', '#557074', '#6a878b']];
+const meta = [['214 files · 88 %', 'Refs\\anime\\wuthering'], ['1,940 files · 86 %', 'Mostly from one site'], ['980 files · 87 %', 'Forest and foliage'], ['744 files · 91 %', 'Close-up faces'], ['610 files · 86 %', 'Line drawings'], ['502 files · 89 %', 'Night scenes'], ['388 files · 92 %', 'Refs\\cosplay'], ['301 files · 85 %', 'Hands']];
+const groups = meta.map((m, i) => ({ count: m[0], hint: m[1], thumbs: tones[i], bg: i === 0 ? 'var(--chip)' : 'transparent' }));
+const tiles = Array.from({ length: 14 }, (_, k) => ({ tone: tones[0][k % 3], state: k === 4 ? 'selected' : 'default', badge: k === 2 ? '2 copies' : '' }));
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, 'Find similar', '-', { label: 'Take out of this group', active: true }, '-', 'Show in Explorer'];
+const vcols = '160px minmax(0, 1fr) minmax(0, 1fr)';
+const vh = ['', 'Duplicates', 'Look-alikes'];
+const vs = [
+  ['Finds', 'The same picture: the same bytes, or resized or recompressed', 'Different pictures alike in content: one character, one set, one scene, one style'],
+  ['By', 'Size and checksum; the picture\'s hash', 'The image similarity model'],
+  ['To do', 'Keep one, send the others to the recycle bin', 'Look at them together, tag them all, select them; never a delete'],
+  ['Needs', 'No model', 'The image similarity model'],
+];
+const rules = [
+  { n: '1', text: 'Two files join when each is among the other\'s 10 nearest and they are alike by the bar or more; a group is 3 files or more.' },
+  { n: '2', text: 'Large or loose groups are split, so a chain of "each a little like the next" does not make one giant group.' },
+  { n: '3', text: 'The bar starts at 85 %; Tighter and Looser move it 3 points.' },
+  { n: '4', text: 'A duplicates group counts once, by its kept copy.' },
+  { n: '5', text: '"Not alike" hides the group; "Take out" one file. Kept by file, so a model change keeps them.' },
+  { n: '6', text: '"Tag all" adds a tag by hand to every file of the group, one step of undo.' },
+  { n: '7', text: 'New files join groups as they are read; the groups are made again in the background after growth by a fifth or a model change.' },
+  { n: '8', text: 'Never a delete from this tab.' },
+];
+const questions = [
+  { n: 'Q1', text: '"Look-alikes" for the tab, "Look-alike groups" for the heading.' },
+  { n: 'Q2', text: '"Not alike" and "Take out" are steps of undo.' },
+  { n: 'Q3', text: 'Groups are listed by size, largest first, or most alike first.' },
+  { n: 'Q4', text: 'The bar shows as a percentage of likeness beside Tighter and Looser.' },
+];
+return { yes: true, tabs, groups, tiles, fileMenu, vcols, vh, vs, rules, questions };
 }
 }
 </script>
