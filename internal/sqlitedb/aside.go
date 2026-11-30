@@ -24,14 +24,25 @@ var journals = []string{"", "-wal", "-shm"}
 
 // DamagedName is the name a damaged file at path is set aside as at a time.
 func DamagedName(path string, at time.Time) string {
-	return path + damagedInfix + at.UTC().Format(damagedLayout)
+	return asideName(path, damagedInfix, at)
+}
+
+// asideName is <path><infix><when>, the time in UTC to the second.
+func asideName(path, infix string, at time.Time) string {
+	return path + infix + at.UTC().Format(damagedLayout)
 }
 
 // SetAside renames the file at path, with its -wal and -shm, to
 // DamagedName, a second later for each name already taken: nothing is ever
 // replaced. It returns the new name. The file must be closed.
 func SetAside(path string, at time.Time) (string, error) {
-	name, err := freeDamagedName(path, at)
+	return setAsideAs(path, damagedInfix, at)
+}
+
+// setAsideAs renames the file at path, with its journal, to the first
+// <path><infix><when> from at on that no file has, and returns it.
+func setAsideAs(path, infix string, at time.Time) (string, error) {
+	name, err := freeName(path, infix, at)
 	if err != nil {
 		return "", err
 	}
@@ -43,10 +54,10 @@ func SetAside(path string, at time.Time) (string, error) {
 	return name, nil
 }
 
-// freeDamagedName is the first DamagedName from at on that no file has.
-func freeDamagedName(path string, at time.Time) (string, error) {
+// freeName is the first asideName from at on that no file has.
+func freeName(path, infix string, at time.Time) (string, error) {
 	for range 3600 {
-		name := DamagedName(path, at)
+		name := asideName(path, infix, at)
 		taken, err := anyThere(name)
 		if err != nil || !taken {
 			return name, err

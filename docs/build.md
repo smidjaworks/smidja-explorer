@@ -236,6 +236,7 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
   data-folder.json           in the default folder only: names the data folder after a move
   library.db
   library.db.before-migration-<UTC time>.bak   the copies made before a schema change, the last three
+  library.db.failed-update-<UTC time>   a file whose update failed, set aside when the copy is put back; never replaced or deleted
   library.db.damaged-<UTC time>   a file that failed its check, set aside with its -wal and -shm; never deleted (ADR 0046)
   session.json               the running marker (the copy that runs) and what the start-up window decided about a damaged library.db
   thumbs.db                  thumbs.db.damaged-<UTC time> when one SQLite called damaged was set aside

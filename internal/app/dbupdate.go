@@ -120,12 +120,12 @@ func updateOne(f DatabaseUpdate) error {
 	if !f.HasCopy {
 		return err
 	}
-	if putErr := sqlitedb.PutCopyBack(f.Path); putErr != nil {
+	aside, putErr := sqlitedb.PutCopyBack(f.Path)
+	if putErr != nil {
 		log.Printf("database update: put the copy of %s back: %v", f.Path, putErr)
 		return err
 	}
-	log.Printf("database update: the copy made before it is back in place; the failed file is %s",
-		f.Path+sqlitedb.FailedSuffix)
+	log.Printf("database update: the copy made before it is back in place; the failed file is %s", aside)
 	return err
 }
 

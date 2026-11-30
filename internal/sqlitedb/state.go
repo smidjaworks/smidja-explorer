@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/migrate"
@@ -104,28 +105,29 @@ func (s Schema) count() (int, error) {
 	return len(ups), err
 }
 
-// FailedSuffix is added to the name of a file whose update failed, when the
-// copy made before it is put back in its place.
-const FailedSuffix = ".failed-update"
+// FailedInfix names a file whose update failed, set aside when the copy
+// made before it is put back: <file>.failed-update-<when>.
+const FailedInfix = ".failed-update-"
 
 // PutCopyBack undoes a failed update of the file at path: the file, which
-// may hold part of the update, is set aside as <path>.failed-update, and the
-// newest copy made before a schema change takes its place. The copy itself
-// stays. Nothing is deleted. The file must be closed.
-func PutCopyBack(path string) error {
+// may hold part of the update, is set aside with its journal as
+// <path>.failed-update-<when>, a second later for each name already taken,
+// so an earlier failed file is never replaced; the newest copy made before
+// a schema change takes its place. The copy itself stays. Nothing is
+// deleted. The file must be closed. It returns the failed file's new name.
+func PutCopyBack(path string) (string, error) {
 	backup, err := NewestBackup(path)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if backup == "" {
-		return fmt.Errorf("no copy of %s to put back", path)
+		return "", fmt.Errorf("no copy of %s to put back", path)
 	}
-	for _, side := range []string{"", "-wal", "-shm"} {
-		if err := setAside(path+side, path+FailedSuffix+side); err != nil {
-			return err
-		}
+	aside, err := setAsideAs(path, FailedInfix, time.Now())
+	if err != nil {
+		return "", err
 	}
-	return copyFile(backup, path)
+	return aside, copyFile(backup, path)
 }
 
 // setAside renames a file when it is there.
