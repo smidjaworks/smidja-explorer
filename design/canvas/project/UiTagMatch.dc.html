@@ -19,13 +19,13 @@ body{margin:0}
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">A tag says what it entails (1c)</span>
 <x-import component-from-global-scope="AtelierPaper.Field" label="Tag" value="rim light" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." hint="Say what an image with this tag shows, in a sentence or two. The description is optional. Later it is what the models are given to find images for the tag." style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" multiline="{{yes}}" label="Description" value="A bright edge of light along the outline of the subject, from a light behind it. The front of the subject is darker than the edge." hint="Say what an image with this tag shows, in a sentence or two. The description is optional. It is what image similarity reads to find images for the tag." style="display: block"></x-import>
 <div style="display: flex; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Save</x-import><x-import component-from-global-scope="AtelierPaper.Button">Cancel</x-import></div>
 <span style="color: var(--mute)">Opened with "Edit description" in the menu of a tag, in the sidebar and on a file. The name is changed in the tag manager (phase 3).</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Asking for suggestions (4, 5)</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Dialog" title="Suggest tags for 420 files?" cancel="Cancel" confirm="Suggest tags" style="display: block">This will take about 25 minutes. It runs in the background and can be paused. Nothing is added without you: the results are suggestions.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Suggest tags for 420 files?" cancel="Cancel" confirm="Suggest tags" style="display: block">This will take about a minute. It runs in the background and can be paused. Nothing is added without you: the results are suggestions.</x-import>
 <span style="color: var(--mute)">"Suggest tags" is on a file, a selection and a folder. Up to 20 files start at once; above that the app asks first, with the count and the time.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">The suggestions on a file</span>
@@ -40,7 +40,7 @@ body{margin:0}
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find images for a tag</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}"></x-import></div>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Add the tag to all 6" style="display: block">214 images may show "rim light". The best matches are first.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Add the tag to all 6" style="display: block">214 images may show "rim light", by its description. The best matches are first.</x-import>
 <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#6b7f93" state="selected" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#7d6a85" state="selected" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="#8a7a5c" state="selected" style="display: block"></x-import>
@@ -55,16 +55,57 @@ body{margin:0}
 <span style="color: var(--mute)">The run is a job in the queue, ahead of background work. It pauses and stops like any other. "Show them" opens the files that got a suggestion.</span></div>
 
 <div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">When a part is missing</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Settings" style="display: block">The caption server did not answer. These suggestions come from image similarity alone and are less exact.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" style="display: block">Image similarity has read 41,208 of 150,000 images. The others are not in the results yet.</x-import>
 <x-import component-from-global-scope="AtelierPaper.Banner" action="Add a description" style="display: block">"rim light" has no description yet, so images cannot be found for it.</x-import>
 <span style="color: var(--mute)">Without an embedding model "Suggest tags" and "Find images for this tag" are not shown at all. Running suggestions over the whole library while the machine is idle is a switch in Settings, off at first.</span></div>
 
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Phase 4: images for a tag, as a tab</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Images for rim light" count="214 files">By the tag's description, most alike first. Files with the tag already, or where you rejected it, are left out.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{found}}" as="t" hint-placeholder-count="12"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t.tone}}" badge="{{t.badge}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 selected"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add "rim light"</x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="64" label="Loading the image index · about a second" style="display: block"></x-import>
+<span style="color: var(--mute)">On demand only: from the tag's menu, the tag manager (board 38) and the description dialog. Nothing is tagged until you add it.</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Phase 4: what "Suggest tags" uses</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{uses}}"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="74">rim light</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="52" muted="{{yes}}">backlighting</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{why}}"></x-import>
+<span style="color: var(--mute)">A description alone never makes more than "Not sure"; your examples do. The words of "Found from" are those of review (board 4).</span></div>
+
+<div style="min-height: 420px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0036, ADR 0047 §8, §9)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute); padding-top: 8px">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="3"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1310}}'>
 class Component extends DCLogic {
 renderVals() {
-return Object.assign({ yes: true }, {"fileMenu": [{"label": "Open", "hint": "Enter"}, "Show in Explorer", "-", {"label": "Tags", "hint": "T"}, {"label": "Suggest tags", "active": true}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}], "tagMenu": [{"label": "Show files with this tag"}, {"label": "Find images for this tag", "active": true}, "-", "Edit description"]});
+const tones = ['#6b7f93', '#7d6a85', '#8a7a5c', '#5f8272', '#93706b', '#6b6f93'];
+const found = [91, 89, 88, 86, 85, 84, 82, 81, 80, 79, 78, 77].map((v, i) => ({ tone: tones[i % 6], badge: v + ' %', state: i < 6 ? 'selected' : 'default' }));
+const uses = [
+  { label: 'Description', value: 'Its words, read by image similarity: from the first day' },
+  { label: 'Your examples', value: 'From 5 confirmed files: a rule fitted on them, better with rejections' },
+];
+const why = [
+  { label: 'rim light', value: 'Your examples: 12 confirmed, 3 rejected · 74 %' },
+  { label: 'backlighting', value: 'Description · 52 %' },
+];
+const rules = [
+  { n: '1', text: 'Find images for a tag needs only the image similarity model and a description; no caption server.' },
+  { n: '2', text: 'The results are a tab, most alike first, without the files that have the tag or rejected it.' },
+  { n: '3', text: 'Suggest tags uses each tag\'s description, and once it has 5 confirmed files, a rule from your examples.' },
+  { n: '4', text: 'A description alone gives at most "Not sure"; examples can make a suggestion.' },
+  { n: '5', text: 'A confirm or reject fits the tag\'s rule again within seconds, in the background.' },
+  { n: '6', text: 'Searching the library by a sentence is not here: it comes in phase 5.' },
+];
+const questions = [
+  { n: 'Q1', text: '"Suggest tags" for over 20 files still asks first, with the time.' },
+  { n: 'Q2', text: 'Find images for a tag works from examples alone when a tag has no description.' },
+  { n: 'Q3', text: 'The whole-library run while idle stays a switch, off at first.' },
+];
+return Object.assign({ yes: true, found, uses, why, rules, questions }, {"fileMenu": [{"label": "Open", "hint": "Enter"}, "Show in Explorer", "-", {"label": "Tags", "hint": "T"}, {"label": "Suggest tags", "active": true}, "-", {"label": "Move to the recycle bin", "hint": "Del", "danger": true}], "tagMenu": [{"label": "Show files with this tag"}, {"label": "Find images for this tag", "active": true}, "-", "Edit description"]});
 }
 }
 </script>

@@ -15,33 +15,27 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; width: 100%; min-height: 900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="min-height: 884px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4)</span>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start"><div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Find similar (phase 4): a tab of results</span>
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Similar to aemeath_fullbody_03.jpg" aria-label="Open tabs"></x-import>
 <div style="display: flex; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="#6b7f93" state="selected" style="flex: 0 0 54px"></x-import>
-<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Similar to aemeath_fullbody_03.jpg</span>
-<span style="color: var(--mute)">Closest first · from the whole library</span></div>
-<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Whole library,This folder" default-value="Whole library"></x-import></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><x-import component-from-global-scope="AtelierPaper.Slider" label="How close" value="70" min="0" max="100" style="flex: 1 1 240px"></x-import>
-<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">64 images</span></div>
-<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="97%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="94%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" label="91%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5f7c80" label="88%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#9a8d7b" label="85%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#8c7767" label="82%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#85665c" label="79%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#7d6a85" label="76%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="73%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="70%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5d7568" label="67%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#5f7c80" label="64%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#9a8d7b" label="61%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#8c7767" label="58%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#85665c" label="55%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#7d6a85" label="52%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#6b7f93" label="49%" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="#4f5d72" label="46%" style="display: block"></x-import></div>
-<span style="margin-top: auto; color: var(--mute)">Opened from the viewer, or from the menu on a file. It opens as its own tab.</span></div>
-<div style="min-height: 884px; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy: what leaves this computer (phase 5)</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Similar to aemeath_fullbody_03.jpg" count="200 files" style="flex: 1; display: block">Most alike first, by the image similarity model. The file itself is left out.</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Picker" label="In" value="The whole library"></x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="filter" removable="{{yes}}">folder: Refs\anime</x-import><x-import component-from-global-scope="AtelierPaper.Chip" variant="excluded" removable="{{yes}}">tag: sketch</x-import></div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px"><sc-for list="{{results}}" as="t" hint-placeholder-count="18"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" badge="{{t.badge}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The likeness is on each tile's badge. The scope is the search's own (board 37): a folder, a tag or anything the search line says. Sorting is by likeness; the view's other sorts are offered too.</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 6px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">From a file, the viewer, or a selection</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{fileMenu}}" aria-label="File"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SelectionBar" summary="6 selected" detail="21.4 MB"><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Find images like these</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Add tags</x-import></x-import>
+<span style="color: var(--mute)">In the viewer: the menu and the key S. A selection of 2 or more offers "Find images like these" in place of "Find similar".</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Images like these: several at once</span>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Like these 6 files" count="200 files">Alike to all of them together, not to any one.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px"><sc-for list="{{chosen}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1" tone="{{t}}" state="selected" style="display: block"></x-import></sc-for></div>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">The first time after a rest</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="64" label="Loading the image index · about a second" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Models" style="display: block">Find similar needs the image similarity model. 41,208 of 150,000 images are read so far; the others are not in the results yet.</x-import></div>
+</div>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px"><span style="font-size: 12px; font-weight: 600; color: var(--mute)">Privacy: what leaves this computer (phase 5)</span>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Allow servers outside this computer</span>
 <span style="color: var(--mute)">Off: no image or text is sent anywhere. Only a caption server on another computer needs it.</span></div>
 <x-import component-from-global-scope="AtelierPaper.Switch" default-checked="{{yes}}"></x-import></div>
@@ -59,12 +53,43 @@ body{margin:0}
 <sc-for list="{{sent}}" as="r" hint-placeholder-count="8">
 <x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" columns="120px minmax(0, 1fr) 160px 120px" style="display: block"></x-import>
 </sc-for></div>
-<span style="margin-top: auto; color: var(--mute)">The list is kept on this computer only. A server on this computer, such as your Qwen server at localhost, is not listed.</span></div></div>
+<span style="margin-top: auto; color: var(--mute)">The list is kept on this computer only. A server on this computer, such as your Qwen server at localhost, is not listed.</span></div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §5)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
 class Component extends DCLogic {
 renderVals() {
-return Object.assign({ yes: true }, {"sh": ["When", "File", "To", "Why"], "sent": [[{"text": "Today 11:40", "mono": true}, "concept_sheet_14.png", "saucenao.com", "Find the source"], [{"text": "Today 11:40", "mono": true}, "concept_sheet_15.png", "saucenao.com", "Find the source"], [{"text": "Today 09:02", "mono": true}, "forest_path_02.png", "saucenao.com", "Find the source"], [{"text": "Yesterday", "mono": true}, "armour_back_light.jpg", "danbooru.donmai.us", "Read the tags"], [{"text": "Yesterday", "mono": true}, "pose_run_cycle.gif", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "turnaround_side.png", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "hands_study_3.png", "[REMOTE SERVER]", "Caption"], [{"text": "20 Nov", "mono": true}, "city_night_wide.jpg", "saucenao.com", "Find the source"]]});
+const tabs = ['References', 'Similar to aemeath_fullbody_03.jpg'];
+const tones = ['#6b7f93', '#4f5d72', '#5d7568', '#5f7c80', '#9a8d7b', '#8c7767', '#85665c', '#7d6a85'];
+const pct = [97, 95, 94, 93, 91, 90, 89, 88, 88, 87, 86, 85, 84, 84, 83, 82, 81, 80];
+const results = pct.map((v, i) => ({ tone: tones[i % 8], badge: v + ' %' }));
+const chosen = tones.slice(0, 6);
+const fileMenu = [{ label: 'Open', hint: 'Enter' }, { label: 'Find similar', hint: 'S', active: true }, 'Show in Explorer', '-', { label: 'Tags', hint: 'T' }];
+const rules = [
+  { n: '1', text: '"Find similar" on a file, in the viewer and with S; "Find images like these" on a selection of 2 or more.' },
+  { n: '2', text: 'The results open as a tab: the best 200, most alike first, the likeness on each tile.' },
+  { n: '3', text: 'Exact: every image is compared, no index; under a fifth of a second for 150,000.' },
+  { n: '4', text: 'The scope is the search\'s: folders, tags, sites, kinds, and minus to leave out.' },
+  { n: '5', text: 'Several files: alike to their mean, so the results are what they share.' },
+  { n: '6', text: 'The image index is loaded on first use and let go after 5 minutes hidden; loading says so.' },
+  { n: '7', text: 'Files not yet read by the model are left out, and the tab says how many are read.' },
+];
+const questions = [
+  { n: 'Q1', text: 'The best 200, most alike first.' },
+  { n: 'Q2', text: 'The likeness shows as a percentage on each tile\'s badge.' },
+  { n: 'Q3', text: 'S is the key for find similar in the viewer and the grid.' },
+  { n: 'Q4', text: 'No "How close" slider: the results are ordered, not cut.' },
+];
+return Object.assign({ yes: true, tabs, results, chosen, fileMenu, rules, questions }, {"sh": ["When", "File", "To", "Why"], "sent": [[{"text": "Today 11:40", "mono": true}, "concept_sheet_14.png", "saucenao.com", "Find the source"], [{"text": "Today 11:40", "mono": true}, "concept_sheet_15.png", "saucenao.com", "Find the source"], [{"text": "Today 09:02", "mono": true}, "forest_path_02.png", "saucenao.com", "Find the source"], [{"text": "Yesterday", "mono": true}, "armour_back_light.jpg", "danbooru.donmai.us", "Read the tags"], [{"text": "Yesterday", "mono": true}, "pose_run_cycle.gif", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "turnaround_side.png", "saucenao.com", "Find the source"], [{"text": "21 Nov", "mono": true}, "hands_study_3.png", "[REMOTE SERVER]", "Caption"], [{"text": "20 Nov", "mono": true}, "city_night_wide.jpg", "saucenao.com", "Find the source"]]});
 }
 }
 </script>

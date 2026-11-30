@@ -246,6 +246,24 @@
 .ap-props__value.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .ap-props dd>.ap-btn{margin-left:-8px;font-family:inherit}
 
+.ap-download{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-download__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-download__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-download__detail{min-width:0;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px}
+.ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.ap-download__body{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
+.ap-download--failed .ap-download__body{color:var(--danger, #b3261e)}
+
+.ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2)}
+.ap-licence__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-licence__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-licence__id{padding:0 6px;border-radius:var(--radius-sm, 6px);background:var(--chip, #e6e6e6);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:20px;white-space:nowrap}
+.ap-licence__summary{margin:0;color:var(--mute, #5a5a5a)}
+.ap-licence__source{color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px;overflow-wrap:anywhere}
+.ap-licence__links{display:flex;flex-wrap:wrap;gap:4px;margin-left:-8px}
+.ap-licence__text{max-height:200px;margin:4px 0 0;padding:10px 12px;overflow:auto;border-radius:var(--radius-sm, 6px);background:var(--panel, #ffffff);color:var(--text, #151515);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-licence__text:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+
 .ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);box-shadow:0 0 0 1px var(--line, #c4c4c4),0 8px 24px rgba(0,0,0,.14)}
 .ap-iconpick__grid{display:grid;grid-template-columns:repeat(6, var(--control, 32px));gap:4px}
 .ap-iconpick__grid button{display:flex;align-items:center;justify-content:center;width:var(--control, 32px);height:var(--control, 32px);padding:0;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--text, #151515);cursor:pointer}

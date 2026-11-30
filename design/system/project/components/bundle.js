@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -507,11 +507,46 @@
     }));
   }
 
+  // One download: its name and sizes, its state in words, a bar while it runs, pause and resume, or one button.
+  var DOWNLOAD_TONE = { waiting: 'idle', downloading: 'idle', paused: 'warn', checking: 'idle', done: 'ok', failed: 'danger' };
+  function DownloadRow(p) {
+    var state = DOWNLOAD_TONE[p.state] ? p.state : 'waiting';
+    var bar = has(p.value) && (state === 'downloading' || state === 'paused' || state === 'checking');
+    var toggle = state === 'downloading' && p.pauseLabel ? h(Button, { size: 'sm', icon: 'pause', onClick: p.onPause }, p.pauseLabel)
+      : state === 'paused' && p.resumeLabel ? h(Button, { size: 'sm', icon: 'download', onClick: p.onResume }, p.resumeLabel) : null;
+    return h('div', { className: cx('ap-download', 'ap-download--' + state, p.className) },
+      h('div', { className: 'ap-download__line' },
+        h('span', { className: 'ap-download__name' }, p.name),
+        has(p.detail) ? h('span', { className: 'ap-download__detail' }, p.detail) : null,
+        has(p.status) ? h(Status, { tone: DOWNLOAD_TONE[state] }, p.status) : null,
+        toggle || p.action ? h('span', { className: 'ap-download__actions' }, toggle,
+          p.action ? h(Button, { size: 'sm', variant: p.primary ? 'primary' : 'quiet', onClick: p.onAction }, p.action) : null) : null),
+      bar ? h(Progress, { value: p.value, max: p.max, tone: state === 'paused' ? 'warn' : 'accent', label: p.progress, 'aria-label': p.progress || p.name }) : null,
+      has(p.children) ? h('div', { className: 'ap-download__body' }, p.children) : null);
+  }
+
+  // The terms of a download: the licence's name, a plain line, the source, a warning note, the links, and the text when open.
+  function LicenceBlock(p) {
+    var links = p.readLabel || p.cardLabel;
+    return h('section', { className: cx('ap-licence', p.className), 'aria-label': p.name },
+      h('div', { className: 'ap-licence__line' },
+        h('span', { className: 'ap-licence__name' }, p.name),
+        has(p.licence) ? h('span', { className: 'ap-licence__id' }, p.licence) : null,
+        has(p.note) ? h(Status, { tone: 'warn' }, p.note) : null,
+        has(p.accepted) ? h(Status, { tone: 'ok' }, p.accepted) : null),
+      has(p.summary) ? h('p', { className: 'ap-licence__summary' }, p.summary) : null,
+      has(p.source) ? h('span', { className: 'ap-licence__source' }, p.source) : null,
+      links ? h('div', { className: 'ap-licence__links' },
+        p.readLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onRead }, p.readLabel) : null,
+        p.cardLabel ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onCard }, p.cardLabel) : null) : null,
+      p.open && has(p.children) ? h('pre', { className: 'ap-licence__text', tabIndex: 0 }, p.children) : null);
+  }
+
   window.AtelierPaper = {
     Button: Button, SegmentedControl: SegmentedControl, Switch: Switch, Checkbox: Checkbox, Slider: Slider, Picker: Picker, Field: Field, Chip: Chip,
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
-    Heading: Heading, SectionLabel: SectionLabel
+    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock
   };
 })();

@@ -506,3 +506,60 @@ export interface SectionLabelProps {
   toggleLabel?: string;
 }
 export declare function SectionLabel(props: SectionLabelProps): JSX.Element;
+
+export interface DownloadRowProps {
+  /** What is downloaded: a model, the GPU pack, a part of it. */
+  name?: string;
+  /** Its sizes in mono type, such as 1.27 GB · 2.5 GB of GPU memory. */
+  detail?: string;
+  /** Sets the colour of the word and the bar. Default waiting. */
+  state?: 'waiting' | 'downloading' | 'paused' | 'checking' | 'done' | 'failed';
+  /** The state in words, beside the name: Downloading, Paused, Checking, Ready, Failed check. */
+  status?: string;
+  /** How far, from 0 to max; the bar is drawn while downloading, paused or checking. */
+  value?: number;
+  /** Default 100. */
+  max?: number;
+  /** Under the bar: how many of how many, and how long. */
+  progress?: string;
+  /** Label of the pause button, shown while downloading. */
+  pauseLabel?: string;
+  onPause?: () => void;
+  /** Label of the resume button, shown while paused. */
+  resumeLabel?: string;
+  onResume?: () => void;
+  /** Label of one more button, such as Try again or Remove. */
+  action?: string;
+  /** Make that button primary, when it is the one thing to do. */
+  primary?: boolean;
+  onAction?: () => void;
+  /** A line under it: what failed, what happens next. */
+  children?: ReactNode;
+}
+export declare function DownloadRow(props: DownloadRowProps): JSX.Element;
+
+export interface LicenceBlockProps {
+  /** What the licence covers: a model, the runtime, a part of the GPU pack. */
+  name?: string;
+  /** The licence's short name or SPDX ID, such as Apache-2.0. */
+  licence?: string;
+  /** One plain line on what it allows. */
+  summary?: string;
+  /** Where the files come from, in mono: repository and commit. */
+  source?: string;
+  /** A warning in warn, such as Non-commercial licence or Licence not clear. */
+  note?: string;
+  /** Shown in ok once accepted, such as Accepted 30 Nov 2026. */
+  accepted?: string;
+  /** Label of the plain button that shows the text, such as Read the licence. */
+  readLabel?: string;
+  onRead?: () => void;
+  /** Label of the plain button that opens the model card. */
+  cardLabel?: string;
+  onCard?: () => void;
+  /** Show the text under the block. */
+  open?: boolean;
+  /** The licence text, shown as written in a scrolling well while open. */
+  children?: ReactNode;
+}
+export declare function LicenceBlock(props: LicenceBlockProps): JSX.Element;

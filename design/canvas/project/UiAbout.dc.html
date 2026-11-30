@@ -29,6 +29,7 @@ a{color:inherit}
 <div class="cap" style="padding: 4px 10px">Settings</div>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Folders" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Data and thumbnails" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Models" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Background work" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Appearance" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" label="Privacy" style="display: block"></x-import>
@@ -50,7 +51,7 @@ a{color:inherit}
 <div style="padding: 16px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
 <span style="font-size: 15px; line-height: 22px; font-weight: 600; padding-bottom: 6px">Worker</span>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">State</span><x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></div>
-<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 1</span></div>
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Version</span><span class="mono" style="overflow-wrap: anywhere">[A.B.C], protocol 2</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Restarts this run</span><span class="mono" style="overflow-wrap: anywhere">0</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Image decoders</span><span class="mono" style="overflow-wrap: anywhere">JPEG, PNG, WebP, GIF, BMP, AVIF</span></div>
 <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; min-height: 28px"><span class="mute">Last failure</span><span class="" style="overflow-wrap: anywhere">None</span></div>
@@ -97,12 +98,29 @@ a{color:inherit}
  Copyright (C) 1991, 1999 Free Software Foundation, Inc.
  ...</pre>
 <div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>libwebp</span><span class="mono">1.6.0</span><span class="mute">BSD-3-Clause</span></div>
+<span class="cap" style="padding: 12px 0 4px">Downloaded models and runtime (phase 4)</span>
+<span class="mute">Downloaded on your request into D:\Apps\reflib\models; not part of the app. Each was accepted before its download. Read from the models folder, so they show offline.</span>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>SigLIP 2 so400m/16-384</span><span class="mono">29f74e6</span><span class="mute">Apache-2.0</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>PixAI tagger v0.9</span><span class="mono">d8cf666</span><span class="mute">Apache-2.0</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>JoyTag</span><span class="mono">6b7f163</span><span class="mute">Apache-2.0</span></div>
+<x-import component-from-global-scope="AtelierPaper.LicenceBlock" name="PixAI tagger v0.9" licence="Apache-2.0" summary="Use, change and share it for anything, keeping its notices." source="deepghs/pixai-tagger-v0.9-onnx @ d8cf666" accepted="Accepted 30 Nov 2026" read-label="Hide the licence" card-label="Model card" open="{{yes}}" style="display: block; margin: 4px 0 8px">                                 Apache License
+                           Version 2.0, January 2004
+ ...</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>ONNX Runtime with CUDA</span><span class="mono">1.32.0</span><span class="mute">MIT</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>cuBLAS</span><span class="mono">13.1.1</span><span class="mute">NVIDIA CUDA Toolkit EULA</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line)"><span>cuDNN</span><span class="mono">9.28.1</span><span class="mute">NVIDIA cuDNN SLA</span></div>
+<span class="mute" style="padding-top: 8px">A row opens its licence as the block above shows, with when it was accepted and where the files came from. Models removed are not listed.</span>
+<span class="cap" style="padding: 12px 0 4px">When the models folder is not there</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" title="The models folder is not there." style="display: block">E:\Models. The licences of the downloaded models can't be read until it is back; the list below is from the last time they were.</x-import>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line); color: var(--mute)"><span>SigLIP 2 so400m/16-384</span><span class="mono">29f74e6</span><span>Apache-2.0</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 200px 220px; gap: 12px; align-items: baseline; min-height: 28px; padding: 4px 0; border-top: 1px solid var(--line); color: var(--mute)"><span>PixAI tagger v0.9</span><span class="mono">d8cf666</span><span>Apache-2.0</span></div>
+<span class="mute" style="padding-top: 8px">Agreed with the owner: with the folder missing, the rows come from a copy of the names and licences kept in library.db at install, greyed.</span>
 </div>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2320}}'>
 class Component extends DCLogic {
 renderVals() {
 const p1 = [{ text: 'Nov 25, 2026, 11:40 AM', mono: true }, 'Thumbnail', 'scan_0412.psd: this kind of file has no preview'];

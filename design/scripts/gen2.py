@@ -263,6 +263,24 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-props__value.is-clamped{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .ap-props dd>.ap-btn{margin-left:-8px;font-family:inherit}
 
+.ap-download{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
+.ap-download__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-download__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-download__detail{min-width:0;color:$mute;font-family:$mono;font-size:12px;line-height:16px}
+.ap-download__actions{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.ap-download__body{color:$mute;overflow-wrap:anywhere}
+.ap-download--failed .ap-download__body{color:$danger}
+
+.ap-licence{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:$rmd;background:$raised}
+.ap-licence__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-licence__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-licence__id{padding:0 6px;border-radius:$rsm;background:$chip;font-family:$mono;font-size:12px;line-height:20px;white-space:nowrap}
+.ap-licence__summary{margin:0;color:$mute}
+.ap-licence__source{color:$mute;font-family:$mono;font-size:12px;line-height:16px;overflow-wrap:anywhere}
+.ap-licence__links{display:flex;flex-wrap:wrap;gap:4px;margin-left:-8px}
+.ap-licence__text{max-height:200px;margin:4px 0 0;padding:10px 12px;overflow:auto;border-radius:$rsm;background:$panel;color:$text;font-family:$mono;font-size:12px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-licence__text:focus-visible{outline:0;box-shadow:0 0 0 2px $panel,0 0 0 4px $accent}
+
 .ap-iconpick{display:inline-flex;flex-direction:column;gap:10px;padding:10px;border-radius:$rmd;background:$panel;box-shadow:0 0 0 1px $line,0 8px 24px rgba(0,0,0,.14)}
 .ap-iconpick__grid{display:grid;grid-template-columns:repeat(6, $ctl);gap:4px}
 .ap-iconpick__grid button{display:flex;align-items:center;justify-content:center;width:$ctl;height:$ctl;padding:0;border:0;border-radius:$rsm;background:transparent;color:$text;cursor:pointer}
@@ -668,6 +686,51 @@ add("SectionLabel", "Content", 110, [
      "The label folds nothing itself: the screen draws the group's rows only while it is open, and keeps the fold.",
      "Use GroupHeader for the heading of a group of items in a grid or a list, and Disclosure for a section of a panel in the `title` type."])
 
+add("DownloadRow", "Feedback", 300, [
+    ("name", "string", "What is downloaded: a model, the GPU pack, a part of it."),
+    ("detail", "string", "Its sizes in mono type, such as `1.27 GB · 2.5 GB of GPU memory`."),
+    ("state", "'waiting' | 'downloading' | 'paused' | 'checking' | 'done' | 'failed'", "Sets the colour of the word and the bar. Default `waiting`."),
+    ("status", "string", "The state in words, beside the name: `Downloading`, `Paused`, `Checking`, `Ready`, `Failed check`."),
+    ("value", "number", "How far, from 0 to max; the bar is drawn while downloading, paused or checking."),
+    ("max", "number", "Default 100."),
+    ("progress", "string", "Under the bar: how many of how many, and how long."),
+    ("pauseLabel", "string", "Label of the pause button, shown while downloading."),
+    ("onPause", "() => void", ""),
+    ("resumeLabel", "string", "Label of the resume button, shown while paused."),
+    ("onResume", "() => void", ""),
+    ("action", "string", "Label of one more button, such as `Try again` or `Remove`."),
+    ("primary", "boolean", "Make that button primary, when it is the one thing to do."),
+    ("onAction", "() => void", ""),
+    ("children", "ReactNode", "A line under it: what failed, what happens next."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.DownloadRow,{name:'PixAI tagger v0.9',detail:'1.27 GB',state:'downloading',status:'Downloading',value:41,progress:'520 MB of 1.27 GB · about 1 min left',pauseLabel:'Pause'}),h(A.DownloadRow,{name:'JoyTag',detail:'366 MB',state:'paused',status:'Paused',value:63,progress:'231 MB of 366 MB · paused by you',resumeLabel:'Resume'}),h(A.DownloadRow,{name:'SigLIP 2 so400m',detail:'2.28 GB',state:'checking',status:'Checking',value:80,progress:'Checking the files'}),h(A.DownloadRow,{name:'WD EVA02-Large v3',detail:'1.26 GB',state:'failed',status:'Failed check',action:'Try again'},'model.onnx is not the file the catalogue names. It was not used.'),h(A.DownloadRow,{name:'GPU pack',detail:'1.9 GB',state:'done',status:'Ready'}))""",
+    "One download in a list: its name and sizes, its state in words, a bar while it runs, and pause and resume.",
+    ["A `raised` row, `radius-md`. The name in the strong body weight, the sizes in mono, the state as a Status: `idle` while waiting, downloading or checking, `warn` paused, `ok` done, `danger` failed.",
+     "The bar is a Progress under the line, `warn` while paused, with the counts and the time left under it.",
+     "While it downloads the row has Pause; while paused, Resume. One more button may follow, such as `Try again` on a failed check.",
+     "A line under the row says what failed or what comes next; on a failed row it is in `danger`.",
+     "The words are the screen's: the row writes no text of its own."])
+
+add("LicenceBlock", "Content", 300, [
+    ("name", "string", "What the licence covers: a model, the runtime, a part of the GPU pack."),
+    ("licence", "string", "The licence's short name or SPDX ID, such as `Apache-2.0`."),
+    ("summary", "string", "One plain line on what it allows."),
+    ("source", "string", "Where the files come from, in mono: repository and commit."),
+    ("note", "string", "A warning in `warn`, such as `Non-commercial licence` or `Licence not clear`."),
+    ("accepted", "string", "Shown in `ok` once accepted, such as `Accepted 30 Nov 2026`."),
+    ("readLabel", "string", "Label of the plain button that shows the text, such as `Read the licence`."),
+    ("onRead", "() => void", ""),
+    ("cardLabel", "string", "Label of the plain button that opens the model card."),
+    ("onCard", "() => void", ""),
+    ("open", "boolean", "Show the text under the block."),
+    ("children", "ReactNode", "The licence text, shown as written in a scrolling well while open."),
+], """h('div',{style:{display:'flex',flexDirection:'column',gap:8,maxWidth:620}},h(A.LicenceBlock,{name:'PixAI tagger v0.9',licence:'Apache-2.0',summary:'Use, change and share it for anything, keeping its notices.',source:'deepghs/pixai-tagger-v0.9-onnx @ d8cf666',readLabel:'Read the licence',cardLabel:'Model card'}),h(A.LicenceBlock,{name:'cuDNN 9',licence:'NVIDIA cuDNN SLA',summary:'Proprietary. Used on this computer with an NVIDIA GPU; not shared further.',readLabel:'Hide the licence',open:true},'NVIDIA cuDNN SOFTWARE LICENSE AGREEMENT\\n\\nThis license agreement, including exhibits attached ("Agreement") is a legal agreement between you and NVIDIA Corporation ...'),h(A.LicenceBlock,{name:'my-tagger',licence:'CC-BY-NC-4.0',note:'Non-commercial licence',summary:'Added by hand. Not for any use that earns money.',readLabel:'Read the licence'}))""",
+    "The terms of a download, shown before it starts and in About › Licences: the licence's name, a plain line, the source, and the text.",
+    ["A `raised` block, `radius-md`. The name in the strong body weight, the licence's ID in a `chip` in mono beside it.",
+     "Under it the plain line in `mute`, then the source in mono: repository and commit.",
+     "A licence that is non-commercial or not clear carries a note in `warn`, in words. Once accepted, the date in `ok`.",
+     "Plain buttons for the text and the model card. The text opens under the block, in mono on the `panel` ground, scrolling after 200px; it can be focused and read with the keys.",
+     "The words are the screen's: the block writes no text of its own."])
+
 # Toggle is replaced by Switch and Checkbox
 shutil.rmtree(os.path.join(comp, "Toggle"), ignore_errors=True)
 
@@ -730,15 +793,15 @@ s = open(p, encoding="utf-8").read()
 a = s.index("## Components"); b = s.index("## Icons")
 new = """## Components
 
-Thirty-two coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Thirty-four coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
 | Actions | Button, SegmentedControl, Switch, Checkbox |
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu |
-| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, Disclosure, Badge, Status, Progress, Icon |
-| Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState |
+| Content | GridTile, FolderTile, ListRow, Marked, Heading, SectionLabel, GroupHeader, PropertyList, LicenceBlock, Disclosure, Badge, Status, Progress, Icon |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, Dialog, EmptyState, DownloadRow |
 
 To use them, load `components/bundle.css`, then `components/bundle.js`, after React and ReactDOM 18. On a Design canvas, copy those two files and `tokens.json`; no provider is needed. The stylesheet reads the colour, radius and size tokens as CSS variables and falls back to the Paper values where a variable is not set, so it also works without `tokens.css`. Set the font (Geist, 13px) and text colour on the container: the components inherit both.
 
