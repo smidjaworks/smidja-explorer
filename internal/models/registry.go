@@ -19,9 +19,9 @@ import (
 // kind and name, and the least score that matches. The scheduler asks the
 // library which files match; no tagger knows it has one.
 type When struct {
-	TagType c.TagType
-	TagName string
-	Min     float64
+	TagType c.TagType `json:"tag_type"`
+	TagName string    `json:"tag_name"`
+	Min     float64   `json:"min"`
 }
 
 // Role is a role the registry fills: its name, the model in it (a tagger
@@ -63,8 +63,8 @@ type Scale struct {
 }
 
 // Reader turns an installed model's row into its entry: the catalogue's
-// business. ReadManifest is the one the app uses until the catalogue
-// reads its own entries.
+// business. The app's is Manager.Reader, over the manifests as
+// installed and the models folder as it is now.
 type Reader func(m c.InstalledModel) (Installed, error)
 
 // Runners make the tagger or embedder of an entry: the worker runners in

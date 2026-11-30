@@ -1,0 +1,376 @@
+package models
+
+import (
+	"context"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+
+	c "reflib/internal/contracts"
+	"reflib/internal/tokenize"
+	"reflib/internal/worker"
+)
+
+// The known-answer check at install (ADR 0047 §1, §16): fixed images, and
+// for an embedder of text fixed phrases, through the real runners and the
+// worker, compared with what the reference implementation gave. A model
+// that passes is ready; one that does not is failed_check and never used.
+// The images are written into the model's own folder (check\) and stay
+// with its files.
+
+//go:embed testdata/known-answer/*.png testdata/known-answer/expected.json
+var knownFS embed.FS
+
+const knownDir = "testdata/known-answer"
+
+// The details of a check, as the model's state_detail.
+const (
+	DetailUnreferenced   = "unreferenced"    // passed a sanity check only: there are no known answers for it yet
+	DetailWaitingWorker  = "waiting_worker"  // no worker runs yet
+	DetailWaitingRuntime = "waiting_runtime" // no runtime pack is ready
+)
+
+// knownAnswers is expected.json: the phrases and, per image, each
+// reference model's answer under its key.
+type knownAnswers struct {
+	Phrases []knownPhrase                `json:"phrases"`
+	Images  []map[string]json.RawMessage `json:"images"`
+}
+
+type knownPhrase struct {
+	Text      string    `json:"text"`
+	IDs       []int32   `json:"ids"`
+	Embedding []float32 `json:"embedding_l2"`
+}
+
+type knownTag struct {
+	Name  string  `json:"name"`
+	Score float64 `json:"score"`
+}
+
+// knownImage is one image: its file in the model's check folder and the
+// reference's answer.
+type knownImage struct {
+	name, path string
+	answer     json.RawMessage
+}
+
+func readKnown() (knownAnswers, error) {
+	data, err := knownFS.ReadFile(knownDir + "/expected.json")
+	if err != nil {
+		return knownAnswers{}, err
+	}
+	var k knownAnswers
+	return k, json.Unmarshal(data, &k)
+}
+
+// check runs the known-answer check of an installed model and stores its
+// outcome; it waits, in the state checking, for a worker and a pack.
+func (m *Manager) check(ctx context.Context, id string) error {
+	row, e, err := m.installed(ctx, id)
+	if err != nil {
+		return err
+	}
+	rt, wait := m.checkReady(ctx, e)
+	if wait != "" {
+		m.setState(ctx, id, c.ModelChecking, wait)
+		return nil
+	}
+	dir := modelDir(m.rootPath(ctx), id)
+	detail, err := runCheck(ctx, rt, e, e.Runner(dir, row.Labels), dir, filepath.Join(dir, "check"))
+	switch {
+	case errors.Is(err, context.Canceled):
+		return err // checked again at the next start
+	case err != nil:
+		m.setState(ctx, id, c.ModelFailed, "load:"+errorCode(err))
+		return err
+	case detail == "" || detail == DetailUnreferenced:
+		m.setState(ctx, id, c.ModelReady, detail)
+	default:
+		m.setState(ctx, id, c.ModelFailedCheck, detail)
+	}
+	return nil
+}
+
+// checkReady is the worker with the runtime loaded, or what the check
+// waits for.
+func (m *Manager) checkReady(ctx context.Context, e CatalogueEntry) (Runtime, string) {
+	rt := m.runtime()
+	if rt == nil {
+		return nil, DetailWaitingWorker
+	}
+	params, ok := m.RuntimeParams(ctx)
+	if !ok {
+		return nil, DetailWaitingRuntime
+	}
+	if m.CanLoad != nil {
+		if ok, why := m.CanLoad(e.VRAMMB); !ok {
+			return nil, "waiting:" + why
+		}
+	}
+	if rt.State().Runtime != worker.RuntimeLoaded {
+		if _, err := rt.LoadRuntime(ctx, params); err != nil {
+			return nil, DetailWaitingRuntime
+		}
+	}
+	return rt, ""
+}
+
+// errorCode is a worker error's code, or "internal".
+func errorCode(err error) string {
+	var werr *c.WorkerError
+	if errors.As(err, &werr) {
+		return werr.Code
+	}
+	return c.ErrInternal
+}
+
+// runCheck runs the entry's check, with the model's files in dir and the
+// images written to checkDir, and returns "" when it passed, or a code for
+// what differed. The model is unloaded after.
+func runCheck(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry, dir, checkDir string) (string, error) {
+	images, err := writeCheckImages(checkDir, e.Check.Ref)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = rt.UnloadModel(context.WithoutCancel(ctx), e.ID) }()
+	if e.Producer() == c.ProducerEmbedder {
+		return checkEmbedder(ctx, rt, e, runner, dir, images)
+	}
+	return checkTagger(ctx, rt, e, runner, images)
+}
+
+// writeCheckImages writes the known images into out, each with its
+// reference answer.
+func writeCheckImages(out, ref string) ([]knownImage, error) {
+	known, err := readKnown()
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return nil, err
+	}
+	images := make([]knownImage, 0, len(known.Images))
+	for _, img := range known.Images {
+		var name string
+		if err := json.Unmarshal(img["file"], &name); err != nil {
+			return nil, err
+		}
+		data, err := knownFS.ReadFile(knownDir + "/" + name)
+		if err != nil {
+			return nil, err
+		}
+		path := filepath.Join(out, name)
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			return nil, err
+		}
+		images = append(images, knownImage{name: name, path: path, answer: img[ref]})
+	}
+	return images, nil
+}
+
+// imageInputs are the images as the runners take them.
+func imageInputs(images []knownImage) []c.Input {
+	in := make([]c.Input, len(images))
+	for i, img := range images {
+		in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewImage}, ImagePath: img.path}}
+	}
+	return in
+}
+
+// checkEmbedder compares each image's vector, and each phrase's tokens and
+// vector, with the reference.
+func checkEmbedder(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry, dir string, images []knownImage) (string, error) {
+	var tok *tokenize.Tokenizer
+	if e.Tokenizer != "" {
+		t, err := tokenize.Open(filepath.Join(dir, filepath.FromSlash(e.Tokenizer)), e.TextLength)
+		if err != nil {
+			return "", err
+		}
+		tok = t
+	}
+	emb := NewWorkerEmbedder(runner, rt, tok)
+	res, err := emb.Embed(ctx, imageInputs(images))
+	if err != nil {
+		return "", err
+	}
+	for i, r := range res {
+		if detail := vectorDiffers(r, images[i], e); detail != "" {
+			return detail, nil
+		}
+	}
+	if e.Check.Kind == CheckEmbedding && e.Check.Text && tok != nil {
+		return checkPhrases(ctx, emb, tok, e)
+	}
+	if e.Check.Kind == CheckSanity {
+		return DetailUnreferenced, nil
+	}
+	return "", nil
+}
+
+// vectorDiffers is "" for a vector close enough to the image's reference,
+// or one that passes the sanity check when there is no reference.
+func vectorDiffers(r c.EmbedResult, img knownImage, e CatalogueEntry) string {
+	if failed(r.Err) {
+		return "error:" + img.name
+	}
+	if e.Check.Kind == CheckSanity || len(img.answer) == 0 {
+		if len(r.Vector) != e.Dim || math.Abs(norm(r.Vector)-1) > 0.01 {
+			return "vector:" + img.name
+		}
+		return ""
+	}
+	var want struct {
+		Embedding []float32 `json:"embedding_l2"`
+	}
+	if err := json.Unmarshal(img.answer, &want); err != nil {
+		return "reference:" + img.name
+	}
+	if cos := cosine(r.Vector, want.Embedding); cos < e.Check.MinCosine {
+		return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":" + img.name
+	}
+	return ""
+}
+
+// checkPhrases compares the phrases' token IDs and vectors.
+func checkPhrases(ctx context.Context, emb *WorkerEmbedder, tok *tokenize.Tokenizer, e CatalogueEntry) (string, error) {
+	known, err := readKnown()
+	if err != nil {
+		return "", err
+	}
+	in := make([]c.Input, len(known.Phrases))
+	for i, p := range known.Phrases {
+		if !slices.Equal(tok.Encode(p.Text), p.IDs) {
+			return "tokens:" + strconv.Itoa(i), nil
+		}
+		in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: p.Text}}
+	}
+	res, err := emb.Embed(ctx, in)
+	if err != nil {
+		return "", err
+	}
+	for i, r := range res {
+		if failed(r.Err) {
+			return "error:phrase:" + strconv.Itoa(i), nil
+		}
+		if cos := cosine(r.Vector, known.Phrases[i].Embedding); cos < e.Check.MinCosine {
+			return "cosine:" + strconv.FormatFloat(cos, 'f', 4, 64) + ":phrase:" + strconv.Itoa(i), nil
+		}
+	}
+	return "", nil
+}
+
+// checkTagger compares each image's tags with the reference's, by top
+// tags rather than number for number, since the worker resizes with
+// libvips and the reference with Pillow (a checkerboard moves PixAI's
+// scores by up to 0.18): every tag the reference scores at MinScore or
+// more is there, at MinScore less the tolerance or more, and no tag the
+// reference does not list scores above its lowest by more than the
+// tolerance.
+func checkTagger(ctx context.Context, rt Runtime, e CatalogueEntry, runner Entry, images []knownImage) (string, error) {
+	if e.Check.Kind == CheckTags {
+		floor := float32(max(e.Check.MinScore-e.Check.ScoreTol, 0.01))
+		runner.Info.Vocabulary.Thresholds, runner.Info.Vocabulary.Floor = nil, floor
+	}
+	res, err := NewWorkerTagger(runner, rt).Tag(ctx, imageInputs(images))
+	if err != nil {
+		return "", err
+	}
+	for i, r := range res {
+		if failed(r.Err) {
+			return "error:" + images[i].name, nil
+		}
+		if e.Check.Kind != CheckTags {
+			continue
+		}
+		if detail := tagsDiffer(r.Tags, images[i], e.Check); detail != "" {
+			return detail, nil
+		}
+	}
+	if e.Check.Kind == CheckSanity {
+		return DetailUnreferenced, nil
+	}
+	return "", nil
+}
+
+// tagsDiffer is "" when an image's tags match its reference.
+func tagsDiffer(got []c.RawTag, img knownImage, spec CheckSpec) string {
+	var want []knownTag
+	if err := json.Unmarshal(img.answer, &want); err != nil || len(want) == 0 {
+		return "reference:" + img.name
+	}
+	scores := map[string]float64{}
+	for _, t := range got {
+		scores[t.Text] = float64(t.Score)
+	}
+	lowest := want[len(want)-1].Score
+	listed := map[string]bool{}
+	for _, w := range want {
+		listed[w.Name] = true
+		if _, ok := scores[w.Name]; w.Score >= spec.MinScore && !ok {
+			return "tag:" + w.Name + ":" + img.name
+		}
+	}
+	for name, score := range scores {
+		if !listed[name] && score > lowest+spec.ScoreTol {
+			return "extra:" + name + ":" + img.name
+		}
+	}
+	return ""
+}
+
+// failed says whether an input failed: the check's answer, not its error.
+func failed(err error) bool { return err != nil }
+
+func norm(v []float32) float64 {
+	var s float64
+	for _, x := range v {
+		s += float64(x) * float64(x)
+	}
+	return math.Sqrt(s)
+}
+
+func cosine(a, b []float32) float64 {
+	if len(a) != len(b) || len(a) == 0 {
+		return 0
+	}
+	var dot float64
+	for i := range a {
+		dot += float64(a[i]) * float64(b[i])
+	}
+	na, nb := norm(a), norm(b)
+	if na == 0 || nb == 0 {
+		return 0
+	}
+	return dot / (na * nb)
+}
+
+// knownImageSums are the SHA-256 of the known images, as expected.json
+// names them: a test holds the files to them.
+func knownImageSums() (map[string][2]string, error) {
+	known, err := readKnown()
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][2]string{}
+	for _, img := range known.Images {
+		var name, want string
+		_ = json.Unmarshal(img["file"], &name)
+		_ = json.Unmarshal(img["sha256"], &want)
+		data, err := knownFS.ReadFile(knownDir + "/" + name)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		sum := sha256.Sum256(data)
+		out[name] = [2]string{want, hex.EncodeToString(sum[:])}
+	}
+	return out, nil
+}

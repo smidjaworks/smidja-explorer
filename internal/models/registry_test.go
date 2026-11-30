@@ -9,15 +9,6 @@ import (
 	"reflib/internal/models/modeltest"
 )
 
-const joyManifest = `{
-	"id": "joytag-v1", "name": "JoyTag", "runs_in": "worker",
-	"file_kinds": ["image"], "inputs": ["image"], "trust": 0.8,
-	"vocabulary": {"floor": 0.3},
-	"licence": {"spdx": "Apache-2.0"},
-	"when": {"tag": {"type": "medium", "name": "photo"}, "min": 0.5},
-	"load": {"family": "danbooru-tagger", "image_file": "model.onnx", "activation": "sigmoid"}
-}`
-
 func fakeRunners() Runners {
 	return Runners{
 		Tagger:   func(e Entry) c.Tagger { return modeltest.NewFakeTagger(e.Info) },
@@ -25,9 +16,12 @@ func fakeRunners() Runners {
 	}
 }
 
-func TestReadManifestGivesTheEntryAndItsCondition(t *testing.T) {
-	m := c.InstalledModel{ID: "joytag-v1", Role: c.RoleTaggerImagePhoto, Manifest: json.RawMessage(joyManifest)}
-	in, err := ReadManifest(`C:\models`)(m)
+func TestTheManagersReaderGivesTheEntryItsConditionAndItsScale(t *testing.T) {
+	m, _, _ := newTestManager(t)
+	joy, _ := m.Catalogue().Entry("joytag-v1")
+	manifest, _ := json.Marshal(joy)
+	row := c.InstalledModel{ID: joy.ID, Role: c.RoleTaggerImagePhoto, Manifest: manifest}
+	in, err := m.Reader()(row)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,15 +30,23 @@ func TestReadManifestGivesTheEntryAndItsCondition(t *testing.T) {
 		t.Errorf("the info: %+v", info)
 	}
 	load := in.Entry.Load
-	if load.Model != "joytag-v1" || load.Dir != filepath.Join(`C:\models`, "joytag-v1") || load.Activation != "sigmoid" ||
-		len(load.Inputs) != 1 || load.Inputs[0] != c.InputImage {
+	dir := filepath.Join(m.ProgramDir, "models", "models", "joytag-v1")
+	if load.Model != "joytag-v1" || load.Dir != dir || load.Activation != "sigmoid" || len(load.Inputs) != 1 || load.Inputs[0] != c.InputImage {
 		t.Errorf("the load params: %+v", load)
 	}
 	if in.When == nil || *in.When != (When{TagType: c.TagMedium, TagName: "photo", Min: 0.5}) {
 		t.Errorf("the condition: %+v", in.When)
 	}
-	m.Manifest = json.RawMessage(`{"runs_in": "server"}`)
-	if _, err := ReadManifest(`C:\models`)(m); err == nil {
+	so, _ := m.Catalogue().Entry("siglip2-so400m-16-384-v1")
+	manifest, _ = json.Marshal(so)
+	in, err = m.Reader()(c.InstalledModel{ID: so.ID, Role: c.RoleEmbedderImage, Manifest: manifest})
+	if err != nil || in.Scale.Logit != so.LogitScale || in.Scale.Logit < 109.85 || in.Scale.Logit > 109.86 || in.Scale.Bias != so.LogitBias {
+		t.Errorf("the scale, exponentiated once: %+v %v", in.Scale, err)
+	}
+	other := joy
+	other.RunsIn = "server"
+	manifest, _ = json.Marshal(other)
+	if _, err := m.Reader()(c.InstalledModel{ID: joy.ID, Role: c.RoleTaggerImagePhoto, Manifest: manifest}); err == nil {
 		t.Errorf("an entry that runs elsewhere was read")
 	}
 }

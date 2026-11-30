@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"io"
 	"log"
 	"log/slog"
@@ -72,6 +71,7 @@ type shell struct {
 	hash    *app.Hasher
 	repair  *app.VectorRepair
 	roles   *app.ModelRoles // the models in their roles
+	manager *models.Manager // downloads, checks and moves the models
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
 	vectors *sqlitevec.Store
@@ -172,7 +172,9 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.useBackground(plat, core)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
-	sh.useVectors(core)
+	if err := sh.useVectors(plat, core); err != nil {
+		return err
+	}
 	sh.useModels(core)
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
@@ -182,22 +184,66 @@ func (sh *shell) build(plat contracts.Platform) error {
 	core.RestartWorker = sh.host.Restart
 	sh.useLifetime(core)
 	sh.core = core
+	sh.registerServices(core)
+	return nil
+}
+
+// registerServices registers every service the UI calls.
+func (sh *shell) registerServices(core *app.Core) {
 	for _, svc := range services(app.NewAppService(version, sh.host, core), core) {
 		sh.wails.RegisterService(svc)
 	}
+	sh.wails.RegisterService(application.NewService(models.NewService(sh.manager)))
+}
+
+// useModelManager makes the model manager (ADR 0047 §4, §16), the one
+// source of the installed models: the models folder beside reflib.exe by
+// default, the worker it checks models with, the governor's word on the
+// card's memory, the check of the runtime pack's files before each
+// load_runtime, and the registry built again when a model's state or a
+// role changes.
+func (sh *shell) useModelManager(plat contracts.Platform) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	mgr, err := models.NewManager(sh.lib, plat, filepath.Dir(exe))
+	if err != nil {
+		return err
+	}
+	mgr.Emit = sh.emit
+	mgr.CanLoad = sh.gov.CanLoad
+	mgr.Runtime = func() models.Runtime {
+		if s := sh.host.Supervisor(); s != nil {
+			return s
+		}
+		return nil
+	}
+	mgr.StateChanged = func() {
+		if err := sh.roles.Rebuild(context.Background()); err != nil {
+			log.Print("the models in their roles: ", err)
+		}
+	}
+	sh.host.CheckPack = mgr.VerifyPack
+	sh.manager = mgr
 	return nil
 }
 
 // useVectors hands the core vectors.db and the vectors in memory, makes the
 // clean-up sweep it, keeping the data of the models in an embedder's
 // role, and prepares the repair at start (ADR 0027, 0047 §17). It makes
-// the models in their roles first, which useModels fills.
-func (sh *shell) useVectors(core *app.Core) {
-	sh.roles = app.NewModelRoles(sh.lib, models.ReadManifest(modelsDir(sh.lib)), app.WorkerRunners(sh.host))
+// the model manager and the models in their roles first, read through
+// the manager, which useModels fills.
+func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
+	if err := sh.useModelManager(plat); err != nil {
+		return err
+	}
+	sh.roles = app.NewModelRoles(sh.lib, sh.manager.Reader(), app.WorkerRunners(sh.host))
 	core.Held = vectors.NewLoader(sh.vectors)
 	core.Vectors = core.Held.Watch(sh.vectors) // the vectors held follow the writes
 	core.Cleanup.UseVectors(core.Vectors, sh.roles.KeepModels)
 	sh.repair = app.NewVectorRepair(sh.lib, core.Vectors, sh.backlog.Held)
+	return nil
 }
 
 // useModels makes the scheduler of model work and the census, has the
@@ -221,26 +267,6 @@ func (sh *shell) useModels(core *app.Core) {
 	look := app.NewLookalikes(core, sh.emit)
 	look.Held = func() bool { return sh.backlog.Held() || heavy() } // as the classifier
 	core.UseLookalikes(look)
-}
-
-// settingModelsFolder is the models folder the owner chose; empty is the
-// default, models beside the app (ADR 0047 §4).
-const settingModelsFolder = "models.folder"
-
-// modelsDir is the folder that holds a folder per installed model.
-func modelsDir(lib *sqlitelib.Library) string {
-	folder := ""
-	if raw, ok, err := lib.Setting(context.Background(), settingModelsFolder); err == nil && ok {
-		_ = json.Unmarshal([]byte(raw), &folder)
-	}
-	if folder == "" {
-		exe, err := os.Executable()
-		if err != nil {
-			return "models"
-		}
-		folder = filepath.Join(filepath.Dir(exe), "models")
-	}
-	return filepath.Join(folder, "models")
 }
 
 // useDialogs hands the core the system's dialogs, and the version an
@@ -378,6 +404,9 @@ func (sh *shell) start() {
 	sh.core.Integrity.Damaged = sh.backlog.Damaged
 	sh.core.Integrity.Start()
 	sh.host.Start()
+	if err := sh.manager.Start(context.Background()); err != nil {
+		log.Print("the model downloads and checks: ", err)
+	}
 	sh.gov.Start()
 	sh.prune.Start()
 	sh.hash.Start()
@@ -477,6 +506,7 @@ func (sh *shell) stop() {
 	sh.backlog.Stop()       // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
 	sh.repair.Stop()       // between two pages, before vectors.db closes
+	sh.manager.Stop()      // the downloads keep their parts; before the worker and the library
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()

@@ -153,3 +153,7 @@ func errReviewPick(key string, tag int64) error {
 	return fail(api.APIInvalid, api.ReasonReviewPick, "The tag is not one of the conflict's candidates",
 		map[string]string{"key": key, "tag": strconv.FormatInt(tag, 10)})
 }
+
+func errModelNotReady(id, state string) error {
+	return fail(api.APIInvalid, api.ReasonModelState, "The model "+id+" is "+state+", not ready", map[string]string{"id": id, "state": state})
+}

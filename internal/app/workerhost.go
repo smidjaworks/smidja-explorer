@@ -33,6 +33,9 @@ type WorkerHost struct {
 	// IdleAfter, when set before Start, lets the worker exit after that
 	// long with nothing to do; the next request starts it again (ADR 0040).
 	IdleAfter time.Duration
+	// CheckPack, when set before Start, verifies the runtime pack's files
+	// before each load_runtime of every worker started (ADR 0047 §16).
+	CheckPack func(contracts.LoadRuntimeParams) error
 
 	revs    sequence // of worker.state
 	mu      sync.Mutex
@@ -76,6 +79,7 @@ func (h *WorkerHost) supervise() *worker.Supervisor {
 	super.OnStart = h.started
 	super.Prepare = h.Prepare
 	super.IdleAfter = h.IdleAfter
+	super.SetPackCheck(h.CheckPack)
 	go super.Run()
 	return super
 }
@@ -108,6 +112,14 @@ func (h *WorkerHost) PID() int {
 		return 0
 	}
 	return super.PID()
+}
+
+// Supervisor is the supervisor of the running worker, for the model
+// manager and the model work; nil before Start.
+func (h *WorkerHost) Supervisor() *worker.Supervisor {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.super
 }
 
 // State returns the last reported state.

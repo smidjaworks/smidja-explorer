@@ -1,0 +1,64 @@
+package models
+
+import (
+	"context"
+
+	"reflib/internal/api"
+	c "reflib/internal/contracts"
+)
+
+// Service is the model manager's call surface for the UI (api.ModelAPI),
+// registered with Wails; every method is a few lines over the Manager. The
+// screens come with work package 11.
+type Service struct {
+	m *Manager
+}
+
+var _ api.ModelAPI = (*Service)(nil)
+
+// NewService serves the manager to the UI.
+func NewService(m *Manager) *Service { return &Service{m: m} }
+
+func (s *Service) ctx() context.Context { return context.Background() }
+
+// Models is the manager's screen.
+func (s *Service) Models() (api.ModelsState, error) { return s.m.State(s.ctx()) }
+
+// LicenceText is the full text of one part of an entry's licences.
+func (s *Service) LicenceText(id, part string) (api.LicenceText, error) {
+	return s.m.LicenceText(s.ctx(), id, part)
+}
+
+// Download accepts the licences shown, by their key, and downloads.
+func (s *Service) Download(id, licenceKey string) error {
+	return s.m.Download(s.ctx(), id, licenceKey)
+}
+
+// Pause stops a download, keeping what came.
+func (s *Service) Pause(id string) error { return s.m.Pause(s.ctx(), id) }
+
+// Resume goes on with a paused download.
+func (s *Service) Resume(id string) error { return s.m.Resume(s.ctx(), id) }
+
+// Retry is "Try again" or "Download again".
+func (s *Service) Retry(id string) error { return s.m.Retry(s.ctx(), id) }
+
+// Remove takes a model or the pack out of the app.
+func (s *Service) Remove(id string) (api.ModelRemoval, error) { return s.m.Remove(s.ctx(), id) }
+
+// Select puts a ready model in a role.
+func (s *Service) Select(role, id string) error { return s.m.Select(s.ctx(), c.ModelRole(role), id) }
+
+// MoveFolder makes path the models folder, taking the models along.
+func (s *Service) MoveFolder(path string) (api.ModelsMove, error) {
+	return s.m.MoveFolder(s.ctx(), path)
+}
+
+// CheckForUpdates looks for a newer catalogue; off until the owner decides
+// where it comes from.
+func (s *Service) CheckForUpdates() error { return s.m.CheckForUpdates(s.ctx()) }
+
+// DownloadedLicences are About › Licences' rows of what was downloaded.
+func (s *Service) DownloadedLicences() ([]api.DownloadedLicence, error) {
+	return s.m.DownloadedLicences(s.ctx())
+}

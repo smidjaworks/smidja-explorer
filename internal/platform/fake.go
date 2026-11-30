@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,8 @@ type Fake struct {
 	Now        contracts.Activity          // returned by Activity
 	GPU        *contracts.GPUUsage         // returned by GPUUsage, with GPUProcs' others filled in; nil: no reading
 	GPUProcs   map[int]GPUProc             // the card's use per process, by process ID
+	Card       contracts.GPUInfo           // returned by GPUInfo
+	ProxyAddr  string                      // returned by Proxy for every address; "" for none
 	Children   map[int][]int               // the processes each process started, for ChildProcesses
 	Programs   []string                    // returned by RunningPrograms
 	Origins    map[string]contracts.Origin // by path
@@ -168,6 +171,23 @@ func (f *Fake) GPUUsage(own []int) (contracts.GPUUsage, error) {
 		}
 	}
 	return u, f.Err
+}
+
+// GPUInfo is Card.
+func (f *Fake) GPUInfo() (contracts.GPUInfo, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.Card, f.Err
+}
+
+// Proxy is ProxyAddr, for every address.
+func (f *Fake) Proxy(*url.URL) (*url.URL, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.Err != nil || f.ProxyAddr == "" {
+		return nil, f.Err
+	}
+	return url.Parse(f.ProxyAddr)
 }
 
 // ChildProcesses follows Children down from pid.

@@ -72,7 +72,11 @@ func (m *ModelRoles) Rebuild(ctx context.Context) error {
 
 // Promote makes a role's pending model the active one (ADR 0014), builds
 // the registry again, and has the clean-up give the old model's room back.
+// Only a model the manager has as ready enters a role.
 func (m *ModelRoles) Promote(ctx context.Context, role c.ModelRole) error {
+	if err := m.pendingReady(ctx, role); err != nil {
+		return err
+	}
 	if err := m.lib.PromotePending(ctx, role); err != nil {
 		return err
 	}
@@ -81,6 +85,28 @@ func (m *ModelRoles) Promote(ctx context.Context, role c.ModelRole) error {
 	}
 	if m.Promoted != nil {
 		m.Promoted()
+	}
+	return nil
+}
+
+// pendingReady refuses a role whose pending model is not ready: still
+// downloading or checking, failed, or disabled.
+func (m *ModelRoles) pendingReady(ctx context.Context, role c.ModelRole) error {
+	slots, err := m.lib.Roles(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range slots {
+		if s.Role != role || s.Pending == "" {
+			continue
+		}
+		row, err := m.lib.Model(ctx, s.Pending)
+		if err != nil {
+			return err
+		}
+		if row.State != c.ModelReady {
+			return errModelNotReady(s.Pending, string(row.State))
+		}
 	}
 	return nil
 }

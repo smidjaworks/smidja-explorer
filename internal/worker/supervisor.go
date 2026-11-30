@@ -44,6 +44,9 @@ type State struct {
 	// version and the image formats it decodes. Empty until one has.
 	Version string
 	Formats []string
+	// OrtVersion is the ONNX Runtime the last worker was built against,
+	// from its hello; a runtime pack of another version is not loaded.
+	OrtVersion string
 	// Runtime is one of the Runtime states; Models the models loaded, in
 	// the order they were; Disabled those that stopped the worker three
 	// times, until RetryModel.
@@ -261,7 +264,7 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 		return false
 	}
 	s.client, s.lastUse = cl, time.Now()
-	s.state.Version, s.state.Formats = hello.Version, hello.Formats
+	s.state.Version, s.state.Formats, s.state.OrtVersion = hello.Version, hello.Formats, hello.OrtVersion
 	s.up.lift()
 	s.mu.Unlock()
 	s.report(StateReady, hello.Version)
@@ -273,6 +276,7 @@ func (s *Supervisor) use(cl *Client, hello c.HelloResult) bool {
 // returns false. A worker the app asked to restart is started again at
 // once and counted nowhere.
 func (s *Supervisor) lost(cl *Client, why error) bool {
+	broken := s.packBroken(cl)
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
@@ -287,7 +291,9 @@ func (s *Supervisor) lost(cl *Client, why error) bool {
 		return true
 	}
 	s.state.Stop = stopCode(why)
-	if s.count(cl, time.Now()) {
+	if broken {
+		s.models.drop() // the next load checks the pack again, and refuses it
+	} else if s.count(cl, time.Now()) {
 		s.finished = true
 		s.liftGates()
 		s.mu.Unlock()

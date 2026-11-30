@@ -1,27 +1,168 @@
 package api
 
-// Models
+// Models: the model manager and downloader (ADR 0014, 0047 §4, §11, §16).
+// The screens come with work package 11; this is the call surface they
+// use.
 
-type ModelDTO struct {
-	ID        string `json:"id"`
-	Role      string `json:"role"`
-	Name      string `json:"name"`
-	License   string `json:"license"`
-	SizeBytes int64  `json:"sizeBytes"`
-	VRAMMB    int    `json:"vramMb"`
-	Installed bool   `json:"installed"`
-	Active    bool   `json:"active"`
-	Pending   bool   `json:"pending"` // selected; taking over when its backlog is done
-}
+// EvModelsChanged is sent when a model's state or download moves, and when
+// the models folder changes: ModelsChanged.
+const EvModelsChanged = "models.changed"
 
-type DownloadStatus struct {
-	ID    string `json:"id"` // a model ID, or "gpu-pack", "gallery-dl"
+// ModelsChanged says which model changed, with its state and progress; an
+// empty ID is the folder or the whole list. The UI reads Models again.
+type ModelsChanged struct {
+	Rev
+	ID    string `json:"id"`
+	State string `json:"state"`
 	Done  int64  `json:"done"`
 	Total int64  `json:"total"`
-	State string `json:"state"` // "downloading", "verifying", "done", "failed"
-	Error string `json:"error"`
 }
 
+// ModelsState is the model manager's screen: the folder, whether the model
+// features can run on this machine, and the catalogue with what is
+// installed.
+type ModelsState struct {
+	Folder           ModelsFolder `json:"folder"`
+	Features         Features     `json:"features"`
+	CatalogueVersion int          `json:"catalogueVersion"`
+	Models           []ModelDTO   `json:"models"`
+}
+
+// ModelsFolder is where the models and the runtime pack go.
+type ModelsFolder struct {
+	Path    string `json:"path"` // empty when there is no default and none was chosen
+	Default bool   `json:"default"`
+	// State is "" when it can be used, or "missing", "read_only" or
+	// "choose" (the program folder cannot be written: pick one).
+	State     string `json:"state"`
+	FreeBytes int64  `json:"freeBytes"` // -1 when not known
+}
+
+// Features says whether the model features can run here: a supported
+// NVIDIA card and driver, and the VC++ runtime (ADR 0047 §16).
+type Features struct {
+	On bool `json:"on"`
+	// Reason is why not: "no_nvidia", "no_gpu_reading", "driver_old",
+	// "card_old", "vc_runtime_missing".
+	Reason    string   `json:"reason"`
+	Card      string   `json:"card"`
+	Driver    string   `json:"driver"`
+	VCMissing []string `json:"vcMissing"`
+}
+
+// ModelDTO is a catalogue entry, or an installed model no longer in the
+// catalogue, with its state.
+type ModelDTO struct {
+	ID        string   `json:"id"`
+	Kind      string   `json:"kind"` // "model" or "runtime"
+	Name      string   `json:"name"`
+	Roles     []string `json:"roles"`
+	Default   bool     `json:"default"`
+	Supported bool     `json:"supported"` // false: needs a newer version of the app
+	SizeBytes int64    `json:"sizeBytes"`
+	VRAMMB    int      `json:"vramMb"`
+	// Licences are shown before the download; LicenceKey is what Download
+	// takes to say they were accepted. Accepted says the stored acceptance
+	// holds for these texts.
+	Licences   []LicenceDTO `json:"licences"`
+	LicenceKey string       `json:"licenceKey"`
+	Accepted   bool         `json:"accepted"`
+	// State is "" when not installed, else a model state: "downloading",
+	// "paused", "checking", "ready", "failed_check", "failed", "disabled".
+	State  string `json:"state"`
+	Detail string `json:"detail"` // a code: "disk_full", "sha256:<file>", "cosine:<value>:<image>"
+	Done   int64  `json:"done"`
+	Total  int64  `json:"total"`
+	// Active and Pending are the roles it holds.
+	Active     []string `json:"active"`
+	Pending    []string `json:"pending"`
+	Verified   string   `json:"verified"`   // "downloaded" or "published": where its hashes come from
+	Unverified string   `json:"unverified"` // what was not checked, in English, for the log and the developer
+}
+
+// LicenceDTO is one part of an entry's terms.
+type LicenceDTO struct {
+	Part    string `json:"part"`
+	SPDX    string `json:"spdx"`
+	Summary string `json:"summary"` // the message key of its plain line
+	CardURL string `json:"cardUrl"`
+	Source  string `json:"source"`
+	// Note is "" for a licence the catalogue offers in one click, or
+	// "non_commercial" or "unclear", shown in the warning colour.
+	Note string `json:"note"`
+}
+
+// LicenceText is a licence's full text, or where to read it before the
+// download when the text comes with the download (NVIDIA's).
+type LicenceText struct {
+	Text string `json:"text"`
+	URL  string `json:"url"`
+}
+
+// DownloadedLicence is a row of About › Licences, "Downloaded models and
+// runtime", read from the models folder so it shows offline.
+type DownloadedLicence struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Part    string `json:"part"`
+	SPDX    string `json:"spdx"`
+	Path    string `json:"path"`    // the text kept with the files
+	Missing bool   `json:"missing"` // the folder is not there
+}
+
+// ModelsMove is how a move of the models folder ended.
+type ModelsMove struct {
+	Path string `json:"path"`
+	// Left lists the old copies that stay where they were: deleting is
+	// switched off, or a file was not ours to send to the recycle bin.
+	Left    []string `json:"left"`
+	Trashed int      `json:"trashed"`
+}
+
+// ModelRemoval is how a removal ended: Left lists the files to remove by
+// hand when deleting is switched off.
+type ModelRemoval struct {
+	Left    []string `json:"left"`
+	Trashed int      `json:"trashed"`
+}
+
+// The reasons of the model manager's errors.
+const (
+	ReasonModelUnknown       = "model_unknown"         // values: id
+	ReasonModelUnsupported   = "model_unsupported"     // values: id; needs a newer version of the app
+	ReasonLicenceNotAccepted = "licence_not_accepted"  // values: id; the texts shown are not the ones accepted
+	ReasonModelFeaturesOff   = "model_features_off"    // values: reason, driver, missing
+	ReasonModelsFolder       = "models_folder"         // values: state ("missing", "read_only", "choose"), path
+	ReasonModelsDiskFull     = "models_disk_full"      // values: path, need, free (bytes)
+	ReasonModelBusy          = "model_busy"            // values: id; a download, a check or a move runs
+	ReasonModelState         = "model_state"           // values: id, state; not in a state for this
+	ReasonModelsMoveSame     = "models_move_same"      // values: path
+	ReasonModelsMoveTaken    = "models_move_taken"     // values: path; it holds models or a pack already
+	ReasonModelsMoveFailed   = "models_move_failed"    // values: file, detail; the old folder stays in use
+	ReasonCatalogueUpdates   = "catalogue_updates_off" // the catalogue is updated only with the app
+	ReasonModelRole          = "model_role"            // values: id, role; not a role this model takes
+)
+
+// ModelAPI is the model manager's call surface.
+type ModelAPI interface {
+	Models() (ModelsState, error)
+	LicenceText(id, part string) (LicenceText, error)
+	// Download accepts the entry's licences, given by the key shown, and
+	// starts its download.
+	Download(id, licenceKey string) error
+	Pause(id string) error
+	Resume(id string) error
+	// Retry: "Try again" or "Download again".
+	Retry(id string) error
+	Remove(id string) (ModelRemoval, error)
+	Select(role, id string) error
+	MoveFolder(path string) (ModelsMove, error)
+	CheckForUpdates() error
+	DownloadedLicences() ([]DownloadedLicence, error)
+}
+
+// EndpointDTO is a captioner or resolver on the owner's model server
+// (phase 5).
 type EndpointDTO struct {
 	Role    string `json:"role"` // "captioner" or "resolver"
 	BaseURL string `json:"baseUrl"`
@@ -31,12 +172,8 @@ type EndpointDTO struct {
 	State string `json:"state"`
 }
 
-type ModelAPI interface {
-	Catalogue() ([]ModelDTO, error)
-	Download(id string) error
-	CancelDownload(id string) error
-	Remove(id string) error
-	Select(role, id string) error
+// EndpointAPI is the model server's call surface (phase 5).
+type EndpointAPI interface {
 	Endpoints() ([]EndpointDTO, error)
 	SetEndpoint(e EndpointDTO) error
 	// TestEndpoint sends one small request and reports what came back.
