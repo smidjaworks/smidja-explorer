@@ -113,6 +113,9 @@ func (l *Library) MoveDir(ctx context.Context, id, parent c.DirID, name string) 
 		if err := movePaths(ctx, tx, row.Path, newPath); err != nil {
 			return err
 		}
+		if err := syncViewPaths(ctx, tx); err != nil {
+			return err
+		}
 		return syncPinPaths(ctx, tx)
 	})
 }

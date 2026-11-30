@@ -10,6 +10,7 @@ package memlib
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -90,6 +91,14 @@ type Library struct {
 	nextDue int64
 	ignored map[string]c.IgnoredName // the owner's word on ignored names; made on first use
 	search  searchIndex              // the full-text index (ADR 0045); its maps are made on first use
+
+	collections map[c.CollectionID]memCollection // favourites and collections (ADR 0046)
+	inColl      map[member]memberRow
+	nextColl    c.CollectionID
+	views       map[c.ViewID]memView // saved views (ADR 0046)
+	nextView    c.ViewID
+	steps       []*memStep // the undo log, oldest first (ADR 0046)
+	nextStep    c.StepID
 }
 
 var _ c.Library = (*Library)(nil)
@@ -120,6 +129,11 @@ func New() *Library {
 		fresh:     map[c.FileID]bool{},
 		choices:   map[c.FileID][]c.FileID{},
 		answers:   map[c.DuplicatePair]c.DuplicateAnswer{},
+
+		collections: map[c.CollectionID]memCollection{favourites.ID: favourites},
+		inColl:      map[member]memberRow{},
+		nextColl:    favourites.ID,
+		views:       map[c.ViewID]memView{},
 	}
 }
 
@@ -447,7 +461,7 @@ func (l *Library) kept(before time.Time, open []string) map[c.DirID]bool {
 			mark(f.Dir)
 		}
 	}
-	for _, d := range l.pinned() {
+	for _, d := range append(l.pinned(), l.inCollection()...) {
 		mark(d)
 	}
 	return keep
@@ -471,6 +485,7 @@ func (l *Library) dropFile(id c.FileID) {
 	delete(l.fresh, id)
 	delete(l.choices, id)
 	delete(l.due, id)
+	maps.DeleteFunc(l.inColl, func(k member, _ memberRow) bool { return k.file == id })
 	l.dropAnswers(id)
 	kept := l.evidence[:0]
 	for _, e := range l.evidence {
@@ -563,7 +578,7 @@ func (l *Library) SetProbe(_ context.Context, id c.FileID, p c.ProbeInfo) error 
 	return edit(l, l.files, id, func(f *c.File) { f.ProbeInfo, f.Probed = p, true })
 }
 
-func (l *Library) SetNote(_ context.Context, id c.FileID, note string) error {
+func (l *Library) setNote(id c.FileID, note string) error {
 	return edit(l, l.files, id, func(f *c.File) { f.Note = note })
 }
 

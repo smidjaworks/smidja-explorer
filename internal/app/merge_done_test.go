@@ -37,10 +37,10 @@ type settleSpy struct {
 	files int
 }
 
-func (s *settleSpy) SettleTags(ctx context.Context, files []c.FileID, d []c.TagDecision) error {
+func (s *settleSpy) SettleTags(ctx context.Context, step c.StepID, files []c.FileID, d []c.TagDecision) error {
 	s.calls++
 	s.files += len(files)
-	return s.Library.SettleTags(ctx, files, d)
+	return s.Library.SettleTags(ctx, step, files, d)
 }
 
 // mergeRig is the library of the test, its core, merge and review.
@@ -52,6 +52,7 @@ type mergeRig struct {
 	ev     *events
 	tags   map[string]c.TagID
 	files  map[int][]c.FileID // by group: file i is in group i % 10
+	path   string             // of library.db
 }
 
 const doneFiles = 500
@@ -59,12 +60,13 @@ const doneFiles = 500
 func newMergeRig(t *testing.T) *mergeRig {
 	t.Helper()
 	ctx := context.Background()
-	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
+	path := filepath.Join(t.TempDir(), sqlitelib.FileName)
+	lib, err := sqlitelib.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}}
+	r := &mergeRig{lib: &settleSpy{Library: lib}, ev: &events{}, tags: map[string]c.TagID{}, files: map[int][]c.FileID{}, path: path}
 	r.core = NewCore(r.lib, platform.NewFake())
 	r.core.UseEvents(r.ev.add)
 	t.Cleanup(r.core.TagsChanged.Close)
@@ -88,7 +90,7 @@ func (r *mergeRig) vocabulary(t *testing.T) {
 		{Type: c.TagArtist, Name: "beta"},
 		{Type: c.TagArtist, Name: "gamma"},
 	} {
-		id, err := r.lib.PutTag(context.Background(), tag)
+		id, err := r.lib.PutTag(context.Background(), 0, tag)
 		if err != nil {
 			t.Fatal(err)
 		}

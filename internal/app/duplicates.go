@@ -156,8 +156,10 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 	if len(distinct) < 2 {
 		return errTooFewFiles()
 	}
-	err := s.core.Lib.AnswerDuplicates(context.Background(), ids[c.FileID](fileIDs), answer)
-	return storeError(err, errFileUnknown())
+	ctx := context.Background()
+	return s.core.inStep(ctx, stepOf("duplicates."+string(answer), len(distinct)), func(step c.StepID) error {
+		return storeError(s.core.Lib.AnswerDuplicates(ctx, step, ids[c.FileID](fileIDs), answer), errFileUnknown())
+	})
 }
 
 // RemoveDuplicates keeps one file and sends each of the others to the

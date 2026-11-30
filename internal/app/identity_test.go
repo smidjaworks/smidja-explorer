@@ -64,7 +64,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	thumbAll(t, k)
 	ids, err := k.Lib.QueryIDs(ctx, c.Query{})
 	must(t, err)
-	must(t, k.Lib.SetNote(ctx, ids[0], "keep"))
+	must(t, k.Lib.SetNote(ctx, 0, ids[0], "keep"))
 
 	now := filepath.Join(root, "kept", "b.png")
 	must(t, os.MkdirAll(filepath.Dir(now), 0o755))

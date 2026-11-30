@@ -167,6 +167,35 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 	}
 }
 
+// Finished records what a transfer the owner started did as one step of
+// undo; a transfer that undid one is not a step. A step that replaced a
+// file cannot be undone: the file replaced is in the recycle bin.
+func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
+	if r.Undoing || len(done) == 0 {
+		return
+	}
+	at := time.Now()
+	info := stepOf("file."+string(r.Op), 0, "dest", r.Dest, "count", strconv.Itoa(len(r.Sources)))
+	if len(r.Sources) > 0 {
+		info.Args["name"] = filepath.Base(r.Sources[0])
+	}
+	changes := make([]c.PathChange, 0, len(done))
+	for _, d := range done {
+		p := c.PathChange{Kind: c.PathFile, Before: d.From, After: d.To, At: at}
+		if d.Dir {
+			p.Kind = c.PathDir
+		} else {
+			info.Files++
+			p.Size, p.Modified = statOf(d.To)
+		}
+		if d.Replaced {
+			info.NotUndoable = c.UndoReplaced
+		}
+		changes = append(changes, p)
+	}
+	f.k.fileStep(ctx, info, changes)
+}
+
 // Tidied marks missing the rows of the folders a move emptied and removed,
 // as a listing of the folder above each would: the topmost ones, with
 // everything below them. A folder without a row is left without one.

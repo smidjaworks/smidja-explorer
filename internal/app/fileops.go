@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/index"
@@ -63,6 +64,8 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 		return api.DirNode{}, storeError(err, errFolderUnknown())
 	}
 	log.Printf("new folder: %s", path)
+	s.core.fileStep(ctx, stepOf("file.newFolder", 0, "name", filepath.Base(path)),
+		[]c.PathChange{{Kind: c.PathDir, ID: int64(made.ID), After: path, At: time.Now()}})
 	return s.core.dirNode(ctx, made)
 }
 
@@ -92,17 +95,41 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 	if err := s.core.nameError(name); err != nil {
 		return api.FileRow{}, err
 	}
+	at := time.Now()
+	if err := s.core.renameFile(ctx, f, path, name); err != nil {
+		return api.FileRow{}, err
+	}
 	to := filepath.Join(filepath.Dir(path), name)
-	if err := s.core.Plat.Rename(path, to); err != nil {
-		return api.FileRow{}, renameError(err, f.Name)
-	}
-	log.Printf("rename: %s to %s", path, name)
-	if err := s.core.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
-		return api.FileRow{}, s.core.notRecorded(ctx, filepath.Dir(path), f.Name, err)
-	}
-	s.core.pinsFollow(ctx)
+	size, modified := statOf(to)
+	s.core.fileStep(ctx, stepOf("file.rename", 1, "name", f.Name, "newName", name), []c.PathChange{
+		{Kind: c.PathFile, ID: int64(f.ID), Before: path, After: to, Size: size, Modified: modified, At: at},
+	})
 	f, _, err = s.core.fileAndPath(ctx, f.ID)
 	return s.core.fileRow(f), err
+}
+
+// renameFile gives the file at path another name, on disk and in its row.
+func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) error {
+	to := filepath.Join(filepath.Dir(path), name)
+	if err := k.Plat.Rename(path, to); err != nil {
+		return renameError(err, f.Name)
+	}
+	log.Printf("rename: %s to %s", path, name)
+	if err := k.Lib.MoveFile(ctx, f.ID, f.Dir, name, index.KindOf(name)); err != nil {
+		return k.notRecorded(ctx, filepath.Dir(path), f.Name, err)
+	}
+	k.pinsFollow(ctx)
+	return nil
+}
+
+// statOf is the size and the changed time of the file at path; zero when
+// it cannot be read.
+func statOf(path string) (int64, time.Time) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return 0, time.Time{}
+	}
+	return info.Size(), info.ModTime()
 }
 
 func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) {
@@ -119,23 +146,36 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 	if err := s.core.nameError(name); err != nil {
 		return api.DirNode{}, err
 	}
-	to := filepath.Join(filepath.Dir(d.Path), name)
-	resume := s.core.releaseWatches(ctx, d.Path)
-	if err := s.core.Plat.Rename(d.Path, to); err != nil {
-		resume(d.Path)
-		return api.DirNode{}, renameError(err, d.Name)
+	at := time.Now()
+	if err := s.core.renameDir(ctx, d, name); err != nil {
+		return api.DirNode{}, err
 	}
-	log.Printf("rename: %s to %s", d.Path, name)
-	err = s.core.Lib.MoveDir(ctx, d.ID, d.Parent, name)
-	resume(to)
-	if err != nil {
-		return api.DirNode{}, s.core.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
-	}
-	s.core.pinsFollow(ctx)
+	s.core.fileStep(ctx, stepOf("file.rename", 0, "name", d.Name, "newName", name), []c.PathChange{
+		{Kind: c.PathDir, ID: int64(d.ID), Before: d.Path, After: filepath.Join(filepath.Dir(d.Path), name), At: at},
+	})
 	if d, err = s.core.dir(ctx, int64(d.ID)); err != nil {
 		return api.DirNode{}, err
 	}
 	return s.core.dirNode(ctx, d)
+}
+
+// renameDir gives a folder another name, on disk and in its row, with the
+// watches below it stopped while it is renamed.
+func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
+	to := filepath.Join(filepath.Dir(d.Path), name)
+	resume := k.releaseWatches(ctx, d.Path)
+	if err := k.Plat.Rename(d.Path, to); err != nil {
+		resume(d.Path)
+		return renameError(err, d.Name)
+	}
+	log.Printf("rename: %s to %s", d.Path, name)
+	err := k.Lib.MoveDir(ctx, d.ID, d.Parent, name)
+	resume(to)
+	if err != nil {
+		return k.notRecorded(ctx, filepath.Dir(d.Path), d.Name, err)
+	}
+	k.pinsFollow(ctx)
+	return nil
 }
 
 // fileAndPath is a file's row and where it is.

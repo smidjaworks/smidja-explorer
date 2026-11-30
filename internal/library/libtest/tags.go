@@ -21,13 +21,13 @@ func states(t *testing.T, l Store, file c.FileID) map[c.TagID]c.TagState {
 
 func testTakingATagOff(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	mine, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "mine"})
-	seen, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "seen"})
-	must(t, l.SetState(ctx, []c.FileID{a, b}, mine, c.TagConfirmed))
+	mine, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "mine"})
+	seen, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "seen"})
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, mine, c.TagConfirmed))
 	must(t, l.ReplaceSuggestions(ctx, a, c.MergeResult{Assignments: []c.TagAssignment{
 		{Tag: seen, Confidence: 0.8, Producers: []string{c.ProducerTagger}},
 	}}))
-	must(t, l.SetState(ctx, []c.FileID{a}, seen, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
 	on, err := l.Assignments(ctx, a)
 	must(t, err)
 	for _, x := range on {
@@ -36,8 +36,8 @@ func testTakingATagOff(t *testing.T, l Store) {
 		}
 	}
 
-	must(t, l.TakeOff(ctx, []c.FileID{a, cc}, mine))
-	must(t, l.TakeOff(ctx, []c.FileID{a}, seen))
+	must(t, l.TakeOff(ctx, 0, []c.FileID{a, cc}, mine))
+	must(t, l.TakeOff(ctx, 0, []c.FileID{a}, seen))
 	if got, want := states(t, l, a), map[c.TagID]c.TagState{seen: c.TagRejected}; !reflect.DeepEqual(got, want) {
 		t.Errorf("a: got %v, want %v: the owner's own tag goes, one a model saw is rejected", got, want)
 	}
@@ -51,24 +51,24 @@ func testTakingATagOff(t *testing.T, l Store) {
 	if got := states(t, l, a)[seen]; got != c.TagRejected {
 		t.Errorf("a rejected tag came back as %q", got)
 	}
-	must(t, l.SetState(ctx, []c.FileID{a}, seen, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, seen, c.TagConfirmed))
 	if got := states(t, l, a)[seen]; got != c.TagConfirmed {
 		t.Errorf("added again by hand: %q", got)
 	}
-	if err := l.TakeOff(ctx, []c.FileID{a}, 999); err == nil {
+	if err := l.TakeOff(ctx, 0, []c.FileID{a}, 999); err == nil {
 		t.Error("an unknown tag was taken off")
 	}
 }
 
 func testCountingTags(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	red, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "red"})
-	blue, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "blue"})
-	gone, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "gone"})
-	must(t, l.SetState(ctx, []c.FileID{a, b, cc}, red, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{cc}, blue, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{a}, gone, c.TagRejected))
-	must(t, l.PutAlias(ctx, c.Alias{Text: "crimson", Tag: red}))
+	red, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "red"})
+	blue, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "blue"})
+	gone, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "gone"})
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, red, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{cc}, blue, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, gone, c.TagRejected))
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "crimson", Tag: red}))
 
 	got, err := l.CountTags(ctx, []c.FileID{a, cc, cc})
 	must(t, err)
@@ -98,11 +98,11 @@ func testCountingTags(t *testing.T, l Store) {
 
 func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	rim, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
-	dusk, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "dusk"})
+	rim, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	dusk, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "dusk"})
 	const said = "Light from behind that outlines the subject."
-	must(t, l.SetTagDescription(ctx, rim, said))
-	if _, err := l.PutTag(ctx, c.Tag{ID: rim, Type: c.TagGeneral, Name: "rim lighting"}); err != nil {
+	must(t, l.SetTagDescription(ctx, 0, rim, said))
+	if _, err := l.PutTag(ctx, 0, c.Tag{ID: rim, Type: c.TagGeneral, Name: "rim lighting"}); err != nil {
 		t.Fatal(err)
 	}
 	tags, _ := l.Tags(ctx, "")
@@ -116,13 +116,13 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	if byID[dusk].Description != "" {
 		t.Errorf("dusk: %+v", byID[dusk])
 	}
-	if err := l.SetTagDescription(ctx, 999, "x"); err == nil {
+	if err := l.SetTagDescription(ctx, 0, 999, "x"); err == nil {
 		t.Error("described an unknown tag")
 	}
 
-	must(t, l.SetState(ctx, []c.FileID{a, b}, rim, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{a}, dusk, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{b}, dusk, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, rim, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, dusk, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, dusk, c.TagRejected))
 	got, err := l.TagsOf(ctx, []c.FileID{a, b, cc})
 	must(t, err)
 	want := map[c.FileID][]c.TagID{a: {rim, dusk}, b: {rim}}

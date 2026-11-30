@@ -101,6 +101,16 @@ const (
 	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer
 	ReasonReviewKind         = "review_kind"           // values: kind; not one of suggested, unsure, conflict, unresolved
 	ReasonReviewPick         = "review_pick"           // values: key, tag; a pick that is not one of the conflict's candidates
+	ReasonCollectionUnknown  = "collection_unknown"    // a collection that was deleted
+	ReasonCollectionBuiltin  = "collection_builtin"    // Favourites is not renamed, moved or deleted
+	ReasonCollectionTaken    = "collection_name_taken" // values: name; another collection has it, in any case
+	ReasonCollectionNameless = "collection_name_empty" // a collection needs a name
+	ReasonViewUnknown        = "view_unknown"          // a saved view that was deleted
+	ReasonViewTaken          = "view_name_taken"       // values: name; another view has it, in any case
+	ReasonViewNameless       = "view_name_empty"       // a view needs a name
+	ReasonViewNotLibrary     = "view_not_library"      // values: path; a view's folder must be in the library
+	ReasonViewScope          = "view_scope"            // values: scope; not one of library, folder, below, or a folder scope without a folder
+	ReasonStepUnknown        = "step_unknown"          // a step of undo dropped from the history
 )
 
 // APIError is what a rejected call carries. MarshalAPIError is installed as

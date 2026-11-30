@@ -34,7 +34,7 @@ func TestWhatWasStoredIsThereAfterReopening(t *testing.T) {
 	ids, err := lib.QueryIDs(ctx, c.Query{})
 	must(t, err)
 	must(t, lib.SetProbe(ctx, ids[0], c.ProbeInfo{Width: 3, Height: 4, PHash: 1<<63 | 5, MD5: "abc"}))
-	must(t, lib.SetNote(ctx, ids[0], "kept"))
+	must(t, lib.SetNote(ctx, 0, ids[0], "kept"))
 	must(t, lib.Ensure(ctx, []c.Job{{File: ids[0], Kind: c.JobThumbnail}}, false))
 	_, err = lib.Take(ctx, []c.JobKind{c.JobThumbnail}, 1)
 	must(t, err)

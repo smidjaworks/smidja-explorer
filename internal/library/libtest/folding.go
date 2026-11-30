@@ -23,11 +23,11 @@ func testAttachKeepsTheFoundFilesAnswers(t *testing.T, l Store) {
 	old := scanOne(t, l, "/lib/old", "a.png", 10, "m1")
 	x := scanOne(t, l, "/lib/old", "x.png", 10, "m1")
 	y := scanOne(t, l, "/lib/old", "y.png", 10, "m1")
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{old, y}, c.AnswerNotSame))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{old, y}, c.AnswerNotSame))
 	gone(t, l, old)
 	moved := scanOne(t, l, "/lib/new", "a.png", 10, "m1")
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{moved, x, y}, c.AnswerKeepAll))
-	must(t, l.AnswerDuplicates(ctx, []c.FileID{moved, old}, c.AnswerKeepAll))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, x, y}, c.AnswerKeepAll))
+	must(t, l.AnswerDuplicates(ctx, 0, []c.FileID{moved, old}, c.AnswerKeepAll))
 
 	must(t, l.AttachFile(ctx, moved, old))
 	want := map[c.DuplicatePair]c.DuplicateAnswer{

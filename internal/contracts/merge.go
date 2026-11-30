@@ -250,11 +250,11 @@ type MergeStore interface {
 	// items of the files naming one of the tags go, and the files are
 	// marked due at the front. Unknown files are left out; an unknown tag
 	// is ErrNoRow.
-	SettleTags(ctx context.Context, files []FileID, decisions []TagDecision) error
+	SettleTags(ctx context.Context, step StepID, files []FileID, decisions []TagDecision) error
 
 	// IgnoredNames lists the owner's words on ignored names, by key.
 	IgnoredNames(ctx context.Context) ([]IgnoredName, error)
 	// SetIgnored stores the owner's word on a name, keyed by the caller
 	// (tagkey.Alias).
-	SetIgnored(ctx context.Context, key string, ignored bool) error
+	SetIgnored(ctx context.Context, step StepID, key string, ignored bool) error
 }

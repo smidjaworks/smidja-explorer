@@ -35,16 +35,16 @@ func aliasesOf(t *testing.T, l Store) map[string]c.TagID {
 }
 
 func testRenamingOntoATakenName(t *testing.T, l Store) {
-	rim, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
-	lite, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim lite"})
-	art, _ := l.PutTag(ctx, c.Tag{Type: c.TagArtist, Name: "Rim Light"})
-	if _, err := l.PutTag(ctx, c.Tag{ID: lite, Type: c.TagGeneral, Name: "Rim Light"}); !errors.Is(err, c.ErrTagTaken) {
+	rim, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	lite, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim lite"})
+	art, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "Rim Light"})
+	if _, err := l.PutTag(ctx, 0, c.Tag{ID: lite, Type: c.TagGeneral, Name: "Rim Light"}); !errors.Is(err, c.ErrTagTaken) {
 		t.Errorf("renamed onto a taken name: %v", err)
 	}
-	if _, err := l.PutTag(ctx, c.Tag{ID: art, Type: c.TagGeneral, Name: "Rim Light"}); !errors.Is(err, c.ErrTagTaken) {
+	if _, err := l.PutTag(ctx, 0, c.Tag{ID: art, Type: c.TagGeneral, Name: "Rim Light"}); !errors.Is(err, c.ErrTagTaken) {
 		t.Errorf("retyped onto a taken name: %v", err)
 	}
-	if _, err := l.PutTag(ctx, c.Tag{ID: rim, Type: c.TagGeneral, Name: "Rim light"}); err != nil {
+	if _, err := l.PutTag(ctx, 0, c.Tag{ID: rim, Type: c.TagGeneral, Name: "Rim light"}); err != nil {
 		t.Errorf("a tag's own name in another case: %v", err)
 	}
 	if got := tagByID(t, l)[lite].Name; got != "rim lite" {
@@ -53,29 +53,29 @@ func testRenamingOntoATakenName(t *testing.T, l Store) {
 }
 
 func testAliasesAreAddedAndRemoved(t *testing.T, l Store) {
-	rim, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
-	must(t, l.PutAlias(ctx, c.Alias{Text: "rimlight", Tag: rim}))
-	must(t, l.PutAlias(ctx, c.Alias{Text: "rim lighting", Tag: rim}))
-	must(t, l.DeleteAlias(ctx, "rimlight"))
+	rim, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rimlight", Tag: rim}))
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rim lighting", Tag: rim}))
+	must(t, l.DeleteAlias(ctx, 0, "rimlight"))
 	if got, want := aliasesOf(t, l), map[string]c.TagID{"rim lighting": rim}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	if err := l.DeleteAlias(ctx, "rimlight"); !errors.Is(err, c.ErrNoRow) {
+	if err := l.DeleteAlias(ctx, 0, "rimlight"); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("removed an alias twice: %v", err)
 	}
 }
 
 func testDeletingATag(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	series, _ := l.PutTag(ctx, c.Tag{Type: c.TagSeries, Name: "saga"})
-	hero, _ := l.PutTag(ctx, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: series})
-	wip, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "wip"})
-	must(t, l.PutAlias(ctx, c.Alias{Text: "draft", Tag: wip}))
-	must(t, l.SetState(ctx, []c.FileID{a, b}, wip, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{a}, series, c.TagConfirmed))
+	series, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "saga"})
+	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: series})
+	wip, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "wip"})
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "draft", Tag: wip}))
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b}, wip, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, series, c.TagConfirmed))
 
-	must(t, l.DeleteTag(ctx, wip))
-	must(t, l.DeleteTag(ctx, series))
+	must(t, l.DeleteTag(ctx, 0, wip))
+	must(t, l.DeleteTag(ctx, 0, series))
 	tags := tagByID(t, l)
 	if _, ok := tags[wip]; ok || len(tags) != 1 || tags[hero].Parent != 0 {
 		t.Errorf("after deleting: %v; the character keeps no series", tags)
@@ -89,20 +89,20 @@ func testDeletingATag(t *testing.T, l Store) {
 	if ids := query(t, l, c.Query{}); len(ids) != 3 {
 		t.Errorf("the files were touched: %v", ids)
 	}
-	if err := l.DeleteTag(ctx, wip); !errors.Is(err, c.ErrNoRow) {
+	if err := l.DeleteTag(ctx, 0, wip); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("deleted twice: %v", err)
 	}
 }
 
 func testDeletingTheEmptyTags(t *testing.T, l Store) {
 	a, b, _ := fill(t, l)
-	used, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "used"})
-	tmp, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "tmp"})
-	off, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "taken off"})
-	must(t, l.SetState(ctx, []c.FileID{a}, used, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{b}, off, c.TagRejected))
+	used, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "used"})
+	tmp, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "tmp"})
+	off, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "taken off"})
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, used, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, off, c.TagRejected))
 
-	gone, err := l.DeleteEmptyTags(ctx)
+	gone, err := l.DeleteEmptyTags(ctx, 0)
 	must(t, err)
 	if want := []c.TagID{tmp, off}; !reflect.DeepEqual(gone, want) {
 		t.Errorf("deleted %v, want %v", gone, want)
@@ -110,23 +110,23 @@ func testDeletingTheEmptyTags(t *testing.T, l Store) {
 	if tags := tagByID(t, l); len(tags) != 1 || tags[used].Name != "used" {
 		t.Errorf("left: %v", tags)
 	}
-	if gone, err := l.DeleteEmptyTags(ctx); err != nil || len(gone) != 0 {
+	if gone, err := l.DeleteEmptyTags(ctx, 0); err != nil || len(gone) != 0 {
 		t.Errorf("again: %v, %v", gone, err)
 	}
 }
 
 func testMergingTags(t *testing.T, l Store) {
 	a, b, cc := fill(t, l)
-	rim, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "rim light"})
-	lite, _ := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "Rim_Lite"})
-	must(t, l.SetTagDescription(ctx, lite, "Light from behind."))
-	must(t, l.PutAlias(ctx, c.Alias{Text: "rimlite", Tag: lite}))
-	must(t, l.SetState(ctx, []c.FileID{a}, rim, c.TagRejected))
-	must(t, l.SetState(ctx, []c.FileID{a, b, cc}, lite, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{b}, rim, c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{b}, lite, c.TagRejected))
+	rim, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "rim light"})
+	lite, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "Rim_Lite"})
+	must(t, l.SetTagDescription(ctx, 0, lite, "Light from behind."))
+	must(t, l.PutAlias(ctx, 0, c.Alias{Text: "rimlite", Tag: lite}))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, rim, c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{a, b, cc}, lite, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, rim, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, lite, c.TagRejected))
 
-	must(t, l.MergeTags(ctx, lite, rim))
+	must(t, l.MergeTags(ctx, 0, lite, rim))
 	for f, want := range map[c.FileID]map[c.TagID]c.TagState{
 		a:  {rim: c.TagConfirmed}, // confirmed on one, taken off the other: kept
 		b:  {rim: c.TagConfirmed},
@@ -143,22 +143,22 @@ func testMergingTags(t *testing.T, l Store) {
 	if got, want := aliasesOf(t, l), map[string]c.TagID{"rim lite": rim, "rimlite": rim}; !reflect.DeepEqual(got, want) {
 		t.Errorf("aliases: got %v, want %v", got, want)
 	}
-	if err := l.MergeTags(ctx, lite, rim); !errors.Is(err, c.ErrNoRow) {
+	if err := l.MergeTags(ctx, 0, lite, rim); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("merged a deleted tag: %v", err)
 	}
 }
 
 func testMergingKeepsTheDescriptionAndMovesCharacters(t *testing.T, l Store) {
 	a, _, _ := fill(t, l)
-	old, _ := l.PutTag(ctx, c.Tag{Type: c.TagSeries, Name: "saga"})
-	saga, _ := l.PutTag(ctx, c.Tag{Type: c.TagSeries, Name: "the saga"})
-	hero, _ := l.PutTag(ctx, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: old})
-	must(t, l.SetTagDescription(ctx, old, "old"))
-	must(t, l.SetTagDescription(ctx, saga, "kept"))
-	must(t, l.SetState(ctx, []c.FileID{a}, old, c.TagSuggested))
-	must(t, l.SetState(ctx, []c.FileID{a}, saga, c.TagRejected))
+	old, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "saga"})
+	saga, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagSeries, Name: "the saga"})
+	hero, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "hero", Parent: old})
+	must(t, l.SetTagDescription(ctx, 0, old, "old"))
+	must(t, l.SetTagDescription(ctx, 0, saga, "kept"))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, old, c.TagSuggested))
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, saga, c.TagRejected))
 
-	must(t, l.MergeTags(ctx, old, saga))
+	must(t, l.MergeTags(ctx, 0, old, saga))
 	tags := tagByID(t, l)
 	if tags[saga].Description != "kept" || tags[hero].Parent != saga {
 		t.Errorf("after the merge: %v", tags)

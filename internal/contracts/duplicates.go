@@ -52,7 +52,7 @@ type DuplicateStore interface {
 	// AnswerDuplicates records the answer for every pair of the files,
 	// replacing an answer a pair had. ErrNoRow when a file is unknown;
 	// fewer than two files record nothing.
-	AnswerDuplicates(ctx context.Context, files []FileID, answer DuplicateAnswer) error
+	AnswerDuplicates(ctx context.Context, step StepID, files []FileID, answer DuplicateAnswer) error
 	// DuplicateAnswers lists every answered pair.
 	DuplicateAnswers(ctx context.Context) (map[DuplicatePair]DuplicateAnswer, error)
 	// MergeDuplicate folds what is stored for removed into kept, as

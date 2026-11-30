@@ -153,8 +153,10 @@ func (l *Library) Batches(ctx context.Context) ([]c.Batch, error) {
 	return mapSlice(rows, batchRow.batch), nil
 }
 
-func (l *Library) LabelBatch(ctx context.Context, id c.BatchID, label string) error {
-	return setColumn[batchRow](ctx, l.db, "label", label, int64(id))
+func (l *Library) LabelBatch(ctx context.Context, step c.StepID, id c.BatchID, label string) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return setColumn[batchRow](ctx, tx, "label", label, int64(id))
+	})
 }
 
 // ---- evidence ----

@@ -41,6 +41,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		end = Cancelled
 	}
 	e.landed(ctx, j)
+	e.lib.Finished(context.WithoutCancel(ctx), j.Request, j.done)
 	e.update(j, func(s *State) { s.Phase, s.Clash = end, nil })
 	log.Printf("%s: %d done, %d skipped, %d failed into %s (%s)", j.Op, j.Done, j.Skipped, len(j.Failed), j.Dest, end)
 }
@@ -82,6 +83,7 @@ func (e *Engine) mkdir(j *job, st step) {
 		return
 	}
 	j.wrote(st.to)
+	j.done = append(j.done, Done{To: st.to, Dir: true})
 	if j.made == nil {
 		j.made = map[string]bool{}
 	}
@@ -138,6 +140,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		return
 	}
 	j.wrote(filepath.Dir(to))
+	j.done = append(j.done, Done{From: st.from, To: to, Replaced: replace})
 	if j.Op == Move {
 		e.followMove(ctx, st.from, to)
 	}
@@ -171,6 +174,7 @@ func (e *Engine) whole(ctx context.Context, j *job, st step) {
 		log.Printf("move: the library did not follow %s: %v", st.to, err)
 	}
 	resume(st.to)
+	j.done = append(j.done, Done{From: st.from, To: st.to, Dir: true})
 	e.update(j, func(s *State) {
 		s.Done += st.files
 		s.FilesDone += st.files

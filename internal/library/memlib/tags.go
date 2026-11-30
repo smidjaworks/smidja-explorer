@@ -30,7 +30,7 @@ func (l *Library) Tags(_ context.Context, t c.TagType) ([]c.Tag, error) {
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
 // whose type and name already exist returns the existing ID.
-func (l *Library) PutTag(_ context.Context, t c.Tag) (c.TagID, error) {
+func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if t.ID != 0 {
@@ -64,7 +64,7 @@ func (l *Library) named(t c.TagType, name string) (c.TagID, bool) {
 	return 0, false
 }
 
-func (l *Library) PutAlias(_ context.Context, a c.Alias) error {
+func (l *Library) putAlias(a c.Alias) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[a.Tag]; !ok {
@@ -113,7 +113,7 @@ func (l *Library) ReplaceSuggestions(_ context.Context, file c.FileID, r c.Merge
 	return nil
 }
 
-func (l *Library) SetState(_ context.Context, files []c.FileID, tag c.TagID, s c.TagState) error {
+func (l *Library) setState(files []c.FileID, tag c.TagID, s c.TagState) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
@@ -164,7 +164,7 @@ func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) error {
 }
 
 // TakeOff is the owner taking a tag off files by hand (ADR 0034).
-func (l *Library) TakeOff(_ context.Context, files []c.FileID, tag c.TagID) error {
+func (l *Library) takeOff(files []c.FileID, tag c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
@@ -235,7 +235,7 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 }
 
 // SetTagDescription stores what an image with the tag shows.
-func (l *Library) SetTagDescription(_ context.Context, tag c.TagID, text string) error {
+func (l *Library) setTagDescription(tag c.TagID, text string) error {
 	return editValue(l, l.tags, tag, func(t *c.Tag) { t.Description = text })
 }
 

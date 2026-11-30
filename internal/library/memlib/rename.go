@@ -87,6 +87,7 @@ func (l *Library) MoveDir(_ context.Context, id, parent c.DirID, name string) er
 		l.dirByPath[c.PathKey(sub.Path)] = sub.ID
 	}
 	l.syncPins()
+	l.syncViews()
 	return nil
 }
 

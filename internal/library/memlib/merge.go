@@ -444,7 +444,7 @@ func (l *Library) ReviewOf(_ context.Context, file c.FileID) ([]c.ReviewItem, er
 	return l.itemsOf(file), nil
 }
 
-func (l *Library) SettleTags(_ context.Context, files []c.FileID, decisions []c.TagDecision) error {
+func (l *Library) settleTags(files []c.FileID, decisions []c.TagDecision) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, d := range decisions {
@@ -515,7 +515,7 @@ func (l *Library) IgnoredNames(_ context.Context) ([]c.IgnoredName, error) {
 	return out, nil
 }
 
-func (l *Library) SetIgnored(_ context.Context, key string, ignored bool) error {
+func (l *Library) setIgnored(key string, ignored bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.ignored == nil {

@@ -76,11 +76,14 @@ func (s *SourceService) Batch(id int64) (api.BatchDTO, error) {
 
 // SetBatchLabel labels a batch, trimmed; an empty label takes it off.
 func (s *SourceService) SetBatchLabel(id int64, label string) error {
-	err := s.core.Lib.LabelBatch(context.Background(), c.BatchID(id), strings.TrimSpace(label))
+	ctx := context.Background()
+	err := s.core.inStep(ctx, stepOf("batch.label", 0, "label", strings.TrimSpace(label)), func(step c.StepID) error {
+		return storeError(s.core.Lib.LabelBatch(ctx, step, c.BatchID(id), strings.TrimSpace(label)), errBatchUnknown())
+	})
 	if err == nil {
 		s.core.SourcesChanged.Reset()
 	}
-	return storeError(err, errBatchUnknown())
+	return err
 }
 
 func (s *SourceService) FileSource(id int64) (api.FileSource, error) {

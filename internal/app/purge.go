@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"time"
+
+	c "reflib/internal/contracts"
 )
 
 // The purge (ADR 0024): the row of a file the owner deleted in the app is
@@ -18,13 +20,22 @@ const (
 )
 
 // Purge removes the rows deleted in the app more than purgeAfter before
-// now, and their thumbnails. It returns how many went.
+// now, and their thumbnails, and the steps of undo older than c.UndoAge or
+// past c.UndoKeep (ADR 0046 §3). It returns how many rows went.
 func (k *Core) Purge(ctx context.Context, now time.Time) (int, error) {
 	removed, err := k.Lib.PurgeDeleted(ctx, now.Add(-purgeAfter))
 	if err != nil {
 		return 0, err
 	}
 	k.dropThumbs(ctx, removed)
+	steps, err := k.Lib.DropSteps(ctx, now.Add(-c.UndoAge), c.UndoKeep)
+	if err != nil {
+		return len(removed), err
+	}
+	if steps > 0 {
+		log.Printf("purge: %d steps of undo older than %d days dropped", steps, int(c.UndoAge.Hours()/24))
+		k.undo.send()
+	}
 	return len(removed), nil
 }
 

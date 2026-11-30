@@ -58,9 +58,9 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 	}), nil
 }
 
-func (l *Library) AnswerDuplicates(ctx context.Context, files []c.FileID, answer c.DuplicateAnswer) error {
+func (l *Library) AnswerDuplicates(ctx context.Context, step c.StepID, files []c.FileID, answer c.DuplicateAnswer) error {
 	rows := answerRows(files, answer, nanos(l.clock()))
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := allExist(ctx, tx, files); err != nil {
 			return err
 		}

@@ -162,9 +162,9 @@ func TestRemovingDuplicatesRecyclesAndFolds(t *testing.T) {
 	ctx := context.Background()
 	d := newDupLib(t)
 	allowDelete(t, d.core, true)
-	tag, err := d.core.Lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "hands"})
+	tag, err := d.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
 	must(t, err)
-	must(t, d.core.Lib.SetState(ctx, []c.FileID{d.id["copy.png"]}, tag, c.TagConfirmed))
+	must(t, d.core.Lib.SetState(ctx, 0, []c.FileID{d.id["copy.png"]}, tag, c.TagConfirmed))
 	must(t, d.lib.SetNote(int64(d.id["copy.png"]), "from the copy"))
 	must(t, d.lib.SetNote(int64(d.id["refused.png"]), "stays"))
 	d.plat.FailTrash = map[string]error{"refused.png": c.ErrNoRecycleBin}

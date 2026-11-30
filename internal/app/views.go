@@ -1,0 +1,156 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"reflib/internal/api"
+
+	c "reflib/internal/contracts"
+)
+
+// ViewService is api.ViewAPI: the saved views (ADR 0046 §1, board 40).
+// Every change is one step of undo and sends views.changed.
+type ViewService struct {
+	core *Core
+}
+
+var _ api.ViewAPI = (*ViewService)(nil)
+
+func NewViewService(core *Core) *ViewService { return &ViewService{core: core} }
+
+func (s *ViewService) Views() ([]api.ViewDTO, error) {
+	views, err := s.core.Lib.Views(context.Background())
+	if err != nil {
+		return nil, viewError(err)
+	}
+	return listOut(views, viewOut), nil
+}
+
+func (s *ViewService) Save(v api.ViewInput) (api.ViewDTO, error) {
+	ctx := context.Background()
+	in, err := s.core.viewIn(ctx, v)
+	if err != nil {
+		return api.ViewDTO{}, err
+	}
+	saved, err := asStep(ctx, s.core, stepOf("view.save", 0, "name", in.Name), func(step c.StepID) (c.SavedView, error) {
+		saved, err := s.core.Lib.SaveView(ctx, step, in)
+		return saved, viewNameError(err, in.Name)
+	})
+	s.core.views.send()
+	return viewOut(saved), err
+}
+
+func (s *ViewService) Update(id int64, v api.ViewInput) error {
+	ctx := context.Background()
+	in, err := s.core.viewIn(ctx, v)
+	if err != nil {
+		return err
+	}
+	in.ID = c.ViewID(id)
+	return s.change(ctx, id, "view.update", func(step c.StepID) error {
+		return viewNameError(s.core.Lib.UpdateView(ctx, step, in), in.Name)
+	}, "newName", in.Name)
+}
+
+func (s *ViewService) Move(id int64, to int) error {
+	ctx := context.Background()
+	return s.change(ctx, id, "view.move", func(step c.StepID) error {
+		return viewError(s.core.Lib.MoveView(ctx, step, c.ViewID(id), to))
+	})
+}
+
+func (s *ViewService) Delete(id int64) error {
+	ctx := context.Background()
+	return s.change(ctx, id, "view.delete", func(step c.StepID) error {
+		return viewError(s.core.Lib.DeleteView(ctx, step, c.ViewID(id)))
+	})
+}
+
+// change runs one change of a view as a step whose label names it, then
+// says the views changed.
+func (s *ViewService) change(ctx context.Context, id int64, action string, do func(step c.StepID) error, pairs ...string) error {
+	info := stepOf(action, 0, pairs...)
+	if views, err := s.core.Lib.Views(ctx); err == nil {
+		for _, v := range views {
+			if v.ID == c.ViewID(id) {
+				info.Args["name"] = v.Name
+			}
+		}
+	}
+	err := s.core.inStep(ctx, info, do)
+	s.core.views.send()
+	return err
+}
+
+// viewIn is a view from the UI, checked: a name, a known scope, and for a
+// folder scope a folder inside the library.
+func (k *Core) viewIn(ctx context.Context, v api.ViewInput) (c.SavedView, error) {
+	name := tagName(v.Name)
+	if name == "" {
+		return c.SavedView{}, fail(api.APIInvalid, api.ReasonViewNameless, "A view needs a name", nil)
+	}
+	q := v.Query
+	out := c.SavedView{Name: name, Query: c.SavedQuery{
+		Text: strings.TrimSpace(q.Text), Scope: q.Scope, Kinds: q.Kinds, Order: orderIn(q.Order), Mode: q.View, Size: q.Size,
+	}}
+	switch q.Scope {
+	case c.ScopeLibrary:
+		return out, nil
+	case c.ScopeFolder, c.ScopeBelow:
+		if v.Dir == 0 {
+			break
+		}
+		d, err := k.dir(ctx, v.Dir)
+		if err != nil {
+			return out, err
+		}
+		out.Dir, out.Path = d.ID, d.Path
+		return out, k.libraryFolder(ctx, d.Path)
+	}
+	return out, fail(api.APIInvalid, api.ReasonViewScope, "A view needs a scope, and a folder for a folder scope", map[string]string{"scope": q.Scope})
+}
+
+// libraryFolder refuses a folder that is not a library folder or inside one.
+func (k *Core) libraryFolder(ctx context.Context, path string) error {
+	roots, err := k.Lib.LibraryDirs(ctx)
+	if err != nil {
+		return storeError(err, errFolderUnknown())
+	}
+	for _, r := range roots {
+		if c.Within(path, r.Path) {
+			return nil
+		}
+	}
+	return fail(api.APIInvalid, api.ReasonViewNotLibrary, path+" is not in the library", map[string]string{"path": path})
+}
+
+// viewOut is a view as the sidebar draws it.
+func viewOut(v c.SavedView) api.ViewDTO {
+	q := v.Query
+	kinds := q.Kinds
+	if kinds == nil {
+		kinds = []string{}
+	}
+	out := api.ViewDTO{ID: int64(v.ID), Name: v.Name, Dir: int64(v.Dir), Path: v.Path, Query: api.SavedQueryDTO{
+		Text: q.Text, Scope: q.Scope, Kinds: kinds, Order: orderOut(q.Order), View: q.Mode, Size: q.Size,
+	}}
+	if v.Path != "" {
+		out.Away = reach(v.Path)
+	}
+	return out
+}
+
+// viewNameError is a store error of naming a view.
+func viewNameError(err error, name string) error {
+	if errors.Is(err, c.ErrNameTaken) {
+		return fail(api.APIInvalid, api.ReasonViewTaken, "Another view is called "+name, map[string]string{"name": name})
+	}
+	return viewError(err)
+}
+
+// viewError is a store error of a call about a view.
+func viewError(err error) error {
+	return storeError(err, fail(api.APINotFound, api.ReasonViewUnknown, "This view is no longer there", nil))
+}

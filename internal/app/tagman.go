@@ -59,11 +59,15 @@ func (s *TagService) NotDuplicates(a, b int64) error {
 	if a == b {
 		return errTagMergeSelf()
 	}
-	if err := s.core.Lib.SetNotDuplicate(context.Background(), c.NewTagPair(c.TagID(a), c.TagID(b))); err != nil {
-		return tagError(err)
-	}
-	s.core.TagsChanged.Reset()
-	return nil
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.notSame", 0, tagArg{"tag", c.TagID(a)}, tagArg{"other", c.TagID(b)})
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		if err := s.core.Lib.SetNotDuplicate(ctx, step, c.NewTagPair(c.TagID(a), c.TagID(b))); err != nil {
+			return tagError(err)
+		}
+		s.core.TagsChanged.Reset()
+		return nil
+	})
 }
 
 // Rename gives a tag another name of the same kind.
@@ -72,11 +76,16 @@ func (s *TagService) Rename(tag int64, name string) error {
 	if name == "" {
 		return errTagNameEmpty()
 	}
-	_, err := s.change(tag, func(t *c.Tag) error {
-		t.Name = name
-		return nil
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.rename", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["name"] = name
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		_, err := s.change(step, tag, func(t *c.Tag) error {
+			t.Name = name
+			return nil
+		})
+		return err
 	})
-	return err
 }
 
 // SetKind changes a tag's kind. A character that becomes something else
@@ -86,17 +95,22 @@ func (s *TagService) SetKind(tag int64, kind string) error {
 	if !knownKind(k) {
 		return errTagKindUnknown(kind)
 	}
-	was, err := s.change(tag, func(t *c.Tag) error {
-		t.Type = k
-		if k != c.TagCharacter {
-			t.Parent = 0
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.kind", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["kind"] = kind
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		was, err := s.change(step, tag, func(t *c.Tag) error {
+			t.Type = k
+			if k != c.TagCharacter {
+				t.Parent = 0
+			}
+			return nil
+		})
+		if err != nil || was.Type != c.TagSeries || k == c.TagSeries {
+			return err
 		}
-		return nil
+		return s.dropCharacters(step, was.ID)
 	})
-	if err != nil || was.Type != c.TagSeries || k == c.TagSeries {
-		return err
-	}
-	return s.dropCharacters(was.ID)
 }
 
 // SetSeries sets a character's series; 0 clears it.
@@ -113,21 +127,33 @@ func (s *TagService) SetSeries(tag, series int64) error {
 		}
 		parent = found
 	}
-	_, err := s.change(tag, func(t *c.Tag) error {
-		switch {
-		case t.Type != c.TagCharacter:
-			return errTagNotCharacter()
-		case series != 0 && parent.Type != c.TagSeries:
-			return errTagNotSeries(parent.Name)
-		}
-		t.Parent = parent.ID
-		return nil
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.series", 0, tagArg{"tag", c.TagID(tag)}, tagArg{"series", c.TagID(series)})
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		_, err := s.change(step, tag, func(t *c.Tag) error {
+			switch {
+			case t.Type != c.TagCharacter:
+				return errTagNotCharacter()
+			case series != 0 && parent.Type != c.TagSeries:
+				return errTagNotSeries(parent.Name)
+			}
+			t.Parent = parent.ID
+			return nil
+		})
+		return err
 	})
-	return err
 }
 
 // AddAlias gives a tag another name, normalised.
 func (s *TagService) AddAlias(tag int64, alias string) error {
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.alias", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["alias"] = tagkey.Alias(alias)
+	return s.core.inStep(ctx, info, func(step c.StepID) error { return s.addAlias(step, tag, alias) })
+}
+
+// addAlias gives a tag another name, normalised, as part of a step.
+func (s *TagService) addAlias(step c.StepID, tag int64, alias string) error {
 	text := tagkey.Alias(alias)
 	if text == "" {
 		return errAliasEmpty()
@@ -148,7 +174,7 @@ func (s *TagService) AddAlias(tag int64, alias string) error {
 	case owner != 0:
 		return errAliasTaken(text, vocab[owner])
 	}
-	return s.vocabularyChanged(s.core.Lib.PutAlias(context.Background(), c.Alias{Text: text, Tag: c.TagID(tag)}), c.TagID(tag), text)
+	return s.vocabularyChanged(s.core.Lib.PutAlias(context.Background(), step, c.Alias{Text: text, Tag: c.TagID(tag)}), c.TagID(tag), text)
 }
 
 // RemoveAlias takes an alias off a tag; one the tag does not have is left.
@@ -158,7 +184,12 @@ func (s *TagService) RemoveAlias(tag int64, alias string) error {
 	if err != nil || owner != c.TagID(tag) {
 		return err
 	}
-	return s.vocabularyChanged(s.core.Lib.DeleteAlias(context.Background(), text), c.TagID(tag), text)
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.unalias", 0, tagArg{"tag", c.TagID(tag)})
+	info.Args["alias"] = text
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		return s.vocabularyChanged(s.core.Lib.DeleteAlias(ctx, step, text), c.TagID(tag), text)
+	})
 }
 
 // Merge folds one tag into another.
@@ -171,11 +202,15 @@ func (s *TagService) Merge(from, into int64) error {
 		return err
 	}
 	key := tagkey.Alias(vocab[c.TagID(from)].Name)
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.merge", 0, tagArg{"tag", c.TagID(from)}, tagArg{"into", c.TagID(into)})
 	// The files of from are found while it is there; the merge then reads the new vocabulary.
-	if err := s.core.vocabularyChanged(context.Background(), []c.TagID{c.TagID(from)}, nil); err != nil {
+	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(from)}, nil); err != nil {
 		return err
 	}
-	return s.vocabularyChanged(s.core.Lib.MergeTags(context.Background(), c.TagID(from), c.TagID(into)), c.TagID(into), key)
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		return s.vocabularyChanged(s.core.Lib.MergeTags(ctx, step, c.TagID(from), c.TagID(into)), c.TagID(into), key)
+	})
 }
 
 // Delete removes a tag from every file, with its aliases.
@@ -184,16 +219,23 @@ func (s *TagService) Delete(tag int64) error {
 	if err != nil {
 		return err
 	}
+	ctx := context.Background()
+	info := s.core.tagStep(ctx, "tag.delete", 0, tagArg{"tag", c.TagID(tag)})
 	// The files of the tag are found while it is there; its name may be a new name after.
-	if err := s.core.vocabularyChanged(context.Background(), []c.TagID{c.TagID(tag)}, nil); err != nil {
+	if err := s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(tag)}, nil); err != nil {
 		return err
 	}
-	return s.vocabularyChanged(s.core.Lib.DeleteTag(context.Background(), c.TagID(tag)), 0, tagkey.Alias(vocab[c.TagID(tag)].Name))
+	return s.core.inStep(ctx, info, func(step c.StepID) error {
+		return s.vocabularyChanged(s.core.Lib.DeleteTag(ctx, step, c.TagID(tag)), 0, tagkey.Alias(vocab[c.TagID(tag)].Name))
+	})
 }
 
 // DeleteEmpty deletes every tag no file carries and says how many went.
 func (s *TagService) DeleteEmpty() (int, error) {
-	gone, err := s.core.Lib.DeleteEmptyTags(context.Background())
+	ctx := context.Background()
+	gone, err := asStep(ctx, s.core, stepOf("tags.deleteEmpty", 0), func(step c.StepID) ([]c.TagID, error) {
+		return s.core.Lib.DeleteEmptyTags(ctx, step)
+	})
 	if err != nil {
 		return 0, tagError(err)
 	}
@@ -202,12 +244,12 @@ func (s *TagService) DeleteEmpty() (int, error) {
 	}
 	s.core.TagsChanged.Reset()
 	// Their suggestions went with them; the items that named them are merged again.
-	return len(gone), s.core.vocabularyChanged(context.Background(), gone, nil)
+	return len(gone), s.core.vocabularyChanged(ctx, gone, nil)
 }
 
 // change applies edit to a tag and stores it, unless another tag of its kind
 // has its new name. It returns the tag as it was.
-func (s *TagService) change(tag int64, edit func(t *c.Tag) error) (c.Tag, error) {
+func (s *TagService) change(step c.StepID, tag int64, edit func(t *c.Tag) error) (c.Tag, error) {
 	vocab, err := s.vocabulary()
 	if err != nil {
 		return c.Tag{}, err
@@ -223,7 +265,7 @@ func (s *TagService) change(tag int64, edit func(t *c.Tag) error) (c.Tag, error)
 	if other, taken := named(vocab, t); taken {
 		return was, errTagNameTaken(other)
 	}
-	_, err = s.core.Lib.PutTag(context.Background(), t)
+	_, err = s.core.Lib.PutTag(context.Background(), step, t)
 	if errors.Is(err, c.ErrTagTaken) {
 		return was, s.takenNow(t)
 	}
@@ -254,7 +296,7 @@ func named(vocab map[c.TagID]c.Tag, t c.Tag) (c.Tag, bool) {
 
 // dropCharacters clears the series of the characters of a tag that is no
 // longer a series.
-func (s *TagService) dropCharacters(series c.TagID) error {
+func (s *TagService) dropCharacters(step c.StepID, series c.TagID) error {
 	vocab, err := s.vocabulary()
 	if err != nil {
 		return err
@@ -264,7 +306,7 @@ func (s *TagService) dropCharacters(series c.TagID) error {
 			continue
 		}
 		t.Parent = 0
-		if _, err := s.core.Lib.PutTag(context.Background(), t); err != nil {
+		if _, err := s.core.Lib.PutTag(context.Background(), step, t); err != nil {
 			return tagError(err)
 		}
 	}

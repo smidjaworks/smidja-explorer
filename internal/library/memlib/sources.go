@@ -126,7 +126,7 @@ func (l *Library) Batches(context.Context) ([]c.Batch, error) {
 	return out, nil
 }
 
-func (l *Library) LabelBatch(_ context.Context, id c.BatchID, label string) error {
+func (l *Library) labelBatch(id c.BatchID, label string) error {
 	return editValue(l, l.batches, id, func(b *c.Batch) { b.Label = label })
 }
 

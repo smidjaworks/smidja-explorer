@@ -27,12 +27,12 @@ func (l *Library) Tags(ctx context.Context, t c.TagType) ([]c.Tag, error) {
 
 // PutTag creates a tag, or updates the one with the given ID. Creating a tag
 // whose type and name already exist returns the existing ID.
-func (l *Library) PutTag(ctx context.Context, t c.Tag) (c.TagID, error) {
+func (l *Library) PutTag(ctx context.Context, step c.StepID, t c.Tag) (c.TagID, error) {
 	row := newTagRow(t)
 	if row.ID != 0 {
-		return t.ID, l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error { return changeTag(ctx, tx, row) })
+		return t.ID, l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error { return changeTag(ctx, tx, row) })
 	}
-	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+	err := l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		err := tx.NewSelect().Model((*tagRow)(nil)).Column("id").
 			Where("type = ?", row.Type).Where("name_key = ?", row.NameKey).Scan(ctx, &row.ID)
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -58,8 +58,8 @@ func changeTag(ctx context.Context, tx bun.Tx, row tagRow) error {
 	return changed(tx.NewUpdate().Model(&row).Column("type", "name", "name_key", "parent_id").WherePK().Exec(ctx))
 }
 
-func (l *Library) PutAlias(ctx context.Context, a c.Alias) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) PutAlias(ctx context.Context, step c.StepID, a c.Alias) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(a.Tag)); err != nil {
 			return err
 		}
@@ -107,8 +107,8 @@ func (l *Library) suggest(ctx context.Context, tx bun.Tx, file c.FileID, propose
 // that was only suggested keeps its confidence and producers, a confirmed
 // one with ProducerManual beside them (c.Answered); a new one is the owner's
 // own.
-func (l *Library) SetState(ctx context.Context, files []c.FileID, tag c.TagID, s c.TagState) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) SetState(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID, s c.TagState) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
 		}
@@ -161,8 +161,8 @@ func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) error {
 // TakeOff is the owner taking a tag off files by hand (ADR 0034). A row only
 // the owner supported goes; any other is rejected, so it is not suggested
 // again. A file without the tag is left as it is.
-func (l *Library) TakeOff(ctx context.Context, files []c.FileID, tag c.TagID) error {
-	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+func (l *Library) TakeOff(ctx context.Context, step c.StepID, files []c.FileID, tag c.TagID) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
 		if err := mustExist(ctx, tx, "tags", int64(tag)); err != nil {
 			return err
 		}
@@ -255,8 +255,10 @@ func (l *Library) Aliases(ctx context.Context) ([]c.Alias, error) {
 }
 
 // SetTagDescription stores what an image with the tag shows.
-func (l *Library) SetTagDescription(ctx context.Context, tag c.TagID, text string) error {
-	return setColumn[tagRow](ctx, l.db, "description", text, int64(tag))
+func (l *Library) SetTagDescription(ctx context.Context, step c.StepID, tag c.TagID, text string) error {
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return setColumn[tagRow](ctx, tx, "description", text, int64(tag))
+	})
 }
 
 // TagsOf lists the confirmed tags of each file, by tag ID.

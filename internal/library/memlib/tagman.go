@@ -13,12 +13,12 @@ import (
 // The tag manager's changes to the vocabulary (ADR 0034).
 
 // DeleteAlias removes the alias with this text.
-func (l *Library) DeleteAlias(_ context.Context, text string) error {
+func (l *Library) deleteAlias(text string) error {
 	return remove(l, l.aliases, text)
 }
 
 // DeleteTag removes a tag with its aliases and assignments.
-func (l *Library) DeleteTag(_ context.Context, tag c.TagID) error {
+func (l *Library) deleteTag(tag c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[tag]; !ok {
@@ -49,7 +49,7 @@ func (l *Library) dropTag(tag c.TagID) {
 }
 
 // DeleteEmptyTags deletes every tag that no file carries, confirmed or suggested.
-func (l *Library) DeleteEmptyTags(_ context.Context) ([]c.TagID, error) {
+func (l *Library) deleteEmptyTags() ([]c.TagID, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	used := map[c.TagID]bool{}
@@ -85,7 +85,7 @@ func rank(s c.TagState) int {
 }
 
 // MergeTags folds from into into.
-func (l *Library) MergeTags(_ context.Context, from, into c.TagID) error {
+func (l *Library) mergeTags(from, into c.TagID) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	src, ok := l.tags[from]
@@ -132,7 +132,7 @@ func (l *Library) NotDuplicates(_ context.Context) ([]c.TagPair, error) {
 	return out, nil
 }
 
-func (l *Library) SetNotDuplicate(_ context.Context, p c.TagPair) error {
+func (l *Library) setNotDuplicate(p c.TagPair) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	p = c.NewTagPair(p.A, p.B)

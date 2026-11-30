@@ -95,6 +95,12 @@ var (
 	ErrNotRecycled    = errors.New("the system did not move the file to the recycle bin")
 )
 
+// Why Platform.Restore put nothing back.
+var (
+	ErrNotInBin    = errors.New("the recycle bin holds no such file")
+	ErrNotRestored = errors.New("the system left the file in the recycle bin")
+)
+
 // Why Platform.Rename did not rename.
 var (
 	ErrNameTaken = errors.New("another file or folder already has this name")
@@ -175,6 +181,13 @@ type Platform interface {
 	// ErrTooLongForBin, ErrNotAFile) nothing is moved at all. ErrNotRecycled
 	// means the system refused or left a file where it was.
 	Trash(paths []string) error
+	// Restore puts a file the app sent to the recycle bin back where it was:
+	// the newest item of the bin whose original path is path and that was
+	// deleted at after or later, through the shell's own Restore (ADR 0046
+	// §3), never by moving the bin's files by hand. A name taken at path is
+	// ErrNameTaken and nothing moves; no such item is ErrNotInBin. It is the
+	// only way out of the bin, and only for a step the owner undoes.
+	Restore(path string, after time.Time) error
 	// CreatedTime returns when the file landed on disk, falling back to the
 	// modified time where the filesystem does not record it.
 	CreatedTime(path string) (time.Time, error)

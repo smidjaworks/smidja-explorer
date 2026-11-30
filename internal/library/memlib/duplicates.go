@@ -36,7 +36,7 @@ func (l *Library) DuplicateHashes(ctx context.Context) ([]c.FileHash, error) {
 	return out, nil
 }
 
-func (l *Library) AnswerDuplicates(_ context.Context, files []c.FileID, answer c.DuplicateAnswer) error {
+func (l *Library) answerDuplicates(files []c.FileID, answer c.DuplicateAnswer) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, id := range files {

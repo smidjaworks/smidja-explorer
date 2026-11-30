@@ -93,7 +93,7 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 	video := h.write(t, "lib/inbox/clip.mp4", 3*hashChunk+17)
 	psd := h.write(t, "lib/inbox/study.psd", 4096)
 	h.scanAndHash(t)
-	tag, err := h.core.Lib.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: "hands"})
+	tag, err := h.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "hands"})
 	must(t, err)
 	rows := map[string]c.FileID{}
 	for _, path := range []string{video, psd} {
@@ -102,7 +102,7 @@ func TestMovedVideosAndPSDsKeepTheirTags(t *testing.T) {
 			t.Fatalf("%s: row %v, MD5 %q, probed %v", path, ok, f.MD5, f.Probed)
 		}
 		rows[path] = f.ID
-		must(t, h.core.Lib.SetState(ctx, []c.FileID{f.ID}, tag, c.TagConfirmed))
+		must(t, h.core.Lib.SetState(ctx, 0, []c.FileID{f.ID}, tag, c.TagConfirmed))
 	}
 
 	moved := map[string]string{video: filepath.Join(h.root, "lib", "kept", "clip 2.mp4"), psd: filepath.Join(h.root, "lib", "kept", "study.psd")}

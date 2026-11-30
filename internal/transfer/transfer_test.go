@@ -31,6 +31,7 @@ type fakeLib struct {
 	bin      string
 	refuse   map[string]bool // names the recycle bin refuses
 	landErrs []error         // ctx.Err() as each Landed was called
+	finished []Done
 }
 
 func (l *fakeLib) FileMoved(_ context.Context, from, to string) error {
@@ -81,6 +82,12 @@ func (l *fakeLib) Landed(ctx context.Context, dest string, below []string) {
 	l.landErrs = append(l.landErrs, ctx.Err())
 	l.landed = append(l.landed, dest)
 	l.below = append(l.below, below...)
+}
+
+func (l *fakeLib) Finished(_ context.Context, _ Request, done []Done) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.finished = append(l.finished, done...)
 }
 
 func (l *fakeLib) Tidied(_ context.Context, removed []string) {
@@ -198,6 +205,18 @@ func TestCopyFilesAndAFolder(t *testing.T) {
 	set := filepath.Join(r.dest, "set")
 	if want := []string{set, filepath.Join(set, "deep")}; len(r.lib.landed) != 1 || r.lib.landed[0] != r.dest || !slices.Equal(r.lib.below, want) {
 		t.Errorf("landed: %v, below it %v; want %v", r.lib.landed, r.lib.below, want)
+	}
+	r.lib.mu.Lock()
+	defer r.lib.mu.Unlock()
+	want := []Done{
+		{From: a, To: filepath.Join(r.dest, "a.png")},
+		{To: set, Dir: true},
+		{From: filepath.Join(r.src, "set", "b.png"), To: filepath.Join(set, "b.png")},
+		{To: filepath.Join(set, "deep"), Dir: true},
+		{From: filepath.Join(r.src, "set", "deep", "c.png"), To: filepath.Join(set, "deep", "c.png")},
+	}
+	if !slices.Equal(r.lib.finished, want) {
+		t.Errorf("finished with %+v, want %+v: the step of undo", r.lib.finished, want)
 	}
 }
 

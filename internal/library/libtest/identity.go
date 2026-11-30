@@ -83,7 +83,7 @@ type userData struct {
 // and a tag of each state, as the owner and the pipeline would.
 func keep(t *testing.T, l Store, id c.FileID, tags []c.TagID) userData {
 	t.Helper()
-	must(t, l.SetNote(ctx, id, "hands study"))
+	must(t, l.SetNote(ctx, 0, id, "hands study"))
 	must(t, l.SetTurn(ctx, id, 1))
 	must(t, l.SetOrigin(ctx, id, c.Origin{HostURL: "https://i.pximg.net/1.png"}))
 	src, err := l.PutSource(ctx, c.Source{Site: "pixiv", PostURL: "https://pixiv.net/1"})
@@ -94,8 +94,8 @@ func keep(t *testing.T, l Store, id c.FileID, tags []c.TagID) userData {
 	must(t, l.PutEvidence(ctx, []c.Evidence{{File: id, Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{"old":1}`)}}))
 	path := pathOf(t, l, id)
 	addPin(t, l, c.PinFile, path, 0)
-	must(t, l.SetState(ctx, []c.FileID{id}, tags[0], c.TagConfirmed))
-	must(t, l.SetState(ctx, []c.FileID{id}, tags[1], c.TagRejected))
+	must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[0], c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{id}, tags[1], c.TagRejected))
 	return userData{tags: map[c.TagID]c.TagState{tags[0]: c.TagConfirmed, tags[1]: c.TagRejected}, source: src}
 }
 
@@ -103,7 +103,7 @@ func makeTags(t *testing.T, l Store, names ...string) []c.TagID {
 	t.Helper()
 	var out []c.TagID
 	for _, n := range names {
-		id, err := l.PutTag(ctx, c.Tag{Type: c.TagGeneral, Name: n})
+		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: n})
 		must(t, err)
 		out = append(out, id)
 	}
@@ -118,9 +118,9 @@ func testAttachFileKeepsEverything(t *testing.T, l Store) {
 	kept := keep(t, l, old, tags)
 	gone(t, l, old)
 	moved := scanOne(t, l, "/lib/new", "renamed.png", 10, "m1")
-	must(t, l.SetNote(ctx, moved, "seen again"))
-	must(t, l.SetState(ctx, []c.FileID{moved}, tags[1], c.TagConfirmed)) // stronger than rejected
-	must(t, l.SetState(ctx, []c.FileID{moved}, tags[2], c.TagConfirmed))
+	must(t, l.SetNote(ctx, 0, moved, "seen again"))
+	must(t, l.SetState(ctx, 0, []c.FileID{moved}, tags[1], c.TagConfirmed)) // stronger than rejected
+	must(t, l.SetState(ctx, 0, []c.FileID{moved}, tags[2], c.TagConfirmed))
 	must(t, l.PutEvidence(ctx, []c.Evidence{
 		{File: moved, Producer: c.ProducerMetadata, Kind: c.EvidenceMetadata, Payload: []byte(`{"new":1}`)},
 		{File: moved, Producer: c.ProducerFilename, Kind: c.EvidenceMetadata, Payload: []byte(`{}`)},

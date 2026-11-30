@@ -281,13 +281,13 @@ func (r *transferRig) markedRow(t *testing.T, dir, name string, store c.ThumbSto
 	if err != nil || id == 0 {
 		t.Fatalf("rows in %s: %v, %v", dir, rows, err)
 	}
-	tag, err := r.core.Lib.PutTag(ctx, c.Tag{Name: "pose", Type: c.TagGeneral})
+	tag, err := r.core.Lib.PutTag(ctx, 0, c.Tag{Name: "pose", Type: c.TagGeneral})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, err := range []error{
-		r.core.Lib.SetNote(ctx, id, "old"),
-		r.core.Lib.SetState(ctx, []c.FileID{id}, tag, c.TagConfirmed),
+		r.core.Lib.SetNote(ctx, 0, id, "old"),
+		r.core.Lib.SetState(ctx, 0, []c.FileID{id}, tag, c.TagConfirmed),
 		store.Put(ctx, id, c.ThumbNormal, "v", []byte("webp")),
 	} {
 		if err != nil {
