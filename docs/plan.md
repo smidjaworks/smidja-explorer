@@ -274,7 +274,7 @@ Tests before app code; the base shell and the measuring tools are kept. This lis
 - [ ] A Wails v3 service route serves a blob into an `<img>` fast enough for a grid, and a 30 MB original into the viewer.
 - [x] A window without the system title bar, the tab strip in its place, with drag, double-click, snap layouts and edge resizing working.
 - [x] Files dropped from Explorer give their paths and the element under the pointer (`EnableFileDrop`, `data-drop-*`). Dragging out is not supported.
-- [ ] Read `Zone.Identifier` on a sample of real files. Skipped: judged in real use once the app is done.
+- [x] Read `Zone.Identifier` on a sample of real files: 2,995 of 3,000 had a stream, all zone 3, referrers are the site's root only, 92% matched a site; Zerochan, pixivFANBOX, Reddit and Civitai were added to the list.
 - [ ] From Go without cgo: detect a full-screen and a borderless-window game, and read GPU use per process from NVIDIA's library ([0021](adr/0021-activity-aware-background-work.md)). Built for 1a with `SHQueryUserNotificationState`; still to check a borderless-window game, and the GPU part.
 - [ ] Time a call that returns 150,000 IDs from Go to the UI ([0019](adr/0019-ui-to-app-communication.md)).
 - [ ] Collect the test corpus: every format in the collection, corrupt files, odd names, huge images. Skipped: judged in real use once the app is done.

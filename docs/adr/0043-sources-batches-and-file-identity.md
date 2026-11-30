@@ -26,10 +26,10 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 
 **The site of a file comes from what Windows recorded at download and from its name, read against one curated list of sites.** Nothing is fetched in phase 2.
 
-- **Recorded origin**: the `Zone.Identifier` stream (`HostUrl`, `ReferrerUrl`), read in `internal/platform` as a background job after the scan.
+- **Recorded origin**: the `Zone.Identifier` stream (`HostUrl`, `ReferrerUrl`), read in `internal/platform` as a background job after the scan. In practice browsers record the referrer as the site's root only (strict-origin), so a referrer names the site but almost never a post or an artist; the page patterns help only where a full page address was kept. On a sample of 3,000 files of a real library, 2,995 had a stream, all zone 3, and 97% of the referrers were origin-only.
 - **The list** is one data file in the repository, built into the app. Each site has:
   - its hosts (`pixiv.net`, `i.pximg.net`);
-  - patterns that turn a file name into a post where the name allows it (a Pixiv `123456789_p0.png` is artwork 123456789);
+  - patterns that turn a file name into a post where the name allows it (a Pixiv `123456789_p0.png` is artwork 123456789), with named groups for the post's address, the artist, an MD5, the tags of a Danbooru name (`tags`, split later against the known tags) and the one tag of a Zerochan name (`tag`, read whole); a group can be decoded (base 36, lower case, dots as spaces);
   - a test name for each pattern.
 - **First sites**:
 
@@ -42,6 +42,10 @@ Phase 2 records where each file came from, groups downloads into batches, finds 
 | DeviantArt | `deviantart.com`, `wixmp.com` | deviation ID (`<title>_by_<artist>_d<base36>`) |
 | Pinterest | `pinterest.com` and its country domains (`pinterest.de`, `pinterest.co.uk`, ...), `pin.it`, `pinimg.com` | nothing: hashed names; the pin from a recorded `/pin/<id>` page |
 | 35photo | `35photo.pro` | nothing reliable |
+| Zerochan | `zerochan.net` | post ID and one tag (`<Tag.With.Dots>.full.<id>`: `Yae.Miko.full.<id>` is post `<id>` and the tag "Yae Miko") |
+| pixivFANBOX | `fanbox.cc` | nothing: the media address holds the post ID, but a post's address needs its creator (`<creator>.fanbox.cc/posts/<id>`), which is not recorded |
+| Reddit | `reddit.com`, `redd.it` | nothing: media IDs |
+| Civitai | `civitai.com` | nothing: image IDs or prompt text |
 
 - A new site is a new entry with its test names; the next build knows it, and files already scanned are read again in the background: each file keeps the version of the list (a hash of the file) it was read with.
 - Each producer's claim carries its own confidence: a referrer 0.9, a host 0.8, a name pattern its weight in the list, a sidecar 0.8; agreeing claims combine as 1 − (1 − a)(1 − b). The site of a file is the one with the highest combined confidence. A name carrying an MD5 rises to 0.95 when the file's own MD5 is the same and loses half its weight when it differs; the file is read again once the worker gives its MD5.

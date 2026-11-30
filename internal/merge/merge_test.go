@@ -263,3 +263,23 @@ func TestIgnoredNamesAreListed(t *testing.T) {
 		t.Errorf("with none ignored %+v", got)
 	}
 }
+
+// A Zerochan name's tag is read whole, at the trust of a name's tag: a
+// known tag by its whole name, an unknown one as one new name, never split
+// into words.
+func TestAZerochanNameIsOneTag(t *testing.T) {
+	got := Candidates(danbooru(t, "Hatsune.Miku.full.1234567.png"), vocab(false))
+	if len(got) != 1 || got[0].Tag != miku || got[0].Confidence != nameTagTrust ||
+		got[0].Pieces[0].From != FromNameTag || got[0].Pieces[0].Producer != c.ProducerFilename {
+		t.Errorf("a known tag: %+v", got)
+	}
+	got = Candidates(danbooru(t, "Portrait.(Vocaloid).full.42.jpg"), vocab(false))
+	want := Candidate{
+		Type: c.TagGeneral, Key: "portrait (vocaloid)", Name: "Portrait (Vocaloid)", Confidence: nameTagTrust,
+		Pieces: []Piece{{Producer: c.ProducerFilename, From: FromNameTag, Text: "Portrait (Vocaloid)", P: nameTagTrust}},
+		Raw:    []c.RawTag{raw("Portrait (Vocaloid)")},
+	}
+	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Errorf("a new name, not portrait and vocaloid:\n got %+v\nwant %+v", got, want)
+	}
+}
