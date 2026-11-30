@@ -29,16 +29,19 @@ var boardKinds = []string{
 	api.JobScan, api.JobThumbnail, api.JobSources, api.JobHash, api.JobDescribe,
 	api.JobClassify, api.JobMerge, api.JobCensus, api.JobLookalike,
 	api.JobSearch, api.JobCleanup, api.JobCheck, api.JobPrune,
-	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer,
+	api.JobExport, api.JobImport, api.JobDownload, api.JobTransfer, api.JobCompare,
 }
 
 // startedElsewhere are the kinds sent only while they run.
 var startedElsewhere = map[string]bool{
 	api.JobExport: true, api.JobImport: true, api.JobDownload: true, api.JobTransfer: true,
+	api.JobCompare: true,
 }
 
 // heavyKinds are the lines the governor's hold of heavy work holds.
-var heavyKinds = map[string]bool{api.JobDescribe: true, api.JobClassify: true, api.JobLookalike: true}
+var heavyKinds = map[string]bool{
+	api.JobDescribe: true, api.JobClassify: true, api.JobLookalike: true, api.JobCompare: true,
+}
 
 // waitsForEmbedder are the lines that wait while image similarity has work.
 var waitsForEmbedder = map[string]bool{api.JobClassify: true, api.JobLookalike: true}

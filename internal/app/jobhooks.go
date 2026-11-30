@@ -229,3 +229,13 @@ func (b *JobBoard) download(ev api.ModelsChanged) {
 		l.End(nil)
 	}
 }
+
+// follow tells the comparison's line how far it is while it runs: both
+// taggers read the sample, so its files twice, the candidate's name with it.
+func (k *Comparison) follow(st api.ComparisonProgress) {
+	if st.State != api.ComparisonRunning && st.State != api.ComparisonHeld {
+		return
+	}
+	k.Line.Progress(st.ActiveRead+st.CandidateRead, 2*st.Files)
+	k.Line.Doing(api.NowCompare, st.Candidate, st.Reading)
+}

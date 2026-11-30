@@ -51,10 +51,15 @@ describe("the Queue's lines", () => {
 
   it("unfolds Upkeep while a line of it runs or has failed, and shows work started elsewhere while it runs", async () => {
     const { fake, lines } = await started();
-    fake.lines(1, [...upkeep.slice(1), { kind: "prune", failed: 2 }, { kind: "transfer", state: "working" }]);
+    fake.lines(1, [
+      ...upkeep.slice(1),
+      { kind: "prune", failed: 2 },
+      { kind: "transfer", state: "working" },
+      { kind: "compare", state: "held", reason: "gpu_busy" },
+    ]);
     const shown = lines.groups();
     expect(shown.find((g) => g.id === "upkeep")?.folded).toBe(false);
-    expect(shown.find((g) => g.id === "elsewhere")?.lines).toHaveLength(1);
+    expect(shown.find((g) => g.id === "elsewhere")?.lines.map((l) => l.kind)).toEqual(["transfer", "compare"]);
   });
 
   it("keeps the newest lines when an older event comes late", async () => {

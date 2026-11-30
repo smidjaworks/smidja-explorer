@@ -42,6 +42,9 @@ describe("a line's words", () => {
       "3 in use by another program, read again later",
     );
     expect(nowText(lineOf({ kind: "scan" }))).toBeNull();
+    expect(nowText(lineOf({ kind: "compare", now: { code: "compare", path: "", count: 0 } }))).toBe(
+      "The active tagger reads the sample",
+    );
   });
 });
 

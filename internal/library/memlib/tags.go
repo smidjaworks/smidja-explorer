@@ -244,6 +244,27 @@ func (l *Library) CountAnswered(_ context.Context) (map[c.TagType]int, error) {
 	return out, nil
 }
 
+// FilesAnswered lists, by ID, the files not deleted with a tag of type t
+// confirmed or rejected.
+func (l *Library) FilesAnswered(_ context.Context, t c.TagType) ([]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileID{}
+	for f, tags := range l.assigned {
+		if file := l.files[f]; file == nil || !file.DeletedAt.IsZero() {
+			continue
+		}
+		for id, a := range tags {
+			if l.tags[id].Type == t && (a.State == c.TagConfirmed || a.State == c.TagRejected) {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out, nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 	l.mu.Lock()

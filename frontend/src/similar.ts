@@ -35,6 +35,14 @@ export interface SimilarSearch {
   selection: sel.Selection;
   /** A look-alike group opened as a view (board 11): its files as they are, no likeness, no scope. */
   group: boolean;
+  /** A view of files that names itself (the comparison's groups, board 47): its title and the line under it; empty for a look-alike group. */
+  view?: GroupView;
+}
+
+/** The title and the line under it of a view of files opened from elsewhere. */
+export interface GroupView {
+  title: string;
+  body: string;
 }
 
 /** Where a find similar is asked from: the files, the name of the one, and the folder open. */
@@ -128,8 +136,8 @@ export function begin(tab: number, asked: Asked): Promise<void> {
   return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
 }
 
-/** Shows a look-alike group's files in a new tab, as a view of their own (board 11). */
-export function showGroup(tab: number, rows: readonly api.FileRow[]): void {
+/** Shows a look-alike group's files in a new tab, as a view of their own (board 11), or other files under a view's own title. */
+export function showGroup(tab: number, rows: readonly api.FileRow[], view?: GroupView): void {
   const next = new Map(searches.value);
   const found: api.Similar = { files: [...rows], similarity: [], inScope: rows.length, read: rows.length };
   const files = rows.map((r) => r.id);
@@ -144,6 +152,7 @@ export function showGroup(tab: number, rows: readonly api.FileRow[]): void {
     failed: "",
     selection: sel.none,
     group: true,
+    ...(view ? { view } : {}),
   });
   searches.value = next;
 }

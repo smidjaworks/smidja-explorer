@@ -381,6 +381,10 @@ type TagStore interface {
 	// carry a tag of it the owner confirmed or rejected: the answers the
 	// comparison of taggers checks against (ADR 0047 §3).
 	CountAnswered(ctx context.Context) (map[TagType]int, error)
+	// FilesAnswered lists, by ID, the files not deleted that carry a tag of
+	// type t the owner confirmed or rejected, each once: the files the
+	// comparison of taggers samples (ADR 0047 §3).
+	FilesAnswered(ctx context.Context, t TagType) ([]FileID, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).

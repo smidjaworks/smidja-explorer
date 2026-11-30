@@ -288,9 +288,9 @@ export function openSimilar(asked: similar.Asked): void {
   void similar.begin(similarTab().id, asked);
 }
 
-/** Opens a look-alike group's files as a view in a tab of their own (board 11). */
-export function openGroupView(rows: readonly api.FileRow[]): void {
-  if (rows.length > 0) similar.showGroup(similarTab().id, rows);
+/** Opens a look-alike group's files as a view in a tab of their own (board 11), or other files under a view's own title. */
+export function openGroupView(rows: readonly api.FileRow[], view?: similar.GroupView): void {
+  if (rows.length > 0) similar.showGroup(similarTab().id, rows, view);
 }
 
 /** The active tab, made a folder tab first when a tool is shown: the last folder tab, else a new one at the home folder. */

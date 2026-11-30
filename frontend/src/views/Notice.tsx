@@ -75,6 +75,7 @@ function sentence(told: Told): string {
     return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
   }
   if (told.kind === "lookalikes") return lookalikesText(told);
+  if (told.kind === "taggerChosen") return t(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
     return t(key, { name: told.name, count: told.count });

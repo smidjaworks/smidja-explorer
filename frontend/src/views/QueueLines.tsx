@@ -9,7 +9,7 @@ import * as exchange from "../exchange";
 import { t } from "../i18n";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
-import { openModels } from "../tabs";
+import { openCompare, openModels } from "../tabs";
 import * as transfers from "../transfers";
 import { Button, Progress, SectionLabel, Status } from "../ui";
 import { barOf, countText, lastText, lineName, nowText, stateText, stateTone } from "./linesText";
@@ -81,6 +81,7 @@ function FoldedUpkeep({ group }: FoldedUpkeepProps): JSX.Element {
 function openerOf(kind: string): (() => void) | null {
   if (kind === "export" || kind === "import") return exchange.show;
   if (kind === "download") return openModels;
+  if (kind === "compare") return openCompare;
   if (kind === "transfer") return () => void (transfers.listOpen.value = true);
   return null;
 }

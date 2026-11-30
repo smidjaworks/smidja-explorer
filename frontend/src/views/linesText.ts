@@ -119,6 +119,8 @@ function nowWords(l: api.JobStatus): string | null {
       return t("lines.now.fitting", { count });
     case "batch":
       return t("lines.now.batch", { count });
+    case "compare":
+      return count === 0 ? t("lines.now.compare.active") : t("lines.now.compare.candidate", { model: nameOf(path) });
     case "file":
     case "copying":
     case "moving":

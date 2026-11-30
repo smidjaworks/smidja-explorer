@@ -119,6 +119,16 @@ func testCountingAnswers(t *testing.T, l Store) {
 	if want := map[c.TagType]int{c.TagGeneral: 1, c.TagCharacter: 1}; !reflect.DeepEqual(got, want) {
 		t.Errorf("after a deletion: got %v, want %v", got, want)
 	}
+	files, err := l.FilesAnswered(ctx, c.TagGeneral)
+	must(t, err)
+	if want := []c.FileID{a}; !reflect.DeepEqual(files, want) {
+		t.Errorf("general answered: got %v, want %v (a once, b deleted, cc only suggested)", files, want)
+	}
+	files, err = l.FilesAnswered(ctx, c.TagSeries)
+	must(t, err)
+	if len(files) != 0 {
+		t.Errorf("series answered: got %v, want none", files)
+	}
 }
 
 func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
