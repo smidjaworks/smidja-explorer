@@ -15,116 +15,281 @@
 body{margin:0}
 </style>
 </helmet>
-<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1500px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1830px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; align-items: stretch; gap: 8px">
+
+<!-- The Queue tab twice: Paper while working and held, Graphite when everything is up to date -->
+<sc-for list="{{panes}}" as="p" hint-placeholder-count="2">
+<div style="--bg: {{p.c.bg}}; --panel: {{p.c.panel}}; --raised: {{p.c.raised}}; --chip: {{p.c.chip}}; --line: {{p.c.line}}; --text: {{p.c.text}}; --mute: {{p.c.mute}}; --accent: {{p.c.accent}}; --on: {{p.c.on}}; --on-accent: {{p.c.on}}; --warn: {{p.c.warn}}; --ok: {{p.c.ok}}; --danger: {{p.c.danger}}; --mark: {{p.c.mark}}; flex: 1 1 1180px; min-width: 0; box-sizing: border-box; padding: 8px; border-radius: 12px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 8px">
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
 <x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
-<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="warn" icon="pause" action="Run now">Held: another program is using the graphics card</x-import>
+<x-import component-from-global-scope="AtelierPaper.StatusPill" tone="{{p.pill.tone}}" icon="{{p.pill.icon}}" action="{{p.pill.action}}">{{p.pill.text}}</x-import>
 </div>
 
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Held: another program is using the graphics card" style="flex: 1 1 420px; display: block">obs64.exe has used 34 % of it for the last 10 seconds. The work goes on 2 minutes after it stays under 5 %. Thumbnails of what is on screen are still made.</x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="{{p.head.title}}" style="flex: 1 1 420px; display: block">{{p.head.body}}</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">{{p.head.main}}</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button">Pause for an hour</x-import>
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
 </div>
 
-<div style="display: flex; flex-wrap: wrap; gap: 8px">
-<div style="flex: 2 1 520px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The backlog" count="150,000 files">Each file is read once by each model. About 2 hours of GPU left, an estimate.</x-import>
-<sc-for list="{{jobs}}" as="j" hint-placeholder-count="7">
-<x-import component-from-global-scope="AtelierPaper.Progress" value="{{j.value}}" max="{{j.max}}" tone="{{j.tone}}" label="{{j.label}}" style="display: block"></x-import>
-</sc-for>
-<div style="margin-top: auto; padding: 12px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 6px">
-<span style="font-weight: 600">Worker <x-import component-from-global-scope="AtelierPaper.Status" tone="ok">Ready</x-import></span>
-<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{worker}}"></x-import>
+<!-- Every kind of background work, one line each, in the order the work flows -->
+<div style="box-sizing: border-box; padding: 12px 16px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start">
+<sc-for list="{{p.cols}}" as="col" hint-placeholder-count="2">
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{col.groups}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px"><x-import component-from-global-scope="AtelierPaper.SectionLabel" title="{{g.title}}"></x-import><span style="font-size: 12px; color: var(--mute)">{{g.note}}</span></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 10px; border-radius: 8px; background: {{r.bg}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px">
+<span style="font-weight: 600">{{r.name}}</span>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{r.tone}}">{{r.state}}</x-import>
+<span style="margin-left: auto; font-family: 'Geist Mono', monospace; font-size: 12px">{{r.count}}</span>
+<span style="display: {{r.failShow}}"><x-import component-from-global-scope="AtelierPaper.Button" variant="danger" size="xs">{{r.failed}}</x-import></span>
+<span style="display: {{r.openShow}}"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="xs">Open</x-import></span>
 </div>
+<div style="display: {{r.barShow}}"><x-import component-from-global-scope="AtelierPaper.Progress" value="{{r.value}}" max="{{r.max}}" tone="{{r.barTone}}" aria-label="{{r.name}}" style="display: block"></x-import></div>
+<span style="display: {{r.nowShow}}; color: var(--mute)">{{r.now}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
 </div>
 
-<div style="flex: 1 1 380px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="The pill, by the tabs">What the background work is doing, and why it waits. One button.</x-import>
-<sc-for list="{{pills}}" as="p" hint-placeholder-count="10">
-<div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start"><x-import component-from-global-scope="AtelierPaper.StatusPill" tone="{{p.tone}}" icon="{{p.icon}}" action="{{p.action}}" ground="raised">{{p.text}}</x-import><span style="color: var(--mute); padding-left: 4px">{{p.note}}</span></div>
-</sc-for>
-</div>
-</div>
-
-<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 600">Could not be processed</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="alert">23</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Retry all</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Open the log folder</x-import></div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch">
+<div style="flex: 1.3 1 560px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 600">Could not be processed</span><x-import component-from-global-scope="AtelierPaper.Badge" variant="alert">{{p.failTotal}}</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">{{p.retry}}</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Open the log folder</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="{{p.failKinds}}" value="{{p.failKind}}" aria-label="Kind of work"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{fh}}" columns="{{fcols}}" style="display: block"></x-import>
-<sc-for list="{{fails}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f}}" columns="{{fcols}}" style="display: block"></x-import></sc-for>
+<sc-for list="{{p.fails}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{f}}" columns="{{fcols}}" style="display: block"></x-import></sc-for>
+<span style="margin-top: auto; font-size: 12px; color: var(--mute)">{{p.failNote}}</span>
+</div>
+<div style="flex: 1 1 440px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Recent activity" meta="Since the app started">The last 20 passes that ended, newest first.</x-import>
+<sc-for list="{{p.activity}}" as="a" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{a}}" columns="{{acols}}" style="display: block"></x-import></sc-for>
+</div>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0047 §12, §13; ADR 0021)</span>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+</sc-for>
+
+<!-- Notes: rules, the API it needs, the owner's questions -->
+<div style="flex: 0 0 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--warn)">
+<span style="font-weight: 600; color: var(--warn)">Waiting for the owner: not agreed</span>
+<span style="color: var(--mute)">The owner asked for a Queue that shows all the background work, not only the thumbnails and the models. Left: Paper, working with the models held. Middle: Graphite, everything up to date, the failures opened from the PixAI line. Copy and move keep their own panel (board 23); a running one gets a line here with Open.</span>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules, new (waiting for the owner)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="13"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What Go has to send (internal/api)</span>
+<sc-for list="{{apis}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px">{{r.n}}</span> <span style="color: var(--mute)">{{r.text}}</span></span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Still in force (ADR 0047 §12, §13; ADR 0021)</span>
+<sc-for list="{{kept}}" as="r" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="4"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1830}}'>
 class Component extends DCLogic {
 renderVals() {
 const n = (text) => ({ text, mono: true });
 const tabs = ['References', 'Queue', 'Settings'];
-const jobs = [
-  { label: 'Thumbnails · done · 150,000 of 150,000', value: 150000, max: 150000, tone: 'accent' },
-  { label: 'Image similarity with SigLIP 2 so400m · held · 41,208 of 150,000', value: 41208, max: 150000, tone: 'warn' },
-  { label: 'Tags with PixAI tagger v0.9 · held · 31,960 of 150,000', value: 31960, max: 150000, tone: 'warn' },
-  { label: 'Photo tags with JoyTag · held · 2,140 of 8,412 photos so far', value: 2140, max: 8412, tone: 'warn' },
-  { label: 'Tags from your examples · 12 tags due · waits for image similarity', value: 0, max: 12, tone: 'warn' },
-  { label: 'Look-alike groups · made when image similarity is done', value: 0, max: 100, tone: 'warn' },
+const paper = { bg: '#e7e7e7', panel: '#ffffff', raised: '#f2f2f2', chip: '#e6e6e6', line: '#c4c4c4', text: '#151515', mute: '#5a5a5a', accent: '#151515', on: '#ffffff', warn: '#8a5a00', ok: '#1f7a45', danger: '#b3261e', mark: '#d4d4d4' };
+const graphite = { bg: '#101010', panel: '#1a1a1a', raised: '#232323', chip: '#2d2d2d', line: '#474747', text: '#eeeeee', mute: '#a6a6a6', accent: '#f2f2f2', on: '#101010', warn: '#f0b35a', ok: '#7fd6a0', danger: '#ff8f85', mark: '#4a4a4a' };
+
+// One line. state: working | waiting | held | paused | idle. value/max make the bar; failed opens the list.
+const row = (name, tone, state, count, now, o = {}) => ({
+  name, tone, state, count: count || '', now: now || '',
+  nowShow: now ? 'block' : 'none',
+  value: o.value || 0, max: o.max || 1, barTone: tone === 'warn' ? 'warn' : 'accent',
+  barShow: o.max ? 'block' : 'none',
+  failed: o.failed ? `${o.failed} failed` : '', failShow: o.failed ? 'inline-flex' : 'none',
+  openShow: o.open ? 'inline-flex' : 'none',
+  bg: o.raised ? 'var(--raised)' : 'transparent',
+});
+const W = 'ok', H = 'warn', I = 'idle';
+
+const workingCols = [
+  { groups: [
+    { title: 'New and changed files', note: 'In this order for each file', rows: [
+      row('Folder scans', W, 'Working', '12,410 files found', 'Listing D:\\Refs\\Armor\\2024 · 1 of 3 library folders · then watched for changes', { raised: true }),
+      row('Thumbnails and embedded metadata', W, 'Working', '380 of 2,410', 'Files found in D:\\Refs\\Armor; what is on screen comes first', { value: 380, max: 2410, failed: 9 }),
+      row('Download sources and sidecar files', W, 'Working', '640 of 2,410', 'Reading sources in D:\\Refs\\Armor · 14 in use by another program, read again later', { value: 640, max: 2410 }),
+      row('Fingerprints of videos and other files', I, 'Up to date', 'Last finished 12:40', ''),
+    ] },
+    { title: 'Models', note: 'On the graphics card, one batch of 16 at a time', rows: [
+      row('Image similarity with SigLIP 2 so400m', H, 'Held: another program is using the graphics card', '41,208 of 150,000', '', { value: 41208, max: 150000, failed: 4 }),
+      row('Tags with PixAI tagger v0.9', H, 'Held: another program is using the graphics card', '31,960 of 150,000', '', { value: 31960, max: 150000, failed: 6 }),
+      row('Photo tags with JoyTag', H, 'Waiting for image similarity', '2,140 of 8,412 photos so far', 'Reads only what image similarity finds to be a photo', { value: 2140, max: 8412, failed: 4 }),
+    ] },
+  ] },
+  { groups: [
+    { title: 'From what the models found', note: 'Starts when a model has written', rows: [
+      row('Tags from your examples', H, 'Waiting for image similarity', '12 tags due', 'Fits a tag again after an answer in review; scores each file image similarity reads'),
+      row('Suggestions for review', W, 'Working', '804 files due', 'Updating suggestions for review in D:\\Refs\\Poses, from new tags of PixAI; the Review tab\'s count follows', { value: 220, max: 1024 }),
+      row('Counting new tag names', I, 'Waiting for more tags', '3,120 of 5,000', 'Counts again after 5,000 more files are tagged; a name goes to review once it is on 20 files', { value: 3120, max: 5000 }),
+      row('Look-alike groups', H, 'Waiting for image similarity', 'Last finished 08:55', 'Made again 5 minutes after image similarity stops writing'),
+    ] },
+    { title: 'Upkeep', note: 'Light work, on its own schedule', rows: [
+      row('Search index', W, 'Working', '64 of 380', '', { value: 64, max: 380 }),
+      row('Clean-up of thumbnails and image similarity', I, 'Up to date', 'Last finished yesterday 21:10', 'Every week, as set in Settings · next on 6 December'),
+      row('Library check', I, 'Passed', 'Last finished 09:13', ''),
+      row('Forgetting old records', I, 'Up to date', 'Last finished 09:14', 'Folders not opened for 30 days, files deleted in the app 30 days ago'),
+    ] },
+    { title: 'Started elsewhere', note: 'Shown only while they run', rows: [
+      row('Export', W, 'Working', '41,000 of 150,000', 'To D:\\Backup\\library-2026-11-30.jsonl', { value: 41000, max: 150000, open: true }),
+      row('Download of WD tagger v3', W, 'Working', '1.2 of 2.4 GB', '', { value: 12, max: 24, open: true }),
+      row('Copying 12 files to D:\\Refs\\New', W, 'Working', '3 of 12', '', { value: 3, max: 12, open: true }),
+    ] },
+  ] },
 ];
-const worker = [
-  { label: 'Models loaded', value: 'None: unloaded after 10 minutes held' },
-  { label: 'GPU memory', value: '2.1 GB free of 12 GB' },
-  { label: 'Restarts today', value: '1, models loaded again after it' },
+
+const idleCols = [
+  { groups: [
+    { title: 'New and changed files', note: 'In this order for each file', rows: [
+      row('Folder scans', I, 'Watching 3 library folders', 'Last finished 12:38', ''),
+      row('Thumbnails and embedded metadata', I, 'Up to date', '150,000 of 150,000', '', { failed: 9 }),
+      row('Download sources and sidecar files', I, 'Up to date', 'Last finished 12:30', '14 in use by another program, read again at the next pass'),
+      row('Fingerprints of videos and other files', I, 'Up to date', 'Last finished 12:40', ''),
+    ] },
+    { title: 'Models', note: 'On the graphics card, one batch of 16 at a time', rows: [
+      row('Image similarity with SigLIP 2 so400m', I, 'Up to date', '150,000 of 150,000', '', { failed: 4 }),
+      row('Tags with PixAI tagger v0.9', I, 'Up to date', '150,000 of 150,000', '', { failed: 6, raised: true }),
+      row('Photo tags with JoyTag', I, 'Up to date', '8,412 of 8,412 photos', '', { failed: 4 }),
+    ] },
+  ] },
+  { groups: [
+    { title: 'From what the models found', note: 'Starts when a model has written', rows: [
+      row('Tags from your examples', I, 'Up to date', 'Last finished 13:02', ''),
+      row('Suggestions for review', I, 'Up to date', 'Last finished 13:03', 'Every file\'s evidence merged; 140 suggestions waiting in Review'),
+      row('Counting new tag names', I, 'Up to date', 'Last finished 12:58', ''),
+      row('Look-alike groups', I, 'Up to date', 'Last finished 13:08', ''),
+    ] },
+    { title: 'Upkeep', note: 'Light work, on its own schedule', rows: [
+      row('Search index', I, 'Up to date', 'Last finished 13:03', ''),
+      row('Clean-up of thumbnails and image similarity', I, 'Up to date', 'Last finished yesterday 21:10', 'Every week, as set in Settings · next on 6 December'),
+      row('Library check', I, 'Passed', 'Last finished 09:13', ''),
+      row('Forgetting old records', I, 'Up to date', 'Last finished 09:14', ''),
+    ] },
+  ] },
 ];
-const pills = [
-  { tone: 'ok', icon: '', action: 'Pause', text: 'Tags 31,960 of 150,000', note: 'Working.' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: another program is using the graphics card', note: 'Others 15 % or more for 10 s, or recording with the video encoder.' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: a full-screen program is in front', note: 'A game. Run now does not override it.' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: blender.exe is running', note: 'A program from your list (board 7).' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for 01:00', note: 'Only at set hours: 01:00 to 07:00.' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for you to say', note: 'Only when I say: nothing runs on the card until Run now.' },
-  { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Waiting for GPU memory: PixAI needs 4 GB', note: 'The model\'s memory and 1 GB more must be free.' },
-  { tone: 'idle', icon: 'pause', action: 'Run now', text: 'Models unloaded while held', note: 'After 10 minutes held, to give the memory back.' },
-  { tone: 'ok', icon: '', action: 'Stop', text: 'Running now · 1 h 52 min left', note: 'Until the queue is empty or 2 hours pass.' },
-  { tone: 'warn', icon: 'pause', action: 'Resume', text: 'Paused until 15:40', note: 'Pause for an hour.' },
-  { tone: 'warn', icon: 'pause', action: 'Resume', text: 'Paused while on battery', note: 'As in phase 1a.' },
+
+const fcols = 'minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 56px';
+const fh = ['File', 'Folder', 'Step', 'Reason', 'Tries'];
+const failsAll = [
+  ['ref_4100.jpg', 'D:\\Refs\\Poses', 'Thumbnail', 'The file is damaged', n('3 of 3')],
+  ['layers_4.psd', 'D:\\Refs\\Paintovers', 'Thumbnail', 'This format is not supported', n('1 of 1')],
+  ['ref_4174.jpg', 'D:\\Refs\\Poses', 'Tags with PixAI', 'Out of GPU memory, will retry', n('1 of 3')],
+  ['scan_0412.tif', 'D:\\Refs\\Scans', 'Image similarity', 'The file could not be opened', n('3 of 3')],
+  ['pose_run.gif', 'D:\\Refs\\Poses', 'Photo tags', 'The model could not be loaded', n('held')],
+  ['ref_4211.jpg', 'D:\\Refs\\Armor', 'Thumbnail', 'The file is too large (310 MB)', n('1 of 1')],
 ];
-const fcols = 'minmax(0, 1fr) 160px minmax(0, 1.4fr) 80px';
-const fh = ['File', 'Step', 'Reason', 'Tries'];
-const fails = [
-  ['ref_4100.jpg', 'Thumbnail', 'The file is damaged', n('3 of 3')],
-  ['layers_4.psd', 'Thumbnail', 'This format is not supported', n('3 of 3')],
-  ['ref_4174.jpg', 'Tags with PixAI', 'Out of GPU memory, will retry', n('1 of 3')],
-  ['scan_0412.tif', 'Image similarity', 'The file could not be opened', n('3 of 3')],
-  ['pose_run.gif', 'Photo tags', 'The model could not be loaded', n('held')],
-  ['ref_4211.jpg', 'Thumbnail', 'The file is too large (310 MB)', n('3 of 3')],
+const failsPixai = [
+  ['ref_4174.jpg', 'D:\\Refs\\Poses', 'Tags with PixAI', 'Out of GPU memory', n('3 of 3')],
+  ['arm_0081.png', 'D:\\Refs\\Armor', 'Tags with PixAI', 'It took too long over this file', n('3 of 3')],
+  ['arm_0112.png', 'D:\\Refs\\Armor', 'Tags with PixAI', 'It took too long over this file', n('3 of 3')],
+  ['hand_22.webp', 'D:\\Refs\\Hands', 'Tags with PixAI', 'The file could not be opened', n('3 of 3')],
+  ['sheet_03.jpg', 'D:\\Refs\\Scans', 'Tags with PixAI', 'The model gave no answer', n('3 of 3')],
+  ['ref_4400.jpg', 'D:\\Refs\\Poses', 'Tags with PixAI', 'Out of GPU memory', n('3 of 3')],
 ];
+const failKinds = ['All 23', 'Thumbnails 9', 'Image similarity 4', 'Tags with PixAI 6', 'Photo tags 4'];
+
+const acols = '52px minmax(0, 1fr) minmax(0, 1.5fr)';
+const actWorking = [
+  [n('12:41'), 'Search index', '380 files written'],
+  [n('12:40'), 'Fingerprints', '36 files; 2 in use, read again later'],
+  [n('12:38'), 'Folder scans', 'D:\\Refs\\Poses: 2,410 files in 84 folders'],
+  [n('12:31'), 'Suggestions for review', '1,024 files; 86 new suggestions'],
+  [n('12:30'), 'Download sources', '2,410 files; 3 batches made'],
+  [n('12:12'), 'Tags from your examples', '4 tags fitted again; 312 files changed'],
+  [n('11:58'), 'Tags with PixAI', 'Stopped: held by the graphics card'],
+  [n('11:40'), 'Counting new tag names', '6 names reached 20 files'],
+  [n('09:14'), 'Forgetting old records', '212 files'],
+  [n('09:13'), 'Library check', 'Passed'],
+];
+const actIdle = [
+  [n('13:08'), 'Look-alike groups', 'Made again: 1,812 groups'],
+  [n('13:03'), 'Search index', '1,140 files written'],
+  [n('13:03'), 'Suggestions for review', '2,210 files; 140 new suggestions'],
+  [n('13:02'), 'Tags from your examples', '12 tags fitted again; 904 files changed'],
+  [n('13:01'), 'Image similarity', '108,792 files; 4 failed'],
+  [n('12:59'), 'Photo tags', '6,272 photos; 4 failed'],
+  [n('12:58'), 'Counting new tag names', '3 names reached 20 files'],
+  [n('12:57'), 'Tags with PixAI', '118,040 files; 6 failed'],
+  [n('12:41'), 'Thumbnails and embedded metadata', '2,410 files; 9 failed'],
+  [n('12:40'), 'Fingerprints', '36 files; 2 in use, read again later'],
+];
+
+const panes = [
+  { c: paper, cols: workingCols,
+    pill: { tone: 'warn', icon: 'pause', action: 'Run now', text: 'Held: another program is using the graphics card' },
+    head: { title: 'Held: another program is using the graphics card', main: 'Run now', body: 'obs64.exe has used 34 % of it for the last 10 seconds. The models go on 2 minutes after it stays under 5 %. Thumbnails, sources, suggestions and the search index go on meanwhile.' },
+    failTotal: '23', retry: 'Retry all', failKinds, failKind: 'All 23', fails: failsAll,
+    failNote: 'Each line\'s failed count opens this list on that step. Files read again later (in use, away) are not failures and are not listed.',
+    activity: actWorking },
+  { c: graphite, cols: idleCols,
+    pill: { tone: 'idle', icon: '', action: 'Pause', text: 'Up to date' },
+    head: { title: 'Everything is up to date', main: 'Pause', body: 'Last finished 13:08. New and changed files are read as the scans find them; the clean-up runs again on 6 December.' },
+    failTotal: '23', retry: 'Retry these 6', failKinds, failKind: 'Tags with PixAI 6', fails: failsPixai,
+    failNote: 'Opened from "6 failed" on the PixAI line. Retry puts the files listed back in the queue.',
+    activity: actIdle },
+];
+
 const rules = [
+  { n: '1', text: 'The Queue has one line for each kind of background work, always in the same place, in the order work flows: new and changed files, models, what comes from the models\' answers, upkeep. A line never hides because it is idle.' },
+  { n: '2', text: 'A model\'s line exists while the model holds a role; its name is the role\'s words with the model ("Tags with PixAI tagger v0.9").' },
+  { n: '3', text: 'Each line says one state: Working; Waiting for <the line it needs>; Held: <the pill\'s reason>; Paused; Up to date (Passed for the library check).' },
+  { n: '4', text: '"x of y" and a bar only where Go knows the total without a scan; otherwise the count so far ("12,410 files found"). Idle lines say "Last finished 12:40" instead, or yesterday and a date when older.' },
+  { n: '5', text: 'A second line says what the work is doing now when Go has it at hand: the folder, the batch, or why it waits. Nothing is read from disk to fill it.' },
+  { n: '6', text: 'Waiting names the line it waits for, so the owner sees why a line does not move: photo tags, tags from your examples and look-alike groups wait for image similarity.' },
+  { n: '7', text: 'Suggestions for review is the merge: it turns each file\'s evidence into the suggestions and questions the Review tab counts. Its line says how many files are due; once it is up to date, the Review count is final.' },
+  { n: '8', text: '"N failed" is shown only above 0. It opens Could not be processed below on that step; All shows every step. Files read again later (in use by another program, on a drive that is away) are counted on the line, never listed.' },
+  { n: '9', text: 'Export and import, model downloads, moving the models folder and copy and move get a line under Started elsewhere only while they run, with Open to their own screen (boards 43, 9 and 46, 45, 23).' },
+  { n: '10', text: 'The start-up window\'s work (library check before opening, database updates, moving the data folder) runs before this tab exists; it shows only in Recent activity.' },
+  { n: '11', text: 'Recent activity lists the last 20 passes that ended since the app started, newest first: time, the line\'s name, counts in words. A pass held or paused before its end says "Stopped" and why.' },
+  { n: '12', text: 'The heading says the first reason that holds, as the pill does, and one main button: Pause, Resume or Run now. No line has a button of its own except failed and Open.' },
+  { n: '13', text: 'The tab reads the whole state when opened, then follows jobs.progress, at most once a second, and jobs.activity.' },
+];
+
+const apis = [
+  { n: 'JobStatus', text: 'for every kind, not only the thumbnails: kind (a code: "scan", "thumbnail", "sources", "hash", "describe", "classify", "merge", "census", "lookalike", "search", "cleanup", "check", "prune", "export", "import", "download", "transfer"), model (for describe), state ("working", "waiting", "held", "paused", "idle"), reason (the pill\'s code, or "waits:<kind>"), done, total (0: not countable), failed, later (read again later), now ({code, path}), lastMs.' },
+  { n: 'jobs.progress', text: 'carries every JobStatus, at most once a second; describe.progress, search.index, library.scan and thumbs.cleanup feed it and stay for their own screens.' },
+  { n: 'Activity(limit)', text: 'the last passes, newest first: kind, model, startMs, endMs, result ("done", "stopped", "failed"), reason, counts {files, failed, later, made}. Kept in memory, 20 at most; the event jobs.activity sends each as it ends.' },
+  { n: 'lastMs', text: 'per kind kept in library.db\'s settings, so "Last finished" survives a restart; the list itself does not.' },
+  { n: 'Failures(kind)', text: 'already takes a kind; it gains the describe kinds per model ("describe:<model>"). Counts per kind come with JobStatus.failed.' },
+  { n: 'Go', text: 'the Sources, Hasher, Merge, Census, Classifier, Lookalikes, SearchIndexer, Cleanup, Pruner, Purger and Integrity each report a JobStatus through one small type in internal/app; nothing new is read to fill it.' },
+];
+
+const kept = [
   { n: '1', text: 'Heavy work is held while others use the graphics card 15 % or more over 10 seconds, or the video encoder 10 %; it goes on after 2 minutes under 5 %.' },
-  { n: '2', text: 'A model loads only with its memory and 1 GB more free; otherwise its work waits and the pill says why.' },
+  { n: '2', text: 'A model loads only with its memory and 1 GB more free; otherwise its line says "Held: waiting for GPU memory".' },
   { n: '3', text: 'Models are unloaded after 10 minutes held, and loaded again when the work goes on.' },
   { n: '4', text: 'Run now ignores the graphics card, your program list and the hours, until the queue is empty or for 2 hours; a full-screen program and battery still hold.' },
-  { n: '5', text: 'Pause for an hour holds all background work for an hour; Resume ends it early.' },
-  { n: '6', text: 'Work stops between batches of 16; a batch in flight finishes.' },
-  { n: '7', text: 'The backlog shows each model\'s own line; the photo tagger counts only photos found so far.' },
-  { n: '8', text: 'The pill says one reason, the first that holds; the Queue tab says the rest.' },
+  { n: '5', text: 'Pause for an hour holds all background work; Resume ends it early. Work stops between batches; a batch in flight finishes.' },
+  { n: '6', text: 'The pill says one reason, the first that holds; the general words in the pill, the program\'s name here when the driver says which.' },
 ];
+
 const questions = [
-  { n: 'Q1', text: 'The pill says the general words; the Queue tab names the program when the driver says which.' },
-  { n: 'Q2', text: 'The backlog shows "about 2 hours of GPU left", an estimate until measured.' },
-  { n: 'Q3', text: 'Run now does not override a full-screen program.' },
+  { n: 'Q1', text: 'Keep idle lines at full size, or fold Upkeep to one line ("Upkeep: up to date") until something there runs?' },
+  { n: 'Q2', text: 'Recent activity for this run only, or kept across restarts (a small table in library.db)?' },
+  { n: 'Q3', text: 'Is one Pause for all enough, or should a line pause on its own (for example the photo tagger)?' },
+  { n: 'Q4', text: 'The names: "Download sources and sidecar files", "Fingerprints of videos and other files", "Counting new tag names", "Forgetting old records".' },
 ];
-return { yes: true, tabs, jobs, worker, pills, fcols, fh, fails, rules, questions };
+
+return { yes: true, tabs, panes, fcols, fh, acols, rules, apis, kept, questions };
 }
 }
 </script>
