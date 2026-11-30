@@ -111,7 +111,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Phase 4: fast models
 
-**Delivers:** the model manager and GPU pack; automatic tags and embeddings for every image; "find similar" and "find images like these"; categories and character suggestions from a small rule per tag, learned from the owner's confirmed and rejected images, the embedding model never trained ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)); "Suggest tags" and "Find images for this tag" from the descriptions of tags, when asked; groups of look-alike images; text search by description; the full pause rules (other programs' GPU use, a program list, set hours, run now).
+**Delivers:** the model manager and GPU pack, with each licence shown before download and in About; models in `models` next to the app, changeable in Settings; automatic tags (PixAI by default, JoyTag on photos) and embeddings (SigLIP 2) for every image, behind one tagger interface ([ADR 0047](adr/0047-phase-4-fast-models.md)); "find similar" and "find images like these"; categories and character suggestions from a small rule per tag, learned from the owner's confirmed and rejected images, the embedding model never trained ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md)); "Suggest tags" and "Find images for this tag" from the descriptions of tags, when asked; groups of look-alike images; the full pause rules (other programs' GPU use, a program list, set hours, run now).
 
 **Needs:**
 
@@ -120,13 +120,13 @@ Checked by an automated test, with a rename of their folder in the app between (
 | Phase 3 | Tags, the merge and the review screen |
 | The machine | The RTX 3080 Ti (12 GB) with CUDA; disk space for the models |
 | Downloads | The tagger and embedding models from Hugging Face; ONNX Runtime with CUDA |
-| A design note | Which models; the clustering method; the tokenizer in Go; the pause thresholds measured on your machine; the classifier's minimum examples and score threshold, measured on your tags |
+| A design note | Settled in [0047](adr/0047-phase-4-fast-models.md); the pause thresholds and the classifier's numbers start from its values, measured on your machine and tags only when you ask |
 
 **Done when:** the whole library is tagged and embedded in the background without a dropped frame in a game, and "find similar" answers in under 200 ms.
 
 ## Phase 5: capture and captions
 
-**Delivers:** paste a post's address and the images arrive with source and site tags; privacy rules with a list of everything sent; captions from Qwen for new files and, as a pausable job, for the backlog; Qwen checking the suggested tags of the files it is asked about.
+**Delivers:** paste a post's address and the images arrive with source and site tags; privacy rules with a list of everything sent; captions from Qwen for new files and, as a pausable job, for the backlog; Qwen checking the suggested tags of the files it is asked about; natural-language search, searching the library by a sentence, with the image embeddings and, where it helps, the model server ([0047](adr/0047-phase-4-fast-models.md) §9).
 
 **Needs:**
 
@@ -154,4 +154,4 @@ Checked by an automated test, with a rename of their folder in the app between (
 
 ## Later
 
-Video, documents, a browser extension, tuning for hard disks, a Linux build. Outside the numbered phases: the installer with signing and updates, once the app is shared. None is designed.
+Video, documents, a browser extension, tuning for hard disks, a Linux build. Merging several tags into one in the tag manager, as one step of undo ([0047](adr/0047-phase-4-fast-models.md), question 18). Outside the numbered phases: the installer with signing and updates, once the app is shared. None is designed.

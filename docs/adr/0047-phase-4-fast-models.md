@@ -1,6 +1,6 @@
 # 0047: Phase 4: the models, the tagger interface, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
 
-Status: Proposed. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). The owner has answered most questions (2026-11-30): see "Questions for the owner", where two stay open. Three points are the owner's decisions already: the embedding model is SigLIP 2, downloaded models go into a folder the owner picks in Settings, and taggers are generic, behind one Go interface (section 15). Everything else is a recommendation, listed under "Questions for the owner". No code and no boards until the owner agrees.
+Status: Accepted (the owner, 2026-11-30), with every point under "Questions for the owner" as answered there. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). The owner decided three points before it: the embedding model is SigLIP 2, downloaded models go into a models folder (section 4), and taggers are generic, behind one Go interface (section 15). Text search by description is not in phase 4 (section 9).
 
 ## Context
 
@@ -166,16 +166,16 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 
 - 173 million products per query. A half is turned into a float by a table of 65,536 floats (256 KB, held in the CPU's cache), then a multiply-add: about 1 ns a number on one core, so about 170 ms on one core.
 - Split across 8 goroutines over slices of the vectors, about 25 to 40 ms. Reading 346 MB from memory takes about 12 to 20 ms at the machine's bandwidth: the floor.
-- The best 200 kept in a heap per goroutine and merged. "Find images like these" scans once with the normalised mean of the selection's vectors (0044). A text search adds one `embed` of its tokens, about 10 to 30 ms on the GPU.
+- The best 200 kept in a heap per goroutine and merged. "Find images like these" scans once with the normalised mean of the selection's vectors (0044). "Find images for this tag" adds one `embed` of the description's tokens, about 10 to 30 ms on the GPU.
 - So under 200 ms with room, and no index to build, update or trust.
 
 **An index** (HNSW or cells) was weighed: a graph of 150,000 nodes is 20 to 40 MB and minutes to build in Go, inserts are fine, deletes are awkward, and recall is below 100 %. Not needed below about a million vectors; the scan is exact. Int8 vectors in memory (half the room and faster) are the next step if the scan is too slow, not an index.
 
-**Vectors in memory are loaded on first use and let go when idle**, which changes 0027's "loaded at start" (edited in place once agreed): 346 MB held from start would break the plan's 500 MB for browsing without models. The first find similar, text search, classifier score or group build after a rest loads them with `EachVector` (about 1 to 1.5 s, shown as "Loading the image index"); they are let go after the window has been hidden 5 minutes, as the webview is ([0040](0040-the-app-keeps-running-in-the-tray.md)). The background jobs that score every vector stream from `vectors.db` when nothing is loaded.
+**Vectors in memory are loaded on first use and let go when idle**, as 0027 now says: 346 MB held from start would break the plan's 500 MB for browsing without models. The first find similar, classifier score, description match or group build after a rest loads them with `EachVector` (about 1 to 1.5 s, shown as "Loading the image index"); they are let go after the window has been hidden 5 minutes, as the webview is ([0040](0040-the-app-keeps-running-in-the-tray.md)). The background jobs that score every vector stream from `vectors.db` when nothing is loaded.
 
 **A unit benchmark for later**, written with the code and run only when the owner asks, never in `wails3 task test`: `BenchmarkSimilar150k` in `internal/vectors`, over 150,000 seeded random unit vectors of 1,152 numbers at half precision, the query timed with 1, 4 and 8 goroutines; a test beside it checks the scan's top 200 against a float64 reference. It is a Go benchmark, not `cmd/measure`, and does not touch the owner's folders.
 
-**What the owner sees**: "Find similar" in a file's context menu and the viewer, "Find images like these" for a selection, each opening a tab with the results in order and their similarity, and the folder scope of search (0045 §8) as a filter. Text search by description is section 9.
+**What the owner sees**: "Find similar" in a file's context menu and the viewer, "Find images like these" for a selection, each opening a tab with the results in order and their similarity, and the folder scope of search (0045 §8) as a filter.
 
 ### 6. `vectors.db`: 32 KB pages
 
@@ -229,9 +229,11 @@ A duplicates group counts as one member in a look-alike group (its kept copy), s
 
 **Where the rules live**: two new tables in `library.db` (section 10): `classifier_rules` and `classifier_due`.
 
-### 9. Text search by description
+### 9. Text search by description is not in phase 4
 
-Open (question 15). Recommended: built last in phase 4, as syntax only, with the "Describe" button later. The search line (0045 §8) gains **`like:"a knight in golden armor at dusk"`**: the text is embedded once, the files of the scope are ranked by cosine, and the other terms filter as before. Later, "Describe" in the search strip types it for the owner. "Best match" is the order while it is present. Without an embedding model it is an error under the field, as an unknown tag is. The command line and the MCP server share the syntax ([0028](0028-command-line-and-mcp-server.md)).
+The owner's answer: searching the library by a sentence comes later, as **natural-language search** in phase 5, where it may use the owner's model server ([0008](0008-two-tier-image-description.md)). Phase 4 builds no search syntax and no screen for it; the search line of [0045](0045-phase-3-merge-review-and-search.md) does not change.
+
+SigLIP 2's text half is still built in phase 4: the classifier's rules from descriptions and category phrases (section 8) and "Find images for this tag" ([0036](0036-tags-with-a-description-matched-on-demand.md)) embed text, through the tokenizer of section 2.
 
 ### 10. The schema
 
@@ -397,15 +399,14 @@ Existing boards to change and new ones (45 on), each from design-system componen
 2. **The models folder**: Settings › Models with the folder (next to the app by default), its free space, "Change", the states "not there", "full" and "cannot be written" (with the choice of a folder), and the move's progress and outcome (old copies in the bin, or left and listed).
 3. **The GPU pack**: what it is, its three licences to accept, the download, a version that does not match, and the CPU fallback's notice ([0007](0007-ml-runtime-without-python.md)).
 4. **Find similar** (board 25, redrawn): the results tab from one file and from a selection, with similarity, scope and "Loading the image index".
-5. **Text search**: `like:` in the search line and the error without a model; "Describe" in the strip later (question 15).
-6. **Look-alike groups** (board 11, redrawn): the groups as a tab like Duplicates, each with its count and preview, "Tighter" and "Looser", open, select all, tag all, "Not alike", "Take out"; the progress while cells are made.
-7. **Pause settings** (board 7's Background work, and board 6's queue): the modes, the GPU reading live, the program list with "Add a program", set hours; "Run now" and "Pause for an hour" in the status pill and its reasons ("Another program is using the graphics card").
-8. **Review's new suggestions** (board 4 and the viewer's panel, board 39): the producers tagger and classifier in "Found from" ("PixAI tagger, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description"); New names from the tagger with their series proposed; the 20-file gate's note.
-9. **Tags with a description** (board 27): "Suggest tags" and "Find images for this tag" on embeddings alone, as 0036 places in phase 4.
-10. **The tag manager** (board 38): per tag, how it is scored (not scored, from its description, from N examples) and "Find images for this tag".
-11. **About › Licences** (board 17): the section "Downloaded models and runtime".
-12. **The comparison of taggers**: when allowed, its progress and its report per kind.
-13. **The photo tagger's rule**: in a folder's menu, "Photo tagger: as found, always, never"; in the viewer's panel, which taggers ran on the file and why one did not.
+5. **Look-alike groups** (board 11, redrawn): the groups as a tab like Duplicates, each with its count and preview, "Tighter" and "Looser", open, select all, tag all, "Not alike", "Take out"; the progress while cells are made.
+6. **Pause settings** (board 7's Background work, and board 6's queue): the modes, the GPU reading live, the program list with "Add a program", set hours; "Run now" and "Pause for an hour" in the status pill and its reasons ("Another program is using the graphics card").
+7. **Review's new suggestions** (board 4 and the viewer's panel, board 39): the producers tagger and classifier in "Found from" ("PixAI tagger, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description"); New names from the tagger with their series proposed; the 20-file gate's note.
+8. **Tags with a description** (board 27): "Suggest tags" and "Find images for this tag" on embeddings alone, as 0036 places in phase 4.
+9. **The tag manager** (board 38): per tag, how it is scored (not scored, from its description, from N examples) and "Find images for this tag".
+10. **About › Licences** (board 17): the section "Downloaded models and runtime".
+11. **The comparison of taggers**: when allowed, its progress and its report per kind.
+12. **The photo tagger's rule**: in a folder's menu, "Photo tagger: as found, always, never"; in the viewer's panel, which taggers ran on the file and why one did not.
 
 ### 15. Taggers and embedders: one Go interface each, described by their catalogue entry
 
@@ -494,7 +495,7 @@ type Embedder interface {
 ```
 
 - **`View` gains nothing in phase 4**: `ImagePath` and `Text` cover an image and a text. A later kind adds one payload field (an audio clip's path and range, a byte range) and a `ViewKind` constant.
-- **One `Embed` for images and text**, since SigLIP 2 does both in one space and the classifier and text search need both. A text input has `File` 0 and `View.Text`; the embedder tokenizes it in Go (section 2). `EmbedImage` and `EmbedText` apart would double the interface for one model.
+- **One `Embed` for images and text**, since SigLIP 2 does both in one space and the classifier's description rules need both. A text input has `File` 0 and `View.Text`; the embedder tokenizes it in Go (section 2). `EmbedImage` and `EmbedText` apart would double the interface for one model.
 - **A tag's kind comes from its namespace through `Vocabulary`**, not from the tagger: the merge learns from PixAI's entry that `character` is a character and `copyright` a series (section 3). A tagger with other namespaces is an entry, not code.
 - **Batches are the scheduler's unit**: up to 16 inputs, one `Tag` call, the results written, the governor asked before the next. A pause or a quit cancels `ctx` between batches; a batch in flight finishes ([0021](0021-activity-aware-background-work.md)).
 
@@ -547,7 +548,7 @@ As in phases: the whole library is tagged and embedded in the background without
 
 ## Questions for the owner
 
-Each with the recommendation first. The owner's answers of 2026-11-30 are given; 15 and 18 are open.
+Each with the recommendation first, and the owner's answer of 2026-11-30.
 
 1. *Agreed.* **SigLIP 2 so400m/16 at 384 pixels, fp16, from onnx-community**, with base/16-384 in the catalogue as the light choice. Recommended: the best of the family within the card's means (84.1 on ImageNet against 80.6 for base); 512 pixels doubles the cost for 0.2; NaFlex later, once the square model works.
 2. *Agreed.* **PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue**, and a read-only comparison of the two on your confirmed and rejected tags, only when you allow it, to settle which stays the default. Recommended: both Apache-2.0; PixAI knows a third more characters, newer ones, and their series; WD is more precise on general tags. The DeepGHS export is ungated and pinned; if it fails our test, we export the official weights once ourselves.
@@ -563,13 +564,10 @@ Each with the recommendation first. The owner's answers of 2026-11-30 are given;
 12. *Agreed.* **The pause thresholds**: hold at 15 % of others' GPU use over 10 s (encoder 10 %), resume after 2 minutes under 5 %, a model loads only with its memory plus 1 GB free, models unloaded after 10 minutes held. Recommended: a starting point, measured on your machine only when you ask.
 13. *Agreed:* set hours and "Run now" are set in Settings. **The program list starts empty; set hours off, 01:00 to 07:00 when turned on; "Run now" for up to 2 hours.** Recommended: launchers in the list would hold the work all day.
 14. *Agreed.* **Licences are shown and accepted before every download, and listed in About › Licences under "Downloaded models and runtime"; the default catalogue holds only permissive licences**; a model added by hand with a non-commercial or unclear licence gets a note. Recommended: you see the terms before the bytes, offline afterwards, and one click never fetches something with strings attached.
-15. *Open.* **`like:"..."` for text search.** Recommended: build it last in phase 4, as syntax only in the search line (and so in the command line), and add the "Describe" button in the search strip later, once the owner has used it.
+15. *Answered by the owner:* **text search by description is not in phase 4.** It comes later as natural-language search, in phase 5, where it may use the model server. SigLIP 2 still embeds text in phase 4 for the classifier's description rules and "Find images for this tag"; no search syntax or screen is built for it (section 9).
 16. *Agreed.* **Half-precision vectors over the pipe and batches of 16**, as additions to protocol version 1. Recommended: a quarter of the bytes, no double rounding, and nothing breaks for an older side.
 17. *Agreed.* **Taggers and embedders behind two small Go interfaces in `internal/contracts`**: `Tagger` (`Info() ModelInfo`, `Tag(ctx, []Input) ([]TagResult, error)`) and `Embedder` (`Info`, `Embed` over a batch, images and text alike), each model described by its catalogue entry; one worker runner serving PixAI and WD; a registry built from the catalogue and the roles; the extractor and the pre-processing the only per-kind code; `Describer` replaced; roles keyed by kind (`tagger:image`); `tag` and `embed` in the protocol take an input with a kind. Recommended: a new tagger is an entry, and one on a server or in Go a runner, with no change to the scheduler, the merge, review or the manager; a new kind of file is an extractor, a pre-processing step and entries, with no migration; phase 4 still builds only images.
-18. *Open, drafted for the owner; not decided.* **Merging several tags at once, and mapping a tagger's names onto your tags.**
-    - **Several tags merged in one action** in the tag manager: select tags, "Merge into…", one tag kept, the others' names becoming its aliases, one step of undo (0046). Today a merge takes two tags (0034).
-    - **A tagger's names as aliases of your tags**: in review's New names, or the tag manager's "Names from sites", "Same as an existing tag" on a tagger's name (`raiden_shogun`) adds the alias, so every later suggestion of it arrives on your tag. This already works name by name (0045 §4); the question is whether to offer it in bulk, for example a list of the tagger's names that look like your tags (the possible-duplicates test of 0045 §9 run against the tagger's vocabulary), accepted together as one step of undo.
-    - Possible answers: both in phase 4; the bulk merge now and the mapping later; or both later. No recommendation yet.
+18. *Answered by the owner:* **merging several tags into one in the tag manager, as one step of undo, is wanted, and moved to a later phase** ([phases](../phases.md#later)). Mapping a tagger's names onto the owner's tags already works through the existing merge of two tags and aliases: "Same as an existing tag" on a tagger's name adds the alias (0045 §4).
 
 ## Alternatives considered
 
@@ -583,7 +581,7 @@ Each with the recommendation first. The owner's answers of 2026-11-30 are given;
 - **The models folder in the data folder by default**: the data folder may be on a small system drive; gigabytes should go where the owner chose.
 - **A generic data shape without a Go interface**: every place a model runs would be a switch in the scheduler. **`EmbedImage` and `EmbedText` apart, or an interface per model**: more surface for the same thing.
 - **Keeping `Describer`** (tags, caption and embedding from one call): a model rarely gives all three, and every caller would check which are set.
-- **A Python-made tokenizer table shipped with the app**: covers only fixed phrases; text search needs any text.
+- **A Python-made tokenizer table shipped with the app**: covers only fixed phrases; descriptions are any text the owner writes.
 
 ## Consequences
 
@@ -592,7 +590,7 @@ Each with the recommendation first. The owner's answers of 2026-11-30 are given;
 - `internal/contracts` gains `ModelInfo`, `Vocabulary`, `Licence`, `Input`, `TagResult`, `Tagger`, `EmbedResult` and `Embedder`, and loses the unused `Describer` and `Description`; a new `internal/models` holds the registry, the worker runners and `modeltest`.
 - `contracts.Platform` gains `GPUUsage`; `Trash`'s caller gains the manifest check for model files.
 - `protocol.md`, its JSON Schema and the golden files gain the additions of section 13.
-- [0014](0014-model-management.md) is edited for the models folder now (the owner's decision); [0027](0027-embeddings-in-their-own-file.md) for vectors loaded on first use, and `docs/plan.md` and `docs/phases.md`, once the owner agrees.
+- [0014](0014-model-management.md) says where models go, [0027](0027-embeddings-in-their-own-file.md) that vectors are loaded on first use, and `docs/plan.md` and `docs/phases.md` hold phase 4 as decided here.
 - The design system may need a licence block (name, plain line, text) and a warning note on a list row; it is added there first.
 - Every speed here is an estimate. The owner's measurement, when asked, confirms them.
 

@@ -23,7 +23,7 @@ Embeddings live in a third SQLite file, `vectors.db`, in the data folder.
 - **Repair at start**: per model, markers are compared with vectors (one count per model; a full comparison only when counts differ). A marker without a vector re-queues the embed job. A missing or damaged `vectors.db` is not an error: it is made anew, similarity search is unavailable until it refills, everything else works.
 - **Deleted files**: a sweep removes vectors whose file is gone, as for thumbnails.
 - **Changing the model**: new vectors are written beside the old under their own model ID; after the swap the old rows are deleted and the file compacted. `library.db` is untouched.
-- **In memory**: all vectors of the active model are loaded at start and searched by a plain scan in Go.
+- **In memory**: the vectors of the active model are loaded on first use (find similar, a classifier score, a description match, a group build), searched by a plain scan in Go, and let go after the window has been hidden 5 minutes ([0047](0047-phase-4-fast-models.md) §5). Background jobs stream them from the file when they are not loaded.
 - **Moving the data folder** moves all three files.
 
 ## Alternatives considered
