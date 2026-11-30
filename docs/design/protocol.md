@@ -287,7 +287,7 @@ Version 2 (phase 4) replaced `embed_image` and `embed_text` with `embed`, moved 
 |---|---|---|
 | Every line validates against the schema, pairs follow the manifest, every method and error code is covered | `internal/worker/schema_test.go` | Yes |
 | The worker gives the same `id` and error code, or a result, for the replay transcripts | `internal/worker/golden_test.go` | Yes |
-| The Go client encodes each request to the same JSON and decodes each response without loss | | No |
+| The Go client encodes each request to the same JSON and decodes each response without loss (an input kind Go has no fields for, which only the worker is tested with, aside) | `internal/worker/golden_client_test.go`, against the fake of `internal/worker/workertest` | Yes |
 | The worker parses every request | | No |
 | The app validates what the real worker sends, in test builds | | No |
 

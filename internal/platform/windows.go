@@ -130,10 +130,10 @@ func noStreams(err error) bool {
 }
 
 // Activity fills in what is cheap to ask: a full-screen program in front,
-// idle time and battery. Listed programs and GPU and CPU use by other
-// processes come with phase 4 and report "unknown" until then.
+// idle time and battery. The card is GPUUsage's, the running programs
+// RunningPrograms'.
 func (native) Activity(ownPIDs []int) (contracts.Activity, error) {
-	a := contracts.Activity{GPUUtil: -1, GPUMemFreeMB: -1}
+	var a contracts.Activity
 	a.FullScreenBusy = fullScreenBusy(ownPIDs)
 	a.IdleFor = idleFor()
 	a.OnBattery = onBattery()

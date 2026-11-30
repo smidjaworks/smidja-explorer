@@ -26,7 +26,8 @@ A Windows file explorer and reference-image library (about 150,000 images). Go c
 | `internal/exchange/` | The export's file: JSON Lines with a versioned header, its reader and writer, and the part file renamed when whole (ADR 0046 §4) |
 | `internal/index/` | The scanner: lists a folder, walks a library folder, gathers what a watch reports (`watch.go`) |
 | `internal/transfer/` | Copy and move (board 23): one at a time, the clash question, progress, failures |
-| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it |
+| `internal/worker/` | Starts `rlworker.exe` and speaks the protocol to it; the supervisor replays the runtime and the models after a restart and counts exits per model; `workertest/`: the scripted fake worker the tests start |
+| `internal/models/` | The worker runners `WorkerTagger` and `WorkerEmbedder`, made from a catalogue entry (ADR 0047 §15); `modeltest/`: the fakes and the conformance tests every tagger and embedder runs |
 | `internal/platform/` | OS-specific operations behind `contracts.Platform`: `*_windows.go`, `other.go`, `fake.go` |
 | `internal/notices/` | `licences.json`, the shipped components and their licences, embedded and shown under Licences; a test fails when a dependency is missing |
 | `main.go`, `shell.go`, `window.go`, `startup.go`, `databases.go`, `places.go`, `internal/app/` | The Wails shell: window, services, routes, the worker's lifetime, log, shutdown; the start-up window; `REFLIB_PLACES` |

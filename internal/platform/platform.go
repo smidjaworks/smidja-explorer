@@ -54,3 +54,25 @@ func renameChecked(from, to string) error {
 	}
 	return os.Rename(from, to)
 }
+
+// descendants are the processes below pid in children, a map from each
+// process to those it started, nearest first. A process is listed once,
+// even where the map loops, as reused process IDs can make it.
+func descendants(pid int, children map[int][]int) []int {
+	var out []int
+	seen := map[int]bool{pid: true}
+	for next := []int{pid}; len(next) > 0; {
+		var below []int
+		for _, p := range next {
+			for _, c := range children[p] {
+				if !seen[c] {
+					seen[c] = true
+					below = append(below, c)
+				}
+			}
+		}
+		out = append(out, below...)
+		next = below
+	}
+	return out
+}

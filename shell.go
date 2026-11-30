@@ -64,6 +64,7 @@ type shell struct {
 	core    *app.Core
 	backlog *app.Backlog
 	gov     *app.Governor
+	own     *app.OwnProcesses
 	prune   *app.Pruner
 	purge   *app.Purger
 	hash    *app.Hasher
@@ -269,6 +270,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	if err := core.LoadThumbSettings(context.Background()); err != nil {
 		log.Print("the thumbnail settings: ", err)
 	}
+	sh.own = app.NewOwnProcesses(plat, os.Getpid(), sh.host.PID)
 	sh.gov = app.NewGovernor(plat, sh.ownPIDs, sh.backlog.Hold)
 	core.Governor = sh.gov
 	if err := core.LoadPauses(context.Background()); err != nil {
@@ -320,14 +322,9 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 	}
 }
 
-// ownPIDs are the app's processes: this one and the worker.
-func (sh *shell) ownPIDs() []int {
-	pids := []int{os.Getpid()}
-	if pid := sh.host.PID(); pid != 0 {
-		pids = append(pids, pid)
-	}
-	return pids
-}
+// ownPIDs are the app's processes: this one, the worker, and the processes
+// they started, the web view's among them (ADR 0047 §12).
+func (sh *shell) ownPIDs() []int { return sh.own.PIDs() }
 
 // start runs the worker, the backlog and its governor, and walks every
 // library folder again, as at each start.
