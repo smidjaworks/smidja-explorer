@@ -22,6 +22,7 @@ import (
 	"reflib/internal/platform"
 	"reflib/internal/sqlitedb"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors/sqlitevec"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -150,37 +151,54 @@ func defaultFolder(plat contracts.Platform) (string, error) {
 	return dir, nil
 }
 
-// openStores opens library.db and thumbs.db in the data folder. remade
-// says thumbs.db was damaged and set aside, and an empty one started.
-func openStores(ctx context.Context, dir string) (lib *sqlitelib.Library, thumbs *sqlitethumbs.Store, remade bool, err error) {
-	lib, err = openLibrary(ctx, dir)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	thumbs, remade, err = openThumbs(ctx, filepath.Join(dir, sqlitethumbs.FileName))
-	if err != nil {
-		_ = lib.Close()
-		return nil, nil, false, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
-	}
-	return lib, thumbs, remade, nil
+// stores are the databases of the data folder, open.
+type stores struct {
+	lib     *sqlitelib.Library
+	thumbs  *sqlitethumbs.Store
+	vectors *sqlitevec.Store
+	// thumbsRemade says thumbs.db was damaged and set aside, and an empty
+	// one started.
+	thumbsRemade bool
 }
 
-// openThumbs opens thumbs.db. One that SQLite says is damaged can be made
-// again (ADR 0031, 0046): it is set aside, never deleted, and an empty one
-// takes its place, which the backlog fills.
-func openThumbs(ctx context.Context, path string) (*sqlitethumbs.Store, bool, error) {
-	thumbs, err := sqlitethumbs.Open(ctx, path)
-	if err == nil || !sqlitedb.IsCorrupt(err) {
-		return thumbs, false, err
+// openStores opens library.db, thumbs.db and vectors.db in the data folder.
+func openStores(ctx context.Context, dir string) (stores, error) {
+	lib, err := openLibrary(ctx, dir)
+	if err != nil {
+		return stores{}, err
 	}
-	log.Printf("thumbs.db is damaged: %v", err)
+	thumbs, remade, err := openRemakeable(ctx, filepath.Join(dir, sqlitethumbs.FileName), sqlitethumbs.Open)
+	if err != nil {
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the thumbnails in %s: %w", dir, err)
+	}
+	vecs, _, err := openRemakeable(ctx, filepath.Join(dir, sqlitevec.FileName), sqlitevec.Open)
+	if err != nil {
+		_ = thumbs.Close()
+		_ = lib.Close()
+		return stores{}, fmt.Errorf("open the embeddings in %s: %w", dir, err)
+	}
+	return stores{lib: lib, thumbs: thumbs, vectors: vecs, thumbsRemade: remade}, nil
+}
+
+// openRemakeable opens thumbs.db or vectors.db. One that SQLite says is
+// damaged can be made again (ADR 0027, 0031, 0046): it is set aside, never
+// deleted, and an empty one takes its place, which the background work
+// fills. The bool says that happened.
+func openRemakeable[S any](ctx context.Context, path string, open func(context.Context, string) (S, error)) (S, bool, error) {
+	store, err := open(ctx, path)
+	if err == nil || !sqlitedb.IsCorrupt(err) {
+		return store, false, err
+	}
+	name := filepath.Base(path)
+	log.Printf("%s is damaged: %v", name, err)
 	aside, err := sqlitedb.SetAside(path, time.Now())
 	if err != nil {
-		return nil, false, err
+		return store, false, err
 	}
-	log.Printf("thumbs.db set aside as %s; the thumbnails are made again", aside)
-	thumbs, err = sqlitethumbs.Open(ctx, path)
-	return thumbs, err == nil, err
+	log.Printf("%s set aside as %s; what it held is made again", name, aside)
+	store, err = open(ctx, path)
+	return store, err == nil, err
 }
 
 // openLibrary opens library.db. Jobs left running by an unclean exit go back

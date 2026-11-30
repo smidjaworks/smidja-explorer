@@ -11,7 +11,7 @@ import (
 // The clean-up of thumbs.db (ADR 0031, amended 2026-11-25). library.db and
 // thumbs.db are two files, so no foreign key takes a file's thumbnails with
 // its row. Whatever drops file rows deletes their thumbnails at once
-// (dropThumbs); the sweep is the safety net for what slipped past that: it
+// (dropStored); the sweep is the safety net for what slipped past that: it
 // finds rows of thumbs.db whose file has no row in library.db, deletes
 // them, and gives the room back to the disk when it is worth it. A missing
 // file still has its row, so it keeps its thumbnails (ADR 0024).
@@ -47,6 +47,13 @@ type CleanupRun struct {
 	Bytes int64     `json:"bytes"` // the room they took in thumbs.db
 }
 
+// dropStored deletes the thumbnails, previews and vectors of files whose
+// rows were just dropped from library.db.
+func (k *Core) dropStored(ctx context.Context, files []c.FileID) {
+	k.dropThumbs(ctx, files)
+	k.dropVectors(ctx, files)
+}
+
 // dropThumbs deletes the thumbnails and previews of files whose rows were
 // just dropped from library.db. A failure is only logged: the sweep finds
 // what is left.
@@ -59,12 +66,27 @@ func (k *Core) dropThumbs(ctx context.Context, files []c.FileID) {
 	}
 }
 
-// sweeper is the sweep over one library and one thumbnail store.
+// swept is a store the sweep goes through: thumbs.db or vectors.db.
+type swept interface {
+	FileIDs(ctx context.Context, after c.FileID, limit int) ([]c.FileID, error)
+	Space(ctx context.Context) (c.StoreSpace, error)
+	Compact(ctx context.Context, step int64) (free int64, err error)
+}
+
+// sweeper is the sweep over one library and one store of thumbnails or
+// vectors.
 type sweeper struct {
 	lib   c.FileStore
-	store c.ThumbStore
-	turn  func(ctx context.Context) error // waits while background work is held
+	store swept
+	drop  func(ctx context.Context, files []c.FileID) error // deletes what the store has of the files
+	name  string                                            // the file, for the log
+	turn  func(ctx context.Context) error                   // waits while background work is held
 	now   func() time.Time
+}
+
+// thumbSweeper sweeps thumbs.db.
+func thumbSweeper(lib c.FileStore, store c.ThumbStore, turn func(context.Context) error) sweeper {
+	return sweeper{lib: lib, store: store, drop: store.Delete, name: "thumbs.db", turn: turn, now: time.Now}
 }
 
 // run sweeps the store, then compacts it when that is worth it.
@@ -104,7 +126,7 @@ func (s sweeper) sweep(ctx context.Context) (int, error) {
 		if err != nil {
 			return deleted, err
 		}
-		if err := s.store.Delete(ctx, gone); err != nil {
+		if err := s.drop(ctx, gone); err != nil {
 			return deleted, err
 		}
 		deleted += len(gone)
@@ -136,7 +158,7 @@ func (s sweeper) compact(ctx context.Context) error {
 	if err != nil || !worthCompacting(space) {
 		return err
 	}
-	log.Printf("clean-up: giving %d MB of thumbs.db back to the disk", space.Free>>20)
+	log.Printf("clean-up: giving %d MB of %s back to the disk", space.Free>>20, s.name)
 	free := space.Free
 	for range compactSteps(free) {
 		if err := s.turn(ctx); err != nil {
@@ -147,7 +169,7 @@ func (s sweeper) compact(ctx context.Context) error {
 			return err
 		}
 		if left >= free {
-			log.Printf("clean-up: a step gave nothing back; %d MB stay free in thumbs.db", left>>20)
+			log.Printf("clean-up: a step gave nothing back; %d MB stay free in %s", left>>20, s.name)
 			return nil
 		}
 		free = left

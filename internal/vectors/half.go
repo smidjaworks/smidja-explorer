@@ -1,6 +1,7 @@
 // Package vectors holds what the VectorStore implementations share: the
-// stored form of a vector, and Memory, the store for tests. The SQLite store
-// is in sqlitevec; the tests both must pass are in vectest.
+// stored form of a vector and of a neighbour list, Memory, the store for
+// tests, and Loader, a model's vectors held in memory on first use. The
+// SQLite store is in sqlitevec; the tests both must pass are in vectest.
 //
 // A vector is stored at half precision (ADR 0017, 0031): each number as an
 // IEEE 754 binary16, two bytes, little endian. A half keeps 11 significant

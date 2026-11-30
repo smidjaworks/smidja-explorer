@@ -25,10 +25,16 @@ func Run(t *testing.T, open func(t *testing.T) c.VectorStore) {
 		"ViewsOfAFileAreKeptApart":        testViewsOfAFileAreKeptApart,
 		"PutReplacesTheSameView":          testPutReplacesTheSameView,
 		"HasVectors":                      testHasVectors,
-		"DeleteVectorsTakesOneModel":      testDeleteVectorsTakesOneModel,
+		"DeleteModelDataTakesOneModel":    testDeleteModelDataTakesOneModel,
 		"DeleteFileVectorsTakesAllModels": testDeleteFileVectorsTakesAllModels,
 		"EachVectorStopsAtAnError":        testEachVectorStopsAtAnError,
 		"TheStoreKeepsItsOwnCopy":         testTheStoreKeepsItsOwnCopy,
+	}
+	for name, test := range upkeepTests {
+		tests[name] = test
+	}
+	for name, test := range lookalikeTests {
+		tests[name] = test
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) { test(t, open(t)) })
@@ -103,7 +109,7 @@ func testAnEmptyStore(t *testing.T, s c.VectorStore) {
 	if err != nil || has[1] || has[2] {
 		t.Errorf("has: %v, %v", has, err)
 	}
-	if err := s.DeleteVectors(ctx, modelA); err != nil {
+	if err := s.DeleteModelData(ctx, modelA); err != nil {
 		t.Errorf("deleting a model that has no vectors: %v", err)
 	}
 	if err := s.DeleteFileVectors(ctx, []c.FileID{1}); err != nil {
@@ -185,11 +191,11 @@ func testHasVectors(t *testing.T, s c.VectorStore) {
 	}
 }
 
-func testDeleteVectorsTakesOneModel(t *testing.T, s c.VectorStore) {
+func testDeleteModelDataTakesOneModel(t *testing.T, s c.VectorStore) {
 	put(t, s, modelA, 1, whole, 1)
 	put(t, s, modelA, 2, whole, 2)
 	put(t, s, modelB, 1, whole, 3)
-	if err := s.DeleteVectors(ctx, modelA); err != nil {
+	if err := s.DeleteModelData(ctx, modelA); err != nil {
 		t.Fatal(err)
 	}
 	wantAll(t, s, modelA)

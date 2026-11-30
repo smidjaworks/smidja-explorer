@@ -20,6 +20,8 @@ import (
 	"reflib/internal/contracts"
 	"reflib/internal/library/sqlitelib"
 	"reflib/internal/thumbs/sqlitethumbs"
+	"reflib/internal/vectors"
+	"reflib/internal/vectors/sqlitevec"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -66,8 +68,10 @@ type shell struct {
 	prune   *app.Pruner
 	purge   *app.Purger
 	hash    *app.Hasher
+	repair  *app.VectorRepair // nil until library.db can list the embeddings' markers
 	lib     *sqlitelib.Library
 	thumbs  *sqlitethumbs.Store
+	vectors *sqlitevec.Store
 	down    sync.Once
 }
 
@@ -137,14 +141,15 @@ func (sh *shell) routes(next http.Handler) http.Handler {
 func (sh *shell) build(plat contracts.Platform) error {
 	sh.gate = app.NewGate(sh.send)
 	sh.tray.state = &app.Tray{Changed: sh.trayChanged}
-	lib, thumbs, remade, err := openStores(context.Background(), sh.dataDir)
+	opened, err := openStores(context.Background(), sh.dataDir)
 	if err != nil {
 		return err
 	}
-	sh.lib, sh.thumbs = lib, thumbs
+	lib, thumbs := opened.lib, opened.thumbs
+	sh.lib, sh.thumbs, sh.vectors = lib, thumbs, opened.vectors
 	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat)
-	sh.useIntegrity(core, remade)
+	sh.useIntegrity(core, opened.thumbsRemade)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.About.WebView = sh.webView
@@ -164,6 +169,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.useBackground(plat, core)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
 	core.Cleanup.Emit = sh.emit
+	sh.useVectors(core)
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
 	sh.hash = app.NewHasher(lib)
@@ -176,6 +182,20 @@ func (sh *shell) build(plat contracts.Platform) error {
 		sh.wails.RegisterService(svc)
 	}
 	return nil
+}
+
+// useVectors hands the core vectors.db and the vectors in memory, makes the
+// clean-up sweep it, and prepares the repair at start (ADR 0027). Which
+// models keep their data is the embedding role's business: until the
+// library holds roles, the clean-up keeps every model's. The repair needs
+// the library to list the embeddings' markers, and runs once it can.
+func (sh *shell) useVectors(core *app.Core) {
+	core.Vectors = sh.vectors
+	core.Held = vectors.NewLoader(sh.vectors)
+	core.Cleanup.UseVectors(sh.vectors, nil)
+	if marks, ok := any(sh.lib).(app.EmbeddingMarkers); ok {
+		sh.repair = app.NewVectorRepair(marks, sh.vectors, sh.backlog.Held)
+	}
 }
 
 // useDialogs hands the core the system's dialogs, and the version an
@@ -401,6 +421,9 @@ func (sh *shell) stop() {
 	sh.core.Stop()    // the refills it queues, before the backlog they feed
 	sh.backlog.Stop() // before the worker, so the jobs with it end well
 	sh.core.Cleanup.Stop()
+	if sh.repair != nil {
+		sh.repair.Stop() // between two pages, before vectors.db closes
+	}
 	sh.core.Thumbs.Close() // the thumbnails being made, before their store closes
 	sh.core.ThumbsReady.Close()
 	sh.core.TagsChanged.Close()
@@ -409,6 +432,9 @@ func (sh *shell) stop() {
 	sh.core.Integrity.Stop() // a check on its read connection, before the library closes
 	if err := sh.thumbs.Close(); err != nil {
 		log.Print("closing the thumbnails: ", err)
+	}
+	if err := sh.vectors.Close(); err != nil {
+		log.Print("closing the embeddings: ", err)
 	}
 	if err := sh.lib.Close(); err != nil {
 		log.Print("closing the library: ", err)
