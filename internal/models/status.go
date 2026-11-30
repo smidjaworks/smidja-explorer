@@ -11,7 +11,7 @@ import (
 )
 
 // What the model manager's screen reads, and the owner's other answers:
-// the licences' texts, a role, "Try again", the catalogue's updates.
+// the licences' texts, a role, "Try again".
 
 // State is the manager's screen: the folder, the features, and every
 // catalogue entry with what is installed of it, then the installed models
@@ -30,7 +30,7 @@ func (m *Manager) State(ctx context.Context) (api.ModelsState, error) {
 		return api.ModelsState{}, err
 	}
 	cat := m.Catalogue()
-	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Models: []api.ModelDTO{}}
+	out := api.ModelsState{Folder: folder, Features: m.Features(), CatalogueVersion: cat.Version, Updates: m.Updates(ctx), Models: []api.ModelDTO{}}
 	byID := map[string]c.InstalledModel{}
 	for _, row := range rows {
 		byID[row.ID] = row
@@ -218,21 +218,4 @@ func (m *Manager) Retry(ctx context.Context, id string) error {
 		return m.Resume(ctx, id)
 	}
 	return errState(id, string(row.State))
-}
-
-// CheckForUpdates fetches a newer catalogue, when updates come from
-// somewhere; until the owner decides where, they come from nowhere.
-func (m *Manager) CheckForUpdates(ctx context.Context) error {
-	if m.Updates == nil {
-		return errNoUpdates()
-	}
-	data, err := m.Updates.Fetch(ctx)
-	if err != nil {
-		return err
-	}
-	m.mu.Lock()
-	m.cat = newer(m.cat, data)
-	m.mu.Unlock()
-	m.changed("")
-	return nil
 }
