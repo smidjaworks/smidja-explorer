@@ -16,29 +16,86 @@ import (
 const (
 	governorEvery = 2 * time.Second
 	governorQuiet = 2 * time.Minute
+	// runNowAtMost is the longest "Run now" lasts (ADR 0047 §12).
+	runNowAtMost = 2 * time.Hour
+	// modelHeadroomMB is the card's memory a model leaves free when it loads.
+	modelHeadroomMB = 1024
 )
 
-// Governor holds the background work while a full-screen program is in
-// front or the machine runs on battery: the part of ADR 0021 in phase 1a.
-// Each of the two holds only while its switch in the settings is on. What
-// is on screen is made all the same. The zero value is not usable;
-// call NewGovernor.
+// The reasons heavy work is held for in phase 4, as
+// api.BackgroundState.Reason names them; a listed program is
+// reasonProgram followed by its name.
+const (
+	reasonGPU         = "gpu_busy"   // other programs use the card
+	reasonHours       = "schedule"   // outside the set hours
+	reasonManual      = "manual"     // "Only when I say", and the owner has not said
+	reasonProgram     = "program:"   // a program of the list runs
+	reasonGPUCheck    = "gpu_check"  // a short hold to read the whole card while the worker is idle
+	reasonModelMemory = "gpu_memory" // the card has too little memory free for the model
+)
+
+// Governor decides, per class of work, whether background work may run
+// (ADR 0021, ADR 0047 §12). Light work (thumbnails, listing, origins) is
+// held for a full-screen program, on battery and by "Pause for an hour";
+// heavy work (the models) also for other programs' use of the card, a
+// listed program, the set hours and "Only when I say", unless "Run now".
+// What is on screen always runs. The zero value is not usable; call
+// NewGovernor.
 type Governor struct {
 	plat c.Platform
 	own  func() []int        // the app's processes, left out of what is measured
-	hold func(reason string) // Backlog.Hold
+	hold func(reason string) // Backlog.Hold: the light work's hold
 
+	// FreeCard frees the card when heavy work becomes held: every model
+	// unloaded and the worker restarted without the runtime, which ends its
+	// CUDA context (ADR 0047 §12). It is the worker supervisor's; nil until
+	// that is wired. It is called on the governor's goroutine, or the one
+	// that called PauseFor, with no lock held.
+	FreeCard func()
+	// ModelBusy says the worker is doing model work now. Only a card read
+	// as a whole needs it, to tell the app's use from the others'; nil
+	// counts as idle.
+	ModelBusy func() bool
+
+	clock func() time.Time
+
+	// The full-screen and battery holds of phase 1a: step's.
 	reason string    // the hold now, or empty
 	clear  time.Time // when its signal ended, while waiting to resume
 
 	mu     sync.Mutex
-	pauses Pauses // the switches of the settings
+	pauses Pauses          // the switches of the settings
+	rules  BackgroundRules // the heavy work's mode, hours and programs
+
+	state     sync.Mutex
+	sig       signals
+	gpu       gpuWatch
+	card      c.GPUUsage // the last reading, MemFreeMB -1 when none
+	runUntil  time.Time  // "Run now"
+	pauseTill time.Time  // "Pause for an hour"
+	light     string     // why light work is held now, or empty
+	heavy     string     // why heavy work is held now, or empty
+	listeners []func(c.WorkClass, c.Allowance, string)
 
 	looks periodic
 }
 
+var _ c.Governor = (*Governor)(nil)
+
+// signals are what the last look found.
+type signals struct {
+	base     string // a full-screen program or the battery, from step
+	program  string // a listed program running, as the owner named it
+	gpuBusy  bool
+	checking bool // the whole card is being read while the worker idles
+}
+
 func NewGovernor(plat c.Platform, own func() []int, hold func(reason string)) *Governor {
-	return &Governor{plat: plat, own: own, hold: hold, pauses: DefaultPauses}
+	return &Governor{
+		plat: plat, own: own, hold: hold, clock: time.Now,
+		pauses: DefaultPauses, rules: DefaultBackgroundRules,
+		card: c.GPUUsage{MemFreeMB: -1},
+	}
 }
 
 // SetPauses changes which signals hold the work; the next look follows
@@ -51,6 +108,16 @@ func (g *Governor) SetPauses(p Pauses) bool {
 	return changed
 }
 
+// SetRules changes the heavy work's mode, hours and programs; the next
+// look follows them. It reports whether they changed.
+func (g *Governor) SetRules(r BackgroundRules) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	changed := !r.equal(g.rules)
+	g.rules = r
+	return changed
+}
+
 // switches are the switches now.
 func (g *Governor) switches() Pauses {
 	g.mu.Lock()
@@ -58,25 +125,143 @@ func (g *Governor) switches() Pauses {
 	return g.pauses
 }
 
+// heavyRules are the heavy work's rules now.
+func (g *Governor) heavyRules() BackgroundRules {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.rules
+}
+
 // Start looks at the machine at once and then every governorEvery until
 // Stop.
 func (g *Governor) Start() {
-	g.looks.Start(0, governorEvery, nil, func(context.Context) { g.look(time.Now()) })
+	g.looks.Start(0, governorEvery, nil, func(context.Context) { g.look(g.clock()) })
 }
 
 // Stop ends the looking. It may be called before Start and more than once.
 func (g *Governor) Stop() { g.looks.Stop() }
 
+// Allow says whether work of a class may run now, and if not, why.
+func (g *Governor) Allow(class c.WorkClass) (c.Allowance, string) {
+	g.state.Lock()
+	defer g.state.Unlock()
+	return allowance(g.reasonOf(class))
+}
+
+// reasonOf is why a class is held now, or empty. The caller holds state.
+func (g *Governor) reasonOf(class c.WorkClass) string {
+	switch class {
+	case c.WorkLight:
+		return g.light
+	case c.WorkHeavy:
+		return g.heavy
+	}
+	return ""
+}
+
+// allowance is the allowance of a hold's reason.
+func allowance(reason string) (c.Allowance, string) {
+	if reason == "" {
+		return c.AllowRun, ""
+	}
+	return c.AllowPaused, reason
+}
+
+// OnChange adds fn to what is told when a class's allowance changes.
+func (g *Governor) OnChange(fn func(c.WorkClass, c.Allowance, string)) {
+	g.state.Lock()
+	defer g.state.Unlock()
+	g.listeners = append(g.listeners, fn)
+}
+
+// RunNow lets heavy work run for d, at most runNowAtMost, whatever the
+// card, the program list, the hours and the mode say; not for a full-screen
+// program or on battery. It ends a pause. d of 0 ends it: the scheduler's
+// call once the queue is empty.
+func (g *Governor) RunNow(d time.Duration) {
+	g.override(func(now time.Time) {
+		g.runUntil = now.Add(min(d, runNowAtMost))
+		g.pauseTill = time.Time{}
+	})
+}
+
+// PauseFor holds all background work for d ("Pause for an hour"); it ends
+// "Run now". d of 0 ends the pause.
+func (g *Governor) PauseFor(d time.Duration) {
+	g.override(func(now time.Time) {
+		g.pauseTill = now.Add(d)
+		g.runUntil = time.Time{}
+	})
+}
+
+// override changes the owner's overrides and decides again at once.
+func (g *Governor) override(set func(now time.Time)) {
+	now := g.clock()
+	g.state.Lock()
+	set(now)
+	changes := g.decide(now)
+	g.state.Unlock()
+	g.announce(changes)
+}
+
+// CanLoad says whether a model needing needMB of the card's memory may
+// load: only with modelHeadroomMB more free. Memory not known lets it load.
+func (g *Governor) CanLoad(needMB int) (bool, string) {
+	g.state.Lock()
+	defer g.state.Unlock()
+	if g.card.MemFreeMB < 0 || g.card.MemFreeMB >= needMB+modelHeadroomMB {
+		return true, ""
+	}
+	return false, reasonModelMemory
+}
+
+// reading is one look at the machine.
+type reading struct {
+	act      c.Activity
+	card     c.GPUUsage
+	cardErr  error
+	programs []string
+	busy     bool
+}
+
 // look reads the machine once and holds or releases the work.
 func (g *Governor) look(now time.Time) {
-	a, err := g.plat.Activity(g.own())
+	r, err := g.read()
 	if err != nil {
 		log.Printf("governor: %v", err)
 		return
 	}
-	if reason, changed := g.step(a, now); changed {
-		log.Printf("governor: background work %s", describe(reason))
-		g.hold(reason)
+	g.state.Lock()
+	g.observe(r, now)
+	changes := g.decide(now)
+	g.state.Unlock()
+	g.announce(changes)
+}
+
+// read asks the platform for everything a look needs. The card and the
+// programs are optional: without them, only their holds are missing.
+func (g *Governor) read() (reading, error) {
+	var r reading
+	var err error
+	if r.act, err = g.plat.Activity(g.own()); err != nil {
+		return r, err
+	}
+	r.card, r.cardErr = g.plat.GPUUsage(g.own())
+	if len(g.heavyRules().Programs) > 0 {
+		r.programs, _ = g.plat.RunningPrograms()
+	}
+	r.busy = g.ModelBusy != nil && g.ModelBusy()
+	return r, nil
+}
+
+// observe turns a reading into the signals. The caller holds state.
+func (g *Governor) observe(r reading, now time.Time) {
+	g.sig.base, _ = g.step(r.act, now)
+	g.sig.gpuBusy, g.sig.checking = g.gpu.step(r.card, r.cardErr, r.busy, now)
+	g.sig.program = g.heavyRules().listed(r.programs)
+	g.card = c.GPUUsage{MemFreeMB: -1}
+	if r.cardErr == nil {
+		g.card = r.card
 	}
 }
 
@@ -108,6 +293,89 @@ func (g *Governor) step(a c.Activity, now time.Time) (string, bool) {
 	changed := next != g.reason
 	g.reason = next
 	return next, changed
+}
+
+// change is a class whose hold changed, and from what.
+type change struct {
+	class     c.WorkClass
+	from, to  string
+	listeners []func(c.WorkClass, c.Allowance, string)
+}
+
+// decide holds or releases each class from the signals and the owner's
+// overrides, and returns what changed. The caller holds state.
+func (g *Governor) decide(now time.Time) []change {
+	light, heavy := g.sig.base, g.heavyReason(now)
+	if now.Before(g.pauseTill) {
+		light, heavy = api.ReasonUserPause, api.ReasonUserPause
+	}
+	var out []change
+	if light != g.light {
+		out = append(out, change{c.WorkLight, g.light, light, g.listeners})
+		g.light = light
+	}
+	if heavy != g.heavy {
+		out = append(out, change{c.WorkHeavy, g.heavy, heavy, g.listeners})
+		g.heavy = heavy
+	}
+	return out
+}
+
+// heavyReason is why heavy work is held, apart from a pause: the light
+// work's holds first, then, unless "Run now", the heavy work's own.
+func (g *Governor) heavyReason(now time.Time) string {
+	if g.sig.base != "" {
+		return g.sig.base
+	}
+	if now.Before(g.runUntil) {
+		return ""
+	}
+	rules := g.heavyRules()
+	switch {
+	case rules.Mode == ModeManual:
+		return reasonManual
+	case g.sig.program != "":
+		return reasonProgram + g.sig.program
+	case g.sig.gpuBusy:
+		return reasonGPU
+	case rules.Mode == ModeScheduled && !rules.inHours(now):
+		return reasonHours
+	case g.sig.checking:
+		return reasonGPUCheck
+	}
+	return ""
+}
+
+// announce tells the backlog and the listeners what changed, and frees
+// the card when heavy work became held, but not for the short check of
+// the whole card, between batches.
+func (g *Governor) announce(changes []change) {
+	for _, ch := range changes {
+		log.Printf("governor: %s work %s", className(ch.class), describe(ch.to))
+		if ch.class == c.WorkLight && g.hold != nil {
+			g.hold(ch.to)
+		}
+		if ch.class == c.WorkHeavy && freesCard(ch.from, ch.to) && g.FreeCard != nil {
+			g.FreeCard()
+		}
+		a, reason := allowance(ch.to)
+		for _, fn := range ch.listeners {
+			fn(ch.class, a, reason)
+		}
+	}
+}
+
+// freesCard says whether a change of the heavy work's hold frees the card:
+// from running, or from the short check, to a real hold.
+func freesCard(from, to string) bool {
+	return to != "" && to != reasonGPUCheck && (from == "" || from == reasonGPUCheck)
+}
+
+func className(class c.WorkClass) string {
+	if class == c.WorkHeavy {
+		return "heavy background"
+	}
+	return "background"
 }
 
 func describe(reason string) string {
