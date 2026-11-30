@@ -377,6 +377,10 @@ type TagStore interface {
 	// CountTagsIn does the same over the files a query matches; its order
 	// does not matter.
 	CountTagsIn(ctx context.Context, q Query) (map[TagID]int, error)
+	// CountAnswered says, for each tag type, how many files not deleted
+	// carry a tag of it the owner confirmed or rejected: the answers the
+	// comparison of taggers checks against (ADR 0047 §3).
+	CountAnswered(ctx context.Context) (map[TagType]int, error)
 	// Aliases lists every alias, by text.
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).
@@ -434,7 +438,7 @@ type VectorStore interface {
 	// its medoid, which is one of its members.
 	ReplaceGroups(ctx context.Context, model string, groups []LookalikeGroup) error
 	// Groups pages through a model's groups, largest first, then by
-	// medoid; Members is left empty.
+	// medoid, each with its Alike; Members is left empty.
 	Groups(ctx context.Context, model string, offset, limit int) ([]LookalikeGroup, error)
 	// GroupOf returns the group a file is in with its members by ID; ok is
 	// false when it is in none.
@@ -474,6 +478,9 @@ type LookalikeGroup struct {
 	Medoid  FileID
 	Size    int
 	Members []FileID
+	// Alike is the members' mean cosine similarity to the medoid, the
+	// medoid left out: how alike the group is.
+	Alike float32
 }
 
 // SettingsStore holds one value per setting, as JSON. What the keys are and

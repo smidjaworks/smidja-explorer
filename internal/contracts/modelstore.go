@@ -19,6 +19,7 @@ const RoleRuntime ModelRole = "runtime"
 type ModelState string
 
 const (
+	ModelQueued      ModelState = "queued" // accepted, waiting for the download before it; state_detail orders the queue
 	ModelDownloading ModelState = "downloading"
 	ModelPaused      ModelState = "paused"
 	ModelChecking    ModelState = "checking"

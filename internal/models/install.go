@@ -32,7 +32,7 @@ const (
 )
 
 // Download accepts an entry's licences, by the key the owner was shown
-// with them, stores the acceptance with the model's row, and starts the
+// with them, stores the acceptance with the model's row, and queues the
 // download. Nothing is fetched without it.
 func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	e, ok := m.Catalogue().Entry(id)
@@ -56,15 +56,14 @@ func (m *Manager) Download(ctx context.Context, id, licenceKey string) error {
 	if err != nil {
 		return err
 	}
-	row := c.InstalledModel{ID: id, Role: e.Roles[0], Manifest: manifest, State: c.ModelDownloading, BytesTotal: e.Size()}
+	row := c.InstalledModel{ID: id, Role: e.Roles[0], Manifest: manifest, State: c.ModelQueued, BytesTotal: e.Size()}
 	if err := m.store.PutModel(ctx, row); err != nil {
 		return err
 	}
 	if err := m.store.AcceptLicence(ctx, id, licenceKey, m.clock()); err != nil {
 		return err
 	}
-	m.begin(id, m.install)
-	m.changed(id)
+	m.enqueue(ctx, id)
 	return nil
 }
 
@@ -92,13 +91,14 @@ func (m *Manager) canDownload(ctx context.Context, e CatalogueEntry) error {
 	return nil
 }
 
-// Pause stops a download, keeping its parts; Resume goes on from them.
+// Pause stops a download, keeping its parts, or takes it out of the
+// queue; Resume queues it again, to go on from its parts.
 func (m *Manager) Pause(ctx context.Context, id string) error {
 	row, err := m.store.Model(ctx, id)
 	if err != nil {
 		return errUnknown(id)
 	}
-	if m.halt(id) || row.State == c.ModelDownloading {
+	if m.halt(id) || row.State == c.ModelDownloading || row.State == c.ModelQueued {
 		m.setState(ctx, id, c.ModelPaused, "")
 	}
 	return nil
@@ -125,8 +125,7 @@ func (m *Manager) Resume(ctx context.Context, id string) error {
 	if _, err := m.root(ctx); err != nil {
 		return err
 	}
-	m.setState(ctx, id, c.ModelDownloading, "")
-	m.begin(id, m.install)
+	m.enqueue(ctx, id)
 	return nil
 }
 

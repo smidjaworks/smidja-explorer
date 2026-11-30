@@ -124,6 +124,11 @@ body{margin:0}
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built (WP11a)</span>
+<sc-for list="{{asBuilt}}" as="a" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{a.n}}</span> {{a.text}}</span></sc-for>
+</div>
+
 </div>
 </div>
 </x-dc>
@@ -152,7 +157,16 @@ const questions = [
   { n: 'Q5', text: 'The speed and time left show while downloading.' },
   { n: 'Q6', text: 'New models are offered from this project\'s repository for now; a separate repository or service later.' },
 ];
-return { yes: true, tabs, rules, questions };
+const asBuilt = [
+  { n: 'B1', text: "The graphics card shows its name and driver; its memory is not shown until Go reports it." },
+  { n: 'B2', text: "The catalogue has no description of a model, so a row has none; the default model says it is the catalogue's choice." },
+  { n: 'B3', text: "The switch's question has no minutes of GPU until Go estimates them (Q3)." },
+  { n: 'B4', text: "Checking reads \"Testing it on the reference images\" (the known-answer test), or what the test waits for: the worker, the pack, room on the card." },
+  { n: 'B5', text: "Downloads go one at a time in Go's queue, the GPU pack first; a waiting one is kept over a restart. Cancel on a waiting one keeps it paused." },
+  { n: 'B6', text: "\"Could not be loaded\" offers Try again (Go's Retry). \"Before a download\" is the modal dialog." },
+  { n: 'B7', text: "\"Check for new models\" says it is off in this version until the catalogue's address exists." },
+];
+return { yes: true, asBuilt, tabs, rules, questions };
 }
 }
 </script>

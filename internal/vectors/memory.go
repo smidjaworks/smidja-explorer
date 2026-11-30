@@ -31,6 +31,7 @@ type Memory struct {
 	cells      map[string][][]float32
 	neighbours map[string]map[c.FileID]c.Neighbours
 	groups     map[string]map[c.FileID]c.FileID // file to its group's medoid
+	alike      map[string]map[c.FileID]float32  // a group's medoid to its Alike
 }
 
 var _ c.VectorStore = (*Memory)(nil)
@@ -41,6 +42,7 @@ func NewMemory() *Memory {
 		cells:      map[string][][]float32{},
 		neighbours: map[string]map[c.FileID]c.Neighbours{},
 		groups:     map[string]map[c.FileID]c.FileID{},
+		alike:      map[string]map[c.FileID]float32{},
 	}
 }
 
@@ -137,6 +139,7 @@ func (s *Memory) DeleteModelData(_ context.Context, model string) error {
 	delete(s.cells, model)
 	delete(s.neighbours, model)
 	delete(s.groups, model)
+	delete(s.alike, model)
 	return nil
 }
 

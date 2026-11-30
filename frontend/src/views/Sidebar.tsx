@@ -14,6 +14,8 @@ import * as missing from "../missing";
 import * as review from "../review";
 import * as s from "../state";
 import { duplicatesShown, openDuplicates, openReview, openTags, reviewShown } from "../tabs";
+import { lookalikesShown, openLookalikes } from "../tabs";
+import * as lookalikes from "../lookalikes";
 import * as tagging from "../tagging";
 import { SidebarRow, Status } from "../ui";
 import { Collections } from "./Collections";
@@ -42,6 +44,7 @@ export function Sidebar(): JSX.Element {
           <SavedViews />
           <MissingRow />
           <DuplicatesRow />
+          <LookalikesRow />
           <ReviewRow />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
           <SourcesGroups />
@@ -85,6 +88,23 @@ function DuplicatesRow(): JSX.Element | null {
         count={formatNumber(count)}
         current={duplicatesShown()}
         onClick={openDuplicates}
+      />
+    </section>
+  );
+}
+
+/** The look-alike groups (board 11): a click opens their tab. Nothing while there is none, as without the model; the count is no alert. */
+function LookalikesRow(): JSX.Element | null {
+  const count = lookalikes.count.value;
+  if (count === 0) return null;
+  return (
+    <section class="sidebar__group">
+      <SidebarRow
+        icon="layers"
+        label={t("lookalikes.tab")}
+        count={formatNumber(count)}
+        current={lookalikesShown()}
+        onClick={openLookalikes}
       />
     </section>
   );

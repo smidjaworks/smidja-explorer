@@ -15,6 +15,7 @@ import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
+import { openSimilar } from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
@@ -293,7 +294,23 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   tag: () => fieldWanted(),
   confirmAll: () => void sugg.confirmAll(),
   favourite: toggleFavourite,
+  similar: findSimilar,
 };
+
+/** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. */
+export function findSimilar(): void {
+  const id = file();
+  if (id === undefined) return;
+  const dir = s.location.value?.dir;
+  const row = s.row(id);
+  openSimilar({
+    files: [id],
+    name: row?.name ?? "",
+    dir: dir?.id ?? 0,
+    dirName: dir?.name ?? "",
+    rows: row ? [row] : [],
+  });
+}
 
 /** Escape: out of full screen first, then back to the folder. */
 function back(): void {

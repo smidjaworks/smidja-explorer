@@ -33,7 +33,18 @@ type SimilarResult struct {
 	// Similarity is each file's cosine similarity to the query, from -1 to
 	// 1, in the order of Files.
 	Similarity []float64 `json:"similarity"`
+	// InScope is how many files the scope holds, the files asked about
+	// left out; Read is how many of them the model has read, the only ones
+	// that can be found.
+	InScope int `json:"inScope"`
+	Read    int `json:"read"`
 }
+
+// The orders of the look-alike groups.
+const (
+	LookalikesLargest = "largest" // the most files first; the default
+	LookalikesAlike   = "alike"   // the most alike first
+)
 
 // LookalikeGroup is one look-alike group as the list shows it.
 type LookalikeGroup struct {
@@ -42,13 +53,19 @@ type LookalikeGroup struct {
 	ID   int64   `json:"id"`
 	Size int     `json:"size"`
 	Show FileRow `json:"show"` // the medoid's row, to show the group by
+	// Others are the rows of two more of its files, shown beside Show.
+	Others []FileRow `json:"others"`
+	// Alike is the files' mean cosine similarity to the medoid.
+	Alike float64 `json:"alike"`
 }
 
-// LookalikePage is one page of the groups, largest first, and how many
-// there are in all.
+// LookalikePage is one page of the groups, in the order asked, and how
+// many there are in all.
 type LookalikePage struct {
 	Groups []LookalikeGroup `json:"groups"`
 	Total  int              `json:"total"`
+	// Files is how many files the groups hold in all.
+	Files int `json:"files"`
 	// Tau is the similarity two files need to be joined, as Tighter and
 	// Looser left it.
 	Tau float64 `json:"tau"`
@@ -62,8 +79,10 @@ type LookalikeAPI interface {
 	// the vectors are loaded on the first call after a rest.
 	FindSimilar(q SimilarQuery) (SimilarResult, error)
 	// LookalikeGroups lists the groups from offset, at most limit of them
-	// (20 when limit is 0 or less, 100 at most).
-	LookalikeGroups(offset, limit int) (LookalikePage, error)
+	// (20 when limit is 0 or less, 100 at most), in an order of
+	// LookalikesLargest (also for an empty or unknown one) or
+	// LookalikesAlike; ties by size, then by ID.
+	LookalikeGroups(offset, limit int, order string) (LookalikePage, error)
 	// LookalikeGroupFiles lists a group's files, by ID.
 	LookalikeGroupFiles(id int64) ([]FileRow, error)
 	// LookalikesTighter and LookalikesLooser move τ by one step and make

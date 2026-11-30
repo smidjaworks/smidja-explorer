@@ -13,6 +13,7 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
+import type { ModelProgress, ModelsChanged } from "../api";
 import type {
   Exchange,
   BackgroundState,
@@ -59,10 +60,11 @@ import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
-import { fakeModels, type HeavyState, type ModelData } from "./fakeModels";
+import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakePins } from "./fakePins";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
+import { fakeLookalikes, type LookalikeData } from "./fakeLookalikes";
 import { fakeReview, type ReviewData } from "./fakeReview";
 import { fakeSources, type SourceData } from "./fakeSources";
 import { fakeSearch, searchStateOf, sortKeys, wordsOf, type SearchData } from "./fakeSearch";
@@ -85,8 +87,6 @@ export interface Controls {
   loaded: (models: string[]) => void;
   /** Sends describe.progress to whoever listens. */
   describe: (now: DescribeProgress) => void;
-  /** The data of phase 4's screens: the card, the programs, the rules, the models on files, the scoring, the images for tags. */
-  models: () => ModelData;
   /** Records a step of undo, as a part of the Go side does after a change. */
   made: (m: Made) => void;
   /** The next undo or redo answers this: refused, or done in part. */
@@ -171,6 +171,10 @@ export interface Controls {
   duplicates: DuplicateData;
   /** The groups, files and items the review screen is answered with (board 4). */
   review: ReviewData;
+  /** What find similar and the look-alike groups answer (boards 25 and 11). */
+  lookalikes: LookalikeData;
+  /** Sends lookalikes.changed. */
+  lookalikesChanged: () => void;
   /** The export and the import: what the calls answer. */
   exchange: ExchangeData;
   /** Sends exchange.progress. */
@@ -179,6 +183,13 @@ export interface Controls {
   reviewCount: () => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
+  /** The models' data: the model manager's screen, licence texts and downloaded licences (boards 9, 17, 45, 46);
+   * the card, the programs, the rules, the models on files, the scoring, the images for tags (WP11b). */
+  models: ModelsData;
+  /** Sends models.changed to whoever listens. */
+  modelsChanged: (e: ModelsChanged) => void;
+  /** Sends describe.progress with these models to whoever listens. */
+  modelProgress: (p: ModelProgress[]) => void;
   /** Back to an untouched disk, with nothing recorded as called. */
   reset: () => void;
 }
@@ -1447,12 +1458,13 @@ export function fakeApi() {
   const pins = fakePins({ dir: node, file: fileAt, act: refused.act, reject: rejection });
   const sources = fakeSources(refused.act, rejection);
   const duplicates = fakeDuplicates(refused.act);
+  const lookalikes = fakeLookalikes(hooks);
   const search = fakeSearch();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
-  const models = fakeModels(events.heavy);
+  const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const parts = [
-    models,
+    modelParts,
     refused,
     dirs,
     tags,
@@ -1467,6 +1479,7 @@ export function fakeApi() {
     pins,
     sources,
     duplicates,
+    lookalikes,
     search,
     review,
     undo,
@@ -1488,13 +1501,14 @@ export function fakeApi() {
     ...pins.spies,
     ...sources.spies,
     ...duplicates.spies,
+    ...lookalikes.spies,
     ...search.spies,
     ...review.spies,
     ...undo.spies,
     ...collections.spies,
     ...views.spies,
     ...exchange.spies,
-    ...models.spies,
+    ...modelParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1532,6 +1546,8 @@ export function fakeApi() {
     sources: sources.data,
     sourcesChanged: sources.changed,
     duplicates: duplicates.data,
+    lookalikes: lookalikes.data,
+    lookalikesChanged: lookalikes.changed,
     search: search.data,
     searchIndex: search.send,
     review: review.data,
@@ -1545,8 +1561,10 @@ export function fakeApi() {
     viewAway: views.away,
     heavy: events.heavy,
     loaded: events.loaded,
-    describe: models.sendDescribe,
-    models: models.data,
+    describe: modelParts.sendDescribe,
+    models: modelParts.data,
+    modelsChanged: modelParts.changed,
+    modelProgress: modelParts.progress,
     reset: () => {
       parts.forEach((part) => part.reset());
       Object.values(spies).forEach((spy) => spy.mockClear());
@@ -1572,6 +1590,10 @@ export function fakeApi() {
     SHOW_QUEUE: "show_queue",
     CLOSE_TO_TRAY: "tray",
     CLOSE_QUITS: "quit",
+    SIMILAR_SCOPES: ["library", "folder", "below"],
+    REASON_NO_EMBEDDER: "no_embedder",
+    REASON_NOT_EMBEDDED: "not_embedded",
+    REASON_LOOKALIKE_GROUP: "lookalike_group",
     NAME_PROBLEMS: ["name_empty", "name_chars", "name_end", "name_reserved", "name_long", "name_taken"],
     REASON_GPU_BUSY: "gpu_busy",
     REASON_SCHEDULE: "schedule",

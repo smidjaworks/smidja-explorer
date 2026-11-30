@@ -41,8 +41,8 @@ describe("the photo rules", () => {
 
   it("sets a rule, says what it made due in a toast with Undo, and reads the rules again", async () => {
     const { api, fake } = await freshApi();
-    fake.models().paths.set(5, "C:\\Refs\\cosplay");
-    fake.models().change = { due: 1204, dropped: 0 };
+    fake.models.paths.set(5, "C:\\Refs\\cosplay");
+    fake.models.change = { due: 1204, dropped: 0 };
     const photo = await import("./photorules");
     const notice = await import("./notice");
     await photo.set({ dirs: [5], name: "cosplay" }, "always");

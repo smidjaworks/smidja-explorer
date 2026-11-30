@@ -41,6 +41,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 		"SuggestionsNeverTouchTheOwnersDecisions":      testSuggestionsNeverTouchTheOwnersDecisions,
 		"TakingATagOff":                                testTakingATagOff,
 		"CountingTags":                                 testCountingTags,
+		"CountingAnswers":                              testCountingAnswers,
 		"TagDescriptionAndTagsOf":                      testTagDescriptionAndTagsOf,
 		"RenamingOntoATakenName":                       testRenamingOntoATakenName,
 		"AliasesAreAddedAndRemoved":                    testAliasesAreAddedAndRemoved,

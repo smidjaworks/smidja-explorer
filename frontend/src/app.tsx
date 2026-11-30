@@ -11,11 +11,13 @@ import * as filesource from "./filesource";
 import * as integrity from "./integrity";
 import * as jobs from "./jobs";
 import * as library from "./library";
+import * as lookalikes from "./lookalikes";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as modelwork from "./modelwork";
 import * as photorules from "./photorules";
 import * as tagscoring from "./tagscoring";
+import * as models from "./models";
 import * as pins from "./pins";
 import * as review from "./review";
 import * as savedviews from "./savedviews";
@@ -55,6 +57,7 @@ function listenToWork(): void {
   transfers.listen();
   missing.listen();
   dupes.listen();
+  lookalikes.listen();
   review.listen();
   pins.start();
   void sources.load();
@@ -68,6 +71,7 @@ function listenToWork(): void {
   photorules.listen();
   void photorules.load();
   void tagscoring.load();
+  models.listen();
 }
 
 /** Listens to the events that say what changed: stored thumbnails, changed tags, changed sources, and a missed event of any kind. */
@@ -117,4 +121,5 @@ export function readShownAgain(): void {
   void modelwork.load();
   void photorules.load();
   void tagscoring.load();
+  void models.load();
 }

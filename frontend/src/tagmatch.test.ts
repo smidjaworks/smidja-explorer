@@ -26,7 +26,7 @@ describe("images for a tag", () => {
     const { api, fake } = await freshApi();
     const rows = [201, 202, 203].map(fileRow);
     const made = await api.addNewTag([], "rim light");
-    fake.models().matches.set(made.id, matchesOf(rows, [0.91, 0.89, 0.8], "examples", 41208, 150000));
+    fake.models.matches.set(made.id, matchesOf(rows, [0.91, 0.89, 0.8], "examples", 41208, 150000));
     const tm = await import("./tagmatch");
     await tm.find(made.id);
     expect(tm.found.value?.files.map((f) => f.id)).toEqual(rows.map((r) => r.id));
@@ -48,7 +48,7 @@ describe("images for a tag", () => {
     const tm = await import("./tagmatch");
     await tm.find(12);
     expect(tm.problem.value).toBe("not_described");
-    fake.models().refuseFind = "no_embedder";
+    fake.models.refuseFind = "no_embedder";
     await tm.again();
     expect(tm.problem.value).toBe("no_embedder");
   });
@@ -64,7 +64,7 @@ describe("how a tag is scored", () => {
 
   it("says not scored, from its description, or from its examples, and sorts the tags that need examples first", async () => {
     const { fake } = await freshApi();
-    fake.models().scoring = {
+    fake.models.scoring = {
       embedder: "siglip2-so400m",
       minExamples: 5,
       tags: [

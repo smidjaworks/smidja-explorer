@@ -222,6 +222,28 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 	return l.countConfirmed(ids), nil
 }
 
+// CountAnswered counts, per tag type, the files not deleted with a tag of
+// it confirmed or rejected.
+func (l *Library) CountAnswered(_ context.Context) (map[c.TagType]int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := map[c.TagType]int{}
+	for f, tags := range l.assigned {
+		if file := l.files[f]; file == nil || !file.DeletedAt.IsZero() {
+			continue
+		}
+		seen := map[c.TagType]bool{}
+		for id, a := range tags {
+			typ := l.tags[id].Type
+			if (a.State == c.TagConfirmed || a.State == c.TagRejected) && !seen[typ] {
+				seen[typ] = true
+				out[typ]++
+			}
+		}
+	}
+	return out, nil
+}
+
 // Aliases lists every alias, by text.
 func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 	l.mu.Lock()

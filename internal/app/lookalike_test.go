@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"math/rand/v2"
@@ -115,7 +116,7 @@ func TestWithoutAnEmbedderNothingIsFound(t *testing.T) {
 	if _, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{1}}); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("find similar without vectors: %v", err)
 	}
-	if _, err := svc.LookalikeGroups(0, 10); reason(err) != api.ReasonNoEmbedder {
+	if _, err := svc.LookalikeGroups(0, 10, ""); reason(err) != api.ReasonNoEmbedder {
 		t.Errorf("groups without vectors: %v", err)
 	}
 }
@@ -147,6 +148,22 @@ func TestFindSimilarFindsTheMatesFirstInItsScope(t *testing.T) {
 	must(t, err)
 	if len(inRoot.Files) != 27 || len(below.Files) != 31 {
 		t.Errorf("%d in the folder and %d below it; want 27 and 31", len(inRoot.Files), len(below.Files))
+	}
+	if inSub.InScope != 4 || inSub.Read != 4 || below.InScope != 31 || below.Read != 31 {
+		t.Errorf("counts in sub %d of %d, below %d of %d; want all read", inSub.Read, inSub.InScope, below.Read, below.InScope)
+	}
+}
+
+// A file the model has not read counts in the scope, not among those read.
+func TestFindSimilarCountsTheFilesNotRead(t *testing.T) {
+	l := newLookalikeLib(t)
+	svc := NewLookalikeService(l.core)
+	gone := idsIn(t, l.core, l.root)[27]
+	must(t, l.core.Vectors.DeleteFileVectors(context.Background(), []c.FileID{gone}))
+	res, err := svc.FindSimilar(api.SimilarQuery{Files: []int64{int64(l.clusters[1][0])}, Scope: api.ScopeBelow, Dir: int64(l.root)})
+	must(t, err)
+	if res.InScope != 31 || res.Read != 30 || len(res.Files) != 30 {
+		t.Errorf("%d read of %d, %d found; want 30 of 31, 30 found", res.Read, res.InScope, len(res.Files))
 	}
 }
 
@@ -186,7 +203,7 @@ func TestImagesLikeTheseUseTheMeanOfTheSelection(t *testing.T) {
 
 func groupsOf(t *testing.T, svc *LookalikeService) api.LookalikePage {
 	t.Helper()
-	page, err := svc.LookalikeGroups(0, 100)
+	page, err := svc.LookalikeGroups(0, 100, api.LookalikesLargest)
 	must(t, err)
 	return page
 }
@@ -199,15 +216,24 @@ func TestTheJobMakesTheGroupsAndTauMovesThem(t *testing.T) {
 	}
 	must(t, l.core.Lookalikes.Refresh(context.Background()))
 	page := groupsOf(t, svc)
-	if page.Total != 3 || len(page.Groups) != 3 {
+	if page.Total != 3 || len(page.Groups) != 3 || page.Files != 12 {
 		t.Fatalf("groups: %+v; want the three clusters", page)
 	}
 	for _, g := range page.Groups {
 		files, err := svc.LookalikeGroupFiles(g.ID)
 		must(t, err)
+		if len(g.Others) != 2 || g.Others[0].ID == g.ID || !slices.Contains(rowIDs(files), c.FileID(g.Others[1].ID)) {
+			t.Errorf("group %d shows %+v beside its medoid; want two more of its files", g.ID, g.Others)
+		}
 		if g.Size != 4 || g.Show.ID != g.ID || !slices.ContainsFunc(l.clusters, func(cl []c.FileID) bool { return slices.Equal(cl, rowIDs(files)) }) {
 			t.Errorf("group %d: %d files %v, not a cluster", g.ID, g.Size, rowIDs(files))
 		}
+	}
+	alike, err := svc.LookalikeGroups(0, 100, api.LookalikesAlike)
+	must(t, err)
+	if !slices.IsSortedFunc(alike.Groups, func(a, b api.LookalikeGroup) int { return cmp.Compare(b.Alike, a.Alike) }) ||
+		alike.Groups[2].Alike < float64(lookalike.DefaultTau) || alike.Groups[0].Alike > 1 {
+		t.Errorf("most alike first: %+v", alike.Groups)
 	}
 	tau, err := svc.LookalikesTighter()
 	must(t, err)

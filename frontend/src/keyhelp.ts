@@ -11,7 +11,18 @@ export const groups = [
   { id: "select", rows: ["cursor", "groupStep", "toggle", "extend", "all", "clear"] },
   {
     id: "files",
-    rows: ["rename", "copyCutPaste", "delete", "newFolder", "copyPath", "reveal", "undo", "redo", "favourite"],
+    rows: [
+      "rename",
+      "copyCutPaste",
+      "delete",
+      "newFolder",
+      "copyPath",
+      "reveal",
+      "undo",
+      "redo",
+      "favourite",
+      "similar",
+    ],
   },
   {
     id: "viewer",

@@ -8,6 +8,8 @@ import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagMatchShown, tagsShown } from "../tabs";
+import { compareShown, modelsShown } from "../tabs";
+import { lookalikesShown, similarShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { BatchMenu } from "./BatchMenu";
@@ -32,7 +34,11 @@ const toolShown = (): boolean =>
   duplicatesShown() ||
   reviewShown() ||
   historyShown() ||
-  tagMatchShown();
+  tagMatchShown() ||
+  modelsShown() ||
+  compareShown() ||
+  lookalikesShown() ||
+  similarShown() !== undefined;
 
 /** Something lies over the browser and has the keys: the viewer, a tool, the keyboard help, or a question. */
 const covered = (): boolean => viewerOpen() || toolShown() || questionOpen();

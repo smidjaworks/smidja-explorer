@@ -1,0 +1,253 @@
+// Find similar (ADR 0047 §5, design board 25): each search is a tab of its
+// own, "Similar to a file" or "Like these 6 files", with the best 200 files
+// most alike first and the likeness on each tile. The scope is the whole
+// library, the folder it was asked from, or that folder and below it. There
+// is no closeness control: the results are ordered, not cut (board 25, Q4).
+// A file not yet read by the model cannot be found; the tab says how many
+// of the scope are read. The state of each tab is kept here by its ID.
+
+import { batch, signal } from "@preact/signals";
+import type { Point } from "./popup";
+import * as api from "./api";
+import { formatPercent } from "./i18n";
+import { latest, type Latest } from "./latest";
+import * as sel from "./selection";
+import * as s from "./state";
+
+/** What a find similar tab asked and found. */
+export interface SimilarSearch {
+  /** The files asked about. */
+  files: readonly number[];
+  /** The name of the one file asked about; empty for several. */
+  name: string;
+  /** The folder it was asked from, for the scope; 0 when there was none. */
+  dir: number;
+  /** That folder's name. */
+  dirName: string;
+  /** The rows of the files asked about that the caller had, for their pictures; at most SHOWN_ASKED are drawn. */
+  rows: readonly api.FileRow[];
+  scope: api.SimilarScope;
+  /** What was found; null while it is looked for. */
+  found: api.Similar | null;
+  /** Why nothing could be looked for, a reason code; empty when nothing failed. */
+  failed: string;
+  /** The files selected among those found. */
+  selection: sel.Selection;
+  /** A look-alike group opened as a view (board 11): its files as they are, no likeness, no scope. */
+  group: boolean;
+}
+
+/** Where a find similar is asked from: the files, the name of the one, and the folder open. */
+export interface Asked {
+  files: readonly number[];
+  name: string;
+  dir: number;
+  dirName: string;
+  /** The rows of those files the caller has. */
+  rows: readonly api.FileRow[];
+}
+
+/** How many of the files asked about the heading shows (board 25). */
+export const SHOWN_ASKED = 6;
+
+/** The menu of the files found that is open, at the pointer; null while none is. */
+export const menu = signal<Point | null>(null);
+
+/** Each find similar tab's search, by the tab's ID. */
+export const searches = signal<ReadonlyMap<number, SimilarSearch>>(new Map());
+
+/** The reasons a tab shows in place of the files; any other failure is the window's problem. */
+const SHOWN_REASONS: readonly string[] = [api.REASON_NO_EMBEDDER, api.REASON_NOT_EMBEDDED];
+
+const reads = new Map<number, Latest>();
+
+/** The search of a tab, if it is one. */
+export const searchOf = (tab: number): SimilarSearch | undefined => searches.value.get(tab);
+
+/** Changes a tab's search; nothing when the tab has none. */
+function change(tab: number, edit: (now: SimilarSearch) => SimilarSearch): void {
+  const now = searches.value.get(tab);
+  if (!now) return;
+  const next = new Map(searches.value);
+  next.set(tab, edit(now));
+  searches.value = next;
+}
+
+/** The scopes a search offers: the library always, the folder and below it only when it was asked from one. */
+export const scopesOf = (search: SimilarSearch): readonly api.SimilarScope[] =>
+  search.dir > 0 ? api.SIMILAR_SCOPES : ["library"];
+
+/** The likeness of a file found, as its tile's badge: its cosine similarity as a percentage, never below 0. */
+export const badgeOf = (similarity: number): string => formatPercent(Math.max(0, similarity));
+
+/** Takes a failed look: a reason the tab explains is kept, anything else goes to the window's problem. */
+function failed(tab: number, err: unknown): void {
+  const reason = api.toApiError(err).reason ?? "";
+  const shown = SHOWN_REASONS.includes(reason);
+  change(tab, (now) => ({
+    ...now,
+    found: shown ? null : { files: [], similarity: [], inScope: 0, read: 0 },
+    failed: reason,
+  }));
+  if (!shown) s.complain(err);
+}
+
+/** Looks again for the files like a tab's, in its scope; only the newest answer is taken. */
+export function look(tab: number): Promise<void> {
+  const search = searchOf(tab);
+  if (!search || search.group) return Promise.resolve();
+  change(tab, (now) => ({ ...now, found: null, failed: "", selection: sel.none }));
+  const read = reads.get(tab) ?? latest();
+  reads.set(tab, read);
+  const query: api.SimilarQuery = { files: search.files, scope: search.scope, dir: search.dir };
+  return read.read(
+    () => api.findSimilar(query),
+    (found) => change(tab, (now) => ({ ...now, found })),
+    (err) => failed(tab, err),
+  );
+}
+
+/** Reads the rows of the files asked about that the caller did not have, for the heading's pictures and name. */
+async function readAsked(tab: number, asked: Asked): Promise<void> {
+  const want = asked.files.slice(0, SHOWN_ASKED);
+  if (want.every((id) => asked.rows.some((r) => r.id === id))) return;
+  try {
+    const rows = await api.rows([...want]);
+    const name = asked.files.length === 1 ? (rows[0]?.name ?? asked.name) : "";
+    change(tab, (now) => ({ ...now, rows, name }));
+  } catch {
+    // the heading goes without the pictures
+  }
+}
+
+/** Starts the search of a new tab, in the whole library. */
+export function begin(tab: number, asked: Asked): Promise<void> {
+  const next = new Map(searches.value);
+  next.set(tab, { ...asked, scope: "library", found: null, failed: "", selection: sel.none, group: false });
+  searches.value = next;
+  return Promise.all([readAsked(tab, asked), look(tab)]).then(() => undefined);
+}
+
+/** Shows a look-alike group's files in a new tab, as a view of their own (board 11). */
+export function showGroup(tab: number, rows: readonly api.FileRow[]): void {
+  const next = new Map(searches.value);
+  const found: api.Similar = { files: [...rows], similarity: [], inScope: rows.length, read: rows.length };
+  const files = rows.map((r) => r.id);
+  next.set(tab, {
+    files,
+    name: "",
+    dir: 0,
+    dirName: "",
+    rows: [],
+    scope: "library",
+    found,
+    failed: "",
+    selection: sel.none,
+    group: true,
+  });
+  searches.value = next;
+}
+
+/** Looks in another scope; one the search does not offer is not taken. */
+export function setScope(tab: number, scope: api.SimilarScope): Promise<void> {
+  const search = searchOf(tab);
+  if (!search || search.scope === scope || !scopesOf(search).includes(scope)) return Promise.resolve();
+  change(tab, (now) => ({ ...now, scope }));
+  return look(tab);
+}
+
+/** The tab closed: its search goes, and an answer still to come is dropped. */
+export function forget(tab: number): void {
+  reads.get(tab)?.drop();
+  reads.delete(tab);
+  if (!searches.value.has(tab)) return;
+  const next = new Map(searches.value);
+  next.delete(tab);
+  searches.value = next;
+}
+
+/** Some of the scope's files are not read by the model yet, so they cannot be found. */
+export const partlyRead = (found: api.Similar): boolean => found.read < found.inScope;
+
+// ---- the selection among the files found ----
+
+/** How many files were found. */
+const countOf = (search: SimilarSearch): number => search.found?.files.length ?? 0;
+
+/** What a click reads of its event. */
+export interface Held {
+  ctrlKey: boolean;
+  shiftKey: boolean;
+}
+
+/** A click on a file found: alone, with Ctrl to add or take out, with Shift to stretch. */
+export function click(tab: number, index: number, held: Held): void {
+  change(tab, (now) => {
+    const was = now.selection;
+    const selection = held.shiftKey
+      ? sel.extendTo(was, index)
+      : held.ctrlKey
+        ? sel.toggle(was, index)
+        : sel.only(index);
+    return { ...now, selection };
+  });
+}
+
+/** The arrow keys took the cursor to a file; with Shift the selection stretches to it. */
+export const moveTo = (tab: number, index: number, extend = false): void =>
+  change(tab, (now) => ({
+    ...now,
+    selection: extend ? sel.extendTo(now.selection, index) : sel.moveTo(now.selection, index),
+  }));
+
+/** Ctrl+A: every file found. */
+export const selectAll = (tab: number): void =>
+  change(tab, (now) => ({ ...now, selection: sel.all(now.selection, countOf(now)) }));
+
+/** Escape: nothing selected. Whether something was. */
+export function clearSelection(tab: number): boolean {
+  const search = searchOf(tab);
+  if (!search || sel.size(search.selection) === 0) return false;
+  change(tab, (now) => ({ ...now, selection: sel.clear(now.selection) }));
+  return true;
+}
+
+/** The files selected, in the order found. */
+export function selectedFiles(tab: number): api.FileRow[] {
+  const search = searchOf(tab);
+  if (!search?.found) return [];
+  return search.found.files.filter((_, i) => sel.has(search.selection, i));
+}
+
+/** The files a command acts on: those selected, else the one under the cursor. */
+export function targets(tab: number): api.FileRow[] {
+  const picked = selectedFiles(tab);
+  if (picked.length > 0) return picked;
+  const search = searchOf(tab);
+  const at = search?.found?.files[search.selection.cursor];
+  return at ? [at] : [];
+}
+
+/** A right click on a file found: it is selected unless it is already, and the menu opens. */
+export function openMenu(tab: number, index: number, at: Point): void {
+  const search = searchOf(tab);
+  if (search && !sel.has(search.selection, index)) click(tab, index, { ctrlKey: false, shiftKey: false });
+  menu.value = at;
+}
+
+/** What a find similar from a tab's files asks: the files, the name of the one, and the tab's own folder. */
+export function askedFrom(tab: number, files: readonly api.FileRow[]): Asked | undefined {
+  const search = searchOf(tab);
+  if (!search || files.length === 0) return undefined;
+  const name = files.length === 1 ? (files[0]?.name ?? "") : "";
+  return { files: files.map((f) => f.id), name, dir: search.dir, dirName: search.dirName, rows: files };
+}
+
+/** Replaces every search at once; for the tests. */
+export function reset(): void {
+  batch(() => {
+    reads.forEach((r) => r.drop());
+    reads.clear();
+    searches.value = new Map();
+  });
+}

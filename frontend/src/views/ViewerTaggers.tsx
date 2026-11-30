@@ -12,9 +12,8 @@ import { formatPercent, formatShortDateTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import { nameOf } from "../modelnames";
 import { isRole } from "../modelwork";
-import { section, sections } from "../settings";
 import * as sugg from "../suggestions";
-import { openSettings } from "../tabs";
+import { openModels } from "../tabs";
 import { Banner, Disclosure, PropertyList } from "../ui";
 import { evidenceLabel, fromModel } from "./reviewText";
 import { heldText, roleWork } from "./workText";
@@ -44,12 +43,8 @@ export function ViewerTaggers({ id }: ViewerTaggersProps): JSX.Element | null {
 
 /** "The photo tagger is not installed", with Open Models. */
 function PhotoMissing(): JSX.Element {
-  const open = (): void => {
-    section.value = sections.find((s) => String(s) === "models") ?? "about"; // the Models section comes with WP11a
-    openSettings();
-  };
   return (
-    <Banner action={t("viewer.taggers.openModels")} onAction={open}>
+    <Banner action={t("viewer.taggers.openModels")} onAction={openModels}>
       {t("viewer.taggers.photoMissing")}
     </Banner>
   );

@@ -144,4 +144,8 @@ type TagAPI interface {
 	// is 200, 1000 at most), from its rule when it has one, else its
 	// description. It writes nothing.
 	FindImages(tag int64, limit int) (TagMatches, error)
+	// AnsweredFiles says, by tag type ("general", "character", ...), how
+	// many files carry a tag of it the owner confirmed or rejected: what
+	// the comparison of taggers needs (board 47, ADR 0047 §3).
+	AnsweredFiles() (map[string]int, error)
 }

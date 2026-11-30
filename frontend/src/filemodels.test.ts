@@ -25,7 +25,7 @@ const model = (role: string, state: string, more: Partial<ModelOnFile> = {}): Mo
 describe("the models on a file", () => {
   it("reads them with the file, again when its tags change, and forgets them when the viewer closes", async () => {
     const { api, fake } = await freshApi();
-    fake.models().onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
+    fake.models.onFile.set(201, [model("tagger:image", "read", { tags: 31 })]);
     const fm = await import("./filemodels");
     await fm.read(201);
     expect(fm.shown.value).toEqual({ file: 201, models: [model("tagger:image", "read", { tags: 31 })] });

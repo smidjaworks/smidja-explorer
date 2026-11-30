@@ -518,7 +518,7 @@ func printSimilar(base string, res api.SimilarResult) {
 // groups: look-alike groups formed, among them the photo-like families.
 func (r *rig) groups(_ context.Context) error {
 	svc := r.lookalikes()
-	page, err := svc.LookalikeGroups(0, 1000)
+	page, err := svc.LookalikeGroups(0, 1000, api.LookalikesLargest)
 	if err != nil {
 		return err
 	}

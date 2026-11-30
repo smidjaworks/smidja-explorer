@@ -37,7 +37,7 @@ describe("images for a tag", () => {
     const tag = tagging.vocabulary.value[0];
     if (!tag) throw new Error("no tag");
     const rows = [201, 202].map(fileRow);
-    fake.models().matches.set(tag.id, matchesOf(rows, [0.91, 0.84], "description", 300, 412));
+    fake.models.matches.set(tag.id, matchesOf(rows, [0.91, 0.84], "description", 300, 412));
     tabs.findImagesFor(tag.id);
     expect(await screen.findByRole("tab", { name: `Images for ${tag.name}` })).toBeTruthy();
     expect(

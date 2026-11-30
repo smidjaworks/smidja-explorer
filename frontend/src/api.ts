@@ -52,19 +52,20 @@ import type {
 } from "../bindings/reflib/internal/api/models";
 // Phase 4 screens, part 2 (WP11b): the governor's overrides, the backlog per model, the photo rule, the models on a file, tag scoring
 import * as RoleService from "../bindings/reflib/internal/app/roleservice";
-import * as ModelCatalogue from "../bindings/reflib/internal/models/service";
-import { DescribeProgress as DescribeProgressEvent } from "../bindings/events";
 import type {
   DescribeProgress as DescribeProgressDTO,
   GPUReading,
   ModelOnFile as ModelOnFileDTO,
-  ModelProgress,
   RoleRuleChange,
   RoleRuleDTO,
   TagMatches as TagMatchesDTO,
   TagScoring,
   TagScoringState as TagScoringStateDTO,
 } from "../bindings/reflib/internal/api/models";
+// Find similar and the look-alike groups (boards 25 and 11)
+import * as LookalikeService from "../bindings/reflib/internal/app/lookalikeservice";
+import { LookalikesChanged as LookalikesChangedEvent } from "../bindings/events";
+import type { LookalikeGroup as LookalikeGroupDTO } from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
   AboutApp,
@@ -422,6 +423,8 @@ export function onMissedEvent(fn: () => void): () => void {
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
     on(DescribeProgressEvent, (d) => check(DescribeProgressEvent, d.rev)),
+    on(ModelsChangedEvent, (d) => check(ModelsChangedEvent, d.rev)),
+    on(LookalikesChangedEvent, (d) => check(LookalikesChangedEvent, d.rev)),
   ];
   return () => stops.forEach((stop) => stop());
 }
@@ -1266,6 +1269,191 @@ export async function undoStep(step: number): Promise<boolean> {
 /** Calls back on every exchange.progress event. Returns the function that stops it. */
 export const onExchange = (fn: (now: Exchange) => void): (() => void) => on(ExchangeEvent, fn);
 
+// ---- the models and the GPU pack (boards 9, 17, 45, 46; ADR 0014, 0047) ----
+
+import * as ModelService from "../bindings/reflib/internal/models/service";
+import { DescribeProgress as DescribeProgressEvent, ModelsChanged as ModelsChangedEvent } from "../bindings/events";
+import type {
+  CatalogueCheck,
+  CatalogueUpdates,
+  DownloadedLicence,
+  Features as FeaturesDTO,
+  LicenceDTO,
+  LicenceText,
+  ModelDTO,
+  ModelProgress,
+  ModelsChanged,
+  ModelsFolder,
+} from "../bindings/reflib/internal/api/models";
+
+export type {
+  CatalogueCheck,
+  CatalogueUpdates,
+  DownloadedLicence,
+  LicenceDTO,
+  LicenceText,
+  ModelProgress,
+  ModelsChanged,
+  ModelsFolder,
+};
+/** Whether the model features can run here, and why not. */
+export interface Features extends Omit<FeaturesDTO, "vcMissing"> {
+  vcMissing: string[];
+}
+/** A catalogue entry, or an installed model the catalogue no longer lists, with its state. */
+export interface Model extends Omit<ModelDTO, "roles" | "licences" | "active" | "pending"> {
+  roles: string[];
+  licences: LicenceDTO[];
+  /** The roles it holds, and those it is switched to once it has read every file. */
+  active: string[];
+  pending: string[];
+}
+/** The model manager's screen: the folder, the features and the catalogue with what is installed. */
+export interface ModelsState {
+  folder: ModelsFolder;
+  features: Features;
+  catalogueVersion: number;
+  /** Where new models come from: nowhere until the project's repository is published. */
+  updates: CatalogueUpdates;
+  models: Model[];
+}
+/** How a move of the models folder or a removal ended: the old files sent to the bin, and those left. */
+export interface ModelFilesLeft {
+  left: string[];
+  trashed: number;
+}
+/** A move of the models folder: where they are now, and what stayed behind. */
+export interface ModelsMove extends ModelFilesLeft {
+  path: string;
+}
+
+const modelOf = (m: ModelDTO): Model => ({
+  ...m,
+  roles: m.roles ?? [],
+  licences: m.licences ?? [],
+  active: m.active ?? [],
+  pending: m.pending ?? [],
+});
+
+/** The model manager's screen. */
+export async function models(): Promise<ModelsState> {
+  const st = await ModelService.Models();
+  return {
+    ...st,
+    features: { ...st.features, vcMissing: st.features.vcMissing ?? [] },
+    models: (st.models ?? []).map(modelOf),
+  };
+}
+/** The full text of one part of an entry's licences, or where to read it before the download. */
+export const licenceText = (id: string, part: string): Promise<LicenceText> => ModelService.LicenceText(id, part);
+/** Accepts the entry's licences, by the key shown with them, and starts its download. */
+export const downloadModel = (id: string, licenceKey: string): Promise<void> => ModelService.Download(id, licenceKey);
+/** Pauses a download, keeping what came. */
+export const pauseModel = (id: string): Promise<void> => ModelService.Pause(id);
+/** Goes on with a paused download. */
+export const resumeModel = (id: string): Promise<void> => ModelService.Resume(id);
+/** "Try again" or "Download again". */
+export const retryModel = (id: string): Promise<void> => ModelService.Retry(id);
+/** Takes a model or the pack out of the app: its files to the recycle bin, or listed when deleting is off. */
+export const removeModel = (id: string): Promise<ModelFilesLeft> =>
+  ModelService.Remove(id).then((r) => ({ trashed: r.trashed, left: r.left ?? [] }));
+/** Puts a ready model in a role; an embedder becomes active once it has read every file. */
+export const selectModel = (role: string, id: string): Promise<void> => ModelService.Select(role, id);
+/** Gives up a role's switch to its pending model: the active one stays. */
+export const cancelSwitch = (role: string): Promise<void> => ModelService.CancelSwitch(role);
+/** Makes path the models folder, taking the models along. */
+export const moveModelsFolder = (path: string): Promise<ModelsMove> =>
+  ModelService.MoveFolder(path).then((r) => ({ path: r.path, trashed: r.trashed, left: r.left ?? [] }));
+/** Shows the models folder in Explorer. */
+export const revealModelsFolder = (): Promise<void> => ModelService.RevealFolder();
+/** "Check for new models": looks for a newer catalogue, off while it has no address; nothing downloads. */
+export const checkForModels = (): Promise<CatalogueCheck> => ModelService.CheckForModels();
+/** About › Licences' rows of what was downloaded, read from the models folder. */
+export const downloadedLicences = (): Promise<DownloadedLicence[]> =>
+  ModelService.DownloadedLicences().then((l) => l ?? []);
+/** The files whose tags the owner confirmed or rejected, by tag type: what the comparison of taggers needs. */
+export const answeredFiles = (): Promise<Record<string, number>> =>
+  TagService.AnsweredFiles().then((c) => {
+    const out: Record<string, number> = {};
+    for (const [type, n] of Object.entries(c ?? {})) if (n !== undefined) out[type] = n;
+    return out;
+  });
+/** Calls back on every models.changed event. Returns the function that stops it. */
+export const onModelsChanged = (fn: (e: ModelsChanged) => void): (() => void) => on(ModelsChangedEvent, fn);
+/** Calls back with how far each model in a role has read the library (describe.progress). Returns the function that stops it. */
+export const onModelProgress = (fn: (models: ModelProgress[]) => void): (() => void) =>
+  on(DescribeProgressEvent, (d) => fn(d.models ?? []));
+
+// ---- find similar and the look-alike groups (ADR 0047 §5, §7; boards 25 and 11) ----
+
+/** Where find similar looks: every library folder, the folder it was asked from, or that folder and every one below it. */
+export type SimilarScope = "library" | "folder" | "below";
+export const SIMILAR_SCOPES: readonly SimilarScope[] = ["library", "folder", "below"];
+
+/** No image similarity model is in use. */
+export const REASON_NO_EMBEDDER = "no_embedder";
+/** None of the files asked about has been read by the model yet. */
+export const REASON_NOT_EMBEDDED = "not_embedded";
+/** The group is no longer there: the groups were made again. */
+export const REASON_LOOKALIKE_GROUP = "lookalike_group";
+
+/** What find similar is asked: one file, or several ("images like these"); dir is the folder of the scope. */
+export interface SimilarQuery {
+  files: readonly number[];
+  scope: SimilarScope;
+  dir: number;
+}
+
+/** The files found, most alike first, each with its cosine similarity; how many the scope holds and how many of them the model has read. */
+export interface Similar {
+  files: FileRow[];
+  similarity: number[];
+  inScope: number;
+  read: number;
+}
+
+/** The best 200 files like the ones asked about, most alike first; the files asked about are left out. */
+export async function findSimilar(q: SimilarQuery): Promise<Similar> {
+  const res = await LookalikeService.FindSimilar({ files: [...q.files], scope: q.scope, dir: q.dir, limit: 0 });
+  return { files: res.files ?? [], similarity: res.similarity ?? [], inScope: res.inScope, read: res.read };
+}
+
+/** The order of the groups: the most files first, or the most alike first. */
+export type LookalikeOrder = "largest" | "alike";
+
+/** One group as the list shows it: by its medoid, the file most like the others, and two more of its files. */
+export interface LookalikeGroup extends Omit<LookalikeGroupDTO, "others"> {
+  others: FileRow[];
+}
+
+/** A page of the groups, how many there are and how many files they hold, and the likeness two files need to be joined (0 to 1). */
+export interface LookalikePage {
+  groups: LookalikeGroup[];
+  total: number;
+  files: number;
+  tau: number;
+}
+
+/** The groups from offset, at most limit of them (100 at most), in an order. */
+export async function lookalikeGroups(offset: number, limit: number, order: LookalikeOrder): Promise<LookalikePage> {
+  const page = await LookalikeService.LookalikeGroups(offset, limit, order);
+  const groups = (page.groups ?? []).map((g) => ({ ...g, others: g.others ?? [] }));
+  return { groups, total: page.total, files: page.files, tau: page.tau };
+}
+/** The files of a group, by its ID. */
+export const lookalikeGroupFiles = (id: number): Promise<FileRow[]> =>
+  LookalikeService.LookalikeGroupFiles(id).then((r) => r ?? []);
+/** Raises the likeness two files need by a step and makes the groups again; the new likeness. */
+export const lookalikesTighter = (): Promise<number> => LookalikeService.LookalikesTighter();
+/** Lowers the likeness two files need by a step and makes the groups again; the new likeness. */
+export const lookalikesLooser = (): Promise<number> => LookalikeService.LookalikesLooser();
+/** Says a group's files are not alike: the group goes. One step of undo. */
+export const notAlike = (id: number): Promise<void> => LookalikeService.NotAlike(id);
+/** Takes one file out of a group. One step of undo. */
+export const takeOutOfGroup = (id: number, file: number): Promise<void> => LookalikeService.TakeOutOfGroup(id, file);
+/** Calls back when the groups were made again. Returns the function that stops it. */
+export const onLookalikesChanged = (fn: () => void): (() => void) => on(LookalikesChangedEvent, () => fn());
+
 // ---- phase 4 screens, part 2 (WP11b) ----
 // The governor's overrides and its readings (boards 6 and 7), the backlog per model, the photo tagger's
 // folder rules and the models on a file (board 48), how tags are scored (board 38), and "Find images for
@@ -1299,7 +1487,7 @@ export const pauseFor = (minutes: number = PAUSE_MINUTES): Promise<void> => JobS
 /** Ends "Pause for an hour". */
 export const endPause = (): Promise<void> => JobService.PauseFor(0);
 
-export type { GPUReading, ModelProgress, RoleRuleChange, TagScoring };
+export type { GPUReading, RoleRuleChange, TagScoring };
 /** The last reading of the graphics card. */
 export const gpuReading = (): Promise<GPUReading> => JobService.GPU();
 /** The programs running now, by file name: what "Add a program" offers. */
@@ -1323,7 +1511,7 @@ export const onDescribeProgress = (fn: (now: DescribeProgress) => void): (() => 
 
 /** The models of the catalogue and those installed, by ID, with the name the catalogue gives each. */
 export async function modelNames(): Promise<Map<string, string>> {
-  const state = await ModelCatalogue.Models();
+  const state = await ModelService.Models();
   return new Map((state.models ?? []).map((m) => [m.id, m.name]));
 }
 

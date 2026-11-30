@@ -86,6 +86,7 @@ func (m *Manager) endMove() {
 	m.moving = false
 	m.mu.Unlock()
 	m.changed("")
+	m.pump(m.baseCtx)
 }
 
 func (m *Manager) isMoving() bool {

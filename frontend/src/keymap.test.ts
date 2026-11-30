@@ -253,3 +253,21 @@ describe("undo, redo, favourites and saving a view (boards 40 to 42)", () => {
     expect(viewerCommandFor(press("s", ctrl))).toBeUndefined();
   });
 });
+
+describe("find similar's key (board 25)", () => {
+  const shift = { shiftKey: true };
+
+  it("is Shift and S in the browser and the viewer; S alone stays favourites", () => {
+    expect(commandFor(press("S", shift))).toBe("similar");
+    expect(commandFor(press("s"))).toBe("favourite");
+    expect(viewerCommandFor(press("S", shift))).toBe("similar");
+    expect(viewerCommandFor(press("s"))).toBe("favourite");
+  });
+
+  it("gives Shift no other key of the browser", () => {
+    expect(commandFor(press("Delete", shift))).toBeUndefined();
+    expect(commandFor(press("T", shift))).toBeUndefined();
+    expect(commandFor(press("S", { shiftKey: true, altKey: true }))).toBeUndefined();
+    expect(tabCommandFor(press("T", shift))).toBeUndefined();
+  });
+});

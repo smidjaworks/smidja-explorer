@@ -9,6 +9,7 @@ import type { LicensedPart, Licences } from "../api";
 import { errorText, t } from "../i18n";
 import * as lic from "../licences";
 import { Banner } from "../ui";
+import { DownloadedLicences } from "./DownloadedLicences";
 
 /** The card: a line on the app's own licence, then the components by part. */
 export function LicencesCard(): JSX.Element {
@@ -25,6 +26,7 @@ export function LicencesCard(): JSX.Element {
       ) : failed ? null : (
         <p class="hint">{t("about.licences.loading")}</p>
       )}
+      <DownloadedLicences />
     </div>
   );
 }

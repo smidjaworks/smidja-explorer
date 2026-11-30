@@ -17,6 +17,7 @@ import * as pins from "./pins";
 import type { Point } from "./popup";
 import * as rn from "./renaming";
 import * as sel from "./selection";
+import type { Asked } from "./similar";
 import * as views from "./savedviews";
 import * as s from "./state";
 import * as tagging from "./tagging";
@@ -200,6 +201,22 @@ export async function showInFolder(): Promise<void> {
   }
 }
 
+// ---- find similar (board 25) ----
+
+/** What a find similar from the open folder asks: the files, the name of the one, and the folder for the scope. */
+export function similarAsked(files: readonly number[]): Asked {
+  const dir = s.location.value?.dir;
+  const rows = files.map(s.row).filter((r): r is api.FileRow => r !== undefined);
+  const name = files.length === 1 ? (rows[0]?.name ?? "") : "";
+  return { files, name, dir: dir?.id ?? 0, dirName: dir?.name ?? "", rows };
+}
+
+/** Shift+S, the menu and the selection bar: "Find similar" on one file, "Find images like these" on several, in a new tab. */
+export function findSimilar(): void {
+  const files = selectedFiles();
+  if (files.length > 0) tabs.openSimilar(similarAsked(files));
+}
+
 /** "Move to the start" and "Move to the end" in a collection in your order. */
 export function moveInCollection(to: "start" | "end"): void {
   const id = s.filter.value.collection;
@@ -354,6 +371,7 @@ const commands: Readonly<Record<Command, () => void>> = {
   togglePin: () => void pins.togglePinned(pinTargets()),
   favourite: toggleFavourite,
   saveView: views.askSave,
+  similar: findSimilar,
 };
 
 export function run(command: Command): void {

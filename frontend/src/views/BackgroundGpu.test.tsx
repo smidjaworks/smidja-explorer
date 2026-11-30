@@ -21,7 +21,7 @@ describe("Settings, the graphics card", () => {
     const { fake } = await opened();
     expect(await screen.findByText("Other programs: 34% of the graphics card now · video encoder 0%")).toBeTruthy();
     expect(screen.getByText("Memory in use: 9.9 GB of 12 GB · 2.1 GB free")).toBeTruthy();
-    fake.models().gpu = { ...fake.models().gpu, readable: false };
+    fake.models.gpu = { ...fake.models.gpu, readable: false };
     expect(
       await screen.findByText(
         "The graphics card can't be read. Only the program list and the hours apply.",
