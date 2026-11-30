@@ -43,7 +43,10 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "twitter",
@@ -76,7 +79,11 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "artist",
+        "trust": 0.7
+      }
     },
     {
       "id": "danbooru",
@@ -98,6 +105,11 @@
               "name": "__hatsune_miku_vocaloid_drawn_by_some_artist__0123456789abcdef0123456789abcdef.png",
               "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef",
               "artist": "some_artist"
+            },
+            {
+              "name": "__hatsune_miku_vocaloid_drawn_by_painter_and_other_artist__0123456789abcdef0123456789abcdef.jpg",
+              "post": "https://danbooru.donmai.us/posts?md5=0123456789abcdef0123456789abcdef",
+              "artist": "painter_and_other_artist"
             }
           ]
         },
@@ -133,7 +145,10 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "artstation",
@@ -141,7 +156,10 @@
       "hosts": [
         "artstation.com",
         "cdna.artstation.com"
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "deviantart",
@@ -181,7 +199,10 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "pinterest",
@@ -211,14 +232,20 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "none"
+      }
     },
     {
       "id": "35photo",
       "name": "35photo",
       "hosts": [
         "35photo.pro"
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "zerochan",
@@ -252,14 +279,20 @@
             }
           ]
         }
-      ]
+      ],
+      "account": {
+        "role": "none"
+      }
     },
     {
       "id": "fanbox",
       "name": "pixivFANBOX",
       "hosts": [
         "fanbox.cc"
-      ]
+      ],
+      "account": {
+        "role": "artist"
+      }
     },
     {
       "id": "reddit",
@@ -267,14 +300,20 @@
       "hosts": [
         "reddit.com",
         "redd.it"
-      ]
+      ],
+      "account": {
+        "role": "none"
+      }
     },
     {
       "id": "civitai",
       "name": "Civitai",
       "hosts": [
         "civitai.com"
-      ]
+      ],
+      "account": {
+        "role": "none"
+      }
     }
   ]
 }

@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"reflib/internal/contracts"
 )
 
 // The curated list (ADR 0043). A new site is a new entry with a test name
@@ -33,6 +35,19 @@ type siteEntry struct {
 	// "www."), which give the post and the artist; their tests name
 	// addresses. They carry no weight: the referrer has its own.
 	Pages []patternEntry `json:"pages"`
+	// Account is the role of the account a post is under: "artist",
+	// "person" or "none"; every site gives one.
+	Account accountEntry `json:"account"`
+}
+
+type accountEntry struct {
+	Role  string  `json:"role"`
+	Trust float64 `json:"trust"` // 0 for no cap
+}
+
+// accountRoles are the roles an account may have, as the kind each states.
+var accountRoles = map[string]contracts.TagType{
+	"artist": contracts.TagArtist, "person": contracts.TagPerson, "none": "",
 }
 
 // patternEntry is a file-name pattern: a regular expression over the name
@@ -108,6 +123,11 @@ func newSite(e siteEntry) (site, error) {
 	if err := checkHosts(e.Hosts); err != nil {
 		return s, err
 	}
+	role, ok := accountRoles[e.Account.Role]
+	if !ok || e.Account.Trust < 0 || e.Account.Trust > 1 {
+		return s, fmt.Errorf("account %+v: a role of artist, person or none, and a trust from 0 to 1", e.Account)
+	}
+	s.Account = Account{Role: role, Trust: e.Account.Trust}
 	for _, pe := range e.Patterns {
 		p, err := newPattern(pe)
 		if err != nil {

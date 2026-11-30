@@ -35,6 +35,13 @@ type SourceClaim struct {
 	ReferrerURL string  `json:"referrerUrl,omitempty"` // the recorded origin, as recorded
 	Zone        int     `json:"zone,omitempty"`        // the recorded security zone
 	Confidence  float64 `json:"confidence"`
+	// Names are the names the claim states or proposes, each with its kind
+	// and where it came from (ADR 0049 §5): the artists, the people shown,
+	// a site's account, an artist's account proposed as another name. A
+	// name's Score is its confidence, 0 when it is the claim's (the
+	// producer's trust when the claim has none). The merge reads Names, not
+	// Artist, which is the post's author as the source spells it.
+	Names []RawTag `json:"names,omitempty"`
 }
 
 // SourceRead is what reading one file's sources found. Saving it replaces

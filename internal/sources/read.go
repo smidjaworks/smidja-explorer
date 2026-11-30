@@ -44,8 +44,9 @@ type Reader struct {
 
 // Pass is one run of the reader over files; it lists each folder once.
 type Pass struct {
-	r     Reader
-	names map[string]map[string]string // folder -> lower-case name -> name
+	r       Reader
+	names   map[string]map[string]string // folder -> lower-case name -> name
+	artists map[string]bool              // the known artists' keys, read once a pass; nil until then
 }
 
 // NewPass starts a pass.
@@ -71,6 +72,9 @@ func (p *Pass) Read(ctx context.Context, ids []c.FileID) (Tally, error) {
 	var t Tally
 	files, err := p.r.Lib.Files(ctx, ids)
 	if err != nil {
+		return t, err
+	}
+	if err := p.knownArtists(ctx); err != nil {
 		return t, err
 	}
 	for _, f := range files {
@@ -117,8 +121,29 @@ func (p *Pass) one(ctx context.Context, f c.File) (bool, error) {
 	if !readable {
 		return false, nil
 	}
-	in := Input{File: f.ID, Name: f.Name, MD5: strings.ToLower(f.MD5), Origin: o, HasOrigin: has, Sidecars: p.sidecars(path)}
+	in := Input{
+		File: f.ID, Name: f.Name, MD5: strings.ToLower(f.MD5), Origin: o, HasOrigin: has,
+		Sidecars: p.sidecars(path), Artists: p.artists,
+	}
 	return true, ignoreGone(p.r.Lib.SaveSourceRead(ctx, Derive(in)))
+}
+
+// knownArtists reads the keys of the artists the library knows, once a
+// pass: the names of the artist tags and their other names.
+func (p *Pass) knownArtists(ctx context.Context) error {
+	if p.artists != nil {
+		return nil
+	}
+	tags, err := p.r.Lib.Tags(ctx, c.TagArtist)
+	if err != nil {
+		return err
+	}
+	aliases, err := p.r.Lib.Aliases(ctx)
+	if err != nil {
+		return err
+	}
+	p.artists = KnownArtists(tags, aliases)
+	return nil
 }
 
 // origin reads what Windows recorded at download; readable is false when

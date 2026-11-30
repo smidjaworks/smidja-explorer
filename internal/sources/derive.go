@@ -12,7 +12,7 @@ import (
 
 // readerVersion changes when what a read derives changes; with the site
 // list's version it makes Version.
-const readerVersion = "2"
+const readerVersion = "3"
 
 // Version is what a read is made with: when it changes, every file is read
 // again in the background.
@@ -31,6 +31,10 @@ type Input struct {
 	Origin    c.Origin
 	HasOrigin bool
 	Sidecars  []Sidecar
+	// Artists are the keys (tagkey.Alias) of the artists the library
+	// knows, by a tag's name or another name of an artist tag: a file
+	// name's "a_and_b" is two artists only when both are among them.
+	Artists map[string]bool
 }
 
 // claim is one producer's word on the post, with where it came from.
@@ -76,11 +80,15 @@ func nameAndOrigin(in Input) []claim {
 		if page := sites.Match(in.Origin, ""); page.Site == o.Site && o.Site != "" {
 			o.PostURL, o.Artist = page.PostURL, page.Artist // what the recorded page names
 		}
+		if o.Artist != "" {
+			o.Names = []c.RawTag{account(o.Site, o.Artist, o.Confidence)}
+		}
 		out = append(out, claim{producer: c.ProducerOrigin, SourceClaim: o})
 	}
 	if m.From&sites.FromName != 0 {
 		out = append(out, claim{producer: c.ProducerFilename, SourceClaim: c.SourceClaim{
 			Site: m.Site, PostURL: m.PostURL, Artist: m.Artist, Tags: m.Tags, Tag: m.Tag, MD5: m.MD5, Confidence: m.NameConfidence,
+			Names: nameArtists(m.Artist, in.Artists, m.NameConfidence),
 		}})
 	}
 	return out
@@ -89,7 +97,7 @@ func nameAndOrigin(in Input) []claim {
 // sidecarClaim is what a sidecar says of the post, when it says anything:
 // the site it names, or the site of the post's address.
 func sidecarClaim(s Sidecar) (claim, bool) {
-	if s.PostURL == "" && s.Artist == "" && s.Site == "" {
+	if s.PostURL == "" && s.Artist == "" && s.Site == "" && len(s.Names) == 0 {
 		return claim{}, false
 	}
 	cl := claim{producer: c.ProducerSidecar, model: s.Format, SourceClaim: c.SourceClaim{PostURL: s.PostURL, Artist: s.Artist}}
@@ -100,6 +108,9 @@ func sidecarClaim(s Sidecar) (claim, bool) {
 	}
 	if cl.Site != "" {
 		cl.Confidence = weightSidecar
+	}
+	for _, n := range s.Names {
+		cl.Names = append(cl.Names, withRole(n, cl.Site, cl.Confidence))
 	}
 	return cl, true
 }
@@ -151,15 +162,18 @@ func sourceOf(site string, claims []claim, o c.Origin) (c.Source, bool) {
 	return s, true
 }
 
-// evidence is the rows of a read: each claim, and each sidecar's tags.
+// evidence is the rows of a read: each claim, and each sidecar's tags, a
+// bare one that is an artist the claims state guessed as that artist.
 func evidence(in Input, claims []claim) []c.Evidence {
 	out := []c.Evidence{}
 	for _, cl := range claims {
 		out = append(out, row(in.File, cl.producer, cl.model, c.EvidenceSource, cl.SourceClaim))
 	}
+	artists := statedArtists(claims)
 	for _, s := range in.Sidecars {
 		if len(s.Tags) > 0 {
-			out = append(out, row(in.File, c.ProducerSidecar, s.Format, c.EvidenceRawTags, slices.Clone(s.Tags)))
+			tags := sameFileArtist(slices.Clone(s.Tags), artists)
+			out = append(out, row(in.File, c.ProducerSidecar, s.Format, c.EvidenceRawTags, tags))
 		}
 	}
 	return out
