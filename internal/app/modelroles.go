@@ -230,3 +230,26 @@ func (k *Core) UseClassifier(cl *Classifier) {
 		cl.Conditioned = k.Describe.ConditionsChanged
 	}
 }
+
+// Tagger is the tagger of an installed model outside the registry, for a
+// comparison (ADR 0047 §3): only a ready tagger runs, whatever its role.
+func (m *ModelRoles) Tagger(ctx context.Context, id string) (c.Tagger, error) {
+	row, err := m.lib.Model(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if row.State != c.ModelReady {
+		return nil, errModelNotReady(id, string(row.State))
+	}
+	in, err := m.read(row)
+	if err != nil {
+		return nil, err
+	}
+	if in.Entry.Info.Producer != c.ProducerTagger || m.run.Tagger == nil {
+		return nil, errCompareNotTagger(id)
+	}
+	if len(in.Entry.Info.Vocabulary.Labels) == 0 {
+		in.Entry.Info.Vocabulary.Labels = row.Labels
+	}
+	return m.run.Tagger(in.Entry), nil
+}

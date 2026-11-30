@@ -87,8 +87,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built (WP11a)</span>
-<sc-for list="{{asBuilt}}" as="a" hint-placeholder-count="1"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{a.n}}</span> {{a.text}}</span></sc-for>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">As built (WP11a, the run)</span>
+<sc-for list="{{asBuilt}}" as="a" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{a.n}}</span> {{a.text}}</span></sc-for>
 </div>
 
 </div>
@@ -132,7 +132,11 @@ const questions = [
   { n: 'Q5', text: 'Switching the default tagger is a setting, not a step of undo.' },
 ];
 const asBuilt = [
-  { n: 'B1', text: "With fewer than 200 files answered in a kind, \"Not enough answers to compare\" with \"37 of 200 answered\" (the kind with most, general or character); from 200, \"No comparison yet\" until the report is built." },
+  { n: 'B1', text: "With fewer than 200 files answered in every kind, \"Not enough answers to compare\" with \"37 of 200 answered\" (the kind with most of character, series and general); from 200, \"No comparison yet\" with Compare while the other tagger is installed and ready, else Open Models." },
+  { n: 'B2', text: "The banner gives the legend only (its title \"Right means a tag you confirmed; wrong, one you rejected.\"); there is no generated summary line. A third button, Compare again, runs a new comparison; the report is replaced only when a run ends." },
+  { n: 'B3', text: "The groups are headers only, each with its count and \"Open them\", which opens the files as a view in a tab of their own; no strip of thumbnails. Per kind: the files where one tagger found a confirmed tag the other did not, and where one gave a rejected tag the other did not." },
+  { n: 'B4', text: "The question gives no time (nothing is measured, ADR 0039) and offers no download: Compare is offered once the other tagger is ready. The progress line has no time left." },
+  { n: 'B5', text: "The other tagger is the installed one of the tagging role first, else any installed tagger (JoyTag); Make the default shows only for one whose entry has the tagging role. Under the table, how many confirmed tags neither tagger knows, and the files either could not read." },
 ];
 return { yes: true, asBuilt, tabs, cols, head, rows, tilesA, tilesB, ask, rules, questions };
 }

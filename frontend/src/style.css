@@ -2827,3 +2827,38 @@ textarea {
 .bg-hours__field {
   width: 96px;
 }
+
+/* The comparison of the taggers (board 47). */
+.compare__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.compare__heading {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+
+.compare__note {
+  color: var(--mute);
+}
+
+.compare__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.compare__run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 640px;
+}
+
+.compare__run > .ap-progress {
+  align-self: stretch;
+}

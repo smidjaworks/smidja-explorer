@@ -9,6 +9,7 @@ import type { SimilarSearch } from "../similar";
 
 /** "Similar to a.jpg", "Like these 6 files", or "Look-alike group of 214 files": the tab's label and the heading. */
 export function similarTitle(search: SimilarSearch): string {
+  if (search.view) return search.view.title;
   if (search.group) return t("similar.tab.group", { count: search.files.length });
   if (search.files.length === 1) return t("similar.tab.one", { name: search.name });
   return t("similar.tab.many", { count: search.files.length });
@@ -16,6 +17,7 @@ export function similarTitle(search: SimilarSearch): string {
 
 /** The line under the heading: what the order is. */
 export function similarBody(search: SimilarSearch): string {
+  if (search.view) return search.view.body;
   if (search.group) return t("similar.body.group");
   return t(search.files.length === 1 ? "similar.body.one" : "similar.body.many");
 }
