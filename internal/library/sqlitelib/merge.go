@@ -240,7 +240,7 @@ type mergeShape struct {
 }
 
 // replaceMerge swaps the file's suggested rows and review items (but the
-// resolver's new_tag ones) for the result's, and says whether they differ.
+// kept ones: new_tag, recheck) for the result's, and says whether they differ.
 func (l *Library) replaceMerge(ctx context.Context, tx bun.Tx, file c.FileID, r c.MergeResult) (bool, error) {
 	before, err := shapeOf(ctx, tx, file)
 	if err != nil {
@@ -251,7 +251,7 @@ func (l *Library) replaceMerge(ctx context.Context, tx bun.Tx, file c.FileID, r 
 		return false, err
 	}
 	if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("file_id = ?", int64(file)).
-		Where("kind <> ?", c.ReviewNewTag).Exec(ctx); err != nil {
+		Where("kind NOT IN (?)", bun.List(c.KeptReviewKinds)).Exec(ctx); err != nil {
 		return false, err
 	}
 	if err := l.suggest(ctx, tx, file, r.Assignments); err != nil {
@@ -279,6 +279,6 @@ func shapeOf(ctx context.Context, tx bun.Tx, file c.FileID) (mergeShape, error) 
 		return s, err
 	}
 	err := tx.NewSelect().Model(&s.Items).Column("kind", "type", "candidates", "raw", "proposed", "key", "score").
-		Where("file_id = ?", int64(file)).Where("kind <> ?", c.ReviewNewTag).Order("kind", "key").Scan(ctx)
+		Where("file_id = ?", int64(file)).Where("kind NOT IN (?)", bun.List(c.KeptReviewKinds)).Order("kind", "key").Scan(ctx)
 	return s, err
 }

@@ -167,8 +167,8 @@ Nothing made before this ADR is deleted or changed without the owner. Three part
   - its text is a site account or author the sources recorded (`site_account`, `sources.author`);
   - it was made before this ADR and its tag is a character or series while the census states it as an artist (`legacy`).
 
-  Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step.
-- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. So the wrong suggestions stop as soon as this ships, before the owner answers anything.
+  Each row: the other name, its tag and kind, the reason with its count, "This is a different tag" (the dialog above, its kind preset), and **"It is the same"**, which keeps the answer with the other name (`checked_at`) so it is not listed again until the reason's count doubles. Both are one undo step. Redoing a split writes its Check again items again; undoing it takes them away.
+- **While an other name is listed**, it is under suspicion: what it resolves can be Not sure but never a suggestion (§8), until the owner answers. The list is one, `merge.AliasChecks`: the merge, the census and the tag manager read it alike, with the counts "It is the same" kept in the setting `tags.aliasChecks`. So the wrong suggestions stop as soon as this ships, before the owner answers anything.
 
 No migration rewrites the vocabulary. The new merge rules have a new version, so every library file is merged again in the background ([0045 §6](0045-phase-3-merge-review-and-search.md)); the census runs once over the evidence to fill the stated kinds.
 
@@ -181,7 +181,7 @@ No migration rewrites the vocabulary. The new merge rules have a new version, so
 - **Single-valued kinds: medium only.** Artist, person, character and series take any number. The conflict item remains for medium; two sources naming two artists give two artist suggestions. `open` drops other candidates of a kind only for medium.
 - **A character's series**: a suggested character proposes each of its stored series at the character's confidence, as `Tag.Parent` did for one.
 - **The Danbooru tag part** is split as now, against every key; a known artist key in it is left out (the artist part of the name says who drew it).
-- **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`) and the reason code of the guess; a new character carries every series proposed.
+- **New names carry their kind source**: `ReviewItem.KindSource` (`stated`, `guessed`); the reason code of the guess is not stored, and Review's group recomputes it with `merge.Candidates` on the group's sample file, with the merge's hints; a new character carries every series proposed.
 - **`merge.Lost(evidence, before, after, rules)`**: the tags a file's evidence gave with one vocabulary and not with another, for §7.
 - **Trust** stays as in 0045 and 0047, except an account taken from a Twitter/X page address (0.7). `merge.Version` goes to `2`.
 
@@ -223,19 +223,21 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 |---|---|
 | `ReviewAPI.CreateTags([]NewTagDTO)` | `NewTagDTO.KeepKey bool`, `NewTagDTO.Series []TagID`; a taken name is refused with `tag_name_taken`; never takes an existing tag |
 | `ReviewAPI.MapName(key, tag)` | Refuses `alias_kind_mismatch` (values: key, stated kind, tag, its kind) |
-| `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck` |
-| `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again |
+| `ReviewAPI.Groups` / `ReviewGroup` | `kindSource`, `kindReason`, `from` (where the name came from: the first piece of evidence behind it on the group's first file), `pair` (the translated name it came with), `series` (proposed); the group kind `recheck`, whose `name` is the other name split off; `ReviewCount.recheck` |
+| `ReviewAPI.Recheck(files, tag, keep bool)` | Answers Check again: keep leaves the tag confirmed, otherwise it is taken off; the items go either way |
 | `TagAPI.AddAlias(tag, alias, anyway bool)` | Refusals `alias_is_tag`, `alias_kind_stated`; `anyway` overrides the second only |
-| `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind` |
+| `TagAPI.Merge(from, into)` | Refuses `tag_merge_kind`; two characters keep the series of both |
+| `TagAPI.ChangeKindAndMerge(from, into)` | "Change the kind and merge" of Possible duplicates, one step |
 | `TagAPI.SetSeries(tag, []TagID)` | Replaces `SetSeries(tag, TagID)`; a character only |
-| `TagAPI.SplitAlias(tag, alias, kind, name) (TagDTO, error)` | "This is a different tag" |
-| `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count |
-| `TagAPI.KeepAlias(tag, alias)` | "It is the same" |
-| `TagAPI.Related(tag) ([]RelationDTO, error)` | Per kind of the other tags: tag ID and files, the most first, at most 50 per kind |
+| `TagAPI.SplitAlias(tag, alias, kind, name) (TagDTO, error)` | "This is a different tag"; `alias_unknown` when the tag no longer has the alias |
+| `TagAPI.AliasesToCheck() ([]AliasCheckDTO, error)` | Text, tag, reason code, count, the kind to preset, the tag of another kind so named |
+| `TagAPI.KeepAlias(tag, alias)` | "It is the same"; the reason's count at that moment is kept in the setting `tags.aliasChecks`, against which "doubles" is measured |
+| `TagAPI.Related(tag) ([]RelationDTO, error)` | One row per relation of §4 (`series`, `characters`, `drawn_by`, `cosplayed_by`, `appears_with`, `draws`, `cosplays`, `photographed_by`), each with its kind: tag ID and files, the most first, at most 50, and how many more |
 | `TagAPI.Complete(text)` / `TagAPI.AddNew(files, text)` | Read the kind prefix of §6; `Complete` answers the kind it names (or none) with the tags found |
-| `TagDTO.Aliases` | Becomes `[]AliasDTO{text, origin, suspect}` |
+| `TagDTO.Aliases` | Stays the texts, which the UI's matching reads; `OtherNames []AliasDTO{text, origin, site, suspect}` beside it, `suspect` filled in `Managed` |
 | `TagDTO.Parent` | Becomes `Series []TagID`; a series' `Characters` count |
-| `ImportDTO` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}` |
+| `TagPairDTO` | `Across` when the two are of two kinds |
+| `ImportResult` | `AliasesSkipped` and the list `[]SkippedAliasDTO{text, tag, kind, reason}`; the reasons `alias_is_tag` and `alias_taken` |
 
 **Contracts**: `TagPerson` and `TagMeta` beside the six kinds; `Tag.Parent` becomes `Tag.Series []TagID`.
 
@@ -245,7 +247,8 @@ Every board is drawn and agreed with the owner before UI code ([design rules](..
 - `SetSeries(character, []TagID)`, `Series(tags)`, `Characters(series)`.
 - `CheckAlias(step, text)`; `Related(tag) ([]TagCooccurrence, error)`; `FilesWithTag(tag, states)` if no existing call serves.
 - `PutNameKinds` / `NameKinds(keys)`: the name census's stated kinds per key.
-- `SplitAlias` is app code over existing store calls inside one step.
+- `PutRecheck(items)` and `ResolveRecheck(files, tag)`: Check again items, which the merge keeps as it keeps `new_tag` ones; `SourceAuthors()`: the authors and handles the sources recorded, for `site_account`.
+- `SplitAlias` is app code over existing store calls inside one step. Check again is written after it from `merge.Candidates` with the two vocabularies; an undo of the split drops the items whose other name is its tag's again.
 
 **Schema** (`library.db`, one new up and down pair, `internal/library/sqlitelib/migrations/<date>_tag_identity.tx.{up,down}.sql`):
 

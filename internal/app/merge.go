@@ -194,19 +194,38 @@ func (m *Merge) hinted(ctx context.Context, inputs []c.MergeInput, rules merge.R
 	if err != nil {
 		return nil, err
 	}
+	m.mu.Lock()
+	labels := m.labels
+	m.mu.Unlock()
+	return withHints(ctx, m.lib, v, inputs, rules, labels)
+}
+
+// withHints is v with the census's stated kinds of the inputs' names and
+// the labels' kinds.
+func withHints(ctx context.Context, lib c.TagStore, v *merge.Vocabulary, inputs []c.MergeInput, rules merge.Rules, labels map[string]c.TagType) (*merge.Vocabulary, error) {
 	var keys []string
 	for _, in := range inputs {
 		keys = append(keys, merge.Keys(in.Evidence, rules)...)
 	}
 	slices.Sort(keys)
-	stated, err := m.lib.NameKinds(ctx, slices.Compact(keys))
+	stated, err := lib.NameKinds(ctx, slices.Compact(keys))
 	if err != nil {
 		return nil, err
 	}
-	m.mu.Lock()
-	labels := m.labels
-	m.mu.Unlock()
 	return v.With(merge.Hints{Stated: stated, Labels: labels}), nil
+}
+
+// hintedVocabulary is the vocabulary the merge would read these files
+// with, for explaining what it made of them.
+func (k *Core) hintedVocabulary(ctx context.Context, inputs []c.MergeInput) (*merge.Vocabulary, error) {
+	if k.Merge != nil {
+		return k.Merge.hinted(ctx, inputs, k.Merge.Rules())
+	}
+	v, err := readVocabulary(ctx, k.Lib)
+	if err != nil {
+		return nil, err
+	}
+	return withHints(ctx, k.Lib, v, inputs, merge.DefaultRules(), nil)
 }
 
 // vocabulary is the vocabulary the merge looks names up in, read once
@@ -231,6 +250,13 @@ func (m *Merge) vocabulary(ctx context.Context) (*merge.Vocabulary, error) {
 // readVocabulary reads the tags, the aliases and the ignored names, with
 // the aliases under suspicion (ADR 0049 §7).
 func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, error) {
+	return vocabularyWith(ctx, lib, nil)
+}
+
+// vocabularyWith is readVocabulary with this alias put in place of the
+// stored one of its text, if given: the vocabulary as it was before a
+// split.
+func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vocabulary, error) {
 	tags, err := lib.Tags(ctx, "")
 	if err != nil {
 		return nil, err
@@ -238,6 +264,9 @@ func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, erro
 	aliases, err := lib.Aliases(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if put != nil {
+		aliases = append(slices.DeleteFunc(aliases, func(a c.Alias) bool { return a.Text == put.Text }), *put)
 	}
 	ignored, err := lib.IgnoredNames(ctx)
 	if err != nil {
@@ -250,16 +279,6 @@ func readVocabulary(ctx context.Context, lib c.Library) (*merge.Vocabulary, erro
 	v := merge.NewVocabulary(tags, aliases, ignored)
 	v.Suspect(checks)
 	return v, nil
-}
-
-// aliasChecks are the aliases under suspicion, from the census's stated
-// kinds of their texts.
-func aliasChecks(ctx context.Context, lib c.TagStore, tags []c.Tag, aliases []c.Alias) ([]merge.AliasCheck, error) {
-	stated, err := lib.NameKinds(ctx, mapSlice(aliases, func(a c.Alias) string { return a.Text }))
-	if err != nil {
-		return nil, err
-	}
-	return merge.AliasChecks(tags, aliases, stated), nil
 }
 
 // UseMerge has the library merged in the background: held with the

@@ -96,11 +96,16 @@ const (
 	ReasonTagMergeSelf       = "tag_merge_self"        // a tag cannot be merged into itself
 	ReasonAliasEmpty         = "alias_empty"           // an alias needs more than spaces, '#' and '_'
 	ReasonAliasTaken         = "alias_taken"           // values: alias, tag (the other tag's ID), name; another tag has this alias
+	ReasonAliasIsTag         = "alias_is_tag"          // values: alias, tag, name, kind (of the tag so named); the name of a tag of another kind
+	ReasonAliasKindStated    = "alias_kind_stated"     // values: alias, kind (stated), count (files); the sources state the text as another kind
+	ReasonAliasKindMismatch  = "alias_kind_mismatch"   // values: key, kind (stated), tag, name, tagKind; a stated name onto a tag of another kind
+	ReasonTagMergeKind       = "tag_merge_kind"        // values: tag, name, kind, into, intoName, intoKind; a merge of two kinds
+	ReasonAliasUnknown       = "alias_unknown"         // values: alias; an other name the tag no longer has
 	ReasonTrayText           = "tray_text"             // the text of the tray menu came without its items
 	ReasonAutostartFailed    = "autostart_failed"      // values: detail; Windows refused to start the app with it, or to stop
 	ReasonPinUnknown         = "pin_unknown"           // a pin that was removed
 	ReasonPinIcon            = "pin_icon"              // values: icon, tint; one the sidebar does not offer
-	ReasonReviewKind         = "review_kind"           // values: kind; not one of suggested, unsure, conflict, unresolved
+	ReasonReviewKind         = "review_kind"           // values: kind; not one of suggested, unsure, conflict, unresolved, recheck
 	ReasonReviewPick         = "review_pick"           // values: key, tag; a pick that is not one of the conflict's candidates
 	ReasonCollectionUnknown  = "collection_unknown"    // a collection that was deleted
 	ReasonCollectionBuiltin  = "collection_builtin"    // Favourites is not renamed, moved or deleted

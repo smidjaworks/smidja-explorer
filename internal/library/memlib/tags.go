@@ -2,6 +2,7 @@ package memlib
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 
@@ -173,6 +174,37 @@ func (l *Library) ReviewItems(_ context.Context, kind c.ReviewKind, limit int) (
 
 func (l *Library) ResolveReview(_ context.Context, id c.ReviewID) error {
 	return remove(l, l.reviews, id)
+}
+
+func (l *Library) PutRecheck(_ context.Context, items []c.ReviewItem) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, item := range items {
+		if l.files[item.File] == nil {
+			continue
+		}
+		for id, had := range l.reviews {
+			if had.File == item.File && had.Kind == c.ReviewRecheck && had.Key == item.Key {
+				delete(l.reviews, id)
+			}
+		}
+		l.nextRev++
+		item.ID, item.Kind = l.nextRev, c.ReviewRecheck
+		l.reviews[item.ID] = item
+	}
+	return nil
+}
+
+func (l *Library) ResolveRecheck(_ context.Context, files []c.FileID, tag c.TagID) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	key := c.ReviewKey([]c.TagID{tag})
+	for id, item := range l.reviews {
+		if item.Kind == c.ReviewRecheck && item.Key == key && slices.Contains(files, item.File) {
+			delete(l.reviews, id)
+		}
+	}
+	return nil
 }
 
 // TakeOff is the owner taking a tag off files by hand (ADR 0034).

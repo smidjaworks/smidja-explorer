@@ -3,17 +3,80 @@ package api
 // Tags and review
 
 type TagDTO struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	Type   string `json:"type"`
-	Parent int64  `json:"parent"` // a character's series; 0 = none
-	Count  int    `json:"count"`  // files in the library that carry it, confirmed
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+	// Series are a character's series by ID, the lowest first; empty for
+	// none (ADR 0049 §4). Characters is, for a series, how many characters
+	// it has.
+	Series     []int64 `json:"series"`
+	Characters int     `json:"characters"`
+	Count      int     `json:"count"` // files in the library that carry it, confirmed
 	// Suggested is, in Managed only, the library files that have it only
 	// suggested, as the review screen counts them (ADR 0045 §9).
-	Suggested int      `json:"suggested"`
-	Aliases   []string `json:"aliases"`
+	Suggested int `json:"suggested"`
+	// Aliases are the texts of its other names, by text; OtherNames the
+	// same with where each came from and whether it is under suspicion.
+	Aliases    []string   `json:"aliases"`
+	OtherNames []AliasDTO `json:"otherNames"`
 	// Description says what an image with the tag shows (ADR 0036).
 	Description string `json:"description"`
+}
+
+// AliasDTO is an other name of a tag (ADR 0049 §3): its text, how it was
+// made ("" before ADR 0049, "manual", "review", "merge", "import",
+// "split"), the site it came from if any, and Suspect when Other names to
+// check lists it: what it resolves is at most Not sure until the owner
+// answers.
+type AliasDTO struct {
+	Text    string `json:"text"`
+	Origin  string `json:"origin"`
+	Site    string `json:"site"`
+	Suspect bool   `json:"suspect"`
+}
+
+// AliasCheckDTO is a row of Other names to check (ADR 0049 §7): an other
+// name, its tag, why it is listed and the count behind the reason. Reason
+// is "stated_kind" (sources state the text as Kind on Count files),
+// "other_kind_name" (the text is the name of Other, a tag of Kind),
+// "site_account" (a site account or author the sources recorded) or
+// "legacy" (made before ADR 0049, of a character or series the census
+// states as an artist on Count files). Kind is the kind the dialog of
+// "This is a different tag" is preset to.
+type AliasCheckDTO struct {
+	Text   string `json:"text"`
+	Tag    int64  `json:"tag"`
+	Reason string `json:"reason"`
+	Kind   string `json:"kind"`
+	Count  int    `json:"count"`
+	Other  int64  `json:"other"`
+}
+
+// The reasons of AliasCheckDTO.
+const (
+	AliasCheckStatedKind    = "stated_kind"
+	AliasCheckOtherKindName = "other_kind_name"
+	AliasCheckSiteAccount   = "site_account"
+	AliasCheckLegacy        = "legacy"
+)
+
+// RelationDTO is one relation of a tag (ADR 0049 §4): the other tags of
+// one kind, the most files first, at most 50; More says how many more
+// there are. Relation names the row: "series" and "characters" (stored),
+// "drawn_by", "cosplayed_by", "appears_with", "draws", "cosplays",
+// "photographed_by" (computed from the files that have both confirmed).
+type RelationDTO struct {
+	Relation string       `json:"relation"`
+	Kind     string       `json:"kind"`
+	Tags     []RelatedDTO `json:"tags"`
+	More     int          `json:"more"`
+}
+
+// RelatedDTO is a tag of a relation and the files it shares with the tag;
+// 0 for the stored relations.
+type RelatedDTO struct {
+	Tag   int64 `json:"tag"`
+	Files int   `json:"files"`
 }
 
 // TagCompletion is what the tag field's list shows for the text typed
@@ -38,11 +101,14 @@ type TagCount struct {
 
 // TagPairDTO is two tags that may be the same (ADR 0045 §9), with why:
 // "alike" (names alike), "kind" (the same name in two kinds) or "alias"
-// (A's name is an other name of B). Otherwise A has the lower ID.
+// (A's name is an other name of B). Otherwise A has the lower ID. Across
+// says the two are of two kinds: the tag manager offers "Not the same"
+// and "Change the kind and merge", never a plain merge (ADR 0049 §10).
 type TagPairDTO struct {
 	A      int64  `json:"a"`
 	B      int64  `json:"b"`
 	Reason string `json:"reason"`
+	Across bool   `json:"across"`
 }
 
 // How a tag is scored by the classifier (board 38, ADR 0044): its rule
@@ -135,17 +201,43 @@ type TagAPI interface {
 	// being a character loses its series; a series that stops being one
 	// loses its characters.
 	SetKind(tag int64, kind string) error
-	// SetSeries sets a character's series; 0 clears it.
-	SetSeries(tag int64, series int64) error
+	// SetSeries replaces a character's series (ADR 0049 §4); none clears
+	// them. A tag that is not a character is refused with
+	// tag_not_character, a series that is not one with tag_not_series.
+	SetSeries(tag int64, series []int64) error
 	// AddAlias gives a tag another name, normalised (lower case, no '#',
-	// spaces for '_'); an alias of another tag is refused with alias_taken.
-	AddAlias(tag int64, alias string) error
+	// spaces for '_'). An alias of another tag is refused with
+	// alias_taken; the name of a tag of another kind with alias_is_tag; a
+	// text the library's sources state as another kind with
+	// alias_kind_stated, which anyway overrides (ADR 0049 §3).
+	AddAlias(tag int64, alias string, anyway bool) error
 	// RemoveAlias takes an alias off a tag.
 	RemoveAlias(tag int64, alias string) error
-	// Merge folds one tag into another: its files, its name and aliases as
-	// aliases, its description if into has none. A file that has both keeps
-	// the stronger state: confirmed, then rejected, then suggested.
+	// SplitAlias is "This is a different tag" (ADR 0049 §7), one step: the
+	// alias comes off the tag; a tag of the kind and name is made or
+	// found, with the alias as its other name when the name's key differs;
+	// the files of the old tag are merged again, and where it is confirmed
+	// and lost its support a Check again item is written. It returns the
+	// new tag.
+	SplitAlias(tag int64, alias, kind, name string) (TagDTO, error)
+	// AliasesToCheck lists Other names to check (ADR 0049 §7), by tag and
+	// text.
+	AliasesToCheck() ([]AliasCheckDTO, error)
+	// KeepAlias is "It is the same": the alias is kept as checked, and not
+	// listed again until its reason's count doubles.
+	KeepAlias(tag int64, alias string) error
+	// Related lists the relations of a tag (ADR 0049 §4): a character's
+	// series and a series' characters as stored, the rest computed from
+	// the confirmed tags of the library's files.
+	Related(tag int64) ([]RelationDTO, error)
+	// Merge folds one tag into another of the same kind: its files, its
+	// name and aliases as aliases, its description if into has none. A
+	// file that has both keeps the stronger state: confirmed, then
+	// rejected, then suggested. Two kinds are refused with tag_merge_kind.
 	Merge(from, into int64) error
+	// ChangeKindAndMerge folds a tag of another kind into a tag, in one
+	// step: "Change the kind and merge" of Possible duplicates.
+	ChangeKindAndMerge(from, into int64) error
 	// Delete removes a tag from every file, with its aliases. Files stay.
 	Delete(tag int64) error
 	// DeleteEmpty deletes every tag no file carries, confirmed or

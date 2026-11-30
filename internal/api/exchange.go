@@ -135,6 +135,21 @@ type ImportResult struct {
 	LeftOut   int   `json:"leftOut"`   // files of roots left out
 	NotesKept int   `json:"notesKept"` // files whose note here differed from the export's
 	Step      int64 `json:"step"`      // the step of undo; 0 when nothing was written
+	// AliasesSkipped are the export's other names not added here, listed
+	// in SkippedAliases (ADR 0049 §3).
+	AliasesSkipped int               `json:"aliasesSkipped"`
+	SkippedAliases []SkippedAliasDTO `json:"skippedAliases"`
+}
+
+// SkippedAliasDTO is an other name of an export not added here: its text,
+// the tag it was for here, that tag's kind, and why: "alias_is_tag" (the
+// text is the name of a tag of another kind here) or "alias_taken"
+// (another tag here has it).
+type SkippedAliasDTO struct {
+	Text   string `json:"text"`
+	Tag    int64  `json:"tag"`
+	Kind   string `json:"kind"`
+	Reason string `json:"reason"`
 }
 
 // UnmatchedFile is a file of the last import that was not matched.

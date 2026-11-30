@@ -44,7 +44,7 @@ func TestAddNewNeverCrossesAStatedKind(t *testing.T) {
 	if err != nil || artist.ID == shenhe.ID || artist.Type != "artist" {
 		t.Fatalf("a stated kind found the character: %+v, %v", artist, err)
 	}
-	if err := tags.AddAlias(shenhe.ID, "shen he"); err != nil {
+	if err := tags.AddAlias(shenhe.ID, "shen he", false); err != nil {
 		t.Fatal(err)
 	}
 	if byAlias, _ := tags.AddNew(a, "character:Shen_He"); byAlias.ID != shenhe.ID {
@@ -93,7 +93,7 @@ func TestCompleteAnswersTheKindAndTheTagsFound(t *testing.T) {
 	shen, _ := tags.AddNew(a, "artist:Shen")
 	ashen, _ := tags.AddNew(a, "artist:Ashen")
 	brush, _ := tags.AddNew(a, "artist:Brush")
-	if err := tags.AddAlias(brush.ID, "shen brush"); err != nil {
+	if err := tags.AddAlias(brush.ID, "shen brush", false); err != nil {
 		t.Fatal(err)
 	}
 	coat, _ := tags.AddNew(a, "wip:coat")

@@ -59,7 +59,7 @@ export async function withSeries(made: readonly api.Tag[], series: string): Prom
     parent = await api.addNewTag([], series);
     await api.setTagKind(parent.id, "series");
   }
-  await api.setTagSeries(character.id, parent.id);
+  await api.setTagSeries(character.id, [parent.id]);
 }
 
 /** Reads the vocabulary again; an older read that answers late is dropped. */

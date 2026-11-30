@@ -72,7 +72,9 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	}
 	defer k.undo.send()
 	w := &importWriter{run: run, step: step, places: map[int][]placed{}, keyHere: map[string]c.FileID{}}
-	w.result = api.ImportResult{Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step)}
+	w.result = api.ImportResult{
+		Matched: len(run.matches), LeftOut: run.leftOut, Step: int64(step), SkippedAliases: []api.SkippedAliasDTO{},
+	}
 	for _, why := range run.missed {
 		countMissed(&w.result, why)
 	}
@@ -80,6 +82,7 @@ func (k *Core) writeImport(ctx context.Context, run *importRun) error {
 	if err := k.settleVocab(ctx, step, run); err != nil {
 		return err
 	}
+	w.result.SkippedAliases, w.result.AliasesSkipped = run.vocab.skipped, len(run.vocab.skipped)
 	k.setExchange(true, func(x *api.Exchange) { x.State, x.Done, x.Total = api.ExchangeSaving, 0, len(run.matches) })
 	if err := k.openRest(w); err != nil {
 		log.Printf("import: the files not matched are not kept: %v", err)

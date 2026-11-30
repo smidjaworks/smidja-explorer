@@ -77,6 +77,21 @@ func (l *Library) SourcesOf(_ context.Context, file c.FileID) ([]c.Source, error
 	return out, nil
 }
 
+func (l *Library) SourceAuthors(_ context.Context) ([]string, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []string{}
+	for _, s := range l.sources {
+		for _, name := range []string{s.Author, s.AuthorHandle} {
+			if name != "" {
+				out = append(out, name)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
 // FilesToEnrich lists files with a recorded download page and no source yet,
 // lowest ID first.
 func (l *Library) FilesToEnrich(_ context.Context, limit int) ([]c.FileID, error) {

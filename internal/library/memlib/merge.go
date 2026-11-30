@@ -221,7 +221,7 @@ func (l *Library) shapeOf(file c.FileID) string {
 		}
 	}
 	for _, item := range l.itemsOf(file) {
-		if item.Kind != c.ReviewNewTag {
+		if item.Kind.Merged() {
 			item.ID = 0
 			s.Items = append(s.Items, item)
 		}
@@ -246,7 +246,7 @@ func (l *Library) itemsOf(file c.FileID) []c.ReviewItem {
 }
 
 // replaceMerge swaps a file's suggested rows and review items (but the
-// resolver's new_tag ones) for the result's. The lock is held.
+// kept ones: new_tag, recheck) for the result's. The lock is held.
 func (l *Library) replaceMerge(file c.FileID, r c.MergeResult) {
 	on := l.assigned[file]
 	if on == nil {
@@ -259,7 +259,7 @@ func (l *Library) replaceMerge(file c.FileID, r c.MergeResult) {
 		}
 	}
 	for id, item := range l.reviews {
-		if item.File == file && item.Kind != c.ReviewNewTag {
+		if item.File == file && item.Kind.Merged() {
 			delete(l.reviews, id)
 		}
 	}
@@ -312,6 +312,8 @@ func (l *Library) ReviewCounts(_ context.Context) (c.ReviewCounts, error) {
 			out.Conflicts++
 		case c.ReviewUnresolved:
 			names[item.Key] = true
+		case c.ReviewRecheck:
+			out.Recheck++
 		}
 	}
 	out.NewNames, out.Files = len(names), len(waiting)
@@ -349,15 +351,17 @@ func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 	byKey := map[string]*c.ReviewGroup{}
 	sums := map[string]float64{}
 	sites := map[string]map[string]int{}
-	add := func(e keyedEntry, t c.TagType, name string) {
+	add := func(e keyedEntry, t c.TagType, name string, from c.KindSource) {
 		key := e.key
 		g := byKey[key]
 		if g == nil {
-			g = &c.ReviewGroup{Kind: kind, Key: key, Type: t, Name: name}
+			g = &c.ReviewGroup{Kind: kind, Key: key, Type: t, Name: name, Sample: e.File}
 			byKey[key] = g
 			sites[key] = map[string]int{}
 		}
 		g.Files++
+		g.Sample = min(g.Sample, e.File)
+		g.KindSource = max(g.KindSource, from)
 		sums[key] += float64(e.Score)
 		if r, ok := l.reads[e.File]; ok && kind != c.ReviewSuggested {
 			sites[key][r.Site]++
@@ -371,15 +375,11 @@ func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 	}
 	for _, e := range l.entries(kind, "") {
 		if kind == c.ReviewSuggested {
-			add(e, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "")
+			add(e, l.tags[c.ReviewKeyTags(e.key)[0]].Type, "", "")
 			continue
 		}
 		item := l.reviews[e.Item]
-		name := ""
-		if item.Proposed != nil {
-			name = item.Proposed.Name
-		}
-		add(e, item.Type, name)
+		add(e, item.Type, itemName(item), item.KindSource)
 	}
 	out := make([]c.ReviewGroup, 0, len(byKey))
 	for key, g := range byKey {
@@ -388,6 +388,18 @@ func (l *Library) groups(kind c.ReviewKind) []c.ReviewGroup {
 		out = append(out, *g)
 	}
 	return out
+}
+
+// itemName is the name a review item's group shows: a new name as found,
+// or the other name Check again is about.
+func itemName(item c.ReviewItem) string {
+	switch {
+	case item.Kind == c.ReviewRecheck && len(item.Raw) > 0:
+		return item.Raw[0].Text
+	case item.Proposed != nil:
+		return item.Proposed.Name
+	}
+	return ""
 }
 
 // commonSite is the known site most files came from, the first by ID on a

@@ -134,18 +134,18 @@ func TestAliasesAndSeries(t *testing.T) {
 	hero, _ := tags.AddNew([]int64{a}, "hero")
 	saga, _ := tags.AddNew([]int64{a}, "saga")
 
-	if err := tags.AddAlias(rim.ID, " #Rim_Lighting "); err != nil {
+	if err := tags.AddAlias(rim.ID, " #Rim_Lighting ", false); err != nil {
 		t.Fatal(err)
 	}
-	if err := tags.AddAlias(rim.ID, "rim lighting"); err != nil {
+	if err := tags.AddAlias(rim.ID, "rim lighting", false); err != nil {
 		t.Errorf("its own alias again: %v", err)
 	}
-	err := tags.AddAlias(hero.ID, "RIM LIGHTING")
+	err := tags.AddAlias(hero.ID, "RIM LIGHTING", false)
 	var e *api.APIError
 	if !errors.As(err, &e) || e.Reason != api.ReasonAliasTaken || e.Values["tag"] != strconv.FormatInt(rim.ID, 10) {
 		t.Errorf("another tag's alias: %v", err)
 	}
-	if got := refusal(tags.AddAlias(rim.ID, " # _ ")); got != api.ReasonAliasEmpty {
+	if got := refusal(tags.AddAlias(rim.ID, " # _ ", false)); got != api.ReasonAliasEmpty {
 		t.Errorf("an empty alias: %s", got)
 	}
 	if got := managed(t, tags)[rim.ID].Aliases; !reflect.DeepEqual(got, []string{"rim lighting"}) {
@@ -158,22 +158,22 @@ func TestAliasesAndSeries(t *testing.T) {
 		t.Errorf("the alias stayed: %v", err)
 	}
 
-	if got := refusal(tags.SetSeries(hero.ID, saga.ID)); got != api.ReasonTagNotCharacter {
+	if got := refusal(tags.SetSeries(hero.ID, []int64{saga.ID})); got != api.ReasonTagNotCharacter {
 		t.Errorf("a general tag got a series: %s", got)
 	}
 	if err := tags.SetKind(hero.ID, "character"); err != nil {
 		t.Fatal(err)
 	}
-	if got := refusal(tags.SetSeries(hero.ID, saga.ID)); got != api.ReasonTagNotSeries {
+	if got := refusal(tags.SetSeries(hero.ID, []int64{saga.ID})); got != api.ReasonTagNotSeries {
 		t.Errorf("a general tag became a series: %s", got)
 	}
 	if err := tags.SetKind(saga.ID, "series"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tags.SetSeries(hero.ID, saga.ID); err != nil || managed(t, tags)[hero.ID].Parent != saga.ID {
+	if err := tags.SetSeries(hero.ID, []int64{saga.ID}); err != nil || !reflect.DeepEqual(managed(t, tags)[hero.ID].Series, []int64{saga.ID}) {
 		t.Errorf("the series: %v", err)
 	}
-	if err := tags.SetKind(saga.ID, "general"); err != nil || managed(t, tags)[hero.ID].Parent != 0 {
+	if err := tags.SetKind(saga.ID, "general"); err != nil || len(managed(t, tags)[hero.ID].Series) != 0 {
 		t.Errorf("a series that is no longer one keeps its character: %v", err)
 	}
 }
@@ -224,7 +224,7 @@ func TestDuplicatesAndNotTheSame(t *testing.T) {
 	dashed, _ := tags.AddNew(nil, "hatsune-miku-x")
 	armour, _ := tags.AddNew(nil, "armour")
 	armor, _ := tags.AddNew(nil, "armor")
-	if err := tags.AddAlias(miku.ID, "ganyu_genshin"); err != nil {
+	if err := tags.AddAlias(miku.ID, "ganyu_genshin", false); err != nil {
 		t.Fatal(err)
 	}
 	mikuTag, _ := tags.AddNew(nil, "Ganyu Genshin")

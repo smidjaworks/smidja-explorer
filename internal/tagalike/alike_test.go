@@ -30,9 +30,9 @@ func TestTheSameNameOnceFolded(t *testing.T) {
 	)
 	want := []Pair{
 		{A: 1, B: 3, Reason: Alike},
-		{A: 2, B: 3, Reason: Alike},
+		{A: 2, B: 3, Reason: Alike, Across: true},
 		{A: 4, B: 5, Reason: Alike},
-		{A: 1, B: 2, Reason: Kind}, // the same name once '_' is a space, in two kinds
+		{A: 1, B: 2, Reason: Kind, Across: true}, // the same name once '_' is a space, in two kinds
 	}
 	if got := Pairs(tags, nil, nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -41,7 +41,7 @@ func TestTheSameNameOnceFolded(t *testing.T) {
 
 func TestTheSameNameInTwoKindsIsAlwaysListed(t *testing.T) {
 	tags := vocab([2]string{"fate", gen}, [2]string{"Fate", string(c.TagSeries)}, [2]string{"rem", char}, [2]string{"rem", gen})
-	want := []Pair{{A: 1, B: 2, Reason: Kind}, {A: 3, B: 4, Reason: Kind}}
+	want := []Pair{{A: 1, B: 2, Reason: Kind, Across: true}, {A: 3, B: 4, Reason: Kind, Across: true}}
 	if got := Pairs(tags, nil, nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v; short names count too", got, want)
 	}
@@ -78,7 +78,7 @@ func TestNamesNotAlikeAreNotPaired(t *testing.T) {
 		[2]string{"rim lite", gen}, [2]string{"rim light", gen}, // three edits apart
 		[2]string{"初音ミク", char}, [2]string{"初音未来", char},
 	)
-	want := []Pair{{A: 4, B: 6, Reason: Kind}}
+	want := []Pair{{A: 4, B: 6, Reason: Kind, Across: true}}
 	if got := Pairs(tags, nil, nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want only %+v", got, want)
 	}
@@ -87,7 +87,7 @@ func TestNamesNotAlikeAreNotPaired(t *testing.T) {
 func TestPairsAnsweredNotTheSameAreLeftOut(t *testing.T) {
 	tags := vocab([2]string{"aemeath", char}, [2]string{"aemeth", char}, [2]string{"aemeath", gen})
 	got := Pairs(tags, nil, []c.TagPair{{A: 2, B: 1}, c.NewTagPair(3, 1)})
-	if want := []Pair{{A: 2, B: 3, Reason: Alike}}; !reflect.DeepEqual(got, want) {
+	if want := []Pair{{A: 2, B: 3, Reason: Alike, Across: true}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

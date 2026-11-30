@@ -102,6 +102,15 @@ func (l *Library) SourcesOf(ctx context.Context, file c.FileID) ([]c.Source, err
 	return mapSlice(rows, sourceRow.source), nil
 }
 
+func (l *Library) SourceAuthors(ctx context.Context) ([]string, error) {
+	authors := l.db.NewSelect().Model((*sourceRow)(nil)).ColumnExpr("s.author AS name").Where("s.author <> ''")
+	handles := l.db.NewSelect().Model((*sourceRow)(nil)).ColumnExpr("s.author_handle AS name").Where("s.author_handle <> ''")
+	out := []string{}
+	err := l.db.NewSelect().TableExpr("(?) AS n", authors.Union(handles)).ColumnExpr("n.name").
+		OrderExpr("n.name").Scan(ctx, &out)
+	return out, err
+}
+
 // FilesToEnrich lists files with a recorded download page and no source yet,
 // lowest ID first.
 func (l *Library) FilesToEnrich(ctx context.Context, limit int) ([]c.FileID, error) {

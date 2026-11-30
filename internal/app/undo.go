@@ -159,6 +159,9 @@ func (k *Core) turnRows(ctx context.Context, st c.Step, back bool) (api.UndoResu
 	if res.Reason == "" && st.Action == stepRoleRule {
 		k.roleRuleTurned(ctx, st)
 	}
+	if res.Reason == "" && !back && st.Action == stepSplit {
+		logError("redo: Check again of a split", k.splitRedone(ctx, st))
+	}
 	return out, nil
 }
 
@@ -171,6 +174,7 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 	}
 	if tables["tags"] || tables["aliases"] || tables["ignored_names"] || tables["tag_not_duplicates"] {
 		k.TagsChanged.Reset()
+		logError("undo: Check again of a split undone", k.dropStaleRechecks(ctx))
 		logError("undo: the merge after a change of the vocabulary", k.Lib.MarkAllMergeDue(ctx))
 		logError("undo: the merge", k.vocabularyChanged(ctx, nil, nil))
 	} else if tables["file_tags"] {
@@ -178,7 +182,7 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
 		k.mergeDue()
 	}
-	if tables["file_tags"] || tables["ignored_names"] {
+	if tables["file_tags"] || tables["ignored_names"] || tables["aliases"] {
 		k.sendReviewCount(ctx)
 	}
 	if tables["collections"] || tables["collection_files"] {

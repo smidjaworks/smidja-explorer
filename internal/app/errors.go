@@ -62,6 +62,36 @@ func errAliasTaken(alias string, other c.Tag) error {
 		map[string]string{"alias": alias, "tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name})
 }
 
+func errAliasIsTag(alias string, other c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasIsTag, alias+" is the name of the "+string(other.Type)+" "+other.Name,
+		map[string]string{"alias": alias, "tag": strconv.FormatInt(int64(other.ID), 10), "name": other.Name, "kind": string(other.Type)})
+}
+
+func errAliasKindStated(alias string, stated c.NameKind) error {
+	return fail(api.APIInvalid, api.ReasonAliasKindStated, alias+" is named as "+string(stated.Kind)+" by the sources",
+		map[string]string{"alias": alias, "kind": string(stated.Kind), "count": strconv.Itoa(stated.Files)})
+}
+
+func errAliasKindMismatch(key string, stated c.TagType, tag c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonAliasKindMismatch, key+" is stated as "+string(stated)+", not as "+string(tag.Type),
+		map[string]string{
+			"key": key, "kind": string(stated), "tag": strconv.FormatInt(int64(tag.ID), 10),
+			"name": tag.Name, "tagKind": string(tag.Type),
+		})
+}
+
+func errAliasUnknown(alias string) error {
+	return fail(api.APINotFound, api.ReasonAliasUnknown, alias+" is no longer an other name of the tag", map[string]string{"alias": alias})
+}
+
+func errTagMergeKind(from, into c.Tag) error {
+	return fail(api.APIInvalid, api.ReasonTagMergeKind, "Only tags of one kind are merged",
+		map[string]string{
+			"tag": strconv.FormatInt(int64(from.ID), 10), "name": from.Name, "kind": string(from.Type),
+			"into": strconv.FormatInt(int64(into.ID), 10), "intoName": into.Name, "intoKind": string(into.Type),
+		})
+}
+
 func errFileUnknown() error {
 	return fail(api.APINotFound, api.ReasonFileUnknown, "This file is no longer known", nil)
 }

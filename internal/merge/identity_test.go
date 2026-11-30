@@ -162,8 +162,8 @@ func TestTheOldWrongAlias(t *testing.T) {
 
 func TestAnAliasUnderSuspicionIsNotSure(t *testing.T) {
 	stated := map[string][]c.NameKind{"xyz": {{Key: "xyz", Kind: c.TagArtist, Files: 34}}}
-	checks := AliasChecks(identityTags(), []c.Alias{wrongAlias}, stated)
-	if want := []AliasCheck{{Text: "xyz", Tag: shenhe, Reason: CheckLegacy, Count: 34}}; !reflect.DeepEqual(checks, want) {
+	checks := AliasChecks(AliasCheckInput{Tags: identityTags(), Aliases: []c.Alias{wrongAlias}, Stated: stated})
+	if want := []AliasCheck{{Text: "xyz", Tag: shenhe, Reason: CheckLegacy, Count: 34, Kind: c.TagArtist}}; !reflect.DeepEqual(checks, want) {
 		t.Fatalf("checks %+v, want %+v", checks, want)
 	}
 	v := identityVocab(wrongAlias)
@@ -181,22 +181,68 @@ func TestTheAliasChecks(t *testing.T) {
 		{Text: "shenhe (genshin impact)", Tag: shenhe, Origin: c.AliasReview},  // a site's spelling: fine
 		{Text: "abc", Tag: photog, Origin: c.AliasManual},                      // an artist's name: fine
 		{Text: "lena", Tag: photog, Origin: c.AliasManual},                     // a person's name on an artist: fine
+		{Text: "lena cos", Tag: lena, Origin: c.AliasImport},                   // an account on a person: fine
 		{Text: "rose", Tag: shenhe, Origin: c.AliasManual},                     // a character's and a general tag's name
 		{Text: "kemono", Tag: cosplay, Origin: c.AliasReview},                  // stated general, a subject: fine
 		{Text: "zzz", Tag: genshin, Origin: c.AliasManual},                     // stated as an artist
-		{Text: "yyy", Tag: genshin, Origin: c.AliasManual, CheckedAt: checked}, // answered "It is the same"
+		{Text: "www", Tag: genshin, Origin: c.AliasManual},                     // stated as a series, and as a person
+		{Text: "genshin daily", Tag: genshin},                                  // an account on a series
+		{Text: "yyy", Tag: genshin, Origin: c.AliasManual, CheckedAt: checked}, // kept at 5, now 9
+		{Text: "vvv", Tag: genshin, Origin: c.AliasManual, CheckedAt: checked}, // kept at 5, now 10
+		{Text: "uuu", Tag: genshin, Origin: c.AliasManual, CheckedAt: checked}, // kept, no count kept
+		{Text: "ttt", Tag: 999},                                                // of no tag
 	}
 	stated := map[string][]c.NameKind{
 		"kemono": {{Key: "kemono", Kind: c.TagGeneral, Files: 9}},
 		"zzz":    {{Key: "zzz", Kind: c.TagArtist, Files: 5}, {Key: "zzz", Kind: c.TagSeries, Files: 2}},
-		"yyy":    {{Key: "yyy", Kind: c.TagArtist, Files: 5}},
+		"www":    {{Key: "www", Kind: c.TagSeries, Files: 4}, {Key: "www", Kind: c.TagPerson, Files: 3}},
+		"yyy":    {{Key: "yyy", Kind: c.TagArtist, Files: 9}},
+		"vvv":    {{Key: "vvv", Kind: c.TagArtist, Files: 10}},
+		"uuu":    {{Key: "uuu", Kind: c.TagArtist, Files: 50}},
+		"ttt":    {{Key: "ttt", Kind: c.TagArtist, Files: 50}},
+	}
+	in := AliasCheckInput{
+		Tags: tags, Aliases: aliases, Stated: stated,
+		Accounts: map[string]bool{"lena cos": true, "genshin daily": true},
+		Kept:     map[string]int{"yyy": 5, "vvv": 5},
 	}
 	want := []AliasCheck{
-		{Text: "rose", Tag: shenhe, Reason: CheckOtherKindName},
-		{Text: "zzz", Tag: genshin, Reason: CheckStatedKind, Count: 5},
+		{Text: "rose", Tag: shenhe, Reason: CheckOtherKindName, Kind: c.TagGeneral, Other: roseGen},
+		{Text: "genshin daily", Tag: genshin, Reason: CheckSiteAccount, Kind: c.TagArtist},
+		{Text: "vvv", Tag: genshin, Reason: CheckStatedKind, Count: 10, Kind: c.TagArtist},
+		{Text: "www", Tag: genshin, Reason: CheckStatedKind, Count: 3, Kind: c.TagPerson},
+		{Text: "zzz", Tag: genshin, Reason: CheckStatedKind, Count: 5, Kind: c.TagArtist},
 	}
-	if got := AliasChecks(tags, aliases, stated); !reflect.DeepEqual(got, want) {
+	if got := AliasChecks(in); !reflect.DeepEqual(got, want) {
 		t.Errorf("checks\n got %+v\nwant %+v", got, want)
+	}
+}
+
+func TestALegacyAliasStatedAsAnArtist(t *testing.T) {
+	legacy := c.Alias{Text: "abc", Tag: shenhe}
+	stated := map[string][]c.NameKind{"abc": {{Key: "abc", Kind: c.TagArtist, Files: 34}}}
+	got := AliasChecks(AliasCheckInput{Tags: identityTags(), Aliases: []c.Alias{legacy}, Stated: stated})
+	want := []AliasCheck{{Text: "abc", Tag: shenhe, Reason: CheckLegacy, Count: 34, Kind: c.TagArtist}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestKindFamilies(t *testing.T) {
+	for _, tc := range []struct {
+		stated, kind c.TagType
+		same, fits   bool
+	}{
+		{c.TagArtist, c.TagArtist, true, true},
+		{c.TagGeneral, c.TagSubject, true, true},
+		{c.TagMeta, c.TagMedium, true, true},
+		{c.TagArtist, c.TagCharacter, false, false},
+		{c.TagGeneral, c.TagCharacter, false, false},
+		{c.TagPerson, c.TagArtist, false, true},
+	} {
+		if SameFamily(tc.stated, tc.kind) != tc.same || Fits(tc.stated, tc.kind) != tc.fits {
+			t.Errorf("%s as %s: same %v, fits %v", tc.stated, tc.kind, SameFamily(tc.stated, tc.kind), Fits(tc.stated, tc.kind))
+		}
 	}
 }
 

@@ -13,80 +13,132 @@ import (
 // Tag identity (ADR 0049 §7, §8, §11): the aliases under suspicion, the
 // tags a file loses with a new vocabulary, and what the name census counts.
 
-// Why an alias is under suspicion (ADR 0049 §7).
+// Why an alias is under suspicion (ADR 0049 §7), in the order they are
+// tried.
 const (
+	CheckLegacy        = "legacy"          // made before ADR 0049, of a character or series, stated as an artist
 	CheckStatedKind    = "stated_kind"     // sources state its text as another kind on library files
 	CheckOtherKindName = "other_kind_name" // its text is the name of a tag of another kind
-	CheckLegacy        = "legacy"          // made before ADR 0049, of a character or series, stated as an artist
+	CheckSiteAccount   = "site_account"    // a site account or author the sources recorded, on neither an artist nor a person
 )
 
-// AliasCheck is an alias under suspicion: its text, its tag, the reason,
-// and on how many files the reason holds (0 for a name of another kind).
+// AliasCheck is an alias under suspicion, a row of Other names to check:
+// its text, its tag, the reason, on how many files the reason holds (0
+// but for a stated kind), the kind the sources or the other tag give it
+// (Artist when none does), and for CheckOtherKindName the tag so named.
 type AliasCheck struct {
 	Text   string
 	Tag    c.TagID
 	Reason string
 	Count  int
+	Kind   c.TagType
+	Other  c.TagID
 }
 
-// AliasChecks lists the aliases under suspicion, by text, from the tags,
-// the aliases and the census's stated kinds of the aliases' texts. An alias
-// the owner answered "It is the same" for is not listed. A site account
-// the sources recorded is not known here; the tag manager adds that reason.
-func AliasChecks(tags []c.Tag, aliases []c.Alias, stated map[string][]c.NameKind) []AliasCheck {
+// AliasCheckInput is what the checks read: the vocabulary, the census's
+// stated kinds of the aliases' texts by key, the keys (tagkey.Alias) of the
+// site accounts and authors the sources recorded, and the counts the owner
+// answered "It is the same" at, by alias text.
+type AliasCheckInput struct {
+	Tags     []c.Tag
+	Aliases  []c.Alias
+	Stated   map[string][]c.NameKind
+	Accounts map[string]bool
+	Kept     map[string]int
+}
+
+// AliasChecks lists the aliases under suspicion, by tag and text: the one
+// list the merge holds at Not sure and the tag manager shows. An alias the
+// owner answered "It is the same" for is left out until its reason's count
+// is at least double the one it was kept at.
+func AliasChecks(in AliasCheckInput) []AliasCheck {
 	byID := map[c.TagID]c.Tag{}
 	names := map[string][]c.Tag{}
-	for _, t := range tags {
+	for _, t := range in.Tags {
 		byID[t.ID] = t
 		key := tagkey.Alias(t.Name)
 		names[key] = append(names[key], t)
 	}
-	var out []AliasCheck
-	for _, a := range aliases {
+	out := []AliasCheck{}
+	for _, a := range in.Aliases {
 		t, ok := byID[a.Tag]
-		if !ok || !a.CheckedAt.IsZero() {
+		if !ok {
 			continue
 		}
-		if ch, ok := checkAlias(a, t, names[a.Text], stated[a.Text]); ok {
+		ch, ok := checkAlias(in, a, t, names[a.Text])
+		if ok && !kept(in.Kept, a, ch.Count) {
 			out = append(out, ch)
 		}
 	}
-	slices.SortFunc(out, func(x, y AliasCheck) int { return cmp.Compare(x.Text, y.Text) })
+	slices.SortFunc(out, func(x, y AliasCheck) int { return cmp.Or(cmp.Compare(x.Tag, y.Tag), cmp.Compare(x.Text, y.Text)) })
 	return out
 }
 
-// checkAlias is why one alias of tag t is under suspicion: the stated kind
-// the census counts most of another kind, else a tag of another kind with
-// its text as name.
-func checkAlias(a c.Alias, t c.Tag, named []c.Tag, stated []c.NameKind) (AliasCheck, bool) {
-	for _, k := range stated {
-		if k.Files <= 0 || sameKind(k.Kind, t.Type) {
-			continue
-		}
-		reason := CheckStatedKind
+// kept says whether the owner answered "It is the same" for the alias and
+// its reason has not doubled since.
+func kept(at map[string]int, a c.Alias, count int) bool {
+	if a.CheckedAt.IsZero() {
+		return false
+	}
+	was, ok := at[a.Text]
+	return !ok || count < 2*max(was, 1)
+}
+
+// checkAlias is the first reason an alias of tag t is under suspicion for;
+// named are the tags whose name is its text.
+func checkAlias(in AliasCheckInput, a c.Alias, t c.Tag, named []c.Tag) (AliasCheck, bool) {
+	ch := AliasCheck{Text: a.Text, Tag: t.ID, Kind: c.TagArtist}
+	if k, ok := Unfitting(in.Stated[a.Text], t.Type); ok {
+		ch.Reason, ch.Count, ch.Kind = CheckStatedKind, k.Files, k.Kind
 		if a.Origin == c.AliasLegacy && k.Kind == c.TagArtist && (t.Type == c.TagCharacter || t.Type == c.TagSeries) {
-			reason = CheckLegacy
+			ch.Reason = CheckLegacy
 		}
-		return AliasCheck{Text: a.Text, Tag: t.ID, Reason: reason, Count: k.Files}, true
+		return ch, true
 	}
 	for _, other := range named {
-		if other.ID != t.ID && other.Type != t.Type && !rolesOfOne(other.Type, t.Type) {
-			return AliasCheck{Text: a.Text, Tag: t.ID, Reason: CheckOtherKindName}, true
+		if other.ID != t.ID && other.Type != t.Type && !Roles(other.Type, t.Type) {
+			ch.Reason, ch.Kind, ch.Other = CheckOtherKindName, other.Type, other.ID
+			return ch, true
 		}
+	}
+	if in.Accounts[a.Text] && t.Type != c.TagArtist && t.Type != c.TagPerson {
+		ch.Reason = CheckSiteAccount
+		return ch, true
 	}
 	return AliasCheck{}, false
 }
 
-// sameKind says whether a name stated as one kind may be an alias of a tag
-// of the other: the same kind, or two descriptive kinds (ADR 0049 §3).
-func sameKind(stated, tag c.TagType) bool {
-	return stated == tag || (descriptive[stated] && descriptive[tag])
+// Descriptive says whether a kind describes the image rather than naming
+// one particular thing (ADR 0049 §1).
+func Descriptive(k c.TagType) bool { return descriptive[k] }
+
+// SameFamily says whether a name stated as one kind may be an other name
+// of a tag of another: the same kind, or two descriptive kinds (ADR 0049
+// §3).
+func SameFamily(stated, kind c.TagType) bool {
+	return stated == kind || (descriptive[stated] && descriptive[kind])
 }
 
-// rolesOfOne says whether two kinds may be one human's: a person and an
-// artist (ADR 0049 §1).
-func rolesOfOne(a, b c.TagType) bool {
+// Roles says whether two kinds are a person and an artist: one human shown
+// and making the pictures may be both, under one name (ADR 0049 §1).
+func Roles(a, b c.TagType) bool {
 	return (a == c.TagPerson && b == c.TagArtist) || (a == c.TagArtist && b == c.TagPerson)
+}
+
+// Fits says whether a stated kind is no reason against an other name of a
+// tag of kind: the same family, or a person and an artist.
+func Fits(stated, kind c.TagType) bool { return SameFamily(stated, kind) || Roles(stated, kind) }
+
+// Unfitting is the kind the census states a key as most, among those that
+// do not fit a tag of kind, with its files; ok is false when there is none.
+// The rows come the most files first (c.SortNameKinds).
+func Unfitting(kinds []c.NameKind, kind c.TagType) (c.NameKind, bool) {
+	for _, k := range kinds {
+		if k.Files > 0 && !Fits(k.Kind, kind) {
+			return k, true
+		}
+	}
+	return c.NameKind{}, false
 }
 
 // Lost lists the tags a file's evidence gives as candidates with the

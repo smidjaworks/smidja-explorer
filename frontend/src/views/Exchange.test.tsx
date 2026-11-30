@@ -118,7 +118,17 @@ describe("the import", () => {
     fake.exchanged(exchangeOf({ kind: "import", state: "reading", hashed: 52, toHash: 148 }));
     await vi.waitFor(() => expect(screen.getByText("Reading the files first: 52 of 148")).toBeDefined());
     expect(screen.getByText("Matching: waits for the files to be read")).toBeDefined();
-    const result = { matched: 140, notFound: 2, changed: 1, several: 0, leftOut: 0, notesKept: 1, step: 9 };
+    const result = {
+      matched: 140,
+      notFound: 2,
+      changed: 1,
+      several: 0,
+      leftOut: 0,
+      notesKept: 1,
+      step: 9,
+      aliasesSkipped: 0,
+      skippedAliases: [],
+    };
     fake.exchange.undoable = 9;
     fake.exchange.unmatched = [
       {

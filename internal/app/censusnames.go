@@ -105,11 +105,13 @@ func (s *Census) suspicionChanging(ctx context.Context, now map[string][]c.NameK
 	if err != nil {
 		return nil, err
 	}
-	before, err := aliasChecks(ctx, s.lib, tags, aliases)
+	in, err := aliasCheckInput(ctx, s.lib, tags, aliases)
 	if err != nil {
 		return nil, err
 	}
-	after := merge.AliasChecks(tags, aliases, now)
+	before := merge.AliasChecks(in)
+	in.Stated = now
+	after := merge.AliasChecks(in)
 	was := map[string]c.TagID{}
 	for _, ch := range before {
 		was[ch.Text] = ch.Tag

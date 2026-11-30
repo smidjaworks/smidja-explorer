@@ -173,6 +173,46 @@ func (l *Library) ResolveReview(ctx context.Context, id c.ReviewID) error {
 	return changed(l.db.NewDelete().Model((*reviewRow)(nil)).Where("id = ?", int64(id)).Exec(ctx))
 }
 
+func (l *Library) PutRecheck(ctx context.Context, items []c.ReviewItem) error {
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		for _, item := range items {
+			if err := putRecheck(ctx, tx, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// putRecheck writes one Check again item in place of the one of its file
+// and key; an unknown file is left out.
+func putRecheck(ctx context.Context, tx bun.Tx, item c.ReviewItem) error {
+	var known int
+	if err := tx.NewSelect().Model((*fileRow)(nil)).ColumnExpr("COUNT(*)").
+		Where("id = ?", int64(item.File)).Scan(ctx, &known); err != nil || known == 0 {
+		return err
+	}
+	if _, err := tx.NewDelete().Model((*reviewRow)(nil)).Where("file_id = ?", int64(item.File)).
+		Where("kind = ?", c.ReviewRecheck).Where("key = ?", item.Key).Exec(ctx); err != nil {
+		return err
+	}
+	item.Kind = c.ReviewRecheck
+	row := newReviewRow(item.File, item)
+	_, err := tx.NewInsert().Model(&row).Exec(ctx)
+	return err
+}
+
+func (l *Library) ResolveRecheck(ctx context.Context, files []c.FileID, tag c.TagID) error {
+	if len(files) == 0 {
+		return nil
+	}
+	return eachChunk(files, func(part []int64) error {
+		_, err := l.db.NewDelete().Model((*reviewRow)(nil)).Where("kind = ?", c.ReviewRecheck).
+			Where("key = ?", c.ReviewKey([]c.TagID{tag})).Where("file_id IN (?)", bun.List(part)).Exec(ctx)
+		return err
+	})
+}
+
 // TakeOff is the owner taking a tag off files by hand (ADR 0034). A row only
 // the owner supported goes; any other is rejected, so it is not suggested
 // again. A file without the tag is left as it is.
