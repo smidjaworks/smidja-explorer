@@ -1,0 +1,194 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"strconv"
+
+	"reflib/internal/models"
+
+	c "reflib/internal/contracts"
+)
+
+// The lazy backlog's filler (ADR 0047 §17): at most describeKeep pending
+// jobs per model, made from the files after the model's cursor that have
+// no evidence of it and whose new-file claim has settled. A conditional
+// role's files are asked once per read whether they match: a file that
+// does not is passed over, one not decided yet waits for a later read.
+
+// fill tops up each running model's jobs.
+func (d *Describe) fill(ctx context.Context, running []models.Role) error {
+	cond := conditionModel(running)
+	for _, role := range running {
+		if err := d.fillOne(ctx, role, cond); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// conditionModel is the embedding model whose condition scores count: the
+// active embedder's.
+func conditionModel(running []models.Role) string {
+	for _, role := range running {
+		if role.Embedder != nil && !role.Pending {
+			return role.Info().ID
+		}
+	}
+	return ""
+}
+
+// fillOne tops up one model's jobs from its cursor; a read that comes
+// back short has reached the end, and the cursor starts again from the
+// first file at the next kick.
+func (d *Describe) fillOne(ctx context.Context, role models.Role, cond string) error {
+	info := role.Info()
+	if d.isCaught(info.ID) || (role.Embedder != nil && d.vectors == nil) {
+		return nil
+	}
+	counts, err := d.lib.CountModelJobs(ctx, info.Producer, info.ID)
+	if err != nil || counts.Pending >= describeKeep {
+		return err
+	}
+	after, err := d.cursor(ctx, info.ID)
+	if err != nil {
+		return err
+	}
+	files, err := d.lib.DescribeDue(ctx, c.DescribeScan{
+		Producer: info.Producer, Model: info.ID, Kinds: info.FileKinds, After: after, Limit: describeRead,
+	})
+	if err != nil {
+		return err
+	}
+	next := c.FileID(0)
+	if len(files) == describeRead {
+		next = files[len(files)-1]
+	} else {
+		d.setCaught(info.ID)
+	}
+	if err := d.ensure(ctx, role, cond, files, c.PriorityBacklog); err != nil {
+		return err
+	}
+	return d.setCursor(ctx, info.ID, next)
+}
+
+// ensure makes the jobs of the files for a role: of those that match its
+// condition when it has one.
+func (d *Describe) ensure(ctx context.Context, role models.Role, cond string, files []c.FileID, priority c.Priority) error {
+	files, err := d.matching(ctx, role, cond, files)
+	if err != nil || len(files) == 0 {
+		return err
+	}
+	info := role.Info()
+	jobs := mapSlice(files, func(f c.FileID) c.Job {
+		return c.Job{File: f, Kind: c.JobDescribe, Producer: info.Producer, Model: info.ID, Priority: priority, Rank: role.Rank}
+	})
+	if err := d.lib.Ensure(ctx, jobs, false); err != nil {
+		return err
+	}
+	d.wakeLoop()
+	return nil
+}
+
+// matching are the files a role runs on: every one for a role without a
+// condition; otherwise those the condition matches.
+func (d *Describe) matching(ctx context.Context, role models.Role, cond string, files []c.FileID) ([]c.FileID, error) {
+	if role.When == nil || len(files) == 0 {
+		return files, nil
+	}
+	answers, err := d.lib.FilesMatching(ctx, files, role.Name, roleCondition(role.When, cond))
+	if err != nil {
+		return nil, err
+	}
+	var out []c.FileID
+	for _, f := range files {
+		if answers[f] == c.MatchYes {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+// roleCondition is a role's When as the store checks it.
+func roleCondition(w *models.When, model string) c.RoleCondition {
+	return c.RoleCondition{TagType: w.TagType, TagName: w.TagName, Min: w.Min, Model: model}
+}
+
+// EnsureFiles gives files whose new-file claim just settled their jobs at
+// once, at PriorityNew, outside the cursors: each model in a role that
+// reads them and has no evidence of them yet (ADR 0047 §17).
+func (d *Describe) EnsureFiles(ctx context.Context, files []c.FileID) error {
+	running := d.roles().Running(c.KindImage)
+	if len(running) == 0 || len(files) == 0 {
+		return nil
+	}
+	have, err := d.described(ctx, files)
+	if err != nil {
+		return err
+	}
+	cond := conditionModel(running)
+	for _, role := range running {
+		info := role.Info()
+		var due []c.FileID
+		for _, f := range files {
+			if !have[f][info.Producer+"\x00"+info.ID] {
+				due = append(due, f)
+			}
+		}
+		if err := d.ensure(ctx, role, cond, due, c.PriorityNew); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// described is, per file, the producers and models it has evidence of.
+func (d *Describe) described(ctx context.Context, files []c.FileID) (map[c.FileID]map[string]bool, error) {
+	out := map[c.FileID]map[string]bool{}
+	for _, f := range files {
+		ev, err := d.lib.EvidenceFor(ctx, f)
+		if err != nil {
+			return nil, err
+		}
+		out[f] = map[string]bool{}
+		for _, e := range ev {
+			out[f][e.Producer+"\x00"+e.Model] = true
+		}
+	}
+	return out, nil
+}
+
+// wakeLoop wakes the loop without starting the fillers over.
+func (d *Describe) wakeLoop() {
+	select {
+	case d.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (d *Describe) isCaught(model string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.caught[model]
+}
+
+func (d *Describe) setCaught(model string) {
+	d.mu.Lock()
+	d.caught[model] = true
+	d.mu.Unlock()
+}
+
+// cursor is the last file the model's filler read, 0 for none.
+func (d *Describe) cursor(ctx context.Context, model string) (c.FileID, error) {
+	raw, ok, err := d.lib.Setting(ctx, settingCursor+model)
+	if err != nil || !ok {
+		return 0, err
+	}
+	var id int64
+	_ = json.Unmarshal([]byte(raw), &id) // a cursor that does not read starts from the first file
+	return c.FileID(id), nil
+}
+
+func (d *Describe) setCursor(ctx context.Context, model string, id c.FileID) error {
+	return d.lib.PutSetting(ctx, settingCursor+model, strconv.FormatInt(int64(id), 10))
+}

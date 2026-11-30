@@ -51,10 +51,12 @@ type Merge struct {
 
 	mu    sync.Mutex
 	vocab *merge.Vocabulary // nil: read it again
+	now   merge.Rules       // the rules: m.rules, with the models in roles
 }
 
 func NewMerge(lib c.Library) *Merge {
-	return &Merge{lib: lib, rules: merge.DefaultRules(), wake: make(chan struct{}, 1)}
+	r := merge.DefaultRules()
+	return &Merge{lib: lib, rules: r, now: r, wake: make(chan struct{}, 1)}
 }
 
 // Start merges what is due, the whole library first when the rules are
@@ -81,10 +83,10 @@ func (m *Merge) VocabularyChanged() {
 }
 
 func (m *Merge) loop(ctx context.Context) {
-	if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
-		log.Printf("merge: the rules: %v", err)
-	}
 	for {
+		if err := m.checkRules(ctx); err != nil && ctx.Err() == nil {
+			log.Printf("merge: the rules: %v", err)
+		}
 		if err := m.pass(ctx); err != nil && ctx.Err() == nil {
 			log.Printf("merge: %v", err)
 		}
@@ -103,7 +105,7 @@ func (m *Merge) loop(ctx context.Context) {
 // checkRules marks every library file due when the library was merged
 // with other rules, and stores these.
 func (m *Merge) checkRules(ctx context.Context) error {
-	version := m.rules.Version()
+	version := m.Rules().Version()
 	raw, ok, err := m.lib.Setting(ctx, settingMergeRules)
 	var stored string
 	if err != nil || (ok && json.Unmarshal([]byte(raw), &stored) == nil && stored == version) {
@@ -162,13 +164,14 @@ func (m *Merge) chunk(ctx context.Context) (int, []c.FileID, error) {
 		return 0, nil, err
 	}
 	byFile := keyed(inputs, func(in c.MergeInput) c.FileID { return in.File })
+	rules := m.Rules()
 	out := make([]c.MergeOutput, 0, len(tickets))
 	for _, t := range tickets {
 		in, ok := byFile[t.File]
 		if !ok {
 			in = c.MergeInput{File: t.File}
 		}
-		out = append(out, c.MergeOutput{File: t.File, Mark: t.Mark, Result: merge.Merge(in, v, m.rules)})
+		out = append(out, c.MergeOutput{File: t.File, Mark: t.Mark, Result: merge.Merge(in, v, rules)})
 	}
 	changed, err := m.lib.SaveMerges(ctx, out)
 	return len(tickets), changed, err
@@ -238,4 +241,30 @@ func (k *Core) mergeDue() {
 	if k.Merge != nil {
 		k.Merge.Kick()
 	}
+}
+
+// Rules are the rules the merge runs with now.
+func (m *Merge) Rules() merge.Rules {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.now
+}
+
+// SetModels counts the evidence of these models, each at its trust
+// (ADR 0047 §8). When that changes the version of the rules, every library
+// file is merged again at the next pass.
+func (m *Merge) SetModels(models []merge.ModelTrust) {
+	m.mu.Lock()
+	m.now = m.rules
+	m.now.Models = models
+	m.mu.Unlock()
+	m.Kick()
+}
+
+// mergeRules are the merge's rules now, the default ones without a merge.
+func (k *Core) mergeRules() merge.Rules {
+	if k.Merge == nil {
+		return merge.DefaultRules()
+	}
+	return k.Merge.Rules()
 }

@@ -67,6 +67,12 @@ type Core struct {
 	// Index keeps the search index in step, in the background. nil means
 	// it is not kept: set it with UseSearchIndex.
 	Index *SearchIndexer
+	// Models holds the models in their roles (ADR 0047 §15); Describe runs
+	// them over the library's files; Census counts the taggers' names for
+	// the gate of New names. nil means none: set them with UseModels.
+	Models   *ModelRoles
+	Describe *Describe
+	Census   *Census
 	// DataDir is where the app keeps its databases. A library folder may not
 	// touch it. Empty means unknown: the check is then skipped.
 	DataDir string

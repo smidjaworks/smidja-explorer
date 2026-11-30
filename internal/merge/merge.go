@@ -27,9 +27,9 @@ type Candidate struct {
 // confidence, the most confident first, then known tags by ID and new
 // names by key. It leaves nothing out: the review screen explains an item
 // with it ("Why").
-func Candidates(evidence []c.Evidence, v *Vocabulary) []Candidate {
+func Candidates(evidence []c.Evidence, v *Vocabulary, r Rules) []Candidate {
 	byKey := map[string]*Candidate{}
-	for _, o := range observations(evidence) {
+	for _, o := range observations(evidence, r) {
 		for _, cand := range v.resolve(o) {
 			id := cand.id()
 			if have := byKey[id]; have != nil {
@@ -55,9 +55,9 @@ func Candidates(evidence []c.Evidence, v *Vocabulary) []Candidate {
 // ignored, each once, by key, spelled as the strongest piece has it, with
 // their pieces; their confidence is 0. The tags a Danbooru name carries are
 // left out: only known ones are read of it.
-func Ignored(evidence []c.Evidence, v *Vocabulary) []Candidate {
+func Ignored(evidence []c.Evidence, v *Vocabulary, r Rules) []Candidate {
 	byKey := map[string]*Candidate{}
-	for _, o := range observations(evidence) {
+	for _, o := range observations(evidence, r) {
 		key := tagkey.Alias(o.Text)
 		if o.split || key == "" || !v.ignored[key] {
 			continue
