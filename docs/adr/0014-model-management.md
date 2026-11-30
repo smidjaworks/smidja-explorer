@@ -20,7 +20,7 @@ Model files are large, carry their own licences and improve often. The app does 
 
 **Catalogue.** A manifest lists known models: an ID including the version, role, family, files with URL, size and SHA-256, approximate VRAM, licence, and the pre-processing values. A new model of a supported family is a manifest entry, not a code change.
 
-**Downloader.** Resumable, checksum-verified, with progress, into the models folder the owner picks in Settings: there is none until the owner picks one, at the first download; the runtime pack goes into the same folder. Moving it, a missing or full drive, and how old copies leave (only through the recycle bin, [0033](0033-deleting-is-an-option-with-guards.md)) are in [0047](0047-phase-4-fast-models.md) §4. Each model's licence is shown and accepted before its download and kept with its files (0047 §11).
+**Downloader.** Resumable, checksum-verified, with progress, into the models folder: `models` next to the app by default, shown and changeable in Settings; the runtime pack goes into the same folder. Moving it, a missing or full drive, and how old copies leave (only through the recycle bin, [0033](0033-deleting-is-an-option-with-guards.md)) are in [0047](0047-phase-4-fast-models.md) §4. Each model's licence is shown and accepted before its download and kept with its files (0047 §11).
 
 **Captioner as an endpoint** ([0008](0008-two-tier-image-description.md)). The app is only a client of an OpenAI-compatible server: it stores an address and a model name, sends images as base64, tests the connection and may list the server's models. It never starts the server or pulls a model into it.
 

@@ -1,6 +1,6 @@
 # 0047: Phase 4: the models, the tagger interface, the tokenizer, find similar, look-alike groups, the classifier's numbers, the pause rules and licences
 
-Status: Proposed. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). Three points are the owner's decisions already: the embedding model is SigLIP 2, downloaded models go into a folder the owner picks in Settings, and taggers are generic, behind one Go interface (section 15). Everything else is a recommendation, listed under "Questions for the owner". No code and no boards until the owner agrees.
+Status: Proposed. The design note phase 4 asks for ([phases](../phases.md#phase-4-fast-models)). The owner has answered most questions (2026-11-30): see "Questions for the owner", where two stay open. Three points are the owner's decisions already: the embedding model is SigLIP 2, downloaded models go into a folder the owner picks in Settings, and taggers are generic, behind one Go interface (section 15). Everything else is a recommendation, listed under "Questions for the owner". No code and no boards until the owner agrees.
 
 ## Context
 
@@ -98,22 +98,34 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 | WD ViT-Large v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 1.26 GB | 448 | As EVA02, a little lower in its card's scores |
 | WD SwinV2 v3, ViT v3, ConvNeXt v3 | Apache-2.0 | As EVA02 | As EVA02 | Official, 0.4 to 0.47 GB | 448 | 3 to 4 times faster; weaker on characters (PixAI's card: character F1 0.61 for SwinV2 against 0.87 for PixAI) |
 | Camie tagger v2 | **GPL-3.0** | 70,527, with 26,968 characters, 7,007 artists, 5,364 series | Yes, the widest | Yes, 0.79 GB | 512 | 143M parameters |
-| JoyTag | Apache-2.0 | 5,812 Danbooru names, few characters | Few | Yes, 0.37 GB | 448 | ViT-B/16, 91.5M parameters; trained also on photographs |
+| **JoyTag** (`fancyfeast/joytag`) | Apache-2.0 (weights and code) | 5,813 Danbooru names in one list, with no namespaces; a few hundred known characters and media (`photo_(medium)`) among them | Not marked as such | Official, `model.onnx`, 0.37 GB | 448, pad to a square on white, bicubic, RGB, scaled to 0 to 1, CLIP's mean and std; outputs logits | ViT-B/16 with a CNN stem, 91.5M parameters, about 0.15 to 0.2 TFLOP an image; under 1 GB in use; 100 to 150 images a second (estimated). Trained on Danbooru 2021 and a hand-tagged set of photographs; F1 0.578 at 0.4 over both |
 | RAM++ (Recognize Anything) | Apache-2.0 | About 4,600 common English labels, open-set | None | No official export; ours would be needed | 384 | Swin-L, about 3 GB of weights; strong on photos and scenes |
 | DeepDanbooru | MIT (code); the releases' weights carry no separate terms | Several thousand, 2021 data | Some | Community exports only | 512 | ResNet, TensorFlow; the old baseline, behind every model above |
 | Z3D E621 ConvNeXt | **"other", with no terms written anywhere** | 9,525 e621 tags, with species | e621 characters | Yes, 0.39 GB | | Out of the owner's domain (furry art) |
 | Florence-2 (base, large) | MIT | No fixed list: it writes captions and finds objects | No | Community exports in parts (encoder, decoder) | 768 | 0.23B and 0.77B; needs a text generation loop in the worker; a captioner, not a tagger |
 
-**Recommended: PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue.**
+**Agreed: PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue, and JoyTag as a second tagger for photos.**
 
 - **Licence**: Apache-2.0 on both the weights and the DeepGHS export. The official repository asks for an automatic sign-in to Hugging Face; the DeepGHS export does not, so the catalogue stays ungated ([0014](0014-model-management.md)).
 - **Why PixAI**: it is WD EVA02-Large v3's encoder, frozen, with the head trained again on Danbooru to January 2025. It knows a third more characters, including newer ones the owner's pixiv and zerochan files are full of, and reports character F1 0.87 at its threshold. Its series map gives a character's series, which 0010 asks for and WD lacks. Its general tags lean to recall (precision 0.36 against WD's 0.52 at the card's thresholds), which our thresholds below correct.
 - **Why WD stays**: higher precision on general tags, an official ONNX file, and it is what PixAI was built from, so the comparison is fair. A second tagger in the catalogue is a manifest entry, not code: both are the family `danbooru-tagger`, run by the same worker runner (section 15), and differ only in their entries.
 - **Which stays the default** is settled by a **read-only comparison on the owner's confirmed and rejected tags, only when the owner allows it**: both taggers run over a sample of tagged files, nothing is written to the library, and the report gives precision and recall per kind (character, general) against the owner's answers. Until then, PixAI.
 - **The ONNX file**: the DeepGHS export at commit `d8cf666911a2c3d10d586d7823259192313c7eb7`, with `model.onnx`, `selected_tags.csv` (with the series map) and `preprocess.json`, pinned by SHA-256. DeepGHS publishes the `imgutils` library that serves these files and is the usual source of tagger exports. If its export fails the known-answer test, we export the official weights once by hand and pin that file by SHA-256 in the manifest.
-- **Not in the catalogue**: Camie (GPL-3.0, section 11), Z3D (no terms), DeepDanbooru (superseded), Florence-2 (a captioner; phase 5 has Qwen), RAM++ (no ONNX export, photo labels outside the Danbooru vocabulary). JoyTag is a candidate for a later second tagger (question 3).
+- **Not in the catalogue**: Camie (GPL-3.0, section 11), Z3D (no terms), DeepDanbooru (superseded), Florence-2 (a captioner; phase 5 has Qwen), RAM++ (no ONNX export, photo labels outside the Danbooru vocabulary).
 
-**One anime tagger, not an anime tagger plus a photo one, in phase 4.** The owner's sources are mostly illustration; reddit brings photos and screenshots. For those, SigLIP 2 already gives the medium and subject categories zero-shot (photo, cosplay, screenshot, 3D render) and the owner's examples sharpen them (0044); a second tagger would add GPU time on every image for labels that mostly repeat those categories, and RAM++'s labels would each be a New name to map. If the photos turn out under-tagged, JoyTag (Apache-2.0, Danbooru names, trained on photographs too) is the cheapest addition: a third of the compute and the same vocabulary.
+**JoyTag for photos (the owner's answer).** About a fifth of the library is photographs (reddit, cosplay, references), which PixAI and WD tag poorly: Danbooru is 0.3 % photographs. JoyTag uses the same Danbooru names, so its tags meet PixAI's in the merge, and was trained on photographs as well.
+
+- **Files**: `fancyfeast/joytag` at commit `6b7f16331a6ccf0fdce37d5a9564715f6e772b22`: `model.onnx` (366 MB) and `top_tags.txt` (5,813 names, one a line), pinned by SHA-256. Apache-2.0, not gated.
+- **Its entry**: the family `danbooru-tagger`, run by the same worker runner; pre-processing as in the table; `output.activation` `sigmoid`, since this file gives logits where PixAI's and WD's give probabilities (a field the worker applies, named in the entry); no namespaces, so every name is looked up as `general` is (any kind with a single match: `cosplay`, `photo_(medium)` and a known character's name still find their tags); a floor of 0.3 and trust 0.8, below PixAI's 0.9, as its card's F1 is lower.
+- **Cost**: on 30,000 photos, about 5 minutes of GPU time (estimated).
+- **It runs only on photos**, decided by a condition in its role, not by code (below).
+
+**Which files a tagger runs on: a condition in the role.** A role may carry `when`, a condition on the file that the scheduler checks before handing it over. The catalogue entry gives the default (`"when": {"tag": {"type": "medium", "name": "photo"}, "min": 0.5}` for JoyTag); the role keeps it.
+
+- **The check**: the file has the named tag confirmed, or does not have it rejected and the classifier scores it at `min` or more. For photo against drawing the classifier's phrase rule for the medium `photo` (section 8) already scores every embedded image, so the check costs nothing more; a file is not due for JoyTag until it has that score.
+- **The owner overrides per file** by confirming or rejecting the medium `photo` on it, which also teaches the classifier (0044), **and per folder** with a rule in the folder's menu ("Photo tagger: as found, always, never"), inherited by the folders below. The rule is stored by role, not by model, in a new table `role_rules` (section 10), so a later tagger in the same role keeps it.
+- **When the answer changes** (a confirm or reject of `photo`, a new score across 0.5, a folder rule), the file is due for the role again; a file that no longer matches loses that model's evidence, and the merge drops its suggestions, as with a change of content (0012).
+- **Generic**: `when` names a tag by type and name and a score, nothing about photos or JoyTag. A tagger for screenshots, or for sketches, is an entry with another `when`. The registry evaluates it through one store query (`FilesMatching`), and the `Tagger` interface does not change (section 15).
 
 **Thresholds the worker applies** (the floor of what becomes evidence; the merge decides the rest):
 
@@ -123,7 +135,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 | Character | 0.5 | 0.75 to 0.85 | A score of 0.5 to 0.75 becomes "unsure", never a suggestion alone (below) |
 | Rating (WD) | not stored | | Not a tag of this library |
 
-**How its names reach the library's tags**, through the existing merge (0045 §3) without new rules. PixAI's namespaces, thresholds and trust below are in its catalogue entry (section 15), not in code:
+**How their names reach the library's tags**, through the existing merge (0045 §3) without new rules. Each tagger's namespaces, thresholds and trust below are in its catalogue entry (section 15), not in code:
 
 - **Each raw tag is evidence** of producer `tagger`, the model's ID as `model`, kind `raw_tags`: `{name, ns, score}`. `ns` is `general` or `character`; a character's series from the map comes as a second raw tag with `ns` `copyright` and the character's score × 0.9.
 - **The key** is `tagkey.Alias` (`_` as a space, NFKC, lower case), looked up by kind where `ns` gives one: `character` is a character, `copyright` a series, `general` any kind with a single match. A match through the alias table is the canonical tag, so an owner's "Raiden Shogun" with the alias `raiden_shogun` gets the tagger's votes.
@@ -133,11 +145,12 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
 - **Unknown names**: a character or series name the library does not know is a New name in review at once, grouped by key, with its series proposed when the character's tag is made. **An unknown general name waits until it is on 20 library files** at 0.5 or more before review lists it, so 9,741 general names do not flood New names; the count comes from the existing index of New-name keys to files (0045). The owner's bulk "Create as their kinds" settles many at once.
 - **AI prompts as support** (0045 §5): an A1111 prompt's words, split as 0045 says, are raw tags of producer `embedded_metadata`, kind `prompt`, trust 0.4, known tags only, and counted only for a candidate another producer also gives. A prompt alone never makes a suggestion.
 
-### 4. Downloaded models go into the folder the owner picks (the owner's decision)
+### 4. Downloaded models go into a folder next to the app, which the owner can change (the owner's decision)
 
-- **No folder until the owner picks one.** The first download, of a model or the runtime pack, opens "Choose a folder for models" with a suggestion: `models` in the data folder when its drive has 20 GB free, otherwise the fixed local drive with the most free space. The dialog shows the free space and what the chosen downloads need. Nothing is written before the owner confirms. The setting is `models.folder` in `library.db`; Settings › Models shows and changes it.
+- **The default is `models` in the program folder**, beside `reflib.exe`, as the portable layout keeps everything of the app together ([build.md](../build.md): `<program folder>` holds `reflib.exe`, `rlworker.exe` and the libvips DLL). Settings › Models shows the folder, its drive's free space and "Change"; the model manager shows it above the catalogue. The setting `models.folder` in `library.db` is empty until the owner changes it, and empty means the default, so a program folder copied elsewhere takes its models with it.
+- **A program folder that cannot be written** (a read-only drive or share, a folder of Windows' such as Program Files under an installer later, a drive that refuses the test file the app makes there and closes with delete-on-close): there is no default, and the first download asks the owner to choose a folder, suggesting the fixed local drive with the most free space. The manager says why.
 - **The runtime pack goes in the same folder**: `<folder>\runtime\<pack version>\` beside `<folder>\models\<model ID>\`. One choice for all the gigabytes, one place to free. Each model's folder holds its files, its manifest as installed, and its licence texts (section 11).
-- **A download** writes `<name>.part`, resumes from it, checks the size and SHA-256 from the manifest, and renames the file when whole (as the export does, 0046). It checks the free space first: the files' sizes plus 10 %; too little is an error naming both numbers, before a byte is written. A disk that fills during the download keeps the part file and stops the download with the same error; it resumes once there is room.
+- **A download** writes `<name>.part`, resumes from it, checks the size and SHA-256 from the manifest, and renames the file when whole (as the export does, 0046). It checks the free space first: the files' sizes plus 10 %; too little is an error naming both numbers, before a byte is written, with "Change folder" beside it. A disk that fills during the download keeps the part file and stops the download with the same error; it resumes once there is room. A drive that turns read-only meanwhile stops it the same way.
 - **A missing folder** (a drive unplugged, renamed, a letter changed): the model features say "The models folder is not there" with the path, the backlog's model jobs are held without counting an attempt, browsing and everything without models works. The owner reconnects the drive, picks another folder, or downloads again. Nothing is downloaded again by itself.
 - **Changing the folder:**
   - **On the same drive**, the folder is moved by a rename: one step, nothing copied, nothing deleted.
@@ -145,7 +158,7 @@ SigLIP 2 uses the Gemma tokenizer: SentencePiece BPE with 256,000 pieces and byt
   - **A copy that fails** (no room, a read error) leaves the old folder in use and in place, removes nothing, and says which file failed.
 - **Removing a model** from the manager is the same: its files go to the recycle bin only with the switch on; otherwise the row is removed and the files listed to remove by hand.
 
-This replaces 0014's "a models folder the user can relocate", which is edited in place.
+0014 is edited in place to say this.
 
 ### 5. Find similar: a plain scan in Go, no index
 
@@ -218,7 +231,7 @@ A duplicates group counts as one member in a look-alike group (its kept copy), s
 
 ### 9. Text search by description
 
-The search line (0045 §8) gains **`like:"a knight in golden armor at dusk"`**: the text is embedded once, the files of the scope are ranked by cosine, and the other terms filter as before. In the UI, "Describe" in the search strip types it for the owner. "Best match" is the order while it is present. Without an embedding model it is an error under the field, as an unknown tag is. The command line and the MCP server share the syntax ([0028](0028-command-line-and-mcp-server.md)).
+Open (question 15). Recommended: built last in phase 4, as syntax only, with the "Describe" button later. The search line (0045 §8) gains **`like:"a knight in golden armor at dusk"`**: the text is embedded once, the files of the scope are ranked by cosine, and the other terms filter as before. Later, "Describe" in the search strip types it for the owner. "Best match" is the order while it is present. Without an embedding model it is an error under the field, as an unknown tag is. The command line and the MCP server share the syntax ([0028](0028-command-line-and-mcp-server.md)).
 
 ### 10. The schema
 
@@ -245,6 +258,13 @@ CREATE TABLE classifier_due (
     seq    INTEGER NOT NULL        -- as merge_due: a mark made during a fit keeps the tag due
 ) STRICT;
 
+CREATE TABLE role_rules (
+    dir_id INTEGER NOT NULL REFERENCES dirs (id) ON DELETE CASCADE,
+    role   TEXT    NOT NULL,   -- 'tagger:image:photo'
+    mode   TEXT    NOT NULL,   -- 'always' or 'never'; no row: as the condition finds
+    PRIMARY KEY (dir_id, role)
+) STRICT;
+
 CREATE TABLE lookalike_dismissed (
     file_id   INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
     anchor_id INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
@@ -253,10 +273,11 @@ CREATE TABLE lookalike_dismissed (
 ```
 
 - Triggers on `file_tags` (a confirm or reject) and on `tags.description` mark `classifier_due`, as `search_due` is marked (0045).
+- `role_rules`: a folder's rule for a conditional role (section 3), the nearest folder's rule counting. A role's `when` itself is in the installed manifest, not a column.
 - `lookalike_dismissed`: "Not alike" on a group stores each member with the group's medoid as anchor; "Take out" stores one file. A rebuilt group whose medoid and most members were dismissed together stays hidden. File IDs, not vectors, so a model change keeps the answers.
 - Settings rows: `models.folder`, the governor's values (section 12), the tagger's thresholds.
 
-**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed), `Models`, `Model(id)`, `DeleteModel` (the row; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). **A role carries the file kind it serves**: `embedder:image` and `tagger:image` in phase 4, so a tagger for video or audio later is another row (section 15). `model_roles.role` is free text and holds nothing yet, so this needs no schema change.
+**`models` and `model_roles` store methods**, in `sqlitelib`, `memlib` and `libtest`: `PutModel` (the manifest as installed), `Models`, `Model(id)`, `DeleteModel` (the row; its files are section 4's business), `Roles`, `SetActive(role, id)`, `SetPending(role, id)`, `PromotePending(role)` (the switch of 0014, one transaction). **A role carries the file kind it serves**, and a slot for a conditional tagger: `embedder:image`, `tagger:image` and `tagger:image:photo` in phase 4, so a tagger for video or audio later is another row (section 15). `model_roles.role` is free text and holds nothing yet, so this needs no schema change.
 
 **No column is needed for other kinds**: `evidence`, `jobs` and `vectors` are keyed by view kind, producer and model already ([0015](0015-extractors-and-describers.md), [0031](0031-stores-for-thumbnails-and-vectors.md)), and a model's kinds, inputs, vocabulary and trust are in its manifest, the JSON of `models.manifest`.
 
@@ -323,6 +344,7 @@ New downloads for the notices:
 | SigLIP 2 base/16-384 (the light choice) | Apache-2.0 | `google/siglip2-base-patch16-384`; `onnx-community` |
 | PixAI tagger v0.9, ONNX | Apache-2.0 | `pixai-labs/pixai-tagger-v0.9`; ONNX by `deepghs` |
 | WD EVA02-Large tagger v3 | Apache-2.0 | `SmilingWolf/wd-eva02-large-tagger-v3` |
+| JoyTag, ONNX and its tag list | Apache-2.0 | `fancyfeast/joytag`; code `fpgaminer/joytag` |
 | ONNX Runtime GPU | MIT | `microsoft/onnxruntime` releases |
 | CUDA runtime, cuDNN 9 | NVIDIA's licences | NVIDIA's redistributable archives |
 
@@ -359,7 +381,7 @@ NVML (section 12) is part of NVIDIA's driver, already on the machine; it is call
 The methods are in [protocol.md](../design/protocol.md). No side speaks the model methods yet, so their shape is settled now; everything else is an optional field, and the protocol stays version 1. Golden transcripts gain lines in `inference.jsonl` and `lifecycle.jsonl` and a new `batching.jsonl` and `model-errors.jsonl`, LF like the rest.
 
 - **The input carries its kind.** `tag` and one method **`embed`** (in place of `embed_image` and `embed_text`) take `input`: an object with `kind` and that kind's fields, `{"kind": "image", "path": ...}` or `{"kind": "tokens", "ids": [...]}` in phase 4. A later kind is a new `kind` value with its own fields (an audio clip: `path`, `start_ms`, `end_ms`; raw bytes: `path`, `offset`, `length`), which the worker answers with `unsupported` until it has that pre-processing. Video needs none: its frames are image inputs the extractor wrote. `load_model` gains `inputs`, the kinds the model reads, and `preprocess` becomes one object per input kind. The golden lines of `embed_image` and `embed_text` become `embed`, and the method names in `contracts/protocol.go` with them.
-- **`load_model`** gains `max_batch` (default 16; 1 runs one at a time) and `batch_wait_ms` (default 10): the inference thread runs a batch when it is full or the oldest request has waited that long. The family `danbooru-tagger` replaces `wd-tagger` (the old name stays accepted); `preprocess` gains `interp` (`bilinear` or `bicubic`) and `pad_rgb` (the padding colour, white by default). `image_output` and `text_output` name the output tensors (`pooler_output` for SigLIP 2). The golden's `tokenizer_file` is dropped: the worker never tokenizes.
+- **`load_model`** gains `max_batch` (default 16; 1 runs one at a time) and `batch_wait_ms` (default 10): the inference thread runs a batch when it is full or the oldest request has waited that long. The family `danbooru-tagger` replaces `wd-tagger` (the old name stays accepted); `preprocess` gains `interp` (`bilinear` or `bicubic`) and `pad_rgb` (the padding colour, white by default). `image_output` and `text_output` name the output tensors (`pooler_output` for SigLIP 2). `activation` (`none` by default, or `sigmoid`) is applied to a tagger's output, for a file that gives logits (JoyTag). The golden's `tokenizer_file` is dropped: the worker never tokenizes.
 - **`embed`** takes `encoding`: `"f32"` (the default, the JSON array of today) or `"f16"`, which returns `vector_f16`, base64 of the half-precision vector exactly as `vectors.db` stores it (`internal/vectors.Encode`): 3 KB a vector instead of about 12 KB of JSON, and no second rounding.
 - **`tag`** takes `thresholds`, per `ns` (`{"general": 0.25, "character": 0.5}`), beside `threshold`, which stays the floor for any `ns` not named. Results carry `ns` as the labels file gives it.
 - **One decode for two models**: the worker keeps the last 32 decoded images, keyed by path, size and modified time, for 10 seconds, so a `tag` right after an `embed` of the same file decodes it once. The app sends the two back to back. Nothing in the protocol changes for it.
@@ -372,10 +394,10 @@ The methods are in [protocol.md](../design/protocol.md). No side speaks the mode
 Existing boards to change and new ones (45 on), each from design-system components, agreed before UI code:
 
 1. **Models** (board 9, redrawn): the catalogue per role (embedder, tagger), each model with its size, memory, licence line and "Read the licence"; "Accept and download" with progress, pause and resume; active and pending, the re-embed's progress; remove. A non-commercial or unclear licence's note. The known-answer test's failure as a state.
-2. **The models folder**: the first-download dialog (suggestion, free space, what is needed), Settings › Models with the folder, its free space, "Change", the states "not there" and "full", and the move's progress and outcome (old copies in the bin, or left and listed).
+2. **The models folder**: Settings › Models with the folder (next to the app by default), its free space, "Change", the states "not there", "full" and "cannot be written" (with the choice of a folder), and the move's progress and outcome (old copies in the bin, or left and listed).
 3. **The GPU pack**: what it is, its three licences to accept, the download, a version that does not match, and the CPU fallback's notice ([0007](0007-ml-runtime-without-python.md)).
 4. **Find similar** (board 25, redrawn): the results tab from one file and from a selection, with similarity, scope and "Loading the image index".
-5. **Text search**: `like:` in the search line, "Describe" in the strip, the error without a model.
+5. **Text search**: `like:` in the search line and the error without a model; "Describe" in the strip later (question 15).
 6. **Look-alike groups** (board 11, redrawn): the groups as a tab like Duplicates, each with its count and preview, "Tighter" and "Looser", open, select all, tag all, "Not alike", "Take out"; the progress while cells are made.
 7. **Pause settings** (board 7's Background work, and board 6's queue): the modes, the GPU reading live, the program list with "Add a program", set hours; "Run now" and "Pause for an hour" in the status pill and its reasons ("Another program is using the graphics card").
 8. **Review's new suggestions** (board 4 and the viewer's panel, board 39): the producers tagger and classifier in "Found from" ("PixAI tagger, 92 %", "Your examples: 12 confirmed, 3 rejected", "Description"); New names from the tagger with their series proposed; the 20-file gate's note.
@@ -383,6 +405,7 @@ Existing boards to change and new ones (45 on), each from design-system componen
 10. **The tag manager** (board 38): per tag, how it is scored (not scored, from its description, from N examples) and "Find images for this tag".
 11. **About › Licences** (board 17): the section "Downloaded models and runtime".
 12. **The comparison of taggers**: when allowed, its progress and its report per kind.
+13. **The photo tagger's rule**: in a folder's menu, "Photo tagger: as found, always, never"; in the viewer's panel, which taggers ran on the file and why one did not.
 
 ### 15. Taggers and embedders: one Go interface each, described by their catalogue entry
 
@@ -480,12 +503,13 @@ type Embedder interface {
 `models.Registry` is a struct in a new package `internal/models`, not an interface: there is one. It is built from the installed catalogue entries and `model_roles`, and built again when a role changes:
 
 ```go
-func (r *Registry) Taggers(k MediaKind) []Tagger           // the active taggers that accept k
+func (r *Registry) Taggers(k MediaKind) []Role             // the active tagger roles that accept k, each a Tagger and its When
 func (r *Registry) Embedder(k MediaKind) (Embedder, bool)   // the active embedder for k
 func (r *Registry) Info(id string) (ModelInfo, bool)        // any installed model: name and trust for old evidence
 ```
 
-- **A file is due** for a model when the model accepts its kind and the file has no evidence of that producer and model ID. The job is `describe` with the producer and model ID, as `jobs` is keyed already (0015).
+- **A role's condition** is data: `Role{Name string; Tagger Tagger; When *When}`, with `When{TagType TagType; TagName string; Min float64}` in `internal/models`. The scheduler asks the library once per batch which files match (`FilesMatching(files, when, role)`, in `memlib`, `sqlitelib` and `libtest`: a confirmed tag, or no rejection and a classifier score at `Min`, with the nearest folder's `role_rules` first). No tagger knows it has a condition.
+- **A file is due** for a model when the model accepts its kind, its role's condition holds, and the file has no evidence of that producer and model ID. The job is `describe` with the producer and model ID, as `jobs` is keyed already (0015).
 - **The scheduler** runs the extractor for the file's kind, hands the views to each accepting model in batches, and writes each result as evidence: producer `Info().Producer`, model `Info().ID`, kind `raw_tags`, keyed by the view (kind, index, time). An embedding goes to `vectors.db` under the model ID and view, then its marker row (0027).
 - **The merge** takes trust per model from `Info(id).Trust`, and 0045's trust for the producer when a model's entry is gone.
 - **Review and the manager** show `Info(id).Name` and the licence, with no code per tagger.
@@ -515,7 +539,7 @@ No migration of existing data: evidence, jobs and vectors are keyed by view kind
 
 - **Fakes** in `internal/models/modeltest`: `FakeTagger` and `FakeEmbedder`, made from a `ModelInfo`, give tags and vectors from a hash of the view's path or text (the same every run), with errors per input and a delay that can be set, and record each batch.
 - **Conformance tests**, `modeltest.RunTagger(t, func() Tagger)` and `RunEmbedder`: one result per input, in order; a bad input fails alone; a cancelled `ctx` stops before the next batch; `Info` is valid (an ID, kinds, trust from 0 to 1, a licence). They run against the fakes, against the worker runners over a scripted fake worker (as `internal/worker`'s tests already do), and against the real worker with `REFLIB_TEST_MODELS` set.
-- **App tests** with fakes in the registry: the backlog writes evidence under each tagger's ID and view; a second tagger of the same kind writes beside the first; a pause stops between batches; the merge uses each model's trust; switching the active tagger keeps the old evidence and its trust.
+- **App tests** with fakes in the registry: the backlog writes evidence under each tagger's ID and view; a conditional role runs only on the files that match, a folder rule and a rejection override it, and a file that stops matching loses that tagger's evidence; a second tagger of the same kind writes beside the first; a pause stops between batches; the merge uses each model's trust; switching the active tagger keeps the old evidence and its trust.
 
 ### Done when
 
@@ -523,25 +547,29 @@ As in phases: the whole library is tagged and embedded in the background without
 
 ## Questions for the owner
 
-Each with the recommendation first.
+Each with the recommendation first. The owner's answers of 2026-11-30 are given; 15 and 18 are open.
 
-1. **SigLIP 2 so400m/16 at 384 pixels, fp16, from onnx-community**, with base/16-384 in the catalogue as the light choice. Recommended: the best of the family within the card's means (84.1 on ImageNet against 80.6 for base); 512 pixels doubles the cost for 0.2; NaFlex later, once the square model works.
-2. **PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue**, and a read-only comparison of the two on your confirmed and rejected tags, only when you allow it, to settle which stays the default. Recommended: both Apache-2.0; PixAI knows a third more characters, newer ones, and their series; WD is more precise on general tags. The DeepGHS export is ungated and pinned; if it fails our test, we export the official weights once ourselves.
-3. **One anime tagger in phase 4, not an anime and a photo tagger.** Recommended: SigLIP 2's categories and your examples cover photos and screenshots; JoyTag is the cheap addition later if reddit photos are under-tagged. RAM++, Florence-2, Camie, Z3D and DeepDanbooru stay out (no ONNX, a captioner, GPL-3.0, no terms, superseded).
-4. **The tagger's unknown general names reach review only once on 20 files; characters and series at once.** Recommended: 9,741 general names would bury New names; characters are what you want named.
-5. **No models folder until you pick one**, with a suggestion, and the runtime pack in the same folder. Recommended: one place for the gigabytes, chosen knowingly.
-6. **Moving the folder: a rename on the same drive; on another drive, copy, check, then the old copies to the recycle bin only with "Allow deleting files" on**, otherwise left and listed. Recommended: nothing lost if the copy fails, and the rule of 0033 holds.
-7. **The tokenizer is `go-sentencepiece`** (Apache-2.0), held to about 300 golden lines made once outside the product; our own reader if it fails one. Recommended: written for Gemma and tested against the reference; the goldens make either choice safe.
-8. **Find similar is a plain scan, no index; the vectors are loaded on first use and let go after 5 minutes hidden** (0027 edited). Recommended: 25 to 40 ms estimated, exact; and browsing stays under 500 MB.
-9. **`vectors.db` gets 32 KB pages.** Recommended: 378 MB instead of 614 MB.
-10. **Look-alike groups by cells, 10 nearest neighbours and mutual pairs, τ from 0.85 with Tighter and Looser**, stored in `vectors.db`, your answers in `library.db`. Recommended: minutes of CPU once, milliseconds per new file, no chains of loosely alike images.
-11. **The classifier's starting values**: 5 positives, 5 negatives and a fifth as many, written from a probability of 0.5, trust 0.9 for example rules and 0.55 for description rules, library vectors as weak negatives. Recommended: chosen on generated data; checked on your tags only when you allow it.
-12. **The pause thresholds**: hold at 15 % of others' GPU use over 10 s (encoder 10 %), resume after 2 minutes under 5 %, a model loads only with its memory plus 1 GB free, models unloaded after 10 minutes held. Recommended: a starting point, measured on your machine only when you ask.
-13. **The program list starts empty; set hours off, 01:00 to 07:00 when turned on; "Run now" for up to 2 hours.** Recommended: launchers in the list would hold the work all day.
-14. **Licences are shown and accepted before every download, and listed in About › Licences under "Downloaded models and runtime"; the default catalogue holds only permissive licences**; a model added by hand with a non-commercial or unclear licence gets a note. Recommended: you see the terms before the bytes, offline afterwards, and one click never fetches something with strings attached.
-15. **`like:"..."` for text search**, with "Describe" in the search strip. Recommended: the same line, filters and scope as every other search; the command line gets it for free.
-16. **Half-precision vectors over the pipe and batches of 16**, as additions to protocol version 1. Recommended: a quarter of the bytes, no double rounding, and nothing breaks for an older side.
-17. **Taggers and embedders behind two small Go interfaces in `internal/contracts`**: `Tagger` (`Info() ModelInfo`, `Tag(ctx, []Input) ([]TagResult, error)`) and `Embedder` (`Info`, `Embed` over a batch, images and text alike), each model described by its catalogue entry; one worker runner serving PixAI and WD; a registry built from the catalogue and the roles; the extractor and the pre-processing the only per-kind code; `Describer` replaced; roles keyed by kind (`tagger:image`); `tag` and `embed` in the protocol take an input with a kind. Recommended: a new tagger is an entry, and one on a server or in Go a runner, with no change to the scheduler, the merge, review or the manager; a new kind of file is an extractor, a pre-processing step and entries, with no migration; phase 4 still builds only images.
+1. *Agreed.* **SigLIP 2 so400m/16 at 384 pixels, fp16, from onnx-community**, with base/16-384 in the catalogue as the light choice. Recommended: the best of the family within the card's means (84.1 on ImageNet against 80.6 for base); 512 pixels doubles the cost for 0.2; NaFlex later, once the square model works.
+2. *Agreed.* **PixAI v0.9 as the default tagger, WD EVA02-Large v3 also in the catalogue**, and a read-only comparison of the two on your confirmed and rejected tags, only when you allow it, to settle which stays the default. Recommended: both Apache-2.0; PixAI knows a third more characters, newer ones, and their series; WD is more precise on general tags. The DeepGHS export is ungated and pinned; if it fails our test, we export the official weights once ourselves.
+3. *Answered by the owner:* about a fifth of the library is photos, so **JoyTag is a second tagger, for photos only**: it runs on the files whose medium `photo` is confirmed or scored 0.5 or more by SigLIP 2's zero-shot rule, which every embedded image already has; the owner overrides per file (confirm or reject `photo`) and per folder (always, never). The routing is a `when` condition on the role, from the catalogue entry, checked by the scheduler; no code per tagger (section 3). RAM++, Florence-2, Camie, Z3D and DeepDanbooru stay out.
+4. *Agreed.* **The tagger's unknown general names reach review only once on 20 files; characters and series at once.** Recommended: 9,741 general names would bury New names; characters are what you want named.
+5. *Answered by the owner:* **the default models folder is `models` next to the app**, in the program folder, shown and changeable in Settings, with the runtime pack in it. A program folder that cannot be written means no default and a choice at the first download; a full drive stops a download before it starts, with "Change folder".
+6. *Agreed.* **Moving the folder: a rename on the same drive; on another drive, copy, check, then the old copies to the recycle bin only with "Allow deleting files" on**, otherwise left and listed. Recommended: nothing lost if the copy fails, and the rule of 0033 holds.
+7. *Agreed.* **The tokenizer is `go-sentencepiece`** (Apache-2.0), held to about 300 golden lines made once outside the product; our own reader if it fails one. Recommended: written for Gemma and tested against the reference; the goldens make either choice safe.
+8. *Agreed.* **Find similar is a plain scan, no index; the vectors are loaded on first use and let go after 5 minutes hidden** (0027 edited). Recommended: 25 to 40 ms estimated, exact; and browsing stays under 500 MB.
+9. *Agreed.* **`vectors.db` gets 32 KB pages.** Recommended: 378 MB instead of 614 MB.
+10. *Agreed.* **Look-alike groups by cells, 10 nearest neighbours and mutual pairs, τ from 0.85 with Tighter and Looser**, stored in `vectors.db`, your answers in `library.db`. Recommended: minutes of CPU once, milliseconds per new file, no chains of loosely alike images.
+11. *Agreed.* **The classifier's starting values**: 5 positives, 5 negatives and a fifth as many, written from a probability of 0.5, trust 0.9 for example rules and 0.55 for description rules, library vectors as weak negatives. Recommended: chosen on generated data; checked on your tags only when you allow it.
+12. *Agreed.* **The pause thresholds**: hold at 15 % of others' GPU use over 10 s (encoder 10 %), resume after 2 minutes under 5 %, a model loads only with its memory plus 1 GB free, models unloaded after 10 minutes held. Recommended: a starting point, measured on your machine only when you ask.
+13. *Agreed:* set hours and "Run now" are set in Settings. **The program list starts empty; set hours off, 01:00 to 07:00 when turned on; "Run now" for up to 2 hours.** Recommended: launchers in the list would hold the work all day.
+14. *Agreed.* **Licences are shown and accepted before every download, and listed in About › Licences under "Downloaded models and runtime"; the default catalogue holds only permissive licences**; a model added by hand with a non-commercial or unclear licence gets a note. Recommended: you see the terms before the bytes, offline afterwards, and one click never fetches something with strings attached.
+15. *Open.* **`like:"..."` for text search.** Recommended: build it last in phase 4, as syntax only in the search line (and so in the command line), and add the "Describe" button in the search strip later, once the owner has used it.
+16. *Agreed.* **Half-precision vectors over the pipe and batches of 16**, as additions to protocol version 1. Recommended: a quarter of the bytes, no double rounding, and nothing breaks for an older side.
+17. *Agreed.* **Taggers and embedders behind two small Go interfaces in `internal/contracts`**: `Tagger` (`Info() ModelInfo`, `Tag(ctx, []Input) ([]TagResult, error)`) and `Embedder` (`Info`, `Embed` over a batch, images and text alike), each model described by its catalogue entry; one worker runner serving PixAI and WD; a registry built from the catalogue and the roles; the extractor and the pre-processing the only per-kind code; `Describer` replaced; roles keyed by kind (`tagger:image`); `tag` and `embed` in the protocol take an input with a kind. Recommended: a new tagger is an entry, and one on a server or in Go a runner, with no change to the scheduler, the merge, review or the manager; a new kind of file is an extractor, a pre-processing step and entries, with no migration; phase 4 still builds only images.
+18. *Open, drafted for the owner; not decided.* **Merging several tags at once, and mapping a tagger's names onto your tags.**
+    - **Several tags merged in one action** in the tag manager: select tags, "Merge into…", one tag kept, the others' names becoming its aliases, one step of undo (0046). Today a merge takes two tags (0034).
+    - **A tagger's names as aliases of your tags**: in review's New names, or the tag manager's "Names from sites", "Same as an existing tag" on a tagger's name (`raiden_shogun`) adds the alias, so every later suggestion of it arrives on your tag. This already works name by name (0045 §4); the question is whether to offer it in bulk, for example a list of the tagger's names that look like your tags (the possible-duplicates test of 0045 §9 run against the tagger's vocabulary), accepted together as one step of undo.
+    - Possible answers: both in phase 4; the bulk merge now and the mapping later; or both later. No recommendation yet.
 
 ## Alternatives considered
 
