@@ -3379,6 +3379,33 @@ textarea {
 }
 
 .filelog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.filelog__mute {
+  color: var(--mute);
+}
+
+.filelog__chosen {
+  display: flex;
+  flex: 0 0 440px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.filelog__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
 
 /* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it; as wide as the board draws it. */
 .settings__section.tagshow__section {
@@ -3444,27 +3471,6 @@ textarea {
   align-items: center;
   gap: var(--space-3);
 }
-
-.filelog__mute {
-  color: var(--mute);
-}
-
-.filelog__chosen {
-  display: flex;
-  flex: 0 0 440px;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  box-sizing: border-box;
-  padding: var(--space-4);
-  overflow: auto;
-}
-
-.filelog__links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
 
 /* Tags under a tile (board 59): small chips, two lines at most; the rest is named in the tooltip. */
 .tile-tagged {
