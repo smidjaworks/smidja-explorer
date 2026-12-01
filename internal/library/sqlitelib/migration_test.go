@@ -85,3 +85,44 @@ func wantRows(t *testing.T, db *bun.DB, query string, want ...string) {
 		}
 	}
 }
+
+// mediumAI is the migration that seeds the medium AI-generated.
+const mediumAI = "20261204000010"
+
+// migrateMediumAI runs the migrations before mediumAI, then before, then
+// mediumAI alone.
+func migrateMediumAI(t *testing.T, before string) *bun.DB {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "data", FileName)
+	db, err := sqlitedb.Connect(path)
+	must(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	_, err = dbtest.Before(t, Schema, mediumAI).Migrate(ctx, db, path)
+	must(t, err)
+	exec(t, db, "DELETE FROM classifier_due")
+	exec(t, db, before)
+	ran, err := dbtest.Before(t, Schema, mediumAI+"_~").Migrate(ctx, db, path)
+	if err != nil || len(ran) != 1 {
+		t.Fatalf("ran %v, %v; want the one migration", ran, err)
+	}
+	return db
+}
+
+// An existing library gets the medium AI-generated with its phrase, due
+// for the classifier; a meta tag of that name is another kind and stays.
+func TestAnExistingLibraryGetsTheMediumAIGenerated(t *testing.T) {
+	db := migrateMediumAI(t, "INSERT INTO tags (type, name, name_key) VALUES ('meta', 'ai-generated', 'ai-generated')")
+	wantRows(t, db, "SELECT name || '|' || description FROM tags WHERE type = 'medium' AND name_key = 'ai-generated'",
+		"AI-generated|an AI-generated image")
+	wantRows(t, db, "SELECT t.name FROM classifier_due AS d JOIN tags AS t ON t.id = d.tag_id", "AI-generated")
+	wantRows(t, db, "SELECT count(*) FROM tags WHERE name_key = 'ai-generated'", "2")
+}
+
+// A medium of that name the owner made already is kept as it is, and not
+// made due.
+func TestTheOwnersAIGeneratedMediumIsKept(t *testing.T) {
+	db := migrateMediumAI(t, "INSERT INTO tags (type, name, name_key) VALUES ('medium', 'Ai-Generated', 'ai-generated')")
+	wantRows(t, db, "SELECT name || '|' || description FROM tags WHERE type = 'medium' AND name_key = 'ai-generated'",
+		"Ai-Generated|")
+	wantRows(t, db, "SELECT count(*) FROM classifier_due", "0")
+}
