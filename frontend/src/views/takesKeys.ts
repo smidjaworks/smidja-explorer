@@ -7,6 +7,7 @@ import { useEffect } from "preact/hooks";
 import { open as helpOpen } from "../keyhelp";
 import { asking as closingAsks } from "../closing";
 import { making } from "../collections";
+import { resultShown } from "../folderimport";
 import { asking } from "../deleting";
 import { asking as licenceAsks } from "../licenceask";
 import { removing as removingModel, switching as switchingModel } from "../models";
@@ -26,7 +27,7 @@ const transferOpen = (): boolean =>
   transfers.asking.value !== undefined ||
   (transfers.current.value !== undefined && transfers.shown.value === transfers.current.value.id);
 
-/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate or removing missing files, the tag editor, a tag's description, a transfer's dialog, or closing's and quitting's. */
+/** A question is asked: before deleting or about a new ending, before moving the copies of a duplicate or removing missing files, the tag editor, a tag's description, an import's result, a transfer's dialog, or closing's and quitting's. */
 export const questionAsked = (): boolean =>
   asking.value !== null ||
   removingCopies.value ||
@@ -38,6 +39,7 @@ export const questionAsked = (): boolean =>
   tagging.describing.value !== null ||
   making.value !== null ||
   saving.value !== null ||
+  (resultShown() && !looking()) ||
   transferOpen() ||
   modelQuestion();
 

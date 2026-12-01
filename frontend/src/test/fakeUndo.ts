@@ -14,6 +14,8 @@ export interface Made {
   /** False for a step that can't be undone, with why. */
   undoable?: boolean;
   reason?: string;
+  /** An import's result is kept with it (board 63). */
+  hasResult?: boolean;
 }
 
 /** What the next undo or redo answers instead of turning the step: refused, or in part. */
@@ -68,6 +70,7 @@ export function fakeUndo() {
       state: "done",
       undoable: m.undoable ?? true,
       reason: m.reason ?? "",
+      hasResult: m.hasResult ?? false,
       createdMs: 1_700_000_000_000 + next * 60_000,
     };
     steps = [step, ...steps];

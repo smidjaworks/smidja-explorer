@@ -39,12 +39,23 @@ export const sameAnswer = signal<boolean | null>(null);
 export const answers = signal<ReadonlyMap<string, api.FolderNameAnswer>>(new Map());
 /** The name whose "Another tag…" is open. */
 export const typing = signal<api.FolderName | null>(null);
-/** The result's dialog, and the list of the files skipped. */
+/** The result's dialog of the import that ran last, and the list of the files skipped. */
 export const resultOpen = signal(false);
+/** "Import done" stays in the pill, with Show, after an import whose dialog was not open at its end (board 54). */
+export const donePill = signal(false);
+
+/** An import's result read again from History (board 63): the step it is kept with, and what Go kept. */
+export interface Kept {
+  step: number;
+  result: api.FolderImportResult;
+}
+/** The result read again whose dialog is open; null while none is. */
+export const kept = signal<Kept | null>(null);
 
 /** The pictures of the folder an import made, for its result (board 57): every file by name, and the rows of the first shown. */
 export interface ResultPictures {
-  dest: number;
+  /** What they were read for: the folder, and the step's state when read again. */
+  key: string;
   ids: readonly number[];
   rows: readonly api.FileRow[];
 }
@@ -52,20 +63,103 @@ export interface ResultPictures {
 export const resultPictures = signal<ResultPictures | null>(null);
 /** The result's picture the look-only viewer ended on: chosen when the dialog comes back. */
 export const resultChosen = signal(0);
-/** How many of the folder's pictures the result shows. */
-export const RESULT_SHOWN = 6;
+/** How many of the folder's pictures the result shows: two rows of 8 (board 63, Q5). */
+export const RESULT_SHOWN = 16;
 
-/** Reads the files of the folder an import made, once for each folder. A failure leaves the result without pictures. */
-export async function readResultPictures(dest: number): Promise<void> {
-  if (dest === 0 || resultPictures.value?.dest === dest) return;
+/** Reads the files of the folder an import made, once for each key. A failure leaves the result without pictures. */
+export async function readResultPictures(dest: number, key: string): Promise<void> {
+  if (dest === 0 || resultPictures.value?.key === key) return;
   try {
     const ids = await api.folderFiles(dest);
     const rows = await api.rows(ids.slice(0, RESULT_SHOWN));
-    resultPictures.value = { dest, ids, rows };
+    resultPictures.value = { key, ids, rows };
   } catch {
     // the result is whole without its pictures
   }
 }
+
+/** Shows the result of the import that ran last again: from its toast or the pill. */
+export function showLast(): void {
+  donePill.value = false;
+  kept.value = null;
+  if (now.value?.result) resultOpen.value = true;
+}
+
+/** Reads the result kept with an import's step and opens its dialog (board 63): from History. */
+export async function showKept(step: number): Promise<void> {
+  try {
+    const result = await api.folderImportResult(step);
+    resultOpen.value = false;
+    resultChosen.value = 0;
+    kept.value = { step, result };
+  } catch (err) {
+    s.complain(err);
+  }
+}
+
+/** Closes the dialog of a result read again. */
+export function closeKept(): void {
+  kept.value = null;
+}
+
+/** A result as its dialog says it: of the import that ran last, or read again from History. */
+export interface ResultView {
+  result: api.FolderImportResult;
+  /** The library folder imported into, by name. */
+  intoName: string;
+  /** The folder the import made, as "Into\From". */
+  place: string;
+  /** Where the files came from: the path when kept, else the folder's name. */
+  from: string;
+  /** The library folder the files already there are in. */
+  library: string;
+  /** The files listed as already there ("Show them"): only the import that ran last has the list. */
+  same: number;
+  /** The step it was read again from; null for the import that ran last. */
+  step: api.Step | null;
+}
+
+/** The library folder and the folder made in it, from the folder's path: its last two names. */
+export function placeOf(destPath: string): { intoName: string; place: string } {
+  const parts = destPath.split(/[\\/]+/).filter((part) => part !== "");
+  const name = parts[parts.length - 1] ?? "";
+  const intoName = parts[parts.length - 2] ?? "";
+  return { intoName, place: intoName === "" ? name : `${intoName}\\${name}` };
+}
+
+/** The result of the import that ran last. */
+export function lastView(f: api.FolderImport, result: api.FolderImportResult): ResultView {
+  return {
+    result,
+    intoName: f.intoName,
+    place: `${f.intoName}\\${f.fromName}`,
+    from: result.from || f.from,
+    library: result.library || f.library,
+    same: f.plan?.same.length ?? 0,
+    step: null,
+  };
+}
+
+/** A result read again from its step; the list of the files already there only when it is of the import that ran last. */
+export function keptView(k: Kept, step: api.Step | null, last: api.FolderImport | null): ResultView {
+  const r = k.result;
+  const isLast = last?.result?.destPath === r.destPath && r.destPath !== "";
+  return {
+    result: r,
+    ...placeOf(r.destPath),
+    from: r.from || (step?.args["from"] ?? ""),
+    library: r.library,
+    same: isLast ? (last.plan?.same.length ?? 0) : 0,
+    step,
+  };
+}
+
+/** Whether "Redo the import" can be offered: the step is the one Ctrl+Y would do again (Q4). */
+export const redoable = (h: api.UndoHistory | null, step: number): boolean => h?.redo.id === step && step !== 0;
+
+/** Whether a result's dialog is open: it takes the keys from the screen under it. */
+export const resultShown = (): boolean => resultOpen.value || kept.value !== null;
+
 export const skippedOpen = signal(false);
 
 const empty = (into: string): Choices => ({
@@ -81,6 +175,7 @@ const empty = (into: string): Choices => ({
 /** Opens the first dialog; on a folder of the library, Into is that folder and From is asked for first. */
 export async function begin(into: string, pickTitle: string): Promise<void> {
   refused.value = null;
+  donePill.value = false;
   choices.value = empty(into);
   if (into !== "") await chooseFrom(pickTitle);
 }
@@ -252,6 +347,7 @@ function ended(f: api.FolderImport): void {
   if (!r) return;
   if (r.copied > 0) say({ kind: "imported", count: r.copied, dest: f.intoName });
   resultOpen.value = r.copied === 0 || watching(f.transfer);
+  donePill.value = !resultOpen.value;
   if (r.dest !== 0) s.changedOnDisk([r.dest]);
 }
 

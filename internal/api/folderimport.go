@@ -166,6 +166,11 @@ type FolderImportResult struct {
 	NewTags   []string `json:"newTags"`
 	Dest      int64    `json:"dest"` // the folder made in Into, by ID; 0 unknown
 	DestPath  string   `json:"destPath"`
+	// From and Library are where the files came from and the library
+	// folder imported into, so the result reads the same when it is
+	// shown again from the history (board 63).
+	From    string `json:"from"`
+	Library string `json:"library"`
 	// TaggedSkipped says "Add the tags to these too" was done.
 	TaggedSkipped bool `json:"taggedSkipped"`
 }

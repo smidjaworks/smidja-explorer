@@ -6,6 +6,7 @@
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
+import * as fi from "../folderimport";
 import { formatDate, formatPercent, inside, t } from "../i18n";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
@@ -115,12 +116,13 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
 /** Undo, the first button of a step that can be undone. */
 const undoAction = (): ToastAction => ({ label: t("toast.undo"), onClick: () => void undo.undo() });
 
-/** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23). */
+/** The buttons a toast has: Undo, Redo, or the way to the history. Files copied or moved somewhere have Undo and Show, which opens that folder (board 23); an import has Undo and Show the result (board 63). */
 export function actionsOf(told: Told): readonly ToastAction[] {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     const dir = told.dir;
     return [undoAction(), { label: t("toast.show"), onClick: () => void s.openDir(dir) }];
   }
+  if (told.kind === "imported") return [undoAction(), { label: t("folderImport.result.show"), onClick: fi.showLast }];
   if (undoable.has(told.kind)) return [undoAction()];
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
   if (told.kind === "partly") return [{ label: t("toast.showThem"), onClick: openHistory }];

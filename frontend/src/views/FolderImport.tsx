@@ -24,7 +24,7 @@ import {
   MenuButton,
 } from "../ui";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
-import { ImportResult, SkippedList } from "./ImportResult";
+import { ImportResult, KeptResult, SkippedList } from "./ImportResult";
 import { looking } from "../viewer";
 
 /** Whichever dialog of the import is open, or nothing. */
@@ -32,6 +32,7 @@ export function FolderImportDialogs(): JSX.Element | null {
   const c = fi.choices.value;
   if (c) return <ChoicesDialog choices={c} />;
   if (fi.skippedOpen.value) return <SkippedList />;
+  if (fi.kept.value) return looking() ? null : <KeptResult />; // read again from History (board 63)
   const now = fi.now.value;
   if (!now) return null;
   if ((now.phase === "looking" || now.phase === "waiting") && fi.lookShown.value) return <LookDialog now={now} />;

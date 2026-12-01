@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../api";
 import * as fi from "../folderimport";
 import { controlsOf } from "../test/fakeApi";
-import { folderImportOf, importPlanOf } from "../test/fakeFileWork";
+import { folderImportOf, importPlanOf, importResultOf } from "../test/fakeFileWork";
 import * as undo from "../undo";
 import { FolderImportDialogs } from "./FolderImport";
 import { ImportUndoDialog } from "./ImportResult";
@@ -129,17 +129,7 @@ describe("import from a folder", () => {
     const same = [{ path: "ixy\\1.png", there: "Artists\\ixy\\1.png", thereId: 5, size: 2048 }];
     const plan = importPlanOf({ same });
     fake.folderImported(folderImportOf({ rev: 2, phase: "copying", plan, transfer: 42 }));
-    const result = {
-      copied: 9,
-      skipped: 1,
-      tags: 3,
-      forAll: 1,
-      fromNames: 2,
-      newTags: ["mori_k", "x"],
-      dest: 0,
-      destPath: "",
-      taggedSkipped: false,
-    };
+    const result = importResultOf({ skipped: 1, tags: 3, forAll: 1, fromNames: 2, newTags: ["mori_k", "x"] });
     fake.folderImported(folderImportOf({ rev: 3, phase: "done", plan, transfer: 42, result }));
     await vi.waitFor(() => expect(screen.getByText("9 files imported into Artists")).toBeDefined());
     expect(screen.getByText("3 on the files: 1 for all, 2 from folder names")).toBeDefined();
@@ -159,27 +149,17 @@ describe("import from a folder", () => {
     );
     const v = await import("../viewer");
     const plan = importPlanOf({});
-    const result = {
-      copied: 60,
-      skipped: 0,
-      tags: 0,
-      forAll: 0,
-      fromNames: 0,
-      newTags: [],
-      dest: 5,
-      destPath: "C:\Users\me\Pictures\Art",
-      taggedSkipped: false,
-    };
+    const result = importResultOf({ copied: 60, dest: 5 });
     fake.folderImported(folderImportOf({ rev: 3, phase: "done", plan, transfer: 42, result }));
     const pictures = await screen.findByRole("group", { name: "Pictures of the folder it made" });
     const tiles = pictures.querySelectorAll(".ap-tile");
-    expect(tiles).toHaveLength(6);
+    expect(tiles).toHaveLength(16);
     const second = tiles[1];
     if (!second) throw new Error("no second picture");
     fireEvent.dblClick(second);
     await screen.findByText("Look only");
     expect(screen.queryByRole("group", { name: "Pictures of the folder it made" })).toBeNull();
-    expect(v.ids()).toHaveLength(60);
+    expect(v.ids()).toHaveLength(61); // its own 60 and those of its subfolder
     expect(screen.getByRole("button", { name: "Import result" })).toBeTruthy();
     await vi.waitFor(() => {
       fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys

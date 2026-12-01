@@ -286,7 +286,8 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 // result is what the copy did; the lock is held.
 func (run *folderRun) result(done []transfer.Done) api.FolderImportResult {
 	r := api.FolderImportResult{
-		DestPath: run.plan.Dest, NewTags: append([]string{}, run.made...),
+		DestPath: run.plan.Dest, From: run.plan.From, Library: run.plan.Library,
+		NewTags: append([]string{}, run.made...),
 		Skipped: len(run.plan.files) - run.planned,
 	}
 	for _, d := range done {

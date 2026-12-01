@@ -10,6 +10,7 @@ import { formatDate, formatPercent, formatSize, t } from "../i18n";
 import * as tr from "../transfers";
 import { Banner, Button, Checkbox, Dialog, ListRow, Progress, Status } from "../ui";
 import { heldText } from "./Exchange";
+import { ImportDonePill } from "./ImportResult";
 
 /** The progress line: what is done of what, and the time left when it can be told. */
 function bytesLine(now: Transfer): string {
@@ -69,10 +70,11 @@ function labelOf(now: Transfer): { label?: string } {
   return now.kind === "import" ? { label: t("folderImport.copying", values) } : {};
 }
 
-/** The pill of a transfer whose dialog is closed: how far it is, and Show. */
+/** The pill of a transfer whose dialog is closed: how far it is, and Show; with none, an import done whose result was not shown. */
 export function TransferPill(): JSX.Element | null {
   const now = tr.current.value;
-  if (!now || tr.shown.value === now.id) return null;
+  if (!now) return <ImportDonePill />;
+  if (tr.shown.value === now.id) return null;
   const text =
     now.kind === "import"
       ? t("folderImport.pill", { percent: formatPercent(now.files > 0 ? now.filesDone / now.files : 0) })

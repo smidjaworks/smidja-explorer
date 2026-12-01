@@ -265,6 +265,7 @@ These items do not depend on each other and can run in parallel.
 - **Item 4, reopening an import's result.**
   - Built on part 2f.
   - `fi.resultOpen` gets an opener that loads the result by its step. The History row and the toast get the action.
+  - Built 2026-12-01 on its branch: `folderimport.ts` has `showKept(step)`, `showLast()` and one view of a result for both; History's heading, Enter, its menu and a double-click, the toast and the pill "Import done" open it. `FolderImportResult` gained `from` and `library`. Board 63 has its "As built" note: Not copied and the danger toast are not built, the result keeps no count of failures.
 - **Item 10, look-alike details.**
   - Built on part 2c.
   - `LookalikeGroup.tsx` gets the heading line and the likeness per file.
