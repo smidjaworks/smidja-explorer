@@ -1,5 +1,5 @@
 // The sites and batches of the library (board 36) over a fake API: the
-// newest few, the newest many with the older ones counted, the names, and where they apply.
+// latest 8 with the total (board 52), the names, and where they apply.
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { freshApi } from "./test/app";
@@ -16,21 +16,14 @@ async function fresh(count: number) {
 }
 
 describe("the batches", () => {
-  it("lists the newest few, then the newest many with the older ones counted, then the few again", async () => {
+  it("lists the latest 8 and counts them all, never reading more", async () => {
     const { api, src } = await fresh(6200);
     await src.load();
-    expect(src.batches.value).toHaveLength(src.FEW);
+    expect(src.batches.value).toHaveLength(src.LATEST);
+    expect(src.LATEST).toBe(8);
     expect(src.total.value).toBe(6200);
-    expect(src.moreToShow()).toBe(src.MANY - src.FEW);
-    expect(src.notListed()).toBe(0);
-    await src.showMore();
-    expect(src.batches.value).toHaveLength(src.MANY);
-    expect(api.batches).toHaveBeenLastCalledWith(0, src.MANY);
-    expect(api.batches).not.toHaveBeenCalledWith(src.MANY, expect.anything());
-    expect(src.notListed()).toBe(6200 - src.MANY);
-    src.showFewer();
-    expect(src.batches.value).toHaveLength(src.FEW);
-    expect(src.all.value).toBe(false);
+    expect(api.batches).toHaveBeenCalledTimes(1);
+    expect(api.batches).toHaveBeenLastCalledWith(0, src.LATEST);
   });
 
   it("names a batch by its label, else its start and its site", async () => {
@@ -100,15 +93,6 @@ describe("the sites", () => {
   });
 });
 
-/** A promise the test settles by hand. */
-function deferred<T>() {
-  let resolve: (value: T) => void = () => undefined;
-  const promise = new Promise<T>((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
-}
-
 describe("the batches, as they change", () => {
   it("keep the heading of a batch not listed while another one not listed is opened", async () => {
     const { src } = await fresh(20);
@@ -120,34 +104,6 @@ describe("the batches, as they change", () => {
     src.open(b); // as from another tab
     s.showBatch(15); // back to the first tab's filter
     expect(src.shown.value?.id).toBe(15);
-  });
-
-  it("show fewer at once, even while every batch is still being read", async () => {
-    const { api, src } = await fresh(20);
-    await src.load();
-    const slow = deferred<void>();
-    const real = api.batches.getMockImplementation();
-    if (!real) throw new Error("no fake");
-    onTestFinished(() => void api.batches.mockImplementation(real));
-    api.batches.mockImplementation(async (offset, limit) => {
-      await slow.promise;
-      return real(offset, limit);
-    });
-    const loading = src.showMore();
-    src.showFewer();
-    slow.resolve();
-    await loading;
-    expect(src.all.value).toBe(false);
-    expect(src.batches.value).toHaveLength(src.FEW);
-  });
-
-  it("offer only as many more as there are, and leave none out when they fit", async () => {
-    const { src } = await fresh(20);
-    await src.load();
-    expect(src.moreToShow()).toBe(20 - src.FEW);
-    await src.showMore();
-    expect(src.batches.value).toHaveLength(20);
-    expect(src.notListed()).toBe(0);
   });
 
   it("keep text typed after Enter while the label is being saved", async () => {

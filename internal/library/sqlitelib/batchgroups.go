@@ -3,6 +3,7 @@ package sqlitelib
 import (
 	"context"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -268,4 +269,85 @@ func (l *Library) BatchOf(ctx context.Context, file c.FileID) (c.Batch, bool, er
 		return c.Batch{}, false, err
 	}
 	return rows[0].batch(), true, nil
+}
+
+// ---- the list of batches (design board 52) ----
+
+// batchDirPath is the path of a batch's folder; empty when it is gone.
+const batchDirPath = `COALESCE((SELECT d.path FROM dirs AS d WHERE d.id = b.dir_id), '')`
+
+// batchName is what a list sorted by name sorts on: the label, else the
+// folder's path, folded.
+const batchName = `tag_fold(CASE WHEN b.label <> '' THEN b.label ELSE ` + batchDirPath + ` END)`
+
+// pickBatches narrows a query over batches AS b to those q picks.
+func pickBatches(sel *bun.SelectQuery, q c.BatchQuery) *bun.SelectQuery {
+	if q.Find != "" {
+		sel = sel.WhereGroup(" AND ", func(w *bun.SelectQuery) *bun.SelectQuery {
+			w = w.Where("instr(tag_fold(b.label), ?) > 0", q.Find).
+				WhereOr("b.label = '' AND instr(tag_fold("+batchDirPath+"), ?) > 0", q.Find)
+			if len(q.FindSites) > 0 {
+				w = w.WhereOr("b.site IN (?)", bun.List(q.FindSites))
+			}
+			return w
+		})
+	}
+	switch q.Site {
+	case "":
+	case c.SiteUnknown:
+		sel = sel.Where("b.site = ''")
+	default:
+		sel = sel.Where("b.site = ?", q.Site)
+	}
+	if !q.From.IsZero() {
+		sel = sel.Where("b.started_at >= ?", nanos(q.From))
+	}
+	if !q.To.IsZero() {
+		sel = sel.Where("b.started_at < ?", nanos(q.To))
+	}
+	return sel
+}
+
+// batchOrder is the ORDER BY of a list: its key, then the start and the
+// ID the same way round. The batches with no site come last by site.
+func batchOrder(o c.BatchOrder, ascending bool) []string {
+	way, tie := " DESC", "b.started_at DESC, b.id DESC"
+	if ascending {
+		way, tie = " ASC", "b.started_at ASC, b.id ASC"
+	}
+	switch o {
+	case c.BatchBySite:
+		return []string{"b.site = ''", "b.site" + way, tie}
+	case c.BatchByFiles:
+		return []string{"file_count" + way, tie}
+	case c.BatchByName:
+		return []string{batchName + way, tie}
+	default:
+		return []string{tie}
+	}
+}
+
+func (l *Library) BatchList(ctx context.Context, q c.BatchQuery) ([]c.Batch, error) {
+	limit := int64(q.Limit)
+	if limit <= 0 {
+		limit = -1
+	}
+	var rows []batchRow
+	err := pickBatches(l.libraryBatches(), q).OrderExpr(strings.Join(batchOrder(q.Order, q.Ascending), ", ")).
+		Offset(int64(max(q.Offset, 0))).Limit(limit).Scan(ctx, &rows)
+	return mapSlice(rows, batchRow.batch), err
+}
+
+func (l *Library) BatchBriefs(ctx context.Context, q c.BatchQuery) ([]c.BatchBrief, error) {
+	var rows []struct {
+		Site      string `bun:"site"`
+		StartedAt int64  `bun:"started_at"`
+	}
+	err := pickBatches(l.db.NewSelect().TableExpr("batches AS b").ColumnExpr("b.site, b.started_at").
+		Where("EXISTS (SELECT 1 "+batchOnDisk+")"), q).Scan(ctx, &rows)
+	out := make([]c.BatchBrief, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, c.BatchBrief{Site: r.Site, StartedAt: fromNanos(r.StartedAt)})
+	}
+	return out, err
 }

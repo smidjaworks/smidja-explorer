@@ -39,6 +39,62 @@ type BatchPage struct {
 	Total   int        `json:"total"`
 }
 
+// BatchListQuery picks and sorts the batches of the Batches tab (design
+// board 52). An unknown When or Sort is taken as its default.
+type BatchListQuery struct {
+	// Find is found in the label, in the folder of a batch with no label,
+	// and in the site's name, folded as search folds them; empty finds all.
+	Find      string `json:"find"`
+	Site      string `json:"site"` // a site's ID, SiteUnknown, or empty for every site
+	When      string `json:"when"` // a When constant; empty is WhenAll
+	Sort      string `json:"sort"` // a BatchSort constant; empty is BatchSortDate
+	Ascending bool   `json:"ascending"`
+}
+
+// When a batch started (BatchListQuery.When): in local time, from the
+// start of today, of this week (Monday), of this month, of this year.
+const (
+	WhenAll   = "all"
+	WhenToday = "today"
+	WhenWeek  = "week"
+	WhenMonth = "month"
+	WhenYear  = "year"
+)
+
+// What the batches are sorted by (BatchListQuery.Sort).
+const (
+	BatchSortDate  = "date"  // the start
+	BatchSortSite  = "site"  // the site, the batches with none last
+	BatchSortFiles = "files" // the files on disk
+	BatchSortName  = "name"  // the label, else the folder
+)
+
+// BatchMonth is a month the batches of a list sorted by date start in.
+type BatchMonth struct {
+	StartMs int64 `json:"startMs"` // its first moment, local time
+	Batches int   `json:"batches"` // the batches of the list in it
+}
+
+// BatchSiteCount is a site with how many batches came from it.
+type BatchSiteCount struct {
+	Site    string `json:"site"` // the site's ID, or SiteUnknown
+	Name    string `json:"name"` // the site's own name; empty for SiteUnknown
+	Batches int    `json:"batches"`
+}
+
+// BatchSummary is what a list of batches counts, read once per query; its
+// rows are read in pages with SourceAPI.BatchList.
+type BatchSummary struct {
+	Total int `json:"total"` // the batches the query picks
+	All   int `json:"all"`   // every batch of the library folders
+	// Sites are the sites of every batch, in the order of the site list,
+	// then SiteUnknown; a site with none is left out.
+	Sites []BatchSiteCount `json:"sites"`
+	// Months are, sorted by date, the months the batches picked start in,
+	// in the list's order, adding up to Total; empty for any other sort.
+	Months []BatchMonth `json:"months"`
+}
+
 // FileSource is where a file came from, for the viewer's panel.
 type FileSource struct {
 	// Read is false until the background reading reached the file; the
@@ -88,6 +144,12 @@ type SourceAPI interface {
 	Sites() ([]SiteCount, error)
 	// Batches returns the batches newest first, from offset, at most limit.
 	Batches(offset, limit int) (BatchPage, error)
+	// BatchSummary counts the batches a query picks: in all, by site, and
+	// by month (design board 52).
+	BatchSummary(q BatchListQuery) (BatchSummary, error)
+	// BatchList returns the batches a query picks, in its order, from
+	// offset, at most limit (500 at most).
+	BatchList(q BatchListQuery, offset, limit int) ([]BatchDTO, error)
 	// Batch is one batch by its ID, for a batch shown that the list does
 	// not hold; ReasonBatchUnknown when a grouping replaced it.
 	Batch(id int64) (BatchDTO, error)
