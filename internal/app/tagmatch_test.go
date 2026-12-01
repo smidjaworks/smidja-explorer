@@ -19,7 +19,7 @@ import (
 // embedding model in its role.
 func (r *classifyRig) tagService(t *testing.T) *TagService {
 	t.Helper()
-	core := NewCore(r.lib, platform.NewFake())
+	core := NewCore(r.lib, platform.NewFake(), platform.NewFake())
 	t.Cleanup(core.TagsChanged.Close)
 	core.Classifier = r.k
 	must(t, r.lib.PutModel(r.ctx, c.InstalledModel{ID: classifyModel, Role: c.RoleEmbedderImage, Manifest: json.RawMessage(`{}`), State: c.ModelReady}))

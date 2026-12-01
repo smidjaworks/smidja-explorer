@@ -117,7 +117,7 @@ func (p *Pass) one(ctx context.Context, f c.File) (bool, error) {
 	if err != nil {
 		return false, ignoreGone(err)
 	}
-	o, has, readable := p.origin(path)
+	o, has, readable := p.origin(ctx, path)
 	if !readable {
 		return false, nil
 	}
@@ -148,8 +148,8 @@ func (p *Pass) knownArtists(ctx context.Context) error {
 
 // origin reads what Windows recorded at download; readable is false when
 // the stream cannot be read now, as on a drive that went away.
-func (p *Pass) origin(path string) (o c.Origin, has, readable bool) {
-	o, has, err := p.r.Origins.ReadOrigin(path)
+func (p *Pass) origin(ctx context.Context, path string) (o c.Origin, has, readable bool) {
+	o, has, err := p.r.Origins.ReadOrigin(ctx, path)
 	o.HostURL, o.ReferrerURL = noNul(o.HostURL), noNul(o.ReferrerURL)
 	return o, has, err == nil
 }

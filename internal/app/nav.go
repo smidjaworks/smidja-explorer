@@ -205,7 +205,7 @@ func (s *NavService) Reveal(dir int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.Plat.RevealInFileManager(d.Path); err != nil {
+	if err := s.core.Files.Reveal(context.Background(), d.Path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the folder", err)
 	}
 	return nil

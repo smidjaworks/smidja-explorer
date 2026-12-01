@@ -3,6 +3,8 @@
 package platform
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -39,7 +41,7 @@ func (native) Places() ([]contracts.Place, error) {
 	return append(knownDirs(), contracts.Place{Kind: "drive", Name: "/", Path: "/"}), nil
 }
 
-func (native) ReadOrigin(string) (contracts.Origin, bool, error) {
+func (disk) ReadOrigin(context.Context, string) (contracts.Origin, bool, error) {
 	return contracts.Origin{}, false, nil
 }
 
@@ -86,12 +88,12 @@ func (native) Tell(title, text, link string) {
 	fmt.Fprintln(os.Stderr, text)
 	fmt.Fprintln(os.Stderr, link)
 }
-func (native) FileIcon(string, int) ([]byte, error) { return nil, contracts.ErrNoIcons }
-func (native) Trash([]string) error                 { return ErrNotImplemented }
-func (native) Restore(string, time.Time) error      { return ErrNotImplemented }
-func (native) RevealInFileManager(string) error     { return ErrNotImplemented }
-func (native) OpenURL(string) error                 { return ErrNotImplemented }
-func (native) BindLifetime(int) error               { return ErrNotImplemented }
+func (disk) Icon(context.Context, string, int) ([]byte, error) { return nil, contracts.ErrNoIcons }
+func (disk) Trash(context.Context, []string) error             { return ErrNotImplemented }
+func (disk) Restore(context.Context, string, time.Time) error  { return ErrNotImplemented }
+func (disk) Reveal(context.Context, string) error              { return ErrNotImplemented }
+func (native) OpenURL(string) error                            { return ErrNotImplemented }
+func (native) BindLifetime(int) error                          { return ErrNotImplemented }
 
 func (native) ProcessMemory(int) (contracts.MemoryUse, error) {
 	return contracts.MemoryUse{}, ErrNotImplemented
@@ -104,12 +106,12 @@ func (native) DriveKind(string) (string, error) { return "fixed", nil }
 
 // Watch is not written for these systems yet; inotify is the plan for Linux
 // (ADR 0037). The app finds changes by its scans meanwhile.
-func (native) Watch(string, bool, func(contracts.FolderChange)) (func(), error) {
+func (disk) Watch(context.Context, string, bool, func(contracts.FolderChange)) (func(), error) {
 	return nil, contracts.ErrWatchNotSupported
 }
 
 // Open starts the desktop's opener: `open` on macOS, `xdg-open` elsewhere.
-func (native) Open(path string) error {
+func (disk) OpenWithSystem(_ context.Context, path string) error {
 	if _, err := os.Stat(path); err != nil {
 		return err
 	}
@@ -135,14 +137,6 @@ func (native) DataDir() (string, error) {
 		return "", err
 	}
 	return filepath.Join(home, ".local", "share", appFolder), nil
-}
-
-func (native) CreatedTime(path string) (time.Time, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return info.ModTime(), nil
 }
 
 // knownDirs returns the standard folders under the home folder that exist.
@@ -177,15 +171,74 @@ func (native) CheckName(name string) contracts.NameCheck {
 
 // Rename checks the name is free, then renames. The gap between the two is
 // left until this system has an implementation of its own.
-func (native) Rename(from, to string) error { return renameChecked(from, to) }
+func (disk) Rename(_ context.Context, from, to string) error { return renameChecked(from, to) }
 
-func (native) CopyFile(from, to string, progress func(done int64) bool) error {
+func (disk) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
 	return copyChecked(from, to, progress)
 }
 
 // MoveFile renames; a move to another drive is not built for these systems.
-func (native) MoveFile(from, to string, _ func(done int64) bool) error {
+func (disk) MoveFile(_ context.Context, from, to string, _ func(done int64) bool) error {
 	return renameChecked(from, to)
 }
 
-func (native) RemoveEmptyDir(path string) error { return removeEmpty(path) }
+func (disk) RemoveEmptyDir(_ context.Context, path string) error { return removeEmpty(path) }
+
+// CreateNew writes a part made only if free (O_EXCL) under a name new for
+// this call. Commit links it to path, which fails rather than replace, and
+// then lets the part's name go; these systems remove by name, and the name
+// is one this call made.
+func (disk) CreateNew(_ context.Context, path string) (contracts.NewFile, error) {
+	if _, err := os.Lstat(path); err == nil {
+		return nil, fmt.Errorf("create %s: %w", path, contracts.ErrNameTaken)
+	}
+	part, err := partName(path)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	return &newFile{f: f, path: path}, nil
+}
+
+// newFile is a part being written.
+type newFile struct {
+	f    *os.File
+	path string
+	done bool
+}
+
+func (n *newFile) Write(p []byte) (int, error) { return n.f.Write(p) }
+
+func (n *newFile) Commit() error {
+	if n.done {
+		return errors.New("create: the file was committed or abandoned")
+	}
+	n.done = true
+	err := n.f.Sync()
+	if cerr := n.f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Link(n.f.Name(), n.path)
+		if errors.Is(err, fs.ErrExist) {
+			err = contracts.ErrNameTaken
+		}
+	}
+	_ = os.Remove(n.f.Name()) // the part this call made
+	if err != nil {
+		return fmt.Errorf("create %s: %w", n.path, err)
+	}
+	return nil
+}
+
+func (n *newFile) Abandon() {
+	if n.done {
+		return
+	}
+	n.done = true
+	_ = n.f.Close()
+	_ = os.Remove(n.f.Name()) // the part this call made
+}

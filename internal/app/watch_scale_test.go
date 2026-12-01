@@ -26,8 +26,8 @@ func TestWatchALargeLibrary(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipped with -short")
 	}
-	plat := platform.New()
-	if stop, err := plat.Watch(t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
+	plat, files := platform.New(), platform.NewFiles()
+	if stop, err := files.Watch(context.Background(), t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
 		t.Skip("no watcher on this system")
 	} else if err == nil {
 		stop()
@@ -41,7 +41,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = lib.Close() })
-	core := NewCore(lib, plat)
+	core := NewCore(lib, plat, files)
 	core.Scans.Settle = 500 * time.Millisecond
 	ev := &events{}
 	core.Scans.Emit = ev.add

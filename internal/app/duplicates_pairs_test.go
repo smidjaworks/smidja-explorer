@@ -179,7 +179,7 @@ func TestRemovingDuplicatesAnnouncesTheFold(t *testing.T) {
 // it, and not after a removal that moved nothing.
 func TestRemovingDuplicatesRereadsTheKeptSources(t *testing.T) {
 	d := newDupLib(t)
-	src := NewSources(d.core.Lib, d.core.Plat)
+	src := NewSources(d.core.Lib, d.core.Files)
 	d.core.UseSources(src)
 	allowDelete(t, d.core, true)
 	queued := func(id c.FileID) bool {

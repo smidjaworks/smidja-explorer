@@ -214,7 +214,9 @@ func TestKnownArtists(t *testing.T) {
 
 type noOrigins struct{}
 
-func (noOrigins) ReadOrigin(string) (c.Origin, bool, error) { return c.Origin{}, false, nil }
+func (noOrigins) ReadOrigin(context.Context, string) (c.Origin, bool, error) {
+	return c.Origin{}, false, nil
+}
 
 // A pass reads the library's artists once and splits a collaboration by them.
 func TestPassSplitsByTheLibrarysArtists(t *testing.T) {

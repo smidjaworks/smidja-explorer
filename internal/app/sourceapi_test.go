@@ -25,7 +25,7 @@ func wantReason(t *testing.T, what string, err error, want string) {
 // and is batch_unknown once gone.
 func TestSourceServiceBatchByID(t *testing.T) {
 	ctx := context.Background()
-	k := NewCore(memlib.New(), platform.NewFake())
+	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	root := filepath.Join(t.TempDir(), "Refs")
 	d, err := k.Lib.EnsureDir(ctx, root)
 	must(t, err)
@@ -74,7 +74,7 @@ func TestPlaceOf(t *testing.T) {
 // else before the platform sees it.
 func TestSourceServiceOpenURL(t *testing.T) {
 	fake := platform.NewFake()
-	svc := NewSourceService(NewCore(memlib.New(), fake))
+	svc := NewSourceService(NewCore(memlib.New(), fake, fake))
 	must(t, svc.OpenURL("https://www.pixiv.net/artworks/128450000"))
 	for _, bad := range []string{"file:///C:/Windows/notepad.exe", `C:\Windows\notepad.exe`, "javascript:alert(1)", ""} {
 		wantReason(t, bad, svc.OpenURL(bad), api.ReasonURLRefused)

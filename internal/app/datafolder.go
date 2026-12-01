@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -172,7 +173,7 @@ func (s *AppService) DataFolder() (api.DataFolderInfo, error) {
 
 // OpenDataFolder opens the data folder in the file manager.
 func (s *AppService) OpenDataFolder() error {
-	if err := s.core.Plat.Open(s.core.DataDir); err != nil {
+	if err := s.core.Files.OpenWithSystem(context.Background(), s.core.DataDir); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonOpenFailed, "Could not open the data folder", err)
 	}
 	return nil

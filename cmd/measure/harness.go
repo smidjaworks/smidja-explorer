@@ -16,6 +16,7 @@ import (
 	"reflib/internal/api"
 	"reflib/internal/app"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
 	"reflib/internal/thumbs/sqlitethumbs"
 
 	c "reflib/internal/contracts"
@@ -57,7 +58,7 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	h := &harness{plat: plat, lib: lib, thumbs: thumbs}
 	h.host = app.NewWorkerHost(nil, logs)
 	h.host.Lower = plat.LowerPriority
-	core := app.NewCore(lib, plat)
+	core := app.NewCore(lib, plat, platform.NewFiles())
 	core.DataDir = dir
 	h.host.Problems = core.Problems
 	core.Thumbs = app.NewThumbs(thumbs, h.host, lib)

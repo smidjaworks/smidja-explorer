@@ -39,6 +39,8 @@ type shell struct {
 	folder  app.DataFolder // how the data folder was found
 	webView string         // the version of the web view, found before the window opened
 	logs    *app.LogFile   // nil when the log could not be opened
+	// files is the owner's files (ADR 0050), the one everything is given.
+	files contracts.Files
 	// sessions is the record of the run in the data folder: the running
 	// marker and what the start-up window decided (ADR 0046).
 	sessions *app.Sessions
@@ -151,7 +153,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	lib, thumbs := opened.lib, opened.thumbs
 	sh.lib, sh.thumbs, sh.vectors = lib, thumbs, opened.vectors
 	sh.host = sh.newHost(plat)
-	core := app.NewCore(lib, plat)
+	core := app.NewCore(lib, plat, sh.files)
 	sh.useIntegrity(core, opened.thumbsRemade)
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
@@ -207,7 +209,7 @@ func (sh *shell) useModelManager(plat contracts.Platform) error {
 	if err != nil {
 		return err
 	}
-	mgr, err := models.NewManager(sh.lib, plat, filepath.Dir(exe))
+	mgr, err := models.NewManager(sh.lib, plat, sh.files, filepath.Dir(exe))
 	if err != nil {
 		return err
 	}
@@ -361,7 +363,7 @@ func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
 	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Ready)
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
-	core.UseSources(app.NewSources(core.Lib, plat))
+	core.UseSources(app.NewSources(core.Lib, sh.files))
 	core.UseMerge(app.NewMerge(core.Lib))
 	core.UseSearchIndex(app.NewSearchIndexer(core.Lib), sh.emit)
 	if err := core.LoadThumbSettings(context.Background()); err != nil {

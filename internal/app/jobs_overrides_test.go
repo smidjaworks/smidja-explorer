@@ -16,7 +16,7 @@ import (
 // (board 6, board 7), on the governor's fake clock and platform.
 
 func jobsOn(gt *govTest) *JobService {
-	core := NewCore(memlib.New(), gt.plat)
+	core := NewCore(memlib.New(), gt.plat, gt.plat)
 	core.Governor = gt.g
 	return NewJobService(core)
 }

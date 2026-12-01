@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -21,9 +22,9 @@ import (
 // through one. Opening one cannot be done: ShellExecute and ShellExecuteEx
 // refuse it in every form (as it is, as its 8.3 name, as an item list).
 
-// RevealInFileManager opens Explorer on the folder of a file, with the file
+// Reveal opens Explorer on the folder of a file, with the file
 // selected.
-func (native) RevealInFileManager(path string) error {
+func (disk) Reveal(_ context.Context, path string) error {
 	path = filepath.Clean(plainPath(path))
 	if pastMaxPath(path) {
 		return selectInFolder(path)
@@ -37,10 +38,10 @@ func (native) RevealInFileManager(path string) error {
 	return cmd.Start()
 }
 
-// Open hands the file to the shell with its default verb. The file is looked
+// OpenWithSystem hands the file to the shell with its default verb. The file is looked
 // for first, so a path that is gone is an error here and never a dialog of
 // the shell's. A path past MAX_PATH is ErrTooLong, before the shell is asked.
-func (native) Open(path string) error {
+func (disk) OpenWithSystem(_ context.Context, path string) error {
 	path = filepath.Clean(plainPath(path))
 	if _, err := os.Stat(path); err != nil {
 		return err

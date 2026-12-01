@@ -99,7 +99,7 @@ func (e *Engine) tidy(ctx context.Context, j *job, emptied []string) {
 			log.Printf("move: %s stays: its folder at the destination was not made", d)
 			continue
 		}
-		err := e.disk.RemoveEmptyDir(d)
+		err := e.disk.RemoveEmptyDir(ctx, d)
 		if err == nil {
 			removed = append(removed, d)
 		} else if !errors.Is(err, c.ErrNotEmpty) {
@@ -129,7 +129,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		e.update(j, func(s *State) { s.BytesDone = base + done })
 		return !j.stopped()
 	}
-	if err := e.opOf(j)(st.from, at, progress); err != nil {
+	if err := e.opOf(j)(ctx, st.from, at, progress); err != nil {
 		if errors.Is(err, c.ErrCancelled) {
 			return
 		}
@@ -151,7 +151,7 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 // be done, and the folder is walked file by file instead.
 func (e *Engine) whole(ctx context.Context, j *job, st step) {
 	resume := e.lib.Hold(st.from)
-	err := e.disk.Rename(st.from, st.to)
+	err := e.disk.Rename(ctx, st.from, st.to)
 	if errors.Is(err, c.ErrOtherDrive) {
 		resume(st.from)
 		var p plan
@@ -217,7 +217,7 @@ func (e *Engine) settle(ctx context.Context, j *job, st step) (to string, replac
 }
 
 // opOf is the disk's copy or move, as the transfer is.
-func (e *Engine) opOf(j *job) func(from, to string, progress func(done int64) bool) error {
+func (e *Engine) opOf(j *job) func(ctx context.Context, from, to string, progress func(done int64) bool) error {
 	if j.Op == Move {
 		return e.disk.MoveFile
 	}
@@ -245,7 +245,7 @@ func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool 
 		e.failCode(j, st, CodeNotRecycled, 0)
 		return false
 	}
-	if err := e.disk.Rename(part, st.to); err != nil {
+	if err := e.disk.Rename(ctx, part, st.to); err != nil {
 		log.Printf("%s: %s stays at %s: %v", j.Op, st.to, part, err)
 		j.wrote(filepath.Dir(part))
 		if j.Op == Move {
@@ -261,7 +261,7 @@ func (e *Engine) swapIn(ctx context.Context, j *job, st step, part string) bool 
 func (e *Engine) takeBack(ctx context.Context, j *job, st step, part string) {
 	var err error
 	if j.Op == Move {
-		err = e.disk.MoveFile(part, st.from, func(int64) bool { return true })
+		err = e.disk.MoveFile(ctx, part, st.from, func(int64) bool { return true })
 	} else {
 		err = e.lib.Replace(ctx, part) // the copy this transfer made
 	}

@@ -1,0 +1,159 @@
+package contracts
+
+import (
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"time"
+)
+
+// The gateway for the owner's files (ADR 0050)
+
+// Files is the one way the app reaches the owner's files (ADR 0050). Every
+// method takes the context of the action it serves; the audit reads the
+// actor from it (WithActor). internal/platform has the implementation for
+// each system and the fakes; internal/audit wraps one to record each change.
+//
+// None of the changes replaces what is at the destination: ErrNameTaken.
+type Files interface {
+	// List reads a folder's entries, without following links, in no set
+	// order.
+	List(ctx context.Context, dir string) ([]Entry, error)
+	// Stat reads one entry. It never follows a link.
+	Stat(ctx context.Context, path string) (Entry, error)
+	// Walk visits every entry below root, folders before what they hold,
+	// root itself not included. A link is visited but not followed. visit
+	// returning fs.SkipDir skips a folder's contents; any other error stops
+	// the walk and is returned.
+	Walk(ctx context.Context, root string, visit func(Entry) error) error
+	// Open opens a file to read.
+	Open(ctx context.Context, path string) (ReadFile, error)
+	// ReadOrigin reads what the system recorded about a download (on
+	// Windows the Zone.Identifier stream); ok false when nothing was.
+	ReadOrigin(ctx context.Context, path string) (o Origin, ok bool, err error)
+	// Watch follows root (ADR 0037): with tree, root and every folder below
+	// it; without, root's own entries only. It returns once the watch is
+	// armed, and calls changed from a goroutine of its own, one call at a
+	// time. stop ends the watch and returns once changed will not be called
+	// again; it must be called even after a change that says Ended.
+	// ErrWatchNotSupported on a system without watching.
+	Watch(ctx context.Context, root string, tree bool, changed func(FolderChange)) (stop func(), err error)
+	// HandOver notes a path given to the worker, which reads it itself.
+	HandOver(ctx context.Context, path string)
+
+	// MakeDir makes one new folder; its parent must exist. ErrNameTaken when
+	// anything has the name.
+	MakeDir(ctx context.Context, path string) error
+	// Rename gives a file or folder another name or place on the same
+	// drive, and never replaces what is there: ErrNameTaken when to exists.
+	// A change of case alone is allowed. ErrInUse when another program holds
+	// it, ErrDenied when the system refuses, ErrOtherDrive across drives.
+	Rename(ctx context.Context, from, to string) error
+	// CopyFile copies a file to a path that must be free (ErrNameTaken),
+	// with its changed time. progress, when not nil, is told the bytes
+	// copied so far; when it returns false the copy stops, nothing is left
+	// at to, and the error is ErrCancelled.
+	CopyFile(ctx context.Context, from, to string, progress func(done int64) bool) error
+	// MoveFile moves a file to a path that must be free, also to another
+	// drive: there the system copies it and then takes it from where it
+	// was, so the file is never in neither place. When the source could not
+	// be taken (held open, read-only) the move fails, ErrInUse or ErrDenied,
+	// and the file is in both places. Cancelled as CopyFile.
+	MoveFile(ctx context.Context, from, to string, progress func(done int64) bool) error
+	// RemoveEmptyDir removes a folder that holds nothing. A folder holding
+	// anything stays: ErrNotEmpty.
+	RemoveEmptyDir(ctx context.Context, path string) error
+	// Trash moves files to the recycle bin, and only there: it never deletes
+	// for good (ADR 0033). Every path is checked first, and if the bin could
+	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin,
+	// ErrTooLongForBin, ErrNotAFile) nothing is moved at all. ErrNotRecycled
+	// means the system refused or left a file where it was.
+	Trash(ctx context.Context, paths []string) error
+	// Restore puts a file the app sent to the recycle bin back where it was:
+	// the newest item of the bin whose original path is path and that was
+	// deleted at after or later, through the shell's own Restore (ADR 0046
+	// §3), never by moving the bin's files by hand. A name taken at path is
+	// ErrNameTaken and nothing moves; no such item is ErrNotInBin.
+	Restore(ctx context.Context, path string, after time.Time) error
+	// CreateNew writes a new file at path: under a part name of its own,
+	// made only if free, and given path on Commit only if path is free.
+	CreateNew(ctx context.Context, path string) (NewFile, error)
+
+	// OpenWithSystem opens a file with the program the system has for its
+	// type, as a double click in the file manager does. A file that is not
+	// there is an error and starts nothing. ErrTooLong means the system
+	// cannot hand this path to a program.
+	OpenWithSystem(ctx context.Context, path string) error
+	// Reveal shows the file or folder selected in the system's file manager.
+	Reveal(ctx context.Context, path string) error
+	// Icon returns the system's icon for a file as PNG, in the smallest of
+	// the system's icon sizes that is at least size pixels, or the largest.
+	// A name that is only an extension (".psd") gives the icon of that type
+	// and touches no file; a full path gives the file's own icon, for the
+	// types whose files carry one (programs, shortcuts, icons). ErrNoIcons
+	// on a system that has none to give.
+	Icon(ctx context.Context, name string, size int) ([]byte, error)
+}
+
+// Entry is one file, folder or link as a listing reads it: what the scanner
+// needs, so a listing costs no extra call per entry.
+type Entry struct {
+	Name    string
+	Path    string
+	Size    int64
+	Changed time.Time // the modified time
+	Created time.Time // when it landed on this disk; the modified time where the system does not record it
+	Dir     bool
+	Link    bool // a symbolic link or junction, never followed
+	Hidden  bool // hidden or a system entry (ADR 0020)
+}
+
+// ReadFile is a file open to read.
+type ReadFile interface {
+	io.ReadSeekCloser
+	Stat() (fs.FileInfo, error)
+}
+
+// NewFile is a file being written by Files.CreateNew.
+type NewFile interface {
+	io.Writer
+	// Commit gives the file its path. ErrNameTaken when the path was taken
+	// meanwhile; the part is then dropped.
+	Commit() error
+	// Abandon drops the part, and only the part this call made. It does
+	// nothing after Commit.
+	Abandon()
+}
+
+// ErrAuditUnwritten refuses a change whose record could not be written to
+// the file log first (ADR 0050 §3): the owner's files are never changed
+// unrecorded.
+var ErrAuditUnwritten = errors.New("the file log cannot be written")
+
+// Actor says who asked for a file operation (ADR 0050 §1). It rides on the
+// context: WithActor puts it there, ActorOf reads it.
+type Actor struct {
+	By     string // the caller: "ui.rename", "ui.delete", "ui.undo", "job.transfer", "job.scan", ...
+	Action string // one ID for everything one owner's action or one job's pass does
+	Job    string // the job's kind from the Queue (ADR 0048); empty outside a job
+}
+
+// ActorUnknown is By for a context that names no actor.
+const ActorUnknown = "unknown"
+
+type actorKey struct{}
+
+// WithActor is ctx carrying a.
+func WithActor(ctx context.Context, a Actor) context.Context {
+	return context.WithValue(ctx, actorKey{}, a)
+}
+
+// ActorOf is the actor ctx carries; ok false, and By ActorUnknown, when it
+// carries none.
+func ActorOf(ctx context.Context) (a Actor, ok bool) {
+	if a, ok = ctx.Value(actorKey{}).(Actor); ok {
+		return a, true
+	}
+	return Actor{By: ActorUnknown}, false
+}

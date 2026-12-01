@@ -22,7 +22,10 @@ import (
 type Core struct {
 	Lib  c.Library
 	Plat c.Platform
-	Scan *index.Scanner
+	// Files is the owner's files (ADR 0050): in the app the audited one,
+	// in tests a fake.
+	Files c.Files
+	Scan  *index.Scanner
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool
@@ -170,13 +173,13 @@ func (k *Core) changeFolder(change func(f *DataFolder) error) error {
 // before the backlog and the databases stop.
 func (k *Core) Stop() { k.life.Stop() }
 
-func NewCore(lib c.Library, plat c.Platform) *Core {
+func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 	scan := &index.Scanner{Store: lib}
-	scans := NewScans(scan, plat)
+	scans := NewScans(scan, files)
 	problems := NewProblems()
 	scans.Problems = problems
 	k := &Core{
-		Lib: lib, Plat: plat, Scan: scan, Scans: scans, Open: newOpenWatch(plat, scan, scans),
+		Lib: lib, Plat: plat, Files: files, Scan: scan, Scans: scans, Open: newOpenWatch(files, scan, scans),
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 	}
 	scans.Line = k.Jobs.Line(api.JobScan, "")

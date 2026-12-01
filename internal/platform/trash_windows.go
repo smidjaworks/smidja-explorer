@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -24,7 +25,7 @@ import (
 // Trash moves files to the recycle bin through the shell, as Explorer does.
 // It never deletes for good (ADR 0033): every path is checked first, and if
 // the bin could not take one of them nothing is moved at all.
-func (native) Trash(paths []string) error {
+func (disk) Trash(_ context.Context, paths []string) error {
 	if len(paths) == 0 {
 		return nil
 	}
@@ -442,7 +443,7 @@ const deletedSlack = 2 * time.Second
 // item's "undelete" verb, as Explorer's Restore does. The shell would ask
 // before replacing a file at the old path, so a taken name is refused
 // first.
-func (native) Restore(path string, after time.Time) error {
+func (disk) Restore(_ context.Context, path string, after time.Time) error {
 	abs, err := filepath.Abs(plainPath(path))
 	if err != nil {
 		return err

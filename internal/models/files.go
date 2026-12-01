@@ -97,7 +97,7 @@ func (m *Manager) sendToBin(files []ownFile, dir string) (int, []string) {
 	}
 	trashed := 0
 	if len(paths) > 0 {
-		if err := m.plat.Trash(paths); err != nil {
+		if err := m.files.Trash(context.Background(), paths); err != nil {
 			log.Printf("models: to the recycle bin: %v", err)
 		} else {
 			trashed = len(paths)
@@ -122,7 +122,7 @@ func (m *Manager) removeEmptyBelow(dir string) {
 	})
 	slices.SortFunc(dirs, func(a, b string) int { return len(b) - len(a) })
 	for _, d := range dirs {
-		_ = m.plat.RemoveEmptyDir(d)
+		_ = m.files.RemoveEmptyDir(context.Background(), d)
 	}
 }
 

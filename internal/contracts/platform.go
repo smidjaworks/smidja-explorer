@@ -76,7 +76,7 @@ type FolderChange struct {
 	Ended bool
 }
 
-// ErrWatchNotSupported is returned by Platform.Watch on a system without an
+// ErrWatchNotSupported is returned by Files.Watch on a system without an
 // implementation. The app then finds changes by its scans alone.
 var ErrWatchNotSupported = errors.New("watching folders is not supported on this system")
 
@@ -123,11 +123,11 @@ type GPUInfo struct {
 // system; the app neither ships nor downloads them.
 var VCRuntimeDLLs = []string{"MSVCP140.dll", "MSVCP140_1.dll", "VCRUNTIME140.dll", "VCRUNTIME140_1.dll"}
 
-// ErrNoIcons is returned by Platform.FileIcon on a system without an
+// ErrNoIcons is returned by Files.Icon on a system without an
 // implementation. The UI then shows the file's type in place of an icon.
 var ErrNoIcons = errors.New("file icons are not supported on this system")
 
-// Why Platform.Trash moved nothing.
+// Why Files.Trash moved nothing.
 var (
 	ErrNoRecycleBin   = errors.New("this drive has no recycle bin")
 	ErrTooLargeForBin = errors.New("the file is too large for the recycle bin")
@@ -136,18 +136,18 @@ var (
 	ErrNotRecycled    = errors.New("the system did not move the file to the recycle bin")
 )
 
-// Why Platform.Restore put nothing back.
+// Why Files.Restore put nothing back.
 var (
 	ErrNotInBin    = errors.New("the recycle bin holds no such file")
 	ErrNotRestored = errors.New("the system left the file in the recycle bin")
 )
 
-// Why Platform.Rename did not rename.
+// Why Files.Rename did not rename.
 var (
 	ErrNameTaken = errors.New("another file or folder already has this name")
 	ErrInUse     = errors.New("another program has the file open")
 	ErrDenied    = errors.New("the system does not allow this change")
-	// Why Platform.CopyFile or MoveFile stopped.
+	// Why Files.CopyFile or MoveFile stopped.
 	ErrCancelled  = errors.New("stopped before it was done")
 	ErrOtherDrive = errors.New("the place is on another drive")
 	ErrDiskFull   = errors.New("the drive is full")
@@ -193,12 +193,13 @@ type MemoryUse struct {
 	Now, Peak int64
 }
 
-// Platform is the small set of OS-specific operations. The interface is the
-// same on every operating system; internal/platform has one implementation
-// per system and a fake. Nothing outside that package may ask which system
-// it is running on.
+// Platform is the small set of OS-specific operations on the machine: places,
+// activity, the card, processes, the proxy, message boxes, the data folder,
+// free space. The owner's files are reached through Files (ADR 0050). The
+// interface is the same on every operating system; internal/platform has one
+// implementation per system and a fake. Nothing outside that package may ask
+// which system it is running on.
 type Platform interface {
-	OriginReader
 	// Places lists the drives and the user's standard folders (pictures,
 	// downloads, desktop, documents) that exist.
 	Places() ([]Place, error)
@@ -229,35 +230,6 @@ type Platform interface {
 	// HideConsole prepares a console program the app starts, before it
 	// starts, so the system opens no console window for it.
 	HideConsole(cmd *exec.Cmd)
-	// FileIcon returns the system's icon for a file as PNG, in the
-	// smallest of the system's icon sizes that is at least size pixels, or
-	// the largest. A name that is only an extension (".psd") gives the icon
-	// of that type and touches no file; a full path gives the file's own
-	// icon, for the types whose files carry one (programs, shortcuts,
-	// icons). ErrNoIcons on a system that has none to give.
-	FileIcon(name string, size int) ([]byte, error)
-	// Trash moves files to the recycle bin, and only there: it never deletes
-	// for good (ADR 0033). Every path is checked first, and if the bin could
-	// not take one of them (ErrNoRecycleBin, ErrTooLargeForBin,
-	// ErrTooLongForBin, ErrNotAFile) nothing is moved at all. ErrNotRecycled
-	// means the system refused or left a file where it was.
-	Trash(paths []string) error
-	// Restore puts a file the app sent to the recycle bin back where it was:
-	// the newest item of the bin whose original path is path and that was
-	// deleted at after or later, through the shell's own Restore (ADR 0046
-	// §3), never by moving the bin's files by hand. A name taken at path is
-	// ErrNameTaken and nothing moves; no such item is ErrNotInBin. It is the
-	// only way out of the bin, and only for a step the owner undoes.
-	Restore(path string, after time.Time) error
-	// CreatedTime returns when the file landed on disk, falling back to the
-	// modified time where the filesystem does not record it.
-	CreatedTime(path string) (time.Time, error)
-	RevealInFileManager(path string) error
-	// Open opens a file with the program the system has for its type, as a
-	// double click in the file manager does. A file that is not there is an
-	// error and starts nothing. ErrTooLong means the system cannot hand this
-	// path to a program (on Windows, a path of 260 characters or more).
-	Open(path string) error
 	// OpenURL opens a web address in the browser the system has. Anything
 	// but an http or https address (WebAddress) is ErrNotWebAddress and
 	// starts nothing.
@@ -280,12 +252,6 @@ type Platform interface {
 	// the app has a window. With a link, it offers OK and Cancel, and OK
 	// opens the link in the browser.
 	Tell(title, text, link string)
-	// Watch follows root (ADR 0037): with tree, root and every folder below
-	// it; without, root's own entries only. It returns once the watch is
-	// armed, and calls changed from a goroutine of its own, one call at a
-	// time. stop ends the watch and returns once changed will not be called
-	// again; it must be called even after a change that says Ended.
-	Watch(root string, tree bool, changed func(FolderChange)) (stop func(), err error)
 	// BindLifetime makes a child process die with this one.
 	BindLifetime(pid int) error
 	// ProcessMemory says how much memory a process holds: this app or its
@@ -300,23 +266,4 @@ type Platform interface {
 	ProcessRunning(pid int) bool
 	// CheckName says whether name may name a file or folder on this system.
 	CheckName(name string) NameCheck
-	// Rename gives a file or folder another name or place, and never
-	// replaces what is there: ErrNameTaken when to exists. A change of case
-	// alone is allowed. ErrInUse when another program holds it, ErrDenied
-	// when the system refuses.
-	Rename(from, to string) error
-	// CopyFile copies a file to a path that must be free (ErrNameTaken),
-	// with its changed time. progress is told the bytes copied so far; when
-	// it returns false the copy stops, nothing is left at to, and the error
-	// is ErrCancelled.
-	CopyFile(from, to string, progress func(done int64) bool) error
-	// MoveFile moves a file to a path that must be free, also to another
-	// drive: there the system copies it and then takes it from where it
-	// was, so the file is never in neither place. When the source could not
-	// be taken (held open, read-only) the move fails, ErrInUse or ErrDenied,
-	// and the file is in both places. Cancelled as CopyFile.
-	MoveFile(from, to string, progress func(done int64) bool) error
-	// RemoveEmptyDir removes a folder that holds nothing, after a move took
-	// out what it held. A folder holding anything stays: ErrNotEmpty.
-	RemoveEmptyDir(path string) error
 }

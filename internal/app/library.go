@@ -223,7 +223,7 @@ func (s *LibraryService) Reveal(id int64) error {
 	if err != nil {
 		return err
 	}
-	if err := s.core.Plat.RevealInFileManager(path); err != nil {
+	if err := s.core.Files.Reveal(context.Background(), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
 	}
 	return nil
@@ -235,7 +235,7 @@ func (s *LibraryService) OpenExternal(id int64) error {
 	if err != nil {
 		return err
 	}
-	return openError(s.core.Plat.Open(path))
+	return openError(s.core.Files.OpenWithSystem(context.Background(), path))
 }
 
 // openError turns a refusal of the system to open a file into what the UI

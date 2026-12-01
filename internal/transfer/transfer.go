@@ -115,14 +115,6 @@ type State struct {
 	Started     time.Time
 }
 
-// Disk is what a transfer does on disk; contracts.Platform has it.
-type Disk interface {
-	CopyFile(from, to string, progress func(done int64) bool) error
-	MoveFile(from, to string, progress func(done int64) bool) error
-	Rename(from, to string) error
-	RemoveEmptyDir(path string) error
-}
-
 // Library keeps the library in step with what a transfer did on disk.
 type Library interface {
 	// FileMoved moves the row of the file that was at from, so it keeps its

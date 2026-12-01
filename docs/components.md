@@ -11,7 +11,7 @@ Every part that has to exist, by layer, with the phase it first appears in ([pla
 | Lister | Reads one folder's entries into the library; every folder the owner opens | 1 | `FileStore`, `Platform`; [0020](adr/0020-explorer-navigation.md) |
 | Walker | Lists a subtree for library folders and, on demand, the expanded view (`walk.progress`); skips junctions and links | 1a; 1b on demand | `internal/app/walks.go`; [0020](adr/0020-explorer-navigation.md) |
 | Folder tree and pruning | Parent links, library flag; rows of folders outside the library not opened for 30 days are removed | 1a; pruning 1b | `internal/app/prune.go`; [0020](adr/0020-explorer-navigation.md) |
-| System icons | A file type's icon, fetched once per extension, served on `/icon/` | 1b | `Platform.FileIcon`, `internal/app/icons.go` |
+| System icons | A file type's icon, fetched once per extension, served on `/icon/` | 1b | `Files.Icon`, `internal/app/icons.go` |
 | Watcher | New, changed and removed files: library folders always, the open folder while shown | 1 | `Platform`; [0037](adr/0037-watching-library-folders.md) |
 | Thumbnail clean-up | Removes thumbnails of files that are gone, plus a sweep on the set interval; `thumbs.cleanup` | 1 | `internal/app/cleanup.go`, `cleanupsched.go`; [0038](adr/0038-cleaning-up-thumbnails.md) |
 | Job queue and scheduler | Priorities, on-screen set, retries, crash isolation; the thumbnail backlog today | 1 | `JobQueue`, `internal/app/backlog.go`; [0005](adr/0005-worker-process.md), [0026](adr/0026-thumbnail-sizes-and-on-screen-priority.md) |

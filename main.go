@@ -85,11 +85,12 @@ func main() {
 		log.Fatal(err)
 	}
 	sessions := app.OpenSessions(folder.Path)
-	if startupFirst(folder) || databasesFirst(folder, plat, sessions) {
+	files := platform.NewFiles()
+	if startupFirst(folder) || databasesFirst(folder, plat, files, sessions) {
 		return
 	}
 	dataDir := folder.Path
-	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions}
+	sh := &shell{dataDir: dataDir, folder: folder, webView: webView, sessions: sessions, files: files}
 	sh.wails = application.New(application.Options{
 		Name:        "Reference library",
 		Description: "File explorer and reference-image library",

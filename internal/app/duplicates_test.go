@@ -62,7 +62,7 @@ func newDupLibWith(t *testing.T, more map[string]string, hashes map[string]uint6
 	for name, body := range files {
 		must(t, os.WriteFile(filepath.Join(d.root, name), []byte(body), 0o644))
 	}
-	d.core = NewCore(memlib.New(), d.plat)
+	d.core = NewCore(memlib.New(), d.plat, d.plat)
 	d.lib = NewLibraryService(d.core)
 	loc, err := NewNavService(d.core).Open(ctx, d.root)
 	must(t, err)

@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -66,25 +67,25 @@ func TestCopyMoveAndRemoveOnALongPath(t *testing.T) {
 	deep := deepDir(t)
 	from := filepath.Join(deep, "a.png")
 	putFile(t, from, []byte("long"))
-	p := native{}
+	p := disk{}
 	copied, moved := filepath.Join(deep, "b.png"), filepath.Join(deep, "sub", "c.png")
-	if err := p.CopyFile(from, copied, nil); err != nil || read(t, copied) != "long" {
+	if err := p.CopyFile(context.Background(), from, copied, nil); err != nil || read(t, copied) != "long" {
 		t.Fatalf("copy on a path of %d characters: %v", len(copied), err)
 	}
 	if err := os.Mkdir(filepath.Dir(moved), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.MoveFile(copied, moved, nil); err != nil || read(t, moved) != "long" {
+	if err := p.MoveFile(context.Background(), copied, moved, nil); err != nil || read(t, moved) != "long" {
 		t.Fatalf("move: %v", err)
 	}
-	if err := p.RemoveEmptyDir(filepath.Dir(moved)); !errors.Is(err, contracts.ErrNotEmpty) {
+	if err := p.RemoveEmptyDir(context.Background(), filepath.Dir(moved)); !errors.Is(err, contracts.ErrNotEmpty) {
 		t.Fatalf("remove a folder that holds a file: %v", err)
 	}
 	empty := filepath.Join(deep, "empty")
 	if err := os.Mkdir(empty, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := p.RemoveEmptyDir(empty); err != nil {
+	if err := p.RemoveEmptyDir(context.Background(), empty); err != nil {
 		t.Fatalf("remove an empty folder: %v", err)
 	}
 }
@@ -105,10 +106,10 @@ func TestListAndReadOnALongPath(t *testing.T) {
 		t.Fatalf("the entry: %v, hidden %v", err, err == nil && Hidden(info))
 	}
 	p := native{}
-	if when, err := p.CreatedTime(file); err != nil || when.IsZero() {
-		t.Errorf("created: %v %v", when, err)
+	if e, err := (disk{}).Stat(context.Background(), file); err != nil || e.Created.IsZero() || !e.Hidden {
+		t.Errorf("stat: %+v %v", e, err)
 	}
-	if _, ok, err := p.ReadOrigin(file); ok || err != nil {
+	if _, ok, err := (disk{}).ReadOrigin(context.Background(), file); ok || err != nil {
 		t.Errorf("origin of a file without one: %v %v", ok, err)
 	}
 	if free, err := p.FreeSpace(deep); err != nil || free <= 0 {
@@ -122,7 +123,7 @@ func TestListAndReadOnALongPath(t *testing.T) {
 func TestWatchOnALongPath(t *testing.T) {
 	deep := deepDir(t)
 	var h heard
-	stop, err := New().Watch(deep, false, h.add)
+	stop, err := NewFiles().Watch(context.Background(), deep, false, h.add)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +148,7 @@ func TestTrashRefusesALongPathAndMovesNothing(t *testing.T) {
 	long := filepath.Join(deep, "keep.txt")
 	putFile(t, short, []byte("x"))
 	putFile(t, long, []byte("x"))
-	if err := New().Trash([]string{short, long}); !errors.Is(err, contracts.ErrTooLongForBin) {
+	if err := NewFiles().Trash(context.Background(), []string{short, long}); !errors.Is(err, contracts.ErrTooLongForBin) {
 		t.Fatalf("a long path: %v, want ErrTooLongForBin", err)
 	}
 	for _, kept := range []string{short, long} {
@@ -161,7 +162,7 @@ func TestOpenRefusesALongPath(t *testing.T) {
 	file := filepath.Join(deepDir(t), "a.png")
 	putFile(t, file, []byte("x"))
 	// Refused before the shell is asked, so nothing opens.
-	if err := (native{}).Open(file); !errors.Is(err, contracts.ErrTooLong) {
+	if err := (disk{}).OpenWithSystem(context.Background(), file); !errors.Is(err, contracts.ErrTooLong) {
 		t.Fatalf("open a long path: %v, want ErrTooLong", err)
 	}
 }
