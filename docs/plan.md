@@ -621,6 +621,13 @@ Settled in [ADR 0051](adr/0051-keep-the-last-count-recount-in-the-background.md)
 - [x] 3. The sites and the tag list's uses held; the sidebar's sites from `counts.changed`; `tags.changed` reads the vocabulary only on `reset`.
 - [x] 4. Tags in this view for the plain views read last, and the tag manager's suggested uses (`countsview.go`); the tag manager follows `counts.changed`.
 
+### Across phases: background work the owner tunes
+
+From the owner's list of 2026-12-01 (item 11), settled in [ADR 0021](adr/0021-activity-aware-background-work.md) ("The owner's pauses", "Limits"):
+
+- [x] The data: the governor's limits as the setting `backgroundLimits` (quiet period, others' GPU and encoder use, the quiet use, the window, the run-now limit, the card's headroom), each between bounds checked in Go, with Reset, followed at once (`app/limits.go`, `SettingsAPI.BackgroundLimits`, `SetBackgroundLimits`, `ResetBackgroundLimits`); `Pause(kind)` and `Resume(kind)` per kind, the backlog keeping the kinds paused and every job asking `HeldFor` its kind (`app/backlogkinds.go`), `BackgroundState.PausedKinds`; `JobAPI.ResumeNow(kind, overrideHolds)`, past a full-screen program and the battery when the owner confirms, ending at the run-now limit (`BackgroundState.OverrideHolds`).
+- [ ] The screens: Settings › Background work › Limits, and "Resume now" on each paused or waiting line of the Queue, once their boards are drawn and agreed.
+
 ### Phase 5: capture and captions
 
 - [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.

@@ -352,7 +352,7 @@ func (k *Core) UseSources(s *Sources) {
 	s.Line = k.sourcesLine()
 	s.Changed = func() { k.SourcesChanged.Reset() }
 	if k.Backlog != nil {
-		s.Held = k.Backlog.Held
+		s.Held = k.Backlog.HeldFor(api.JobSources)
 	}
 	found := k.Scans.Found
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {

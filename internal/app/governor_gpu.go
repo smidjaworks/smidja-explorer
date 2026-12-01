@@ -10,11 +10,12 @@ import (
 
 // Other programs' use of the card, as ADR 0047 §12 starts it: to be
 // measured on the owner's machine only when the owner asks (ADR 0039).
+// The first four are the defaults of limits the owner may change.
 const (
 	gpuWindow     = 10 * time.Second // others' use is averaged over this
 	gpuHoldPct    = 15               // their mean use that holds heavy work
 	gpuHoldEncPct = 10               // their mean encoder use that holds it
-	gpuQuietPct   = 5                // under this for governorQuiet, it resumes
+	gpuQuietPct   = 5                // under this for the quiet limit, it resumes
 	gpuCheckEvery = 2 * time.Minute  // a card read only as a whole is read idle this often
 	gpuCheckFor   = 10 * time.Second // for this long
 )
@@ -35,10 +36,11 @@ type gpuWatch struct {
 	checkEnd  time.Time
 }
 
-// step takes one reading. held says others' use holds heavy work;
-// checking that heavy work waits a moment for the whole card to be read
-// while the worker idles. A card that cannot be read holds nothing.
-func (w *gpuWatch) step(u c.GPUUsage, err error, busy bool, now time.Time) (held, checking bool) {
+// step takes one reading under the limits. held says others' use holds
+// heavy work; checking that heavy work waits a moment for the whole card
+// to be read while the worker idles. A card that cannot be read holds
+// nothing.
+func (w *gpuWatch) step(u c.GPUUsage, err error, busy bool, now time.Time, l limits) (held, checking bool) {
 	pct, enc, ok := others(u, err)
 	if !ok {
 		*w = gpuWatch{}
@@ -49,8 +51,8 @@ func (w *gpuWatch) step(u c.GPUUsage, err error, busy bool, now time.Time) (held
 			return w.held, checking
 		}
 	}
-	w.add(gpuSample{now, pct, enc})
-	w.decide(pct, enc, now)
+	w.add(gpuSample{now, pct, enc}, l.window())
+	w.decide(pct, enc, now, l)
 	return w.held, now.Before(w.checkEnd)
 }
 
@@ -85,37 +87,37 @@ func (w *gpuWatch) whole(busy bool, now time.Time) (checking, wait bool) {
 	return now.Before(w.checkEnd), true
 }
 
-// add keeps a sample and drops those older than gpuWindow.
-func (w *gpuWatch) add(s gpuSample) {
+// add keeps a sample and drops those older than the window.
+func (w *gpuWatch) add(s gpuSample, window time.Duration) {
 	w.samples = slices.DeleteFunc(append(w.samples, s), func(o gpuSample) bool {
-		return s.at.Sub(o.at) >= gpuWindow
+		return s.at.Sub(o.at) >= window
 	})
 }
 
 // decide holds when the mean over a whole window reaches the thresholds,
-// and releases after governorQuiet under gpuQuietPct.
-func (w *gpuWatch) decide(pct, enc int, now time.Time) {
+// and releases after the quiet limit under the quiet use.
+func (w *gpuWatch) decide(pct, enc int, now time.Time, l limits) {
 	if !w.held {
-		meanPct, meanEnc, full := w.mean(now)
-		w.held = full && (meanPct >= gpuHoldPct || meanEnc >= gpuHoldEncPct)
+		meanPct, meanEnc, full := w.mean(now, l.window())
+		w.held = full && (meanPct >= float64(l.GPUHoldPct) || meanEnc >= float64(l.GPUHoldEncPct))
 		w.quiet = time.Time{}
 		return
 	}
-	if pct >= gpuQuietPct || enc >= gpuQuietPct {
+	if pct >= l.GPUQuietPct || enc >= l.GPUQuietPct {
 		w.quiet = time.Time{}
 		return
 	}
 	if w.quiet.IsZero() {
 		w.quiet = now
 	}
-	if now.Sub(w.quiet) >= governorQuiet {
+	if now.Sub(w.quiet) >= l.quiet() {
 		w.held, w.quiet = false, time.Time{}
 	}
 }
 
 // mean is the mean use over the samples; full says they span the window,
 // so one busy moment at the start does not hold the work.
-func (w *gpuWatch) mean(now time.Time) (pct, enc float64, full bool) {
+func (w *gpuWatch) mean(now time.Time, window time.Duration) (pct, enc float64, full bool) {
 	if len(w.samples) == 0 {
 		return 0, 0, false
 	}
@@ -124,7 +126,7 @@ func (w *gpuWatch) mean(now time.Time) (pct, enc float64, full bool) {
 		enc += float64(s.enc)
 	}
 	n := float64(len(w.samples))
-	return pct / n, enc / n, now.Sub(w.samples[0].at) >= gpuWindow-governorEvery
+	return pct / n, enc / n, now.Sub(w.samples[0].at) >= window-governorEvery
 }
 
 // ownEvery is how often the app's own processes are looked up again: the

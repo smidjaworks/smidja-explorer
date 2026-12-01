@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -248,7 +249,7 @@ func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 	for i := range lines {
 		st := &lines[i]
 		st.LastMs = b.last[jobKey(st.Kind, st.Model)]
-		st.Paused = bg.Light == "paused"
+		st.Paused = bg.Light == "paused" || slices.Contains(bg.PausedKinds, st.Kind)
 		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
 			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
 		}
@@ -267,13 +268,15 @@ func embedderBusy(lines []api.JobStatus) bool {
 }
 
 // held turns a working line into a held or paused one when the work of
-// its class is held: by the owner's pause it is paused, by anything else
-// held, with the pill's reason.
+// its class is held: by the owner's pause, of all work or of its kind, it
+// is paused, by anything else held, with the pill's reason.
 func held(st *api.JobStatus, bg api.BackgroundState) {
 	reason := ""
 	switch {
 	case bg.Light == "paused":
 		reason = bg.Reason
+	case slices.Contains(bg.PausedKinds, st.Kind):
+		reason = api.ReasonUserPause
 	case heavyKinds[st.Kind]:
 		reason = bg.HeavyReason
 	}

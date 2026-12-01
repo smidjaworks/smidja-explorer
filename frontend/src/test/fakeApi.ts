@@ -1223,20 +1223,50 @@ function fakeEvents() {
   const pauseAll = async (on: boolean): Promise<void> => {
     rev++;
     const state: BackgroundState = on
-      ? { rev, light: "paused", heavy: "paused", reason: "user_pause", untilMs: 0, heavyReason: "", override: "" }
-      : { rev, light: "run", heavy: "run", reason: "", untilMs: 0, heavyReason: "", override: "" };
+      ? {
+          rev,
+          light: "paused",
+          heavy: "paused",
+          reason: "user_pause",
+          untilMs: 0,
+          heavyReason: "",
+          override: "",
+          overrideHolds: false,
+          pausedKinds: [],
+        }
+      : {
+          rev,
+          light: "run",
+          heavy: "run",
+          reason: "",
+          untilMs: 0,
+          heavyReason: "",
+          override: "",
+          overrideHolds: false,
+          pausedKinds: [],
+        };
     background.send(state);
   };
   /** Sends background.state as the governor does when it holds the work, or lets it go. */
   const governor = (reason: string): void => {
     rev++;
     const light = reason === "" ? "run" : "paused";
-    background.send({ rev, light, heavy: light, reason, untilMs: 0, heavyReason: "", override: "" });
+    background.send({
+      rev,
+      light,
+      heavy: light,
+      reason,
+      untilMs: 0,
+      heavyReason: "",
+      override: "",
+      overrideHolds: false,
+      pausedKinds: [],
+    });
   };
   /** Sends background.state with the models held, or an override, as phase 4's governor does. */
   const heavy = (h: HeavyState): void => {
     rev++;
-    background.send({ rev, reason: "", ...h });
+    background.send({ rev, reason: "", overrideHolds: false, pausedKinds: [], ...h });
   };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
@@ -1296,6 +1326,8 @@ function fakeEvents() {
       untilMs: 0,
       heavyReason: "",
       override: "",
+      overrideHolds: false,
+      pausedKinds: [],
     })),
     pauseBackground: vi.fn(() => pauseAll(true)),
     resumeBackground: vi.fn(() => pauseAll(false)),

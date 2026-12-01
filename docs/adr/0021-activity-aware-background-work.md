@@ -44,6 +44,28 @@ The app's own processes are always subtracted: the app, the worker, and the WebV
 
 The controls sit in the status pill at the right of the tab strip ([0022](0022-tabs-and-window-chrome.md)), which always says why work is paused. "Run now" and "pause for an hour" come in phase 4.
 
+### The owner's pauses
+
+- **Pause and resume all.** The status pill's one button pauses all background work; its Resume ends that pause and every pause of a kind.
+- **Pause and resume one kind.** Each kind of background work with a line in the Queue ([0048](0048-one-line-per-kind-of-background-work.md)) that waits on the backlog's hold has a pause of its own: thumbnails, sources, fingerprints, the models, the classifier, the merge, the census, look-alike groups, the search index, the clean-up and the comparison. The backlog keeps the set of kinds paused, and the background state lists them. Scans, the library check and the pruning are not held by a pause; the work started elsewhere (export, import, download, transfer) has its own controls; Go refuses a pause of them. Resuming one kind while all work is paused turns that pause into a pause of every other kind, so only that kind goes on.
+- **Resume now.** "Resume now" on a kind ends its pause and a timed pause ("pause for an hour"), and starts "Run now" for the run-now limit. The owner may also let it run past a full-screen program and the battery; the UI asks first. It still ends on its own at the run-now limit, like any "Run now". A "Run now" of the models also ends when their work runs out; a "Resume now" of another kind does not.
+
+### Limits
+
+The governor's numbers are a setting, `backgroundLimits`, which the governor follows at once, without a restart. Go checks each against its bounds and refuses a value outside them; Reset goes back to the defaults. A stored value outside its bounds reads as its default.
+
+| Limit | Default | Bounds |
+|---|---|---|
+| Quiet period before resuming | 2 min | 10 s to 30 min |
+| Others' GPU use that holds the models | 15 % | 1 to 100 % |
+| Others' encoder use that holds them | 10 % | 1 to 100 % |
+| Use under which the card is quiet | 5 % | 0 to 100 % |
+| Window others' use is averaged over | 10 s | 4 s to 2 min |
+| Longest "Run now" and "Resume now" | 2 h | 5 min to 24 h |
+| Card memory a model leaves free | 1,024 MB | 0 to 16,384 MB |
+
+Lowering the run-now limit shortens a "Run now" in force.
+
 ### Reacting
 
 - Pausing is immediate: no new job is handed out; jobs in flight finish (a GPU batch takes seconds).
@@ -72,5 +94,5 @@ Rejected: low priority alone (nothing for the GPU), manual start or a schedule a
 
 ## Not decided
 
-- The thresholds' measured values: phase 4 starts at 15 % of others' GPU use over 10 seconds and a quiet period of 2 minutes ([0047](0047-phase-4-fast-models.md) §12), to be measured on the owner's machine only when the owner asks.
+- The thresholds' measured values: the defaults are 15 % of others' GPU use over 10 seconds and a quiet period of 2 minutes ([0047](0047-phase-4-fast-models.md) §12), to be measured on the owner's machine only when the owner asks; until then the owner may change them under Limits.
 - Whether game launchers are pre-filled in the program list (phase 4).

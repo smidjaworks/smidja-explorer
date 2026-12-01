@@ -86,12 +86,13 @@ type Backlog struct {
 	stateRevs sequence // of background.state
 
 	mu       sync.Mutex
-	paused   bool   // by the owner
-	held     string // by the governor: why, or empty
-	stopped  string // by a failed write: its reason, or empty
-	damaged  bool   // library.db is damaged: nothing ends it but a start with a whole file
-	finished int    // jobs done since the queue was last empty
-	refill   bool   // the queue holds a refill after the thumbnail settings changed
+	paused   bool            // by the owner
+	kinds    map[string]bool // paused by the owner one by one
+	held     string          // by the governor: why, or empty
+	stopped  string          // by a failed write: its reason, or empty
+	damaged  bool            // library.db is damaged: nothing ends it but a start with a whole file
+	finished int             // jobs done since the queue was last empty
+	refill   bool            // the queue holds a refill after the thumbnail settings changed
 }
 
 func NewBacklog(lib c.Library, thumbs *Thumbs, ready func() bool) *Backlog {
@@ -224,7 +225,7 @@ func (b *Backlog) waitTurn(ctx context.Context) bool {
 		if ctx.Err() != nil {
 			return false
 		}
-		if !b.isPaused() && b.ready() {
+		if !b.thumbsHeld() && b.ready() {
 			return true
 		}
 		if !b.sleep(ctx, 0) {
@@ -299,7 +300,7 @@ func (b *Backlog) work(ctx context.Context, todo chan c.Job, lost *atomic.Bool) 
 		default:
 			return
 		}
-		if ctx.Err() != nil || b.isPaused() || lost.Load() {
+		if ctx.Err() != nil || b.thumbsHeld() || lost.Load() {
 			todo <- j // there is room: it was just taken out
 			return
 		}

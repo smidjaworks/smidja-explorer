@@ -193,7 +193,7 @@ func (k *Core) UseSearchIndex(x *SearchIndexer, emit Emit) {
 	x.Emit = emit
 	x.Line = k.Jobs.Line(api.JobSearch, "")
 	if k.Backlog != nil {
-		x.Held = k.Backlog.Held
+		x.Held = k.Backlog.HeldFor(api.JobSearch)
 	}
 	found := k.Scans.Found
 	k.Scans.Found = func(ctx context.Context, root string, dirs []c.DirID) {

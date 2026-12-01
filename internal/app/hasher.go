@@ -79,7 +79,7 @@ func (k *Core) UseHasher(h *Hasher) {
 		h.skip = probedExts()
 	}
 	if k.Backlog != nil {
-		h.Held = k.Backlog.Held
+		h.Held = k.Backlog.HeldFor(api.JobHash)
 	}
 	h.Hashed = k.probed
 	h.Line = k.Jobs.Line(api.JobHash, "")

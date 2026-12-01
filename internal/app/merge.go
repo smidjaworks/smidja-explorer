@@ -303,7 +303,7 @@ func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	m.Line = k.Jobs.Line(api.JobMerge, "")
 	if k.Backlog != nil {
-		m.Held = k.Backlog.Held
+		m.Held = k.Backlog.HeldFor(api.JobMerge)
 	}
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(plain(files)...) }
 	if k.Sources != nil {
