@@ -29,14 +29,20 @@ export function stepText(step: Step): string {
   return textFor(labelKey(step), valuesOf(step)) ?? t("undo.step.other", { count: step.files });
 }
 
-/** When a step was made, as the history's first column says it: the time today, "Yesterday", else the day. */
-export function whenText(ms: number, now = Date.now()): string {
-  const day = (at: number): number => new Date(at).setHours(0, 0, 0, 0);
-  const today = day(now);
-  if (ms >= today) return formatTime(ms);
+/** Which day a moment was on, as the history tells it: today, yesterday, or an earlier day. */
+export function dayOf(ms: number, now = Date.now()): "today" | "yesterday" | "earlier" {
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  if (ms >= today) return "today";
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
-  return ms >= yesterday.getTime() ? t("history.yesterday") : formatDayMonth(ms);
+  return ms >= yesterday.getTime() ? "yesterday" : "earlier";
+}
+
+/** When a step was made, as the history's first column says it: the time today, "Yesterday", else the day. */
+export function whenText(ms: number, now = Date.now()): string {
+  const day = dayOf(ms, now);
+  if (day === "today") return formatTime(ms);
+  return day === "yesterday" ? t("history.yesterday") : formatDayMonth(ms);
 }
 
 /** A text cut to at most `max` characters, with an ellipsis where it was cut. */
@@ -62,6 +68,7 @@ export function redoEntry(h: UndoHistory | null): string {
 export function stateText(step: Step): string {
   if (!step.undoable) return textFor(`undo.state.cannot.${step.reason}`) ?? t("undo.state.cannot.other");
   if (step.state === "blocked") return textFor(`undo.state.blocked.${step.reason}`) ?? t("undo.state.blocked.other");
+  if (step.hasResult) return step.state === "undone" ? t("undo.state.undoneKept") : t("undo.state.doneKept");
   return step.state === "undone" ? t("undo.state.undone") : t("undo.state.done");
 }
 

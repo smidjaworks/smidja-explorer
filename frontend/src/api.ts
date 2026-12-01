@@ -608,9 +608,10 @@ export async function batchFiles(batch: number): Promise<number[]> {
   return res.ids ?? [];
 }
 
-/** The files of one folder by name: what the look-only viewer walks from an import's result (board 57). */
+/** The files of a folder and every folder below it, by name: what an import's result shows and the look-only viewer walks from it (boards 57 and 63). */
 export async function folderFiles(dir: number): Promise<number[]> {
-  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], order: [{ key: "name", ascending: true }] });
+  const order: SortBy[] = [{ key: "name", ascending: true }];
+  const res = await LibraryService.Query({ ...noFilter, dirs: [dir], recursive: true, order });
   return res.ids ?? [];
 }
 /** Shows a file in Explorer. */

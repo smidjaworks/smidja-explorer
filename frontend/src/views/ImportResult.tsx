@@ -1,33 +1,33 @@
 // The end of an import from a folder (design board 54, panels 9, 11 and
-// 12): the result with the first pictures of the folder it made, the list
-// of the files skipped as already there with "Add the tags to these too",
-// and the question before the import is undone. A double-click on a
-// picture opens the look-only viewer over the folder's files (board 57).
-// The only markup written here is layout.
+// 12), and its result read again from History, its toast or the pill
+// (board 63): what it did, with the first pictures of the folder it made as
+// it is now; the list of the files skipped as already there with "Add the
+// tags to these too"; and the question before the import is undone. A
+// double-click on a picture opens the look-only viewer over the folder's
+// files (board 57). The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import { showFileInFolder } from "../actions";
-import type { FolderImport, FolderImportResult } from "../api";
+import type { FolderImport, FolderImportResult, Step } from "../api";
 import * as fi from "../folderimport";
-import { t } from "../i18n";
+import { formatDayMonth, formatNumber, formatTime, t } from "../i18n";
 import { lookInImport } from "../looks";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as s from "../state";
-import { Button, Dialog, GridTile, PropertyList } from "../ui";
+import { Button, Dialog, GridTile, Heading, PropertyList, Status } from "../ui";
 import * as undo from "../undo";
 import { SameRows } from "./FolderImport";
+import { dayOf } from "./stepText";
 
 export interface ImportResultProps {
   now: FolderImport;
   result: FolderImportResult;
 }
 
-/** What the import did, with the way to the folder it made; nothing copied says so. */
+/** What the import that ran last did, with the way to the folder it made; nothing copied says so. */
 export function ImportResult({ now, result }: ImportResultProps): JSX.Element {
   const close = (): void => void (fi.resultOpen.value = false);
-  const place = `${now.intoName}\\${now.fromName}`;
-  useEffect(() => void fi.readResultPictures(result.dest), [result.dest]);
   if (result.copied === 0) {
     return (
       <Dialog
@@ -40,22 +40,97 @@ export function ImportResult({ now, result }: ImportResultProps): JSX.Element {
       </Dialog>
     );
   }
+  return <DoneResult view={fi.lastView(now, result)} onClose={close} />;
+}
+
+/** The result kept with a step of History, read again (board 63), or nothing. */
+export function KeptResult(): JSX.Element | null {
+  const k = fi.kept.value;
+  if (!k) return null;
+  const step = undo.history.value?.steps.find((st) => st.id === k.step) ?? null;
+  const view = fi.keptView(k, step, fi.now.value);
+  if (step?.state === "undone") return <UndoneResult view={view} step={step} onClose={fi.closeKept} />;
+  return <DoneResult view={view} onClose={fi.closeKept} />;
+}
+
+export interface DoneResultProps {
+  view: fi.ResultView;
+  onClose: () => void;
+}
+
+/** The result of an import that is done: the counts, the folder's pictures, and the way to it. */
+function DoneResult({ view, onClose }: DoneResultProps): JSX.Element {
+  const { result, step } = view;
   const open = (): void => {
-    close();
+    onClose();
     if (result.dest !== 0) void s.openDir(result.dest);
   };
   return (
     <Dialog
-      title={t("folderImport.result.title", { count: result.copied, into: now.intoName })}
-      confirm={t("folderImport.result.open", { path: place })}
+      title={t("folderImport.result.title", { count: result.copied, into: view.intoName })}
+      confirm={t("folderImport.result.open", { path: view.place })}
       cancel={t("folderImport.result.done")}
       onConfirm={open}
-      onCancel={close}
+      onCancel={onClose}
     >
-      <PropertyList items={resultItems(now, result, place)} />
-      <ResultPictures dest={result.dest} place={place} />
+      {step ? <MadeLine step={step} from={view.from} /> : null}
+      <PropertyList items={resultItems(view, onClose)} />
+      <ResultPictures dest={result.dest} place={view.place} fresh={step ? `${step.id}/${step.state}` : "last"} />
     </Dialog>
   );
+}
+
+export interface UndoneResultProps {
+  view: fi.ResultView;
+  step: Step;
+  onClose: () => void;
+}
+
+/** The result of an import undone since: what it did, no pictures, and Redo the import while Ctrl+Y would do it (Q4). */
+function UndoneResult({ view, step, onClose }: UndoneResultProps): JSX.Element {
+  const redo = fi.redoable(undo.history.value, step.id);
+  const again = (): void => void undo.redo();
+  return (
+    <Dialog
+      title={t("folderImport.result.title", { count: view.result.copied, into: view.intoName })}
+      confirm={t(redo ? "folderImport.result.redo" : "folderImport.result.done")}
+      {...(redo ? { cancel: t("folderImport.result.done"), onCancel: onClose } : {})}
+      onConfirm={redo ? again : onClose}
+      onClose={onClose}
+    >
+      <MadeLine step={step} from={view.from} />
+      <Status tone="warn" icon="rotate-left" detail={undoneAt(step.undoneMs)}>
+        {t("folderImport.result.undone")}
+      </Status>
+      <p class="hint folder-import__text">{t("folderImport.result.undoneText")}</p>
+      <PropertyList items={resultItems(view, onClose)} />
+    </Dialog>
+  );
+}
+
+export interface MadeLineProps {
+  step: Step;
+  from: string;
+}
+
+/** When the import was made, and where from: said when a result is read again. */
+function MadeLine({ step, from }: MadeLineProps): JSX.Element {
+  const at = step.createdMs;
+  const values = { time: formatTime(at), from };
+  const day = dayOf(at);
+  let text = t("folderImport.result.madeEarlier", { ...values, day: formatDayMonth(at) });
+  if (day === "today") text = t("folderImport.result.madeToday", values);
+  if (day === "yesterday") text = t("folderImport.result.madeYesterday", values);
+  return <p class="hint folder-import__text">{text}</p>;
+}
+
+/** When an import was undone, after "Undone". */
+function undoneAt(ms: number): string {
+  const time = formatTime(ms);
+  const day = dayOf(ms);
+  if (day === "today") return t("folderImport.result.undoneToday", { time });
+  if (day === "yesterday") return t("folderImport.result.undoneYesterday", { time });
+  return t("folderImport.result.undoneEarlier", { time, day: formatDayMonth(ms) });
 }
 
 export interface ResultPicturesProps {
@@ -63,50 +138,56 @@ export interface ResultPicturesProps {
   dest: number;
   /** Its place, for the viewer's counter. */
   place: string;
+  /** What the pictures are read again for: another step, or its state since. */
+  fresh: string;
 }
 
-/** The first pictures of the folder the import made; a double-click opens one over all of them. Nothing until read. */
-function ResultPictures({ dest, place }: ResultPicturesProps): JSX.Element | null {
+/** The first pictures of the folder the import made as it is now, with how many it holds; a double-click opens one over all of them. Nothing until read. */
+function ResultPictures({ dest, place, fresh }: ResultPicturesProps): JSX.Element | null {
+  const key = `${dest}/${fresh}`;
+  useEffect(() => void fi.readResultPictures(dest, key), [dest, key]);
   const got = fi.resultPictures.value;
-  if (!got || got.dest !== dest || got.rows.length === 0) return null;
+  if (!got || got.key !== key || got.rows.length === 0) return null;
   const open = (id: number): void => lookInImport(got.ids, id, place, (file) => (fi.resultChosen.value = file));
   return (
-    <div class="folder-import__pictures" role="group" aria-label={t("folderImport.result.pictures")}>
-      {got.rows.map((r) => {
-        const url = pictureUrl(r, failedPictures.value);
-        return (
-          <GridTile
-            key={r.id}
-            ratio="3 / 4"
-            state={r.id === fi.resultChosen.value ? "selected" : "default"}
-            title={r.name}
-            alt={r.name}
-            onDblClick={() => open(r.id)}
-            {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
-          />
-        );
-      })}
+    <div class="folder-import__result">
+      <Heading level={4} title={t("folderImport.result.in", { path: place })} count={formatNumber(got.ids.length)} />
+      <div class="folder-import__pictures" role="group" aria-label={t("folderImport.result.pictures")}>
+        {got.rows.map((r) => {
+          const url = pictureUrl(r, failedPictures.value);
+          return (
+            <GridTile
+              key={r.id}
+              ratio="1"
+              state={r.id === fi.resultChosen.value ? "selected" : "default"}
+              title={r.name}
+              alt={r.name}
+              onDblClick={() => open(r.id)}
+              {...(url === undefined ? {} : { src: url, onPictureError: () => pictureFailed(url) })}
+            />
+          );
+        })}
+      </div>
+      <p class="hint folder-import__text">{t("folderImport.result.asNow", { path: place })}</p>
     </div>
   );
 }
 
+type ResultItem = { label: string; value: JSX.Element | string };
+
 /** The result line by line. */
-function resultItems(
-  now: FolderImport,
-  r: FolderImportResult,
-  place: string,
-): { label: string; value: JSX.Element | string }[] {
-  const items: { label: string; value: JSX.Element | string }[] = [
+function resultItems(view: fi.ResultView, close: () => void): ResultItem[] {
+  const r = view.result;
+  const items: ResultItem[] = [
     {
       label: t("folderImport.plan.copiedLabel"),
-      value: t("folderImport.result.copied", { count: r.copied, path: place }),
+      value: t("folderImport.result.copied", { count: r.copied, path: view.place }),
     },
   ];
-  const same = now.plan?.same.length ?? 0;
   if (r.skipped > 0)
     items.push({
       label: t("folderImport.plan.skipped"),
-      value: <Skipped count={r.skipped} same={same} path={now.library} />,
+      value: <Skipped count={r.skipped} same={view.same} path={view.library} onShow={close} />,
     });
   if (r.tags > 0) {
     items.push({
@@ -132,15 +213,23 @@ export interface SkippedProps {
   count: number;
   same: number;
   path: string;
+  /** Closes the result's dialog as the list opens. */
+  onShow: () => void;
 }
 
 /** How many were skipped, and the way to the list of those already there. */
-function Skipped({ count, same, path }: SkippedProps): JSX.Element {
+function Skipped({ count, same, path, onShow }: SkippedProps): JSX.Element {
+  const show = (): void => {
+    onShow();
+    fi.skippedOpen.value = true;
+  };
   return (
     <span>
-      {t("folderImport.result.skipped", { count, path })}{" "}
+      {path === ""
+        ? t("folderImport.result.skippedThere", { count })
+        : t("folderImport.result.skipped", { count, path })}{" "}
       {same > 0 ? (
-        <Button size="sm" variant="plain" onClick={openSkipped}>
+        <Button size="sm" variant="plain" onClick={show}>
           {t("folderImport.result.showSkipped")}
         </Button>
       ) : null}
@@ -148,9 +237,15 @@ function Skipped({ count, same, path }: SkippedProps): JSX.Element {
   );
 }
 
-function openSkipped(): void {
-  fi.resultOpen.value = false;
-  fi.skippedOpen.value = true;
+/** The import's pill once its toast has gone (board 54): Import done, with Show for its result; while no transfer shows its own. */
+export function ImportDonePill(): JSX.Element | null {
+  const result = fi.now.value?.result;
+  if (!fi.donePill.value || !result || result.copied === 0) return null;
+  return (
+    <Status shape="pill" ground="raised" tone="ok" action={t("transfer.show")} onAction={fi.showLast}>
+      {t("folderImport.done", { count: result.copied })}
+    </Status>
+  );
 }
 
 /** The files skipped as already in the library folder: their tags, the list as text, each opened in its folder. */

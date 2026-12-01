@@ -3239,11 +3239,17 @@ textarea {
 
 .folder-import > .hint,
 /* The first pictures of the folder an import made, in its result (board 57). */
-.folder-import__pictures {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+.folder-import__result {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.folder-import__pictures {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
 .folder-import__text {

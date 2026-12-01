@@ -137,7 +137,8 @@ func keptWithItsStep(t *testing.T, r *importRig, step c.StepID) {
 	}
 	kept, err := r.svc.Result(int64(step))
 	must(t, err)
-	if kept.Copied != 3 || kept.Skipped != 2 || len(kept.NewTags) != 3 || !kept.TaggedSkipped || kept.DestPath == "" {
+	if kept.Copied != 3 || kept.Skipped != 2 || len(kept.NewTags) != 3 || !kept.TaggedSkipped || kept.DestPath == "" ||
+		kept.From != r.from || kept.Library == "" {
 		t.Errorf("the result kept: %+v", kept)
 	}
 	if _, err := r.svc.Result(int64(step) + 100); reason(err) != api.ReasonStepUnknown {

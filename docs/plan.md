@@ -619,6 +619,7 @@ From the owner's list of 2026-12-01; boards 50 and 51 agreed with the owner.
 ### Across phases: an import's result kept
 
 - [x] Data only (its board not drawn yet): each import from a folder keeps its `FolderImportResult` in `library.db`'s `import_results` with the step of undo it made, removed with the step when it is pruned or dropped from the redo line (the foreign key; `memlib` with the step); "Add the tags to these too" writes it again. `StepDTO.HasResult`, `FolderImportAPI.Result(step)` ([ADR 0052](adr/0052-import-from-a-folder-and-copy-from-subfolders.md) §4).
+- [x] Board 63: "Show the result" on an import's History row while its result is kept (the heading's primary button ahead of "Undo to here", Enter, first in the row's menu, a double-click), on its toast after Undo, and on the pill "Import done" once the toast has gone; the state says "Done · result kept". One dialog (`views/ImportResult.tsx`) for the import that ran last and a result read again (`folderimport.ts`: `kept`, `showKept`, `keptView`): when and from where, the counts, the first 16 pictures of the folder as it is now with how many it holds (a double-click opens the look-only viewer); undone, it says so with no pictures and offers "Redo the import" while Ctrl+Y would do it. The result kept also holds `from` and `library`.
 
 ### Across phases: counts held, counted again in the background
 

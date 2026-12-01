@@ -113,6 +113,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="6"><span>{{q}}</span></sc-for>
+</div>
 </div>
 
 </div>
@@ -135,7 +139,7 @@ const steps = [
   { cells: [n('Yesterday'), 'Saved the view "Backlit armour"', n(''), 'Done'] },
   { cells: [n('26 Nov'), 'Made "Not a tag": highres', n('3,410'), 'Done'] },
 ];
-const stepMenu = [{ label: 'Show the result', active: true, hint: 'Enter' }, '-', 'Undo to here', 'Show in the file log'];
+const stepMenu = [{ label: 'Show the result', active: true, hint: 'Enter' }, '-', 'Undo to here', '-', 'Show in the file log'];
 const result = [
   { label: 'Copied', value: '3,600 files into Artists\\gallery-dl' },
   { label: 'Skipped', value: '212 already in D:\\Refs' },
@@ -157,6 +161,14 @@ const rules = [
   { n: '6', text: 'Not copied opens board 54\'s failures list, as when the import ended.' },
   { n: '7', text: 'Without a kept result (older steps, imports before this change) the action is not there at all.' },
 ];
+const asBuilt = [
+  "The row menu keeps board 62's line between Undo to here and Show in the file log: Show the result, line, Undo to here, line, Show in the file log. Enter on the chosen row does the same as the menu's first item.",
+  'The result kept also holds the path imported from and the library folder (FolderImportResult.from, .library), so the dialog read again says "from E:\\Downloads\\gallery-dl" and where the skipped files are; a result kept before names the folder only.',
+  'The undone dialog also keeps the line of when and from where and the counts under Undone, as "the numbers are what the import did" says; no pictures.',
+  "Not copied and the danger toast with failures are not built: the result keeps no count of failures, and they stay in the transfer's banner when the import ends (board 23).",
+  'The pictures are GridTiles without the medium badge until item 2 brings it to every tile.',
+  "The pill Import done stays until Show, a new import, or the next transfer; its Show and the toast's Show the result open the dialog of the import that ran last.",
+];
 const questions = [
   { n: 'Q1', text: "The pictures are the import's folder as it is now, even when mixed with files that were already there; the dialog says so in a line. No list of copied files is kept." },
   { n: 'Q2', text: 'Show the result is the primary button in History while an import step is chosen, ahead of Undo to here.' },
@@ -164,7 +176,7 @@ const questions = [
   { n: 'Q4', text: 'After an undo the dialog offers Redo the import while it is the step Ctrl+Y would redo; otherwise only Done.' },
   { n: 'Q5', text: '16 pictures, two rows of 8; Open Artists\\gallery-dl for the rest.' },
 ];
-return { yes: true, no: false, tabs, hcols, hh, steps, stepMenu, result, tiles, importActs, failActs, oldStep, rules, questions };
+return { yes: true, no: false, tabs, hcols, hh, steps, stepMenu, result, tiles, importActs, failActs, oldStep, rules, questions, asBuilt };
 }
 }
 </script>

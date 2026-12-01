@@ -2,10 +2,13 @@
 // what, how many files and their state. Undone steps are greyed at the top
 // until a new change drops them; a step that can't be undone says why. The
 // row chosen is "Undo to here"; Redo does the oldest undone step again.
+// An import whose result is kept shows it again (board 63): the heading's
+// first button while it is chosen, Enter, its menu, or a double-click.
 // Under the heading, the files the last undo left as they were.
 
 import type { JSX } from "preact";
 import type { Step } from "../api";
+import * as fi from "../folderimport";
 import { formatNumber, t } from "../i18n";
 import { closeHistory, historyShown } from "../tabs";
 import { Banner, Button, EmptyState, Heading, ListRow, type ListCell } from "../ui";
@@ -13,7 +16,7 @@ import * as undo from "../undo";
 import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
 import { leftText, stateText, stepText, whenText } from "./stepText";
-import { escapeCloses, useTakesKeys } from "./takesKeys";
+import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
 
 export interface StepLineProps {
   step: Step;
@@ -23,7 +26,20 @@ export interface StepLineProps {
 export const COLUMNS = "96px minmax(0, 1fr) 80px 200px";
 
 /** Escape goes back. */
-const onKey = escapeCloses(closeHistory);
+const onEscape = escapeCloses(closeHistory);
+
+/** The step chosen, when it is still in the history. */
+const chosenStep = (): Step | undefined => undo.history.value?.steps.find((s) => s.id === undo.chosen.value);
+
+/** Escape goes back; Enter shows the chosen import's result. */
+function onKey(event: KeyboardEvent): void {
+  onEscape(event);
+  if (event.defaultPrevented || event.key !== "Enter" || questionOpen() || undo.menu.value) return;
+  const step = chosenStep();
+  if (!step?.hasResult) return;
+  event.preventDefault();
+  void fi.showKept(step.id);
+}
 
 /** The history over the browser while its tab is shown, or nothing. */
 export function History(): JSX.Element | null {
@@ -46,11 +62,12 @@ function OpenHistory(): JSX.Element {
   );
 }
 
-/** The heading, "Undo to here" and "Redo". */
+/** The heading, "Show the result" while an import with its result is chosen, "Undo to here" and "Redo". */
 function Top(): JSX.Element {
   const h = undo.history.value;
-  const chosen = h?.steps.find((s) => s.id === undo.chosen.value);
+  const chosen = chosenStep();
   const redo = undo.next(h, false);
+  const result = chosen?.hasResult === true;
   return (
     <div class="history__top">
       <div class="history__heading">
@@ -58,9 +75,14 @@ function Top(): JSX.Element {
           {t("history.lead")}
         </Heading>
       </div>
+      {result ? (
+        <Button size="sm" variant="primary" onClick={() => void (chosen && fi.showKept(chosen.id))}>
+          {t("folderImport.result.show")}
+        </Button>
+      ) : null}
       <Button
         size="sm"
-        variant="primary"
+        {...(result ? {} : { variant: "primary" as const })}
         disabled={!chosen || !undo.canUndoTo(chosen)}
         onClick={() => void (chosen && undo.undoTo(chosen.id))}
       >
@@ -101,13 +123,14 @@ function cells(step: Step): ListCell[] {
   ];
 }
 
-/** One step: a click chooses it for "Undo to here"; a right click opens its menu. */
+/** One step: a click chooses it for "Undo to here"; a right click opens its menu; a double-click shows an import's result. */
 function StepLine({ step }: StepLineProps): JSX.Element {
   return (
     <div
       role="none"
       class="tagman__row"
       onClick={() => (undo.chosen.value = step.id)}
+      onDblClick={() => void (step.hasResult && fi.showKept(step.id))}
       onContextMenu={(e) => openStepMenu(step.id, e)}
     >
       <ListRow

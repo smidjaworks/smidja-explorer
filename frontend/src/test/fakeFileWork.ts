@@ -16,6 +16,7 @@ import type {
   FolderImportLevels,
   FolderImportOptions,
   FolderImportPlan,
+  FolderImportResult,
   FolderNameAnswer,
   LookProgress,
   TakenChoice,
@@ -30,6 +31,8 @@ export interface FileWorkData {
   levels: FolderImportLevels;
   /** A reason Plan refuses with; "" for none. */
   planRefusal: string;
+  /** The results kept with steps of undo, by step (board 63). */
+  results: Record<number, FolderImportResult>;
 }
 
 /** What a rejected call throws: an error whose cause is the Go side's APIError. */
@@ -61,6 +64,7 @@ const freshData = (): FileWorkData => ({
   },
   levels: { from: "", levels: [], byNames: false },
   planRefusal: "",
+  results: {},
 });
 
 /** A plan of an import, with what a test does not name filled in. */
@@ -107,6 +111,22 @@ export const folderImportOf = (f: Partial<FolderImport>): FolderImport => ({
   result: null,
   failure: null,
   ...f,
+});
+
+/** What an import did, with what a test does not name filled in. */
+export const importResultOf = (r: Partial<FolderImportResult>): FolderImportResult => ({
+  copied: 9,
+  skipped: 0,
+  tags: 0,
+  forAll: 0,
+  fromNames: 0,
+  newTags: [],
+  dest: 0,
+  destPath: "D:\\Refs\\Artists\\gallery-dl",
+  from: "E:\\Downloads\\gallery-dl",
+  library: "D:\\Refs",
+  taggedSkipped: false,
+  ...r,
 });
 
 /** An entry of the file log, with what a test does not name filled in: a copy done. */
@@ -221,6 +241,11 @@ export function fakeFileWork() {
         42,
     ),
     tagSkipped: vi.fn(async (): Promise<void> => undefined),
+    folderImportResult: vi.fn(async (step: number): Promise<FolderImportResult> => {
+      const r = data.results[step];
+      if (!r) throw refusal("step_unknown");
+      return r;
+    }),
     saveSkipped: vi.fn(async (_title: string, _name: string): Promise<string> => "C:\\list.txt"),
     onFolderImport: vi.fn(imports.on),
   };
