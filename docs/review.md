@@ -2,59 +2,31 @@
 
 What the design reviews found that is still open. Fixed and settled findings are not listed; the ids are kept so references stay valid.
 
-## Decisions needed from the owner
-
-2. **Which formats are in the collection.** Decides whether the libvips build is enough.
-3. **Which of the over-design items to cut** (last section).
+Checked against the code on 2026-12-01; what is still open is planned in phase 4c of the [plan](plan.md).
 
 ## Gaps
 
-Each needs a short design before the phase that uses it.
-
-| # | Gap | Phase | Proposed direction |
-|---|---|---|---|
-| G10 | Switching the embedding model: who queues the re-embed, whether both models fit in GPU memory, how to cancel | 4 | Decide together with the over-design item on pending and active models |
-| G11 | Identical files are processed separately, and move detection is ambiguous when two rows share a hash | 2 | Reuse results by MD5; define the move rule for duplicates |
-
-## Open questions
-
-| Question | Blocks | Who |
+| # | Gap | State |
 |---|---|---|
-| Which libvips build, and so which formats | Phase 0 | Once the formats in the collection are known |
-| How long a 150,000-ID call takes; the real scroll-height limit | Phase 0 | Measurement |
-| File identity after a move when several rows match size and hash, including merging two rows | Phase 2 | Design |
-| Near-duplicate threshold | Phase 2 | Measurement on the real collection |
-| Confidence formula and thresholds for the merge | Phase 3 | The owner, on the proposal in [ADR 0045](adr/0045-phase-3-merge-review-and-search.md) |
-| Embedding model, vector precision, clustering method, batch sizes | Phase 4 | Measurement |
-| Which Go tokenizer; some text models need two input tensors and the ONNX shim passes one | End of phase 4 | Design ([ADR 0007](adr/0007-ml-runtime-without-python.md)) |
+| G11 | Identical files are processed separately: each copy is thumbnailed, tagged and embedded on its own | Open, low: copies are few once Duplicates has been worked through; reusing results by MD5 is not planned |
 
-## Possibly over-designed for a single-user tool
-
-Not applied to the plan; they change scope, so they wait for the owner.
-
-| Item | Suggestion | View |
-|---|---|---|
-| Three sources of truth for the protocol, plus fuzzing and a soak test | Keep the transcripts; treat the schema as optional | Agree; the schema costs nothing to keep, but must not block anything |
-| Privacy rules per producer, folder and kind, with a sent log | A master switch and per-producer toggles until phase 5 | Agree |
-| Extractor and aggregator interfaces and video and document kinds from the first version | Keep the columns, postpone the interfaces | Agree |
-| Pending and active embedding model with a background swap | A plain re-embed | Agree for a first version |
-| Generators and a CI check for the lock file | Hand-maintained pins | Agree |
-| Ten items in phase 3 | Split it: phase 3 keeps tags, the merge, review, search and the tag manager; phase 3b takes saved views, undo, export and the update path | Applied: the owner decided the split ([plan](plan.md#phase-3b-views-undo-and-export)) |
+Closed on 2026-12-01: G10 (switching the embedding model: the new one is pending until its re-embed ends, `internal/app/describeswitch.go`, `vecsweep.go`); G11's move rule (several candidates: the tie rules of `internal/index/identity.go`). The decisions on formats (now [0056](adr/0056-stand-in-images-for-more-formats.md)) and on the over-design items are settled: the protocol keeps its transcripts and schema; privacy is "nothing sent by default" ([0016](adr/0016-privacy-local-and-remote-producers.md)); the extractor and aggregator interfaces waited ([0047](adr/0047-phase-4-fast-models.md)); the pending and active model was built; the lock file is `deps.lock.json` with `cmd/fetchdeps`. The open questions of phases 0 to 4 are answered by ADRs 0043 to 0047, except the measurements of phase 0, which stay in the plan.
 
 ## Designs against the documents
 
 | # | Finding | State |
 |---|---|---|
-| 9 | The Tabs component closes only the active tab | Open |
-| 10 | The four browser boards have three different toolbars | Open: one toolbar to be settled |
-| 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped for now: Dialog keeps two actions |
-| 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are laid out by hand | Open: needs a table component in the design system |
-| 22 | Some props the screens use are not in the typings or the component pages | Open, low |
-| 23, 24 | "Cut" tile state reused for an offline folder; Flip and Grey drawn as exclusive choices | Open, low |
+| 9 | The Tabs component shows a close button only on the active tab; Ctrl+W closes the active one and a middle click opens a folder in a new tab, so another tab is closed only by first selecting it | Open: the owner's choice whether every tab shows its close button on hover and a middle click on a tab closes it, as in a browser |
+| 10 | The four browser boards have three different toolbars | The code has one `Toolbar` (`views/Toolbar.tsx`); open for the boards only, redrawn to it |
+| 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped: Dialog keeps two actions |
+| 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are laid out by hand | Open: `views/Queue.tsx` writes a raw `<table>`, and about ten settings and tag views lay out their rows by hand; a table component (sortable, as the owner asked for lists) goes into the design system first |
+| 22 | Some props the screens use are not on the component pages | Open, low: the code is strictly typed now; the design system's component pages are checked against it |
+| 23 | The tile state "cut" stands for things that are not cut | Open: it is now used for a duplicate copy that is gone (`views/DuplicatesGroup.tsx`); a state of its own for a gone or unreachable file or folder |
+| 24 | Flip and Grey drawn as exclusive choices | The code has the flips as buttons and Grey as a switch; open for the board only: `AtelierViewer` still draws "Fit, 100%, Flip, Grey" as one segmented control |
 
 ## The owner's answers against the documents
 
 | # | Finding | State |
 |---|---|---|
-| 14 | No methods yet for duplicates, saved views, undo, export, clusters, the sent list, backup and restore | Open: added with the phase that builds each |
-| 16 | Older documents (build.md, worker.md, ADRs 0001 to 0018) were only searched for stale terms, not re-read | Not checked |
+| 14 | No methods yet for duplicates, saved views, undo, export, clusters, the sent list, backup and restore | Built except the sent list (phase 5, postponed), the scheduled backup and a restore from Settings (phase 4c) |
+| 16 | Older documents (build.md, worker.md, ADRs 0001 to 0018) were only searched for stale terms, not re-read | Open: phase 4c. On 2026-12-01 `build.md` and `components.md` still described gallery-dl, now removed |

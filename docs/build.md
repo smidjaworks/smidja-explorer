@@ -8,7 +8,7 @@ Decision record: [ADR 0018](adr/0018-build-and-dependencies.md). Diagram: [depen
 - The Go app is built without cgo.
 - All native code is the Zig worker, plus one small C shim per C library, compiled by Zig.
 - Native libraries are prebuilt downloads pinned by version and hash; none is compiled here.
-- The portable folder (later the installer) holds the app, the worker and the image decoders. The GPU runtime, models and gallery-dl are downloaded by the app when first needed.
+- The portable folder (later the installer) holds the app, the worker and the image decoders. The GPU runtime and models are downloaded by the app when first needed.
 
 ## Which language for which part
 
@@ -78,7 +78,6 @@ There is no CI; the checks run on the owner's machine.
 
 | Program | Purpose | From | Fetched | Licence |
 |---|---|---|---|---|
-| gallery-dl | Posts with metadata (`--write-metadata`), metadata only (`-j`) | Its Codeberg releases, a standalone `.exe` with checksums | At first use | GPL-2.0 |
 | ffmpeg | Video frames, later | A prebuilt Windows build | With video support | LGPL or GPL by build |
 | Caption server | Captions (Qwen VL behind an API) | Run by the owner | Never | n/a |
 
@@ -98,7 +97,7 @@ go build -ldflags "-X reflib/internal/models.CatalogueURL=https://raw.githubuser
 
 ## Pinning: one lock file
 
-`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build), libvips and the CPU package of ONNX Runtime (its header and the test runtime); the GPU package, CUDA and cuDNN files and gallery-dl join it. An entry may name the folders of the archive to `keep`, so only those are unpacked. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.
+`deps.lock.json` is the single source of truth for every fetched binary, each with version, URL, size and SHA-256. It holds the Zig release (checked by the worker build), libvips and the CPU package of ONNX Runtime (its header and the test runtime); the GPU package, CUDA and cuDNN files join it. An entry may name the folders of the archive to `keep`, so only those are unpacked. `cmd/fetchdeps` downloads what is missing, refuses an archive whose size or hash differs, and unpacks into a folder strictly below `worker/deps/` (not in git); a lock file naming any other `dir` is refused, since that folder is emptied first. Zig's package manager is not used, so there is no `build.zig.zon`.
 
 In phase 4, `catalogue/runtime.json` (what the app reads to download the GPU pack and tools) is generated from the lock file, never edited by hand. `catalogue/models.json` is separate: models are chosen by the user and updated apart from app releases.
 
@@ -260,7 +259,6 @@ REFLIB_DATA=/c/tmp/reflib-data REFLIB_PLACES='Test=C:\tmp\reflib-test' bin/refli
 
 <models folder>/             a setting; can be large
   runtime/gpu-pack-<version>/   onnxruntime.dll, CUDA provider, CUDA and cuDNN DLLs
-  runtime/tools/gallery-dl.exe
   models/<model id>/         ONNX files, tag lists, manifest
 ```
 
@@ -276,7 +274,6 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 |---|---|---|
 | This repository | MIT ([LICENSE](../LICENSE)) | The notice with every copy |
 | libvips and the decoders in `libvips-42.dll` | LGPL-2.1+ (libheif LGPL-3.0+; FriBidi, GLib, libexif, librsvg LGPL-2.1+; Pango, proxy-libintl LGPL-2.0+); cairo MPL-1.1; FreeType FTL; the rest permissive | A separate, replaceable DLL; their licences shipped |
-| gallery-dl | GPL-2.0 | A separate program from its own releases |
 | CUDA, cuDNN | NVIDIA licences | Downloaded from NVIDIA onto the user's machine after its licence is shown; not shipped, not mirrored |
 | Geist and Geist Mono | SIL OFL 1.1 | `frontend/src/ui/fonts/OFL.txt` with the fonts; not sold on their own |
 | Go modules, npm packages, ONNX Runtime, mingw-w64 (`build/licenses/mingw-w64.txt`) | MIT, BSD, Apache-2.0, ZPL-2.1 | Notice |
@@ -285,7 +282,7 @@ The list users see is [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), and `
 
 Indirect Go modules: go-humanize, inflection, go-isatty, go-strftime (MIT); msgpack, tagparser (BSD-2-Clause); xsync (Apache-2.0); bigfft, go-hex, modernc.org/libc, mathutil, memory (BSD-3-Clause). This is a planning summary, not legal advice.
 
-## Linux, later
+## Linux, phase 8
 
 | Piece | Change |
 |---|---|

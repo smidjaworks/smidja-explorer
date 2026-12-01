@@ -91,7 +91,7 @@ The dev watcher ignores every path holding `.claude` (`build/config.yml`), so `w
 | `CollectionAPI` | `Collections`, `Create`, `Rename`, `Move`, `Delete`, `Add`, `Remove`, `Reorder`, `Files`, `Of`, `ToggleFavourites` | Favourites and collections of boards 40 and 41 (0046 §2). Favourites comes first, `builtin: "favourites"` with no name, and is not renamed, moved or deleted (`collection_builtin`). Counts leave out deleted files and say how many are missing. `Add` says how many were in it already; `ToggleFavourites` (S) takes the files out when all are in. Every change is a step of undo and sends `collections.changed` |
 | `UndoAPI` | `Undo`, `Redo`, `History`, `UndoTo` | Undo of board 42 (0046 §3). One line of steps, the last 50 or 30 days; `History` lists them newest first with the step Ctrl+Z and Ctrl+Y take. A step is an action code with the names and counts of its label (`args`), never a sentence. A result says the state after, a reason code when nothing changed (`changed`, `delete_off`, `files_left`, `nothing`), the files done and gone, the files of a file step left with why (`file_changed`, `name_taken`, `not_in_bin`, `failed`), and the transfer that moves files back. `UndoTo` undoes down to and with the step. Each turn sends `undo.changed` and the events of what it changed |
 | `ModelAPI` (`models.Service`) | `Models`, `LicenceText`, `Download`, `Pause`, `Resume`, `Retry`, `Remove`, `Select`, `MoveFolder`, `CheckForModels`, `SetCatalogueAddress`, `DownloadedLicences` | Phase 4 (WP6) |
-| `EndpointAPI` | `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 5 |
+| `EndpointAPI` | `Endpoints`, `SetEndpoint`, `TestEndpoint` | Phase 5, postponed |
 | `CaptureAPI` | `Start`, `Cancel`, `LabelBatch` | Phase 2 for batches, 5 for capture |
 
 ### Event hub
