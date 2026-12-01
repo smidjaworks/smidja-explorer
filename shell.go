@@ -156,8 +156,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.host = sh.newHost(plat)
 	core := app.NewCore(lib, plat, sh.gw.files)
 	sh.useIntegrity(core, opened.thumbsRemade)
-	core.DataDir = sh.dataDir
-	core.Folder = sh.folder
+	sh.useDataFolder(core)
 	core.About.WebView = sh.webView
 	if core.About.DatabaseFormat, err = sqlitelib.Schema.Version(); err != nil {
 		log.Print("the format of the library: ", err)
@@ -170,7 +169,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	}
 	sh.emitFrom(core)
 	sh.useDialogs(core)
-	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib)
+	core.Thumbs = app.NewThumbs(thumbs, sh.host, lib, sh.gw.files)
 	core.UseEvents(sh.emit)
 	sh.useBackground(plat, core)
 	core.Cleanup = app.NewCleanup(lib, thumbs, sh.backlog.Held)
@@ -181,7 +180,7 @@ func (sh *shell) build(plat contracts.Platform) error {
 	sh.useModels(core)
 	sh.prune = app.NewPruner(core)
 	sh.purge = app.NewPurger(core)
-	sh.hash = app.NewHasher(lib)
+	sh.hash = app.NewHasher(lib, sh.gw.files)
 	core.UseHasher(sh.hash)
 	core.Clip = func(text string) bool { return sh.wails.Clipboard.SetText(text) }
 	core.RestartWorker = sh.host.Restart
@@ -258,7 +257,7 @@ func (sh *shell) useVectors(plat contracts.Platform, core *app.Core) error {
 // builds the registry of the models in their roles (ADR 0047 §12, §15);
 // then the Queue's lines, every part being made.
 func (sh *shell) useModels(core *app.Core) {
-	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry)
+	d := app.NewDescribe(core.Lib, core.Vectors, sh.roles.Registry, sh.gw.files)
 	d.Held = sh.backlog.Held
 	d.Emit = sh.emit
 	d.UseGovernor(sh.gov)
@@ -563,4 +562,13 @@ func (sh *shell) stop() {
 	if err := sh.lib.Close(); err != nil {
 		log.Print("closing the library: ", err)
 	}
+}
+
+// useDataFolder gives the core the data folder, has undo write its step lines to the file log, and removes
+// the scratches an export left when the app ended in the middle of it.
+func (sh *shell) useDataFolder(core *app.Core) {
+	core.DataDir = sh.dataDir
+	core.Folder = sh.folder
+	core.StepLine = sh.gw.log.Step
+	app.DropStaleScratch(sh.dataDir)
 }

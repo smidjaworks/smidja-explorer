@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"strconv"
+	"sync/atomic"
 	"time"
 )
 
@@ -106,7 +108,10 @@ type Entry struct {
 	Created time.Time // when it landed on this disk; the modified time where the system does not record it
 	Dir     bool
 	Link    bool // a symbolic link or junction, never followed
-	Hidden  bool // hidden or a system entry (ADR 0020)
+	// Target is where a link points, as the link names it; empty for
+	// anything else, or when it cannot be read.
+	Target string
+	Hidden bool // hidden or a system entry (ADR 0020)
 }
 
 // ReadFile is a file open to read.
@@ -137,6 +142,48 @@ type Actor struct {
 	By     string // the caller: "ui.rename", "ui.delete", "ui.undo", "job.transfer", "job.scan", ...
 	Action string // one ID for everything one owner's action or one job's pass does
 	Job    string // the job's kind from the Queue (ADR 0048); empty outside a job
+}
+
+// The callers an actor names (ADR 0050 §1): an owner's action in the UI,
+// a job of the Queue, or the start-up window.
+const (
+	ByRename    = "ui.rename"
+	ByNewFolder = "ui.new-folder"
+	ByDelete    = "ui.delete"
+	ByUndo      = "ui.undo"
+	ByOpen      = "ui.open"   // open with the system's program, show in Explorer
+	ByDrop      = "ui.drop"   // files dragged in from Explorer
+	ByBrowse    = "ui.browse" // what a screen reads: a folder's listing, a pin, an icon, a preview
+	ByExport    = "ui.export"
+	BySaveList  = "ui.save-list"
+	ByImport    = "job.import"
+	ByTransfer  = "job.transfer"
+	ByScan      = "job.scan"
+	ByWatch     = "job.watch"
+	ByThumbnail = "job.thumbnail"
+	BySources   = "job.sources"
+	ByHash      = "job.hash"
+	ByDescribe  = "job.describe"
+	ByCompare   = "job.compare"
+	ByModels    = "job.models" // the models folder, the app's own (ADR 0050 §6)
+	ByStart     = "app.start"  // the start-up window's checks
+)
+
+// NewAction is a new action ID, never given before in this run of the app:
+// "a<the run's start in Unix ms>-<a count>".
+func NewAction() string {
+	return "a" + runStarted + "-" + strconv.FormatInt(actions.Add(1), 10)
+}
+
+var (
+	runStarted = strconv.FormatInt(time.Now().UnixMilli(), 10)
+	actions    atomic.Int64
+)
+
+// Acting is ctx carrying a new action by by, of the job kind job (empty
+// outside a job): what a call of the UI or a job's pass starts with.
+func Acting(ctx context.Context, by, job string) context.Context {
+	return WithActor(ctx, Actor{By: by, Action: NewAction(), Job: job})
 }
 
 // ActorUnknown is By for a context that names no actor.

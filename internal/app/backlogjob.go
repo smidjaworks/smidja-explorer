@@ -65,11 +65,11 @@ func (b *Backlog) fill(ctx context.Context, id c.FileID) error {
 	if err != nil {
 		return err
 	}
-	if awayIn(ctx, b.lib, path) != "" {
+	if awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway
 	}
 	err = b.thumbs.Fill(ctx, f, path)
-	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, path) != "" {
+	if errors.Is(err, errNoThumb) && awayIn(ctx, b.lib, b.thumbs.Files, path) != "" {
 		return errAway // its drive went while the worker read it
 	}
 	return err

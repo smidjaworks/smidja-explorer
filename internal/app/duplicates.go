@@ -177,7 +177,7 @@ func (s *LibraryService) answer(fileIDs []int64, answer c.DuplicateAnswer) error
 // heeded as the list heeds them. The copies that went and their folds are
 // one step of undo.
 func (s *LibraryService) RemoveDuplicates(keep int64, remove []int64) (api.RemoveDuplicatesResult, error) {
-	ctx := context.Background()
+	ctx := owner(c.ByDelete)
 	if !s.core.deleteAllowed(ctx) {
 		return api.RemoveDuplicatesResult{}, errDeleteOff()
 	}
@@ -228,6 +228,8 @@ func (k *Core) removed(ctx context.Context, rm *removal) {
 	if len(rm.changes) > 0 {
 		if err := k.Lib.AddPaths(context.WithoutCancel(ctx), rm.step, rm.changes); err != nil {
 			log.Printf("undo: the step of %s was not kept: %v", stepDupesRemove, err)
+		} else {
+			k.markStep(ctx, rm.step)
 		}
 	}
 	k.undo.send()

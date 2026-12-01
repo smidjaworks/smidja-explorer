@@ -129,7 +129,7 @@ func (k *Core) finishImport(w *importWriter) {
 // writeMatched reads the export again and writes what each matched line
 // carried, a chunk at a time.
 func (k *Core) writeMatched(ctx context.Context, w *importWriter) error {
-	err := eachLine(w.run.job.path, func(line exchange.Line) error {
+	err := k.eachLine(ctx, w.run.job.path, func(line exchange.Line) error {
 		if line.File == nil {
 			return nil
 		}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -127,7 +126,7 @@ func TestLibraryFoldersInsideOneAnother(t *testing.T) {
 }
 
 func TestRemoveLibraryDirKeepsTheRows(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	set, nav, lib := NewSettingsService(core), NewNavService(core), NewLibraryService(core)
 	if err := set.AddLibraryDir(root); err != nil {

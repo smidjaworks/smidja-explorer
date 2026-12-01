@@ -20,9 +20,9 @@ import (
 func libraryIn(t *testing.T, dir, version string) string {
 	t.Helper()
 	path := filepath.Join(dir, sqlitelib.FileName)
-	lib, err := sqlitelib.Open(context.Background(), path)
+	lib, err := sqlitelib.Open(tctx, path)
 	dbtest.Must(t, err)
-	dbtest.Must(t, RecordVersion(context.Background(), lib, version))
+	dbtest.Must(t, RecordVersion(tctx, lib, version))
 	dbtest.Must(t, lib.Close())
 	return path
 }
@@ -162,7 +162,7 @@ func TestUseTheCopyKeepsTheDamagedFileAndEveryCopy(t *testing.T) {
 	dbtest.Must(t, w.svc.UseCopy())
 	<-w.restarted
 
-	dbtest.Must(t, sqlitedb.QuickCheck(context.Background(), path))
+	dbtest.Must(t, sqlitedb.QuickCheck(tctx, path))
 	after := filesIn(t, dir)
 	damagedName := func(suffix string) func(string) bool {
 		return func(n string) bool {

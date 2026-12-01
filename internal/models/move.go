@@ -98,6 +98,7 @@ func (m *Manager) isMoving() bool {
 // moveByRename stops the worker and renames the two folders; when the
 // second fails, the first is renamed back.
 func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.ModelsMove, error) {
+	ctx = c.Acting(ctx, c.ByModels, "")
 	if err := m.stopWorker(ctx); err != nil {
 		return api.ModelsMove{}, err
 	}
@@ -171,7 +172,7 @@ func (m *Manager) copyChecked(f ownFile, from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return errMoveFailed(rel, err)
 	}
-	if err := m.files.CopyFile(context.Background(), f.path, target, nil); err != nil {
+	if err := m.files.CopyFile(acting(), f.path, target, nil); err != nil {
 		return errMoveFailed(rel, err)
 	}
 	want := f.sha256

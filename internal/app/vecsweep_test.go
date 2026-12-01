@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"reflib/internal/platform"
 	"reflib/internal/thumbs"
 	"reflib/internal/vectors"
 	"reflib/internal/vectors/sqlitevec"
@@ -22,7 +23,7 @@ func vectorCleanup(lib c.Library, store c.VectorStore, keep KeepModels) *Cleanup
 }
 
 func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
 	putVectors(t, store, "m", append(slices.Clone(ids), 9001, 9002)...)
@@ -39,7 +40,7 @@ func TestTheSweepDeletesTheVectorsOfFilesThatAreGone(t *testing.T) {
 // once the new one is promoted, the old one's go at the next clean-up
 // (ADR 0027, 0047 §6).
 func TestAModelLeavingItsRoleLosesItsDataAtTheNextCleanup(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
 	putVectors(t, store, "old", ids...)
@@ -61,15 +62,15 @@ func TestWithoutRolesEveryModelIsKept(t *testing.T) {
 	lib, ids := sweepLib(t)
 	store := vectors.NewMemory()
 	putVectors(t, store, "a", ids...)
-	vectorCleanup(lib, store, nil).sweepVectors(context.Background())
-	if n, _ := store.CountVectors(context.Background(), "a"); n != 3 {
+	vectorCleanup(lib, store, nil).sweepVectors(tctx)
+	if n, _ := store.CountVectors(tctx, "a"); n != 3 {
 		t.Errorf("%d vectors kept; want 3", n)
 	}
 }
 
 // After a model's rows go, vectors.db gives the room back.
 func TestTheSweepCompactsVectorsDB(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
 	store, err := sqlitevec.Open(ctx, filepath.Join(t.TempDir(), sqlitevec.FileName))
 	if err != nil {
@@ -95,9 +96,9 @@ func TestTheSweepCompactsVectorsDB(t *testing.T) {
 }
 
 func TestDroppedFilesLoseTheirVectors(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	lib, ids := sweepLib(t)
-	core := &Core{Lib: lib, Vectors: vectors.NewMemory()}
+	core := &Core{Lib: lib, Files: platform.NewFake(), Vectors: vectors.NewMemory()}
 	putVectors(t, core.Vectors, "m", ids...)
 	if _, err := NewLibraryService(core).RemoveMissing([]int64{int64(ids[1])}); err != nil {
 		t.Fatal(err)

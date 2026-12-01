@@ -37,9 +37,9 @@ func newCompareRig(t *testing.T, n int, run models.Runners) *compareRig {
 		run = models.Runners{Tagger: r.tagger}
 	}
 	roles := NewModelRoles(r.lib, r.read, run)
-	must(t, roles.Rebuild(context.Background()))
+	must(t, roles.Rebuild(tctx))
 	r.roles = roles
-	r.cmp = NewComparison(r.lib, roles, r.core.mergeRules, filepath.Join(t.TempDir(), ComparisonFile))
+	r.cmp = NewComparison(r.lib, roles, r.core.mergeRules, t.TempDir(), r.core.Files)
 	r.cmp.Governor = r.gov
 	t.Cleanup(r.cmp.Stop)
 	return r
@@ -49,7 +49,7 @@ func newCompareRig(t *testing.T, n int, run models.Runners) *compareRig {
 // tagger's role.
 func (r *compareRig) installed(t *testing.T, info c.ModelInfo, labels []c.Label, active bool) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	r.infos[info.ID] = info
 	must(t, r.lib.PutModel(ctx, c.InstalledModel{
 		ID: info.ID, Role: c.RoleTaggerImage, Manifest: json.RawMessage(`{}`), Labels: labels, State: c.ModelReady,
@@ -63,7 +63,7 @@ func (r *compareRig) installed(t *testing.T, info c.ModelInfo, labels []c.Label,
 // answer sets the owner's answer of a tag on the files from to to.
 func (r *compareRig) answer(t *testing.T, typ c.TagType, name string, from, to int, s c.TagState) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	id, ok := r.tags[name]
 	if !ok {
 		var err error
@@ -166,13 +166,13 @@ func TestTheComparisonWaitsFor200AnsweredFiles(t *testing.T) {
 	r.installed(t, taggerInfo(wdID, 0.9), testLabels, false)
 	r.answer(t, c.TagGeneral, "1girl", 0, 199, c.TagConfirmed)
 	r.answer(t, c.TagCharacter, "hatsune miku", 0, 37, c.TagRejected)
-	err := r.cmp.Start(context.Background(), wdID)
+	err := r.cmp.Start(tctx, wdID)
 	var apiErr *api.APIError
 	if !errors.As(err, &apiErr) || apiErr.Reason != api.ReasonCompareFew || apiErr.Values["count"] != "199" || apiErr.Values["needed"] != "200" {
 		t.Fatalf("199 answered: got %v, want %s with 199 of 200", err, api.ReasonCompareFew)
 	}
 	r.answer(t, c.TagGeneral, "1girl", 199, 200, c.TagConfirmed)
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	if st := r.finished(t); st.State != api.ComparisonIdle {
 		t.Errorf("ended %+v, want idle", st)
 	}
@@ -180,7 +180,7 @@ func TestTheComparisonWaitsFor200AnsweredFiles(t *testing.T) {
 
 func TestTheComparisonRefusesAWrongCandidate(t *testing.T) {
 	r := newCompareRig(t, 4, models.Runners{})
-	ctx := context.Background()
+	ctx := tctx
 	if err := r.cmp.Start(ctx, wdID); !hasReason(err, api.ReasonCompareNoTagger) {
 		t.Errorf("no active tagger: got %v", err)
 	}
@@ -205,7 +205,7 @@ func hasReason(err error, reason string) bool {
 
 func TestTheReportScoresEachTaggerPerKind(t *testing.T) {
 	r := scriptedRig(t)
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	if st := r.finished(t); st.State != api.ComparisonIdle {
 		t.Fatalf("ended %+v", st)
 	}
@@ -254,7 +254,7 @@ type snapshot struct {
 
 func snapshotOf(t *testing.T, r *compareRig) snapshot {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	s := snapshot{evidence: map[c.FileID][]c.Evidence{}, assignments: map[c.FileID][]c.TagAssignment{}}
 	for _, f := range r.files {
 		ev, err := r.lib.EvidenceFor(ctx, f)
@@ -288,7 +288,7 @@ func TestTheComparisonWritesNothingToTheLibrary(t *testing.T) {
 		unloaded = append(unloaded, model)
 		return nil
 	}
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	r.finished(t)
 	if !reflect.DeepEqual(unloaded, []string{wdID}) {
 		t.Errorf("unloaded %v, want the candidate alone, which holds no role", unloaded)
@@ -318,7 +318,7 @@ func TestTheComparisonWritesNothingToTheLibrary(t *testing.T) {
 func TestTheComparisonIsHeldLikeAnyGPUWork(t *testing.T) {
 	r := scriptedRigWithFakes(t)
 	r.gov.hold()
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	deadline := time.Now().Add(5 * time.Second)
 	for r.cmp.State().State != api.ComparisonHeld && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
@@ -344,7 +344,7 @@ func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
 	r := scriptedRigWithFakes(t)
 	paused := true
 	r.cmp.Held = func() bool { return paused }
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	deadline := time.Now().Add(5 * time.Second)
 	for r.cmp.State().State != api.ComparisonHeld && time.Now().Before(deadline) {
 		time.Sleep(5 * time.Millisecond)
@@ -360,7 +360,7 @@ func TestTheOwnersPauseHoldsTheComparison(t *testing.T) {
 
 func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 	r := scriptedRigWithFakes(t)
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	r.finished(t)
 	first, err := r.cmp.Report()
 	must(t, err)
@@ -372,8 +372,8 @@ func TestACancelledComparisonKeepsTheLastReport(t *testing.T) {
 			sent = append(sent, st)
 		}
 	}
-	must(t, r.cmp.Start(context.Background(), wdID))
-	if err := r.cmp.Start(context.Background(), wdID); !hasReason(err, api.ReasonCompareRunning) {
+	must(t, r.cmp.Start(tctx, wdID))
+	if err := r.cmp.Start(tctx, wdID); !hasReason(err, api.ReasonCompareRunning) {
 		t.Errorf("a second start: got %v", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -416,7 +416,7 @@ func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
 	t.Cleanup(b.Close)
 	r.cmp.Line = b.Line(api.JobCompare, "")
 	lineOf := func() (api.JobStatus, bool) {
-		jobs, err := b.Status(context.Background())
+		jobs, err := b.Status(tctx)
 		must(t, err)
 		for _, j := range jobs {
 			if j.Kind == api.JobCompare {
@@ -434,7 +434,7 @@ func TestTheComparisonHasALineInTheQueueWhileItRuns(t *testing.T) {
 			seen = append(seen, l)
 		}
 	}
-	must(t, r.cmp.Start(context.Background(), wdID))
+	must(t, r.cmp.Start(tctx, wdID))
 	r.finished(t)
 	working := false
 	for _, l := range seen {

@@ -6,12 +6,9 @@ package index
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
-
-	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -23,6 +20,8 @@ const listChunk = 2000
 // Scanner lists folders into a FileStore.
 type Scanner struct {
 	Store c.FileStore
+	// Files is the owner's files the folders are read from (ADR 0050).
+	Files c.Files
 	// Listed is told, after each part of a ScanDir listing longer than
 	// listChunk files, how many of its files are written so far. nil tells
 	// no one. Set it before the first listing.
@@ -46,7 +45,7 @@ func (s *Scanner) ShowsHidden() bool { return s.showHidden.Load() }
 // into the subfolders.
 func (s *Scanner) ScanDir(ctx context.Context, path string) (c.Dir, error) {
 	path = c.CleanDirPath(path)
-	listing, err := os.ReadDir(path)
+	listing, err := s.Files.List(ctx, path)
 	if err != nil {
 		return c.Dir{}, err
 	}
@@ -67,7 +66,7 @@ type listed struct {
 // store brings the store in step with one folder's listing. tell, when not
 // nil, is told how far the writing of the files is (see Scanner.Listed).
 // skip, when not nil, names subfolders a walk does not go into.
-func (s *Scanner) store(ctx context.Context, path string, listing []os.DirEntry, tell func(string, int), skip func(c.Dir) bool) (listed, error) {
+func (s *Scanner) store(ctx context.Context, path string, listing []c.Entry, tell func(string, int), skip func(c.Dir) bool) (listed, error) {
 	dir, err := s.Store.EnsureDir(ctx, path)
 	if err != nil {
 		return listed{}, err
@@ -158,7 +157,7 @@ func (s *Scanner) subfolders(ctx context.Context, dir c.Dir, path string, subs [
 		}
 		why := ""
 		if dir.Library {
-			if why, err = s.exclude(ctx, d, rules.Folder(full)); err != nil {
+			if why, err = s.exclude(ctx, d, rules.Folder(ctx, s.Files, full)); err != nil {
 				return nil, err
 			}
 		}
@@ -230,7 +229,7 @@ func (s *Scanner) walk(ctx context.Context, root string, w Walk) (Progress, erro
 		if err := ctx.Err(); err != nil {
 			return p, err
 		}
-		listing, err := os.ReadDir(path)
+		listing, err := s.Files.List(ctx, path)
 		if err != nil && path == root {
 			return p, errors.Join(ErrRootUnreadable, err)
 		}
@@ -269,26 +268,22 @@ func (w Walk) partly(p Progress) func(string, int) {
 // sortListing splits a listing into the files to store and the subfolders,
 // leaving out anything that is neither. Hidden and system entries are kept,
 // with their mark. onDisk holds every subfolder in lower case.
-func sortListing(listing []os.DirEntry) (files []c.ScanEntry, subdirs []subfolder, onDisk map[string]bool) {
+func sortListing(listing []c.Entry) (files []c.ScanEntry, subdirs []subfolder, onDisk map[string]bool) {
 	files = make([]c.ScanEntry, 0, len(listing))
 	onDisk = map[string]bool{}
 	for _, e := range listing {
-		info, err := e.Info()
-		if err != nil {
-			continue // gone between the listing and the look
-		}
 		switch {
-		case info.IsDir():
-			onDisk[strings.ToLower(e.Name())] = true
-			subdirs = append(subdirs, subfolder{name: e.Name(), hidden: platform.Hidden(info)})
-		case info.Mode().IsRegular():
+		case e.Dir:
+			onDisk[strings.ToLower(e.Name)] = true
+			subdirs = append(subdirs, subfolder{name: e.Name, hidden: e.Hidden})
+		case !e.Link:
 			files = append(files, c.ScanEntry{
-				Name:       e.Name(),
-				Kind:       KindOf(e.Name()),
-				Size:       info.Size(),
-				CreatedAt:  platform.Created(info),
-				ModifiedAt: info.ModTime(),
-				Hidden:     platform.Hidden(info),
+				Name:       e.Name,
+				Kind:       KindOf(e.Name),
+				Size:       e.Size,
+				CreatedAt:  e.Created,
+				ModifiedAt: e.Changed,
+				Hidden:     e.Hidden,
 			})
 		}
 	}

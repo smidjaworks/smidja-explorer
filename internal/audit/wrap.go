@@ -62,11 +62,12 @@ type audited struct {
 	log   *Log
 	opt   Options
 
-	mu     sync.Mutex
-	asked  time.Time
-	roots  []Root
-	own    []string
-	caught bool
+	mu      sync.Mutex
+	asked   time.Time
+	roots   []Root
+	own     []string
+	caught  bool
+	unnamed map[string]bool // the ops seen without an actor, said once each in reflib.log
 }
 
 // at is the paths one call names.
@@ -113,7 +114,7 @@ func (w *audited) recordOf(ctx context.Context, op string, a at) *record {
 	if ownOnly(a.all(), own) {
 		return nil
 	}
-	actor, _ := c.ActorOf(ctx)
+	actor := w.actorOf(ctx, op)
 	r := &record{Op: op, Area: AreaOwner, By: actor.By, Action: actor.Action, Job: actor.Job}
 	root, ok := rootOf(a.all(), roots)
 	rel := func(p string) string { return p }
@@ -252,4 +253,24 @@ func (l *Log) put(r *record, sync bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.write(r, sync)
+}
+
+// actorOf is the actor ctx names. A call that names none is recorded as
+// unknown, and said once per op in reflib.log, so the caller is found.
+func (w *audited) actorOf(ctx context.Context, op string) c.Actor {
+	a, ok := c.ActorOf(ctx)
+	if ok {
+		return a
+	}
+	w.mu.Lock()
+	first := !w.unnamed[op]
+	if w.unnamed == nil {
+		w.unnamed = map[string]bool{}
+	}
+	w.unnamed[op] = true
+	w.mu.Unlock()
+	if first {
+		log.Printf("file log: a %s without an actor", op)
+	}
+	return a
 }

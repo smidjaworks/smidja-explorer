@@ -1,10 +1,10 @@
 package transfer
 
 import (
+	"context"
 	"fmt"
-	"io/fs"
-	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -34,6 +34,7 @@ type step struct {
 
 // plan is the work of a request, with what is known before it starts.
 type plan struct {
+	look
 	steps   []step
 	files   int
 	bytes   int64
@@ -41,8 +42,15 @@ type plan struct {
 	failed  []Failure
 }
 
-func makePlan(r Request) plan {
-	var p plan
+// look reads the disk for a transfer: through the owner's files, under the
+// actor of its run (ADR 0050).
+type look struct {
+	ctx  context.Context
+	disk c.Files
+}
+
+func makePlan(lk look, r Request) plan {
+	p := plan{look: lk}
 	for i, src := range r.Sources {
 		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
@@ -59,7 +67,7 @@ func target(r Request, i int) string {
 
 // add plans one source, going to to.
 func (p *plan) add(op Op, src, to string) {
-	info, err := os.Lstat(src)
+	e, err := p.stat(src)
 	if err != nil {
 		p.failed = append(p.failed, Failure{Path: src, To: to, Code: CodeGone})
 		return
@@ -69,12 +77,12 @@ func (p *plan) add(op Op, src, to string) {
 		return // it is already there
 	}
 	switch {
-	case info.IsDir() && intoItself(filepath.Dir(to), src):
+	case e.Dir && p.intoItself(filepath.Dir(to), src):
 		p.failed = append(p.failed, Failure{Path: src, Code: CodeIntoItself})
-	case info.IsDir():
+	case e.Dir:
 		p.addDir(op, src, to, home)
-	case info.Mode().IsRegular():
-		p.addFile(step{kind: stepFile, from: src, to: to, size: info.Size(), mod: info.ModTime(), auto: home})
+	case !e.Link:
+		p.addFile(step{kind: stepFile, from: src, to: to, size: e.Size, mod: e.Changed, auto: home})
 	default:
 		p.failed = append(p.failed, Failure{Path: src, To: to, Code: CodeFailed})
 	}
@@ -82,8 +90,8 @@ func (p *plan) add(op Op, src, to string) {
 
 // intoItself says whether the folder dest is the folder src or lies below
 // it, by its spelling or through a junction or a symbolic link.
-func intoItself(dest, src string) bool {
-	return c.Within(dest, src) || c.Within(realPath(dest, maxLinks), realPath(src, maxLinks))
+func (lk look) intoItself(dest, src string) bool {
+	return c.Within(dest, src) || c.Within(lk.realPath(dest, maxLinks), lk.realPath(src, maxLinks))
 }
 
 // maxLinks is how many links realPath follows before it gives up: a loop.
@@ -91,13 +99,15 @@ const maxLinks = 16
 
 // realPath is path with each junction or symbolic link on the way followed
 // to the folder it names. What cannot be read is left as it is spelled.
-func realPath(path string, left int) string {
+func (lk look) realPath(path string, left int) string {
 	for dir := path; left > 0; {
-		if info, err := os.Lstat(dir); err == nil && info.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0 {
-			if named, ok := linkTarget(dir); ok {
-				rest, _ := filepath.Rel(dir, path)
-				return realPath(filepath.Join(named, rest), left-1)
+		if e, err := lk.stat(dir); err == nil && e.Link && e.Target != "" {
+			named := e.Target
+			if !filepath.IsAbs(named) {
+				named = filepath.Join(filepath.Dir(dir), named)
 			}
+			rest, _ := filepath.Rel(dir, path)
+			return lk.realPath(filepath.Join(filepath.Clean(named), rest), left-1)
 		}
 		up := filepath.Dir(dir)
 		if up == dir {
@@ -108,21 +118,9 @@ func realPath(path string, left int) string {
 	return path
 }
 
-// linkTarget is the absolute path a link at dir names.
-func linkTarget(dir string) (string, bool) {
-	t, err := os.Readlink(dir)
-	if err != nil {
-		return "", false
-	}
-	if !filepath.IsAbs(t) {
-		t = filepath.Join(filepath.Dir(dir), t)
-	}
-	return filepath.Clean(t), true
-}
-
 func (p *plan) addFile(s step) {
 	if !s.auto {
-		if there, err := os.Lstat(s.to); err == nil && there.Mode().IsRegular() {
+		if there, err := p.stat(s.to); err == nil && !there.Dir && !there.Link {
 			s.asked = true
 			p.clashes++
 		}
@@ -136,11 +134,11 @@ func (p *plan) addFile(s step) {
 // walk that makes each folder and takes each file, merging with a folder
 // of the same name that is there.
 func (p *plan) addDir(op Op, src, to string, home bool) {
-	if home || isFile(to) {
-		to = freeName(to)
+	if home || p.isFile(to) {
+		to = p.freeName(to)
 	}
-	if op == Move && !exists(to) {
-		files, bytes := count(src)
+	if op == Move && !p.exists(to) {
+		files, bytes := p.count(src)
 		p.steps = append(p.steps, step{kind: stepWhole, from: src, to: to, files: files, size: bytes})
 		p.files += files
 		p.bytes += bytes
@@ -149,89 +147,91 @@ func (p *plan) addDir(op Op, src, to string, home bool) {
 	p.walk(op, src, to)
 }
 
-// walk plans a folder file by file. A move ends by removing the folders it
-// emptied.
+// walk plans a folder file by file, the folder first. A move ends by
+// removing the folders it emptied.
 func (p *plan) walk(op Op, src, to string) {
-	var dirs []string
-	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
-		dest := filepath.Join(to, strings.TrimPrefix(path, src))
-		if err != nil {
-			p.failed = append(p.failed, Failure{Path: path, To: dest, Code: codeOf(err)})
-			return nil
-		}
+	p.steps = append(p.steps, step{kind: stepMkdir, from: src, to: to})
+	dirs := []string{src}
+	p.tree(src, func(e c.Entry) {
+		dest := filepath.Join(to, strings.TrimPrefix(e.Path, src))
 		switch {
-		case d.IsDir():
-			p.steps = append(p.steps, step{kind: stepMkdir, from: path, to: dest})
-			dirs = append(dirs, path)
-		case d.Type().IsRegular():
-			info, err := d.Info()
-			if err != nil {
-				p.failed = append(p.failed, Failure{Path: path, To: dest, Code: codeOf(err)})
-				return nil
-			}
-			p.addFile(step{kind: stepFile, from: path, to: dest, size: info.Size(), mod: info.ModTime()})
+		case e.Dir:
+			p.steps = append(p.steps, step{kind: stepMkdir, from: e.Path, to: dest})
+			dirs = append(dirs, e.Path)
+		case !e.Link:
+			p.addFile(step{kind: stepFile, from: e.Path, to: dest, size: e.Size, mod: e.Changed})
 		default:
-			p.failed = append(p.failed, Failure{Path: path, To: dest, Code: CodeFailed})
+			p.failed = append(p.failed, Failure{Path: e.Path, To: dest, Code: CodeFailed})
 		}
-		return nil
+	}, func(dir string, err error) {
+		p.failed = append(p.failed, Failure{Path: dir, To: filepath.Join(to, strings.TrimPrefix(dir, src)), Code: codeOf(err)})
 	})
-	if err != nil {
-		p.failed = append(p.failed, Failure{Path: src, To: to, Code: codeOf(err)})
-	}
 	if op == Move {
-		reverse(dirs)
+		slices.Reverse(dirs)
 		p.steps = append(p.steps, step{kind: stepTidy, from: src, emptied: dirs})
 	}
 }
 
-// count is the files below a folder and their bytes.
-func count(dir string) (files int, bytes int64) {
-	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
-		if err == nil && d.Type().IsRegular() {
-			if info, err := d.Info(); err == nil {
-				files++
-				bytes += info.Size()
-			}
+// tree visits every entry below dir in the order of their names, each
+// folder before what it holds, a link not followed. A folder that cannot
+// be listed is told to unread, and the walk goes on beside it.
+func (lk look) tree(dir string, visit func(c.Entry), unread func(dir string, err error)) {
+	entries, err := lk.disk.List(lk.ctx, dir)
+	if err != nil {
+		unread(dir, err)
+		return
+	}
+	slices.SortFunc(entries, func(a, b c.Entry) int { return strings.Compare(a.Name, b.Name) })
+	for _, e := range entries {
+		visit(e)
+		if e.Dir && !e.Link {
+			lk.tree(e.Path, visit, unread)
 		}
-		return nil
-	})
+	}
+}
+
+// count is the files below a folder and their bytes.
+func (lk look) count(dir string) (files int, bytes int64) {
+	lk.tree(dir, func(e c.Entry) {
+		if !e.Dir && !e.Link {
+			files++
+			bytes += e.Size
+		}
+	}, func(string, error) {})
 	return files, bytes
 }
 
 // freeName is the first of "name (2).ext", "name (3).ext" that is free.
-func freeName(path string) string {
+func (lk look) freeName(path string) string {
 	dir, base := filepath.Split(path)
 	ext := filepath.Ext(base)
-	if info, err := os.Lstat(path); err == nil && info.IsDir() {
+	if e, err := lk.stat(path); err == nil && e.Dir {
 		ext = ""
 	}
 	stem := strings.TrimSuffix(base, ext)
 	for n := 2; ; n++ {
 		p := filepath.Join(dir, fmt.Sprintf("%s (%d)%s", stem, n, ext))
-		if !exists(p) {
+		if !lk.exists(p) {
 			return p
 		}
 	}
 }
 
-func exists(path string) bool {
-	_, err := os.Lstat(path)
+// stat reads the entry at path, a link as a link.
+func (lk look) stat(path string) (c.Entry, error) { return lk.disk.Stat(lk.ctx, path) }
+
+func (lk look) exists(path string) bool {
+	_, err := lk.stat(path)
 	return err == nil
 }
 
-func isFile(path string) bool {
-	info, err := os.Lstat(path)
-	return err == nil && !info.IsDir()
+func (lk look) isFile(path string) bool {
+	e, err := lk.stat(path)
+	return err == nil && !e.Dir
 }
 
-func reverse(s []string) {
-	for i, j := 0, len(s)-1; i < j; i, j = i+1, j-1 {
-		s[i], s[j] = s[j], s[i]
-	}
-}
-
-// isDir says whether a folder is at path, through a link too.
-func isDir(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
+// isDir says whether a folder is at path, or a link, which may name one.
+func (lk look) isDir(path string) bool {
+	e, err := lk.stat(path)
+	return err == nil && (e.Dir || e.Link)
 }

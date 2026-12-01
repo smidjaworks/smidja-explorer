@@ -2,7 +2,9 @@ package app
 
 import (
 	"io"
+	"log"
 	"os"
+	"path/filepath"
 )
 
 // The export writes its file lines to a scratch file first, since the
@@ -18,7 +20,7 @@ func (k *Core) newScratch() (*os.File, error) {
 	if dir == "" {
 		dir = os.TempDir()
 	}
-	return os.CreateTemp(dir, "export-*.scratch")
+	return os.CreateTemp(dir, scratchPattern)
 }
 
 // dropScratch closes and removes a scratch from newScratch.
@@ -34,4 +36,27 @@ func copyScratch(w io.Writer, f *os.File) error {
 	}
 	_, err := io.Copy(w, f)
 	return err
+}
+
+// scratchPattern names the scratches newScratch makes.
+const scratchPattern = "export-*.scratch"
+
+// DropStaleScratch removes the scratches an export left in the data folder
+// when the app ended in the middle of it: they are the app's own (ADR 0050
+// §6), and no export runs yet when it is called, at the start.
+func DropStaleScratch(dataDir string) {
+	if dataDir == "" {
+		return
+	}
+	stale, err := filepath.Glob(filepath.Join(dataDir, scratchPattern))
+	if err != nil {
+		return
+	}
+	for _, p := range stale {
+		if err := os.Remove(p); err != nil {
+			log.Printf("export: the scratch %s left by an export that ended early: %v", p, err)
+			continue
+		}
+		log.Printf("export: removed the scratch %s left by an export that ended early", filepath.Base(p))
+	}
 }

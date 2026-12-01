@@ -228,7 +228,7 @@ func (k *Comparison) save(rep api.TaggerComparison) error {
 	if err != nil {
 		return err
 	}
-	return writeReplace(k.report, data)
+	return writeReplace(k.dataDir, k.report, data)
 }
 
 // Report is the last report saved; At is 0 when there is none.

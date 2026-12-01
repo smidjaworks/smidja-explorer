@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -43,7 +42,7 @@ func doneOf(ev *events, dir int64) (api.WalkStatus, bool) {
 // expandedCount is how many files the expanded view of dir lists.
 func expandedCount(t *testing.T, core *Core, dir int64) int {
 	t.Helper()
-	got, err := NewLibraryService(core).Query(context.Background(), api.Filter{Dirs: []int64{dir}, Recursive: true})
+	got, err := NewLibraryService(core).Query(tctx, api.Filter{Dirs: []int64{dir}, Recursive: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +60,7 @@ func TestTheExpandedViewOutsideTheLibraryWalksWhatIsBelow(t *testing.T) {
 	core.UseWalks(ev.add)
 	t.Cleanup(core.Walks.Close)
 	nav := NewNavService(core)
-	loc, err := nav.Open(context.Background(), root)
+	loc, err := nav.Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +85,7 @@ func TestAWalkIsNotStartedForALibraryFolder(t *testing.T) {
 	}
 	core.Scans.Wait()
 	t.Cleanup(core.Scans.Stop)
-	loc, err := NewNavService(core).Open(context.Background(), root)
+	loc, err := NewNavService(core).Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +138,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 	total := folders * files
 	root := filepath.Join(t.TempDir(), "big")
 	timed(t, fmt.Sprintf("making %d files", total), func() { makeTree(t, root, folders, files) })
-	ctx := context.Background()
+	ctx := tctx
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	if err != nil {
 		t.Fatal(err)
@@ -171,7 +170,7 @@ func walkAndStop(t *testing.T, folders, files int, every time.Duration) {
 func walkOnce(t *testing.T, core *Core, nav *NavService, root string, stop bool) api.WalkStatus {
 	t.Helper()
 	ev := &events{}
-	loc, err := nav.Open(context.Background(), root)
+	loc, err := nav.Open(tctx, root)
 	if err != nil {
 		t.Fatal(err)
 	}

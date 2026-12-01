@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -73,7 +72,7 @@ func TestNotADuplicateTakesACopyOutForGood(t *testing.T) {
 // One copy moved to the bin is a step: undone, the file comes back with
 // its note, and the note leaves the copy kept; done again, it goes again.
 func TestUndoAMovedCopyBringsBackItsNote(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	d := newDupLib(t)
 	d.plat.BinDir = t.TempDir()
 	allowDelete(t, d.core, true)

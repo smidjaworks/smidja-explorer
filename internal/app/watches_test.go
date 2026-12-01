@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"sync"
@@ -75,7 +74,7 @@ func eventually(t *testing.T, what string, ok func() bool) {
 
 func filesUnder(t *testing.T, core *Core, root string) int {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d, err := core.Lib.EnsureDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +95,7 @@ func TestAChangeIsListedAndTheUIIsTold(t *testing.T) {
 	plat.Change(root, c.FolderChange{Dir: sub})
 	eventually(t, "the new file is stored", func() bool { return filesUnder(t, core, root) == 5 })
 	eventually(t, "dirs.changed names the folder", func() bool { return ev.count(api.EvDirsChanged) == 1 })
-	d, _ := core.Lib.EnsureDir(context.Background(), sub)
+	d, _ := core.Lib.EnsureDir(tctx, sub)
 	if got, ok := ev.last(api.EvDirsChanged).(api.IDsChanged); !ok || len(got.IDs) != 1 || got.IDs[0] != int64(d.ID) {
 		t.Errorf("dirs.changed: %+v", ev.last(api.EvDirsChanged))
 	}

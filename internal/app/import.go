@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"path/filepath"
 	"strconv"
 	"time"
@@ -38,8 +37,8 @@ type importJob struct {
 
 // openExport reads an export's header: an error the UI words when it is
 // not one, or of a newer version.
-func openExport(path string) (*os.File, exchange.Header, *exchange.Reader, error) {
-	f, err := os.Open(path)
+func (k *Core) openExport(ctx context.Context, path string) (io.ReadCloser, exchange.Header, *exchange.Reader, error) {
+	f, err := k.openToRead(ctx, path)
 	if err != nil {
 		return nil, exchange.Header{}, nil, fail(api.APIFileSystem, api.ReasonExportUnread, "Could not read the export",
 			map[string]string{"path": path, "detail": err.Error()})
@@ -61,7 +60,8 @@ func openExport(path string) (*os.File, exchange.Header, *exchange.Reader, error
 
 // startImport checks the export and the roots, and starts the import.
 func (k *Core) startImport(path string, roots []api.RootChoice) error {
-	f, h, _, err := openExport(path)
+	asked := c.Acting(context.Background(), c.ByImport, api.JobImport)
+	f, h, _, err := k.openExport(asked, path)
 	if err != nil {
 		return err
 	}
@@ -76,7 +76,7 @@ func (k *Core) startImport(path string, roots []api.RootChoice) error {
 		}
 		job.here[r.ID] = c.CleanDirPath(r.Path)
 	}
-	return k.startExchange(api.ExchangeImport, path, func(ctx context.Context) error { return k.runImport(ctx, job) })
+	return k.startExchange(asked, api.ExchangeImport, path, func(ctx context.Context) error { return k.runImport(ctx, job) })
 }
 
 // runImport runs the phases of an import.
@@ -180,8 +180,8 @@ func scanEnded(state string) bool {
 }
 
 // eachLine reads the lines of an export after its header.
-func eachLine(path string, fn func(line exchange.Line) error) error {
-	f, _, r, err := openExport(path)
+func (k *Core) eachLine(ctx context.Context, path string, fn func(line exchange.Line) error) error {
+	f, _, r, err := k.openExport(ctx, path)
 	if err != nil {
 		return err
 	}
@@ -199,4 +199,14 @@ func eachLine(path string, fn func(line exchange.Line) error) error {
 			return err
 		}
 	}
+}
+
+// openToRead opens an export: one the owner picked through Files (ADR
+// 0050), the rest of an import, which is the app's own in the data folder
+// (§6), straight from the disk.
+func (k *Core) openToRead(ctx context.Context, path string) (io.ReadCloser, error) {
+	if k.DataDir != "" && c.Within(path, k.DataDir) {
+		return openDataFile(path)
+	}
+	return k.Files.Open(ctx, path)
 }

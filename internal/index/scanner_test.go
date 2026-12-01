@@ -1,13 +1,13 @@
 package index
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -24,7 +24,7 @@ func write(t *testing.T, path, body string) {
 
 func names(t *testing.T, lib *memlib.Library, q c.Query) []string {
 	t.Helper()
-	ctx := context.Background()
+	ctx := bg
 	q.Order = []c.SortBy{{Key: c.SortName, Ascending: true}}
 	ids, err := lib.QueryIDs(ctx, q)
 	if err != nil {
@@ -39,14 +39,14 @@ func names(t *testing.T, lib *memlib.Library, q c.Query) []string {
 }
 
 func TestScanDir(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "aa")
 	write(t, filepath.Join(root, "b.txt"), "b")
 	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
 
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -92,13 +92,13 @@ func TestScanDir(t *testing.T) {
 }
 
 func TestScanDirMarksGoneSubfolders(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "sub", "deep.jpg"), "d")
 	write(t, filepath.Join(root, "stay", "s.jpg"), "s")
 
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)
@@ -141,7 +141,7 @@ func TestScanDirMarksGoneSubfolders(t *testing.T) {
 // mark, a walk goes into a hidden folder only while the scanner shows them,
 // and walking again with the switch off marks nothing missing.
 func TestHiddenIsMarkedNotMissing(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root := t.TempDir()
 	write(t, filepath.Join(root, "a.png"), "a")
 	write(t, filepath.Join(root, "h.png"), "h")
@@ -150,7 +150,7 @@ func TestHiddenIsMarkedNotMissing(t *testing.T) {
 	hide(t, filepath.Join(root, "inside"))
 
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	walk := func(show bool) c.DirID {
 		t.Helper()
 		s.SetShowHidden(show)
@@ -196,7 +196,7 @@ func TestKindOf(t *testing.T) {
 // A folder whose path is longer than Windows' old limit of 260 characters
 // is listed and walked like any other.
 func TestScanALongPath(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root := t.TempDir()
 	deep := root
 	for len(deep) < 300 {
@@ -206,7 +206,7 @@ func TestScanALongPath(t *testing.T) {
 	write(t, filepath.Join(deep, "sub", "b.png"), "b")
 
 	lib := memlib.New()
-	s := &Scanner{Store: lib}
+	s := &Scanner{Files: platform.NewFake(), Store: lib}
 	dir, err := s.ScanDir(ctx, deep)
 	if err != nil {
 		t.Fatalf("list a folder of %d characters: %v", len(deep), err)

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -12,7 +11,7 @@ import (
 )
 
 func TestFileMetadataSaysWhatIsKnown(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
 	png, text := c.FileID(o.rows[0].ID), o.rows[2].ID

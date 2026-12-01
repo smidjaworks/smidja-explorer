@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -17,7 +16,7 @@ import (
 
 func TestAFolderRuleIsOneStepAndLooksAgainAtItsFiles(t *testing.T) {
 	r, _, _ := photoRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	roles := NewRoleService(r.core)
 	got, err := roles.SetRoleRule([]int64{int64(r.dir)}, api.RolePhotoTagger, api.RoleRuleNever)
 	must(t, err)
@@ -56,7 +55,7 @@ func TestAFolderRuleIsOneStepAndLooksAgainAtItsFiles(t *testing.T) {
 
 func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
 	r, _, _ := photoRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	roles := NewRoleService(r.core)
 	outside, err := r.lib.EnsureDir(ctx, t.TempDir())
 	must(t, err)
@@ -84,7 +83,7 @@ func TestAFolderRuleIsRefusedOutsideItsRoleModesAndTheLibrary(t *testing.T) {
 
 func TestTheModelsOnAFileSayWhyThePhotoTaggerReadItOrNot(t *testing.T) {
 	r, _, photo := photoRig(t)
-	ctx := context.Background()
+	ctx := tctx
 	roles := NewRoleService(r.core)
 	got, err := roles.FileModels(int64(r.files[0]))
 	must(t, err)

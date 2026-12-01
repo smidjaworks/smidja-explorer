@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -37,7 +36,7 @@ func newIdentityRig(t *testing.T, files int) *identityRig {
 // tag makes a tag of a kind.
 func (r *identityRig) tag(t *testing.T, kind c.TagType, name string) c.TagID {
 	t.Helper()
-	id, err := r.lib.PutTag(context.Background(), 0, c.Tag{Type: kind, Name: name})
+	id, err := r.lib.PutTag(tctx, 0, c.Tag{Type: kind, Name: name})
 	must(t, err)
 	return id
 }
@@ -51,7 +50,7 @@ func (r *identityRig) sidecar(t *testing.T, file c.FileID, tags ...string) {
 	}
 	payload, err := json.Marshal(raw)
 	must(t, err)
-	must(t, r.lib.PutEvidence(context.Background(), []c.Evidence{{
+	must(t, r.lib.PutEvidence(tctx, []c.Evidence{{
 		File: file, Producer: c.ProducerSidecar, Model: "txt", Kind: c.EvidenceRawTags, Payload: payload,
 	}}))
 }
@@ -59,7 +58,7 @@ func (r *identityRig) sidecar(t *testing.T, file c.FileID, tags ...string) {
 // aliasesOf are a tag's other names by text.
 func (r *identityRig) aliasesOf(t *testing.T, tag c.TagID) []string {
 	t.Helper()
-	all, err := r.lib.Aliases(context.Background())
+	all, err := r.lib.Aliases(tctx)
 	must(t, err)
 	out := []string{}
 	for _, a := range all {
@@ -73,7 +72,7 @@ func (r *identityRig) aliasesOf(t *testing.T, tag c.TagID) []string {
 // count is how many tags the library has.
 func (r *identityRig) count(t *testing.T) int {
 	t.Helper()
-	all, err := r.lib.Tags(context.Background(), "")
+	all, err := r.lib.Tags(tctx, "")
 	must(t, err)
 	return len(all)
 }
@@ -124,7 +123,7 @@ func TestCreateTagsKeepsTheKeyWhenTickedAndTheSeries(t *testing.T) {
 	if want := []int64{int64(fate), int64(fgo)}; !slices.Equal(made[0].Series, want) {
 		t.Errorf("Saber's series %v, want %v", made[0].Series, want)
 	}
-	series, err := r.lib.Series(context.Background(), []c.TagID{c.TagID(made[0].ID)})
+	series, err := r.lib.Series(tctx, []c.TagID{c.TagID(made[0].ID)})
 	must(t, err)
 	if len(series[c.TagID(made[0].ID)]) != 2 {
 		t.Errorf("stored series %v", series)
@@ -203,7 +202,7 @@ func TestANewNameCarriesItsPair(t *testing.T) {
 // state as another kind, the second unless anyway.
 func TestAddAliasRefusesAnotherThing(t *testing.T) {
 	r := newIdentityRig(t, 1)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	xyz := r.tag(t, c.TagArtist, "xyz")
 	kaya := r.tag(t, c.TagPerson, "Kaya")
@@ -262,7 +261,7 @@ func TestMergeStaysInOneKind(t *testing.T) {
 // seeded is how many medium tags a new library is seeded with.
 func seeded(t *testing.T, r *identityRig) int {
 	t.Helper()
-	media, err := r.lib.Tags(context.Background(), c.TagMedium)
+	media, err := r.lib.Tags(tctx, c.TagMedium)
 	must(t, err)
 	return len(media)
 }
@@ -288,7 +287,7 @@ func TestSeveralSeriesUndo(t *testing.T) {
 // lose their support are asked again.
 func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	r := newIdentityRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "xyz", Tag: shenhe})) // made before 0049
 	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "xyz", Kind: c.TagArtist, Files: 34}}))
@@ -354,7 +353,7 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 // off; the items go either way.
 func TestRecheckKeepsOrTakesOff(t *testing.T) {
 	r := newIdentityRig(t, 2)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "xyz", Tag: shenhe}))
 	r.sidecar(t, r.files[0], "xyz")
@@ -388,7 +387,7 @@ func TestRecheckKeepsOrTakesOff(t *testing.T) {
 // doubles, in one undo step.
 func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 	r := newIdentityRig(t, 1)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	must(t, r.lib.PutAlias(ctx, 0, c.Alias{Text: "shenhe art", Tag: shenhe, Origin: c.AliasManual}))
 	must(t, r.lib.PutNameKinds(ctx, []c.NameKind{{Key: "shenhe art", Kind: c.TagArtist, Files: 3}}))
@@ -427,7 +426,7 @@ func TestKeepAliasUntilItsCountDoubles(t *testing.T) {
 // and "Drawn by" lists the artists, the most files first.
 func TestRelatedListsWhoDrewACharacter(t *testing.T) {
 	r := newIdentityRig(t, 6)
-	ctx := context.Background()
+	ctx := tctx
 	shenhe, ganyu := r.tag(t, c.TagCharacter, "Shenhe"), r.tag(t, c.TagCharacter, "Ganyu")
 	genshin := r.tag(t, c.TagSeries, "Genshin Impact")
 	must(t, r.tags.SetSeries(int64(shenhe), []int64{int64(genshin)}))
@@ -482,7 +481,7 @@ func TestDuplicatesAcrossKinds(t *testing.T) {
 	shenhe := r.tag(t, c.TagCharacter, "Shenhe")
 	gen := r.tag(t, c.TagGeneral, "shenhe")
 	xyz := r.tag(t, c.TagArtist, "xyz")
-	must(t, r.lib.PutAlias(context.Background(), 0, c.Alias{Text: "xyz", Tag: shenhe}))
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "xyz", Tag: shenhe}))
 	got, err := r.tags.Duplicates()
 	must(t, err)
 	want := []api.TagPairDTO{{A: int64(shenhe), B: int64(gen), Reason: "kind", Across: true}}
@@ -498,7 +497,7 @@ func TestImportSkipsAliasesOfAnotherThing(t *testing.T) {
 	root := filepath.Join(dir, "Refs")
 	must(t, os.MkdirAll(root, 0o755))
 	rig := newExportRig(t, root)
-	ctx := context.Background()
+	ctx := tctx
 	_, err := rig.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagArtist, Name: "xyz"})
 	must(t, err)
 	ganyu, err := rig.core.Lib.PutTag(ctx, 0, c.Tag{Type: c.TagCharacter, Name: "Ganyu"})

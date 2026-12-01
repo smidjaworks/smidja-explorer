@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"testing"
 
 	"reflib/internal/api"
@@ -134,7 +133,7 @@ func TestTheTrayFollowsTheEventsAndForgetsFailuresOnceTheQueueIsSeen(t *testing.
 }
 
 func TestTheTrayTextIsKeptForTheNextStart(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, _ := newCore(t)
 	core.Tray = &Tray{}
 	svc := NewAppService("t", nil, core)

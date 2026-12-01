@@ -43,8 +43,8 @@ linters:
     forbidigo:
       analyze-types: true # a pattern matches the package, not a local name
       forbid:
-        # Changes on disk go through contracts.Files (ADR 0050 §7); reads and
-        # exec follow with step 5.
+        # Changes on disk, reads of the owner's files and starting programs go
+        # through contracts.Files and internal/platform (ADR 0050 §7).
         - pattern: ^os\.(Create|CreateTemp|OpenFile|WriteFile|Rename|Mkdir|MkdirAll|MkdirTemp|Chtimes|Chmod|Chown|Lchown|Link|Symlink|Truncate)$
           msg: "A change on disk goes through contracts.Files (ADR 0050); the app's own files are written only in the places named in .golangci.yml."
         - pattern: ^\(\*os\.File\)\.(Truncate|Chmod|Chown)$
@@ -53,6 +53,10 @@ linters:
           msg: "Only internal/platform changes the disk (ADR 0050)."
         - pattern: ^os\.(Remove|RemoveAll)$
           msg: "The app never deletes a file for good: a file of the owner's goes through Files.Trash (ADR 0033). Code that removes a file the app made itself is listed under exclusions in .golangci.yml."
+        - pattern: ^os\.(Open|ReadFile|ReadDir|Stat|Lstat|Readlink|DirFS)$|^filepath\.(Walk|WalkDir|Glob)$
+          msg: "Reading the owner's files goes through contracts.Files (ADR 0050); the app's own files are read only in the places named in .golangci.yml."
+        - pattern: ^exec\.Command(Context)?$
+          msg: "Programs are started only in internal/platform, internal/worker and the shell (ADR 0050)."
         - pattern: ^windows\.DeleteFile$
           msg: "The app never deletes a file for good: a file of the owner's goes through Files.Trash (ADR 0033)."
         - pattern: SHEmptyRecycleBin|SHFileOperation
@@ -86,8 +90,8 @@ linters:
         linters: [funlen, gocyclo, errcheck, unparam]
       - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest)/ # test code that is shared, so not in _test files
         linters: [funlen, gocyclo, errcheck, unparam]
-      # The places that may change the disk outside contracts.Files, or
-      # remove a file, each for files the app or its build made (ADR 0050
+      # The places that may read or change the disk outside contracts.Files,
+      # or remove a file, each for files the app or its build made (ADR 0050
       # §6, §7): tests and the shared test packages, the development tools,
       # the implementation of Files, the file log, the databases, the models
       # folder, the data folder's own files, and starting the worker and
@@ -97,6 +101,8 @@ linters:
       - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest)/
         linters: [forbidigo]
       - path: ^cmd/
+        linters: [forbidigo]
+      - path: ^internal/notices/(collect|build)\.go$ # run by cmd/notices at build time: the module's own sources and licences
         linters: [forbidigo]
       - path: ^internal/platform/ # the implementation; a failed copy removes the part it wrote
         linters: [forbidigo]

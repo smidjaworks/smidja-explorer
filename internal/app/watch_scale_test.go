@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -27,7 +26,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 		t.Skip("skipped with -short")
 	}
 	plat, files := platform.New(), platform.NewFiles()
-	if stop, err := files.Watch(context.Background(), t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
+	if stop, err := files.Watch(tctx, t.TempDir(), true, func(c.FolderChange) {}); errors.Is(err, c.ErrWatchNotSupported) {
 		t.Skip("no watcher on this system")
 	} else if err == nil {
 		stop()
@@ -35,7 +34,7 @@ func TestWatchALargeLibrary(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "library")
 	timed(t, "making 150,000 files", func() { makeTree(t, root, 300, 500) })
 
-	ctx := context.Background()
+	ctx := tctx
 	lib, err := sqlitelib.Open(ctx, filepath.Join(t.TempDir(), sqlitelib.FileName))
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +152,7 @@ func onDisk(t *testing.T, root string) []string {
 // stored lists every file the store holds below root, the same way.
 func stored(t *testing.T, core *Core, root string) []string {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d, err := core.Lib.EnsureDir(ctx, root)
 	if err != nil {
 		t.Fatal(err)

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"io"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -35,8 +34,10 @@ var sidecarNames = []struct {
 
 // Reader reads the sources of library files and saves what it found.
 type Reader struct {
-	Lib     c.Library
-	Origins c.OriginReader
+	Lib c.Library
+	// Files is the owner's files: the origins, the folders and the sidecars
+	// are read through it (ADR 0050).
+	Files c.Files
 	// Fatal says whether an error ends the pass rather than failing one
 	// file: a full disk, a write the store refuses. nil names none.
 	Fatal func(error) bool
@@ -123,7 +124,7 @@ func (p *Pass) one(ctx context.Context, f c.File) (bool, error) {
 	}
 	in := Input{
 		File: f.ID, Name: f.Name, MD5: strings.ToLower(f.MD5), Origin: o, HasOrigin: has,
-		Sidecars: p.sidecars(path), Artists: p.artists,
+		Sidecars: p.sidecars(ctx, path), Artists: p.artists,
 	}
 	return true, ignoreGone(p.r.Lib.SaveSourceRead(ctx, Derive(in)))
 }
@@ -149,7 +150,7 @@ func (p *Pass) knownArtists(ctx context.Context) error {
 // origin reads what Windows recorded at download; readable is false when
 // the stream cannot be read now, as on a drive that went away.
 func (p *Pass) origin(ctx context.Context, path string) (o c.Origin, has, readable bool) {
-	o, has, err := p.r.Origins.ReadOrigin(ctx, path)
+	o, has, err := p.r.Files.ReadOrigin(ctx, path)
 	o.HostURL, o.ReferrerURL = noNul(o.HostURL), noNul(o.ReferrerURL)
 	return o, has, err == nil
 }
@@ -164,10 +165,10 @@ func ignoreGone(err error) error {
 
 // sidecars reads the sidecar files beside the file at path, one of each
 // format at most, leaving out those that say nothing.
-func (p *Pass) sidecars(path string) []Sidecar {
+func (p *Pass) sidecars(ctx context.Context, path string) []Sidecar {
 	dir, base := filepath.Split(path)
 	stem := strings.TrimSuffix(base, filepath.Ext(base))
-	names := p.list(dir)
+	names := p.list(ctx, dir)
 	out := []Sidecar{}
 	for _, f := range sidecarNames {
 		for _, name := range f.names(stem, base) {
@@ -175,7 +176,7 @@ func (p *Pass) sidecars(path string) []Sidecar {
 			if !ok || strings.EqualFold(name, base) {
 				continue
 			}
-			text, err := readLimited(filepath.Join(dir, real))
+			text, err := p.readLimited(ctx, filepath.Join(dir, real))
 			if err != nil {
 				continue
 			}
@@ -189,16 +190,16 @@ func (p *Pass) sidecars(path string) []Sidecar {
 }
 
 // list is the names in a folder by their lower-case form, read once a pass.
-func (p *Pass) list(dir string) map[string]string {
+func (p *Pass) list(ctx context.Context, dir string) map[string]string {
 	if names, ok := p.names[dir]; ok {
 		return names
 	}
 	names := map[string]string{}
-	entries, err := os.ReadDir(dir)
+	entries, err := p.r.Files.List(ctx, dir)
 	if err == nil {
 		for _, e := range entries {
-			if !e.IsDir() {
-				names[strings.ToLower(e.Name())] = e.Name()
+			if !e.Dir {
+				names[strings.ToLower(e.Name)] = e.Name
 			}
 		}
 	}
@@ -207,8 +208,8 @@ func (p *Pass) list(dir string) map[string]string {
 }
 
 // readLimited reads at most maxSidecar bytes of a file as text.
-func readLimited(path string) (string, error) {
-	f, err := os.Open(path)
+func (p *Pass) readLimited(ctx context.Context, path string) (string, error) {
+	f, err := p.r.Files.Open(ctx, path)
 	if err != nil {
 		return "", err
 	}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"path/filepath"
 	"testing"
 	"time"
@@ -58,7 +57,7 @@ func TestBatchMonths(t *testing.T) {
 // The tab's summary counts what the query picks and every batch by site;
 // its rows are named as the sidebar's.
 func TestSourceServiceBatchList(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	root := filepath.Join(t.TempDir(), "Refs")
 	d, err := k.Lib.EnsureDir(ctx, root)

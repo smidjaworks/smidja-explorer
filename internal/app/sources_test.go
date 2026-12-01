@@ -82,7 +82,7 @@ func writeSynth(t *testing.T, root string, files []synthFile) {
 	writeFile(t, filepath.Join(root, "names", "photo.json"),
 		`{"category":"artstation","user":{"name":"Painter"},"post_url":"https://www.artstation.com/artwork/abc","tags":["sky"]}`)
 	first := filepath.Join(root, files[0].dir, files[0].name)
-	if _, ok, err := platform.NewFiles().ReadOrigin(context.Background(), first); !ok || err != nil {
+	if _, ok, err := platform.NewFiles().ReadOrigin(tctx, first); !ok || err != nil {
 		t.Skipf("this disk keeps no Zone.Identifier streams (ok=%v err=%v)", ok, err)
 	}
 }
@@ -101,7 +101,7 @@ func writeFile(t *testing.T, path, body string) {
 // creation times of the table, and the probe of the Danbooru file if listed.
 func synthLibrary(t *testing.T, k *Core, root string, files []synthFile) map[string]c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	d, err := k.Lib.EnsureDir(ctx, root)
 	must(t, err)
 	must(t, k.Lib.SetLibrary(ctx, d.ID, true))
@@ -139,7 +139,7 @@ func TestSourcesDoneWhen(t *testing.T) {
 	ids := synthLibrary(t, k, root, files)
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
-	ctx := context.Background()
+	ctx := tctx
 	src.Found(nil)
 	must(t, src.pass(ctx))
 
@@ -233,7 +233,7 @@ func TestSourcesGroupNewFilesAroundThem(t *testing.T) {
 	ids := synthLibrary(t, k, root, files)
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
-	ctx := context.Background()
+	ctx := tctx
 	src.Found(nil)
 	must(t, src.pass(ctx))
 	svc := NewSourceService(k)
@@ -278,7 +278,7 @@ func TestProbedNameWithMD5IsReadAgain(t *testing.T) {
 	k, _, root := newCore(t)
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
-	ctx := context.Background()
+	ctx := tctx
 	d, err := k.Lib.EnsureDir(ctx, root)
 	must(t, err)
 	must(t, k.Lib.SetLibrary(ctx, d.ID, true))
@@ -309,7 +309,7 @@ func dirsOf(t *testing.T, k *Core, root string, names ...string) []c.DirID {
 	t.Helper()
 	out := []c.DirID{}
 	for _, n := range names {
-		d, err := k.Lib.DirByPath(context.Background(), filepath.Join(root, n))
+		d, err := k.Lib.DirByPath(tctx, filepath.Join(root, n))
 		must(t, err)
 		out = append(out, d.ID)
 	}
@@ -322,7 +322,7 @@ func TestSourcesReadLibraryFoldersOnly(t *testing.T) {
 	k, _, root := newCore(t)
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
-	ctx := context.Background()
+	ctx := tctx
 	sub := filepath.Join(root, "sub")
 	must(t, k.Lib.UpsertScan(ctx, root, []c.ScanEntry{{Name: "a.png", Kind: c.KindImage, Size: 1, CreatedAt: s0}}))
 	must(t, k.Lib.UpsertScan(ctx, sub, []c.ScanEntry{{Name: "c.jpg", Kind: c.KindImage, Size: 1, CreatedAt: s0}}))
@@ -370,7 +370,7 @@ func TestSourcesSayWhatFoundTheSite(t *testing.T) {
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
 	src.Found(nil)
-	must(t, src.pass(context.Background()))
+	must(t, src.pass(tctx))
 	eventually(t, "sources.changed after a pass", func() bool { return ev.count(api.EvSourcesChanged) == 1 })
 
 	svc := NewSourceService(k)
@@ -404,7 +404,7 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 	ids := synthLibrary(t, k, root, files)
 	src := NewSources(k.Lib, k.Files)
 	k.UseSources(src)
-	ctx := context.Background()
+	ctx := tctx
 	src.Found(nil)
 	must(t, src.pass(ctx))
 	svc := NewSourceService(k)
@@ -430,7 +430,7 @@ func TestFileSourceOfAFolderOutsideTheLibrary(t *testing.T) {
 // padded with NULs, a JSON sidecar with "\u0000", a UTF-16 text sidecar.
 // Folder names with characters SQL quotes are read as any other.
 func TestSourcesReadTextWithNulCharacters(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	root := filepath.Join(t.TempDir(), "not library", "lib! 'one' [x]")
 	host, post := "https://i.pximg.net/img-original/111_p0.png", "https://www.pixiv.net/artworks/111"
 	files := []synthFile{{dir: "a!", name: "zone.png", host: host, referrer: post}, {dir: "a!", name: "json.png", minute: 1}, {dir: "b", name: "text.png", minute: 2}}
@@ -439,7 +439,7 @@ func TestSourcesReadTextWithNulCharacters(t *testing.T) {
 	}
 	zone := filepath.Join(root, "a!", "zone.png")
 	writeFile(t, zone+":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl="+post+"\r\nHostUrl="+host+"\x00\x00\x00")
-	if _, ok, err := platform.NewFiles().ReadOrigin(context.Background(), zone); !ok || err != nil {
+	if _, ok, err := platform.NewFiles().ReadOrigin(tctx, zone); !ok || err != nil {
 		t.Skipf("this disk keeps no Zone.Identifier streams (ok=%v err=%v)", ok, err)
 	}
 	writeFile(t, filepath.Join(root, "a!", "json.json"), `{"category":"pixiv","user":{"name":"some\u0000one"},"post_url":"`+post+`\u0000","tags":["sky\u0000"]}`)
@@ -487,7 +487,7 @@ func TestSourcesOneFailedFileDoesNotStopThePass(t *testing.T) {
 	writeSynth(t, root, files)
 	k := NewCore(memlib.New(), platform.New(), platform.NewFiles())
 	ids := synthLibrary(t, k, root, files)
-	ctx := context.Background()
+	ctx := tctx
 	src := NewSources(failingSaves{Library: k.Lib, fails: ids["b.png"]}, k.Files)
 	k.UseSources(src)
 	src.Found(nil)

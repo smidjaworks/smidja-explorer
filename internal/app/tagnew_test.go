@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"reflect"
 	"slices"
 	"testing"
@@ -17,7 +16,7 @@ import (
 func TestNewTagReadsItsPrefixAndIsRefusedAsEverywhere(t *testing.T) {
 	r := newIdentityRig(t, 1)
 	miku := r.tag(t, c.TagCharacter, "hatsune miku")
-	must(t, r.lib.PutAlias(context.Background(), 0, c.Alias{Text: "初音ミク", Tag: miku}))
+	must(t, r.lib.PutAlias(tctx, 0, c.Alias{Text: "初音ミク", Tag: miku}))
 
 	made, err := r.tags.Create("character", "artist:mori_k")
 	if err != nil || made.Type != "artist" || made.Name != "mori_k" || made.Count != 0 {
@@ -66,7 +65,7 @@ func TestNewTagIsOneUndoStep(t *testing.T) {
 func TestMergeIntoANameNoTagHasRenamesAndKeepsTheOldName(t *testing.T) {
 	r := newIdentityRig(t, 1)
 	raiden := r.tag(t, c.TagCharacter, "raiden")
-	must(t, r.lib.SetState(context.Background(), 0, r.files, raiden, c.TagConfirmed))
+	must(t, r.lib.SetState(tctx, 0, r.files, raiden, c.TagConfirmed))
 	must(t, r.tags.RenameKeeping(int64(raiden), " raiden  shogun "))
 	got := managed(t, r.tags)[int64(raiden)]
 	if got.Name != "raiden shogun" || got.Type != "character" || got.Count != 1 || !slices.Equal(got.Aliases, []string{"raiden"}) {
@@ -135,7 +134,7 @@ func TestAnotherNameForANewTagIsOneStep(t *testing.T) {
 
 func TestTagsInViewCountSuggestedByKind(t *testing.T) {
 	r := newIdentityRig(t, 3)
-	ctx := context.Background()
+	ctx := tctx
 	wlop := r.tag(t, c.TagArtist, "wlop")
 	frieren := r.tag(t, c.TagCharacter, "frieren")
 	solo := r.tag(t, c.TagGeneral, "solo")

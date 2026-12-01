@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -25,7 +24,7 @@ func dataFolderWith(t *testing.T) string {
 		t.Fatal(err)
 	}
 	for _, q := range []string{"CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT)", "INSERT INTO tags (name) VALUES ('sky'), ('sea')"} {
-		if _, err := db.ExecContext(context.Background(), q); err != nil {
+		if _, err := db.ExecContext(tctx, q); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,10 +55,10 @@ func TestTheDataFolderIsCopiedAndCheckedAndTheOldOneKept(t *testing.T) {
 	from, to := dataFolderWith(t), t.TempDir()
 	before := sums(t, from)
 	var last api.MoveProgress
-	if err := CopyDataFolder(context.Background(), from, to, func(p api.MoveProgress) { last = p }); err != nil {
+	if err := CopyDataFolder(tctx, from, to, func(p api.MoveProgress) { last = p }); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlitedb.QuickCheck(context.Background(), filepath.Join(to, "library.db")); err != nil {
+	if err := sqlitedb.QuickCheck(tctx, filepath.Join(to, "library.db")); err != nil {
 		t.Errorf("the copy: %v", err)
 	}
 	if last.File != "library.db" || !last.Checking || last.Done != last.Total {
@@ -81,7 +80,7 @@ func TestAFailedCheckLeavesNoLibraryBehindAndDeletesNothing(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(from, "thumbs.db"), []byte("not a database, only some text of some length"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	err := CopyDataFolder(context.Background(), from, to, func(api.MoveProgress) {})
+	err := CopyDataFolder(tctx, from, to, func(api.MoveProgress) {})
 	if MoveReason(err) != api.MoveCheckFailed {
 		t.Fatalf("reason: %q (%v)", MoveReason(err), err)
 	}

@@ -422,3 +422,29 @@ func TestCancelWhileAskingStops(t *testing.T) {
 		t.Errorf("an answer after the end: %v", err)
 	}
 }
+
+// exists reports whether something is at path.
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
+}
+
+// Every call of a run names one actor: the request's, or a new action of
+// the transfer job (ADR 0050).
+func TestARunNamesItsActor(t *testing.T) {
+	r := newRig(t)
+	a := r.put(filepath.Join(r.src, "a.png"), "a")
+	r.wait(r.e.Start(Request{Op: Copy, Sources: []string{a}, Dest: r.dest}), ended)
+	undo := c.Actor{By: c.ByUndo, Action: "a1-5"}
+	r.wait(r.e.Start(Request{Op: Move, Sources: []string{filepath.Join(r.dest, "a.png")}, To: []string{filepath.Join(r.src, "b.png")}, Actor: undo}), ended)
+	actions := map[string]string{}
+	for _, call := range r.disk.Calls {
+		if !call.Named || call.Actor.Job != "transfer" {
+			t.Fatalf("a call without the transfer's actor: %+v", call)
+		}
+		actions[call.Actor.Action] = call.Actor.By
+	}
+	if len(actions) != 2 || actions["a1-5"] != c.ByUndo {
+		t.Errorf("the actions: %v", actions)
+	}
+}

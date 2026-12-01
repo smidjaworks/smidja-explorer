@@ -23,7 +23,7 @@ func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
 		}
 	}
 	r.merge.Counted = func(context.Context) { counted++ }
-	if err := r.merge.pass(context.Background()); err != nil {
+	if err := r.merge.pass(tctx); err != nil {
 		t.Fatal(err)
 	}
 	if doneFiles <= 2*mergeChunk {
@@ -45,7 +45,7 @@ func TestAPassSaysWhatChangedNotAfterEachChunk(t *testing.T) {
 // waits says whether a file has a suggestion or a review item.
 func waits(t *testing.T, r *mergeRig, id c.FileID) bool {
 	t.Helper()
-	ctx := context.Background()
+	ctx := tctx
 	items, err := r.lib.ReviewOf(ctx, id)
 	if err != nil {
 		t.Fatal(err)

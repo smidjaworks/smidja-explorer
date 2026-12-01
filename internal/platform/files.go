@@ -122,6 +122,7 @@ func entryOf(path string, info fs.FileInfo) contracts.Entry {
 		Created: Created(info),
 		Dir:     info.IsDir(),
 		Link:    link,
+		Target:  linkTarget(path, link),
 		Hidden:  Hidden(info),
 	}
 }
@@ -140,4 +141,16 @@ func partName(path string) (string, error) {
 		return "", err
 	}
 	return path + "." + hex.EncodeToString(b[:]) + ".part", nil
+}
+
+// linkTarget is where the link at path points; empty for anything else.
+func linkTarget(path string, link bool) string {
+	if !link {
+		return ""
+	}
+	t, err := os.Readlink(path)
+	if err != nil {
+		return ""
+	}
+	return t
 }

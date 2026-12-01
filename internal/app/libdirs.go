@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"io/fs"
-	"os"
 	"path/filepath"
 
 	"reflib/internal/api"
@@ -16,9 +15,9 @@ import (
 
 // mayBeLibrary is the rule of ADR 0025: a folder that exists, on a fixed
 // local drive, and neither the data folder, inside it, nor above it.
-func (k *Core) mayBeLibrary(path string) error {
-	info, err := os.Stat(path)
-	if err == nil && !info.IsDir() {
+func (k *Core) mayBeLibrary(ctx context.Context, path string) error {
+	e, err := k.Files.Stat(ctx, path)
+	if err == nil && !e.Dir && !e.Link {
 		err = fs.ErrNotExist
 	}
 	if err != nil {
@@ -49,7 +48,7 @@ func (k *Core) addLibrary(ctx context.Context, path string) error {
 		return errPathNotFull()
 	}
 	path = c.CleanDirPath(path)
-	if err := k.mayBeLibrary(path); err != nil {
+	if err := k.mayBeLibrary(ctx, path); err != nil {
 		return err
 	}
 	marked, err := k.Lib.LibraryDirs(ctx)

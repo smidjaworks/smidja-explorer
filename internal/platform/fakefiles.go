@@ -45,6 +45,7 @@ type FakeCall struct {
 type fakeNode struct {
 	path      string
 	dir, link bool
+	target    string
 	data      []byte
 	changed   time.Time
 	created   time.Time
@@ -92,7 +93,7 @@ func (f *FakeFiles) AddRoot(path string) {
 func (f *FakeFiles) AddLink(path, target string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.nodes[contracts.PathKey(path)] = &fakeNode{path: filepath.Clean(path), link: true, dir: true, changed: time.Now()}
+	f.nodes[contracts.PathKey(path)] = &fakeNode{path: filepath.Clean(path), link: true, dir: true, target: target, changed: time.Now()}
 }
 
 // record notes a call; the lock is held.
@@ -101,11 +102,14 @@ func (f *FakeFiles) record(ctx context.Context, op, path, to string) {
 	f.calls = append(f.calls, FakeCall{Op: op, Path: path, To: to, Actor: a, Named: named})
 }
 
-// begin takes the lock and records the call; it returns the error set for
-// every method.
+// begin takes the lock and records the call; it returns ErrNoActor for a
+// context that names no actor, else the error set for every method.
 func (f *FakeFiles) begin(ctx context.Context, op, path, to string) error {
 	f.mu.Lock()
 	f.record(ctx, op, path, to)
+	if err := named(ctx, op, path); err != nil {
+		return err
+	}
 	return f.Err
 }
 
@@ -150,7 +154,7 @@ func (f *FakeFiles) children(dir string) []*fakeNode {
 func (n *fakeNode) entry() contracts.Entry {
 	return contracts.Entry{
 		Name: filepath.Base(n.path), Path: n.path, Size: int64(len(n.data)),
-		Changed: n.changed, Created: n.created, Dir: n.dir && !n.link, Link: n.link,
+		Changed: n.changed, Created: n.created, Dir: n.dir && !n.link, Link: n.link, Target: n.target,
 	}
 }
 
@@ -258,8 +262,9 @@ func (f *FakeFiles) Change(root string, ch contracts.FolderChange) bool {
 }
 
 func (f *FakeFiles) HandOver(ctx context.Context, path string) {
-	_ = f.begin(ctx, "hand-over", path, "")
+	err := f.begin(ctx, "hand-over", path, "")
 	f.mu.Unlock()
+	mustName(err)
 }
 
 func (f *FakeFiles) MakeDir(ctx context.Context, path string) error {

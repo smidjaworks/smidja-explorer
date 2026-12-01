@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"path/filepath"
 	"testing"
@@ -15,14 +14,14 @@ import (
 )
 
 func TestPruningDropsOnlyFoldersOutsideTheLibraryLeftAlone(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	t0 := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	now := t0
 	lib := memlib.New()
 	lib.SetClock(func() time.Time { return now })
 	core := NewCore(lib, platform.NewFake(), platform.NewFake())
 	store := thumbs.NewMemory()
-	core.Thumbs = NewThumbs(store, &fakeMaker{}, lib)
+	core.Thumbs = NewThumbs(store, &fakeMaker{}, lib, core.Files)
 
 	root := t.TempDir()
 	at := func(name string) string { return filepath.Join(root, name) }
@@ -82,7 +81,7 @@ func TestThePrunerRunsAfterTheStartAndStops(t *testing.T) {
 }
 
 func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	lib, ok := core.Lib.(*memlib.Library)
 	if !ok {
@@ -116,7 +115,7 @@ func TestListingAFolderAgainIsNoVisitOfItsSubfolders(t *testing.T) {
 }
 
 func TestAFolderTakenOutOfTheLibraryGetsTheWholeWait(t *testing.T) {
-	ctx := context.Background()
+	ctx := tctx
 	core, _, root := newCore(t)
 	lib, ok := core.Lib.(*memlib.Library)
 	if !ok {

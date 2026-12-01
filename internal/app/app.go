@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
+	c "reflib/internal/contracts"
 )
 
 // Emit sends an event to the UI. main.go passes the Wails emitter.
@@ -55,7 +56,7 @@ func (s *AppService) Boot() (api.BootInfo, error) {
 
 // ShowLog shows the log in the file manager, in its folder (board 29).
 func (s *AppService) ShowLog() error {
-	if err := s.core.Files.Reveal(context.Background(), filepath.Join(LogDir(s.core.DataDir), LogName)); err != nil {
+	if err := s.core.Files.Reveal(owner(c.ByOpen), filepath.Join(LogDir(s.core.DataDir), LogName)); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the log", err)
 	}
 	return nil

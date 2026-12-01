@@ -1,13 +1,13 @@
 package index
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"reflib/internal/library/memlib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -44,17 +44,17 @@ func excludedTree(t *testing.T) (root string, lib *memlib.Library, s *Scanner) {
 		write(t, filepath.Join(root, filepath.FromSlash(f)), "x")
 	}
 	lib = memlib.New()
-	d, _ := lib.EnsureDir(context.Background(), root)
-	if err := lib.SetLibrary(context.Background(), d.ID, true); err != nil {
+	d, _ := lib.EnsureDir(bg, root)
+	if err := lib.SetLibrary(bg, d.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	s = &Scanner{Store: lib}
+	s = &Scanner{Files: platform.NewFake(), Store: lib}
 	s.SetRules(Rules{Dirs: []string{filepath.Join(root, "CHOSEN")}, Patterns: []string{"_wip*"}})
 	return root, lib, s
 }
 
 func TestScanTreeSkipsWhatIsExcluded(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root, lib, s := excludedTree(t)
 	got, err := s.ScanTree(ctx, root, nil)
 	if err != nil {
@@ -87,7 +87,7 @@ func TestScanTreeSkipsWhatIsExcluded(t *testing.T) {
 }
 
 func TestRefreshFollowsAnIgnoreFile(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	root, lib, s := excludedTree(t)
 	if _, err := s.ScanTree(ctx, root, nil); err != nil {
 		t.Fatal(err)

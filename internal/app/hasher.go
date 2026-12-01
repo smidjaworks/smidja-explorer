@@ -8,7 +8,6 @@ import (
 	"io"
 	"log"
 	"maps"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -44,8 +43,9 @@ var errUnread = errors.New("the file could not be read now")
 
 // Hasher runs the hashing. The zero value is not usable; call NewHasher.
 type Hasher struct {
-	lib  c.Library
-	skip []string // the extensions the worker's probe reads
+	lib   c.Library
+	files c.Files  // the files are read through it (ADR 0050)
+	skip  []string // the extensions the worker's probe reads
 	// limit is the largest library file hashed ahead of a move:
 	// preHashLimit, smaller in tests.
 	limit int64
@@ -61,8 +61,8 @@ type Hasher struct {
 	life group
 }
 
-func NewHasher(lib c.Library) *Hasher {
-	return &Hasher{lib: lib, limit: preHashLimit, wake: make(chan struct{}, 1)}
+func NewHasher(lib c.Library, files c.Files) *Hasher {
+	return &Hasher{lib: lib, files: files, limit: preHashLimit, wake: make(chan struct{}, 1)}
 }
 
 // UseHasher has the files the probe never reads hashed in the background:
@@ -138,6 +138,7 @@ func (h *Hasher) loop(ctx context.Context) {
 // after the file under way, and the next pass lists the files again, so a
 // new file found meanwhile does not wait behind the library's backlog.
 func (h *Hasher) pass(ctx context.Context) error {
+	ctx = c.Acting(ctx, c.ByHash, api.JobHash)
 	files, err := h.lib.Unhashed(ctx, h.skip, h.limit)
 	if err != nil {
 		return err
@@ -188,10 +189,10 @@ func (h *Hasher) one(ctx context.Context, f c.File) error {
 	if err != nil {
 		return err
 	}
-	if awayIn(ctx, h.lib, path) != "" {
+	if awayIn(ctx, h.lib, h.files, path) != "" {
 		return errUnread
 	}
-	sum, err := hashFile(ctx, path, f.Size, h.held, h.turn)
+	sum, err := hashFile(ctx, h.files, path, f.Size, h.held, h.turn)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -239,8 +240,8 @@ func sleepFor(ctx context.Context, d time.Duration) bool {
 // While held says the work is held it keeps the file closed, so the owner
 // can move or delete it meanwhile; it then opens it again where it was,
 // and gives up when the size or the modification time changed.
-func hashFile(ctx context.Context, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error) {
-	r := &hashReader{path: path, size: size}
+func hashFile(ctx context.Context, files c.Files, path string, size int64, held func() bool, turn func(context.Context) bool) (string, error) {
+	r := &hashReader{ctx: ctx, files: files, path: path, size: size}
 	defer r.close()
 	sum := md5.New()
 	for {
@@ -266,11 +267,13 @@ func hashFile(ctx context.Context, path string, size int64, held func() bool, tu
 
 // hashReader is a file being hashed, which may be closed between chunks.
 type hashReader struct {
-	path string
-	size int64     // the size its listing saw
-	mod  time.Time // its modification time when first opened
-	file *os.File  // nil while closed
-	at   int64     // how much of it was read
+	ctx   context.Context
+	files c.Files
+	path  string
+	size  int64      // the size its listing saw
+	mod   time.Time  // its modification time when first opened
+	file  c.ReadFile // nil while closed
+	at    int64      // how much of it was read
 }
 
 // open opens the file again where it was read to, unless it is open. It
@@ -279,7 +282,7 @@ func (r *hashReader) open() error {
 	if r.file != nil {
 		return nil
 	}
-	file, err := os.Open(r.path)
+	file, err := r.files.Open(r.ctx, r.path)
 	if err != nil {
 		return err
 	}

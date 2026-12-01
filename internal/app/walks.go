@@ -21,7 +21,7 @@ import (
 // zero value is not usable; call newWalks.
 type Walks struct {
 	scan *index.Scanner
-	skip func(c.Dir) bool // the folders a walk does not go into
+	skip func(context.Context, c.Dir) bool // the folders a walk does not go into
 	// Emit sends walk.progress. nil sends nothing.
 	Emit Emit
 	// Every is the shortest time between two progress events of one walk.
@@ -42,7 +42,7 @@ type walking struct {
 	again    bool // Start was asked while stopping: walk once more
 }
 
-func newWalks(scan *index.Scanner, skip func(c.Dir) bool) *Walks {
+func newWalks(scan *index.Scanner, skip func(context.Context, c.Dir) bool) *Walks {
 	return &Walks{scan: scan, skip: skip, Every: scanEvery, running: map[c.DirID]walking{}}
 }
 
@@ -138,15 +138,18 @@ func (w *Walks) restart(id c.DirID) (context.Context, bool) {
 	return ctx, true
 }
 
-// walkOnce walks one folder and logs how it ended.
+// walkOnce walks one folder and logs how it ended. What it reads is read for
+// the screen that shows the folder.
 func (w *Walks) walkOnce(ctx context.Context, d c.Dir) index.Progress {
+	ctx = c.Acting(ctx, c.ByBrowse, "")
+	skip := func(d c.Dir) bool { return w.skip(ctx, d) }
 	sent := throttle{every: w.Every}
 	report := func(p index.Progress) {
 		if sent.due(false) {
 			w.send(d.ID, p, false)
 		}
 	}
-	p, err := w.scan.WalkOut(ctx, d.Path, index.Walk{Skip: w.skip, Report: report})
+	p, err := w.scan.WalkOut(ctx, d.Path, index.Walk{Skip: skip, Report: report})
 	switch {
 	case errors.Is(err, context.Canceled):
 		log.Printf("walk of %s stopped after %d files in %d folders", d.Path, p.Files, p.Folders)
@@ -168,14 +171,14 @@ func (w *Walks) send(dir c.DirID, p index.Progress, done bool) {
 // walkSkips names the folders an on-demand walk does not go into: a
 // library folder, whose own walk and watch keep it stored; the data
 // folder; and a folder the exclusions name (ADR 0025).
-func (k *Core) walkSkips(d c.Dir) bool {
+func (k *Core) walkSkips(ctx context.Context, d c.Dir) bool {
 	if d.Library {
 		return true
 	}
 	if k.DataDir != "" && c.Within(d.Path, k.DataDir) {
 		return true
 	}
-	return k.Scan.Rules().Folder(d.Path) != ""
+	return k.Scan.Rules().Folder(ctx, k.Files, d.Path) != ""
 }
 
 // UseWalks sends the walks' progress with emit.

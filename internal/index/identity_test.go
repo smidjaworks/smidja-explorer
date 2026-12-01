@@ -1,7 +1,6 @@
 package index
 
 import (
-	"context"
 	"crypto/md5"
 	"encoding/hex"
 	"os"
@@ -12,6 +11,7 @@ import (
 
 	"reflib/internal/library/memlib"
 	"reflib/internal/library/sqlitelib"
+	"reflib/internal/platform"
 
 	c "reflib/internal/contracts"
 )
@@ -26,7 +26,7 @@ type identityStore interface {
 func eachStore(t *testing.T, test func(t *testing.T, lib identityStore)) {
 	t.Run("memory", func(t *testing.T) { test(t, memlib.New()) })
 	t.Run("sqlite", func(t *testing.T) {
-		lib, err := sqlitelib.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+		lib, err := sqlitelib.Open(bg, filepath.Join(t.TempDir(), "library.db"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -39,7 +39,7 @@ func eachStore(t *testing.T, test func(t *testing.T, lib identityStore)) {
 // stores the file's MD5, then matches it against the missing files.
 func probeAll(t *testing.T, lib c.Library) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := bg
 	ids, err := lib.QueryIDs(ctx, c.Query{Unprobed: true, ShowHidden: true})
 	must(t, err)
 	for _, id := range ids {
@@ -65,7 +65,7 @@ func must(t *testing.T, err error) {
 // fileAt is the ID of the file at path; 0 when it has no row.
 func fileAt(t *testing.T, lib c.Library, path string) c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := bg
 	d, err := lib.DirByPath(ctx, filepath.Dir(path))
 	if err != nil {
 		return 0
@@ -86,7 +86,7 @@ func fileAt(t *testing.T, lib c.Library, path string) c.FileID {
 // reads the new files.
 func scanAll(t *testing.T, lib c.Library, root string) {
 	t.Helper()
-	if _, err := (&Scanner{Store: lib}).ScanTree(context.Background(), root, nil); err != nil {
+	if _, err := (&Scanner{Files: platform.NewFake(), Store: lib}).ScanTree(bg, root, nil); err != nil {
 		t.Fatal(err)
 	}
 	probeAll(t, lib)
@@ -96,7 +96,7 @@ func scanAll(t *testing.T, lib c.Library, root string) {
 // loses nothing.
 func TestAMovedTaggedFolderLosesNothing(t *testing.T) {
 	eachStore(t, func(t *testing.T, lib identityStore) {
-		ctx := context.Background()
+		ctx := bg
 		root := t.TempDir()
 		was := filepath.Join(root, "downloads", "batch")
 		write(t, filepath.Join(was, "a.png"), "picture a")
@@ -127,7 +127,7 @@ func TestAMovedTaggedFolderLosesNothing(t *testing.T) {
 // tags, note and source, and that nothing is missing.
 func checkMovedFolder(t *testing.T, lib c.Library, now string, tag c.TagID, src c.SourceID, rows [3]c.FileID) {
 	t.Helper()
-	ctx := context.Background()
+	ctx := bg
 	got := [3]c.FileID{
 		fileAt(t, lib, filepath.Join(now, "renamed.png")),
 		fileAt(t, lib, filepath.Join(now, "b.png")),
@@ -167,7 +167,7 @@ func checkMovedFolder(t *testing.T, lib c.Library, now string, tag c.TagID, src 
 // the rules cannot tell them apart, the owner chooses.
 func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 	eachStore(t, func(t *testing.T, lib identityStore) {
-		ctx := context.Background()
+		ctx := bg
 		lib.SetClock(func() time.Time { return time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC) }) // one listing time
 		root, away := t.TempDir(), t.TempDir()
 		for _, p := range []string{"one/pics/x.png", "two/pics/x.png", "three/y.png"} {
@@ -208,7 +208,7 @@ func TestIdenticalMissingFilesGoByTheTieRules(t *testing.T) {
 // The rules in turn: the same name of the parent folder when no name
 // matches, then the file that went missing last.
 func TestTheTieRulesInTurn(t *testing.T) {
-	ctx := context.Background()
+	ctx := bg
 	day := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
 	cases := []struct {
 		name string
@@ -242,7 +242,7 @@ func TestTheTieRulesInTurn(t *testing.T) {
 // ID.
 func readFile(t *testing.T, lib *memlib.Library, path string) c.FileID {
 	t.Helper()
-	ctx := context.Background()
+	ctx := bg
 	path = filepath.FromSlash(path)
 	must(t, lib.UpsertScan(ctx, filepath.Dir(path), []c.ScanEntry{{Name: filepath.Base(path), Kind: c.KindImage, Size: 5}}))
 	id := fileAt(t, lib, path)

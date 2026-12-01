@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"os"
 	"slices"
 	"sync"
@@ -43,7 +42,7 @@ func (r *pinRig) sent() int {
 // dirID is the row of the folder at rel.
 func (r *pinRig) dirID(t *testing.T, rel string) int64 {
 	t.Helper()
-	d, err := r.core.Lib.EnsureDir(context.Background(), r.path(rel))
+	d, err := r.core.Lib.EnsureDir(tctx, r.path(rel))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +52,7 @@ func (r *pinRig) dirID(t *testing.T, rel string) int64 {
 // list is the pins as the sidebar gets them.
 func (r *pinRig) list(t *testing.T) api.PinList {
 	t.Helper()
-	got, err := r.pins.Pins(context.Background())
+	got, err := r.pins.Pins(tctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +157,7 @@ func TestDroppedFromExplorerOntoThePins(t *testing.T) {
 		t.Fatal(err)
 	}
 	paths := []string{r.path("outside/o.png"), r.path("B"), "relative"}
-	if _, err := r.core.Dropped(context.Background(), paths, DropTarget{Pin: "0"}); err != nil {
+	if _, err := r.core.Dropped(tctx, paths, DropTarget{Pin: "0"}); err != nil {
 		t.Fatal(err)
 	}
 	got := r.list(t).Pins

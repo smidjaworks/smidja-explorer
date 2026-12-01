@@ -85,9 +85,9 @@ type Describe struct {
 
 // NewDescribe runs the models of roles over lib's files, storing
 // embeddings in vectors.
-func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry) *Describe {
+func NewDescribe(lib c.Library, vectors c.VectorStore, roles func() *models.Registry, files c.Files) *Describe {
 	return &Describe{
-		lib: lib, vectors: vectors, roles: roles, extract: imageExtractor{},
+		lib: lib, vectors: vectors, roles: roles, extract: imageExtractor{files: files},
 		wake: make(chan struct{}, 1), sent: throttle{every: progressEvery},
 		caught: map[string]bool{}, done: map[string]int{},
 	}
@@ -221,6 +221,7 @@ func (d *Describe) turn(ctx context.Context, running []models.Role) (int, error)
 		return 0, err
 	}
 	batches := batchesOf(jobs, running)
+	ctx = c.Acting(ctx, c.ByDescribe, api.JobDescribe) // a turn is a pass of the job
 	for i, b := range batches {
 		if turn.Err() != nil || !d.mayRun() {
 			d.release(batches[i:])

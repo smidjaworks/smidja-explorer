@@ -36,14 +36,14 @@ func errExchangeBusy() error {
 
 // startExchange runs a job of the kind on the core's background work,
 // unless one runs. run reports what it did through the state it is given.
-func (k *Core) startExchange(kind, path string, run func(ctx context.Context) error) error {
+func (k *Core) startExchange(asked context.Context, kind, path string, run func(ctx context.Context) error) error {
 	x := &k.exch
 	x.mu.Lock()
 	if x.cancel != nil {
 		x.mu.Unlock()
 		return errExchangeBusy()
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.WithoutCancel(asked)) // the actor of the action that asked
 	x.cancel = cancel
 	x.now = api.Exchange{ID: x.now.ID + 1, Kind: kind, Path: path, StartedMs: time.Now().UnixMilli()}
 	started := x.now
