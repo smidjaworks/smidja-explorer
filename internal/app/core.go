@@ -144,15 +144,18 @@ type Core struct {
 	// Autostart starts the app with Windows, in the tray. main.go sets it.
 	Autostart Autostart
 
-	pins     pinEvents    // pins.changed; UseEvents gives it the emitter
-	review   reviewEvents // review.count; UseEvents gives it the emitter
-	undo     changeEvent  // undo.changed; UseEvents gives it the emitter
-	views    changeEvent  // views.changed
-	colls    changeEvent  // collections.changed
-	exch     exchanges    // the export or import that runs or ran last; UseEvents gives it the emitter
-	life     group        // the core's own background work: refills being queued after the thumbnail settings changed
-	icons    iconCache    // the system's icons the /icon/ route gave
-	folderMu sync.Mutex   // guards Folder once the services run
+	pins   pinEvents    // pins.changed; UseEvents gives it the emitter
+	review reviewEvents // review.count; UseEvents gives it the emitter
+	undo   changeEvent  // undo.changed; UseEvents gives it the emitter
+	views  changeEvent  // views.changed
+	colls  changeEvent  // collections.changed
+	exch   exchanges    // the export or import that runs or ran last; UseEvents gives it the emitter
+	look   looks        // the look through a folder before a copy, and the last plan made
+	// folderImport is the import from a folder that runs or ran last.
+	folderImport folderImports
+	life         group      // the core's own background work: refills being queued after the thumbnail settings changed
+	icons        iconCache  // the system's icons the /icon/ route gave
+	folderMu     sync.Mutex // guards Folder once the services run
 }
 
 // folder is Folder as it is now.
@@ -207,6 +210,8 @@ func (k *Core) UseEvents(emit Emit) {
 	k.views = changeEvent{name: api.EvViewsChanged, emit: emit}
 	k.colls = changeEvent{name: api.EvCollectionsChanged, emit: emit}
 	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
+	k.look.emit = emit
+	k.folderImport.emit, k.folderImport.sent.every = emit, exchangeEvery
 	k.Jobs.Emit = emit
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }

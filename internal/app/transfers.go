@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"maps"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -43,6 +44,7 @@ func (k *Core) transferOut(ctx context.Context, s transfer.State) api.Transfer {
 		Files: s.Files, FilesDone: s.FilesDone, Bytes: s.Bytes, BytesDone: s.BytesDone,
 		Done: s.Done, Skipped: s.Skipped, ClashesLeft: s.ClashesLeft, StartedMs: ms(s.Started),
 		Undoing: s.Undoing, Failed: make([]api.TransferFailure, 0, len(s.Failed)),
+		Kind: s.Kind, Renamed: s.Renamed, Held: s.Held,
 	}
 	// Only read: a finished transfer stays in the list, and its folder may
 	// be gone or moved since; making a row for it would put back a folder
@@ -171,14 +173,18 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // undo; a transfer that undid one is not a step. A step that replaced a
 // file cannot be undone: the file replaced is in the recycle bin.
 func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
+	if r.Kind == transfer.KindImport {
+		f.k.folderImport.finished(ctx, f.k, done)
+	}
 	if r.Undoing || len(done) == 0 {
 		return
 	}
 	at := time.Now()
-	info := stepOf("file."+string(r.Op), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
+	info := stepOf(stepAction(r), 0, "dest", filepath.Base(r.Dest), "count", strconv.Itoa(len(r.Sources)))
 	if len(r.Sources) > 0 {
 		info.Args["name"] = filepath.Base(r.Sources[0])
 	}
+	maps.Copy(info.Args, r.Args)
 	changes := make([]c.PathChange, 0, len(done))
 	for _, d := range done {
 		p := c.PathChange{Kind: c.PathFile, Before: d.From, After: d.To, At: at}
@@ -194,6 +200,31 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		changes = append(changes, p)
 	}
 	f.k.fileStep(ctx, info, changes)
+}
+
+// stepAction is the action of a transfer's step of undo: a copy or a
+// move, or the copy of files from subfolders or of an import.
+func stepAction(r transfer.Request) string {
+	if r.Kind != "" {
+		return "file." + r.Kind
+	}
+	return "file." + string(r.Op)
+}
+
+// Arrived hands each file an import copied to the import, which tags it.
+func (f *follower) Arrived(ctx context.Context, r transfer.Request, d transfer.Done) {
+	if r.Kind == transfer.KindImport {
+		f.k.folderImport.arrived(ctx, f.k, d)
+	}
+}
+
+// Held holds an import while the background work is held (board 54, rule
+// 10); a copy or a move the owner started goes on.
+func (f *follower) Held(r transfer.Request) string {
+	if r.Kind != transfer.KindImport {
+		return ""
+	}
+	return f.k.heldReason()
 }
 
 // Tidied marks missing the rows of the folders a move emptied and removed,

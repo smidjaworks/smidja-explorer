@@ -1,0 +1,308 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"log"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	"reflib/internal/api"
+	"reflib/internal/tagkey"
+	"reflib/internal/transfer"
+
+	c "reflib/internal/contracts"
+)
+
+// The copy of an import from a folder (board 54, panels 7 to 12): the
+// tags settled and made first, then one copy through the transfer engine,
+// each file tagged as it lands, by hand (ADR 0034), so a stopped import
+// leaves its copies tagged.
+
+// folderRun is the copy of a plan, and the tags each file gets.
+type folderRun struct {
+	plan    *importPlan
+	forAll  []c.TagID
+	byName  map[nameKey]c.TagID // 0: Not a tag
+	made    []string            // the names of the tags it made
+	label   string              // its batches' label (Q9)
+	planned int                 // the files it copies
+
+	mu      sync.Mutex
+	dir     string   // the folder whose files wait to be tagged
+	waiting []string // their names
+	ids     []c.FileID
+	put     map[c.TagID]bool // the tags put on the copies
+}
+
+// Start settles the tags and starts the copy (rules 7 to 11).
+func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.FolderNameAnswer, batchLabel string) (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := s.core
+	x := &k.folderImport
+	x.mu.Lock()
+	p := x.plan
+	ready := x.now.Phase == api.FolderImportReady
+	x.mu.Unlock()
+	if p == nil || p.ID != plan || !ready {
+		return 0, errPlanGone()
+	}
+	ctx := c.Acting(context.Background(), c.ByImport, api.JobTransfer)
+	run, err := k.settleFolderTags(ctx, p, answers)
+	if err != nil {
+		return 0, err
+	}
+	run.label = batchLabel
+	req := k.importRequest(ctx, p, importSame)
+	if len(req.Sources) == 0 {
+		x.set(true, func(f *api.FolderImport) {
+			f.Phase, f.Result = api.FolderImportDone, &api.FolderImportResult{Skipped: len(p.files), NewTags: []string{}}
+		})
+		return 0, nil
+	}
+	run.planned = len(req.Sources)
+	x.mu.Lock()
+	x.run = run
+	x.mu.Unlock()
+	id := k.Transfers.Start(req)
+	x.set(true, func(f *api.FolderImport) { f.Phase, f.Transfer = api.FolderImportCopying, id })
+	return id, nil
+}
+
+// importRequest is the copy: each file to its place below Dest, the
+// folders it needs made first.
+func (k *Core) importRequest(ctx context.Context, p *importPlan, withSame bool) transfer.Request {
+	a, _ := c.ActorOf(ctx)
+	r := transfer.Request{
+		Op: transfer.Copy, Dest: p.Dest, Kind: transfer.KindImport, Actor: c.Actor{By: a.By},
+		Dirs: k.foldersToMake(ctx, p, withSame), Args: map[string]string{"from": p.FromName},
+	}
+	for _, i := range p.copies(withSame) {
+		f := p.files[i]
+		r.Sources = append(r.Sources, f.path)
+		r.To = append(r.To, filepath.Join(p.Dest, f.rel))
+	}
+	return r
+}
+
+// settleFolderTags reads the answers and makes the tags the import needs.
+func (k *Core) settleFolderTags(ctx context.Context, p *importPlan, answers []api.FolderNameAnswer) (*folderRun, error) {
+	run := &folderRun{plan: p, byName: map[nameKey]c.TagID{}, put: map[c.TagID]bool{}}
+	byKey := map[nameKey]api.FolderNameAnswer{}
+	for _, a := range answers {
+		byKey[nameKey{a.Level, tagkey.Fold(a.Name)}] = a
+	}
+	for _, t := range p.Tags {
+		id, err := k.tagFor(ctx, run, c.TagType(t.Kind), t.Name, c.TagID(t.Tag))
+		if err != nil {
+			return nil, err
+		}
+		run.forAll = append(run.forAll, id)
+	}
+	for _, n := range p.Names {
+		key := nameKey{n.Level, tagkey.Fold(n.Name)}
+		id, err := k.nameTag(ctx, run, n, byKey[key])
+		if err != nil {
+			return nil, err
+		}
+		run.byName[key] = id
+	}
+	return run, nil
+}
+
+// nameTag is the tag a subfolder's name gives: the owner's answer, or what
+// the plan said it becomes; 0 for Not a tag.
+func (k *Core) nameTag(ctx context.Context, run *folderRun, n api.FolderName, a api.FolderNameAnswer) (c.TagID, error) {
+	switch a.Answer {
+	case api.AnswerNone:
+		return 0, nil
+	case api.AnswerUse:
+		return c.TagID(a.Tag), nil
+	case api.AnswerNew:
+		return k.tagFor(ctx, run, c.TagType(n.Kind), n.Name, 0)
+	case api.AnswerText:
+		return k.typedTag(ctx, run, a.Text)
+	}
+	switch n.Becomes {
+	case api.BecomesNone:
+		return 0, nil
+	case api.BecomesTag, api.BecomesAlias:
+		return c.TagID(n.Tag), nil
+	case api.BecomesNew:
+		return k.tagFor(ctx, run, c.TagType(n.Kind), n.Name, 0)
+	}
+	return 0, fail(api.APIInvalid, api.ReasonImportUnanswered, "A subfolder's name waits for an answer", map[string]string{"name": n.Name})
+}
+
+// typedTag is the tag typed as an answer, read as the tag field reads it.
+func (k *Core) typedTag(ctx context.Context, run *folderRun, text string) (c.TagID, error) {
+	l, err := (&TagService{core: k}).lookup(ctx)
+	if err != nil {
+		return 0, err
+	}
+	t, ok, err := l.planned(text)
+	if err != nil || !ok {
+		return 0, cmpErr(err, errTagNameEmpty())
+	}
+	return k.tagFor(ctx, run, c.TagType(t.Kind), t.Name, c.TagID(t.Tag))
+}
+
+// tagFor is the tag id, or a new tag of the kind and name: by the identity
+// rules of ADR 0049, never an other name. A tag made meanwhile is found.
+func (k *Core) tagFor(ctx context.Context, run *folderRun, kind c.TagType, name string, id c.TagID) (c.TagID, error) {
+	if id != 0 {
+		return id, nil
+	}
+	ts := &TagService{core: k}
+	t, err := ts.newTag(string(kind), name)
+	if err != nil {
+		var e *api.APIError
+		if errors.As(err, &e) && e.Reason == api.ReasonTagNameTaken {
+			l, lerr := ts.lookup(ctx)
+			if found, _ := l.match(kind, name); lerr == nil && found != 0 {
+				return found, nil
+			}
+		}
+		return 0, err
+	}
+	made, err := k.Lib.PutTag(ctx, 0, t)
+	if err != nil {
+		return 0, tagError(err)
+	}
+	run.made = append(run.made, t.Name)
+	return made, ts.vocabularyChanged(nil, made, tagkey.Alias(t.Name))
+}
+
+// tagsOf are the tags a file gets: those for every file and those of the
+// names of the folders it is in.
+func (run *folderRun) tagsOf(rel string) []c.TagID {
+	out := append([]c.TagID(nil), run.forAll...)
+	for i, name := range levelsOf(rel) {
+		if id := run.byName[nameKey{i + 1, tagkey.Fold(name)}]; id != 0 {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// arrived is told of each file the import copied: the files of a folder
+// are tagged once the copy moves on from it, and at the end.
+func (x *folderImports) arrived(ctx context.Context, k *Core, d transfer.Done) {
+	x.mu.Lock()
+	run := x.run
+	x.mu.Unlock()
+	if run == nil {
+		return
+	}
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	dir := filepath.Dir(d.To)
+	if run.dir != "" && c.PathKey(run.dir) != c.PathKey(dir) {
+		k.tagLanded(ctx, run)
+	}
+	run.dir = dir
+	run.waiting = append(run.waiting, filepath.Base(d.To)+"\x00"+d.From)
+}
+
+// tagLanded lists the folder whose files landed, so they have rows, and
+// puts their tags on them; the lock is held.
+func (k *Core) tagLanded(ctx context.Context, run *folderRun) {
+	dir, waiting := run.dir, run.waiting
+	run.dir, run.waiting = "", nil
+	if len(waiting) == 0 {
+		return
+	}
+	if _, err := k.Scan.ScanDir(ctx, dir); err != nil {
+		log.Printf("import: listing %s: %v", dir, err)
+	}
+	rows, err := k.rowsIn(ctx, dir)
+	if err != nil {
+		log.Printf("import: the rows of %s: %v", dir, err)
+		return
+	}
+	byTag := map[c.TagID][]c.FileID{}
+	for _, w := range waiting {
+		name, from, _ := strings.Cut(w, "\x00")
+		id := rows[strings.ToLower(name)]
+		if id == 0 {
+			continue
+		}
+		run.ids = append(run.ids, id)
+		rel, _ := filepath.Rel(run.plan.From, from)
+		for _, tag := range run.tagsOf(rel) {
+			byTag[tag] = append(byTag[tag], id)
+		}
+	}
+	k.putTags(ctx, 0, byTag, run.put)
+}
+
+// putTags confirms each tag on its files as part of step (0 for none).
+func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c.FileID, put map[c.TagID]bool) {
+	for tag, ids := range byTag {
+		if err := k.Lib.SetState(ctx, step, ids, tag, c.TagConfirmed); err != nil {
+			log.Printf("import: tagging %d files: %v", len(ids), err)
+			continue
+		}
+		put[tag] = true
+		files := make([]int64, len(ids))
+		for i, id := range ids {
+			files[i] = int64(id)
+		}
+		k.TagsChanged.Add(files...)
+	}
+}
+
+// finished is told the copy ended: the last files are tagged, the result
+// kept, and the batches the copies make labelled once they are made (Q9).
+func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.Done) {
+	x.mu.Lock()
+	run := x.run
+	x.mu.Unlock()
+	if run == nil {
+		return
+	}
+	run.mu.Lock()
+	k.tagLanded(ctx, run)
+	ids := append([]c.FileID(nil), run.ids...)
+	r := run.result(done)
+	run.mu.Unlock()
+	if d, err := k.Lib.DirByPath(ctx, run.plan.Dest); err == nil {
+		r.Dest = int64(d.ID)
+	}
+	if k.Sources != nil && run.label != "" {
+		k.Sources.LabelLater(ids, run.label)
+	}
+	x.set(true, func(f *api.FolderImport) {
+		if f.Phase == api.FolderImportCopying {
+			f.Phase, f.Result = api.FolderImportDone, &r
+		}
+	})
+}
+
+// result is what the copy did; the lock is held.
+func (run *folderRun) result(done []transfer.Done) api.FolderImportResult {
+	r := api.FolderImportResult{
+		DestPath: run.plan.Dest, NewTags: append([]string{}, run.made...),
+		Skipped: len(run.plan.files) - run.planned,
+	}
+	for _, d := range done {
+		if !d.Dir {
+			r.Copied++
+		}
+	}
+	forAll := map[c.TagID]bool{}
+	for _, id := range run.forAll {
+		forAll[id] = true
+	}
+	for tag := range run.put {
+		r.Tags++
+		if forAll[tag] {
+			r.ForAll++
+		} else {
+			r.FromNames++
+		}
+	}
+	return r
+}

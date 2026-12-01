@@ -60,6 +60,8 @@ func init() {
 	application.RegisterEvent[api.Rev](api.EvUndoChanged)
 	application.RegisterEvent[api.Exchange](api.EvExchange)
 	application.RegisterEvent[api.FileLogState](api.EvFileLog)
+	application.RegisterEvent[api.LookProgress](api.EvCopyUp)
+	application.RegisterEvent[api.FolderImport](api.EvFolderImport)
 	application.RegisterEvent[api.ReviewCount](api.EvReviewCount)
 	application.RegisterEvent[api.SearchIndex](api.EvSearchIndex)
 	application.RegisterEvent[api.ModelsChanged](api.EvModelsChanged)

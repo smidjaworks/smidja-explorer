@@ -429,6 +429,7 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewLookalikeService(core)),
 		application.NewService(app.NewRoleService(core)),
 		application.NewService(app.NewFileLogService(core)),
+		application.NewService(app.NewFolderImportService(core)),
 	}
 }
 
