@@ -101,6 +101,19 @@ function walked(): void {
   for (const fn of walkedFns) fn();
 }
 
+/**
+ * Undoes the step when it is still the one Ctrl+Z undoes, for a toast
+ * elsewhere (the import's, in Settings); whether it was. Those listening
+ * hear of it as of any undo run from here.
+ */
+export async function undoStep(step: number): Promise<boolean> {
+  try {
+    return await api.undoStep(step);
+  } finally {
+    walked();
+  }
+}
+
 /** Runs an undo or a redo and says what it did; a failure shows as the window's problem. */
 async function walk(call: () => Promise<api.UndoResult>, back: boolean): Promise<void> {
   try {

@@ -132,17 +132,17 @@ func sorted(ids []int64) []int64 {
 	return out
 }
 
-func TestKeepAllAndNotTheSameAreRemembered(t *testing.T) {
+func TestKeepAllAndNotADuplicateAreRemembered(t *testing.T) {
 	d := newDupLib(t)
 	must(t, d.lib.KeepAllDuplicates(d.ids("keep.png", "copy.png", "refused.png", "changed.png")))
-	must(t, d.lib.NotTheSamePicture(int64(d.id["near-b.jpg"]), int64(d.id["near-a.jpg"])))
+	must(t, d.lib.NotADuplicate(int64(d.id["near-b.jpg"])))
 	if page, err := d.lib.DuplicateGroups(api.DuplicateQuery{}, 0, 0); err != nil || page.Total != 0 {
 		t.Errorf("after both answers: %+v, %v", page, err)
 	}
 	if err := d.lib.KeepAllDuplicates(d.ids("keep.png", "keep.png")); reason(err) != api.ReasonTooFewFiles {
 		t.Errorf("one file twice: %v", err)
 	}
-	if err := d.lib.NotTheSamePicture(int64(d.id["keep.png"]), 9999); reason(err) != api.ReasonFileUnknown {
+	if err := d.lib.KeepAllDuplicates([]int64{int64(d.id["keep.png"]), 9999}); reason(err) != api.ReasonFileUnknown {
 		t.Errorf("an unknown file: %v", err)
 	}
 }

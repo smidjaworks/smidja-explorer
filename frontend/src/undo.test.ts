@@ -127,4 +127,16 @@ describe("undo and redo", () => {
     await u.redo();
     expect(heard).toHaveBeenCalledTimes(3);
   });
+
+  it("tells those listening after a step undone from a toast elsewhere, undone or not", async () => {
+    const { u, fake, api } = await started();
+    const heard = vi.fn<() => void>();
+    const stop = u.onWalked(heard);
+    fake.exchange.undoable = 9;
+    expect(await u.undoStep(9)).toBe(true);
+    expect(await u.undoStep(4)).toBe(false);
+    expect(api.undoStep).toHaveBeenCalledTimes(2);
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+  });
 });

@@ -100,19 +100,24 @@ func (k *Counts) hold(lib c.Library) {
 }
 
 // Start counts every held count once, in the background: the screens read
-// as they did, and a read before the first value waits for it.
+// as they did, and a read before the first value waits for it. Whether
+// hidden files are shown is asked before the lock is taken: the scanner
+// answers under its own lock, and it writes, which tells the counts, under
+// it too.
 func (k *Counts) Start() {
+	hidden := k.hidden()
 	k.mu.Lock()
-	k.wantAll()
+	k.wantAll(hidden)
 	k.mu.Unlock()
 	k.run()
 }
 
-// wantAll has every held count counted at once. The caller holds the lock.
-func (k *Counts) wantAll() {
+// wantAll has every held count counted at once, the tag uses over the
+// files shown or, with hidden, over every file. The caller holds the lock.
+func (k *Counts) wantAll(hidden bool) {
 	k.review.want(one{})
 	k.sites.want(one{})
-	k.tagUses.want(k.hidden())
+	k.tagUses.want(hidden)
 	k.suggested.want(one{})
 }
 

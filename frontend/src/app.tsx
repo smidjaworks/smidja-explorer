@@ -62,7 +62,7 @@ function listenToWork(): void {
   queuelines.start(); // every line of the Queue and the passes that ended (board 6)
   transfers.listen();
   missing.listen();
-  dupes.listen();
+  dupes.listen(tabs.duplicatesShown);
   lookalikes.listen();
   review.listen();
   pins.start();
@@ -100,11 +100,6 @@ export function listenToChanges(): void {
     savedviews.tagsChanged();
   });
   api.onCountsChanged(countsChanged);
-  // An answer on duplicates undone or done again changes the groups, and only they show it (board 51).
-  // Not on undo.changed: an answer reads the groups after its own call, and a second read costs as much.
-  undo.onWalked(() => {
-    if (tabs.duplicatesShown()) void dupes.load();
-  });
   api.onSourcesChanged(() => {
     void sources.changed();
     filesource.changed();
