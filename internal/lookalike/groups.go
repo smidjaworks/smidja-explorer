@@ -52,18 +52,7 @@ type Options struct {
 // Groups are the look-alike groups of the neighbour lists, largest first,
 // then by medoid; each group's members by ID.
 func Groups(lists []c.Neighbours, o Options) []c.LookalikeGroup {
-	if o.Tau == 0 {
-		o.Tau = DefaultTau
-	}
-	g := newGraph(lists, o)
-	out := []c.LookalikeGroup{}
-	for _, set := range g.components(g.files, o.Tau) {
-		out = append(out, g.settle(set, o.Tau)...)
-	}
-	slices.SortFunc(out, func(a, b c.LookalikeGroup) int {
-		return cmp.Or(cmp.Compare(b.Size, a.Size), cmp.Compare(a.Medoid, b.Medoid))
-	})
-	return out
+	return NewGrouping(lists, o).Groups()
 }
 
 // edge is a mutual pair: each file among the other's nearest.

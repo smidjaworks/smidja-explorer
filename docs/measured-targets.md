@@ -151,8 +151,7 @@ Reads shared while they run and the tag list spared on each merge pass, the two 
 
 Other findings of the review, not changed here:
 
-- Each action on the Duplicates screen works out every group again (about 250 ms) and reads each group's files and each copy's site one query at a time.
-- Tighter, Looser and Not alike in the look-alikes build the points and every group again while the owner waits, under the lock the background build holds.
+- Each action on the Duplicates screen reads each group's files and each copy's site one query at a time (its grouping is kept between calls and an answer groups again only its part).
 - The classifier and Describe write evidence a file at a time, each its own transaction, and the classifier reads every rule again for each 256 files.
 - The scanner reads every column of a folder's files to find the ones gone (two queries a folder); the hasher lists every file not hashed again on each kick of a scan.
 - Every vector stored while the vectors are held compares all 150,000 held ones to find the one it replaces.
