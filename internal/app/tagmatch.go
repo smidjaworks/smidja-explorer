@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 
 	"reflib/internal/api"
@@ -166,8 +168,8 @@ func (k *Core) embeddedShare(ctx context.Context) (embedded, images int, err err
 }
 
 // RankForTag ranks the vectors held for a tag, best first: by its rule
-// when it has one fitted on examples or its description, else by its
-// description's cosine. from says which: matchFromExamples or
+// when it has one fitted on examples or its description (a medium by its
+// share among the media's rules), else by its description's cosine. from says which: matchFromExamples or
 // matchFromDescription.
 func (k *Classifier) RankForTag(ctx context.Context, tag c.TagID, n int) ([]classify.Match, string, error) {
 	m, ok := k.Model()
@@ -192,7 +194,23 @@ func (k *Classifier) RankForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 	if err != nil {
 		return nil, "", err
 	}
-	return classify.RankRule(classify.Held(loaded), rule, n), ruleSource(rule.Kind), nil
+	held := classify.Held(loaded)
+	if tags[tag].Type != c.TagMedium {
+		return classify.RankRule(held, rule, n), ruleSource(rule.Kind), nil
+	}
+	return classify.RankShare(held, mediaSet(rules, tags), tag, n), ruleSource(rule.Kind), nil
+}
+
+// mediaSet is the media's rules scored together: a medium's probability is
+// its share of their softmax (ADR 0047 §8).
+func mediaSet(rules map[c.TagID]c.ClassifierRule, tags map[c.TagID]c.Tag) classify.Set {
+	var media []c.ClassifierRule
+	for _, id := range slices.Sorted(maps.Keys(rules)) {
+		if tags[id].Type == c.TagMedium {
+			media = append(media, rules[id])
+		}
+	}
+	return classify.NewSet(media, mediumOf(tags))
 }
 
 // ruleSource is what a rule of the kind ranks by.

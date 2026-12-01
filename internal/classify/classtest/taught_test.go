@@ -24,6 +24,9 @@ type lesson struct {
 	// blurred gives the medium a phrase that cannot tell it from the
 	// medium it rejects: that medium's own.
 	blurred bool
+	// noisy gives the medium a phrase of a centre at this cosine to its
+	// own: a description that says only part of what the medium is.
+	noisy float64
 	// least is the precision and recall the taught medium reaches, the
 	// other media keeping 0.9 where the phrases had it; 0 only reports.
 	least float64
@@ -37,6 +40,10 @@ var lessons = []lesson{
 	{name: "AI-generated 20 at 0.97", tag: aiGenerated, twin: 0.97, pos: 20, rejected: illustration, neg: 10},
 	{name: "AI-generated, blurred", tag: aiGenerated, twin: aiTwin, pos: 20, rejected: illustration, neg: 10, blurred: true, least: 0.8},
 	{name: "AI-generated 50+20, bl.", tag: aiGenerated, twin: aiTwin, pos: 50, rejected: illustration, neg: 20, blurred: true, least: 0.9},
+	{name: "photo 20, noisy 0.5", tag: photo, twin: aiTwin, pos: 20, noisy: 0.5},
+	{name: "photo 20, noisy 0.3", tag: photo, twin: aiTwin, pos: 20, noisy: 0.3, least: 0.9},
+	{name: "AI 20+10, noisy 0.5", tag: aiGenerated, twin: aiTwin, pos: 20, rejected: illustration, neg: 10, noisy: 0.5},
+	{name: "AI 20+10, noisy 0.3", tag: aiGenerated, twin: aiTwin, pos: 20, rejected: illustration, neg: 10, noisy: 0.3},
 }
 
 // shareSlack is how far a taught medium's mean share on its own images
@@ -49,6 +56,18 @@ func (m *media) blur(t *testing.T, l lesson) {
 	t.Helper()
 	rule, ok := classify.Fit(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
 		classify.Examples{Phrase: m.g.Phrase(m.centres[l.rejected-1])})
+	if !ok {
+		t.Fatal("no phrase rule")
+	}
+	m.rules[l.tag-1] = rule
+}
+
+// noise gives the lesson's medium the phrase of a centre at the lesson's
+// cosine to its own.
+func (m *media) noise(t *testing.T, l lesson) {
+	t.Helper()
+	rule, ok := classify.Fit(classify.Fitting{Tag: l.tag, Model: model, Scale: classify.Scale(SigLIP), At: time.Now()},
+		classify.Examples{Phrase: m.g.Phrase(m.g.At(m.centres[l.tag-1], l.noisy))})
 	if !ok {
 		t.Fatal("no phrase rule")
 	}
@@ -97,14 +116,20 @@ func (m *media) share(res classify.Result, tag c.TagID) float64 {
 // mean share on them does not fall, and where a lesson promises it, its
 // precision and recall reach its least and the other media keep 0.9 where
 // the phrases had it. The report goes on to closer twins, where the
-// phrases are near their limit, and to a phrase that cannot tell the
-// medium from the one it rejects, where the examples alone tell them.
+// phrases are near their limit, to a phrase that cannot tell the medium
+// from the one it rejects, where the examples alone tell them, and to
+// noisy phrases, of a centre at cosine 0.5 or 0.3 to the medium's own:
+// there the phrase's weight is learned below 1, so photo taught by 20
+// confirms reaches recall 0.9 (0.82 with the phrase at full weight).
 func TestTeachingAMediumMakesItWinMore(t *testing.T) {
 	report := "\nlesson                  | phrase: share recall precision | taught: share recall precision\n"
 	for _, l := range lessons {
 		m := newMediaAt(t, l.twin)
 		if l.blurred {
 			m.blur(t, l)
+		}
+		if l.noisy > 0 {
+			m.noise(t, l)
 		}
 		watch := []c.TagID{l.tag}
 		before := classify.Scan(classify.Held(m.lib), classify.NewSet(m.rules, isMedium), watch)

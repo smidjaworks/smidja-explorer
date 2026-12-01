@@ -11,13 +11,14 @@ import (
 // medium's phrase logit, not replace it, and Platt scaling fits the
 // medium's share of that softmax, not its probability alone: each sample's
 // logit is offset by the other media's phrase logits' log-sum-exp less its
-// own phrase logit, and the rule keeps its phrase folded in (fold). What
-// the examples add to the phrase is learned; what they leave out the phrase
-// still says. And a broad medium's background is full of its own images,
-// which as negatives would pull its calibration far down, so a background
-// vector counts as a negative by its chance of not being of the medium by
-// the phrases, and as a positive by the rest. The zero value is a tag
-// that is not a medium: no offset, the background all weak negatives.
+// own phrase logit, and the rule keeps its phrase folded in (fold), at a
+// weight learned next to the examples (platt), so a noisy description
+// holds back less of what they teach. What the examples add to the phrase
+// is learned; what they leave out the phrase still says. And a broad
+// medium's background is full of its own images, which as negatives would
+// pull its calibration far down, so a background vector counts as of the
+// medium by the phrases' share on it (a soft sample). The zero value is a
+// tag that is not a medium: no offset, the background all weak negatives.
 type rivalry struct {
 	others []c.ClassifierRule
 	own    *c.ClassifierRule
@@ -38,18 +39,40 @@ func newRivalry(tag c.TagID, phrases []c.ClassifierRule) rivalry {
 	return r
 }
 
-// offset is what the examples' logit meets at v: the other media's
-// log-sum-exp logit (0 without them, a medium alone facing its own
-// sigmoid's rest), less the medium's own phrase logit.
-func (r rivalry) offset(v []float32) float64 {
+// parts are what the examples' logit meets at v: offset, the other
+// media's log-sum-exp logit (0 without them, a medium alone facing its own
+// sigmoid's rest) less the medium's own phrase logit, and that phrase
+// logit (0 without one), whose weight Platt scaling learns (learnsPhrase).
+func (r rivalry) parts(v []float32) (offset, phrase float64) {
 	if !r.medium {
-		return 0
+		return 0, 0
 	}
-	out := logSumExp(r.others, v)
 	if r.own != nil {
-		out -= Logit(*r.own, v)
+		phrase = Logit(*r.own, v)
 	}
-	return out
+	return logSumExp(r.others, v) - phrase, phrase
+}
+
+// learnsPhrase says whether the rule has a phrase of its own to weigh
+// next to its examples.
+func (r rivalry) learnsPhrase() bool { return r.own != nil }
+
+// sample is an example's score at v as a Platt sample: a confirm (pos) or
+// a rejection, at full weight.
+func (r rivalry) sample(v []float32, score float64, pos bool) sample {
+	offset, phrase := r.parts(v)
+	return sample{score: score, pos: pos, weight: 1, offset: offset, phrase: phrase}
+}
+
+// backgroundSample is a background vector's score at v as a Platt sample.
+// A tag's background is weak negatives at BackgroundWeight. A medium with
+// a phrase counts it as of the medium by the phrase's share on it (soft),
+// so the background keeps the library's share of the medium and its fit
+// starts from the phrase; Platt scaling takes that share at the phrase's
+// fitted weight.
+func (r rivalry) backgroundSample(v []float32, score float64) sample {
+	offset, phrase := r.parts(v)
+	return sample{score: score, weight: BackgroundWeight, offset: offset, phrase: phrase, soft: r.own != nil}
 }
 
 // logSumExp is log Σ e^logit of the rules at v; 0 for none.
@@ -70,34 +93,21 @@ func logSumExp(rules []c.ClassifierRule, v []float32) float64 {
 	return most + math.Log(sum)
 }
 
-// background is a background vector's offset and its weights as a
-// negative and as a positive. A tag's background is weak negatives at
-// BackgroundWeight; a medium with a phrase splits that weight by the
-// phrases' chance of the vector being of it, sigmoid(−offset), so the
-// background keeps the library's share of the medium and its fit starts
-// from the phrase.
-func (r rivalry) background(v []float32) (offset, neg, pos float64) {
-	offset = r.offset(v)
-	if r.own == nil {
-		return offset, BackgroundWeight, 0
-	}
-	pos = BackgroundWeight * sigmoid(-offset)
-	return offset, BackgroundWeight - pos, pos
-}
-
-// fold puts the medium's phrase logit into the rule: the rule's logit
-// becomes the phrase's plus the examples', one linear function of the
-// vector, so it is stored and scored as any rule.
-func (r rivalry) fold(rule c.ClassifierRule) c.ClassifierRule {
+// fold puts the medium's phrase logit, at the weight Platt scaling gave
+// it, into the rule: the rule's logit becomes the weighted phrase's plus
+// the examples', one linear function of the vector, so it is stored and
+// scored as any rule.
+func (r rivalry) fold(rule c.ClassifierRule, phraseWeight float64) c.ClassifierRule {
 	if r.own == nil {
 		return rule
 	}
 	own := *r.own
+	scale := phraseWeight * own.CalibA
 	w := make([]float32, len(rule.Weights))
 	for i := range w {
-		w[i] = float32(rule.CalibA*float64(rule.Weights[i]) + own.CalibA*float64(own.Weights[i]))
+		w[i] = float32(rule.CalibA*float64(rule.Weights[i]) + scale*float64(own.Weights[i]))
 	}
-	rule.CalibB += rule.CalibA*rule.Bias + own.CalibA*own.Bias + own.CalibB
+	rule.CalibB += rule.CalibA*rule.Bias + scale*own.Bias + phraseWeight*own.CalibB
 	rule.Weights, rule.Bias, rule.CalibA = w, 0, 1
 	return rule
 }

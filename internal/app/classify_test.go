@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"testing"
 
 	"reflib/internal/classify"
@@ -329,5 +330,40 @@ func TestTheRulesAreReadAgainOnlyWhenOneChanged(t *testing.T) {
 	}
 	if got := r.scored(t, r.tag, c.RuleCentroid); got[r.files[5]] < 500 {
 		t.Errorf("the new rule did not score: %v", got[r.files[5]])
+	}
+}
+
+// "Find images for this tag" for a medium ranks by its share of the
+// media's softmax, the score its condition and evidence are written at,
+// not its rule's own probability.
+func TestFindImagesForAMediumRanksByItsShare(t *testing.T) {
+	r := newClassifyRig(t)
+	phrase := modeltest.Vector("a photograph", classtest.Dim)
+	for _, f := range r.files[:tagFiles] {
+		must(t, r.vecs.PutVector(r.ctx, classifyModel, f, c.ViewRef{Kind: c.ViewImage}, r.gen.At(phrase, 0.3)))
+	}
+	r.pass(t)
+	photo := r.medium(t, "photo")
+	got, from, err := r.k.RankForTag(r.ctx, photo, rigFiles)
+	must(t, err)
+	if from != matchFromDescription || len(got) != rigFiles {
+		t.Fatalf("ranked %d from %s", len(got), from)
+	}
+	shares, err := r.lib.ConditionScores(r.ctx, photo, classifyModel, r.files)
+	must(t, err)
+	stored, err := r.vecs.GetVectors(r.ctx, classifyModel, r.files)
+	must(t, err)
+	rule, _ := r.rule(t, photo)
+	apart := 0
+	for _, m := range got {
+		if math.Abs(m.Cosine-float64(shares[m.File])) > 1e-3 {
+			t.Fatalf("file %d ranked at %.4f, its share %.4f", m.File, m.Cosine, shares[m.File])
+		}
+		if math.Abs(classify.Score(rule, stored[m.File][0].Vec)-m.Cosine) > 0.1 {
+			apart++
+		}
+	}
+	if apart == 0 {
+		t.Error("every file ranked at its rule's own probability: the rivals do not count")
 	}
 }
