@@ -36,6 +36,14 @@ describe("Disclosure", () => {
     expect(heading.getAttribute("type")).toBe("button");
   });
 
+  it("keeps the summary out of the heading's button, so a narrow panel can put it below the title", () => {
+    render(<Section />);
+    const heading = screen.getByRole("button", { name: "Metadata" });
+    const summary = screen.getByText("JPEG, 2.4 MB");
+    expect(heading.contains(summary)).toBe(false);
+    expect(heading.parentElement?.contains(summary)).toBe(true);
+  });
+
   it("keeps its one button apart from the heading", () => {
     const onToggle = vi.fn<(open: boolean) => void>();
     const onAction = vi.fn<() => void>();

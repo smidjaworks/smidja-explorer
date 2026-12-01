@@ -244,12 +244,12 @@ CSS = r"""/* Atelier Paper components. Every value comes from a token, with the 
 .ap-empty__body{color:$mute}
 
 .ap-disclosure{display:flex;flex-direction:column;gap:12px;min-width:0}
-.ap-disclosure__head{display:flex;align-items:center;gap:8px;min-width:0;min-height:$ctlsm}
-.ap-disclosure__toggle{display:inline-flex;align-items:center;gap:6px;min-width:0;height:$ctlsm;margin-left:-6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
+.ap-disclosure__head{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0;min-height:$ctlsm}
+.ap-disclosure__toggle{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:$ctlsm;margin:0 auto 0 -6px;padding:0 8px 0 6px;border:0;border-radius:$rsm;background:transparent;color:$text;font:inherit;text-align:left;cursor:pointer}
 .ap-disclosure__toggle:hover{background:$raised}
 .ap-disclosure__toggle .ap-icon{color:$mute}
-.ap-disclosure__title{font-size:15px;line-height:22px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ap-disclosure__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.ap-disclosure__title{font-size:15px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
+.ap-disclosure__end{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
 .ap-disclosure__summary{min-width:0;color:$mute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-disclosure__body{display:flex;flex-direction:column;gap:12px;min-width:0}
 
