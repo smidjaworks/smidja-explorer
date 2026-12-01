@@ -109,11 +109,10 @@ type Core struct {
 	// Pick asks the owner for a folder with the dialog of the system; an
 	// empty answer means cancelled. nil means there is no dialog.
 	Pick func(title string) (string, error)
-	// PickFile asks the owner for a file with the dialog of the system: an
-	// export to open, its filter named name, or, with save, where to write
-	// a file named name. An empty answer means cancelled; nil means there
-	// is no dialog.
-	PickFile func(title string, save bool, name string) (string, error)
+	// PickFile asks the owner for a file with the dialog of the system,
+	// starting in the dialog's folder. An empty answer means cancelled; nil
+	// means there is no dialog.
+	PickFile func(d FileDialog) (string, error)
 	// Version is the app's version, written in each export.
 	Version string
 	// Transfers copies and moves for the owner. Set it with UseTransfers.

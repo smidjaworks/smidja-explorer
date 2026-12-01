@@ -302,9 +302,7 @@ func (sh *shell) useLines(core *app.Core) {
 // export names.
 func (sh *shell) useDialogs(core *app.Core) {
 	core.Pick = func(title string) (string, error) { return pickFolder(sh.wails, title) }
-	core.PickFile = func(title string, save bool, name string) (string, error) {
-		return pickFile(sh.wails, title, save, name)
-	}
+	core.PickFile = func(d app.FileDialog) (string, error) { return pickFile(sh.wails, d) }
 	core.Version = version
 }
 

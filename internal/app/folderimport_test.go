@@ -154,3 +154,44 @@ func TestANameOfAnotherKindWaitsForAnAnswer(t *testing.T) {
 		t.Errorf("levels remembered: %+v", levels)
 	}
 }
+
+func TestRedoOfAnImportPutsItsTagsBack(t *testing.T) {
+	r := newImportRig(t)
+	r.plat.BinDir = t.TempDir()
+	allowDelete(t, r.core, true)
+	into := filepath.Join(r.root, "sub")
+	must(t, r.svc.Plan(api.FolderImportOptions{From: r.from, Into: into, Tags: []string{"reference"}, ByNames: true, Kinds: []string{"artist"}}))
+	plan := r.phase(t, api.FolderImportReady).Plan
+	id, err := r.svc.Start(plan.ID, false, nil, "")
+	must(t, err)
+	r.wait(id, "done")
+	r.phase(t, api.FolderImportDone)
+	dest := filepath.Join(into, "gallery")
+	want := map[string]int{"ixy/2.png": 2, "mori/3.png": 2, "top.png": 1}
+	tagsAt := func(rel string) int {
+		path := filepath.Join(dest, filepath.FromSlash(rel))
+		rows, err := r.core.rowsIn(tctx, filepath.Dir(path))
+		must(t, err)
+		id := rows[filepath.Base(path)]
+		tags, err := r.core.Lib.TagsOf(tctx, []c.FileID{id})
+		must(t, err)
+		return len(tags[id])
+	}
+	for rel, n := range want {
+		if got := tagsAt(rel); got != n {
+			t.Fatalf("%s has %d tags after the import, want %d", rel, got, n)
+		}
+	}
+	undo := NewUndoService(r.core)
+	mustTurn(t, undo.Undo, api.StepUndone)
+	if !free(dest) {
+		t.Fatal("the undo left the copies")
+	}
+	res := mustTurn(t, undo.Redo, api.StepDone)
+	r.wait(res.Transfer, "done")
+	for rel, n := range want {
+		if got := tagsAt(rel); got != n {
+			t.Errorf("%s has %d tags after the redo, want %d", rel, got, n)
+		}
+	}
+}

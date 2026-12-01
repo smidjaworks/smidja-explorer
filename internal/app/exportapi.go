@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"log"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -55,15 +53,7 @@ func (k *Core) exportFolder() string {
 	if path, _ := ReadLastExport(k.DataDir); path != "" {
 		return filepath.Dir(path)
 	}
-	if places, err := k.Plat.Places(); err == nil {
-		for _, p := range places {
-			if p.Kind == "known" && p.Name == "Documents" {
-				return p.Path
-			}
-		}
-	}
-	home, _ := os.UserHomeDir()
-	return home
+	return k.documentsFolder()
 }
 
 // collectionOf is the collection with the ID.
@@ -95,21 +85,7 @@ func (s *ExportService) LastExport() (api.LastExport, error) {
 }
 
 func (s *ExportService) PickExport(title, filter string) (string, error) {
-	return s.core.pickFile(title, false, filter)
-}
-
-// pickFile asks with the system's dialog; a failure is logged and taken as
-// cancelled.
-func (k *Core) pickFile(title string, save bool, name string) (string, error) {
-	if k.PickFile == nil {
-		return "", errNotBuilt()
-	}
-	path, err := k.PickFile(title, save, name)
-	if err != nil {
-		log.Printf("file dialog: %v", err)
-		return "", nil
-	}
-	return path, nil
+	return s.core.pickFile(FileDialog{Title: title, Name: filter}, dialogExport)
 }
 
 func (s *ExportService) ReadHeader(path string) (api.ExportHeader, error) {
@@ -158,7 +134,7 @@ func (s *ExportService) Unmatched(limit int) ([]api.UnmatchedFile, error) {
 func (s *ExportService) LookAgain() error { return s.core.lookAgain() }
 
 func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
-	path, err := s.core.pickFile(title, true, name)
+	path, err := s.core.pickFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
 	if err != nil || path == "" {
 		return "", err
 	}
