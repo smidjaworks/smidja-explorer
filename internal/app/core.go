@@ -28,7 +28,10 @@ type Core struct {
 	// StepLine writes the file log's line that closes an action with its
 	// undo step (ADR 0050 §3). main.go sets it; nil writes none.
 	StepLine func(ctx context.Context, step int64) error
-	Scan     *index.Scanner
+	// fileLog is the file log's row in the settings (UseFileLog); nil in
+	// tests that do not need it.
+	fileLog *fileLog
+	Scan    *index.Scanner
 	// Clip puts text on the clipboard and reports whether it worked. main.go
 	// passes the one of the window system; nil means there is no clipboard.
 	Clip func(text string) bool

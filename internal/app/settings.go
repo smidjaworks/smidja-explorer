@@ -99,6 +99,10 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	if s.Tabs, err = readSetting[string](ctx, k.Lib, keyTabs); err != nil {
 		return s, err
 	}
+	level, err := FileLogReads(ctx, k.Lib)
+	if s.FileLog = string(level); err != nil {
+		return s, err
+	}
 	if s.ShowHidden, err = readSetting[bool](ctx, k.Lib, keyShowHidden); err != nil {
 		return s, err
 	}
@@ -190,7 +194,8 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 // quality, how often the thumbnails are cleaned up, the switch for
 // deleting, the default order, the theme, the switch for hidden files, the
 // switches that pause the background work and the heavy work's mode, hours
-// and programs, the switch for the date groups
+// and programs, the level of reads in the file log, the switch for the
+// date groups
 // and what closing the window does. Starting with Windows has a call of its
 // own.
 // The folder lists have calls of their own. A thumbnail size, quality or
@@ -218,6 +223,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.put(ctx, keyAllowDelete, next.AllowDelete); err != nil {
+		return err
+	}
+	if err := s.core.putFileLog(ctx, next.FileLog); err != nil {
 		return err
 	}
 	if err := s.core.put(ctx, keyTheme, themeOf(next.Theme)); err != nil {

@@ -359,6 +359,8 @@ func (e *Engine) failCode(j *job, st step, code string, size int64) {
 // codeOf names an error for the list of what failed (board 23).
 func codeOf(err error) string {
 	switch {
+	case errors.Is(err, c.ErrAuditUnwritten):
+		return CodeUnlogged
 	case errors.Is(err, c.ErrInUse):
 		return CodeInUse
 	case errors.Is(err, c.ErrDenied), errors.Is(err, fs.ErrPermission):

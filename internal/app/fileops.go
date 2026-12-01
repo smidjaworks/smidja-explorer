@@ -257,6 +257,8 @@ func nameReason(problem string) string {
 func renameError(err error, name string) error {
 	values := map[string]string{"name": name}
 	switch {
+	case errors.Is(err, c.ErrAuditUnwritten):
+		return errAuditUnwritten()
 	case errors.Is(err, c.ErrNameTaken), errors.Is(err, fs.ErrExist):
 		return fail(api.APIInvalid, api.ReasonNameTaken, "This name is taken", values)
 	case errors.Is(err, c.ErrInUse):
