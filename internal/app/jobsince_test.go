@@ -15,7 +15,7 @@ func sinceBoard(bg *api.BackgroundState) (*JobBoard, *time.Time) {
 	b := NewJobBoard(memlib.New())
 	clock := time.UnixMilli(1_000_000)
 	b.now = func() time.Time { return clock }
-	b.State = func() api.BackgroundState { return *bg }
+	b.UseState(func() api.BackgroundState { return *bg })
 	return b, &clock
 }
 

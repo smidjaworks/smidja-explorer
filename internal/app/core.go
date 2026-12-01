@@ -219,7 +219,7 @@ func (k *Core) UseEvents(emit Emit) {
 	k.exch.emit, k.exch.sent.every = emit, exchangeEvery
 	k.look.emit = emit
 	k.folderImport.emit, k.folderImport.sent.every = emit, exchangeEvery
-	k.Jobs.Emit = emit
+	k.Jobs.UseEmit(emit)
 	if k.Thumbs != nil && k.ThumbsReady != nil {
 		k.Thumbs.Stored = func(id c.FileID) { k.ThumbsReady.Add(int64(id)) }
 	}
@@ -234,7 +234,7 @@ func (k *Core) UseBacklog(b *Backlog) {
 	b.Problems = k.Problems
 	b.Line = k.Jobs.Line(api.JobThumbnail, "")
 	b.Line.Fill(b.fillLine)
-	k.Jobs.State = b.Background
+	k.Jobs.UseState(b.Background)
 	b.Skip = func(name string) bool { return k.Scan.Rules().SkipsName(name) }
 	b.ShowHidden = k.showsHidden
 	b.RefillDone = k.refillDone
