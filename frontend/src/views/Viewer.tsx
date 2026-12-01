@@ -6,7 +6,6 @@
 import type { JSX } from "preact";
 import { commandFor as browserCommandFor, isTyping } from "../keymap";
 import { togglePinned } from "../pins";
-import * as s from "../state";
 import * as v from "../viewer";
 import { cx } from "../ui/cx";
 import { FullScreenBar } from "./FullScreenBar";
@@ -27,10 +26,10 @@ export interface OpenViewerProps {
 const pressesButton = (event: KeyboardEvent): boolean =>
   (event.key === "Enter" || event.key === " ") && event.target instanceof HTMLButtonElement;
 
-/** A key of the viewer runs its command, and Ctrl+D pins the file. In the note, only Escape is the viewer's: it leaves the note. */
+/** A key of the viewer runs its command, and Ctrl+D pins the file; Space ticks the file in Review's group (board 57). In the note, only Escape is the viewer's: it leaves the note. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || pressesButton(event)) return; // a question on screen has the keys
-  if (pinShown(event)) return;
+  if (pinShown(event) || ticks(event)) return;
   const command = v.commandFor(event);
   if (command === undefined) return;
   if (isTyping(event.target)) {
@@ -50,17 +49,24 @@ function pinShown(event: KeyboardEvent): boolean {
   return true;
 }
 
-/** The viewer over the browser, or nothing while it is closed. */
+/** Space in the look-only viewer of Review ticks or unticks the file shown. Says whether the key was it. */
+function ticks(event: KeyboardEvent): boolean {
+  if (event.key !== " " || event.ctrlKey || event.altKey || isTyping(event.target) || !v.tickShown()) return false;
+  event.preventDefault();
+  return true;
+}
+
+/** The viewer over the browser or the screen it was opened from, or nothing while it is closed. */
 export function Viewer(): JSX.Element | null {
   const index = v.at.value;
-  const id = index === null ? undefined : s.ids.value[index];
+  const id = index === null ? undefined : v.ids()[index];
   if (index === null || id === undefined) return null;
   return <OpenViewer id={id} index={index} />;
 }
 
 /** The open viewer. It takes the keyboard while it is open and gives it back after. */
 function OpenViewer({ id, index }: OpenViewerProps): JSX.Element {
-  const root = useTakesKeys(onKey);
+  const root = useTakesKeys(onKey, undefined, true);
   const full = v.fullScreen.value;
   return (
     <div

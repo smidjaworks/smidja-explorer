@@ -21,6 +21,7 @@ var sourceTests = map[string]func(*testing.T, Store){
 	"BatchPagesCountFilesOnDisk":      testBatchPagesCountFilesOnDisk,
 	"BatchItemsReachWholeBatches":     testBatchItemsReachWholeBatches,
 	"BatchListsFindFilterAndSort":     testBatchListsFindFilterAndSort,
+	"BatchPicturesAreTheFirstFour":    testBatchPicturesAreTheFirstFour,
 	"LabelledBatchesAreKept":          testLabelledBatchesAreKept,
 	"OnlyLibraryFilesAreShown":        testOnlyLibraryFilesAreShown,
 	"ALibraryFolderTakenOutHides":     testALibraryFolderTakenOutHides,

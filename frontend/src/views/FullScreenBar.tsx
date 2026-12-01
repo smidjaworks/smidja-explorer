@@ -4,14 +4,13 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { formatNumber, t } from "../i18n";
-import * as s from "../state";
+import { t } from "../i18n";
 import { Button } from "../ui";
 import * as v from "../viewer";
 import * as vz from "../viewzoom";
 import { percentOf } from "../zoom";
 import type { OpenViewerProps } from "./Viewer";
-import { Tool } from "./ViewerBar";
+import { positionText, Tool } from "./ViewerBar";
 
 /** How long the overlay stays after the mouse stops. */
 export const OVERLAY_MS = 2000;
@@ -31,10 +30,9 @@ function zoomText(): string {
 
 /** The bar and the name over the picture. */
 function Overlay({ id, index, onHold }: OverlayProps): JSX.Element {
-  const position = { index: formatNumber(index + 1), total: formatNumber(s.ids.value.length) };
   return (
     <>
-      <div class="viewer__overlay-name">{s.row(id)?.name}</div>
+      <div class="viewer__overlay-name">{v.row(id)?.name}</div>
       <div class="viewer__overlay-bar" onPointerEnter={() => onHold(true)} onPointerLeave={() => onHold(false)}>
         <Button
           variant="plain"
@@ -43,7 +41,7 @@ function Overlay({ id, index, onHold }: OverlayProps): JSX.Element {
           aria-label={t("viewer.previous")}
           onClick={() => v.step(-1)}
         />
-        <span class="viewer__overlay-count">{t("viewer.position", position)}</span>
+        <span class="viewer__overlay-count">{positionText(index)}</span>
         <Button variant="plain" icon="chevron-right" iconOnly aria-label={t("viewer.next")} onClick={() => v.step(1)} />
         <span class="viewer__rule" />
         <Tool icon="zoom-out" label={t("viewer.zoom.out")} command="zoomOut" />

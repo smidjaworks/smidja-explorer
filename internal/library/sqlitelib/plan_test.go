@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/uptrace/bun"
+
 	c "reflib/internal/contracts"
 )
 
@@ -68,5 +70,34 @@ func TestAPageOfBatchesReadsOnlyTheBatchesItLists(t *testing.T) {
 	wantPlan(t, plan, "SCAN b USING INDEX batches_started", "batch_files_batch (batch_id=?)")
 	if strings.Contains(plan, "GROUP BY") || strings.Contains(plan, "FOR ORDER BY") {
 		t.Errorf("the page groups or sorts every batch:\n%s", plan)
+	}
+}
+
+// The small pictures of a page of batches (board 57) read each batch's
+// members by its index and each file by its key, never every file.
+func TestBatchPicturesReadTheBatchesByTheirIndex(t *testing.T) {
+	l := open(t)
+	plan := planOf(t, l, batchPicturesQuery(l.db, []int64{1, 2, 3}, 4))
+	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
+	if strings.Contains(plan, "SCAN f") {
+		t.Errorf("the pictures read every file:\n%s", plan)
+	}
+}
+
+// The evidence Found from reads by a model or a rule (board 60) is looked
+// up by its file, never read whole.
+func TestReviewByModelReadsTheEvidenceByFile(t *testing.T) {
+	l := open(t)
+	for _, f := range []c.ReviewFilter{
+		{From: []string{c.ProducerTagger}, Models: []string{"tagger-a"}},
+		{From: []string{c.ProducerClassifier}, Rules: []c.RuleKind{c.RulePhrase}},
+	} {
+		for _, q := range []*bun.SelectQuery{l.suggestions(f), l.itemKeys(c.ReviewUnsure, f)} {
+			plan := planOf(t, l, q)
+			wantPlan(t, plan, "SEARCH ev ")
+			if strings.Contains(plan, "SCAN ev") {
+				t.Errorf("the evidence is read whole:\n%s", plan)
+			}
+		}
 	}
 }

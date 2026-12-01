@@ -20,23 +20,46 @@ import (
 // and the find needs the tags' other names and the series proposed, which
 // only Go has.
 
-// foundFrom are the producers each "found from" code stands for.
+// foundFrom are the producers each "found from" code of a source without
+// a model stands for.
 var foundFrom = map[string][]string{
 	api.FromSidecar:  {c.ProducerSidecar},
 	api.FromKeyword:  {c.ProducerMetadata},
 	api.FromFilename: {c.ProducerFilename},
 	api.FromDownload: {c.ProducerOrigin, c.ProducerSourcePost},
 	api.FromTagger:   {c.ProducerTagger},
-	api.FromExamples: {c.ProducerClassifier},
 }
+
+// The classifier's rules behind "description" and "your examples".
+var (
+	descriptionRules = []c.RuleKind{c.RulePhrase}
+	exampleRules     = []c.RuleKind{c.RuleCentroid, c.RuleLinear}
+)
 
 // reviewFilter is the store's part of a query.
 func reviewFilter(k c.ReviewKind, q api.ReviewQuery) c.ReviewFilter {
-	f := c.ReviewFilter{FromSites: q.FromSites && k == c.ReviewUnresolved, From: foundFrom[q.From]}
+	f := c.ReviewFilter{FromSites: q.FromSites && k == c.ReviewUnresolved}
+	f.From, f.Models, f.Rules = fromFilter(q.From)
 	if k != c.ReviewSuggested {
 		f.Site = q.Site
 	}
 	return f
+}
+
+// fromFilter is what a "found from" code keeps: the producers, and for
+// one tagger its model, for description or your examples their rules
+// (board 60). An unknown code keeps everything.
+func fromFilter(from string) ([]string, []string, []c.RuleKind) {
+	if model, ok := strings.CutPrefix(from, api.FromTaggerModel); ok && model != "" {
+		return []string{c.ProducerTagger}, []string{model}, nil
+	}
+	switch from {
+	case api.FromDescription:
+		return []string{c.ProducerClassifier}, nil, descriptionRules
+	case api.FromExamples:
+		return []string{c.ProducerClassifier}, nil, exampleRules
+	}
+	return foundFrom[from], nil, nil
 }
 
 // sortsHere says whether the query needs every group read: a find, a kind

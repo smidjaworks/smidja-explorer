@@ -21,6 +21,8 @@ export interface SourceData {
   /** The source of a file; one not in it was not read yet. */
   files: Map<number, FileSource>;
   choices: IdentityChoice[];
+  /** The files of each batch, oldest first. */
+  batchFiles: Map<number, number[]>;
 }
 
 /** A batch as the Go side sends it, with what a test does not give. */
@@ -34,10 +36,11 @@ export const batchOf = (b: Partial<Batch> & Pick<Batch, "id">): Batch => ({
   startMs: new Date(2026, 10, 26, 14, 2).getTime(),
   endMs: new Date(2026, 10, 26, 14, 12).getTime(),
   files: 1,
+  pictures: [],
   ...b,
 });
 
-const empty = (): SourceData => ({ sites: [], batches: [], files: new Map(), choices: [] });
+const empty = (): SourceData => ({ sites: [], batches: [], files: new Map(), choices: [], batchFiles: new Map() });
 
 const notRead: FileSource = {
   read: false,
@@ -108,6 +111,7 @@ export function fakeSources(act: () => Promise<void>, reject: Reject) {
     batchList: vi.fn(async (q: BatchListQuery, offset: number, limit: number): Promise<Batch[]> =>
       sorted(picked(data.batches, q), q).slice(offset, offset + limit),
     ),
+    batchFiles: vi.fn(async (id: number): Promise<number[]> => [...(data.batchFiles.get(id) ?? [])]),
     batch: vi.fn(async (id: number): Promise<Batch> => {
       const found = data.batches.find((b) => b.id === id);
       if (!found) throw reject("not_found", "batch_unknown");

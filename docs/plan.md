@@ -646,6 +646,20 @@ From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 
 - [x] The screens that read them (board 59): Settings › Tags, one row per kind and the pinned tags; the sidebar's pinned tags first, the hidden kinds named on one folded line, a menu per kind and "Choose tags"; tags under the tiles as chips; the viewer hides the suggestions of a kind shown confirmed only (`frontend/src/tagdisplay.ts`).
 - [x] The medium filter and badge (item 2, board 58 variant A): `medium:photo`, `medium:art` (illustration, sketch, 3D render, pixel art), `medium:ai`, `medium:screenshot` or `medium:<tag>` in search (`search.MediumGroups`), read by the medium confirmed or, while none is, suggested (`Query.Media`, `Query.NoMedia`); `Library.CountMediaIn` and `TagAPI.MediaInView` count each group and art tag in the open folder; the sidebar's Medium section filters as a chip in the search field, Ctrl and a click adds a second group; the `MediumBadge` top right on the tiles as Settings › Tags sets the medium kind (`frontend/src/medium.ts`). The viewer panel's badge waits for the viewer's own round.
 
+### Across phases: the viewer over a screen's own list
+
+From the owner's item 9 of 2026-12-01 ([next phase](next-phase.md), part 4), board 57.
+
+- [x] The viewer's state split from the browser's: it walks a list (the files, the screen it came from, what happens on closing) in a mode, full or look-only (`frontend/src/viewer.ts`). The browser gives its folder's files, as before; Review, Duplicates, Look-alikes, Find similar, Batches and an import's result give theirs (`frontend/src/looks.ts`): a double-click, or Enter where the screen has a cursor, opens the look-only viewer over that screen, with no folder tab. It hides tag editing, collections, the note and the suggestions; Review keeps its group's item and the tick (Space). Back and Escape return with the file ended on chosen; "Open in its folder" leaves for the full viewer.
+- [x] The rows of the Batches tab show the batch's first four pictures: `BatchDTO.Pictures` from `Library.BatchPictures`, read with each page; the import's result shows the first pictures of the folder it made.
+
+### Across phases: where a suggestion came from
+
+From the owner's item 12 of 2026-12-01 ([next phase](next-phase.md), part 4), board 60.
+
+- [x] Each suggestion in Review (the file panel's items, the group's "Found from" line) and in the viewer (Suggested and Not sure, a tagger's new name, the look-only viewer's Review item) is followed by a SourceChip per source, one source once, with its own score and its Why line as the tooltip; three at most where a click opens Why, the rest behind "N more" (`frontend/src/views/sourceText.ts`, `SourceChips.tsx`).
+- [x] Review's "Found from" lists the sources without a model, a line per tagger the merge counts (`ReviewService.Sources`) and the image model's description and your examples apart: `ReviewQuery.From` takes `tagger:<model>`, `description` and `examples`, and the store keeps a tagger's files by its evidence's model, and the classifier's by the rule whose evidence scores the group's tag (`ReviewFilter.Models`, `Rules`).
+
 ### Phase 5: capture and captions
 
 - [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.

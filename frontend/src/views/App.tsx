@@ -1,7 +1,9 @@
 // The whole window: the strip at the top, and under it the browser with
-// what lies over it: the viewer while a file is open, the settings, the
+// what lies over it: the settings, the
 // queue, the tag manager, the history of undo, the batches, the question before a delete,
-// and those of closing the window and quitting; the toast over every tab.
+// and those of closing the window and quitting; the viewer while a file is
+// open, over the browser or over the screen it was opened from (board 57);
+// the toast over every tab.
 
 import type { JSX } from "preact";
 import { ToastHost } from "../ui";
@@ -47,7 +49,6 @@ export function App(): JSX.Element {
       <FileLogBanner />
       <div class="stage">
         <Browser />
-        <Viewer />
         <Settings />
         <Queue />
         <TagManager />
@@ -60,6 +61,7 @@ export function App(): JSX.Element {
         <TaggerCompare />
         <Lookalikes />
         <Similar />
+        <Viewer />
       </div>
       <ToastHost>
         <Notice />

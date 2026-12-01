@@ -107,3 +107,45 @@ describe("the files found", () => {
     expect(screen.queryByLabelText("The files found")).toBeNull();
   });
 });
+
+describe("the look-only viewer over the files found (board 57)", () => {
+  it("opens on a double-click with the file asked about leading, and Escape comes back with the file selected", async () => {
+    const { tabs } = await started();
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    const similar = await import("../similar");
+    ask(tabs);
+    const grid = await screen.findByLabelText("The files found");
+    const tile = within(grid).getAllByRole("img")[1]?.closest(".ap-tile");
+    if (!tile) throw new Error("no second tile");
+    fireEvent.dblClick(tile);
+    await screen.findByText("Look only");
+    expect(v.ids()).toEqual([101, 901, 902, 903]);
+    expect(v.file()).toBe(902);
+    expect(screen.getByRole("button", { name: "Find similar" })).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "ArrowRight" }); // once the viewer listens to the keys
+      expect(v.file()).toBe(903);
+    });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(v.isOpen()).toBe(false);
+    const tab = tabs.similarShown();
+    expect(tab).toBeDefined();
+    expect(similar.selectedFiles(tab ?? 0).map((r) => r.id)).toEqual([903]);
+  });
+
+  it("opens the file under the cursor on Enter", async () => {
+    const { tabs } = await started();
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    const similar = await import("../similar");
+    ask(tabs);
+    await screen.findByLabelText("The files found");
+    similar.moveTo(tabs.similarShown() ?? 0, 0);
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    expect(v.file()).toBe(901);
+  });
+});

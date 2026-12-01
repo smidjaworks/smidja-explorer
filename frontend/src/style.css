@@ -1054,6 +1054,31 @@ textarea {
   padding: 0;
 }
 
+/* The look-only viewer (board 57): its keys on one wrapping line, and in Review the group's item. */
+.viewer__look-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.viewer__review {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.viewer__review > .ap-heading--l3 .ap-heading__title {
+  padding: 0;
+}
+
+.viewer__review-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* ---- tags by hand (boards 24 and 26) ---- */
 
 .viewer__tags {
@@ -2389,6 +2414,43 @@ textarea {
   margin-top: auto;
 }
 
+/* ---- where a suggestion came from (board 60) ---- */
+
+.sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.review__sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.review__file-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.review__file-item > .sources {
+  padding: 0 var(--space-2);
+}
+
+.viewer__suggest-item {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+
 /* ---- the metadata in the viewer's panel (board 31) ---- */
 
 .viewer__meta {
@@ -3038,8 +3100,32 @@ textarea {
 }
 
 .batches__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-2);
   cursor: default;
   border-radius: var(--radius-sm);
+}
+
+/* The chosen row: its ground under the small pictures too (board 57). */
+.batches__row.is-chosen {
+  background: var(--chip);
+}
+
+.batches__cells {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The batch's first pictures at the end of its row, 28 pixels tall, as board 57 draws them. */
+.batches__pictures {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.batches__pictures > * {
+  flex: 0 0 22px;
 }
 
 .batches__keys {
@@ -3131,6 +3217,14 @@ textarea {
 }
 
 .folder-import > .hint,
+/* The first pictures of the folder an import made, in its result (board 57). */
+.folder-import__pictures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
 .folder-import__text {
   overflow-wrap: anywhere;
 }

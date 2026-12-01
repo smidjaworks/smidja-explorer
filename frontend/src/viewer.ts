@@ -1,6 +1,10 @@
-// The viewer (design board 5): one file of the open folder at full size,
-// with its facts, its note and its tags. It walks the files of the folder in the order
-// the folder shows them, so it holds only a position among `state.ids`.
+// The viewer (design boards 5 and 57): one file at full size, with its
+// facts, its note and its tags. It walks a list of files in the list's
+// order, so it holds only a position in it. Opened from the browser, the
+// list is the open folder's files (`state.ids`) and the viewer is the full
+// one. A screen of its own (Review, Duplicates, Look-alikes, Find similar,
+// Batches, an import's result) gives its own list and what happens on
+// closing, and the viewer is look-only: nothing there changes the file.
 // Views and the viewer's keys call the actions here.
 
 import { batch, effect, signal, untracked } from "@preact/signals";
@@ -15,7 +19,7 @@ import * as meta from "./metadata";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as sugg from "./suggestions";
-import { openSimilar } from "./tabs";
+import { openSimilar, showFile } from "./tabs";
 import * as tagging from "./tagging";
 import * as tf from "./transform";
 import * as vz from "./viewzoom";
@@ -41,8 +45,44 @@ export interface Stretch {
   to: number;
 }
 
-/** The position of the file shown, among the files of the open folder; null while the viewer is closed. */
+/** The full viewer of the library and its folders, or the look-only viewer of another screen's list (board 57). */
+export type ViewerMode = "full" | "look";
+
+/** The screens a look-only viewer opens from; each names the back button. */
+export type ViewerFrom = "review" | "duplicates" | "lookalikes" | "similar" | "batches" | "import";
+
+/** What the viewer walks and where it goes back to (board 57, rule 7). */
+export interface ViewerList {
+  /** The files in the screen's order. Read each time, so a list held in a signal is followed. */
+  ids: () => readonly number[];
+  mode: ViewerMode;
+  /** The screen it was opened from; undefined for the browser. */
+  from?: ViewerFrom;
+  /** The list's own name for the counter, "12 of 38 in hatsune miku"; empty for none. */
+  name?: string;
+  /** The rows the screen already has. */
+  rows?: readonly api.FileRow[];
+  /** A file is shown at this position: the screen may follow it, as Review's cursor does. */
+  shown?: (id: number, index: number) => void;
+  /** The viewer closed on this file: the screen selects it and scrolls to it. */
+  closed: (id: number, index: number) => void;
+  /** Space ticks or unticks the file shown, where the screen ticks files (Review). */
+  tick?: (id: number) => void;
+}
+
+/** The browser's list: the files of the open folder, and the file ended on selected in it. */
+const browserList: ViewerList = {
+  ids: () => s.ids.value,
+  mode: "full",
+  closed: (_id, index) => (s.selection.value = sel.only(s.dirs().length + index)),
+};
+
+/** The position of the file shown, in the list walked; null while the viewer is closed. */
 export const at = signal<number | null>(null);
+/** The list the viewer walks: the browser's unless a screen gave its own. */
+export const list = signal<ViewerList>(browserList);
+/** The rows a screen gave with its list, by file. */
+const given = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 /** Mirrored left to right, to check a drawing. Stays on from one file to the next. */
 export const flipX = signal(false);
 /** Mirrored top to bottom. Stays on from one file to the next. */
@@ -72,10 +112,19 @@ let shown: number | undefined;
 
 export const isOpen = (): boolean => at.value !== null;
 
+/** The files of the list walked. */
+export const ids = (): readonly number[] => list.value.ids();
+
+/** The viewer is open in the look-only mode (board 57). */
+export const looking = (): boolean => isOpen() && list.value.mode === "look";
+
+/** A file's row: the library's, else the one its screen gave. */
+export const row = (id: number): api.FileRow | undefined => s.row(id) ?? given.value.get(id);
+
 /** The file shown. */
 export function file(): number | undefined {
   const index = at.value;
-  return index === null ? undefined : s.ids.value[index];
+  return index === null ? undefined : ids()[index];
 }
 
 /** The positions the strip shows around `index` in a list of `count`. */
@@ -84,7 +133,12 @@ export function stripAround(index: number, count: number, side: number = STRIP_S
 }
 
 function idsIn({ from, to }: Stretch): number[] {
-  return s.ids.value.slice(from, to + 1);
+  return ids().slice(from, to + 1);
+}
+
+/** Reads the rows of these files that the screen did not give. */
+function needRows(wanted: readonly number[]): void {
+  s.need(wanted.filter((id) => !given.value.has(id)));
 }
 
 const details = latest();
@@ -105,7 +159,7 @@ function readDetail(id: number): void {
     if (file() === id) s.complain(err);
   };
   void details.read(() => api.detail(id), take, fail);
-  void coll.readMembership(id);
+  if (list.value.mode === "full") void coll.readMembership(id);
 }
 
 // An answer to a suggestion in the panel changes the file's tags: they are read again.
@@ -119,8 +173,16 @@ export function tagsChanged(files: readonly number[], all: boolean): void {
   if (id !== undefined && (all || files.includes(id))) readDetail(id);
 }
 
+/** The suggestions and the taggers' answers of the file, which only the full viewer shows. */
+function readSuggestions(id: number): void {
+  const full = list.value.mode === "full";
+  if (full) sugg.read(id, s.listsLibraryFiles());
+  if (full && s.listsLibraryFiles()) void models.read(id);
+  else models.forget();
+}
+
 function show(index: number): void {
-  const id = s.ids.value[index];
+  const id = ids()[index];
   if (id === undefined) return;
   saveNote();
   shown = id;
@@ -131,18 +193,29 @@ function show(index: number): void {
     fileTags.value = null;
     natural.value = null;
   });
-  s.need(idsIn(stripAround(index, s.ids.value.length)));
+  needRows(idsIn(stripAround(index, ids().length)));
   readDetail(id);
   meta.read(id);
   source.read(id);
-  sugg.read(id, s.listsLibraryFiles());
-  if (s.listsLibraryFiles()) void models.read(id);
-  else models.forget();
+  readSuggestions(id);
+  list.value.shown?.(id, index);
 }
 
 /** Opens the viewer on a file of the open folder. */
 export function open(id: number): void {
-  show(s.ids.value.indexOf(id));
+  openOver(browserList, id);
+}
+
+/** Opens the viewer on a file of a screen's list, with the rows the screen has (board 57). Nothing opens for a file not in it. */
+export function openOver(over: ViewerList, id: number): void {
+  const index = over.ids().indexOf(id);
+  if (index < 0) return;
+  if (isOpen()) close();
+  batch(() => {
+    list.value = over;
+    given.value = new Map((over.rows ?? []).map((r) => [r.id, r]));
+  });
+  show(index);
 }
 
 /** Shows the file at a position, when there is one there. */
@@ -150,15 +223,13 @@ export function goTo(index: number): void {
   if (isOpen() && index !== at.value) show(index);
 }
 
-/** One file back or on. The ends of the folder stop it. */
+/** One file back or on. The ends of the list stop it. */
 export function step(by: -1 | 1): void {
   if (at.value !== null) goTo(at.value + by);
 }
 
-/** Back to the folder, with the file that was shown selected in it. */
-export function close(): void {
-  const index = at.value;
-  if (index === null) return;
+/** Lets go of the file shown and of the list; the viewer is closed after. */
+function letGo(): void {
   saveNote();
   shown = undefined;
   meta.forget();
@@ -166,12 +237,45 @@ export function close(): void {
   sugg.forget();
   models.forget();
   setFullScreen(false);
+}
+
+/** The state of a closed viewer. */
+function cleared(): void {
+  at.value = null;
+  note.value = null;
+  natural.value = null;
+  list.value = browserList;
+  given.value = new Map();
+}
+
+/** Back to the folder, or to the screen the list came from, with the file that was shown selected there. */
+export function close(): void {
+  const index = at.value;
+  const id = file();
+  if (index === null) return;
+  const from = list.value;
+  letGo();
   batch(() => {
-    s.selection.value = sel.only(s.dirs().length + index);
-    at.value = null;
-    note.value = null;
-    natural.value = null;
+    if (id !== undefined) from.closed(id, index);
+    cleared();
   });
+}
+
+/** Open in its folder (board 57): from the look-only viewer to the full one, in a browser tab of the file's folder. */
+export function openInFolder(): void {
+  const id = file();
+  if (id === undefined) return;
+  close();
+  void showFile(id);
+}
+
+/** Space in the look-only viewer of Review ticks or unticks the file shown in its group. Whether the list ticks files. */
+export function tickShown(): boolean {
+  const id = file();
+  const tick = list.value.tick;
+  if (id === undefined || tick === undefined || !looking()) return false;
+  tick(id);
+  return true;
 }
 
 /** Asks whether the file shown may go to the recycle bin. */
@@ -189,46 +293,36 @@ export function toggleFavourite(): void {
 }
 
 /**
- * The list of the folder changed under the viewer, as after a delete: the
- * file now at its position is shown, the last one when it was at the end,
- * and with no file left the viewer closes.
+ * The list changed under the viewer, as after a delete: the file now at its
+ * position is shown, the last one when it was at the end, and with no file
+ * left the viewer closes.
  */
 export function refill(): void {
   const index = at.value;
-  if (index === null || s.ids.value[index] === shown) return;
-  const last = s.ids.value.length - 1;
+  if (index === null || ids()[index] === shown) return;
+  const last = ids().length - 1;
   if (last >= 0) return show(Math.min(index, last));
-  saveNote();
-  shown = undefined;
-  meta.forget();
-  source.forget();
-  sugg.forget();
-  models.forget();
-  setFullScreen(false);
-  batch(() => {
-    at.value = null;
-    note.value = null;
-    natural.value = null;
-  });
+  letGo();
+  batch(cleared);
 }
 
 /**
- * The list of the folder changed under the viewer, as when a file arrives:
- * the position follows the file shown. When that file left the list, the
- * file now at its place is shown, as after a delete.
+ * The list changed under the viewer, as when a file arrives: the position
+ * follows the file shown. When that file left the list, the file now at
+ * its place is shown, as after a delete.
  */
-function follow(list: readonly number[]): void {
+function follow(now: readonly number[]): void {
   const index = at.value;
-  if (index === null || shown === undefined || list[index] === shown) return;
-  const moved = list.indexOf(shown);
+  if (index === null || shown === undefined || now[index] === shown) return;
+  const moved = now.indexOf(shown);
   if (moved < 0) return refill();
   at.value = moved;
-  s.need(idsIn(stripAround(moved, list.length)));
+  needRows(idsIn(stripAround(moved, now.length)));
 }
 
 effect(() => {
-  const list = s.ids.value;
-  untracked(() => follow(list));
+  const now = ids();
+  untracked(() => follow(now));
 });
 
 /** The picture has loaded: this is its size. */
@@ -297,22 +391,31 @@ const commands: Readonly<Record<ViewerCommand, () => void>> = {
   similar: findSimilar,
 };
 
+/** The commands that change the file or leave for another screen: the look-only viewer does nothing on them (board 57). */
+const CHANGES_FILE: ReadonlySet<ViewerCommand> = new Set<ViewerCommand>([
+  "delete",
+  "tag",
+  "confirmAll",
+  "favourite",
+  "similar",
+]);
+
 /** Shift+S and the bar's button (board 25): find similar for the file shown, in a new tab; the viewer closes. */
 export function findSimilar(): void {
   const id = file();
   if (id === undefined) return;
   const dir = s.location.value?.dir;
-  const row = s.row(id);
+  const found = row(id);
   openSimilar({
     files: [id],
-    name: row?.name ?? "",
+    name: found?.name ?? "",
     dir: dir?.id ?? 0,
     dirName: dir?.name ?? "",
-    rows: row ? [row] : [],
+    rows: found ? [found] : [],
   });
 }
 
-/** Escape: out of full screen first, then back to the folder. */
+/** Escape: out of full screen first, then back to the folder or the screen. */
 function back(): void {
   if (fullScreen.value) setFullScreen(false);
   else close();
@@ -330,7 +433,7 @@ export function setFullScreen(on: boolean): void {
 /** The quarter turns the file shown is drawn with, kept in the library. */
 export function turn(): tf.Turn {
   const id = file();
-  return tf.asTurn(id === undefined ? 0 : (s.row(id)?.turn ?? 0));
+  return tf.asTurn(id === undefined ? 0 : (row(id)?.turn ?? 0));
 }
 
 /** How the picture shown is drawn: its turn and the flips of the moment. */
@@ -339,7 +442,7 @@ export const look = (): tf.Look => ({ turn: turn(), flipX: flipX.value, flipY: f
 /** Keeps a turn for the file shown. The row changes at once; it goes back when the library refuses. */
 function setTurn(next: tf.Turn): void {
   const id = file();
-  const r = id === undefined ? undefined : s.row(id);
+  const r = id === undefined ? undefined : row(id);
   if (!r || r.turn === next) return;
   s.rowChanged({ ...r, turn: next });
   vz.nextFile(); // the picture has a new shape: centred again
@@ -384,6 +487,8 @@ export function untagLast(): void {
   if (last) void untag(last.tagId);
 }
 
+/** Runs a command of the viewer; in the look-only viewer, not one that changes the file. */
 export function run(command: ViewerCommand): void {
+  if (list.value.mode === "look" && CHANGES_FILE.has(command)) return;
   commands[command]();
 }

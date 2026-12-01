@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"reflib/internal/api"
@@ -46,7 +47,7 @@ func TestSourceServiceBatchByID(t *testing.T) {
 	}
 	page, err := svc.Batches(0, 10)
 	must(t, err)
-	if len(page.Batches) != 1 || page.Batches[0] != b {
+	if len(page.Batches) != 1 || !reflect.DeepEqual(page.Batches[0], b) {
 		t.Errorf("listed %+v, by ID %+v", page.Batches, b)
 	}
 	_, err = svc.Batch(int64(id) + 1000)

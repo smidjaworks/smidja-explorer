@@ -1,0 +1,137 @@
+// The words of a suggestion's sources and of Found from (board 60), from
+// the evidence Go sends.
+
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Evidence } from "../api";
+import { fromTagger, isFoundFrom, taggerOf } from "../foundfrom";
+import { names } from "../modelnames";
+import { evidenceSource, evidenceSources, foundFromOptions, producerSources } from "./sourceText";
+import { reviewFiles } from "../test/fakeReview";
+
+const piece = (more: Partial<Evidence>): Evidence => ({
+  producer: "sidecar",
+  format: "",
+  from: "",
+  text: "raiden_shogun",
+  score: 0.8,
+  ...more,
+});
+
+/** A chip in the board's words: source, label, detail, score. */
+const words = (e: Evidence): string[] => {
+  const s = evidenceSource(e);
+  return [s.source, s.label, s.detail, s.score];
+};
+
+describe("the sources of a suggestion", () => {
+  beforeEach(() => {
+    names.value = new Map([
+      ["pixai-v0.9", "PixAI v0.9"],
+      ["siglip2-v1", "SigLIP 2"],
+    ]);
+  });
+
+  it("says each producer as the board's table does", () => {
+    expect(words(piece({ producer: "filename", score: 0.5 }))).toEqual(["filename", "File name", "", "50%"]);
+    expect(words(piece({ producer: "filename", from: "artist", score: 0.7 }))).toEqual([
+      "filename",
+      "File name",
+      "artist",
+      "70%",
+    ]);
+    expect(words(piece({ producer: "embedded_metadata", from: "keyword" }))).toEqual([
+      "metadata",
+      "Metadata",
+      "keyword",
+      "80%",
+    ]);
+    expect(words(piece({ producer: "sidecar", format: "txt" }))).toEqual(["sidecar", "Sidecar .txt", "", "80%"]);
+    expect(words(piece({ producer: "origin", score: 0.9 }))).toEqual(["origin", "Download record", "", "90%"]);
+    expect(words(piece({ producer: "tagger", model: "pixai-v0.9", raw: 0.84, score: 0.75 }))).toEqual([
+      "tagger",
+      "Tagger",
+      "PixAI v0.9",
+      "84%",
+    ]);
+    expect(words(piece({ producer: "classifier", model: "siglip2-v1", rule: "phrase", raw: 0.55 }))).toEqual([
+      "description",
+      "Image model (SigLIP 2)",
+      "description",
+      "55%",
+    ]);
+    expect(words(piece({ producer: "classifier", model: "siglip2-v1", rule: "centroid", raw: 0.88 }))).toEqual([
+      "examples",
+      "Image model (SigLIP 2)",
+      "your examples",
+      "88%",
+    ]);
+  });
+
+  it("gives each chip its Why line as the tooltip", () => {
+    expect(evidenceSource(piece({ producer: "sidecar", format: "txt" })).title).toBe(
+      "Sidecar .txt: raiden_shogun · 80%",
+    );
+    const rule = piece({ producer: "classifier", model: "siglip2-v1", rule: "linear", positives: 14, negatives: 3 });
+    expect(evidenceSource(rule).title).toBe("Your examples: 14 confirmed, 3 rejected");
+  });
+
+  it("shows one source once, the surest first", () => {
+    const got = evidenceSources([
+      piece({ producer: "filename", score: 0.5 }),
+      piece({ producer: "tagger", model: "pixai-v0.9", raw: 0.9, score: 0.8 }),
+      piece({ producer: "filename", score: 0.6 }),
+    ]);
+    expect(got.map((s) => [s.label, s.score])).toEqual([
+      ["Tagger", "90%"],
+      ["File name", "60%"],
+    ]);
+  });
+
+  it("names the producers behind a group's files, the most files first", () => {
+    const files = [...reviewFiles([1, 2], 0.8, ["classifier", "sidecar"]), ...reviewFiles([3], 0.8, ["sidecar"])];
+    expect(producerSources(files).map((s) => [s.label, s.title])).toEqual([
+      ["Sidecar", "On 3 files"],
+      ["Image model", "On 2 files"],
+    ]);
+  });
+});
+
+describe("Found from", () => {
+  beforeEach(() => {
+    names.value = new Map([
+      ["pixai-v0.9", "PixAI v0.9"],
+      ["wd-eva02", "WD EVA02"],
+      ["siglip2-v1", "SigLIP 2"],
+    ]);
+  });
+
+  it("has a line per tagger and the image model's two rules, in parts", () => {
+    const got = foundFromOptions({ taggers: ["pixai-v0.9", "wd-eva02"], embedder: "siglip2-v1" }, "");
+    expect(got.map((o) => [o.value, o.label, o.divided === true])).toEqual([
+      ["", "Any source", false],
+      ["filename", "File name", true],
+      ["keyword", "Metadata", false],
+      ["sidecar", "Sidecar", false],
+      ["download", "Download record", false],
+      ["tagger:pixai-v0.9", "Tagger: PixAI v0.9", true],
+      ["tagger:wd-eva02", "Tagger: WD EVA02", false],
+      ["description", "Image model (SigLIP 2): description", true],
+      ["examples", "Image model (SigLIP 2): your examples", false],
+    ]);
+  });
+
+  it("keeps the line of a chosen tagger no longer counted, and has no rules without an image model", () => {
+    const got = foundFromOptions({ taggers: [], embedder: "" }, "tagger:wd-eva02").map((o) => o.value);
+    expect(got).toEqual(["", "filename", "keyword", "sidecar", "download", "tagger:wd-eva02"]);
+  });
+
+  it("reads and writes the code of a tagger", () => {
+    expect(fromTagger("pixai-v0.9")).toBe("tagger:pixai-v0.9");
+    expect(taggerOf("tagger:pixai-v0.9")).toBe("pixai-v0.9");
+    expect(taggerOf("tagger")).toBe("");
+    expect(isFoundFrom("tagger:pixai-v0.9")).toBe(true);
+    expect(isFoundFrom("description")).toBe(true);
+    expect(isFoundFrom("tagger:")).toBe(false);
+    expect(isFoundFrom("nonsense")).toBe(false);
+  });
+});

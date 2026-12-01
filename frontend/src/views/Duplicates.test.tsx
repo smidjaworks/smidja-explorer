@@ -194,3 +194,30 @@ describe("one copy at a time (board 51)", () => {
     );
   });
 });
+
+describe("the look-only viewer over the copies (board 57)", () => {
+  it("opens on a double-click over the group's copies, steps through them, and Escape leaves the copy ended on under the cursor", async () => {
+    const { dupes } = await started([chain()]);
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    const v = await import("../viewer");
+    await open();
+    const tile = card("8841_p0.jpg").querySelector(".ap-tile");
+    if (!tile) throw new Error("no tile");
+    fireEvent.dblClick(tile);
+    await screen.findByText("Look only");
+    expect(v.ids()).toEqual([11, 12, 13]);
+    expect(v.file()).toBe(12);
+    expect(screen.getByRole("button", { name: "Duplicates" })).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "ArrowRight" }); // once the viewer listens to the keys
+      expect(v.file()).toBe(13);
+    });
+    fireEvent.keyDown(window, { key: "Delete" });
+    expect(dupes.binning.value).toBe(0);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(v.isOpen()).toBe(false);
+    expect(dupes.cursor.value).toBe(13);
+    expect(screen.getByText("3 copies of the same picture")).toBeTruthy();
+  });
+});

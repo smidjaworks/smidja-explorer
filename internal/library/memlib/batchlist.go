@@ -123,3 +123,29 @@ func boolInt(v bool) int {
 	}
 	return 0
 }
+
+func (l *Library) BatchPictures(_ context.Context, ids []c.BatchID, per int) (map[c.BatchID][]c.FileID, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	wanted := map[c.BatchID]bool{}
+	for _, id := range ids {
+		wanted[id] = true
+	}
+	found := map[c.BatchID][]*c.File{}
+	for f, b := range l.inBatch {
+		fl := l.files[f]
+		if wanted[b] && fl.Kind == c.KindImage && l.inLibrary(f) && !fl.Missing && fl.DeletedAt.IsZero() {
+			found[b] = append(found[b], fl)
+		}
+	}
+	out := map[c.BatchID][]c.FileID{}
+	for b, files := range found {
+		slices.SortFunc(files, func(x, y *c.File) int {
+			return cmp.Or(x.CreatedAt.Compare(y.CreatedAt), cmp.Compare(x.ID, y.ID))
+		})
+		for _, f := range files[:min(per, len(files))] {
+			out[b] = append(out[b], f.ID)
+		}
+	}
+	return out, nil
+}

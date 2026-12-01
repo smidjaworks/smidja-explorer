@@ -96,7 +96,46 @@ describe("the review screen", () => {
     await open(4);
     expect(screen.getByText("Tags found beside and inside 4 files in the library folders")).toBeTruthy();
     expect(screen.getByText("85%")).toBeTruthy();
-    expect(screen.getByText(/Found from: sidecar on 4, file name on 1\./)).toBeTruthy();
+    const found = screen.getByRole("group", { name: "Found from" });
+    expect([...found.querySelectorAll(".ap-source")].map((c) => [c.textContent, c.getAttribute("title")])).toEqual([
+      ["Sidecar", "On 4 files"],
+      ["File name", "On 1 file"],
+    ]);
+  });
+
+  it("follows each item on the file under the cursor with its sources (board 60)", async () => {
+    const app = await started(2);
+    app.fake.review.onFile.set(1000, {
+      file: 1000,
+      due: false,
+      entries: [
+        {
+          kind: "suggested",
+          key: ",30,",
+          item: 0,
+          type: "general",
+          name: "",
+          score: 0.9,
+          disagreed: [],
+          candidates: [
+            {
+              tag: 30,
+              score: 0.9,
+              evidence: [
+                { producer: "filename", format: "", from: "", text: "portrait", score: 0.5 },
+                { producer: "sidecar", format: "txt", from: "tag", text: "portrait", score: 0.8 },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    await open(2);
+    const sources = await screen.findByRole("group", { name: /^Where .* was found$/ });
+    expect([...sources.querySelectorAll(".ap-source__label")].map((c) => c.textContent)).toEqual([
+      "Sidecar .txt",
+      "File name",
+    ]);
   });
 
   it("lists new names with their kind and site", async () => {
@@ -126,5 +165,58 @@ describe("the review screen", () => {
     expect(screen.queryByRole("button", { name: /To review/ })).toBeNull();
     tabs.openReview();
     await screen.findByText("Nothing to review");
+  });
+});
+
+describe("the look-only viewer over the review (board 57)", () => {
+  /** The screen with the viewer drawn too, on a group of five. */
+  async function withViewer() {
+    const app = await started(5);
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    await open(5);
+    const v = await import("../viewer");
+    return { ...app, v };
+  }
+
+  it("opens on Enter over the group's files, names Review and says it is look only", async () => {
+    const { v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    expect(v.looking()).toBe(true);
+    expect(v.ids()).toEqual(ids(1000, 5));
+    expect(screen.getByRole("button", { name: "Review" })).toBeTruthy();
+    expect(screen.getByText("1 of 5 in portrait")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open in its folder" })).toBeTruthy();
+    expect(screen.queryByText("Note")).toBeNull();
+    expect(screen.getByRole("heading", { name: "In Review: portrait" })).toBeTruthy();
+  });
+
+  it("ticks with Space, steps the review's cursor, keeps A from confirming, and Escape goes back to the group", async () => {
+    const { api, review, v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    fireEvent.keyDown(window, { key: " " });
+    expect(review.ticked.value.has(1000)).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "Ticked in the group" })).toHaveProperty("checked", false);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(v.file()).toBe(1001);
+    expect(review.cursor.value).toBe(1);
+    fireEvent.keyDown(window, { key: "a" });
+    expect(api.confirmTag).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(v.isOpen()).toBe(false);
+    expect(review.cursor.value).toBe(1);
+    expect(screen.getByRole("button", { name: "Confirm 4 ticked" })).toBeTruthy();
+  });
+
+  it("opens on a double-click on a tile of the group", async () => {
+    const { v } = await withViewer();
+    const tiles = document.querySelectorAll(".review__tile .ap-tile");
+    const third = tiles[2];
+    if (!third) throw new Error("no third tile");
+    fireEvent.dblClick(third);
+    await screen.findByText("Look only");
+    expect(v.file()).toBe(1002);
   });
 });

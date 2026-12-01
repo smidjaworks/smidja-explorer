@@ -288,6 +288,26 @@ func TestScanPlansOnTheSeededLibrary(t *testing.T) {
 	}
 }
 
+// The plan of a page's small pictures on the Batches tab (board 57) on
+// the seeded library, with its statistics: each batch's members by its
+// index and each file by its key. A check of the plan only, no timing.
+func TestBatchPicturesPlanOnTheSeededLibrary(t *testing.T) {
+	src := os.Getenv("REFLIB_PERF_DB")
+	if src == "" {
+		t.Skip("REFLIB_PERF_DB names no seeded library.db")
+	}
+	l := openPerfCopy(t, src)
+	page := make([]int64, 200)
+	for i := range page {
+		page[i] = int64(1 + i*13)
+	}
+	plan := planOf(t, l, batchPicturesQuery(l.db, page, 4))
+	wantPlan(t, plan, "INDEX batch_files_batch (batch_id=?)", "SEARCH f USING INTEGER PRIMARY KEY")
+	if strings.Contains(plan, "SCAN f") {
+		t.Errorf("the pictures read every file:\n%s", plan)
+	}
+}
+
 func searchCases() []perfCase {
 	return []perfCase{
 		{"search: one word", false, func(l *Library) error {
