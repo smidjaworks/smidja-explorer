@@ -22,7 +22,8 @@ export interface SidebarRowProps {
   tint?: "cool" | "warm";
   /** Tooltip, such as the full path. */
   title?: string;
-  onClick?: () => void;
+  /** A press; the event says whether Ctrl was held, as a click that adds to a filter asks. */
+  onClick?: (event: MouseEvent) => void;
   /** A right click, such as for the menu of a tag. */
   onContextMenu?: (event: MouseEvent) => void;
 }

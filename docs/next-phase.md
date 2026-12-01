@@ -230,7 +230,7 @@ Each item is its own worktree. The order follows what each depends on.
    - Add the Settings section, then "Applies to" in the tag manager and the tag menu.
    - `SidebarTags.tsx` reads the setting. The tiles and the viewer read it too.
    - One switch per kind (board 59, variant 2; ADR 0054): remove `sidebarHiddenKinds` and `SaveSidebarHiddenKinds` from `internal/app/tagdisplay.go`, `internal/api/settings.go` and their tests.
-4. **Item 2, the medium filter and badge.**
+4. **Item 2, the medium filter and badge.** Built 2026-12-01 on `feat/medium-ui`.
    - Built on part 3 of this list, because the badge uses the tiles' tag setting.
    - The filter is a fixed tag filter on the medium tags, so the search code only gains a group, for example `medium:art`, which takes the media of that group.
    - Add the badge to `GridTile`, through a prop with a test.

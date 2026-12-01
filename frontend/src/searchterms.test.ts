@@ -133,3 +133,30 @@ describe("the list under the field", () => {
     });
   });
 });
+
+describe("medium: (board 58)", () => {
+  const sketch = tag(7, "sketch", "medium", 30, ["rough sketch"]);
+  const media = [...vocabulary, sketch];
+
+  it("names a group by its key, in any case, or a medium tag by name or alias", () => {
+    expect(st.mediumGroupOf("Art")).toBe("art");
+    expect(st.mediumGroupOf("sketch")).toBeUndefined();
+    expect(st.mediumKnown("AI", media)).toBe(true);
+    expect(st.mediumKnown("rough_sketch", media)).toBe(true);
+    expect(st.mediumKnown("armor", media)).toBe(false);
+  });
+
+  it("becomes a chip, with or without a minus, once it names a group or a medium tag", () => {
+    expect(st.complete("medium:art ", media, true)).toEqual({
+      term: { key: "medium", value: "art", negated: false },
+      text: "",
+    });
+    expect(st.complete("-medium:sketch", media, false)?.term).toEqual({
+      key: "medium",
+      value: "sketch",
+      negated: true,
+    });
+    expect(st.complete("medium:watercolour ", media, true)).toBeUndefined();
+    expect(st.termText({ key: "medium", value: "3D render", negated: false })).toBe('medium:"3D render"');
+  });
+});

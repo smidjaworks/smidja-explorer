@@ -1,0 +1,71 @@
+package libtest
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	c "reflib/internal/contracts"
+)
+
+// The medium filter (board 58): a file is in a medium by its medium tag
+// confirmed, or by its suggested one while it has none confirmed.
+var mediaTests = map[string]func(*testing.T, Store){
+	"FilteringAndCountingMedia": testFilteringAndCountingMedia,
+}
+
+// mediaFixture: a has sketch confirmed and photo suggested (a sketch); b
+// has photo suggested and a general tag confirmed (a photo, suggested); cc
+// has illustration suggested and sketch rejected (an illustration).
+func mediaFixture(t *testing.T, l Store) (files [3]c.FileID, photo, sketch, illus c.TagID) {
+	t.Helper()
+	a, b, cc := fill(t, l)
+	var ids []c.TagID
+	for _, n := range []string{"m photo", "m sketch", "m illustration"} {
+		id, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagMedium, Name: n})
+		must(t, err)
+		ids = append(ids, id)
+	}
+	photo, sketch, illus = ids[0], ids[1], ids[2]
+	must(t, l.SetState(ctx, 0, []c.FileID{a}, sketch, c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{b}, makeTags(t, l, "night")[0], c.TagConfirmed))
+	must(t, l.SetState(ctx, 0, []c.FileID{cc}, sketch, c.TagRejected))
+	_, err := l.SaveMerges(ctx, []c.MergeOutput{
+		{File: a, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(photo, 0.7)}, Review: []c.ReviewItem{}}},
+		{File: b, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(photo, 0.9)}, Review: []c.ReviewItem{}}},
+		{File: cc, Result: c.MergeResult{Assignments: []c.TagAssignment{suggestion(illus, 0.8)}, Review: []c.ReviewItem{}}},
+	})
+	must(t, err)
+	return [3]c.FileID{a, b, cc}, photo, sketch, illus
+}
+
+func testFilteringAndCountingMedia(t *testing.T, l Store) {
+	files, photo, sketch, illus := mediaFixture(t, l)
+	a, b, cc := files[0], files[1], files[2]
+	check := func(what string, q c.Query, want ...c.FileID) {
+		t.Helper()
+		got := query(t, l, q)
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: got %v, want %v", what, got, want)
+		}
+	}
+	ids := func(t ...c.TagID) []c.TagID { return t }
+	check("photo: suggested where none is confirmed", c.Query{Media: ids(photo)}, b)
+	check("art", c.Query{Media: ids(sketch, illus)}, a, cc)
+	check("two groups take either", c.Query{Media: ids(photo, sketch)}, a, b)
+	check("without photo", c.Query{NoMedia: ids(photo)}, a, cc)
+	check("art without sketch", c.Query{Media: ids(sketch, illus), NoMedia: ids(sketch)}, cc)
+	got, err := l.CountMediaIn(ctx, c.Query{}, [][]c.TagID{ids(photo), ids(sketch, illus), ids(sketch), ids(illus), nil})
+	must(t, err)
+	if want := []int{1, 2, 1, 1, 0}; !reflect.DeepEqual(got, want) {
+		t.Errorf("counts in the library: got %v, want %v", got, want)
+	}
+	top, _ := l.EnsureDir(ctx, p("/lib/a"))
+	got, err = l.CountMediaIn(ctx, c.Query{Dirs: []c.DirID{top.ID}}, [][]c.TagID{ids(photo), ids(sketch, illus)})
+	must(t, err)
+	if want := []int{1, 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("counts in a folder: got %v, want %v", got, want)
+	}
+}

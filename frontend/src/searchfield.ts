@@ -9,6 +9,7 @@ import { listsCollection, searching } from "./filter";
 import { t } from "./i18n";
 import * as scope from "./scope";
 import * as terms from "./searchterms";
+import { termName } from "./medium";
 import * as src from "./sources";
 import * as s from "./state";
 import * as tagging from "./tagging";
@@ -68,9 +69,10 @@ export function clearSearch(): void {
 export const suggestions = (): terms.Suggestion[] =>
   inLibrary() ? terms.suggest(s.filter.value.text, tagging.vocabulary.value) : [];
 
-/** What a chip shows: a tag's name, a site's, a batch's label. */
+/** What a chip shows: a tag's name, a medium's group or tag, a site's name, a batch's label. */
 export function chipName(term: terms.SearchTerm): string {
   if (term.key === "site") return src.siteNamed(term.value);
+  if (term.key === "medium") return termName(term.value);
   return terms.tagChipName(term, tagging.vocabulary.value);
 }
 

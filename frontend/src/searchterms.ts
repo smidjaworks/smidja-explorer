@@ -1,6 +1,7 @@
 // The terms of the search field that stand as chips (ADR 0045, board 37):
 // a tag (tag:, artist:, character:, series:, with or without a minus), a
-// site and a batch. Pure. Go parses the whole text; the UI only cuts a
+// medium (medium:art or medium:sketch, with or without a minus; board 58),
+// a site and a batch. Pure. Go parses the whole text; the UI only cuts a
 // finished term off the typed text, shows it as a chip and writes it back
 // in the syntax. A tag term becomes a chip only when the vocabulary has the
 // tag: a name no tag has stays in the text, where Go names it back and the
@@ -9,12 +10,28 @@
 import type { Tag } from "./api";
 
 /** The keys that make a chip. */
-export type TermKey = "tag" | "artist" | "character" | "series" | "site" | "batch";
+export type TermKey = "tag" | "artist" | "character" | "series" | "medium" | "site" | "batch";
 /** The keys of a tag; the other three name its kind. */
 export type TagKey = Extract<TermKey, "tag" | "artist" | "character" | "series">;
 
 const tagKeys: readonly TagKey[] = ["tag", "artist", "character", "series"];
-const termKeys: readonly TermKey[] = [...tagKeys, "site", "batch"];
+const termKeys: readonly TermKey[] = [...tagKeys, "medium", "site", "batch"];
+
+/** The groups of the medium filter, as medium: names them (board 58; Go's search.MediumGroups). */
+export type MediumKey = "photo" | "art" | "ai" | "screenshot";
+export const MEDIUM_KEYS: readonly MediumKey[] = ["photo", "art", "ai", "screenshot"];
+
+/** A value of medium: that names a group, read without regard to case; undefined for one that names a tag. */
+export const mediumGroupOf = (value: string): MediumKey | undefined =>
+  MEDIUM_KEYS.find((k) => k === value.trim().toLowerCase());
+
+/** The medium tags of the vocabulary a name names, by name or alias. */
+export const mediaNamed = (name: string, vocabulary: readonly Tag[]): Tag[] =>
+  tagsNamed("tag", name, vocabulary).filter((t) => t.type === "medium");
+
+/** Whether medium: has something to take with this value: a group, or a medium tag. */
+export const mediumKnown = (value: string, vocabulary: readonly Tag[]): boolean =>
+  mediumGroupOf(value) !== undefined || mediaNamed(value, vocabulary).length > 0;
 
 /** One chip of the field: a key, its value as typed or picked, and a minus (only before a tag). */
 export interface SearchTerm {
@@ -68,13 +85,16 @@ export interface PartialTerm {
 
 const TERM = /^(-?)([a-z]+):("?)([^"]*)("?)$/i;
 
-/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag key. */
+/** A minus may stand before a tag or a medium, not before a site or a batch. */
+const takesMinus = (key: TermKey): boolean => isTagKey(key) || key === "medium";
+
+/** A piece of text read as a term of a chip key; undefined for any other. A minus counts only before a tag or a medium. */
 export function readTerm(token: string): PartialTerm | undefined {
   const m = TERM.exec(token);
   if (!m) return undefined;
   const [, minus = "", rawKey = "", open = "", value = "", close = ""] = m;
   const key = rawKey.toLowerCase();
-  if (!isTermKey(key) || (minus !== "" && !isTagKey(key))) return undefined;
+  if (!isTermKey(key) || (minus !== "" && !takesMinus(key))) return undefined;
   if (open === "" && close !== "") return undefined;
   return { key, negated: minus !== "", value, quoted: open !== "", closed: open === "" || close !== "" };
 }
@@ -106,6 +126,7 @@ export function complete(text: string, vocabulary: readonly Tag[], space: boolea
   const read = readTerm(body.slice(start));
   if (!read || !read.closed || read.value.trim() === "") return undefined;
   if (isTagKey(read.key) && tagsNamed(read.key, read.value, vocabulary).length === 0) return undefined;
+  if (read.key === "medium" && !mediumKnown(read.value, vocabulary)) return undefined;
   const term: SearchTerm = { key: read.key, value: read.value.trim(), negated: read.negated };
   return { term, text: body.slice(0, start) };
 }
@@ -128,7 +149,7 @@ export const removeTerm = (terms: readonly SearchTerm[], term: SearchTerm): Sear
 export const namesSource = (terms: readonly SearchTerm[]): boolean =>
   terms.some((t) => t.key === "site" || t.key === "batch");
 
-/** How a chip looks: crossed out for a tag the files must not have. */
+/** How a chip looks: crossed out for a tag or a medium the files must not have. */
 export const chipVariant = (term: SearchTerm): "filter" | "excluded" => (term.negated ? "excluded" : "filter");
 
 /** The name a tag chip shows: the tag's own, when the vocabulary has it; else the name typed, `_` as a space. */

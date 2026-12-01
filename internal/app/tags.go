@@ -113,8 +113,7 @@ func (s *TagService) InView(f api.Filter) ([]api.TagInView, error) {
 	if err != nil || !found {
 		return []api.TagInView{}, storeError(err, errFolderUnknown())
 	}
-	q.AllTags, q.AnyTags, q.NoTags, q.TagSets, q.SuggestedTags, q.Order = nil, nil, nil, nil, nil, nil
-	uses, err := s.core.Counts.InView(ctx, q)
+	uses, err := s.core.Counts.InView(ctx, withoutTagFilters(q))
 	if err != nil {
 		return nil, storeError(err, errFolderUnknown())
 	}

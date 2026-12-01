@@ -325,7 +325,7 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 func broad(q c.Query) bool {
 	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && len(q.Kinds) == 0 &&
 		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview &&
-		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags) == 0
+		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.Media)+len(q.NoMedia) == 0
 }
 
 // leftOut is the files the query (?) does not match.

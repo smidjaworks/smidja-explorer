@@ -79,7 +79,7 @@ var reads = []string{
 	"Aliases", "Assignments", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage", "BatchPictures",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
-	"CountMarkers", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
+	"CountMarkers", "CountMediaIn", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
 	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExportIDs", "FailedJobs", "FailedOf", "FileCounts",
 	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",

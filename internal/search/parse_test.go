@@ -37,17 +37,19 @@ func TestParse(t *testing.T) {
 		}}},
 		{"person:lee medium:photo subject:cosplay general:coat meta:scan copyright:genshin", Parsed{Tags: []TagTerm{
 			{Name: "lee", Type: c.TagPerson},
-			{Name: "photo", Type: c.TagMedium},
 			{Name: "cosplay", Type: c.TagSubject},
 			{Name: "coat", Type: c.TagGeneral},
 			{Name: "scan", Type: c.TagMeta},
 			{Name: "genshin", Type: c.TagSeries},
-		}}},
+		}, Media: []MediumTerm{{Value: "photo"}}}},
 		{`-Artist:"xyz art" META:wip`, Parsed{Tags: []TagTerm{
 			{Name: "xyz art", Type: c.TagArtist, Negated: true}, {Name: "wip", Type: c.TagMeta},
 		}}},
-		{"medium:AI-generated -medium:ai-generated", Parsed{Tags: []TagTerm{
-			{Name: "AI-generated", Type: c.TagMedium}, {Name: "ai-generated", Type: c.TagMedium, Negated: true},
+		{"medium:AI-generated -medium:ai-generated", Parsed{Media: []MediumTerm{
+			{Value: "AI-generated"}, {Value: "ai-generated", Negated: true},
+		}}},
+		{`medium:art MEDIUM:"3D render" -medium:sketch medium:`, Parsed{Media: []MediumTerm{
+			{Value: "art"}, {Value: "3D render"}, {Value: "sketch", Negated: true},
 		}}},
 		{"artist:re:zero", Parsed{Tags: []TagTerm{{Name: "re:zero", Type: c.TagArtist}}}},
 		{"person:", Parsed{}},

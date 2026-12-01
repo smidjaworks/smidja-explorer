@@ -108,6 +108,7 @@ func Run(t *testing.T, open func(t *testing.T) Store) {
 	maps.Copy(tests, tagman3Tests)
 	maps.Copy(tests, tagIdentityTests)
 	maps.Copy(tests, searchTests)
+	maps.Copy(tests, mediaTests)
 	maps.Copy(tests, collectionTests)
 	maps.Copy(tests, undoTests)
 	maps.Copy(tests, exchangeTests)

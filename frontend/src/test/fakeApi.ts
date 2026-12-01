@@ -61,6 +61,7 @@ import type {
   TagMedia,
   TagCount,
   TagInView,
+  MediumInView,
   TagOnFile,
   ThumbCleanup,
   TrayText,
@@ -696,6 +697,10 @@ function fakeTags({ act }: Refusals) {
       (await store.counts(await filesIn(dir, { ...listing, allTags: [], suggestedTags: [] }, () => undefined))).map(
         (c) => ({ ...c, kind: vocabulary.get(c.tag)?.type ?? "general", suggested: 0 }),
       ),
+    ),
+    /** Every group of the medium filter at 0; a test gives counts with mockResolvedValue. */
+    mediaInView: vi.fn(async (_dir: number, _listing: Listing): Promise<MediumInView[]> =>
+      ["photo", "art", "ai", "screenshot"].map((key) => ({ key, count: 0, tags: [] })),
     ),
     setTagDescription: vi.fn(async (tag: number, text: string): Promise<void> => {
       await act();

@@ -79,6 +79,8 @@ import type {
   SkippedAliasDTO,
   TagCompletion as TagCompletionDTO,
   TagInView,
+  MediumInView as MediumInViewDTO,
+  MediumTagInView,
 } from "../bindings/reflib/internal/api/models";
 import { gapCheck } from "./revs";
 import type {
@@ -921,6 +923,16 @@ export const takeOffTag = (files: readonly number[], tag: number): Promise<void>
 /** The tags of the files a folder's listing shows, its tag filters left out (board 53): confirmed and suggested, by kind in the kind order, then the most files first. */
 export const tagsInView = (dir: number, listing: Listing): Promise<TagInView[]> =>
   TagService.InView(inFolder(dir, listing)).then((c) => c ?? []);
+/** A group of the medium filter with how many files of a view are in it, and its tags each with theirs (board 58). */
+export interface MediumInView extends Omit<MediumInViewDTO, "tags"> {
+  tags: readonly MediumTagInView[];
+}
+export type { MediumTagInView };
+/** The files of a folder's listing in each group of the medium filter and each of its tags, its tag and medium filters left out (board 58). */
+export const mediaInView = (dir: number, listing: Listing): Promise<MediumInView[]> =>
+  TagService.MediaInView(inFolder(dir, listing)).then((list) =>
+    (list ?? []).map((g) => ({ ...g, tags: g.tags ?? [] })),
+  );
 /** Stores what an image with the tag shows (ADR 0036). */
 export const setTagDescription = (tag: number, text: string): Promise<void> => TagService.SetDescription(tag, text);
 
