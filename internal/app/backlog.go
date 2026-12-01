@@ -18,7 +18,9 @@ import (
 // thumbnail and its probe, in the background, through the job queue. What
 // is on screen does not wait for it; the thumbnail route makes that at once
 // (ADR 0026). The backlog stops for the owner's pause, for the governor,
-// after a write to a store failed, and while the worker is not answering.
+// after a write to a store failed, and while the worker is away: starting,
+// starting again after a crash, or failed. A worker that rests is not away:
+// the backlog's next request starts it again (ADR 0040).
 
 // backlogBatch is how many jobs one Take hands out. A Take sorts the whole
 // queue, so it is not done for every file.
@@ -33,7 +35,8 @@ const backlogPlaces = 5
 // backlogRetry is how long a job that failed for a passing reason waits.
 const backlogRetry = time.Minute
 
-// backlogIdle is how often a backlog that waits for the worker looks again.
+// backlogIdle is how long background work waits before it looks again
+// after a passing error, or while the governor holds heavy work.
 const backlogIdle = time.Second
 
 // progressEvery is the shortest time between two jobs.progress events.
@@ -52,7 +55,7 @@ var errStopped = errors.New("a write failed; the backlog stopped")
 type Backlog struct {
 	lib    c.Library
 	thumbs *Thumbs
-	ready  func() bool // whether the worker answers
+	ready  func() bool // whether the worker takes requests: it answers, or it rests and one wakes it
 	places int         // jobs with the worker at once
 	// Skip leaves out a file by its name: the excluded names. nil skips none. Set it before Start.
 	Skip func(name string) bool
@@ -213,7 +216,9 @@ func (b *Backlog) loop(ctx context.Context) {
 }
 
 // waitTurn returns when the backlog may run: not paused, and the worker
-// answers. It returns false once Stop was called.
+// takes requests. It returns false once Stop was called. It waits for a
+// kick: each change of pause, hold or stop kicks the loop, and so does each
+// change of the worker's state (WorkerHost.Changed).
 func (b *Backlog) waitTurn(ctx context.Context) bool {
 	for {
 		if ctx.Err() != nil {
@@ -222,7 +227,7 @@ func (b *Backlog) waitTurn(ctx context.Context) bool {
 		if !b.isPaused() && b.ready() {
 			return true
 		}
-		if !b.sleep(ctx, backlogIdle) {
+		if !b.sleep(ctx, 0) {
 			return false
 		}
 	}

@@ -1,6 +1,6 @@
 # 0051: Keep the last count, recount it in the background
 
-Status: Proposed. Changes [0019](0019-ui-to-app-communication.md) §2 for counts; adds to [0045](0045-phase-3-merge-review-and-search.md) §7 (the review counts) and to [0048](0048-one-line-per-kind-of-background-work.md).
+Status: Accepted. Changes [0019](0019-ui-to-app-communication.md) §2 for counts; adds to [0045](0045-phase-3-merge-review-and-search.md) §7 (the review counts) and to [0048](0048-one-line-per-kind-of-background-work.md).
 
 ## Context
 
@@ -163,12 +163,12 @@ Each step is one change, merged on its own:
 3. **Sites and the tag list.** The sidebar's sites from `counts.changed`; `tags.changed` stops reading the vocabulary for its uses.
 4. **Tags in this view and the tag manager's suggested uses.**
 
-## Open questions for the owner
+## Settled with the owner
 
-1. **How long a burst settles.** Proposal: counted again after 200 ms without a mark, and at the latest 1 s after the first mark of a burst. An answer's own number shows at once anyway (§4); 1 s is the rate the merge sends counts today. A longer limit (2 s) would halve the merge's counting while it runs, if that shows in the Queue.
-2. **Which counts go first.** Proposal: the order of §5, in the steps of §7: the review counts first (felt after every answer), then the sidebar's sites and the tag list, then "Tags in this view" and the tag manager. The batches stay as they are; the whole-library listing is a decision of its own.
-3. **Whether a screen shows that a count is being recounted.** Proposal: no indicator. A held count is at most about 1.5 s behind, the screen that changed something moves its own number at once, and a sign that comes and goes once a second while the merge runs would draw the eye to nothing.
-4. **Whether to keep a periodic recount as a safety net** (the owner's idea for the event bus). Proposal: not needed. A held count is always counted by SQL in full, so it cannot drift as a count kept by adding and subtracting can; the only fault left is a write that does not mark, which leaves a count stale until the next mark of that area. The tests of §6 catch that (the table, the reflection walk, and no count changing without its mark); a periodic recount would hide such a fault instead, and cost about 0.8 s of a core each time. Every count is counted afresh at each start.
+- A burst is counted again 200 ms after its last mark, and at the latest 1 s after its first (§3).
+- The counts move in the order of §5, in the steps of §7.
+- No screen shows that a count is being recounted.
+- No periodic recount: every count is counted by SQL in full, the tests of §6 catch a write that does not mark, and every count is counted afresh at each start.
 
 ## Alternatives considered
 

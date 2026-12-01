@@ -1,6 +1,8 @@
 package workertest
 
 import (
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
@@ -90,6 +92,8 @@ func (f *fake) answer(req c.Request) (any, *c.WorkerError) {
 		return f.embed(req.Params)
 	case c.MethodTag:
 		return f.tag(req.Params)
+	case c.MethodThumbnail:
+		return thumbnail(req.Params)
 	default:
 		return nil, fail(c.ErrUnsupported, "not in the fake")
 	}
@@ -146,6 +150,27 @@ func (f *fake) ready(model string, in c.InputParams) (c.LoadModelParams, *c.Work
 		return p, fail(c.ErrBadRequest, "no ids")
 	}
 	return p, nil
+}
+
+// thumbnail answers a thumbnail of a file that exists with a few bytes
+// naming it, and the probe made from its content when asked; any other path
+// is unsupported.
+func thumbnail(raw json.RawMessage) (any, *c.WorkerError) {
+	var p c.ThumbnailParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, fail(c.ErrBadRequest, err.Error())
+	}
+	body, err := os.ReadFile(p.Path)
+	if err != nil {
+		return nil, fail(c.ErrUnsupported, "not in the fake")
+	}
+	res := c.ThumbnailResult{Width: 1, Height: 1, Data: []byte("fake thumbnail of " + filepath.Base(p.Path))}
+	if p.Probe {
+		sum := md5.Sum(body)
+		res.MD5, res.SourceFormat = hex.EncodeToString(sum[:]), "png"
+		res.Grey, res.Metadata = make([]byte, 32*32), map[string]string{}
+	}
+	return res, nil
 }
 
 func (f *fake) embed(raw json.RawMessage) (any, *c.WorkerError) {

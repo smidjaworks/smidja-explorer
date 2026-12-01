@@ -416,7 +416,7 @@ Asked for by the owner after 1c, and before phase 2 because they are about the w
   - [x] Closing hides the window; the first close asks once (Keep running, Quit instead, Don't ask again); Quit, and Ctrl+Q in the window, ask while a copy or move runs.
   - [x] Settings › Background work: "When the window is closed" and "Start with Windows, in the tray" (off), the latter through Wails' autostart with `--tray`.
   - [x] The webview closed after 5 minutes hidden and built again from the saved tabs.
-  - [x] The worker exits after 5 minutes with no request ("resting" on the queue screen and the status line) and starts again at the next one.
+  - [x] The worker exits after 5 minutes with no request ("resting" on the queue screen and the status line) and starts again at the next one; background work queued while it rests (a file copied in) starts it, and the thumbnail backlog waits for a worker coming back on its state changes, not a timer.
   - [ ] Memory while idle in the tray measured; only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)).
 - [x] Pinned folders and files at the top of the sidebar (board 34, [0041](adr/0041-pinned-items-in-the-sidebar.md)).
   - [x] The `pins` table (migration `20261125000009_pins`), its five store methods in `sqlitelib`, `memlib` and `libtest`; pruning keeps pinned folders.
