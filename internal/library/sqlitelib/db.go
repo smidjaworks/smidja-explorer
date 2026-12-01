@@ -58,7 +58,7 @@ func Open(ctx context.Context, path string) (*Library, error) {
 func Connect(path string) (*bun.DB, error) { return sqlitedb.Connect(path) }
 
 // Close flushes and closes the file.
-func (l *Library) Close() error { return l.db.Close() }
+func (l *Library) Close() error { return sqlitedb.Close(l.db) }
 
 // SetClock replaces the clock used for every timestamp. Tests use it.
 func (l *Library) SetClock(now func() time.Time) { l.clock = now }

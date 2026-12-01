@@ -211,27 +211,35 @@ func keys(set map[int64]bool) []int64 {
 	return out
 }
 
+// batchOnDisk is the files of batch b that are on disk in a library
+// folder; the query that uses it joins batches as b.
+const batchOnDisk = `FROM batch_files AS bf JOIN files AS f ON f.id = bf.file_id
+	WHERE bf.batch_id = b.id AND f.missing = FALSE AND f.deleted_at = 0 AND f.dir_id IN ` + inLibraries
+
 // libraryBatches selects the batches with the number of their files on
-// disk in a library folder; a batch with none is left out.
+// disk in a library folder; a batch with none is left out. Each batch is
+// counted on its own, so a page newest first reads the batches it lists
+// and stops: grouping every batch's files first made each page cost as
+// much as the whole library.
 func (l *Library) libraryBatches() *bun.SelectQuery {
 	return l.db.NewSelect().TableExpr("batches AS b").
-		ColumnExpr("b.id, b.site, b.dir_id, b.label, b.started_at, b.ended_at, COUNT(*) AS file_count").
-		Join("JOIN batch_files AS bf ON bf.batch_id = b.id").
-		Join("JOIN files AS f ON f.id = bf.file_id").
-		Where("f.missing = FALSE").Where("f.deleted_at = 0").Where("f.dir_id IN " + inLibraries).
-		GroupExpr("b.id")
+		ColumnExpr("b.id, b.site, b.dir_id, b.label, b.started_at, b.ended_at").
+		ColumnExpr("(SELECT COUNT(*) " + batchOnDisk + ") AS file_count").
+		Where("EXISTS (SELECT 1 " + batchOnDisk + ")")
 }
 
 func (l *Library) BatchPage(ctx context.Context, offset, limit int) ([]c.Batch, int, error) {
 	var total int
-	if err := l.db.NewSelect().TableExpr("(?) AS lb", l.libraryBatches()).ColumnExpr("COUNT(*)").Scan(ctx, &total); err != nil {
+	err := l.db.NewSelect().TableExpr("batches AS b").ColumnExpr("COUNT(*)").
+		Where("EXISTS (SELECT 1 "+batchOnDisk+")").Scan(ctx, &total)
+	if err != nil {
 		return nil, 0, err
 	}
 	if limit < 0 {
 		limit = -1
 	}
 	var rows []batchRow
-	err := l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").
+	err = l.libraryBatches().OrderExpr("b.started_at DESC, b.id DESC").
 		Offset(int64(max(offset, 0))).Limit(int64(limit)).Scan(ctx, &rows)
 	if err != nil {
 		return nil, 0, err

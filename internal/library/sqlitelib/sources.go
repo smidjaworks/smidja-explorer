@@ -54,7 +54,7 @@ func (l *Library) PutSource(ctx context.Context, s c.Source) (c.SourceID, error)
 	err := l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
 		if row.ID == 0 && row.PostURL != "" {
 			err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
-				Where("post_url = ?", row.PostURL).Where("media_url = ?", row.MediaURL).Scan(ctx, &row.ID)
+				Apply(samePost(row)).Scan(ctx, &row.ID)
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
@@ -266,4 +266,14 @@ func storedFiles(ctx context.Context, tx bun.Tx, files []c.FileID) ([]int64, err
 	err := tx.NewSelect().Model((*fileRow)(nil)).Column("id").
 		Where("id IN (?)", bun.List(sqlitedb.IDs(files))).Scan(ctx, &known)
 	return known, err
+}
+
+// samePost keeps the stored post with the row's addresses. The term
+// post_url <> ” is what lets SQLite use the partial index sources_post
+// for a bound address; without it each lookup read every source, and
+// reading the sources of a large library slowed down file by file.
+func samePost(row sourceRow) func(*bun.SelectQuery) *bun.SelectQuery {
+	return func(q *bun.SelectQuery) *bun.SelectQuery {
+		return q.Where("post_url <> ''").Where("post_url = ?", row.PostURL).Where("media_url = ?", row.MediaURL)
+	}
 }
