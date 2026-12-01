@@ -10,6 +10,7 @@ import { formatNumber, t } from "../i18n";
 import { closeHistory, historyShown } from "../tabs";
 import { Banner, Button, EmptyState, Heading, ListRow, type ListCell } from "../ui";
 import * as undo from "../undo";
+import { HistoryMenu, openStepMenu } from "./HistoryMenu";
 import { Problem } from "./Problem";
 import { leftText, stateText, stepText, whenText } from "./stepText";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
@@ -39,6 +40,7 @@ function OpenHistory(): JSX.Element {
         <Top />
         <Left />
         <Steps />
+        <HistoryMenu />
       </section>
     </div>
   );
@@ -99,10 +101,15 @@ function cells(step: Step): ListCell[] {
   ];
 }
 
-/** One step: a click chooses it for "Undo to here". */
+/** One step: a click chooses it for "Undo to here"; a right click opens its menu. */
 function StepLine({ step }: StepLineProps): JSX.Element {
   return (
-    <div role="none" class="tagman__row" onClick={() => (undo.chosen.value = step.id)}>
+    <div
+      role="none"
+      class="tagman__row"
+      onClick={() => (undo.chosen.value = step.id)}
+      onContextMenu={(e) => openStepMenu(step.id, e)}
+    >
       <ListRow
         columns={COLUMNS}
         cells={cells(step)}

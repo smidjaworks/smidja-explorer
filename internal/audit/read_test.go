@@ -82,11 +82,16 @@ func TestEntriesFilter(t *testing.T) {
 		q    Query
 		want int
 	}{
-		{"by", Query{By: "job.transfer"}, 10},
+		{"by", Query{By: []string{"job.transfer"}}, 10},
 		{"job", Query{Job: "transfer"}, 10},
 		{"step", Query{Step: 107}, 1},
-		{"op", Query{Op: "rename"}, 1},
-		{"result", Query{Result: "refused"}, 1},
+		{"op", Query{Op: []string{"rename"}}, 1},
+		{"result", Query{Result: []string{"refused"}}, 1},
+		{"any of the results", Query{Result: []string{"refused", "ok"}}, 35},
+		{"any of the ops", Query{Op: []string{"rename", "mkdir"}}, 31},
+		{"any of the callers", Query{By: []string{"job.transfer", "ui.newfolder"}}, 30},
+		{"changes", Query{Kind: KindChange}, 35},
+		{"reads", Query{Kind: KindRead}, 0},
 		{"path, any case", Query{Path: "D01"}, 10},
 		{"days", Query{From: start.Add(10 * time.Minute), To: start.Add(20 * time.Minute)}, 10},
 		{"before", Query{Before: 5}, 1},
@@ -96,7 +101,7 @@ func TestEntriesFilter(t *testing.T) {
 			t.Errorf("%s: %d entries, want %d", tc.name, len(got), tc.want)
 		}
 	}
-	if e := all(t, r.log, Query{Op: "rename"})[0]; e.Err != "name_taken" || e.From != r.at("a.png") {
+	if e := all(t, r.log, Query{Op: []string{"rename"}})[0]; e.Err != "name_taken" || e.From != r.at("a.png") {
 		t.Errorf("the refused rename: %+v", e)
 	}
 }
@@ -145,7 +150,7 @@ func TestSummaryCountsADay(t *testing.T) {
 	r.put(t, "b.png", "b")
 	_ = r.files.Rename(ctx, r.at("a.png"), r.at("b.png"))
 	must(t, r.log.Close())
-	s, err := r.log.Summary(start, start.Add(24*time.Hour))
+	s, err := r.log.Summary(start, start.Add(24*time.Hour), nil)
 	must(t, err)
 	if s.Ops["mkdir"] != 12 || s.Ops["create"] != 2 || s.Ops["commit"] != 2 || s.Ops["rename"] != 1 || s.Ops["list"] != 1 {
 		t.Errorf("ops: %v", s.Ops)
@@ -153,7 +158,7 @@ func TestSummaryCountsADay(t *testing.T) {
 	if s.Results["ok"] != 16 || s.Results["refused"] != 1 {
 		t.Errorf("results: %v", s.Results)
 	}
-	if s, _ = r.log.Summary(start.Add(-24*time.Hour), start); len(s.Ops) != 0 {
+	if s, _ = r.log.Summary(start.Add(-24*time.Hour), start, nil); len(s.Ops) != 0 {
 		t.Errorf("the day before: %v", s.Ops)
 	}
 }
@@ -173,13 +178,22 @@ func TestSummaryCountsARangeOfDaysAcrossRotations(t *testing.T) {
 		t.Fatalf("the log did not rotate enough: %v", err)
 	}
 	from, to := start.Add(24*time.Hour), start.Add(4*24*time.Hour)
-	s, err := r.log.Summary(from, to)
+	s, err := r.log.Summary(from, to, nil)
 	must(t, err)
 	if s.Ops["mkdir"] != 24 || s.Results["ok"] != 24 {
 		t.Errorf("three days: %v %v, want 24 of each", s.Ops, s.Results)
 	}
-	if s, _ = r.log.Summary(time.Time{}, time.Time{}); s.Ops["mkdir"] != 40 {
+	var read []int
+	if s, _ = r.log.Summary(time.Time{}, time.Time{}, func(n int) { read = append(read, n) }); s.Ops["mkdir"] != 40 {
 		t.Errorf("all the log keeps: %v", s.Ops)
+	}
+	if len(read) < 4 || read[0] != 1 || read[len(read)-1] != len(read) {
+		t.Errorf("the files read, as told: %v", read)
+	}
+	read = nil
+	all(t, r.log, Query{Progress: func(n int) { read = append(read, n) }})
+	if len(read) < 4 || read[0] != 1 {
+		t.Errorf("the files the entries were read from, as told: %v", read)
 	}
 }
 

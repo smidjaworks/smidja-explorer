@@ -3275,3 +3275,134 @@ textarea {
   gap: var(--space-2);
   margin-block: var(--space-3) var(--space-2);
 }
+
+/* ---- the file log (board 62): laid out as the tag manager, the chosen entry at the right ---- */
+
+.filelog__body {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.filelog__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: var(--space-4);
+}
+
+.filelog__top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.filelog__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filelog__days {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.filelog__choose {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 6;
+}
+
+.filelog__path {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.filelog__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filelog__sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.filelog__sum--ops {
+  flex: 2 1 520px;
+}
+
+.filelog__sum--results {
+  flex: 3 1 640px;
+}
+
+.filelog__sum .ap-heading {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.filelog__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.filelog__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filelog__table {
+  min-height: 0;
+}
+
+.filelog__row {
+  cursor: default;
+  border-radius: var(--radius-sm);
+}
+
+.filelog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.filelog__mute {
+  color: var(--mute);
+}
+
+.filelog__chosen {
+  display: flex;
+  flex: 0 0 440px;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.filelog__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}

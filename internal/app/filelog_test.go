@@ -168,3 +168,67 @@ func TestTheFileLogsCodesMatch(t *testing.T) {
 		t.Error("the kinds or results differ")
 	}
 }
+
+// Show the file in Explorer (board 62): where a done move put the file,
+// the source of one that failed, the folder of a file sent to the recycle
+// bin, the folder of a file gone since; an entry not in the log is not found.
+func TestShowTheFileOfAnEntry(t *testing.T) {
+	core, plat, root := newCore(t)
+	logs := t.TempDir()
+	core.UseFileLog(audit.NewLog(logs), nil, nil)
+	svc := NewFileLogService(core)
+	at := func(name string) string { return filepath.Join(root, name) }
+	line := func(seq int, phase, op, fields, result string) string {
+		s := fmt.Sprintf(`{"t":1,"seq":%d,"phase":%q,"op":%q,%s,"by":"ui.rename","action":"a%d"`, seq, phase, op, fields, seq)
+		if phase == "end" {
+			s += fmt.Sprintf(`,"result":%q,"begin":%d`, result, seq-1)
+		}
+		return s + "}\n"
+	}
+	jsonPath := func(p string) string { return strings.ReplaceAll(p, "\\", "\\\\") }
+	moved := fmt.Sprintf(`"from":"%s","to":"%s"`, jsonPath(at("gone.png")), jsonPath(at("a.png")))
+	failed := fmt.Sprintf(`"from":"%s","to":"%s"`, jsonPath(at("b.tif")), jsonPath(at("x.tif")))
+	trashed := fmt.Sprintf(`"paths":["%s"]`, jsonPath(at(`sub\gone.jpg`)))
+	text := line(1, "begin", "move", moved, "") + line(2, "end", "move", moved, "ok") +
+		line(3, "begin", "move", failed, "") + line(4, "end", "move", failed, "failed") +
+		line(5, "begin", "trash", trashed, "") + line(6, "end", "trash", trashed, "ok") +
+		line(7, "begin", "rename", fmt.Sprintf(`"from":"%s","to":"%s"`, jsonPath(at("old.png")), jsonPath(at("new.png"))), "")
+	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
+	for _, seq := range []int64{1, 3, 5, 7} {
+		must(t, svc.RevealEntry(seq))
+	}
+	want := []string{at("a.png"), at("b.tif"), at("sub"), root}
+	if fmt.Sprint(plat.Revealed) != fmt.Sprint(want) {
+		t.Errorf("revealed %v, want %v", plat.Revealed, want)
+	}
+	if err := svc.RevealEntry(2); code(err) != api.APINotFound {
+		t.Errorf("an end line's seq: %v", err)
+	}
+}
+
+// An unfinished change of this run still runs; one of a run before, the
+// app stopped during it. The reading is told file by file.
+func TestAnUnfinishedChangeOfThisRunStillRuns(t *testing.T) {
+	core, _, _ := newCore(t)
+	logs := t.TempDir()
+	var told []api.FileLogReading
+	core.UseFileLog(audit.NewLog(logs), nil, func(name string, data any) {
+		if r, ok := data.(api.FileLogReading); ok && name == api.EvFileLogReading {
+			told = append(told, r)
+		}
+	})
+	svc := NewFileLogService(core)
+	now := c.NewAction()
+	text := fmt.Sprintf(`{"t":1,"seq":1,"phase":"begin","op":"mkdir","path":"x","by":"ui.new-folder","action":"a1-1"}
+{"t":2,"seq":2,"phase":"begin","op":"mkdir","path":"y","by":"ui.new-folder","action":%q}
+`, now)
+	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(text), 0o644))
+	page, err := svc.Entries(api.FileLogQuery{Kind: api.FileLogChange, Result: []string{api.FileLogUnfinished}})
+	must(t, err)
+	if len(page.Entries) != 2 || !page.Entries[0].Running || page.Entries[1].Running {
+		t.Errorf("the unfinished changes: %+v", page.Entries)
+	}
+	if len(told) == 0 || told[0] != (api.FileLogReading{Read: 1, Of: 1}) || told[len(told)-1].Read > 1 {
+		t.Errorf("the reading told %v", told)
+	}
+}

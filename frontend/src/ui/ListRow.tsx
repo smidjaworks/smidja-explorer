@@ -10,6 +10,8 @@ export interface ListCell {
   onClick?: (event: MouseEvent) => void;
   /** In the header: the table is in this column's order, this way round. */
   sort?: "ascending" | "descending";
+  /** Its words in the tone's colour: a state said in a word, such as Done or Failed. */
+  tone?: "ok" | "warn" | "danger";
 }
 
 export interface ListRowProps {
@@ -22,6 +24,8 @@ export interface ListRowProps {
   selected?: boolean;
   /** For files the library does not manage. */
   muted?: boolean;
+  /** A bar at the start of a row that must stand out: warn, or danger for a failure. Not on the header. */
+  tone?: "warn" | "danger";
 }
 
 export interface HeaderCellProps {
@@ -54,8 +58,15 @@ export function ListRow({
   header = false,
   selected = false,
   muted = false,
+  tone,
 }: ListRowProps): JSX.Element {
-  const classes = cx("ap-lrow", header && "is-header", selected && "is-selected", muted && "is-muted");
+  const classes = cx(
+    "ap-lrow",
+    header && "is-header",
+    selected && "is-selected",
+    muted && "is-muted",
+    !header && tone && `ap-lrow--${tone}`,
+  );
   return (
     <div
       class={classes}
@@ -67,7 +78,11 @@ export function ListRow({
         header ? (
           <HeaderCell key={i} cell={cell} />
         ) : (
-          <span key={i} role="cell" class={cell.mono ? "ap-mono" : undefined}>
+          <span
+            key={i}
+            role="cell"
+            class={cx(cell.mono && "ap-mono", cell.tone && `ap-lrow__cell--${cell.tone}`) || undefined}
+          >
             {cell.text}
           </span>
         ),

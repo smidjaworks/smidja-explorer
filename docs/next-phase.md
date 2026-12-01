@@ -261,6 +261,7 @@ These items do not depend on each other and can run in parallel.
 - **Item 14, the file log tab.**
   - Built on part 2e.
   - A new tab in `tabs.ts`, a state module with paging and filters and its tests, and a `VirtualGrid` of rows.
+  - Built 2026-12-01 on its branch (plan, across phases, file gateway step 8). Go gained what the board needed: lists of ops, results and callers and a kind in `FileLogQuery`, `FileLogEntry.running`, `FileLogAPI.RevealEntry` and the `filelog.reading` event for the bar. Board 62 was brought in step with what was built (its "As built" note).
 - **Item 4, reopening an import's result.**
   - Built on part 2f.
   - `fi.resultOpen` gets an opener that loads the result by its step. The History row and the toast get the action.

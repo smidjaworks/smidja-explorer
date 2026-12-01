@@ -24,6 +24,32 @@ const shortDateTimes = cached(
 const times = cached((locale) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }));
 const dayMonths = cached((locale) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }));
 const percents = cached((locale) => new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }));
+const clocks = cached(
+  (locale) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", second: "2-digit" }),
+);
+const moments = cached(
+  (locale) =>
+    new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      fractionalSecondDigits: 3,
+    }),
+);
+const longDays = cached(
+  (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }),
+);
+const weekdays = cached(
+  (locale) => new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
+);
+const durationUnits = cached((locale) =>
+  (["millisecond", "second", "minute"] as const).map(
+    (unit) => new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: 1 }),
+  ),
+);
 
 /** Units of `Intl`, each 1024 of the one before, as Windows counts them. */
 const SIZE_UNITS: readonly string[] = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
@@ -79,6 +105,32 @@ export const timeIn = (locale: string, ms: number): string => times(locale).form
 
 /** The day and the month alone: "26 Nov". */
 export const dayMonthIn = (locale: string, ms: number): string => dayMonths(locale).format(ms);
+
+/** The time of day to the second: "14:31:40", for a row of the file log. */
+export const clockIn = (locale: string, ms: number): string => clocks(locale).format(ms);
+
+/** A day and a time to the millisecond: "1 December 2026, 14:22:07.418". */
+export const momentIn = (locale: string, ms: number): string => moments(locale).format(ms);
+
+/** A day written out with its year: "1 December 2026". */
+export const longDayIn = (locale: string, ms: number): string => longDays(locale).format(ms);
+
+/** A day by the name of its weekday: "Saturday, 29 November". */
+export const weekdayIn = (locale: string, ms: number): string => weekdays(locale).format(ms);
+
+/** A range of days, the month and year written once where both ends share them. */
+export const dayRangeIn = (locale: string, from: number, to: number): string =>
+  to > from ? longDays(locale).formatRange(from, to) : longDays(locale).format(from);
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+
+/** How long something took: milliseconds under a second, then seconds, then minutes, to one place. */
+export function durationIn(locale: string, ms: number): string {
+  const [millis, seconds, minutes] = durationUnits(locale);
+  if (ms < SECOND || !seconds || !minutes) return (millis ?? numbers(locale)).format(Math.round(ms));
+  return ms < MINUTE ? seconds.format(ms / SECOND) : minutes.format(ms / MINUTE);
+}
 
 /** A share from 0 to 1 as a whole percentage. */
 export const percentIn = (locale: string, share: number): string => percents(locale).format(share);

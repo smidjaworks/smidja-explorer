@@ -1,6 +1,6 @@
 // The file log in Settings › Files (design boards 7 and 56), over a fake
 // API: where it is and how large, the reads, the warning while every read is
-// on, Show the file log, and the banner while the log cannot be written.
+// on, Show in Explorer and Open the file log, and the banner while the log cannot be written.
 
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
@@ -20,8 +20,16 @@ describe("Settings, file log", () => {
   it("says where the log is, how large, and shows it in Explorer", async () => {
     const { api } = await opened();
     expect(screen.getByText("2.4 MB · 3 older files, 100 MB at most")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Show the file log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show in Explorer" }));
     await vi.waitFor(() => expect(api.revealFileLog).toHaveBeenCalled());
+  });
+
+  it("opens the file log in its own tab (board 62)", async () => {
+    const { api } = await opened();
+    const tabs = await import("../tabs");
+    fireEvent.click(screen.getByRole("button", { name: "Open the file log" }));
+    expect(tabs.fileLogShown()).toBe(true);
+    await vi.waitFor(() => expect(api.fileLogEntries).toHaveBeenCalled());
   });
 
   it("stores the reads, and warns while every read is on", async () => {

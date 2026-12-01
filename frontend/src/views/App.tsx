@@ -21,6 +21,7 @@ import { FolderImportDialogs } from "./FolderImport";
 import { ImportUndoDialog } from "./ImportResult";
 import { Duplicates } from "./Duplicates";
 import { History } from "./History";
+import { FileLog } from "./FileLog";
 import { Lookalikes } from "./Lookalikes";
 import { Similar } from "./Similar";
 import { KeysHelp } from "./KeysHelp";
@@ -55,6 +56,7 @@ export function App(): JSX.Element {
         <Duplicates />
         <Review />
         <History />
+        <FileLog />
         <Batches />
         <TagMatch />
         <Models />

@@ -40,12 +40,15 @@ type FileLogQuery struct {
 	// before; 0 from the newest.
 	Before int64 `json:"before"`
 	// Limit is how many entries at most: 0 is 200, 1000 at most.
-	Limit  int    `json:"limit"`
-	Op     string `json:"op"`     // mkdir, rename, copy, move, trash, ... (ADR 0050 §3)
-	Result string `json:"result"` // ok, refused, failed, stopped or unfinished
-	By     string `json:"by"`     // the actor's caller, as written
-	Job    string `json:"job"`
-	Step   int64  `json:"step"` // the undo step of the entry's action
+	Limit int `json:"limit"`
+	// Kind picks the changes (FileLogChange) or the reads (FileLogRead).
+	Kind string `json:"kind"`
+	// Op, Result and By pick the entries with any of the values given.
+	Op     []string `json:"op"`     // mkdir, rename, copy, move, trash, ... (ADR 0050 §3)
+	Result []string `json:"result"` // ok, refused, failed, stopped or unfinished
+	By     []string `json:"by"`     // the actor's caller, as written
+	Job    string   `json:"job"`
+	Step   int64    `json:"step"` // the undo step of the entry's action
 	// From and To are the times the entries began in, Unix milliseconds:
 	// from From, before To; 0 leaves that end open. A day range is from
 	// the first day's midnight to the midnight after the last.
@@ -83,6 +86,19 @@ type FileLogEntry struct {
 	Result string         `json:"result"` // ok, refused, failed, stopped, unfinished; empty for counted reads
 	Err    string         `json:"err"`    // the error's code (ADR 0050 §3)
 	Ms     int64          `json:"ms"`     // how long it took; -1 when not known
+	// Running is true for an unfinished change of this run of the app: it
+	// still runs. Unfinished and false, the app stopped during it.
+	Running bool `json:"running"`
+}
+
+// EvFileLogReading tells how far the reading of the file log has gone
+// while Entries or Summary reads it: FileLogReading, after each file.
+const EvFileLogReading = "filelog.reading"
+
+// FileLogReading is the filelog.reading event.
+type FileLogReading struct {
+	Read int `json:"read"` // the files read so far
+	Of   int `json:"of"`   // the files the log keeps now
 }
 
 // FileLogPage is a page of entries, newest first.
@@ -119,4 +135,9 @@ type FileLogAPI interface {
 	// Reveal shows files.jsonl selected in Explorer, or the logs folder
 	// before the first line (board 56, Q20).
 	Reveal() error
+	// RevealEntry shows the file of the entry with this seq selected in
+	// Explorer (board 62): where a copy, move or rename put it when it was
+	// done, else where it was; for a file sent to the recycle bin, the
+	// folder it was in; the folder when the file is no longer there.
+	RevealEntry(seq int64) error
 }

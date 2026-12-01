@@ -1,6 +1,6 @@
 // Settings › Files: the file log (design boards 7 and 56, ADR 0050 §4, §5):
 // how much of the reading of files it writes down, where it is and how
-// large, and the way to it in Explorer. The only markup written here is
+// large, the way to its tab (board 62) and to it in Explorer. The only markup written here is
 // layout.
 
 import type { JSX } from "preact";
@@ -10,6 +10,7 @@ import { FILE_LOG_LEVELS } from "../api";
 import * as fl from "../filelog";
 import { formatSize, t } from "../i18n";
 import { Banner, Button, PropertyList, SegmentedControl, Heading } from "../ui";
+import { openFileLog } from "../tabs";
 
 /** The row of the file log: the reads, what each level writes, the warning while every read is on, and where the log is. */
 export function FileLogSettings(): JSX.Element {
@@ -51,7 +52,7 @@ export interface FileLogWhereProps {
   info: FileLogInfo | null;
 }
 
-/** Where the newest log file is, its size and the older files, and Show the file log. */
+/** Where the newest log file is, its size and the older files, Open the file log (board 62) and Show in Explorer. */
 function FileLogWhere({ info }: FileLogWhereProps): JSX.Element {
   return (
     <div class="settings__row">
@@ -59,7 +60,10 @@ function FileLogWhere({ info }: FileLogWhereProps): JSX.Element {
         <span class="settings__path">{info?.path ?? ""}</span>
         {info ? <span class="settings__count">{sizeLine(info)}</span> : null}
       </span>
-      <Button variant="quiet" size="sm" onClick={fl.reveal}>
+      <Button variant="primary" size="sm" onClick={() => openFileLog()}>
+        {t("settings.fileLog.open")}
+      </Button>
+      <Button variant="plain" size="sm" onClick={fl.reveal}>
         {t("settings.fileLog.show")}
       </Button>
     </div>

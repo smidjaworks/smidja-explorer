@@ -8,7 +8,7 @@ import { commandFor, isTyping, pinNumberFor } from "../keymap";
 import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagMatchShown, tagsShown } from "../tabs";
-import { compareShown, modelsShown } from "../tabs";
+import { compareShown, fileLogShown, modelsShown } from "../tabs";
 import { batchesShown, lookalikesShown, similarShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
@@ -34,6 +34,7 @@ const toolShown = (): boolean =>
   duplicatesShown() ||
   reviewShown() ||
   historyShown() ||
+  fileLogShown() ||
   batchesShown() ||
   tagMatchShown() ||
   modelsShown() ||

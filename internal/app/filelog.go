@@ -50,6 +50,7 @@ type fileLog struct {
 	log   *audit.Log
 	reads func(audit.ReadLevel) // tells the gateway a new level
 	revs  sequence
+	emit  Emit // filelog.reading, while the log is read back
 }
 
 // UseFileLog gives the core the file log: its row in the settings reads
@@ -57,7 +58,7 @@ type fileLog struct {
 // filelog.state is sent when the log stops being writable and when it is
 // written again (board 56).
 func (k *Core) UseFileLog(lg *audit.Log, reads func(audit.ReadLevel), emit Emit) {
-	k.fileLog = &fileLog{log: lg, reads: reads}
+	k.fileLog = &fileLog{log: lg, reads: reads, emit: emit}
 	f := k.fileLog
 	lg.OnState(func(writable bool) {
 		f.revs.send(emit, api.EvFileLog, func(rev api.Rev) (any, bool) {

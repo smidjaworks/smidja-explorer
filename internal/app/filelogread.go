@@ -1,10 +1,13 @@
 package app
 
 import (
+	"path/filepath"
 	"time"
 
 	"reflib/internal/api"
 	"reflib/internal/audit"
+
+	c "reflib/internal/contracts"
 )
 
 // Entries reads the entries of the file log q picks, newest first (ADR
@@ -14,8 +17,8 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 		return api.FileLogPage{}, errNotBuilt()
 	}
 	page, err := s.core.fileLog.log.Entries(audit.Query{
-		Before: q.Before, Limit: q.Limit, Op: q.Op, Result: q.Result, By: q.By, Job: q.Job, Step: q.Step,
-		From: timeOrZero(q.From), To: timeOrZero(q.To), Path: q.Path,
+		Before: q.Before, Limit: q.Limit, Kind: q.Kind, Op: q.Op, Result: q.Result, By: q.By, Job: q.Job,
+		Step: q.Step, From: timeOrZero(q.From), To: timeOrZero(q.To), Path: q.Path, Progress: s.reading(),
 	})
 	if err != nil {
 		return api.FileLogPage{}, s.unread(err)
@@ -30,11 +33,67 @@ func (s *FileLogService) Summary(from, to int64) (api.FileLogSummary, error) {
 		return api.FileLogSummary{}, errNotBuilt()
 	}
 	start, end := daysOf(from, to)
-	sum, err := s.core.fileLog.log.Summary(start, end)
+	sum, err := s.core.fileLog.log.Summary(start, end, s.reading())
 	if err != nil {
 		return api.FileLogSummary{}, s.unread(err)
 	}
 	return api.FileLogSummary{From: msOrZero(start), To: msOrZero(end), Ops: sum.Ops, Results: sum.Results}, nil
+}
+
+// reading sends filelog.reading after each log file a read back reads,
+// of the files the log keeps now; nil without an emit.
+func (s *FileLogService) reading() func(read int) {
+	emit := s.core.fileLog.emit
+	if emit == nil {
+		return nil
+	}
+	of := s.core.fileLog.log.Info().Older + 1
+	return func(read int) {
+		emit(api.EvFileLogReading, api.FileLogReading{Read: min(read, of), Of: of})
+	}
+}
+
+// RevealEntry shows the file of the entry with this seq in Explorer
+// (board 62): revealed picks which path.
+func (s *FileLogService) RevealEntry(seq int64) error {
+	if s.core.fileLog == nil {
+		return errNotBuilt()
+	}
+	page, err := s.core.fileLog.log.Entries(audit.Query{Before: seq + 1, Limit: 1})
+	if err != nil {
+		return s.unread(err)
+	}
+	if len(page.Entries) == 0 || page.Entries[0].Seq != seq {
+		return fail(api.APINotFound, "", "The entry is no longer in the file log", nil)
+	}
+	ctx := owner(c.ByOpen)
+	path := revealed(page.Entries[0])
+	if _, err := s.core.Files.Stat(ctx, path); err != nil {
+		path = filepath.Dir(path) // gone since: the folder it was in
+	}
+	if err := s.core.Files.Reveal(ctx, path); err != nil {
+		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the file", err)
+	}
+	return nil
+}
+
+// revealed is the path of e to show: where a copy, move or rename put the
+// file when it was done, else where it was; the folder a file sent to the
+// recycle bin was in.
+func revealed(e audit.Entry) string {
+	path := e.Path
+	if path == "" && len(e.Paths) > 0 {
+		path = e.Paths[0]
+	}
+	switch {
+	case e.To != "" && e.Result == "ok":
+		return e.To
+	case e.From != "":
+		return e.From
+	case e.Op == "trash" && e.Result == "ok":
+		return filepath.Dir(path)
+	}
+	return path
 }
 
 // unread is the error of a log file that could not be read.
@@ -95,5 +154,6 @@ func fileLogEntry(e audit.Entry) api.FileLogEntry {
 		Path: e.Path, Paths: e.Paths, From: e.From, To: e.To, Size: e.Size,
 		By: e.By, Action: e.Action, Job: e.Job, Step: e.Step, Counts: e.Counts, Bytes: e.Bytes,
 		Result: e.Result, Err: e.Err, Ms: ms,
+		Running: e.Result == audit.Unfinished && c.ThisRun(e.Action),
 	}
 }

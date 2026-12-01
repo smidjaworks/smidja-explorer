@@ -64,7 +64,7 @@ body{margin:0}
 
 <!-- The chosen entry -->
 <div style="flex: 0 0 440px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Copy failed" meta="14:22:07" style="display: block">The file was open in another program. Nothing was changed; the import went on with the next file.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Copied" meta="2:22:07 PM" style="display: block">It failed, so nothing was changed: the file is open in another program.</x-import>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{entry}}" style="display: block"></x-import>
 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="arrow-right">Show its step in History</x-import>
@@ -85,7 +85,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{days}}" aria-label="Day"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Popover" title="Choose days" width="260" closable="{{yes}}" style="display: flex">
 <x-import component-from-global-scope="AtelierPaper.Field" label="From" value="24 November 2026" spellcheck="{{no}}" style="display: block"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Field" label="To" value="1 December 2026" hint="The log keeps about 100 MB: here, back to 9 November." spellcheck="{{no}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="To" value="1 December 2026" hint="The log keeps about 100 MB; older entries are gone." spellcheck="{{no}}" style="display: block"></x-import>
 <div style="display: flex; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Cancel</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Show</x-import></div>
 </x-import>
 </div>
@@ -132,6 +132,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="7"><span>{{q}}</span></sc-for>
+</div>
 </div>
 
 </div>
@@ -147,7 +151,7 @@ const tabs = ['References', 'Queue', 'History', 'File log'];
 const days = ['Today, 1 December', 'Yesterday, 30 November', 'Saturday, 29 November', 'Friday, 28 November', '-', 'The last 7 days', 'The last 30 days', 'All the log keeps', '-', 'Choose days...'];
 const ops = ['Every change', '-', 'Copied', 'Moved', 'Renamed', 'New folder', 'To the recycle bin', 'Back from the recycle bin', 'Folder removed', 'Written (export, saved list)', '-', 'Reads', 'Everything'];
 const results = ['Any', '-', 'Done', 'Refused', 'Failed', 'Stopped', 'Unfinished', '-', 'Anything but done'];
-const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'You: undo and redo', 'You: dropped files', 'You: export', 'Copy and move', 'Import from a folder', 'Folder scans and watching', 'Thumbnails', 'Download sources', 'Start-up'];
+const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'You: undo and redo', 'You: dropped files', 'You: export', 'Copy and move', 'Import from a folder', 'Folder scans and watching', 'Thumbnails', 'Download sources', 'You: save the list', 'Start-up'];
 const opCounts = [
   { label: 'Copied', n: '1,112' }, { label: 'Moved', n: '140' }, { label: 'Renamed', n: '12' },
   { label: 'New folder', n: '14' }, { label: 'To the recycle bin', n: '3' }, { label: 'Written', n: '3' },
@@ -188,11 +192,11 @@ const entry = [
   { label: 'By', value: 'Import from a folder' },
   { label: 'Step', value: 'Imported 3,600 files into Artists' },
   { label: 'Result', value: 'Failed: the file is open in another program (sharing_violation)' },
-  { label: 'Began', value: '1 December 2026, 14:22:07.418' },
+  { label: 'Began', value: 'December 1, 2026 at 2:22:07.418 PM' },
   { label: 'Took', value: '12 ms' },
   { label: 'Line', value: 'seq 41,862 in files.jsonl', mono: true },
 ];
-const historyMenu = [{ label: 'Undo to here' }, { label: 'Show the result' }, '-', { label: 'Show in the file log', active: true }];
+const historyMenu = [{ label: 'Undo to here' }, { label: 'Show in the file log', active: true }];
 const words = [
   { label: 'What', value: 'copy Copied · move Moved · rename Renamed · mkdir New folder · trash To the recycle bin · restore Back from the recycle bin · rmdir Folder removed · create, commit Written · abandon Not written · open-with Opened in a program · reveal Shown in Explorer' },
   { label: 'Result', value: 'ok Done · refused Refused · failed Failed · stopped Stopped by you · unfinished Unfinished; with the error\'s words after a colon, the code in the chosen entry' },
@@ -212,11 +216,21 @@ const rules = [
   { n: '10', text: 'The tab reads when opened and when the filters change; it does not follow the log live. A Refresh is not drawn: changing the day or a filter reads again.' },
 ];
 const goCalls = [
-  { label: 'Entries', value: 'FileLogAPI.Entries(FileLogQuery): before, limit, op, result, by, job, step, from, to, path; gives entries and next' },
+  { label: 'Entries', value: 'FileLogAPI.Entries(FileLogQuery): before, limit, kind (change or read), op, result and by as lists (any of), job, step, from, to, path; gives entries and next; an unfinished entry of this run says running' },
+  { label: 'Reading', value: 'filelog.reading {read, of}: the files read so far while Entries or Summary reads far back; the bar shows after half a second' },
   { label: 'Summary', value: 'FileLogAPI.Summary(from, to): ops and results for the days chosen, one day or a range' },
   { label: 'Row', value: 'FileLogEntry: seq, kind, t, endT, op, path or paths, from, to, size, by, action, job, step, counts, bytes, result, err, ms' },
-  { label: 'Links', value: 'step to History (UndoAPI, by ID); Explorer through the existing reveal of a path' },
+  { label: 'Links', value: 'step to History (UndoAPI, by ID); Explorer through FileLogAPI.RevealEntry(seq): the file where it is now, the folder it was in after a trash or when it is gone' },
   { label: 'Range', value: 'New: FileLogAPI.Summary(from, to), the counts of a range of days in one call; Entries takes from and to as before' },
+];
+const asBuilt = [
+  'The chosen entry is titled by what was done (Copied) with its time, then one sentence of how it ended (It failed, so nothing was changed: …).',
+  'Choose days says only "The log keeps about 100 MB; older entries are gone." — the oldest day is not known without reading every file.',
+  'A step filter shows as a line under the filters: "Only the entries of one step: <step>" with Show every step.',
+  'The History menu is Undo to here, then Show in the file log; Show the result is left to item 4.',
+  'By adds You: save the list, and words for ui.open, ui.browse and the hash, describe, compare and models jobs.',
+  'The summary shows only the results that have a count; durations read 12 ms, 4.1 sec, 2.5 min.',
+  'Times follow the language: 2:22:07 PM in English (US); the time column is 76px and holds it.',
 ];
 const questions = [
   { n: 'Q1', text: 'File log is a tab of its own, beside History. Board 56\'s "no viewer in the app" ends; Show in Explorer stays in Settings › Files.' },
@@ -227,7 +241,7 @@ const questions = [
   { n: 'Q6', text: 'Show the file in Explorer, for a file sent to the recycle bin, opens the folder it was in.' },
   { n: 'Q7', text: 'Times to the second in the table, to the millisecond in the chosen entry.' },
 ];
-return { yes: true, no: false, tabs, days, ops, results, actors, opCounts, resultCounts, cols, head, rows, reads, entry, historyMenu, words, rules, goCalls, questions };
+return { yes: true, no: false, tabs, days, ops, results, actors, opCounts, resultCounts, cols, head, rows, reads, entry, historyMenu, words, rules, goCalls, questions, asBuilt };
 }
 }
 </script>

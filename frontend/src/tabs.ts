@@ -10,6 +10,7 @@ import { effect, signal } from "@preact/signals";
 import * as api from "./api";
 import * as batchlist from "./batchlist";
 import * as dupes from "./duplicates";
+import * as fv from "./filelogview";
 import * as models from "./models";
 import * as lookalikes from "./lookalikes";
 import * as review from "./review";
@@ -31,6 +32,7 @@ export type ToolKind =
   | "duplicates"
   | "review"
   | "history"
+  | "filelog"
   | "lookalikes"
   | "tagmatch"
   | "batches"
@@ -98,6 +100,9 @@ export const tagMatchShown = (): boolean => activeTab()?.kind === "tagmatch";
 /** The history of undo is on screen (board 42). */
 export const historyShown = (): boolean => activeTab()?.kind === "history";
 
+/** The file log is on screen (board 62). */
+export const fileLogShown = (): boolean => activeTab()?.kind === "filelog";
+
 /** The Models tab is on screen (board 9). */
 export const modelsShown = (): boolean => activeTab()?.kind === "models";
 
@@ -146,6 +151,7 @@ function show(t: Tab): Promise<void> {
   if (t.kind === "review") void review.open();
   else review.hide();
   if (t.kind === "history") void undo.load();
+  if (t.kind === "filelog") void fv.load();
   if (t.kind === "models" || t.kind === "compare") void models.load();
   if (t.kind === "batches") void batchlist.load();
   if (t.kind === "lookalikes") void lookalikes.open();
@@ -266,6 +272,25 @@ export const openHistory = (): void => openTool("history");
 /** Closes the history's tab. */
 export function closeHistory(): void {
   const open = tabs.value.find((t) => t.kind === "history");
+  if (open) close(open.id);
+}
+
+/** Shows History with a step chosen: "Show its step in History" in the file log (board 62). */
+export function showStep(step: number): void {
+  undo.chosen.value = step;
+  openHistory();
+}
+
+/** Shows the file log in its own tab (board 62), on today, or on one undo step's entries: from Settings › Files and a step of History. */
+export function openFileLog(step = 0): void {
+  fv.openOn(step);
+  if (fileLogShown()) void fv.load();
+  else openTool("filelog");
+}
+
+/** Closes the file log's tab. */
+export function closeFileLog(): void {
+  const open = tabs.value.find((t) => t.kind === "filelog");
   if (open) close(open.id);
 }
 
@@ -466,6 +491,7 @@ const tabKinds: readonly TabKind[] = [
   "duplicates",
   "review",
   "history",
+  "filelog",
   "models",
   "compare",
   "lookalikes",
