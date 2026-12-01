@@ -216,6 +216,7 @@ func stepOut(st c.Step) api.StepDTO {
 	return api.StepDTO{
 		ID: int64(st.ID), Action: st.Action, Args: args, Files: st.Files, State: string(st.State),
 		Undoable: st.NotUndoable == "", Reason: reason, CreatedMs: ms(st.Created), UndoneMs: ms(st.Undone),
+		HasResult: st.HasResult,
 	}
 }
 

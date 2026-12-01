@@ -173,8 +173,9 @@ func (f *follower) Landed(ctx context.Context, dest string, below []string) {
 // undo; a transfer that undid one is not a step. A step that replaced a
 // file cannot be undone: the file replaced is in the recycle bin.
 func (f *follower) Finished(ctx context.Context, r transfer.Request, done []transfer.Done) {
+	var result *api.FolderImportResult
 	if r.Kind == transfer.KindImport {
-		f.k.folderImport.finished(ctx, f.k, done)
+		result = f.k.folderImport.finished(ctx, f.k, done)
 	}
 	if r.Undoing || len(done) == 0 {
 		return
@@ -199,7 +200,8 @@ func (f *follower) Finished(ctx context.Context, r transfer.Request, done []tran
 		}
 		changes = append(changes, p)
 	}
-	f.k.fileStep(ctx, info, changes)
+	step := f.k.fileStep(ctx, info, changes)
+	f.k.folderImport.keep(ctx, f.k, step, result)
 }
 
 // stepAction is the action of a transfer's step of undo: a copy or a

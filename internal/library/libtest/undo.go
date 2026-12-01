@@ -23,6 +23,7 @@ var undoTests = map[string]func(*testing.T, Store){
 	"FileStepsKeepTheirPaths":         testFileStepsKeepTheirPaths,
 	"ANotUndoableStepIsListed":        testANotUndoableStepIsListed,
 	"AStepOfSeveralCalls":             testAStepOfSeveralCalls,
+	"AnImportsResultGoesWithItsStep":  testAnImportsResultGoesWithItsStep,
 }
 
 // libraryState is everything of the owner's a step can change, as the
@@ -446,5 +447,52 @@ func testAStepOfSeveralCalls(t *testing.T, l Store) {
 	}
 	if got := stateOf(t, l, f.files); !reflect.DeepEqual(got, before) {
 		t.Errorf("a step of three calls undone:\n got %+v\nwant %+v", got, before)
+	}
+}
+
+// importStep is a file step of an import from a folder with its result.
+func importStep(t *testing.T, l Store, result string) c.StepID {
+	t.Helper()
+	s, err := l.NewStep(ctx, c.StepInfo{Action: "file.import", Files: 1})
+	must(t, err)
+	must(t, l.AddPaths(ctx, s, []c.PathChange{{Kind: c.PathFile, Before: p("/a/x.png"), After: p("/b/x.png")}}))
+	must(t, l.PutImportResult(ctx, s, result))
+	return s
+}
+
+// The result of an import is kept with its step, replaced when put again,
+// and goes when the step goes: a new step after an undo, or the limits.
+func testAnImportsResultGoesWithItsStep(t *testing.T, l Store) {
+	if err := l.PutImportResult(ctx, 999, "{}"); !errors.Is(err, c.ErrNoRow) {
+		t.Errorf("a result for no step: %v", err)
+	}
+	s := importStep(t, l, `{"copied":1}`)
+	must(t, l.PutImportResult(ctx, s, `{"copied":2}`))
+	got, ok, err := l.ImportResult(ctx, s)
+	if err != nil || !ok || got != `{"copied":2}` {
+		t.Errorf("the result: %q, %v, %v", got, ok, err)
+	}
+	other, err := l.NewStep(ctx, c.StepInfo{Action: "file.newFolder"})
+	must(t, err)
+	must(t, l.AddPaths(ctx, other, []c.PathChange{{Kind: c.PathDir, After: p("/b/new")}}))
+	steps, err := l.Steps(ctx, 5)
+	must(t, err)
+	if len(steps) != 2 || steps[0].HasResult || !steps[1].HasResult {
+		t.Errorf("which steps have a result: %+v", steps)
+	}
+	if _, ok, _ := l.ImportResult(ctx, other); ok {
+		t.Error("a step with no result has one")
+	}
+	must(t, l.SetStepState(ctx, other, c.StepUndone))
+	must(t, l.SetStepState(ctx, s, c.StepUndone))
+	importStep(t, l, "{}") // ends the redo line
+	if _, ok, err := l.ImportResult(ctx, s); ok || err != nil {
+		t.Errorf("the result of a step dropped from the redo line: %v, %v", ok, err)
+	}
+	kept := importStep(t, l, "{}")
+	_, err = l.DropSteps(ctx, time.Now().AddDate(100, 0, 0), 1000)
+	must(t, err)
+	if _, ok, err := l.ImportResult(ctx, kept); ok || err != nil {
+		t.Errorf("the result of a step pruned: %v, %v", ok, err)
 	}
 }

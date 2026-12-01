@@ -25,6 +25,7 @@ type folderImports struct {
 	cancel context.CancelFunc // the look's, while it runs
 	plan   *importPlan        // the plan made last
 	run    *folderRun         // the copy started last: its tags, kept for a retry
+	step   c.StepID           // the step of undo the copy started last made; 0 before
 	emit   Emit
 	revs   sequence
 	sent   throttle

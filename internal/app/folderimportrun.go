@@ -64,7 +64,7 @@ func (s *FolderImportService) Start(plan int64, importSame bool, answers []api.F
 	}
 	run.planned = len(req.Sources)
 	x.mu.Lock()
-	x.run = run
+	x.run, x.step = run, 0
 	x.mu.Unlock()
 	id := k.Transfers.Start(req)
 	x.set(true, func(f *api.FolderImport) { f.Phase, f.Transfer = api.FolderImportCopying, id })
@@ -255,13 +255,14 @@ func (k *Core) putTags(ctx context.Context, step c.StepID, byTag map[c.TagID][]c
 }
 
 // finished is told the copy ended: the last files are tagged, the result
-// kept, and the batches the copies make labelled once they are made (Q9).
-func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.Done) {
+// shown, and the batches the copies make labelled once they are made (Q9).
+// It returns the result, for keep; nil when no import ran.
+func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.Done) *api.FolderImportResult {
 	x.mu.Lock()
 	run := x.run
 	x.mu.Unlock()
 	if run == nil {
-		return
+		return nil
 	}
 	run.mu.Lock()
 	k.tagLanded(ctx, run)
@@ -279,6 +280,7 @@ func (x *folderImports) finished(ctx context.Context, k *Core, done []transfer.D
 			f.Phase, f.Result = api.FolderImportDone, &r
 		}
 	})
+	return &r
 }
 
 // result is what the copy did; the lock is held.

@@ -13,6 +13,7 @@ const step = (over: Partial<Step>): Step => ({
   reason: "",
   createdMs: 0,
   undoneMs: 0,
+  hasResult: false,
   ...over,
 });
 

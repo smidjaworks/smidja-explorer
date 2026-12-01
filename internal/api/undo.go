@@ -48,6 +48,9 @@ type StepDTO struct {
 	Reason    string            `json:"reason"`
 	CreatedMs int64             `json:"createdMs"`
 	UndoneMs  int64             `json:"undoneMs"`
+	// HasResult says an import's result is kept with the step:
+	// FolderImportAPI.Result reads it.
+	HasResult bool `json:"hasResult"`
 }
 
 // UndoHistory is the steps, newest first, with the one Ctrl+Z undoes and

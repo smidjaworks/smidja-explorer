@@ -213,4 +213,7 @@ type FolderImportAPI interface {
 	// SaveSkipped writes the skipped files' list where the owner picks, as
 	// text; empty when cancelled.
 	SaveSkipped(title, name string) (string, error)
+	// Result reads what an import did, kept with the step of undo it made
+	// for as long as the step is in the history (StepDTO.HasResult).
+	Result(step int64) (FolderImportResult, error)
 }

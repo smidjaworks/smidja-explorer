@@ -70,6 +70,9 @@ type Step struct {
 	Undone  time.Time // zero unless undone
 	// Paths says the step changed files on disk: the app undoes it.
 	Paths bool
+	// HasResult says an import's result is kept with the step
+	// (PutImportResult).
+	HasResult bool
 }
 
 // Undoable reports whether Undo may take the step.
@@ -140,4 +143,11 @@ type UndoStore interface {
 	// DropSteps removes the steps made before the cutoff, and the oldest past
 	// keep, and returns how many went.
 	DropSteps(ctx context.Context, before time.Time, keep int) (int, error)
+	// PutImportResult keeps what an import from a folder did, as JSON, with
+	// the step of undo the import made, replacing what it kept before. It
+	// goes when the step goes. A step not there is ErrNoRow (ADR 0052).
+	PutImportResult(ctx context.Context, step StepID, result string) error
+	// ImportResult reads what PutImportResult kept for the step; false
+	// when there is nothing.
+	ImportResult(ctx context.Context, step StepID) (string, bool, error)
 }
