@@ -156,6 +156,7 @@ describe("new names", () => {
       suggested: 0,
       aliases: [],
       description: "",
+      media: "any",
     };
     await answers.mapTo(tag);
     expect(api.mapName).toHaveBeenCalledWith("初音ミク", 7);

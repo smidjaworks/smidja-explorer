@@ -13,6 +13,7 @@ const tag = (id: number, name: string, type: string, count: number, aliases: str
   suggested: 0,
   aliases,
   description: "",
+  media: "any",
 });
 
 // Most used first, as the Go side lists them.

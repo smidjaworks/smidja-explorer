@@ -192,6 +192,7 @@ func testEveryStepIsUndoneAndDoneAgain(t *testing.T, l Store) {
 		}},
 		{"tag.unalias", func(s c.StepID) error { return l.DeleteAlias(ctx, s, "rimlight") }},
 		{"tag.description", func(s c.StepID) error { return l.SetTagDescription(ctx, s, f.x, "light from behind") }},
+		{"tag.media", func(s c.StepID) error { return l.SetTagMedia(ctx, s, f.x, c.TagForImage) }},
 		{"tag.merge", func(s c.StepID) error { return l.MergeTags(ctx, s, f.y, f.x) }},
 		{"tag.delete", func(s c.StepID) error { return l.DeleteTag(ctx, s, f.z) }},
 		{"tags.empty", func(s c.StepID) error { _, err := l.DeleteEmptyTags(ctx, s); return err }},

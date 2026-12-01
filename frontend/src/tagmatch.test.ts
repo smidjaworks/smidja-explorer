@@ -20,6 +20,7 @@ const tag = (id: number, count: number, description = ""): Tag => ({
   count,
   suggested: 0,
   description,
+  media: "any",
   aliases: [],
 });
 

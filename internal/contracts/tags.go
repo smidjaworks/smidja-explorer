@@ -41,6 +41,10 @@ type Tag struct {
 	// Description says what an image with the tag shows (ADR 0036). PutTag
 	// stores it with a new tag and never changes it; SetTagDescription does.
 	Description string
+	// Media says which files the tag is for (ADR 0053); "" reads as
+	// TagForAny. PutTag stores it with a new tag and never changes it;
+	// SetTagMedia does.
+	Media TagMedia
 }
 
 // Alias maps a raw spelling (another language, a hashtag, a booru tag, a
@@ -178,4 +182,41 @@ func SortNameKinds(kinds []NameKind) {
 		}
 		return strings.Compare(string(a.Kind), string(b.Kind))
 	})
+}
+
+// TagMedia says which files a tag is for (ADR 0053): any file, images
+// only or videos only. The UI calls it "Applies to".
+type TagMedia string
+
+const (
+	TagForAny   TagMedia = "any"
+	TagForImage TagMedia = "image"
+	TagForVideo TagMedia = "video"
+)
+
+// TagMedias are the values of TagMedia, in the order the UI lists them.
+var TagMedias = []TagMedia{TagForAny, TagForImage, TagForVideo}
+
+// Or is the media, TagForAny if unset.
+func (m TagMedia) Or() TagMedia {
+	if m == "" {
+		return TagForAny
+	}
+	return m
+}
+
+// Valid says whether m is one of TagMedias.
+func (m TagMedia) Valid() bool { return slices.Contains(TagMedias, m) }
+
+// Fits says whether a tag for m may be suggested on a file of kind k: a
+// tag for images is not for a video, nor a tag for videos for an image.
+// Every other pair fits.
+func (m TagMedia) Fits(k MediaKind) bool {
+	switch m {
+	case TagForImage:
+		return k != KindVideo
+	case TagForVideo:
+		return k != KindImage
+	}
+	return true
 }

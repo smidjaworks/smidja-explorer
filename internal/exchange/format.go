@@ -91,6 +91,9 @@ type Tag struct {
 	Name        string   `json:"name"`
 	Aliases     []string `json:"aliases"`
 	Description string   `json:"description,omitempty"`
+	// Media is which files the tag is for, "image" or "video"; left out
+	// for any (ADR 0053). A reader before it ignores it.
+	Media string `json:"media,omitempty"`
 	// Series are a character's series by their IDs in the file. Version 1
 	// wrote one as a number, which is read as a list of one.
 	Series SeriesList `json:"series,omitempty"`

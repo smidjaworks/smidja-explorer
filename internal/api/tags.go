@@ -21,6 +21,9 @@ type TagDTO struct {
 	OtherNames []AliasDTO `json:"otherNames"`
 	// Description says what an image with the tag shows (ADR 0036).
 	Description string `json:"description"`
+	// Media says which files the tag is for (ADR 0053): "any", "image" or
+	// "video".
+	Media string `json:"media"`
 }
 
 // AliasDTO is an other name of a tag (ADR 0049 §3): its text, how it was
@@ -211,6 +214,10 @@ type TagAPI interface {
 	InView(f Filter) ([]TagInView, error)
 	// SetDescription stores what an image with the tag shows (ADR 0036).
 	SetDescription(tag int64, text string) error
+	// SetMedia stores which files the tag is for, "Applies to" in the UI
+	// (ADR 0053): "any", "image" or "video". The merge then suggests it
+	// only on those files.
+	SetMedia(tag int64, media string) error
 
 	// Managed lists every tag for the tag manager, tags on no file among
 	// them, counted over every file of the library, hidden ones too.

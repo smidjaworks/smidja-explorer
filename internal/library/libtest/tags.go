@@ -1,6 +1,7 @@
 package libtest
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -166,5 +167,45 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("tags of: got %v, want %v", got, want)
+	}
+}
+
+// A tag is for any file until told otherwise; SetTagMedia changes only
+// that, a rename keeps it, and the merge reads each file's kind.
+func testTagMediaAndTheFileKind(t *testing.T, l Store) {
+	a, _, _ := fill(t, l)
+	clip := entry("clip.mp4", 40, t0)
+	clip.Kind = c.KindVideo
+	must(t, l.UpsertScan(ctx, p("/lib/v"), []c.ScanEntry{clip}))
+	var video c.FileID
+	for _, id := range query(t, l, c.Query{}) {
+		if fileOf(t, l, id).Kind == c.KindVideo {
+			video = id
+		}
+	}
+	walk, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "walk cycle"})
+	still, _ := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "still", Media: c.TagForImage})
+	if got := tagByID(t, l)[walk].Media; got != c.TagForAny {
+		t.Errorf("a new tag is for %q, want any", got)
+	}
+	if got := tagByID(t, l)[still].Media; got != c.TagForImage {
+		t.Errorf("a new tag made for images is for %q", got)
+	}
+	must(t, l.SetTagMedia(ctx, 0, walk, c.TagForVideo))
+	_, err := l.PutTag(ctx, 0, c.Tag{ID: walk, Type: c.TagGeneral, Name: "walk cycles", Media: c.TagForAny})
+	must(t, err)
+	if got := tagByID(t, l)[walk]; got.Media != c.TagForVideo || got.Name != "walk cycles" {
+		t.Errorf("renamed tag %+v: the media must stay", got)
+	}
+	if err := l.SetTagMedia(ctx, 0, walk, "sound"); !errors.Is(err, c.ErrBadTagMedia) {
+		t.Errorf("an unknown media: %v, want ErrBadTagMedia", err)
+	}
+	if err := l.SetTagMedia(ctx, 0, 999, c.TagForImage); err == nil {
+		t.Error("set the media of an unknown tag")
+	}
+	in, err := l.MergeInputs(ctx, []c.FileID{a, video})
+	must(t, err)
+	if len(in) != 2 || in[0].Kind != c.KindImage || in[1].Kind != c.KindVideo {
+		t.Errorf("the merge read the kinds %+v", in)
 	}
 }

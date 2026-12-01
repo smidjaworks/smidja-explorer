@@ -159,3 +159,42 @@ func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
 		t.Errorf("no tag: %v", err)
 	}
 }
+
+// Applies to (ADR 0053): one step, refused for an unknown media or tag,
+// and nothing written when it is already so.
+func TestATagSaysWhichFilesItIsFor(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	tags := NewTagService(core)
+	red, _ := tags.AddNew([]int64{o.rows[0].ID}, "red")
+	if red.Media != "any" {
+		t.Errorf("a new tag is for %q, want any", red.Media)
+	}
+	if got := refusal(tags.SetMedia(red.ID, "sound")); got != api.ReasonTagMediaUnknown {
+		t.Errorf("an unknown media: %s", got)
+	}
+	if got := refusal(tags.SetMedia(999, "image")); got != api.ReasonTagUnknown {
+		t.Errorf("an unknown tag: %s", got)
+	}
+	media := func() string {
+		list, err := tags.Tags()
+		if err != nil || list[0].ID != red.ID {
+			t.Fatalf("tags %+v, %v", list, err)
+		}
+		return list[0].Media
+	}
+	must(t, tags.SetMedia(red.ID, "image"))
+	must(t, tags.SetMedia(red.ID, "image")) // already so: no step
+	if got := media(); got != "image" {
+		t.Errorf("set to images: %q", got)
+	}
+	undo := NewUndoService(core)
+	mustTurn(t, undo.Undo, api.StepUndone)
+	if got := media(); got != "any" {
+		t.Errorf("undone: %q, want any", got)
+	}
+	mustTurn(t, undo.Redo, api.StepDone)
+	if got := media(); got != "image" {
+		t.Errorf("done again: %q", got)
+	}
+}

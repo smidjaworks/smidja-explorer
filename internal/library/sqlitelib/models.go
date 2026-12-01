@@ -368,18 +368,22 @@ type tagRow struct {
 	Name        string `bun:"name"`
 	NameKey     string `bun:"name_key"`
 	Description string `bun:"description"`
+	Media       string `bun:"media"`
 	// parent_id is left unused and empty (ADR 0049 §11): character_series
 	// holds a character's series.
 }
 
 func (r tagRow) tag() c.Tag {
-	return c.Tag{ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Description: r.Description}
+	return c.Tag{
+		ID: c.TagID(r.ID), Type: c.TagType(r.Type), Name: r.Name, Description: r.Description,
+		Media: c.TagMedia(r.Media).Or(),
+	}
 }
 
 func newTagRow(t c.Tag) tagRow {
 	return tagRow{
 		ID: int64(t.ID), Type: string(t.Type), Name: t.Name, NameKey: tagkey.Fold(t.Name),
-		Description: t.Description,
+		Description: t.Description, Media: string(t.Media.Or()),
 	}
 }
 

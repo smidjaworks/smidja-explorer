@@ -109,7 +109,7 @@ func (r *exportRig) work(t *testing.T, rels []string) {
 		must(t, err)
 		return id
 	}
-	coat, hand := put(c.Tag{Type: c.TagGeneral, Name: "coat", Description: "A coat"}), put(c.Tag{Type: c.TagGeneral, Name: "hand"})
+	coat, hand := put(c.Tag{Type: c.TagGeneral, Name: "coat", Description: "A coat"}), put(c.Tag{Type: c.TagGeneral, Name: "hand", Media: c.TagForImage})
 	saga, tales := put(c.Tag{Type: c.TagSeries, Name: "Armor Saga"}), put(c.Tag{Type: c.TagSeries, Name: "Armor Tales"})
 	knight := put(c.Tag{Type: c.TagCharacter, Name: "Knight"})
 	must(t, lib.SetSeries(ctx, 0, knight, []c.TagID{saga, tales})) // a crossover: two series
@@ -151,7 +151,8 @@ type libraryWork struct {
 	Files       map[string]fileWork
 	Collections map[string][]string
 	Views       []string
-	Series      map[string][]string // character -> its series' names, sorted
+	Series      map[string][]string   // character -> its series' names, sorted
+	Media       map[string]c.TagMedia // tag -> which files it is for, when not any
 }
 
 func (r *exportRig) snapshot(t *testing.T) libraryWork {
@@ -164,8 +165,14 @@ func (r *exportRig) snapshot(t *testing.T) libraryWork {
 	for _, tag := range tags {
 		names[tag.ID] = tag
 	}
-	out := libraryWork{Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string][]string{}}
+	out := libraryWork{
+		Files: map[string]fileWork{}, Collections: map[string][]string{}, Series: map[string][]string{},
+		Media: map[string]c.TagMedia{},
+	}
 	for _, tag := range tags {
+		if tag.Media != c.TagForAny {
+			out.Media[tag.Name] = tag.Media
+		}
 		for _, s := range tag.Series {
 			out.Series[tag.Name] = append(out.Series[tag.Name], names[s].Name)
 		}

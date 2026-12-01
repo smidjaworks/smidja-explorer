@@ -45,6 +45,7 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 			return 0, c.ErrTagTaken
 		}
 		t.Description = old.Description // changed only by SetTagDescription
+		t.Media = old.Media             // changed only by SetTagMedia
 		t.Series = nil                  // changed only by SetSeries
 		l.tags[t.ID] = t
 		l.dropUnfitSeries(t)
@@ -55,6 +56,7 @@ func (l *Library) putTag(t c.Tag) (c.TagID, error) {
 	}
 	l.nextTag++
 	t.ID, t.Series = l.nextTag, nil
+	t.Media = t.Media.Or()
 	l.tags[t.ID] = t
 	return t.ID, nil
 }
@@ -385,6 +387,14 @@ func (l *Library) Aliases(_ context.Context) ([]c.Alias, error) {
 // SetTagDescription stores what an image with the tag shows.
 func (l *Library) setTagDescription(tag c.TagID, text string) error {
 	return editValue(l, l.tags, tag, func(t *c.Tag) { t.Description = text })
+}
+
+// SetTagMedia stores which files the tag is for.
+func (l *Library) setTagMedia(tag c.TagID, media c.TagMedia) error {
+	if !media.Valid() {
+		return c.ErrBadTagMedia
+	}
+	return editValue(l, l.tags, tag, func(t *c.Tag) { t.Media = media })
 }
 
 // TagsOf lists the confirmed tags of each file, by tag ID.

@@ -91,6 +91,7 @@ func tagDTO(t c.Tag, count int) api.TagDTO {
 	return api.TagDTO{
 		ID: int64(t.ID), Name: t.Name, Type: string(t.Type), Series: series,
 		Count: count, Aliases: []string{}, OtherNames: []api.AliasDTO{}, Description: t.Description,
+		Media: string(t.Media.Or()),
 	}
 }
 
@@ -147,6 +148,40 @@ func (s *TagService) SetDescription(tag int64, text string) error {
 	return s.core.inStep(ctx, s.core.tagStep(ctx, "tag.description", 0, tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
 		return tagError(s.core.Lib.SetTagDescription(ctx, step, c.TagID(tag), strings.TrimSpace(text)))
 	})
+}
+
+// SetMedia stores which files the tag is for, as one step, and has the
+// files it changes for merged again: those with a suggestion or item of
+// it when it narrows, every file when it may now fit files it did not.
+func (s *TagService) SetMedia(tag int64, media string) error {
+	ctx := context.Background()
+	to := c.TagMedia(media)
+	if !to.Valid() {
+		return errTagMediaUnknown(media)
+	}
+	vocab, err := s.core.vocabulary(ctx)
+	if err != nil {
+		return tagError(err)
+	}
+	from, ok := vocab[c.TagID(tag)]
+	if !ok {
+		return errTagUnknown()
+	}
+	if from.Media.Or() == to {
+		return nil
+	}
+	err = s.core.inStep(ctx, s.core.tagStep(ctx, "tag.media", 0, tagArg{"tag", c.TagID(tag)}), func(step c.StepID) error {
+		return tagError(s.core.Lib.SetTagMedia(ctx, step, c.TagID(tag), to))
+	})
+	if err != nil {
+		return err
+	}
+	if from.Media.Or() != c.TagForAny {
+		if err := s.core.Lib.MarkAllMergeDue(ctx); err != nil {
+			return tagError(err)
+		}
+	}
+	return s.core.vocabularyChanged(ctx, []c.TagID{c.TagID(tag)}, nil)
 }
 
 // countList is a count of tags, the most common first, then by ID.

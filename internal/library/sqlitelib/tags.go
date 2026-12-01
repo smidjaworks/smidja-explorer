@@ -457,6 +457,16 @@ func (l *Library) SetTagDescription(ctx context.Context, step c.StepID, tag c.Ta
 	})
 }
 
+// SetTagMedia stores which files the tag is for.
+func (l *Library) SetTagMedia(ctx context.Context, step c.StepID, tag c.TagID, media c.TagMedia) error {
+	if !media.Valid() {
+		return c.ErrBadTagMedia
+	}
+	return l.inStep(ctx, step, func(ctx context.Context, tx bun.Tx) error {
+		return setColumn[tagRow](ctx, tx, "media", string(media), int64(tag))
+	})
+}
+
 // TagsOf lists the confirmed tags of each file, by tag ID.
 func (l *Library) TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
 	out := map[c.FileID][]c.TagID{}

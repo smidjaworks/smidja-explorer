@@ -151,6 +151,7 @@ var (
 	ErrTagTaken     = errors.New("another tag of this kind has this name")
 	ErrAliasTaken   = errors.New("another tag has this alias") // as an *AliasTakenError
 	ErrBuiltin      = errors.New("a collection the app makes is not renamed or deleted")
+	ErrBadTagMedia  = errors.New("a tag is for any file, images or videos")
 )
 
 // FileStore is the file index.
@@ -454,6 +455,9 @@ type TagStore interface {
 	Aliases(ctx context.Context) ([]Alias, error)
 	// SetTagDescription stores what an image with the tag shows (ADR 0036).
 	SetTagDescription(ctx context.Context, step StepID, tag TagID, text string) error
+	// SetTagMedia stores which files the tag is for (ADR 0053); a media
+	// not of TagMedias returns ErrBadTagMedia.
+	SetTagMedia(ctx context.Context, step StepID, tag TagID, media TagMedia) error
 	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
 	// one is left out.
 	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)

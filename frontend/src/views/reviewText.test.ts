@@ -104,6 +104,7 @@ describe("a conflict on a file", () => {
       suggested: 0,
       aliases: [],
       description: "",
+      media: "any",
     });
     vocabulary.value = [tag(5, "alpha"), tag(6, "beta")];
     const conflict: ReviewEntry = {

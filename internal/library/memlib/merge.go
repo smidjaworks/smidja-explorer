@@ -156,7 +156,7 @@ func (l *Library) MergeInputs(_ context.Context, files []c.FileID) ([]c.MergeInp
 		if l.files[id] == nil {
 			continue
 		}
-		in := c.MergeInput{File: id, Evidence: []c.Evidence{}, Decided: []c.TagAssignment{}}
+		in := c.MergeInput{File: id, Kind: l.files[id].Kind, Evidence: []c.Evidence{}, Decided: []c.TagAssignment{}}
 		for _, e := range l.evidence {
 			if e.File == id {
 				in.Evidence = append(in.Evidence, e)

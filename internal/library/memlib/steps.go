@@ -71,6 +71,10 @@ func (l *Library) SetTagDescription(_ context.Context, step c.StepID, tag c.TagI
 	return l.inStep(step, func() error { return l.setTagDescription(tag, text) })
 }
 
+func (l *Library) SetTagMedia(_ context.Context, step c.StepID, tag c.TagID, media c.TagMedia) error {
+	return l.inStep(step, func() error { return l.setTagMedia(tag, media) })
+}
+
 func (l *Library) SettleTags(_ context.Context, step c.StepID, files []c.FileID, decisions []c.TagDecision) (err error) {
 	defer l.changes.Told(c.AreaTags|c.AreaSuggestions|c.AreaReview, &err)
 	return l.inStep(step, func() error { return l.settleTags(files, decisions) })

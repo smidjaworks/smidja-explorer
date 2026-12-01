@@ -185,6 +185,7 @@ export function fakeReview(act: () => Promise<void>) {
         suggested: 0,
         aliases: [],
         description: "",
+        media: "any",
       }));
     }),
     mapToNewTag: vi.fn(async (key: string, kind: TagKind, name: string): Promise<Tag> => {
@@ -202,6 +203,7 @@ export function fakeReview(act: () => Promise<void>) {
         suggested: 0,
         aliases: [key],
         description: "",
+        media: "any",
       };
     }),
     recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<number> => {
