@@ -91,3 +91,59 @@ describe("the Queue's lines", () => {
     expect(lines.passes.value[0]?.files).toBe(24);
   });
 });
+
+describe("a card's state (board 61)", () => {
+  /** The lines and the background work both started. */
+  async function both() {
+    const got = await started();
+    const jobs = await import("./jobs");
+    jobs.start();
+    await vi.waitFor(() => expect(jobs.background.value).not.toBeNull());
+    return { ...got, jobs };
+  }
+
+  it("says each of the six states in one status style", async () => {
+    const { fake, lines } = await both();
+    const of = (l: Parameters<typeof fake.lines>[1][number]) => {
+      fake.lines(9, [l]);
+      const line = lines.lines.value[0];
+      if (!line) throw new Error("no line");
+      return lines.cardState(line);
+    };
+    expect(of({ kind: "thumbnail", state: "working" })).toBe("working");
+    expect(of({ kind: "merge", state: "waiting", reason: "waits:describe" })).toBe("waiting");
+    expect(of({ kind: "describe", state: "held", reason: "gpu_busy" })).toBe("held");
+    expect(of({ kind: "lookalike", state: "paused", reason: "user_pause" })).toBe("paused");
+    expect(of({ kind: "check", reason: "passed" })).toBe("idle");
+    fake.governor("write_failed");
+    expect(of({ kind: "thumbnail", state: "held", reason: "write_failed" })).toBe("failed");
+  });
+
+  it("marks a kind paused by you, with nothing to do too, and only a kind with a pause of its own", async () => {
+    const { api, fake, lines, jobs } = await both();
+    fake.lines(2, [
+      { kind: "search", lastMs: 1 },
+      { kind: "check", lastMs: 1 },
+      { kind: "prune", lastMs: 1 },
+    ]);
+    await jobs.pauseKind("search");
+    expect(api.pauseKind).toHaveBeenCalledWith("search");
+    const search = lines.lines.value.find((l) => l.kind === "search");
+    if (!search) throw new Error("no line");
+    expect(lines.cardState(search)).toBe("paused");
+    expect(lines.pausedLines().map((l) => l.kind)).toEqual(["search"]);
+    expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(false); // a paused card unfolds Upkeep
+    expect(lines.pausable("check")).toBe(false);
+    expect(lines.pausable("describe")).toBe(true);
+    await jobs.resumeKind("search");
+    expect(lines.cardState(search)).toBe("idle");
+    expect(lines.groups().find((g) => g.id === "upkeep")?.folded).toBe(true);
+  });
+
+  it("knows the models' one pause", async () => {
+    const { lines, jobs } = await both();
+    expect(lines.modelsPaused()).toBe(false);
+    await jobs.pauseKind("describe");
+    expect(lines.modelsPaused()).toBe(true);
+  });
+});

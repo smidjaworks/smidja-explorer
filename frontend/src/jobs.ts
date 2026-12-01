@@ -4,6 +4,7 @@
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import { load as loadLimits, runNowMinutes } from "./limits";
 import * as modelwork from "./modelwork";
 
 /** The thumbnail backlog; null until it is known. */
@@ -49,15 +50,19 @@ export type Pill =
   | { kind: "held"; reason: HoldReason }
   | { kind: "progress"; done: number; total: number }
   | { kind: "runNow"; untilMs: number }
+  | { kind: "override"; untilMs: number }
   | { kind: "heavyHeld"; hold: HeavyHold; program: string }
   | { kind: "models"; role: modelwork.Role; done: number; total: number }
   | { kind: "failed"; count: number }
+  | { kind: "kindsPaused"; count: number }
   | null;
 
 /**
- * The pill says one thing, the first that holds (board 6): a stop, the
- * owner's pause, "Pause for an hour", the thumbnails, then the models'
- * work: "Run now", why they are held, or how far they are.
+ * The pill says one thing, the first that holds (boards 6 and 61): a stop,
+ * the owner's pause, "Pause for an hour", the override past the battery and
+ * a full-screen program, the thumbnails, then the models' work: "Run now",
+ * why they are held, or how far they are; failures; else the kinds the
+ * owner paused one by one.
  */
 export function pill(workerState?: string): Pill {
   const stopped = stop(workerState);
@@ -65,14 +70,41 @@ export function pill(workerState?: string): Pill {
   const bg = background.value;
   if (bg?.override === api.OVERRIDE_PAUSE) return { kind: "pausedUntil", untilMs: bg.untilMs };
   if (bg?.reason === api.REASON_USER_PAUSE) return { kind: "paused" };
+  if (overriding()) return { kind: "override", untilMs: bg?.untilMs ?? 0 };
+  return workPill(bg);
+}
+
+/** The work's part of the pill: the thumbnails, then the models, each unless you paused it; then the kinds you paused, then failures. */
+function workPill(bg: api.BackgroundState | null): Pill {
   const t = thumbnails.value;
   if (!t) return null;
   const left = t.pending + t.running;
-  if (left > 0) {
+  const paused = pausedKinds();
+  if (left > 0 && !paused.includes("thumbnail")) {
     const held = holdReason(bg?.reason);
     return held ? { kind: "held", reason: held } : { kind: "progress", done: t.done, total: t.done + left };
   }
-  return modelPill(bg) ?? (t.failed > 0 ? { kind: "failed", count: t.failed } : null);
+  const models = paused.includes("describe") ? null : modelPill(bg);
+  return models ?? kindsPill() ?? (t.failed > 0 ? { kind: "failed", count: t.failed } : null);
+}
+
+/** The kinds paused one by one, while nothing else has a word for the pill (board 61, rule 10). */
+function kindsPill(): Pill {
+  const count = pausedKinds().length;
+  return count > 0 ? { kind: "kindsPaused", count } : null;
+}
+
+/** The kinds the owner paused one by one (board 61). */
+export const pausedKinds = (): readonly string[] => background.value?.pausedKinds ?? [];
+
+/** Whether "Resume now" runs past the battery and a full-screen program now (ADR 0021). */
+export const overriding = (): boolean =>
+  background.value?.override === api.OVERRIDE_RUN_NOW && background.value.overrideHolds;
+
+/** The hold "Resume now" would override, which it asks about first: the battery or a full-screen program; null for none (board 61, rule 6). */
+export function overridable(): HoldReason | null {
+  const bg = background.value;
+  return holdReason(bg?.reason) ?? holdReason(bg?.heavyReason);
 }
 
 /** Why the models are held, as the pill says it (board 6). */
@@ -108,6 +140,7 @@ function holdReason(reason: string | undefined): HoldReason | null {
 /** Listens to the progress and the pause, and asks for both once. */
 export function start(): void {
   tick();
+  void loadLimits(); // the run-now limit, for Run now and Resume now
   api.onJobsProgress((rev, jobs) => {
     if (rev <= progressRev) return;
     progressRev = rev;
@@ -153,9 +186,26 @@ export async function restartWorker(): Promise<void> {
 
 // ---- the overrides of phase 4 (ADR 0047 §12, boards 6 and 7) ----
 
-/** "Run now": the models run for up to two hours whatever the card, the list and the hours say. */
+/** "Run now": the models run up to the run-now limit whatever the card, the list and the hours say. */
 export async function runNow(): Promise<void> {
-  await api.runNow().catch(() => undefined);
+  await api.runNow(runNowMinutes()).catch(() => undefined);
+}
+
+// ---- the owner's pause of one kind (board 61, ADR 0021) ----
+
+/** Pauses one kind; the event that follows marks its card. */
+export async function pauseKind(kind: string): Promise<void> {
+  await api.pauseKind(kind).catch(() => undefined);
+}
+
+/** Lets one kind go on; while all work is paused the other kinds stay paused. */
+export async function resumeKind(kind: string): Promise<void> {
+  await api.resumeKind(kind).catch(() => undefined);
+}
+
+/** "Resume now" on a kind ("" all): ends its pause and runs now until the run-now limit; past the battery and a full-screen program only with overrideHolds, which the UI asks about first. */
+export async function resumeNow(kind: string, overrideHolds: boolean): Promise<void> {
+  await api.resumeNow(kind, overrideHolds).catch(() => undefined);
 }
 
 /** Ends "Run now". */

@@ -10,6 +10,7 @@ import * as api from "../api";
 import * as bg from "../bgrules";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as jobs from "../jobs";
+import { runNowMinutes } from "../limits";
 import {
   Button,
   Checkbox,
@@ -269,7 +270,7 @@ function RunNow(): JSX.Element {
   return (
     <div class="settings__row settings__row--plain">
       <span class="settings__label">
-        {t("work.runNow")} <span class="hint">{t("bg.runNow.hint")}</span>
+        {t("work.runNow")} <span class="hint">{t("bg.runNow.hint", { limit: leftText(runNowMinutes()) })}</span>
       </span>
       <Button size="sm" onClick={() => void jobs.runNow()}>
         {t("work.runNow")}

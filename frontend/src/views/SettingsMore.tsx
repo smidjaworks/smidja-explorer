@@ -1,7 +1,8 @@
 // The sections "Background work" and "Keyboard" of the settings (board 7).
 // Background work holds the two switches of the governor built in phase 1a
 // (ADR 0021) and what closing the window does, with starting with Windows
-// (ADR 0040, board 33); then the graphics card's part of phase 4 (BackgroundGpu.tsx). Keyboard lists the key map, which is fixed in the first
+// (ADR 0040, board 33); then the graphics card's part of phase 4 (BackgroundGpu.tsx)
+// and the Limits (LimitsSettings.tsx, board 61). Keyboard lists the key map, which is fixed in the first
 // version. The only markup written here is layout.
 
 import type { JSX } from "preact";
@@ -10,6 +11,7 @@ import { t } from "../i18n";
 import * as set from "../settings";
 import { Checkbox, SegmentedControl, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
+import { LimitsPart } from "./LimitsSettings";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
 /** The switches that pause the background work, when it goes on again, and the app in the tray. */
@@ -46,6 +48,7 @@ export function BackgroundSection(): JSX.Element {
       />
       <p class="hint">{t("settings.background.tray")}</p>
       <GpuPart />
+      <LimitsPart />
     </section>
   );
 }

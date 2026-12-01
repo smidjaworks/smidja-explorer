@@ -2,7 +2,7 @@
 // count in the pill, why the models are held with "Run now", the backlog
 // per model, "Pause for an hour", and the worker's models.
 
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { fireEvent, render, screen, within } from "@testing-library/preact";
 import { describe, expect, it, vi } from "vitest";
 import type { DescribeProgress } from "../api";
 import { controlsOf } from "../test/fakeApi";
@@ -60,11 +60,13 @@ describe("the models in the pill and the queue", () => {
   it("counts the tagger's files in the pill, and lists each model's backlog in the queue", async () => {
     await drawn();
     fireEvent.click(await screen.findByRole("button", { name: "Tags 100 of 412" }));
-    expect(await screen.findByText("Image similarity with SigLIP 2 so400m/16, 384 px")).toBeTruthy();
-    expect(screen.getByText("Tags with PixAI tagger v0.9")).toBeTruthy();
+    const similarity = await screen.findByRole("region", { name: "Image similarity" });
+    expect(within(similarity).getByText("SigLIP 2 so400m/16, 384 px")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Tags" })).getByText("PixAI tagger v0.9")).toBeTruthy();
     expect(screen.getByText("100 of 412")).toBeTruthy();
     expect(screen.getByText("Working")).toBeTruthy();
-    expect(screen.getByText("None")).toBeTruthy(); // no model loaded yet
+    const worker = screen.getByText("Models loaded").closest("dl");
+    expect(worker && within(worker).getByText("None")).toBeTruthy(); // no model loaded yet
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Reading the files with the models");
   });
 
@@ -86,7 +88,8 @@ describe("the models in the pill and the queue", () => {
   it("pauses for an hour, and resumes", async () => {
     const { api } = await drawn();
     fireEvent.click(await screen.findByRole("button", { name: "Tags 100 of 412" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Pause for an hour" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pause all" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "For an hour" }));
     expect(api.pauseFor).toHaveBeenCalled();
     await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Paused until /));
     fireEvent.click(screen.getAllByRole("button", { name: "Resume" })[0] ?? document.body);
@@ -97,7 +100,9 @@ describe("the models in the pill and the queue", () => {
     const { fake } = await drawn();
     fake.loaded(["pixai-v0.9"]);
     fireEvent.click(await screen.findByRole("button", { name: "Tags 100 of 412" }));
-    expect(await screen.findByText("PixAI tagger v0.9")).toBeTruthy();
     expect(await screen.findByText("2.1 GB free of 12 GB")).toBeTruthy();
+    const worker = screen.getByText("Models loaded").closest("dl");
+    if (!worker) throw new Error("no worker");
+    expect(within(worker).getByText("PixAI tagger v0.9")).toBeTruthy();
   });
 });

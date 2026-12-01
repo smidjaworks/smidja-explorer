@@ -38,6 +38,7 @@ import {
   WorkerState as WorkerStateEvent,
 } from "../bindings/events";
 import { SearchIndex as SearchIndexEvent } from "../bindings/events";
+import type { BackgroundLimits, BackgroundLimitsDTO } from "../bindings/reflib/internal/api/models";
 // The export and the import (board 43)
 import * as ExportService from "../bindings/reflib/internal/app/exportservice";
 import { ExchangeProgress as ExchangeEvent } from "../bindings/events";
@@ -297,6 +298,39 @@ export const background = (): Promise<BackgroundState> => JobService.Background(
 /** Holds all background work. What is on screen is made all the same (ADR 0026). */
 export const pauseBackground = (): Promise<void> => JobService.Pause("");
 export const resumeBackground = (): Promise<void> => JobService.Resume("");
+/** Pauses one kind of work (board 61); a kind with no pause of its own is refused with kind_not_pausable. */
+export const pauseKind = (kind: string): Promise<void> => JobService.Pause(kind);
+/** Lets one kind go on; while all work is paused the other kinds stay paused. */
+export const resumeKind = (kind: string): Promise<void> => JobService.Resume(kind);
+/** Ends the kind's pause ("" all) and a timed pause, and runs now until the run-now limit; with overrideHolds also on battery and past a full-screen program (ADR 0021). */
+export const resumeNow = (kind: string, overrideHolds: boolean): Promise<void> =>
+  JobService.ResumeNow(kind, overrideHolds);
+/** The kinds with a pause of their own (api.JobThumbnail, ...); the rest are refused with kind_not_pausable. */
+export const PAUSABLE_KINDS: readonly string[] = [
+  "thumbnail",
+  "sources",
+  "hash",
+  "describe",
+  "classify",
+  "merge",
+  "census",
+  "lookalike",
+  "search",
+  "cleanup",
+  "compare",
+];
+/** Refusals of a pause or a limit (api.ReasonKindNotPausable, ReasonLimitOutOfRange). */
+export const REASON_KIND_NOT_PAUSABLE = "kind_not_pausable";
+export const REASON_LIMIT_OUT_OF_RANGE = "limit_out_of_range";
+
+/** The governor's numbers (Settings › Background work › Limits, board 61), and the limits as stored with their defaults and bounds. */
+export type { BackgroundLimits, BackgroundLimitsDTO as LimitsState };
+/** The limits as stored, with their defaults and bounds. */
+export const backgroundLimits = (): Promise<BackgroundLimitsDTO> => SettingsService.BackgroundLimits();
+/** Stores the limits; one out of its bounds refuses all with limit_out_of_range, its values naming the limit, min and max. */
+export const setBackgroundLimits = (l: BackgroundLimits): Promise<void> => SettingsService.SetBackgroundLimits(l);
+/** Goes back to the defaults and returns them. */
+export const resetBackgroundLimits = (): Promise<BackgroundLimits> => SettingsService.ResetBackgroundLimits();
 /** Lets the background work go on after a write failed. */
 export const tryWritesAgain = (): Promise<void> => JobService.TryAgain();
 /** Starts the worker again after it gave up. */

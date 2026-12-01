@@ -1,0 +1,165 @@
+// The Queue's cards and summary strip (board 61) over a fake API: one card
+// per kind in its group, Pause on a kind and Resume now in its place, the
+// models' one pause on their heading, "since" on paused and held cards, the
+// question before overriding the battery or a full-screen program, and the
+// four facts.
+
+import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { controlsOf } from "../test/fakeApi";
+
+vi.mock("../api", async () => (await import("../test/fakeApi")).fakeApi());
+
+const since = new Date().setHours(9, 40, 0, 0);
+const sent = [
+  { kind: "scan", lastMs: 1 },
+  { kind: "thumbnail", state: "working", done: 380, total: 2410, failed: 9 },
+  {
+    kind: "describe",
+    model: "siglip2-so400m",
+    role: "embedder:image",
+    state: "held",
+    reason: "gpu_busy",
+    done: 41,
+    total: 150,
+    sinceMs: since,
+  },
+  { kind: "lookalike", lastMs: 1 },
+  { kind: "check", lastMs: 1, reason: "passed" },
+];
+
+/** The strip, the queue and the toast, with the lines and the background work started, the Queue open. */
+async function drawn() {
+  vi.resetModules();
+  const api = vi.mocked(await import("../api"));
+  const fake = controlsOf(api);
+  fake.reset();
+  const s = await import("../state");
+  const tabs = await import("../tabs");
+  const jobs = await import("../jobs");
+  s.start(tabs.start);
+  jobs.start();
+  (await import("../queuelines")).start();
+  await vi.waitFor(() => expect(s.location.value?.dir.id).toBe(4));
+  await (await import("../modelnames")).load();
+  const { WindowStrip } = await import("./WindowStrip");
+  const { Queue } = await import("./Queue");
+  const { Notice } = await import("./Notice");
+  render(
+    <>
+      <WindowStrip />
+      <Queue />
+      <Notice />
+    </>,
+  );
+  tabs.openQueue();
+  fake.lines(1, sent);
+  await screen.findByRole("region", { name: "Thumbnails and embedded metadata" });
+  return { api, fake };
+}
+
+const card = (name: string): HTMLElement => screen.getByRole("region", { name });
+
+describe("the Queue's cards", () => {
+  it("draws one card per kind in its group, with its state, count, bar and failures", async () => {
+    await drawn();
+    const thumbs = card("Thumbnails and embedded metadata");
+    expect(within(thumbs).getByText("Working")).toBeTruthy();
+    expect(within(thumbs).getByText("380 of 2,410")).toBeTruthy();
+    expect(within(thumbs).getByRole("progressbar")).toBeTruthy();
+    expect(within(thumbs).getByRole("button", { name: "9 failed" })).toBeTruthy();
+    expect(thumbs.closest(".queue__cards")).toBeTruthy();
+    // Folder scans and the library check have no pause of their own.
+    expect(within(card("Folder scans")).queryByRole("button")).toBeNull();
+  });
+
+  it("pauses one kind from its card, which then says since when, and resumes it now with a toast", async () => {
+    const { api, fake } = await drawn();
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
+    expect(api.pauseKind).toHaveBeenCalledWith("lookalike");
+    await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText("Paused by you")).toBeTruthy());
+    fake.lines(
+      2,
+      sent.map((l) => (l.kind === "lookalike" ? { ...l, sinceMs: since } : l)),
+    );
+    await vi.waitFor(() => expect(within(card("Look-alike groups")).getByText(/^since /)).toBeTruthy());
+    const facts = screen.getByText("Paused by you", { selector: ".ap-heading__title" }).closest(".queue__fact");
+    if (!(facts instanceof HTMLElement)) throw new Error("no fact");
+    expect(within(facts).getByText("1 kind")).toBeTruthy();
+    expect(within(facts).getByText("Look-alike groups")).toBeTruthy();
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Resume now" }));
+    await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("lookalike", false));
+    expect(await screen.findByText("Look-alike groups resumed")).toBeTruthy();
+  });
+
+  it("puts the models' one pause on their heading, and Resume now on a held model's card", async () => {
+    const { api } = await drawn();
+    const similarity = card("Image similarity");
+    expect(within(similarity).getByText(/^Held: another program/)).toBeTruthy();
+    expect(within(similarity).getByText(/^since /)).toBeTruthy();
+    expect(within(similarity).queryByRole("button", { name: "Pause" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Pause the models" }));
+    expect(api.pauseKind).toHaveBeenCalledWith("describe");
+    fireEvent.click(await screen.findByRole("button", { name: "Resume the models" }));
+    expect(api.resumeKind).toHaveBeenCalledWith("describe");
+    fireEvent.click(within(similarity).getByRole("button", { name: "Resume now" }));
+    await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("describe", false));
+    expect(await screen.findByText(/^Running the models now, until /)).toBeTruthy();
+  });
+
+  it("asks before resuming on battery, saying all work runs until the run-now limit, and sends the override on yes", async () => {
+    const { api, fake } = await drawn();
+    fake.governor("battery");
+    const similarity = card("Image similarity");
+    fireEvent.click(within(similarity).getByRole("button", { name: "Resume now" }));
+    const ask = await screen.findByRole("dialog", { name: "Resume on battery?" });
+    expect(within(ask).getByText(/not only "Image similarity", on battery .* the run-now limit\./)).toBeTruthy();
+    expect(api.resumeNow).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Resume on battery" }));
+    await vi.waitFor(() => expect(api.resumeNow).toHaveBeenCalledWith("describe", true));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByRole("button", { name: "Running now, on battery too" })).toBeTruthy(); // the pill
+  });
+
+  it("words the question apart before a full-screen program, and Cancel leaves the work as it was", async () => {
+    const { api, fake } = await drawn();
+    fake.heavy({ light: "run", heavy: "paused", heavyReason: "game", override: "", untilMs: 0 });
+    fireEvent.click(within(card("Image similarity")).getByRole("button", { name: "Resume now" }));
+    const ask = await screen.findByRole("dialog", { name: "Resume while a full-screen program is in front?" });
+    expect(within(ask).getByText(/The program may run slower meanwhile\./)).toBeTruthy();
+    fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.resumeNow).not.toHaveBeenCalled();
+  });
+
+  it("says in its heading which kinds you paused while the rest is up to date", async () => {
+    const { fake } = await drawn();
+    fake.lines(
+      3,
+      sent.map((l) => ({ ...l, state: "idle", reason: l.kind === "check" ? "passed" : "" })),
+    );
+    fireEvent.click(within(card("Look-alike groups")).getByRole("button", { name: "Pause" }));
+    await vi.waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("1 kind paused by you"));
+    expect(
+      screen.getByText("Look-alike groups waits until you resume it. Everything else is up to date."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 kind paused by you" })).toBeTruthy(); // the pill
+  });
+
+  it("says the four facts of the background work", async () => {
+    const { fake } = await drawn();
+    fake.heavy({ light: "run", heavy: "paused", heavyReason: "gpu_busy", override: "", untilMs: 0 });
+    const row = document.querySelector<HTMLElement>(".queue__facts-row");
+    if (!row) throw new Error("no facts");
+    const fact = (label: string): HTMLElement => {
+      const box = within(row).getByText(label, { selector: ".ap-heading__title" }).closest(".queue__fact");
+      if (!(box instanceof HTMLElement)) throw new Error(`no fact ${label}`);
+      return box;
+    };
+    await vi.waitFor(() => expect(within(fact("Models")).getByText("Held")).toBeTruthy());
+    expect(within(fact("Models")).getByText(/^graphics card busy, since /)).toBeTruthy();
+    expect(within(fact("Light work")).getByText("Running")).toBeTruthy();
+    expect(within(fact("Paused by you")).getByText("None")).toBeTruthy();
+    expect(within(fact("Your override")).getByText("None")).toBeTruthy();
+  });
+});

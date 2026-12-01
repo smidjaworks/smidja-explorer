@@ -1,0 +1,99 @@
+// What a card of the Queue holds (board 61): one JobCard per kind of
+// work, its state in one status style, since when, its count and bar, what
+// it does now, and its own buttons: Pause on a kind with a pause of its
+// own, Resume now on a paused or held card, a failure's way out, "N failed"
+// and Open. The models share one pause, on their heading (Q1).
+
+import type * as api from "../api";
+import * as exchange from "../exchange";
+import { formatTime, t } from "../i18n";
+import * as jobs from "../jobs";
+import * as queue from "../queue";
+import * as lines from "../queuelines";
+import * as resume from "../resumenow";
+import * as s from "../state";
+import { openCompare, openModels } from "../tabs";
+import * as transfers from "../transfers";
+import type { JobAction, JobCardProps } from "../ui";
+import { barOf, cardDetail, cardName, countText, nowText, sinceText, stateText } from "./linesText";
+
+/** The screen of work started elsewhere, for Open (rule 10 of board 6). */
+function openerOf(kind: string): (() => void) | null {
+  if (kind === "export" || kind === "import") return exchange.show;
+  if (kind === "download") return openModels;
+  if (kind === "compare") return openCompare;
+  if (kind === "transfer") return () => void (transfers.listOpen.value = true);
+  return null;
+}
+
+/** The state in words: the line's own, "Paused by you", or the stop's. */
+function statusOf(l: api.JobStatus, state: lines.CardState): string {
+  if (state === "paused") return t("lines.state.paused");
+  const stop = state === "failed" ? lines.stopOf(l, s.worker.value?.state) : null;
+  if (stop === "worker") return t("lines.state.stopped.worker");
+  if (stop) return t(`jobs.stopped.${stop}`);
+  return stateText(l);
+}
+
+/** The Status's detail: since when a card is paused or held, until when the work runs now, or when it runs next. */
+function reasonOf(l: api.JobStatus, state: lines.CardState): string {
+  if (state === "paused" || state === "held") return sinceText(l.sinceMs);
+  const bg = jobs.background.value;
+  if (state === "working" && jobs.runningNow() && bg && bg.untilMs > 0 && l.kind === "describe")
+    return t("lines.since.runNow", { time: formatTime(bg.untilMs) });
+  return "";
+}
+
+/** The way out of a failure: start the worker again, or write again; none for a damaged library. */
+function failAction(l: api.JobStatus): JobAction | null {
+  const stop = lines.stopOf(l, s.worker.value?.state);
+  if (stop === "worker") return { label: t("lines.startAgain"), onClick: () => void jobs.restartWorker() };
+  if (stop === "disk_full" || stop === "write_failed")
+    return { label: t("stop.tryAgain"), onClick: () => void jobs.tryAgain() };
+  return null;
+}
+
+/** Pause, or Resume now in its place on a paused or held card; the models' Pause is on their heading. */
+function pauseAction(l: api.JobStatus, state: lines.CardState): JobAction | null {
+  if (!lines.pausable(l.kind) || state === "failed") return null;
+  if (state === "paused" || state === "held") {
+    const resumes = state === "paused" ? "paused" : "held";
+    return { label: t("lines.resumeNow"), onClick: () => void resume.resumeNow(l.kind, cardName(l), resumes) };
+  }
+  if (l.kind === "describe") return null;
+  return { label: t("jobs.pause"), icon: "pause", onClick: () => void jobs.pauseKind(l.kind) };
+}
+
+/** A card's own buttons, at most three: its pause or its way out, "N failed", Open. */
+export function actionsOf(l: api.JobStatus, state: lines.CardState): JobAction[] {
+  const own = state === "failed" ? failAction(l) : pauseAction(l, state);
+  const failed: JobAction | null =
+    l.failed > 0
+      ? {
+          label: t("lines.failed", { count: l.failed }),
+          variant: "danger",
+          onClick: () => void queue.showFailures(lines.failKey(l)),
+        }
+      : null;
+  const open = openerOf(l.kind);
+  const opens: JobAction | null = open ? { label: t("lines.open"), onClick: open } : null;
+  return [own, failed, opens].filter((a): a is JobAction => a !== null);
+}
+
+/** Everything one card shows. */
+export function cardOf(l: api.JobStatus): JobCardProps {
+  const state = lines.cardState(l, s.worker.value?.state);
+  const bar = barOf(l);
+  const now = nowText(l);
+  return {
+    name: cardName(l),
+    detail: cardDetail(l),
+    state,
+    status: statusOf(l, state),
+    reason: reasonOf(l, state),
+    count: countText(l),
+    ...(bar ?? {}),
+    ...(now ? { now } : {}),
+    actions: actionsOf(l, state),
+  };
+}

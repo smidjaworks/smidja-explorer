@@ -6,7 +6,8 @@
 // tools too. A failure has the danger bar; the close button takes it away.
 
 import type { JSX } from "preact";
-import { formatDate, formatPercent, inside, t } from "../i18n";
+import { formatDate, formatPercent, formatTime, inside, t } from "../i18n";
+import * as jobs from "../jobs";
 import { dismiss, notice, noticeKey, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
@@ -77,6 +78,8 @@ function sentence(told: Told): string {
     return t(told.binned ? "toast.modelsMovedBinned" : "toast.modelsMoved", { path: told.path });
   }
   if (told.kind === "lookalikes") return lookalikesText(told);
+  if (told.kind === "resumed") return t("toast.resumed", { name: told.name });
+  if (told.kind === "runningNow") return t("toast.runningNow", { time: formatTime(told.untilMs) });
   if (told.kind === "taggerChosen") return t(told.made ? "toast.taggerMade" : "toast.taggerKept", { name: told.name });
   if (told.kind === "confirmedTag" || told.kind === "rejectedTag") {
     const key = told.kind === "confirmedTag" ? "toast.confirmedTag" : "toast.rejectedTag";
@@ -123,6 +126,7 @@ export function actionsOf(told: Told): readonly ToastAction[] {
   }
   if (undoable.has(told.kind)) return [undoAction()];
   if (told.kind === "undone") return [{ label: t("toast.redo"), onClick: () => void undo.redo() }];
+  if (told.kind === "runningNow") return [{ label: t("work.stop"), onClick: () => void jobs.stopRunNow() }];
   if (told.kind === "partly") return [{ label: t("toast.showThem"), onClick: openHistory }];
   if (told.kind === "refused" || told.kind === "restored") {
     return [{ label: t("toast.showHistory"), onClick: openHistory }];

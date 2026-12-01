@@ -85,3 +85,53 @@ describe("the pill in phase 4", () => {
     expect(jobs.minutesLeft(jobs.background.value?.untilMs ?? 0)).toBe(120);
   });
 });
+
+describe("the pill and the kinds paused one by one (board 61)", () => {
+  it("adds the kinds paused while the work goes on, and says them alone when nothing else has a word", async () => {
+    const { fake, jobs } = await started();
+    expect(jobs.pill()).toBeNull();
+    await jobs.pauseKind("lookalike");
+    await jobs.pauseKind("search");
+    expect(jobs.pausedKinds()).toEqual(["lookalike", "search"]);
+    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 2 });
+    fake.describe(tagging);
+    expect(jobs.pill()?.kind).toBe("models"); // the work's own word comes first
+  });
+
+  it("asks before overriding the battery or a full-screen program, and says the override while it holds", async () => {
+    const { api, fake, jobs } = await started();
+    expect(jobs.overridable()).toBeNull();
+    fake.governor("battery");
+    expect(jobs.overridable()).toBe("battery");
+    fake.governor("");
+    fake.heavy({ ...idle, heavy: "paused", heavyReason: "game" });
+    expect(jobs.overridable()).toBe("game");
+    await jobs.resumeNow("describe", true);
+    expect(api.resumeNow).toHaveBeenCalledWith("describe", true);
+    expect(jobs.overriding()).toBe(true);
+    expect(jobs.pill()?.kind).toBe("override");
+  });
+
+  it("runs now for the run-now limit", async () => {
+    const { api, jobs } = await started();
+    const limits = await import("./limits");
+    await vi.waitFor(() => expect(limits.limits.value).not.toBeNull());
+    await limits.set("runNowMinutes", "45");
+    await jobs.runNow();
+    expect(api.runNow).toHaveBeenLastCalledWith(45);
+  });
+});
+
+describe("a kind paused one by one in the pill (board 61)", () => {
+  it("leaves out the thumbnails' count and the models' while you paused them", async () => {
+    const { fake, jobs } = await started();
+    fake.jobs(2, { pending: 10, running: 0, failed: 0, done: 402, paused: false });
+    expect(jobs.pill()?.kind).toBe("progress");
+    await jobs.pauseKind("thumbnail");
+    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 1 });
+    fake.describe(tagging);
+    expect(jobs.pill()?.kind).toBe("models");
+    await jobs.pauseKind("describe");
+    expect(jobs.pill()).toEqual({ kind: "kindsPaused", count: 2 });
+  });
+});

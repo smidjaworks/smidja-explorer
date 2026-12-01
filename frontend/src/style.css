@@ -1300,34 +1300,54 @@ textarea {
   margin: 0 0 var(--space-3);
 }
 
-/* ---- the queue (design board 29; placed with the viewer, above) ---- */
+/* ---- the queue (design boards 6, 29 and 61; placed with the viewer, above) ---- */
 
 .queue {
   overflow: auto;
 }
 
+/* The summary strip (board 61): the heading with its buttons, then four facts. */
+.queue__strip {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
 .queue__heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
 .queue__lead {
   display: flex;
-  flex: 1 1 360px;
+  flex: 1 1 560px;
   flex-direction: column;
   gap: var(--space-1);
 }
 
-/* The title of the queue's heading takes the tone of the work: warn while paused, danger while stopped. */
-.queue__lead--warn .ap-heading__title {
-  color: var(--warn);
+.queue__facts-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
 }
 
-.queue__lead--danger .ap-heading__title {
-  color: var(--danger);
+.queue__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-md);
+  background: var(--raised);
+}
+
+.queue__fact > .ap-heading--l3 {
+  margin-left: calc(-1 * var(--space-2));
 }
 
 .queue__mute {
@@ -1364,70 +1384,42 @@ textarea {
   min-width: 0;
 }
 
-/* the lines of board 6: two columns of groups, one line each kind of work */
+/* The cards of board 61: a group under its level 4 heading, three cards to a row on a wide window. */
 .queue__lines {
   display: flex;
-  flex-wrap: wrap;
   flex-shrink: 0;
-  gap: var(--space-2) var(--space-6);
-  align-items: flex-start;
-  box-sizing: border-box;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
-.queue__column {
-  display: flex;
-  flex: 1 1 520px;
   flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-4) var(--space-4);
 }
 
 .queue__group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
-.queue__group-head {
-  display: flex;
-  align-items: baseline;
+.queue__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: var(--space-2);
 }
 
-.queue__line {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
+@media (max-width: 1100px) {
+  .queue__cards,
+  .queue__facts-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.queue__line-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-
-.queue__line-name {
-  font: var(--type-body-strong);
-}
-
-.queue__line-count {
-  margin-left: auto;
-}
-
-.queue__job {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.queue__job-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+@media (max-width: 640px) {
+  .queue__cards,
+  .queue__facts-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .queue__job-name {
@@ -1436,10 +1428,6 @@ textarea {
 
 .queue__count {
   font: var(--type-count);
-}
-
-.queue__job-line > .queue__count {
-  margin-left: auto;
 }
 
 .queue__count--danger {
@@ -2966,6 +2954,39 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Settings › Background work › Limits (board 61): after a line, four groups of fields, three to a row. */
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-self: stretch;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.limits__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.limits__group > .ap-heading--l3 {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.limits__fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .limits__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .bg-card {

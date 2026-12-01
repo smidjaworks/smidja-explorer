@@ -255,9 +255,10 @@ These items do not depend on each other and can run in parallel.
 - **Items 11 and 13, Queues.**
   - Built on part 2d.
   - Split `Queue.tsx` along the new cards.
-  - Board 61's `JobCard` gives each card its state's tone. Until then the Queue's title tone (warn, danger) is a wrapper class, `queue__lead--{tone}`, around a level 1 `Heading`; drop it with the redraw.
+  - Board 61's `JobCard` gives each card its state's tone, so the Queue's title has none: the wrapper `queue__lead--{tone}` is gone.
   - `queuelines.ts` gains the per-kind pause state.
   - Add the Settings Limits section.
+  - Built 2026-12-01 on its branch: `JobCard` ported to `ui/` with its test; the Queue's cards, strip and facts, the two questions of "Resume now" (`resumenow.ts`, mounted once beside the pill), the pill's new states, and the Limits section (`limits.ts`). The run-now limit replaces the "2 hours" written in the Queue and in Settings. Board 61 was brought in step with what was built (its "As built" note).
 - **Item 14, the file log tab.**
   - Built on part 2e.
   - A new tab in `tabs.ts`, a state module with paging and filters and its tests, and a `VirtualGrid` of rows.

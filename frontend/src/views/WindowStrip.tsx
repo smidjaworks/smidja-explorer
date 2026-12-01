@@ -27,7 +27,9 @@ import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
-import { isModelPill, ModelPill } from "./ModelPill";
+import { isModelPill, ModelPill, withPaused } from "./ModelPill";
+import { ResumeAsk } from "./ResumeAsk";
+import * as resume from "../resumenow";
 
 /** The strip: the tabs, the drag area, the pill and the window buttons. */
 /** While the search index is first filled and no other background work shows (board 37): how far it is, with the pause button. */
@@ -59,6 +61,7 @@ export function WindowStrip(): JSX.Element {
       <TransferPill />
       <ExchangePill />
       <BackgroundWork />
+      <ResumeAsk />
       <IndexPill />
       <WindowButtons />
     </header>
@@ -189,7 +192,19 @@ function BackgroundWork(): JSX.Element | null {
     );
   }
   if (pill.kind === "held") {
-    return (
+    // On battery the pill offers Resume now, which asks first (board 61, rule 10).
+    return pill.reason === "battery" ? (
+      <Status
+        shape="pill"
+        tone="warn"
+        icon="pause"
+        action={t("lines.resumeNow")}
+        onAction={() => void resume.resumeNow("", "", "held")}
+        onOpen={tabs.openQueue}
+      >
+        {t("jobs.held.battery")}
+      </Status>
+    ) : (
       <Status shape="pill" tone="warn" icon="pause" onOpen={tabs.openQueue}>
         {t(`jobs.held.${pill.reason}`)}
       </Status>
@@ -197,7 +212,7 @@ function BackgroundWork(): JSX.Element | null {
   }
   return (
     <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
-      {t("jobs.thumbnails", { done: pill.done, total: pill.total })}
+      {withPaused(t("jobs.thumbnails", { done: pill.done, total: pill.total }))}
     </Status>
   );
 }

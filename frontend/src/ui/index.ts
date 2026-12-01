@@ -16,6 +16,7 @@ export { FolderTile, type FolderTileProps } from "./FolderTile";
 export { GridTile, type GridTileProps } from "./GridTile";
 export { Heading, type HeadingLevel, type HeadingProps } from "./Heading";
 export { Icon, type IconName, type IconProps } from "./Icon";
+export { JobCard, type JobAction, type JobCardProps, type JobState } from "./JobCard";
 export { IconPicker, type IconPickerProps, type IconTint, type TintOption } from "./IconPicker";
 export { LicenceBlock, type LicenceBlockProps } from "./LicenceBlock";
 export { ListRow, type ListCell, type ListRowProps } from "./ListRow";

@@ -1,31 +1,35 @@
-// The queue (design board 6): every kind of background work and why it
-// waits, the files that could not be processed, the passes that ended, and
-// the worker. A tab of its own, opened from the pill. The only markup
-// written here is layout.
+// The queue (design boards 6 and 61): the summary strip with the first
+// reason and four facts, one card per kind of background work, the files
+// that could not be processed, the passes that ended, and the worker. A tab
+// of its own, opened from the pill. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useEffect } from "preact/hooks";
 import type { JobFailure } from "../api";
 import * as bg from "../bgrules";
-import { t, textFor } from "../i18n";
+import { formatList, t, textFor } from "../i18n";
 import * as jobs from "../jobs";
 import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
 import { Button, SegmentedControl, Status, type Tone, Heading } from "../ui";
-import { lastText, lineName, stateText, stepText } from "./linesText";
+import { cardName, lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
 import { QueueLines } from "./QueueLines";
+import { QueueFacts } from "./QueueFacts";
 import {
   HeadingText,
   HeavyHeading,
   OverrideButtons,
+  OverrideHeading,
   PausedUntilHeading,
   RunNowHeading,
+  SettingsButton,
   WorkerModels,
 } from "./QueueModels";
+import * as resume from "../resumenow";
 import { stopText } from "./StopBanner";
 
 /** The queue over the browser while its tab is shown, or nothing. */
@@ -55,15 +59,19 @@ function OpenQueue(): JSX.Element {
   );
 }
 
-/** What the work is doing, in a sentence, with the one thing to do about it. */
+/** The summary strip: what the work is doing, in a sentence, with the one thing to do about it; then the four facts. */
 function QueueHeading(): JSX.Element {
-  return <div class="panel queue__heading">{headingParts(queue.heading())}</div>;
+  return (
+    <div class="panel queue__strip">
+      <div class="queue__heading">{headingParts(queue.heading())}</div>
+      <QueueFacts />
+    </div>
+  );
 }
 
-/** The running heading: the thumbnails while there are some to make, else the models' backlog. */
+/** The running heading: the thumbnails while the pill counts them, else the models' backlog. */
 function RunningText(): JSX.Element {
-  const { done, total } = queue.progress();
-  return done < total ? (
+  return jobs.pill(s.worker.value?.state)?.kind === "progress" ? (
     <HeadingText title={t("queue.heading.running")} text={t("queue.text.running")} />
   ) : (
     <HeadingText title={t("work.heading.models")} text={t("work.text.models")} />
@@ -76,19 +84,29 @@ function headingParts(h: queue.Heading): JSX.Element {
       return (
         <>
           <RunningText />
-          <Button onClick={() => void jobs.pause()}>{t("jobs.pause")}</Button>
           <OverrideButtons />
         </>
       );
     case "paused":
       return (
         <>
-          <HeadingText title={t("jobs.paused")} text={t("queue.text.paused")} tone="warn" />
-          <Button onClick={() => void jobs.resume()}>{t("jobs.resume")}</Button>
+          <HeadingText title={t("jobs.paused")} text={t("queue.text.paused")} />
+          <Button variant="primary" onClick={() => void jobs.resume()}>
+            {t("jobs.resumeAll")}
+          </Button>
+          <SettingsButton />
         </>
       );
     case "held":
-      return <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} tone="warn" />;
+      return (
+        <>
+          <HeadingText title={t(`jobs.held.${h.reason}`)} text={t(`queue.text.held.${h.reason}`)} />
+          <Button onClick={() => void resume.resumeNow("", "", "held")}>{t("lines.resumeNow")}</Button>
+          <OverrideButtons />
+        </>
+      );
+    case "override":
+      return <OverrideHeading untilMs={h.untilMs} />;
     case "pausedUntil":
       return <PausedUntilHeading untilMs={h.untilMs} />;
     case "runNow":
@@ -104,22 +122,33 @@ function headingParts(h: queue.Heading): JSX.Element {
 
 /** Everything is up to date, when the last of it finished, and the one Pause (rule 13). */
 function IdleHeading(): JSX.Element {
-  const busy = lines.busyLine();
-  const held = lines.heldLine();
-  const last = lines.lastOf(lines.lines.value);
-  const text = last > 0 ? t("lines.idle.text", { last: lastText(last) }) : t("queue.text.idle");
   return (
     <>
-      {busy ? (
-        <HeadingText title={t("lines.busy.title", { line: lineName(busy) })} text={t("lines.busy.text")} />
-      ) : held ? (
-        <HeadingText title={stateText(held)} text={t("lines.held.text", { line: lineName(held) })} />
-      ) : (
-        <HeadingText title={t("queue.heading.idle")} text={text} />
-      )}
-      <Button onClick={() => void jobs.pause()}>{t("jobs.pause")}</Button>
+      <IdleText />
+      <OverrideButtons />
     </>
   );
+}
+
+/** The idle heading's words: work started elsewhere, a held line, the kinds you paused, or up to date. */
+function IdleText(): JSX.Element {
+  const busy = lines.busyLine();
+  const held = lines.heldLine();
+  const paused = lines.pausedLines();
+  if (busy) return <HeadingText title={t("lines.busy.title", { line: lineName(busy) })} text={t("lines.busy.text")} />;
+  if (held) return <HeadingText title={stateText(held)} text={t("lines.held.text", { line: lineName(held) })} />;
+  if (paused.length > 0) {
+    const names = formatList(paused.map(cardName));
+    return (
+      <HeadingText
+        title={t("jobs.kindsPaused", { count: paused.length })}
+        text={t("lines.paused.text", { names, count: paused.length })}
+      />
+    );
+  }
+  const last = lines.lastOf(lines.lines.value);
+  const text = last > 0 ? t("lines.idle.text", { last: lastText(last) }) : t("queue.text.idle");
+  return <HeadingText title={t("queue.heading.idle")} text={text} />;
 }
 
 export interface StoppedHeadingProps {
@@ -130,7 +159,7 @@ export interface StoppedHeadingProps {
 function StoppedHeading({ stop }: StoppedHeadingProps): JSX.Element {
   return (
     <>
-      <HeadingText title={t(`jobs.stopped.${stop}`)} text={stopText(stop)} tone="danger" />
+      <HeadingText title={t(`jobs.stopped.${stop}`)} text={stopText(stop)} />
       {stop === "library_damaged" ? null : stop === "worker" ? (
         <Button variant="primary" onClick={() => void jobs.restartWorker()}>
           {t("stop.restart")}
