@@ -120,6 +120,7 @@ type MergeTicket struct {
 // alone.
 type MergeInput struct {
 	File     FileID
+	Kind     MediaKind // what the file is: a tag for other files is not suggested on it (ADR 0053)
 	Evidence []Evidence
 	Decided  []TagAssignment
 }

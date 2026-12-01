@@ -652,6 +652,7 @@ const newTag = (id: number, name: string): Tag => ({
   suggested: 0,
   aliases: [],
   description: "",
+  media: "any",
 });
 
 /** Tags by hand, over the tag store. */

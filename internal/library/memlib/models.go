@@ -75,7 +75,7 @@ var seededMedia = [][2]string{
 func (l *Library) seedMedia() {
 	for _, m := range seededMedia {
 		l.nextTag++
-		l.tags[l.nextTag] = c.Tag{ID: l.nextTag, Type: c.TagMedium, Name: m[0], Description: m[1]}
+		l.tags[l.nextTag] = c.Tag{ID: l.nextTag, Type: c.TagMedium, Name: m[0], Description: m[1], Media: c.TagForAny}
 	}
 }
 

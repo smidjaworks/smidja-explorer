@@ -173,14 +173,18 @@ func (l *Library) MergeInputs(ctx context.Context, files []c.FileID) ([]c.MergeI
 	return out, nil
 }
 
-// readInputs reads the evidence and the decided tags of the files.
+// readInputs reads the kind, the evidence and the decided tags of the files.
 func (l *Library) readInputs(ctx context.Context, files []int64, into map[c.FileID]*c.MergeInput) error {
-	var known []int64
-	if err := l.db.NewSelect().Model((*fileRow)(nil)).Column("id").Where("id IN (?)", bun.List(files)).Scan(ctx, &known); err != nil {
+	var rows []fileRow
+	if err := l.db.NewSelect().Model(&rows).Column("id", "kind").Where("id IN (?)", bun.List(files)).Scan(ctx); err != nil {
 		return err
 	}
-	for _, id := range known {
-		into[c.FileID(id)] = &c.MergeInput{File: c.FileID(id), Evidence: []c.Evidence{}, Decided: []c.TagAssignment{}}
+	known := make([]int64, len(rows))
+	for i, r := range rows {
+		known[i] = r.ID
+		into[c.FileID(r.ID)] = &c.MergeInput{
+			File: c.FileID(r.ID), Kind: c.MediaKind(r.Kind), Evidence: []c.Evidence{}, Decided: []c.TagAssignment{},
+		}
 	}
 	var ev []evidenceRow
 	if err := l.db.NewSelect().Model(&ev).Where("file_id IN (?)", bun.List(known)).Order("file_id", "id").Scan(ctx); err != nil {

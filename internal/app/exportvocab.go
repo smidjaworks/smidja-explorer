@@ -277,8 +277,17 @@ func tagLine(t c.Tag, aliases []string) exchange.Tag {
 	}
 	return exchange.Tag{
 		Type: exchange.TypeTag, ID: int(t.ID), Kind: string(t.Type), Name: t.Name,
-		Aliases: aliases, Description: t.Description, Series: seriesLine(t.Series),
+		Aliases: aliases, Description: t.Description, Series: seriesLine(t.Series), Media: mediaLine(t.Media),
 	}
+}
+
+// mediaLine is which files a tag is for, as the file writes it: nothing
+// for any.
+func mediaLine(m c.TagMedia) string {
+	if m.Or() == c.TagForAny {
+		return ""
+	}
+	return string(m)
 }
 
 // seriesLine is a character's series by their IDs in the file, which are

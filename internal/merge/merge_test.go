@@ -319,3 +319,31 @@ func TestVersionFollowsTheModelsTrust(t *testing.T) {
 		t.Errorf("a model not counted has a trust")
 	}
 }
+
+// A tag for images is not suggested on a video, nor a tag for videos on
+// an image; a tag for any file, and a file of another kind, are as before.
+func TestATagIsSuggestedOnlyOnTheFilesItIsFor(t *testing.T) {
+	const still, walk c.TagID = 7, 8
+	v := NewVocabulary([]c.Tag{
+		{ID: portrait, Type: c.TagGeneral, Name: "portrait", Media: c.TagForAny},
+		{ID: still, Type: c.TagGeneral, Name: "still life", Media: c.TagForImage},
+		{ID: walk, Type: c.TagGeneral, Name: "walk cycle", Media: c.TagForVideo},
+	}, nil, nil)
+	ev := []c.Evidence{sidecar(t, "txt", raw("portrait"), raw("still_life"), raw("walk_cycle"))}
+	for _, tc := range []struct {
+		kind c.MediaKind
+		want map[c.TagID]float64
+	}{
+		{c.KindImage, map[c.TagID]float64{portrait: 0.8, still: 0.8}},
+		{c.KindVideo, map[c.TagID]float64{portrait: 0.8, walk: 0.8}},
+		{c.KindDocument, map[c.TagID]float64{portrait: 0.8, still: 0.8, walk: 0.8}},
+	} {
+		t.Run(string(tc.kind), func(t *testing.T) {
+			got := Merge(c.MergeInput{Kind: tc.kind, Evidence: ev}, v, DefaultRules())
+			wantSuggestions(t, got, tc.want)
+			if len(got.Review) != 0 {
+				t.Errorf("items %+v", got.Review)
+			}
+		})
+	}
+}

@@ -97,6 +97,7 @@ const (
 	ReasonTagNameIsAlias     = "tag_name_is_alias"     // values: tag (the tag whose other name it is), name, kind, alias; one text, one tag (ADR 0049 §3)
 	ReasonTagNameAmbiguous   = "tag_name_ambiguous"    // values: name; an other name of tags of several kinds, typed without a kind
 	ReasonTagKindUnknown     = "tag_kind_unknown"      // values: kind
+	ReasonTagMediaUnknown    = "tag_media_unknown"     // values: media; a tag is for any, image or video (ADR 0053)
 	ReasonTagNotCharacter    = "tag_not_character"     // only a character has a series
 	ReasonTagNotSeries       = "tag_not_series"        // values: name; a character's parent must be a series
 	ReasonTagMergeSelf       = "tag_merge_self"        // a tag cannot be merged into itself

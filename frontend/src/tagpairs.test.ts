@@ -19,6 +19,7 @@ const tag = (id: number, name: string, count: number, suggested = 0, type = "gen
   suggested,
   aliases: [],
   description: "",
+  media: "any",
 });
 
 describe("the pairs", () => {

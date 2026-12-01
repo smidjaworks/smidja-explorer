@@ -14,6 +14,7 @@ const tag = (id: number, name: string, type: string): Tag => ({
   suggested: 0,
   aliases: [],
   description: "",
+  media: "any",
 });
 
 const stated = (type: string, key: string): ReviewGroup =>

@@ -21,6 +21,7 @@ const tag = (id: number, name: string, type = "general"): Tag => ({
   suggested: 0,
   aliases: [],
   description: "",
+  media: "any",
 });
 
 /** An entry as Go sends it, from a sidecar. */

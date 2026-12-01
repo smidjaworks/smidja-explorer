@@ -77,8 +77,9 @@ type vocabKey struct {
 	name string
 }
 
-// settleTags finds or makes each tag; a new one takes its description and,
-// once all are made, its series.
+// settleTags finds or makes each tag; a new one takes its description,
+// which files it is for and, once all are made, its series. A tag here
+// takes the file's description and media where it has none of its own.
 func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) error {
 	v := &run.vocab
 	v.tagHere = map[int]c.TagID{}
@@ -93,21 +94,42 @@ func (k *Core) settleTags(ctx context.Context, step c.StepID, run *importRun) er
 	var made []exchange.Tag
 	for _, t := range v.tags {
 		old, exists := byKey[vocabKey{c.TagType(t.Kind), tagkey.Fold(t.Name)}]
-		id, err := k.Lib.PutTag(ctx, step, c.Tag{Type: c.TagType(t.Kind), Name: t.Name, Description: t.Description})
+		tag := c.Tag{Type: c.TagType(t.Kind), Name: t.Name, Description: t.Description, Media: mediaRead(t.Media)}
+		id, err := k.Lib.PutTag(ctx, step, tag)
 		if err != nil {
 			return err
 		}
 		v.tagHere[t.ID] = id
-		switch {
-		case !exists:
+		if !exists {
 			made = append(made, t)
-		case old.Description == "" && t.Description != "":
-			if err := k.Lib.SetTagDescription(ctx, step, id, t.Description); err != nil {
-				return err
-			}
+		} else if err := k.fillTag(ctx, step, old, t); err != nil {
+			return err
 		}
 	}
 	return k.settleSeries(ctx, step, v, made)
+}
+
+// fillTag gives a tag here the file's description and media where it has
+// none of its own.
+func (k *Core) fillTag(ctx context.Context, step c.StepID, old c.Tag, t exchange.Tag) error {
+	if old.Description == "" && t.Description != "" {
+		if err := k.Lib.SetTagDescription(ctx, step, old.ID, t.Description); err != nil {
+			return err
+		}
+	}
+	if m := mediaRead(t.Media); old.Media.Or() == c.TagForAny && m != c.TagForAny {
+		return k.Lib.SetTagMedia(ctx, step, old.ID, m)
+	}
+	return nil
+}
+
+// mediaRead is which files a tag of the file is for: any when it says
+// nothing or what this version does not know.
+func mediaRead(s string) c.TagMedia {
+	if m := c.TagMedia(s); m.Valid() {
+		return m
+	}
+	return c.TagForAny
 }
 
 // settleSeries gives each character made its series of the file, those

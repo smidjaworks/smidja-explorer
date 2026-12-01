@@ -101,7 +101,7 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
 | `batches`, `batch_files` | Download runs and their labels | Labels and membership are steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
-| `tags` | Canonical tags: kind (character, series, person, artist, medium, subject, general, meta), name, description | A name is unique within its kind; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md) |
+| `tags` | Canonical tags: kind (character, series, person, artist, medium, subject, general, meta), name, description, which files it is for (`media`: any, image, video) | A name is unique within its kind; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md); `media` steers only the merge ([0053](adr/0053-a-tag-says-which-files-it-is-for.md)) |
 | `aliases` | Other names of a tag: text, origin, site, when the owner said "It is the same" | Normalised text; one tag per text, never moved to another ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `character_series` | A character's series, any number | Steps of undo; go with either tag ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `name_kinds` | The name census' stated kinds: per key and kind, the files a source states it on | Replaced whole by each census ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
@@ -173,7 +173,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 3. Expensive or optional producers run on demand or in the background: source enrichment, captioner.
 4. Each writes raw evidence. For files with several views, per-view results are also aggregated into one whole-file result.
 5. The classifier scores categories and known characters from the stored embedding against a small rule per tag, and writes that as evidence too. The rule starts from the tag's describing phrases and is then fitted in Go from the owner's examples; the embedding model is never trained ([ADR 0044](adr/0044-the-classifier-learns-rules-not-models.md), [diagram](diagrams/classifier.svg)).
-6. The merge normalises, combines by the trust order in [0012](adr/0012-evidence-and-merge-pipeline.md), and replaces the file's suggestions and review items.
+6. The merge normalises, combines by the trust order in [0012](adr/0012-evidence-and-merge-pipeline.md), and replaces the file's suggestions and review items. A tag for images is never suggested on a video, nor one for videos on an image ([0053](adr/0053-a-tag-says-which-files-it-is-for.md)).
 7. The owner confirms or rejects in the review screen. Each answer is a new positive or negative example, and the tag's rule is fitted again.
 8. Before any remote producer runs, the policy check decides whether it may see that file.
 
@@ -620,6 +620,13 @@ Settled in [ADR 0051](adr/0051-keep-the-last-count-recount-in-the-background.md)
 - [x] 2. The count service (`internal/app/counts.go`, `countheld.go`) with the review counts: `counts.changed` in place of `review.count`, the answers' sequence, the review screen's own numbers (`reviewcounts.ts`).
 - [x] 3. The sites and the tag list's uses held; the sidebar's sites from `counts.changed`; `tags.changed` reads the vocabulary only on `reset`.
 - [x] 4. Tags in this view for the plain views read last, and the tag manager's suggested uses (`countsview.go`); the tag manager follows `counts.changed`.
+
+### Across phases: which tags show where
+
+From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 2); the data first, the boards in design round A.
+
+- [x] Which files a tag is for ([ADR 0053](adr/0053-a-tag-says-which-files-it-is-for.md)): `tags.media` (any, image, video), `TagAPI.SetMedia` as one step of undo, `TagDTO.Media`; the merge drops a tag on a file of the other kind; the export and import carry it.
+- [ ] "Applies to" in the tag manager and the tag's menu (board in design round A).
 
 ### Phase 5: capture and captions
 

@@ -15,9 +15,9 @@ import (
 // The tables the undo log tracks (ADR 0046 §3). The triggers of the
 // migrations 20261130000020_undo, 20261130000030_undo_batch_files and those
 // after them that track a table or change its columns
-// (20261202000010_tag_identity) write their rows as JSON objects of these
-// columns, in this order; undo reads a row the same way, so a row as the
-// step left it is the same text.
+// (20261202000010_tag_identity, 20261207000010_tag_media) write their
+// rows as JSON objects of these columns, in this order; undo reads a row
+// the same way, so a row as the step left it is the same text.
 
 // undoTable is one tracked table: the columns that make a row's key, the
 // columns logged, and those of them that name a file. A partial table logs
@@ -44,7 +44,7 @@ func init() {
 			name: "file_tags", keys: []string{"file_id", "tag_id"}, files: []string{"file_id"}, soft: suggested,
 			cols: []string{"file_id", "tag_id", "state", "confidence", "producers", "updated_at"},
 		},
-		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description"}},
+		{name: "tags", keys: []string{"id"}, cols: []string{"id", "type", "name", "name_key", "parent_id", "description", "media"}},
 		{name: "aliases", keys: []string{"text"}, cols: []string{"text", "tag_id", "origin", "site", "checked_at"}},
 		{name: "character_series", keys: []string{"character_id", "series_id"}, cols: []string{"character_id", "series_id"}},
 		{name: "ignored_names", keys: []string{"key"}, cols: []string{"key", "ignored", "changed_at"}},

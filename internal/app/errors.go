@@ -57,6 +57,11 @@ func errTagKindUnknown(kind string) error {
 	return fail(api.APIInvalid, api.ReasonTagKindUnknown, "There is no kind of tag called "+kind, map[string]string{"kind": kind})
 }
 
+func errTagMediaUnknown(media string) error {
+	return fail(api.APIInvalid, api.ReasonTagMediaUnknown, "A tag is for any file, images or videos, not "+media,
+		map[string]string{"media": media})
+}
+
 func errTagNotCharacter() error {
 	return fail(api.APIInvalid, api.ReasonTagNotCharacter, "Only a character belongs to a series", nil)
 }

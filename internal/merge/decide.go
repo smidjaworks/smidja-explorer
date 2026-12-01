@@ -10,10 +10,11 @@ import (
 // Merge is the merge of one file: its suggestions and review items, from
 // its evidence, the vocabulary and the rules (ADR 0045 §1, §2). A tag the
 // owner confirmed or rejected on the file gets nothing, nor does a
-// single-valued kind (medium) with a confirmed tag.
+// single-valued kind (medium) with a confirmed tag, nor a tag for other
+// files than the file is (ADR 0053).
 func Merge(in c.MergeInput, v *Vocabulary, r Rules) c.MergeResult {
 	out := c.MergeResult{Assignments: []c.TagAssignment{}, Review: []c.ReviewItem{}}
-	cands := open(candidates(in.Evidence, in.Decided, v, r), in.Decided, v, r)
+	cands := forKind(open(candidates(in.Evidence, in.Decided, v, r), in.Decided, v, r), in.Kind, v)
 	var known []Candidate
 	for _, cand := range cands {
 		if cand.Tag == 0 {
@@ -113,4 +114,13 @@ func newName(cand Candidate) c.ReviewItem {
 		Candidates: []c.TagAssignment{a}, Raw: cand.Raw, KindSource: cand.KindSource,
 		Proposed: &c.Tag{Type: cand.Type, Name: cand.Name, Series: cand.Series},
 	}
+}
+
+// forKind drops the known tags that are not for a file of this kind: a
+// tag for images on a video, a tag for videos on an image (ADR 0053).
+func forKind(cands []Candidate, kind c.MediaKind, v *Vocabulary) []Candidate {
+	return slices.DeleteFunc(cands, func(cand Candidate) bool {
+		t, ok := v.Tag(cand.Tag)
+		return cand.Tag != 0 && ok && !t.Media.Fits(kind)
+	})
 }
