@@ -16,6 +16,9 @@ One image or file in the grid.
 | `state` | `'default' \| 'hover' \| 'selected' \| 'focus' \| 'loading' \| 'error' \| 'cut'` |  |
 | `ratio` | `string` | CSS aspect ratio of the image. Default `3 / 4`. |
 | `badge` | `string` | Format badge, bottom left: GIF, a video length, a page count. |
+| `medium` | `string` | The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`. |
+| `mediumState` | `'confirmed' \| 'suggested'` | Filled when confirmed, dashed when only suggested. |
+| `mediumStateLabel` | `string` | The state in words, for the badge's tooltip. |
 | `label` | `string \| ReactNode` | Caption under the tile; off in the default grid. A Marked marks the words a search matched. |
 | `tone` | `string` | Placeholder colour for mockups. |
 | `height` | `number` | Fixed height in px, for justified rows; replaces `ratio`. |

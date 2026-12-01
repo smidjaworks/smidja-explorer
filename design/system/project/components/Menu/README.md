@@ -5,6 +5,7 @@ The right-click menu and every drop-down list.
 - Destructive items come last, after a divider, in `danger`. Unavailable items stay in place in `line` colour.
 - An item with `items` opens a submenu, such as "Add to a collection" listing the collections. It ends in a `mute` chevron instead of a key hint and carries `aria-haspopup="menu"` and `aria-expanded`. Hover, Right, Enter or a click opens it beside the item; Right, Enter and a click also move the focus into it. Left or Escape closes it and gives the focus back to the item; Escape there does not close the menu. Hovering another item closes it.
 - The submenu opens to the right, its first item level with its own, and to the left when there is no room on the right.
+- Opened from a button, it comes from a MenuButton; opened by a right click, it is placed at the pointer and closed the way a Popover is (moved to be on screen whole; Escape or a press outside). A screen never pairs a Picker and a Menu by hand (round A, item 15).
 
 ## Props
 

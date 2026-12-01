@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-01T16:00:00Z",
+    "at": "2026-12-01T17:00:00Z",
     "via": "Claude Code",
-    "note": "Dialog: confirmDisabled greys the primary button while the question cannot be answered yet (import from a folder, board 54)."
+    "note": "Round A (item 15): one Heading with four levels and one fold (SectionLabel, GroupHeader, Disclosure built on it), Status takes StatusPill, new Popover, MenuButton, ToastHost, MediumBadge and SourceChip, the file icon."
   }
 }

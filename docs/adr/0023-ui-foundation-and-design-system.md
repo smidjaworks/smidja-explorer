@@ -39,6 +39,21 @@ Porting a few dozen small components beats a React compatibility layer and keeps
 - Sizes are the component sizes.
 - Every state in the plan's states table has a drawn design before it is built.
 
+### One pattern, one component
+
+The same thing looks and behaves the same everywhere. Where the system had two components for one pattern, one is kept and the other is merged into it. A merged name stays in the system as a thin alias, so the screens that use it keep working until they are swept (next phase, part 7).
+
+| Pattern | Kept | Merged into it | How |
+|---|---|---|---|
+| A heading | `Heading`, four levels | `SectionLabel` (level 3), `GroupHeader` (level 4), raw `section-label` spans and `h2`s in views | Level 1: a tab's page title, 20 px. Level 2: what a panel shows, 15 px, with meta, count and a line under it. Level 3: the label over a group of a sidebar or a panel, 12 px in `mute`. Level 4: the header over a group of items, with a count and a line under it, sticky or a button |
+| Folding a section | The fold of `Heading` | `SectionLabel`'s own fold button; `Disclosure` is now a folding `Heading` plus its body | At every level the chevron and the title are one button with `aria-expanded`. A screen that draws the group itself uses the folding heading alone |
+| A state | `Status` | `StatusPill` (`shape: 'pill'`) | A dot, or an icon, in the tone and a word; an optional detail and one small button. The pill is the window's one summary of background work. A `Badge` only counts or names a key; it never shows a state |
+| Something that floats and is not a menu | `Popover` (new) | `views/Popover.tsx` | A panel with the menu's shadow, a title and close button, a footer; Escape or a press outside closes it; its keys stay in it |
+| A menu opened from a button | `MenuButton` (new) | `Picker` + `Menu` opened by hand | With a value it looks like a Picker, without like a Button or an icon button. `Picker` stays as the look of a button that opens something else |
+| A toast | `Toast` inside one `ToastHost` (new) | The app's two hosts, `Notice` and the export's toast | Bottom centre, at most three, newest at the bottom. A toast has at most two actions, Undo first, and a close button; a failure keeps its toast |
+
+Two components were added for design round A: `MediumBadge` (Photo, Art, AI-generated, Screenshot; filled when confirmed, dashed when suggested; a `GridTile` shows it top right through its `medium` prop) and `SourceChip` (where a suggestion came from: the source in words, the model or format, its own score; never filled or dashed, so it never reads as a tag). The system has 40 components and 48 icons.
+
 ### Keeping design and code in step
 
 The design system is the source; a change starts there and is copied in, recording the version it came from. Nothing is fetched from the design documents at build or run time.

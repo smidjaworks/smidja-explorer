@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Viewer: look-only mode</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1240px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- The viewer, opened from Review by a double-click on a tile of the group -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Review" default-value="Review"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="ok" action="Pause" style="margin-left: auto; align-self: center; display: flex">Suggesting tags for 1,204 of 148,212</x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; margin-top: -8px; border-radius: 0 10px 10px 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Review</x-import>
+<span style="font-weight: 600">__hatsune_miku_vocaloid_drawn_by_x__0a1b.png</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">12 of 38 in hatsune miku</span>
+<x-import component-from-global-scope="AtelierPaper.Status" icon="eye" detail="tags are answered in Review">Look only</x-import>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Fit,100%" default-value="Fit" style="margin-left: auto"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet">Show in Explorer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="folder">Open in its folder</x-import>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px">
+<!-- The stage, as in the full viewer -->
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="flex: 1; min-height: 560px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 10px; background: var(--panel)">
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-left" icon-only="{{yes}}" aria-label="Previous in hatsune miku"></x-import>
+<div style="position: relative; height: 620px; aspect-ratio: 0.707; border-radius: 4px; overflow: hidden; background: #6b7f93"><div style="position: absolute; left: 32%; right: 32%; bottom: 0; height: 60%; border-radius: 999px 999px 0 0; background: #c9d4de"></div>
+<div style="position: absolute; left: 41%; right: 41%; bottom: 57%; aspect-ratio: 1; border-radius: 50%; background: #c9d4de"></div></div>
+<x-import component-from-global-scope="AtelierPaper.Button" shape="round" icon="chevron-right" icon-only="{{yes}}" aria-label="Next in hatsune miku"></x-import>
+</div>
+<div style="display: flex; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel); overflow: hidden"><sc-for list="{{strip}}" as="t" hint-placeholder-count="14"><x-import component-from-global-scope="AtelierPaper.GridTile" height="72" tone="{{t.bg}}" state="{{t.state}}" style="flex: 0 0 52px"></x-import></sc-for></div>
+</div>
+
+<!-- The panel: what is kept -->
+<div style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 14px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="File" default-open="{{yes}}" style="display: block"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{facts}}"></x-import></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Metadata" summary="XMP, PNG text" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Disclosure" title="Source" summary="Danbooru · post 7104412" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="In Review: hatsune miku" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" variant="suggested" confidence="92">hatsune miku</x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="sidecar" label="Sidecar .txt"></x-import><x-import component-from-global-scope="AtelierPaper.SourceChip" source="tagger" label="Tagger" detail="PixAI v0.9" score="92%"></x-import></div>
+<div style="display: flex; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Checkbox" checked="{{yes}}" label="Ticked in the group"></x-import></div>
+<span style="color: var(--mute)">Read only. Space ticks or unticks the file in the group; Confirm and Reject stay in Review.</span>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Keys" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--mute)">
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Left</x-import> <x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Right</x-import> Previous and next in the group</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Space</x-import> Tick or untick</span>
+<span><x-import component-from-global-scope="AtelierPaper.Badge" variant="key">Esc</x-import> Back to Review</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Where it opens from: each screen's own list -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Review: the group's files" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><sc-for list="{{review}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.score}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">A double-click on a tile (or Enter on the focused one) opens it. The list is the group's files in the group's order; the counter says "12 of 38 in hatsune miku". The panel keeps this tag's suggestion on the file, read only, and whether it is ticked.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Duplicates: the group's copies" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{copies}}" as="t" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" name="{{t.name}}" label="{{t.label}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The list is the copies of the open group; Left and Right compare them at the same size and place. The File section shows the facts that tell copies apart: size, dimensions, format, folder. Choosing the copy to keep stays on the Duplicates screen.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Look-alikes: the group's files" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{alike}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The list is the open group, the file it is named by first. "Not alike" and "Tag all" stay on the Look-alikes screen.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="An import's result: the files it brought" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="212 files imported from Downloads\refs" style="display: block">Each kept the tags of its folder. 3 were already in the library.</x-import>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px"><sc-for list="{{imported}}" as="t" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.bg}}" state="{{t.state}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The result's pictures are a list too: a double-click opens one over the files of that result (board 54). Esc comes back to the result, still open.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Batches: rows gain a few small pictures" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{bhead}}" columns="{{bcols}}" style="display: block"></x-import>
+<sc-for list="{{batches}}" as="b" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding-right: 8px; border-radius: 6px; background: {{b.ground}}">
+<x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{b.cells}}" columns="{{bcols}}" selected="{{b.selected}}" style="flex: 1; min-width: 0; display: block"></x-import>
+<div style="display: flex; gap: 4px"><sc-for list="{{b.pics}}" as="p" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.GridTile" height="28" tone="{{p}}" style="flex: 0 0 22px"></x-import></sc-for></div>
+</div>
+</sc-for>
+<span style="color: var(--mute)">Each row ends with the batch's first four pictures, 28 pixels tall, as the rows of Look-alikes show theirs. A double-click on a picture opens the viewer over that batch's files; a click elsewhere on the row still opens the batch in the browser (board 52). The list sends the ids of four pictures per batch with each page.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="What the panel keeps and hides" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{keeps}}"></x-import>
+<span style="color: var(--mute)">Keys that would change the file do nothing here: T (add a tag), A (confirm all), F2, Del. The full viewer's menu shows Open in its folder in their place.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Going back, and going on" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Look-alikes</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Batches</x-import></div>
+<span style="color: var(--mute)">The back button names the screen it came from; it and Esc return there with the file you ended on selected and scrolled into view. The viewer opens no folder tab and moves no screen.</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="folder">Open in its folder</x-import></div>
+<span style="color: var(--mute)">To edit tags, a note or collections: Open in its folder opens the file in the full viewer in a browser tab of its folder, as today. Esc there goes to that folder, not back.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (part 0, decision 4)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+const tones = ['#6b7f93', '#8c7767', '#7d8c6b', '#93806b', '#6b7393', '#8a6b6b', '#5f7a7a', '#7a6b8c'];
+const strip = Array.from({ length: 14 }, (_, i) => ({ bg: tones[i % tones.length], state: i === 5 ? 'selected' : 'default' }));
+const review = Array.from({ length: 10 }, (_, i) => ({ bg: tones[(i + 2) % tones.length], state: i === 3 ? 'focus' : 'default', score: ['94%', '92%', '90%', '92%', '88%', '86%', '84%', '82%', '80%', '80%'][i] }));
+const copies = [
+  { bg: tones[0], state: 'selected', name: 'miku_stage.png', label: '3.1 MB · 2048 × 2896' },
+  { bg: tones[0], state: 'default', name: 'miku_stage (1).jpg', label: '1.2 MB · 2048 × 2896' },
+  { bg: tones[0], state: 'default', name: 'miku_stage_small.jpg', label: '240 KB · 800 × 1131' },
+];
+const alike = Array.from({ length: 8 }, (_, i) => ({ bg: tones[(i * 3) % tones.length], state: i === 2 ? 'selected' : 'default' }));
+const imported = Array.from({ length: 6 }, (_, i) => ({ bg: tones[(i + 5) % tones.length], state: i === 1 ? 'focus' : 'default' }));
+const facts = [
+  { label: 'Name', value: '__hatsune_miku_vocaloid_drawn_by_x__0a1b.png' },
+  { label: 'Folder', value: 'D:\\Refs\\Inbox', mono: true },
+  { label: 'Size', value: '3.1 MB · 2048 × 2896 · PNG' },
+  { label: 'Changed', value: '30 Nov 2026, 22:41' },
+];
+const n = (text) => ({ text, mono: true });
+const bcols = '130px 100px 56px minmax(0, 1fr)';
+const bhead = [{ text: 'Date', sort: 'descending' }, 'Site', 'Files', 'Label or where from'];
+const batches = [
+  { cells: [n('1 Dec, 07:12'), 'Pixiv', n('14'), 'Refs\\Faces'], pics: [tones[0], tones[1], tones[2], tones[3]], selected: false, ground: 'transparent' },
+  { cells: [n('30 Nov, 22:41'), 'Twitter/X', n('6'), 'Refs\\Poses'], pics: [tones[4], tones[5], tones[6], tones[7]], selected: false, ground: 'transparent' },
+  { cells: [n('30 Nov, 14:02'), 'Pixiv', n('37'), 'Armor references'], pics: [tones[2], tones[0], tones[7], tones[1]], selected: true, ground: 'var(--chip)' },
+  { cells: [n('30 Nov, 09:40'), 'Danbooru', n('58'), 'Refs\\Hands'], pics: [tones[3], tones[6], tones[5], tones[0]], selected: false, ground: 'transparent' },
+];
+const keeps = [
+  { label: 'Kept', value: 'File, Metadata and Source, folded as you left them in the full viewer.' },
+  { label: 'In Review', value: 'The open tag\'s suggestion on this file, with where it came from, read only; the tick of the file in the group.' },
+  { label: 'Hidden', value: 'Adding or removing tags, suggestions of other tags, conflicts and new names, favourites and collections, the note.' },
+  { label: 'Tools', value: 'Fit and 100%, zoom, turn and flip (board 35), Show in Explorer, Open in its folder.' },
+];
+const rules = [
+  { n: '1', text: 'A double-click on a picture opens the viewer, on every screen that shows pictures; Enter on a focused picture does the same.' },
+  { n: '2', text: 'Opened from Review, Duplicates, Look-alikes, Batches or an import\'s result, the viewer is look-only and steps through that screen\'s own list, in its order.' },
+  { n: '3', text: 'Opened from a folder or a search, it is the full viewer, as today.' },
+  { n: '4', text: 'The bar says the list ("12 of 38 in hatsune miku") and the mode as a Status with the eye icon: Look only.' },
+  { n: '5', text: 'Back and Esc return to the screen it came from, with the last file shown selected there. Nothing else moves.' },
+  { n: '6', text: 'Open in its folder leaves look-only for the full viewer in a browser tab of the file\'s folder.' },
+  { n: '7', text: 'The viewer\'s own state is split from the browser\'s: it takes a list (the ids and what happens on close) and a mode, full or look.' },
+];
+const questions = [
+  { n: 'Q1', text: 'In Review, Space in the viewer ticks or unticks the file in the group. Keep it, or make the viewer only look there too?' },
+  { n: 'Q2', text: 'Should the look-only viewer offer Open in its folder at all, or only Show in Explorer?' },
+  { n: 'Q3', text: 'The Batches rows show the first four pictures of a batch. Four, or as many as fit?' },
+  { n: 'Q4', text: 'At the end of the list, Right stops on the last file, as in the full viewer. Or go on to the next group (Review, Duplicates, Look-alikes)?' },
+  { n: 'Q5', text: 'Duplicates: show the copy suggested to keep as such in the viewer\'s bar, or leave that to the Duplicates screen?' },
+];
+return { yes: true, no: false, strip, review, copies, alike, imported, facts, bcols, bhead, batches, keeps, rules, questions };
+}
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"Dialog"},{"name":"EmptyState"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -76,7 +76,9 @@
     'full-screen': [['path', { d: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10' }]],
     'exit-full-screen': [['path', { d: 'M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5' }]],
     // A mark that something waits for an answer, in warn beside its words.
-    alert: [['path', { d: 'M8 2.5 14 13H2z' }], ['path', { d: 'M8 6.5v3M8 11.5v.01' }]]
+    alert: [['path', { d: 'M8 2.5 14 13H2z' }], ['path', { d: 'M8 6.5v3M8 11.5v.01' }]],
+    // A page: a file's name, a sidecar file (SourceChip).
+    file: [['path', { d: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3' }]]
   };
 
   function Icon(p) {
@@ -183,15 +185,51 @@
     return h('span', { className: cx('ap-badge', 'ap-badge--' + (p.variant || 'count'), p.className) }, p.children);
   }
 
+  // The one way to show a state: a dot (or an icon) in the tone and a word. Inline by default; shape 'pill' is the
+  // window's one summary of the background work, at the right of the tab strip, with at most one button.
   function Status(p) {
-    return h('span', { className: cx('ap-status', 'ap-status--' + (p.tone || 'idle'), p.className) }, h('i', { 'aria-hidden': true }), p.children);
+    var tone = p.tone || 'idle';
+    if (p.shape === 'pill') {
+      return h('div', { className: cx('ap-pill', 'ap-pill--' + tone, p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
+        p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
+        p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
+        p.action ? h('button', { type: 'button', className: 'ap-pill__action', onClick: p.onAction }, p.action) : null);
+    }
+    return h('span', { className: cx('ap-status', 'ap-status--' + tone, p.icon && 'ap-status--icon', p.className) },
+      p.icon ? h(Icon, { name: p.icon, size: 12 }) : h('i', { 'aria-hidden': true }),
+      h('span', null, p.children),
+      has(p.detail) ? h('span', { className: 'ap-status__detail' }, p.detail) : null,
+      p.action ? h(Button, { size: 'xs', variant: 'plain', onClick: p.onAction }, p.action) : null);
   }
 
+  // Kept for the screens that use it: a Status with shape 'pill'.
   function StatusPill(p) {
-    return h('div', { className: cx('ap-pill', 'ap-pill--' + (p.tone || 'idle'), p.ground === 'raised' && 'ap-pill--raised', p.className), role: 'status' },
-      p.icon ? h(Icon, { name: p.icon, size: 12 }) : null,
-      p.onOpen ? h('button', { type: 'button', className: 'ap-pill__open', onClick: p.onOpen }, p.children) : h('span', null, p.children),
-      p.action ? h('button', { type: 'button', className: 'ap-pill__action', onClick: p.onAction }, p.action) : null);
+    return h(Status, Object.assign({}, p, { shape: 'pill' }));
+  }
+
+  // What a file is, on its tile or in its panel: Photo, Art, AI-generated, Screenshot. Filled when a person
+  // confirmed it, dashed when a model only suggested it, as a Chip is.
+  function MediumBadge(p) {
+    var suggested = p.state === 'suggested';
+    return h('span', {
+      className: cx('ap-medium', suggested && 'ap-medium--suggested', p.className),
+      title: p.title || (has(p.stateLabel) ? p.children + ', ' + p.stateLabel : undefined)
+    }, p.children, suggested && has(p.confidence) ? h('span', { className: 'ap-medium__conf' }, p.confidence + '%') : null);
+  }
+
+  var SOURCE_ICONS = { filename: 'file', sidecar: 'file', metadata: 'box', origin: 'download', tagger: 'sparkle', description: 'eye', examples: 'eye', hand: 'user', other: 'search' };
+  // Where a suggestion came from, beside it: the source in words, the model or the format, and its own score.
+  // Not a tag: a small raised label in mute, never filled or dashed.
+  function SourceChip(p) {
+    var source = p.source || 'other';
+    return h(p.onClick ? 'button' : 'span', {
+      type: p.onClick ? 'button' : undefined, onClick: p.onClick,
+      className: cx('ap-source', 'ap-source--' + source, p.onClick && 'is-pressable', p.className), title: p.title
+    },
+      h(Icon, { name: SOURCE_ICONS[source] || 'search', size: 12 }),
+      h('span', { className: 'ap-source__label' }, p.label || p.children),
+      has(p.detail) ? h('span', { className: 'ap-source__detail' }, p.detail) : null,
+      has(p.score) ? h('span', { className: 'ap-source__score' }, p.score) : null);
   }
 
   function Tabs(p) {
@@ -290,6 +328,55 @@
       }));
   }
 
+  // What floats over the screen and is not a menu: a short form, a list to tick, a few facts. A panel with the
+  // menu's shadow; Escape or a press outside closes it, and the keys pressed in it stay in it.
+  function Popover(p) {
+    var ref = React.useRef(null);
+    React.useEffect(function () {
+      var first = p.autoFocus && ref.current ? ref.current.querySelector('button:not(:disabled),input,textarea,[tabindex="0"]') : null;
+      if (first) first.focus();
+    }, []);
+    function onKeyDown(e) {
+      e.stopPropagation();
+      if (e.key === 'Escape' && p.onClose) { e.preventDefault(); p.onClose(); }
+    }
+    var style = has(p.width) ? { width: parseFloat(p.width) } : undefined;
+    return h('div', { ref: ref, className: cx('ap-popover', p.className), role: 'dialog', 'aria-label': p['aria-label'] || p.title, style: style, onKeyDown: onKeyDown },
+      has(p.title) ? h('div', { className: 'ap-popover__head' },
+        h('span', { className: 'ap-popover__title' }, p.title),
+        p.onClose || p.closable ? h(Button, { size: 'xs', variant: 'plain', icon: 'close', iconOnly: true, 'aria-label': p.closeLabel || 'Close', onClick: p.onClose }) : null) : null,
+      h('div', { className: 'ap-popover__body' }, p.children),
+      has(p.footer) ? h('div', { className: 'ap-popover__foot' }, p.footer) : null);
+  }
+
+  // A button that opens a Menu under itself, and closes it on a choice, Escape or a press outside. With a value it
+  // looks like a Picker (the choice in a well); without, like a Button. The one way a screen opens a menu from a button.
+  function MenuButton(p) {
+    var st = useValue(p.open, !!p.defaultOpen, p.onOpenChange);
+    var open = !!st[0];
+    var ref = React.useRef(null);
+    React.useEffect(function () {
+      if (!open) return undefined;
+      function away(e) { if (ref.current && !ref.current.contains(e.target)) st[1](false); }
+      document.addEventListener('mousedown', away);
+      return function () { document.removeEventListener('mousedown', away); };
+    }, [open]);
+    function toggle() { st[1](!open); }
+    function choose(v) { st[1](false); if (p.onSelect) p.onSelect(v); }
+    var trigger = has(p.value)
+      ? h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
+        has(p.label) ? h('span', { className: 'ap-picker__label' }, p.label) : null,
+        h('span', { className: 'ap-picker__value' }, p.value),
+        h(Icon, { name: 'chevron-down', size: 12 }))
+      : h('button', {
+        type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: p.title, onClick: toggle,
+        className: cx('ap-btn', 'ap-btn--' + (p.variant || 'quiet'), p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon')
+      }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.label, p.iconOnly ? null : h(Icon, { name: 'chevron-down', size: 12 }));
+    return h('span', { ref: ref, className: cx('ap-menubutton', p.align === 'end' && 'ap-menubutton--end', p.className) },
+      trigger,
+      open ? h('span', { className: 'ap-menubutton__menu' }, h(Menu, { items: p.items, onSelect: choose, onClose: function () { st[1](false); }, autoFocus: !p.defaultOpen && p.open === undefined, 'aria-label': p['aria-label'] || p.label })) : null);
+  }
+
   var PICKER_COLUMNS = 6;
   function pickerStep(key, at, count) {
     if (key === 'Home') return 0;
@@ -343,6 +430,7 @@
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
+        has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel }, p.medium)) : null,
         p.corner ? h('span', {
           className: cx('ap-tile__corner', p.cornerShown && 'is-shown'),
           onMouseDown: function (e) { e.stopPropagation(); },
@@ -420,10 +508,19 @@
       h('span', { className: 'ap-selbar__actions' }, p.children));
   }
 
+  // What just happened, in one line, with at most two actions (Undo, Show the result) and a close button.
   function Toast(p) {
-    return h('div', { className: cx('ap-toast', p.className), role: 'status' },
-      h('span', null, p.children),
-      p.action ? h('button', { type: 'button', className: 'ap-toast__action', onClick: p.onAction }, p.action) : null);
+    var actions = Array.isArray(p.actions) ? p.actions.slice(0, 2) : (p.action ? [{ label: p.action, onClick: p.onAction }] : []);
+    return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
+      h('span', { className: 'ap-toast__text' }, p.children),
+      actions.map(function (a, i) { return h('button', { key: i, type: 'button', className: 'ap-toast__action', onClick: a.onClick }, a.label); }),
+      p.onClose || p.closable ? h('button', { type: 'button', className: 'ap-toast__close', 'aria-label': p.closeLabel || 'Close', onClick: p.onClose }, h(Icon, { name: 'close', size: 12 })) : null);
+  }
+
+  // The one place toasts appear: bottom centre of the window, newest at the bottom, at most three.
+  function ToastHost(p) {
+    var kids = React.Children.toArray(p.children).slice(-3);
+    return h('div', { className: cx('ap-toasts', p.inline && 'ap-toasts--inline', p.className), 'aria-live': 'polite' }, kids);
   }
 
   function Dialog(p) {
@@ -443,54 +540,52 @@
       p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null);
   }
 
+  // A section that folds: a folding Heading (level 2 by default, 3 in a sidebar) and its body, drawn only while open.
   function Disclosure(p) {
     var st = useValue(p.open, !!p.defaultOpen, p.onToggle);
     var open = !!st[0];
-    var end = !open && has(p.summary) || p.action;
     return h('section', { className: cx('ap-disclosure', open && 'is-open', p.className) },
-      h('div', { className: 'ap-disclosure__head' },
-        h('button', { type: 'button', className: 'ap-disclosure__toggle', 'aria-expanded': open, onClick: function () { st[1](!open); } },
-          h(Icon, { name: open ? 'chevron-down' : 'chevron-right' }),
-          h('span', { className: 'ap-disclosure__title' }, p.title)),
-        end ? h('span', { className: 'ap-disclosure__end' },
-          !open && has(p.summary) ? h('span', { className: 'ap-disclosure__summary' }, p.summary) : null,
-          p.action ? h(Button, { size: 'sm', onClick: p.onAction }, p.action) : null) : null),
+      h(Heading, { level: p.level || 2, title: p.title, meta: p.meta, count: p.count, summary: p.summary, action: p.action, onAction: p.onAction, open: open, onToggle: function (v) { st[1](v); } }),
       open && p.children ? h('div', { className: 'ap-disclosure__body' }, p.children) : null);
   }
 
-  function GroupHeader(p) {
-    var cls = cx('ap-group', p.sticky && 'ap-group--sticky', p.onClick && 'ap-group--button', p.className);
-    var kids = [
-      h('span', { key: 'n', className: 'ap-group__name' }, p.name || p.children),
-      has(p.count) ? h('span', { key: 'c', className: 'ap-badge ap-badge--count' }, p.count) : null,
-      p.note ? h('span', { key: 'o', className: 'ap-group__note' }, p.note) : null
-    ];
-    if (p.onClick) return h('button', { type: 'button', className: cls, title: p.title, onClick: p.onClick }, kids);
-    return h('div', { className: cls, title: p.title }, kids);
-  }
-
-  // The heading of what a panel shows: the title, a few words and a count beside it, a line or two under it.
+  // One heading, four levels. 1: the title of a tab's page. 2: what a panel shows, with a few words, a count and a line
+  // or two under it. 3: the label over a group of a sidebar or a panel. 4: the header over a group of items in a grid
+  // or a list, with a line under it. Any level folds: given open, defaultOpen or onToggle, the chevron and the title
+  // are one button carrying aria-expanded; the screen draws the group only while it is open.
   function Heading(p) {
-    return h('div', { className: cx('ap-heading', p.className) },
-      h('div', { className: 'ap-heading__line' },
-        h('h2', { className: 'ap-heading__title' }, p.title),
-        has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
-        has(p.count) ? h('span', { className: 'ap-heading__count' }, p.count) : null),
-      has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null);
+    var level = Math.min(Math.max(Number(p.level) || 2, 1), 4);
+    var st = useValue(p.open, p.defaultOpen, p.onToggle);
+    var fold = p.open !== undefined || p.defaultOpen !== undefined || !!p.onToggle;
+    var open = st[0] !== false;
+    var small = level >= 3;
+    var press = !fold && !!p.onClick;
+    var label = fold ? h('button', { type: 'button', className: 'ap-heading__fold', 'aria-expanded': open, title: p.toggleLabel, onClick: function () { st[1](!open); } },
+      h(Icon, { name: open ? 'chevron-down' : 'chevron-right', size: small ? 12 : 16 }), h('span', null, p.title)) : p.title;
+    var end = (has(p.note) || (fold && !open && has(p.summary)) || p.action || p.end) ? h('span', { key: 'e', className: 'ap-heading__end' },
+      has(p.note) ? h('span', { className: 'ap-heading__note' }, p.note) : null,
+      fold && !open && has(p.summary) ? h('span', { className: 'ap-heading__summary' }, p.summary) : null,
+      p.end || null,
+      p.action ? h(Button, { size: small ? 'xs' : 'sm', variant: small ? 'plain' : 'quiet', onClick: p.onAction }, p.action) : null) : null;
+    var line = h('div', { className: 'ap-heading__line' },
+      h(press ? 'span' : 'h' + level, { className: 'ap-heading__title' }, label),
+      has(p.meta) ? h('span', { className: 'ap-heading__meta' }, p.meta) : null,
+      has(p.count) ? h('span', { className: level === 4 ? 'ap-badge ap-badge--count' : 'ap-heading__count' }, p.count) : null,
+      end);
+    var cls = cx('ap-heading', 'ap-heading--l' + level, fold && 'ap-heading--fold', fold && !open && 'is-closed', p.sticky && 'ap-heading--sticky', press && 'ap-heading--button', p.className);
+    var body = has(p.children) ? h('p', { className: 'ap-heading__body' }, p.children) : null;
+    if (press) return h('button', { type: 'button', className: cls, title: p.tooltip, onClick: p.onClick }, line, body);
+    return h('div', { className: cls, title: p.tooltip }, line, body);
   }
 
-  // The label over a group of a sidebar or a panel. Given open, defaultOpen or onToggle, a chevron button folds the group.
+  // Kept for the screens that use it: a Heading at level 3.
   function SectionLabel(p) {
-    var st = useValue(p.open, p.defaultOpen, p.onToggle);
-    var fold = st[0] !== undefined || !!p.onToggle;
-    var open = st[0] !== false;
-    var name = p.toggleLabel || (open ? 'Hide ' : 'Show ') + String(p.title || '').toLowerCase();
-    return h('div', { className: cx('ap-seclabel', fold && 'ap-seclabel--fold', p.className) },
-      fold ? h('button', {
-        type: 'button', className: 'ap-btn ap-btn--plain ap-btn--xs ap-btn--icon', 'aria-expanded': open, 'aria-label': name, title: name,
-        onClick: function () { st[1](!open); }
-      }, h(Icon, { name: open ? 'chevron-down' : 'chevron-right' })) : null,
-      h('h2', { className: 'ap-seclabel__title' }, p.title));
+    return h(Heading, Object.assign({}, p, { level: 3 }));
+  }
+
+  // Kept for the screens that use it: a Heading at level 4. Its name is the title, its title the tooltip.
+  function GroupHeader(p) {
+    return h(Heading, { level: 4, title: p.name || p.children, count: p.count, note: p.note, sticky: p.sticky, onClick: p.onClick, tooltip: p.title, className: p.className });
   }
 
   function PropertyValue(p) {
@@ -570,6 +665,7 @@
     Tabs: Tabs, Breadcrumbs: Breadcrumbs, SidebarRow: SidebarRow, Menu: Menu, IconPicker: IconPicker, GridTile: GridTile, FolderTile: FolderTile, ListRow: ListRow, Marked: Marked,
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
-    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList
+    Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
+    ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip
   };
 })();

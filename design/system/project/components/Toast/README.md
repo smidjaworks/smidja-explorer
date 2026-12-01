@@ -1,14 +1,22 @@
-A short confirmation of something that just happened.
+What just happened, in one line, with at most two actions. Always inside the one ToastHost.
 
-- `accent` fill, `on-accent` text, `radius-md`, soft shadow. Bottom centre of the window, one at a time, gone after a few seconds.
-- Only for something that just succeeded. It may carry one action, such as Undo where the app can undo it. Failures use a banner, which stays.
+- `accent` fill, `on-accent` text, `radius-md`, the shadow of things that float. Actions are small `on-accent` buttons.
+- At most two actions: Undo first where the app can undo it, then one more (`Show`, `Show the result`). Ctrl+Z does what Undo does.
+- It leaves by itself after 6 seconds, or 10 with an action; the pointer over it holds it. The close button takes it away at once.
+- A failure keeps its toast until it is closed, with a `danger` bar; the words say what failed.
+- Round A: one host for every toast (the app had two, Notice and the export's toast).
 
 ## Props
 
 | Prop | Type | Notes |
 |---|---|---|
-| `action` | `string` | Optional. `Undo` where the app can undo it. |
-| `onAction` | `() => void` |  |
 | `children` | `ReactNode` | What just happened, in one line. |
+| `actions` | `{label, onClick}[]` | At most two: `Undo` where the app can undo it, and one more such as `Show the result`. |
+| `action` | `string` | One action, as before; `actions` wins. |
+| `onAction` | `() => void` |  |
+| `tone` | `'danger'` | Something failed: a `danger` bar at the left. The words say what failed. |
+| `onClose` | `() => void` | Adds the close button. |
+| `closable` | `boolean` | Draws the close button without `onClose`, for a board. |
+| `closeLabel` | `string` | Names the close button. Default `Close`. |
 
 Mount it as `AtelierPaper.Toast`.

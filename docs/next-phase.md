@@ -193,12 +193,14 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 One round on the design canvas. Each board is agreed before part 4 starts on it. A component the design system lacks is added to "Atelier Paper" first.
 
+Drawn on 2026-12-01, to be agreed: boards 57 to 60 below, and on the Components page the board "Components: one pattern, one component (round A)". The design system gained MediumBadge, SourceChip, Popover, MenuButton and ToastHost, and merged Heading, Status and Toast patterns (ADR 0023, "One pattern, one component"). Each board ends with its questions for the owner.
+
 | Board | Item | Shows |
 |---|---|---|
-| Viewer, look-only mode | 9 | The viewer opened by a double-click on a picture in Review, Duplicates, Look-alikes, Batches and an import's result, over that screen's own list of pictures. The Batches rows gain a few small pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
-| Medium filter and badge | 2 | A Photo / Art / AI-generated / Screenshot section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
-| Which tags show | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry. |
-| Where a suggestion came from | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
+| 57 Viewer: look-only mode (Browse and view) | 9 | The viewer opened by a double-click on a picture in Review, Duplicates, Look-alikes, Batches and an import's result, over that screen's own list of pictures. The Batches rows gain a few small pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
+| 58 Medium filter and badge (Browse and view) | 2 | A Photo / Art / AI-generated / Screenshot section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
+| 59 Which tags show (Tags and review) | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry. |
+| 60 Where a suggestion came from (Tags and review) | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
 
 Item 12 needs no new data. The evidence already carries producer `classifier`, with `Model = "<rule>:<embedding model>"` and `Rule`. Today `evidenceLabel` (`frontend/src/reviewText.ts:25`) shows "Description" or "Your examples" without saying it was the image model. The fix is mostly labels, plus a new value in `FOUND_FROM` (`api.ts:1085`).
 

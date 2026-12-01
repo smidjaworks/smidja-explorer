@@ -245,7 +245,7 @@ All are built and drawn (board 8 unless named).
 The direction is "Atelier" in the Paper palette: a grey ground carrying white panels, no colour in the chrome, so the images are the only colour. Graphite is the dark theme with the same token names.
 
 - Design canvas, all screens: https://claude.ai/artifact/NCQHtPkhwzjngZHxAsLd8M
-- Design system "Atelier Paper", tokens and 35 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
+- Design system "Atelier Paper", tokens and 40 components: https://claude.ai/artifact/V9ZakVYfjXG8XquyVydfuW
 
 The components are React 18 code in the design system. The app uses Preact, so they are ported, not imported; the tokens and the stylesheet carry over unchanged ([0023](adr/0023-ui-foundation-and-design-system.md)). Every screen is built from those components; only layout is drawn by hand. Text is sentence case and comes from the message catalogue; names the owner gave are shown as they are ([0030](adr/0030-interface-languages.md)).
 
@@ -257,6 +257,7 @@ The components are React 18 code in the design system. The app uses Preact, so t
 | Saved views, favourites and collections, undo, export and import, the start-up check (boards 40 to 44, 3b), to be agreed | |
 | Models, clusters, "Find similar" (board 25) (4) | Categories in the sidebar (4) |
 | The Queue with every kind of background work, its state, what it waits for, failures by step and recent activity (board 6, 4), agreed with the owner | |
+| Design round A: the viewer in look-only mode (board 57), the medium filter and badge (board 58), which tags show (board 59), where a suggestion came from (board 60), to be agreed | |
 | Capture, privacy with the list of what was sent (board 25) (5) | Caption in the viewer (5) |
 
 Shown on the phase 1 boards but built later:

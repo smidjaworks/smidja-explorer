@@ -1,7 +1,7 @@
 // Atelier Paper components: window.AtelierPaper
 import type { ReactNode } from 'react';
 
-export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert';
+export type IconName = 'search' | 'close' | 'folder' | 'check' | 'chevron-down' | 'chevron-right' | 'chevron-left' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'plus' | 'pause' | 'lock' | 'tag' | 'image' | 'trash' | 'pin' | 'star' | 'heart' | 'heart-filled' | 'bookmark' | 'images' | 'palette' | 'brush' | 'pencil' | 'user' | 'users' | 'camera' | 'film' | 'book' | 'flag' | 'box' | 'home' | 'download' | 'cloud' | 'sparkle' | 'eye' | 'layers' | 'rotate-left' | 'rotate-right' | 'flip-horizontal' | 'flip-vertical' | 'zoom-in' | 'zoom-out' | 'full-screen' | 'exit-full-screen' | 'alert' | 'file';
 
 export interface ButtonProps {
   /** Default quiet. */
@@ -215,6 +215,12 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
+  /** The medium's group as a MediumBadge, top right: Photo, Art, AI-generated, Screenshot. */
+  medium?: string;
+  /** Filled when confirmed, dashed when only suggested. */
+  mediumState?: 'confirmed' | 'suggested';
+  /** The state in words, for the badge's tooltip. */
+  mediumStateLabel?: string;
   /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
   label?: string | ReactNode;
   /** Placeholder colour for mockups. */
@@ -267,22 +273,6 @@ export interface MarkedProps {
 }
 export declare function Marked(props: MarkedProps): JSX.Element;
 
-export interface BadgeProps {
-  /** Plain count, a count needing attention, or a key hint. Default count. */
-  variant?: 'count' | 'alert' | 'key';
-  /** The number or key name. */
-  children?: ReactNode;
-}
-export declare function Badge(props: BadgeProps): JSX.Element;
-
-export interface StatusProps {
-  /** Default idle. */
-  tone?: 'ok' | 'warn' | 'danger' | 'idle';
-  /** The word. Required: colour never stands alone. */
-  children?: ReactNode;
-}
-export declare function Status(props: StatusProps): JSX.Element;
-
 export interface ProgressProps {
   /** How far, from 0 to max. */
   value?: number;
@@ -298,7 +288,7 @@ export interface ProgressProps {
 export declare function Progress(props: ProgressProps): JSX.Element;
 
 export interface IconProps {
-  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert. */
+  /** search, close, folder, check, chevron-down, chevron-right, chevron-left, arrow-left, arrow-right, arrow-up, plus, pause, lock, tag, image, trash, pin, star, heart, heart-filled, bookmark, images, palette, brush, pencil, user, users, camera, film, book, flag, box, home, download, cloud, sparkle, eye, layers, rotate-left, rotate-right, flip-horizontal, flip-vertical, zoom-in, zoom-out, full-screen, exit-full-screen, alert, file. */
   name?: IconName;
   /** Default 16. */
   size?: number;
@@ -321,15 +311,6 @@ export interface BannerProps {
   children?: ReactNode;
 }
 export declare function Banner(props: BannerProps): JSX.Element;
-
-export interface ToastProps {
-  /** Optional. Undo where the app can undo it. */
-  action?: string;
-  onAction?: () => void;
-  /** What just happened, in one line. */
-  children?: ReactNode;
-}
-export declare function Toast(props: ToastProps): JSX.Element;
 
 export interface DialogProps {
   /** The question. */
@@ -380,22 +361,6 @@ export interface SliderProps {
 }
 export declare function Slider(props: SliderProps): JSX.Element;
 
-export interface PickerProps {
-  /** The current choice. */
-  value?: string;
-  /** Shown before the value in mute, such as Sort. */
-  label?: string;
-  /** Stretch to the width of the container. */
-  fill?: boolean;
-  /** 32 or 40px tall. */
-  size?: 'md' | 'lg';
-  /** Set the value in mono type, for paths. */
-  mono?: boolean;
-  /** Opens the Menu with the choices. */
-  onClick?: () => void;
-}
-export declare function Picker(props: PickerProps): JSX.Element;
-
 export interface IconPickerProps {
   /** The icons to choose from, six to a row. */
   icons?: IconName[];
@@ -441,23 +406,6 @@ export interface FolderTileProps {
 }
 export declare function FolderTile(props: FolderTileProps): JSX.Element;
 
-export interface StatusPillProps {
-  /** Colour of the dot. Default idle. */
-  tone?: 'ok' | 'warn' | 'danger' | 'idle';
-  /** Replaces the dot, such as pause or lock. */
-  icon?: IconName;
-  /** Label of the one button inside the pill. */
-  action?: string;
-  /** Use on a panel surface. Default is a panel pill for the bg strip. */
-  ground?: 'raised';
-  onAction?: () => void;
-  /** Makes the words a button, which opens the details. */
-  onOpen?: () => void;
-  /** What the background work is doing, in a few words. */
-  children?: ReactNode;
-}
-export declare function StatusPill(props: StatusPillProps): JSX.Element;
-
 export interface SelectionBarProps {
   /** How many items are selected. */
   summary?: string;
@@ -470,41 +418,6 @@ export interface SelectionBarProps {
 }
 export declare function SelectionBar(props: SelectionBarProps): JSX.Element;
 
-export interface DisclosureProps {
-  /** The name of the section, in the title type. */
-  title?: string;
-  /** Leave out to let it keep its own state. */
-  open?: boolean;
-  /** Default closed. */
-  defaultOpen?: boolean;
-  /** Called with the new state when the heading is pressed. */
-  onToggle?: (open: boolean) => void;
-  /** One line shown at the right while it is closed, such as kind, size and dimensions. */
-  summary?: string;
-  /** Label of one small button at the right, such as Copy all. */
-  action?: string;
-  onAction?: () => void;
-  /** The body, drawn only while it is open. */
-  children?: ReactNode;
-}
-export declare function Disclosure(props: DisclosureProps): JSX.Element;
-
-export interface GroupHeaderProps {
-  /** The name of the group, in the strong body weight. */
-  name?: string;
-  /** How many items it holds, as a count Badge. */
-  count?: string | number;
-  /** Short text at the right, in mute. */
-  note?: string;
-  /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
-  sticky?: boolean;
-  /** Tooltip. */
-  title?: string;
-  /** Makes the whole header a button, such as one that selects the group's items. */
-  onClick?: () => void;
-}
-export declare function GroupHeader(props: GroupHeaderProps): JSX.Element;
-
 export interface PropertyListProps {
   /** The rows. mono sets the value in mono type, for paths and raw text; clamp shows at most that many lines, then a button. */
   items?: {label, value, mono?, clamp?}[];
@@ -512,32 +425,6 @@ export interface PropertyListProps {
   moreLabel?: string;
 }
 export declare function PropertyList(props: PropertyListProps): JSX.Element;
-
-export interface HeadingProps {
-  /** What the panel shows, in the title type: a group, a batch, a tag. */
-  title?: string;
-  /** A few words beside the title, in mute, such as the kind and the place. */
-  meta?: string;
-  /** How many, beside the title in count type, such as 37 files. */
-  count?: string | number;
-  /** One or two lines under the title, in mute: what it is, or what to do. */
-  children?: ReactNode;
-}
-export declare function Heading(props: HeadingProps): JSX.Element;
-
-export interface SectionLabelProps {
-  /** The name of the group, in the label type. */
-  title?: string;
-  /** With it, or with onToggle or defaultOpen, the label has the button that folds the group. Leave out to let it keep its own state. */
-  open?: boolean;
-  /** Open at first, keeping its own state. */
-  defaultOpen?: boolean;
-  /** Called with the new state when the button is pressed. */
-  onToggle?: (open: boolean) => void;
-  /** Names the button: what a press does, such as Hide sites. Default Hide or Show and the title. */
-  toggleLabel?: string;
-}
-export declare function SectionLabel(props: SectionLabelProps): JSX.Element;
 
 export interface DownloadRowProps {
   /** What is downloaded: a model, the GPU pack, a part of it. */
@@ -595,3 +482,265 @@ export interface LicenceBlockProps {
   children?: ReactNode;
 }
 export declare function LicenceBlock(props: LicenceBlockProps): JSX.Element;
+
+export interface HeadingProps {
+  /** 1: the title of a tab's page (20px). 2: what a panel shows (15px, the default). 3: the label over a group of a sidebar or a panel (12px, mute). 4: the header over a group of items in a grid or a list (13px strong, a line under it). */
+  level?: 1 | 2 | 3 | 4;
+  /** The heading's words. */
+  title?: string | ReactNode;
+  /** A few words beside the title, in mute, such as the kind and the place. */
+  meta?: string;
+  /** How many, beside the title: count type at levels 1 to 3, a count Badge at level 4. */
+  count?: string | number;
+  /** Short text at the right, in mute. */
+  note?: string;
+  /** With it, or with defaultOpen or onToggle, the heading folds: the chevron and the title are one button. Leave out to let it keep its own state. */
+  open?: boolean;
+  /** Open at first, keeping its own state. */
+  defaultOpen?: boolean;
+  /** Called with the new state when the fold is pressed. */
+  onToggle?: (open: boolean) => void;
+  /** Tooltip of the fold, such as Hide sites. */
+  toggleLabel?: string;
+  /** One line at the right while folded, such as kind, size and dimensions. */
+  summary?: string;
+  /** Label of one small button at the right, such as Copy all. */
+  action?: string;
+  onAction?: () => void;
+  /** One control at the right in place of action, such as a MenuButton. */
+  end?: ReactNode;
+  /** Stays at the top of the scrolling panel while its group is scrolled; panel ground. */
+  sticky?: boolean;
+  /** Level 4: makes the whole header a button, such as one that selects the group's items. Not with a fold. */
+  onClick?: () => void;
+  /** Tooltip of the heading. */
+  tooltip?: string;
+  /** One or two lines under the title, in mute: what it is, or what to do. Levels 1 and 2. */
+  children?: ReactNode;
+}
+export declare function Heading(props: HeadingProps): JSX.Element;
+
+export interface SectionLabelProps {
+  /** The name of the group. */
+  title?: string;
+  /** As Heading. */
+  open?: boolean;
+  /** As Heading. */
+  defaultOpen?: boolean;
+  /** As Heading. */
+  onToggle?: (open: boolean) => void;
+  /** As Heading. */
+  toggleLabel?: string;
+}
+export declare function SectionLabel(props: SectionLabelProps): JSX.Element;
+
+export interface GroupHeaderProps {
+  /** The name of the group: the Heading's title. */
+  name?: string;
+  /** As Heading. */
+  count?: string | number;
+  /** As Heading. */
+  note?: string;
+  /** As Heading. */
+  sticky?: boolean;
+  /** Tooltip: the Heading's tooltip. */
+  title?: string;
+  /** As Heading. */
+  onClick?: () => void;
+}
+export declare function GroupHeader(props: GroupHeaderProps): JSX.Element;
+
+export interface DisclosureProps {
+  /** The name of the section. */
+  title?: string;
+  /** The Heading's level: 2 in a panel (default), 3 in a sidebar. */
+  level?: 2 | 3;
+  /** As Heading. */
+  meta?: string;
+  /** As Heading. */
+  count?: string | number;
+  /** Leave out to let it keep its own state. */
+  open?: boolean;
+  /** Default closed. */
+  defaultOpen?: boolean;
+  /** Called with the new state when the heading is pressed. */
+  onToggle?: (open: boolean) => void;
+  /** One line shown at the right while it is closed, such as kind, size and dimensions. */
+  summary?: string;
+  /** Label of one small button at the right, such as Copy all. */
+  action?: string;
+  onAction?: () => void;
+  /** The body, drawn only while it is open. */
+  children?: ReactNode;
+}
+export declare function Disclosure(props: DisclosureProps): JSX.Element;
+
+export interface BadgeProps {
+  /** Plain count, a count needing attention, or a key hint. Default count. */
+  variant?: 'count' | 'alert' | 'key';
+  /** The number or key name. */
+  children?: ReactNode;
+}
+export declare function Badge(props: BadgeProps): JSX.Element;
+
+export interface StatusProps {
+  /** Default idle. */
+  tone?: 'ok' | 'warn' | 'danger' | 'idle';
+  /** Replaces the dot, such as pause or lock, in the tone's colour. */
+  icon?: IconName;
+  /** A few words after the state, in mute: why, or since when. */
+  detail?: string;
+  /** Label of one small plain button after it, such as Resume. */
+  action?: string;
+  onAction?: () => void;
+  /** The window's summary of the background work: a 30px pill at the right of the tab strip, panel ground, one per window. */
+  shape?: 'pill';
+  /** Pill only: on a panel surface. */
+  ground?: 'raised';
+  /** Pill only: makes the words a button that opens the details. */
+  onOpen?: () => void;
+  /** The state in a word or two. Required: colour never stands alone. */
+  children?: ReactNode;
+}
+export declare function Status(props: StatusProps): JSX.Element;
+
+export interface StatusPillProps {
+  /** As Status. */
+  tone?: 'ok' | 'warn' | 'danger' | 'idle';
+  /** As Status. */
+  icon?: IconName;
+  /** As Status. */
+  action?: string;
+  /** As Status. */
+  ground?: 'raised';
+  onAction?: () => void;
+  /** As Status. */
+  onOpen?: () => void;
+  /** What the background work is doing, in a few words. */
+  children?: ReactNode;
+}
+export declare function StatusPill(props: StatusPillProps): JSX.Element;
+
+export interface ToastProps {
+  /** What just happened, in one line. */
+  children?: ReactNode;
+  /** At most two: Undo where the app can undo it, and one more such as Show the result. */
+  actions?: {label, onClick}[];
+  /** One action, as before; actions wins. */
+  action?: string;
+  onAction?: () => void;
+  /** Something failed: a danger bar at the left. The words say what failed. */
+  tone?: 'danger';
+  /** Adds the close button. */
+  onClose?: () => void;
+  /** Draws the close button without onClose, for a board. */
+  closable?: boolean;
+  /** Names the close button. Default Close. */
+  closeLabel?: string;
+}
+export declare function Toast(props: ToastProps): JSX.Element;
+
+export interface ToastHostProps {
+  /** The Toasts, oldest first; the last three are shown. */
+  children?: ReactNode;
+  /** Draw in place, for a board; in the app it sits at the bottom centre of the window. */
+  inline?: boolean;
+}
+export declare function ToastHost(props: ToastHostProps): JSX.Element;
+
+export interface PopoverProps {
+  /** A short heading at the top, with the close button. */
+  title?: string;
+  /** What it holds: a list to tick, a short form, a few facts. */
+  children?: ReactNode;
+  /** Buttons at the bottom right. */
+  footer?: ReactNode;
+  /** Width in px. Default: its content, at least 240. */
+  width?: number;
+  /** Escape, a press outside, or the close button. */
+  onClose?: () => void;
+  /** Draws the close button without onClose, for a board. */
+  closable?: boolean;
+  /** Names the close button. Default Close. */
+  closeLabel?: string;
+  /** Move keyboard focus into it when it appears. */
+  autoFocus?: boolean;
+  /** Names it when it has no title. */
+  'aria-label'?: string;
+}
+export declare function Popover(props: PopoverProps): JSX.Element;
+
+export interface MenuButtonProps {
+  /** The button's words, or the Picker's label before the value. */
+  label?: string;
+  /** With it, the button looks like a Picker: the current choice in a well. */
+  value?: string;
+  /** The Menu's items. */
+  items?: Menu items;
+  /** Called with the item chosen; the menu closes. */
+  onSelect?: (value: string) => void;
+  /** Leave out to let it keep its own state; defaultOpen draws it open on a board. */
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The Button's look when there is no value. Default quiet. */
+  variant?: 'quiet' | 'plain';
+  /** As Button. */
+  size?: 'md' | 'sm' | 'xs';
+  /** Icon before the label. */
+  icon?: IconName;
+  /** Square icon button, such as a row's More; give it an aria-label. */
+  iconOnly?: boolean;
+  /** Picker look: stretch to the container. */
+  fill?: boolean;
+  /** Which edge of the button the menu lines up with. Default start. */
+  align?: 'start' | 'end';
+  'aria-label'?: string;
+}
+export declare function MenuButton(props: MenuButtonProps): JSX.Element;
+
+export interface PickerProps {
+  /** The current choice. */
+  value?: string;
+  /** Shown before the value in mute, such as Sort. */
+  label?: string;
+  /** Stretch to the width of the container. */
+  fill?: boolean;
+  /** 32 or 40px tall. */
+  size?: 'md' | 'lg';
+  /** Set the value in mono type, for paths. */
+  mono?: boolean;
+  /** Opens what it chooses from. */
+  onClick?: () => void;
+}
+export declare function Picker(props: PickerProps): JSX.Element;
+
+export interface MediumBadgeProps {
+  /** The medium's group in a word: Photo, Art, AI-generated, Screenshot. */
+  children?: ReactNode;
+  /** Confirmed by a person (filled) or only suggested by a model (dashed). Default confirmed. */
+  state?: 'confirmed' | 'suggested';
+  /** 0 to 100; shown on a suggested one. */
+  confidence?: number;
+  /** The state in words, for the tooltip and screen readers: confirmed, suggested. */
+  stateLabel?: string;
+  /** Tooltip; default the medium and the state. */
+  title?: string;
+}
+export declare function MediumBadge(props: MediumBadgeProps): JSX.Element;
+
+export interface SourceChipProps {
+  /** Where it came from; sets the icon. */
+  source?: 'filename' | 'metadata' | 'sidecar' | 'origin' | 'tagger' | 'description' | 'examples' | 'hand' | 'other';
+  /** The source in words: File name, Metadata, Sidecar .txt, Download record, Tagger, Image model (SigLIP). */
+  label?: string;
+  /** What more it says, in mute: the model's name, description, your examples, the site. */
+  detail?: string;
+  /** Its own score, such as 92%. */
+  score?: string;
+  /** Tooltip: the whole evidence in a line. */
+  title?: string;
+  /** Makes it a button, such as one that opens Why. */
+  onClick?: () => void;
+}
+export declare function SourceChip(props: SourceChipProps): JSX.Element;
