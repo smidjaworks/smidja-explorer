@@ -69,12 +69,10 @@ type SettingsDTO struct {
 	Lists map[string]ListViewDTO `json:"lists"`
 	// Which tags show where (ADR 0054). TagDisplay has every kind, by
 	// kind: as before until the owner changes it. SidebarTags are the tags
-	// pinned to the top of "Tags in this view", in order; SidebarHiddenKinds
-	// the kinds the sidebar hides, in the kind order. None until the owner
-	// pins or hides one.
-	TagDisplay         map[string]TagShowDTO `json:"tagDisplay"`
-	SidebarTags        []int64               `json:"sidebarTags"`
-	SidebarHiddenKinds []string              `json:"sidebarHiddenKinds"`
+	// pinned to the top of "Tags in this view", in order; none until the
+	// owner pins one.
+	TagDisplay  map[string]TagShowDTO `json:"tagDisplay"`
+	SidebarTags []int64               `json:"sidebarTags"`
 }
 
 // TagShowDTO is where the tags of one kind show (ADR 0054): listed in the
@@ -174,8 +172,8 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags and
-	// SidebarHiddenKinds are left as they are, and so is TagDisplay when nil.
+	// Set stores the settings; Tabs, Panel, Folded, Lists and SidebarTags
+	// are left as they are, and so is TagDisplay when nil.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -192,9 +190,6 @@ type SettingsAPI interface {
 	// SaveSidebarTags stores the tags pinned to the top of "Tags in this
 	// view", in order, which come back in SettingsDTO.SidebarTags.
 	SaveSidebarTags(tags []int64) error
-	// SaveSidebarHiddenKinds stores the kinds the sidebar hides, which come
-	// back in SettingsDTO.SidebarHiddenKinds.
-	SaveSidebarHiddenKinds(kinds []string) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

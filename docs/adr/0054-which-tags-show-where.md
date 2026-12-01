@@ -35,7 +35,7 @@ The tags pinned to the top of "Tags in this view", by ID, in the owner's order. 
 
 ### 4. Where it lives
 
-`internal/app/tagdisplay.go`; the keys `tagDisplay` and `sidebarTags` in `library.db`'s settings, as JSON. No migration.
+`internal/app/tagdisplay.go`; the keys `tagDisplay` and `sidebarTags` in `library.db`'s settings, as JSON. No migration. The tiles read a file's tags from its row: the confirmed ones in `FileRow.Tags`, the suggested ones in `FileRow.Suggested` (`Library.SuggestedTagsOf`). The UI works out what each place shows in `frontend/src/tagdisplay.ts`.
 
 ## Consequences
 

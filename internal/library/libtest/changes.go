@@ -88,7 +88,8 @@ var reads = []string{
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SourceAuthors",
-	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "Tags", "TagsOf", "Unhashed",
+	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "SuggestedTagsOf", "Tags", "TagsOf",
+	"Unhashed",
 	"UnhashedTwins", "Views",
 }
 

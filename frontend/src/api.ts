@@ -133,6 +133,7 @@ import type {
   StartupChoice,
   StartupProblem,
   SettingsDTO,
+  TagShowDTO,
   ListViewDTO as ListView,
   SiteCount,
   TagCount,
@@ -237,6 +238,10 @@ export type Panel = PanelDTO;
 export const savePanel = (panel: Panel): Promise<void> => SettingsService.SavePanel(panel);
 /** Stores which headings of the sidebar are folded; they come back in the settings' `folded`. */
 export const saveFolded = (folded: readonly string[]): Promise<void> => SettingsService.SaveFolded([...folded]);
+/** Where one kind's tags show (ADR 0054): in the sidebar or not, on the tiles none, confirmed or suggested too, in the viewer confirmed or suggested too. */
+export type TagShow = TagShowDTO;
+/** Stores the tags pinned to the top of "Tags in this view", in order; they come back in the settings' `sidebarTags`. */
+export const saveSidebarTags = (tags: readonly number[]): Promise<void> => SettingsService.SaveSidebarTags([...tags]);
 /** How one list is shown: its sort and filters, by the list's name (board 50); it comes back in the settings' `lists`. */
 export const saveList = (name: string, view: ListView): Promise<void> => SettingsService.SaveList(name, view);
 export type { ListView };
@@ -932,6 +937,10 @@ export const createTag = (kind: TagKind, text: string): Promise<Tag> => TagServi
 export const renameTagKeeping = (tag: number, name: string): Promise<void> => TagService.RenameKeeping(tag, name);
 /** Renames a tag; a name another tag of its kind has is refused with tag_name_taken, its values naming that tag. */
 export const renameTag = (tag: number, name: string): Promise<void> => TagService.Rename(tag, name);
+/** Which files a tag is for (ADR 0053): any, images only or videos only. */
+export type TagMedia = "any" | "image" | "video";
+/** Sets which files a tag is for, as one step of undo; the same value makes no step. */
+export const setTagMedia = (tag: number, media: TagMedia): Promise<void> => TagService.SetMedia(tag, media);
 /** Changes a tag's kind, refused the same way when the name is taken in that kind. */
 export const setTagKind = (tag: number, kind: TagKind): Promise<void> => TagService.SetKind(tag, kind);
 /** Replaces a character's series; none clears them. */

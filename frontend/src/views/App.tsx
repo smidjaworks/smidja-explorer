@@ -34,7 +34,7 @@ import { Review } from "./Review";
 import { TagEditor } from "./TagEditor";
 import { TagManager } from "./TagManager";
 import { TagMatch } from "./TagMatch";
-import { DescribeTag, TagMenu } from "./TagMenu";
+import { DescribeTag, MediaQuestion, TagMenu } from "./TagMenu";
 import { Settings } from "./Settings";
 import { DamagedBanner } from "./StopBanner";
 import { ClashDialog, TransferDialog } from "./Transfers";
@@ -84,6 +84,7 @@ export function App(): JSX.Element {
       <TagEditor />
       <TagMenu />
       <DescribeTag />
+      <MediaQuestion />
       <KeysHelp />
       <CloseDialog />
       <QuitDialog />

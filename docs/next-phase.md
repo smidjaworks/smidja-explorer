@@ -225,7 +225,7 @@ Each item is its own worktree. The order follows what each depends on.
    - This is the biggest change of the round, so do it first.
 2. **Item 12, the source chips and labels.**
    - Change `reviewText.ts` and add the i18n keys. Use one chip component, from the design system, in `ReviewFile`, `ReviewGroup`, `ViewerSuggestions` and `ViewerTaggers`.
-3. **Items 3 and 8, which tags show.**
+3. **Items 3 and 8, which tags show.** Built 2026-12-01 on `feat/tag-display-ui`.
    - Built on parts 2a and 2b.
    - Add the Settings section, then "Applies to" in the tag manager and the tag menu.
    - `SidebarTags.tsx` reads the setting. The tiles and the viewer read it too.

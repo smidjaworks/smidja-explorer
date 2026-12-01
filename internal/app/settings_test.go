@@ -200,7 +200,7 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 }
 
 // Which tags show where (ADR 0054): as before until changed, checked in
-// Go, the pins and hidden kinds kept apart from Set.
+// Go, the pins kept apart from Set.
 func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 	core, _, root := newCore(t)
 	o := openRoot(t, core, root)
@@ -210,8 +210,8 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := api.TagShowDTO{Sidebar: true, Tiles: "none", Viewer: "suggested"}
-	if len(got.TagDisplay) != 8 || got.TagDisplay["artist"] != before || len(got.SidebarTags) != 0 || len(got.SidebarHiddenKinds) != 0 {
-		t.Fatalf("defaults: %+v, %v, %v", got.TagDisplay, got.SidebarTags, got.SidebarHiddenKinds)
+	if len(got.TagDisplay) != 8 || got.TagDisplay["artist"] != before || len(got.SidebarTags) != 0 {
+		t.Fatalf("defaults: %+v, %v", got.TagDisplay, got.SidebarTags)
 	}
 	got.TagDisplay = map[string]api.TagShowDTO{"artist": {Sidebar: false, Tiles: "confirmed", Viewer: "confirmed"}}
 	must(t, set.Set(got))
@@ -249,14 +249,10 @@ func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
 		t.Errorf("an unknown pinned tag: %s", r)
 	}
 	must(t, set.SaveSidebarTags([]int64{blue.ID, red.ID, blue.ID}))
-	if r := refusal(set.SaveSidebarHiddenKinds([]string{"meta", "colour"})); r != api.ReasonTagKindUnknown {
-		t.Errorf("an unknown hidden kind: %s", r)
-	}
-	must(t, set.SaveSidebarHiddenKinds([]string{"meta", "artist", "meta"}))
 	must(t, tags.Delete(red.ID))
 	back, _ = set.Get()
-	if !slices.Equal(back.SidebarTags, []int64{blue.ID}) || !slices.Equal(back.SidebarHiddenKinds, []string{"artist", "meta"}) {
-		t.Errorf("pins %v, hidden %v", back.SidebarTags, back.SidebarHiddenKinds)
+	if !slices.Equal(back.SidebarTags, []int64{blue.ID}) {
+		t.Errorf("pins %v", back.SidebarTags)
 	}
 	must(t, set.Set(back))
 	if again, _ := set.Get(); !slices.Equal(again.SidebarTags, []int64{blue.ID}) {

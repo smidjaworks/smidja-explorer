@@ -58,6 +58,7 @@ import type {
   Tag,
   TagPair,
   TagKind,
+  TagMedia,
   TagCount,
   TagInView,
   TagOnFile,
@@ -403,6 +404,7 @@ export function fileRow(id: number): FileRow {
     review: 0,
     previewed: false,
     tags: [],
+    suggested: [],
     turn: 0,
   };
 }
@@ -787,6 +789,10 @@ function fakeTagEdits(store: TagStore, act: () => Promise<void>) {
       nameTaken(store, tag, was.type, clean);
       vocabulary.set(tag, { ...was, name: clean });
     }),
+    setTagMedia: vi.fn(async (tag: number, media: TagMedia): Promise<void> => {
+      await act();
+      vocabulary.set(tag, { ...known(tag), media });
+    }),
     setTagKind: vi.fn(async (tag: number, kind: TagKind): Promise<void> => {
       await act();
       const was = known(tag);
@@ -937,6 +943,7 @@ function fakeSettings({ act }: Refusals) {
   let autostart = false; // off until the owner turns it on, as in the app
   let atBoot: string[] = [];
   let gpuRules: Partial<Pick<Settings, BackgroundRuleKey>> = {}; // phase 4's rules, once a test has stored them
+  let tagShown: Pick<Settings, "tagDisplay" | "sidebarTags"> | null = null; // which tags show where, once a test has stored it
   const changed = new Set<number>(); // files changed on disk since they were listed: skipped
   // The tabs and the switch for hidden files come only once a test has stored them, so the other settings compare as before.
   const settings = (): Pick<Settings, "allowDelete"> &
@@ -952,6 +959,8 @@ function fakeSettings({ act }: Refusals) {
         | "dateGroups"
         | "closeAction"
         | "startWithWindows"
+        | "tagDisplay"
+        | "sidebarTags"
         | BackgroundRuleKey
       >
     > => ({
@@ -964,6 +973,7 @@ function fakeSettings({ act }: Refusals) {
     ...(closeAction ? { closeAction } : {}),
     ...(autostart ? { startWithWindows: true } : {}),
     ...gpuRules,
+    ...(tagShown ?? {}),
     defaultOrder,
   });
   const spies = {
@@ -987,6 +997,7 @@ function fakeSettings({ act }: Refusals) {
               | "thumbCleanup"
               | "dateGroups"
               | "closeAction"
+              | "tagDisplay"
               | BackgroundRuleKey
             >
           >,
@@ -1001,8 +1012,13 @@ function fakeSettings({ act }: Refusals) {
         if (next.showHidden !== undefined) showHidden = next.showHidden;
         if (next.dateGroups !== undefined) dateGroups = next.dateGroups;
         if (next.closeAction) closeAction = next.closeAction;
+        if (next.tagDisplay) tagShown = { sidebarTags: [], ...tagShown, tagDisplay: next.tagDisplay };
       },
     ),
+    saveSidebarTags: vi.fn(async (tags: readonly number[]): Promise<void> => {
+      await act();
+      tagShown = { tagDisplay: null, ...tagShown, sidebarTags: [...new Set(tags)] };
+    }),
     setStartWithWindows: vi.fn(async (on: boolean): Promise<void> => {
       await act();
       autostart = on;
@@ -1030,6 +1046,7 @@ function fakeSettings({ act }: Refusals) {
     autostart = false;
     atBoot = [];
     gpuRules = {};
+    tagShown = null;
     changed.clear();
   };
   const askAtBoot = (kinds: string[]): void => {

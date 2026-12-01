@@ -4,16 +4,19 @@
 // collection a missing file keeps its place, muted with "Missing" (board 40).
 
 import type { JSX } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
 import * as coll from "../collections";
-import { formatNumber, t, textFor } from "../i18n";
+import { formatList, formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
 import { thumbSize } from "../settings";
+import * as show from "../tagdisplay";
+import * as tagging from "../tagging";
 import { size, wantsLarge } from "../tilesize";
-import { Button, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
+import { Button, Chip, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -25,8 +28,11 @@ const cellOf = (picture: number): number => picture + 8; // the narrowest a tile
 const rowOf = (picture: number): number => picture + 6 + 20 + 12; // picture, the tile's own gap, one line of name, the space under it
 const CAPTION = 20; // the line under the name that says where a search matched (board 37)
 
-/** A tile's height in the grid: one line more while words are searched, for where each file matched. */
-const rowFor = (picture: number): number => rowOf(picture) + (searched.value.search.words ? CAPTION : 0);
+const TAG_LINES = 4 + 24 + 4 + 24; // the space above, and two lines of tag chips (board 59)
+
+/** A tile's height in the grid: one line more while words are searched, for where each file matched; two lines of chips more while the tiles show tags. */
+const rowFor = (picture: number): number =>
+  rowOf(picture) + (searched.value.search.words ? CAPTION : 0) + (show.tilesHaveChips(show.display()) ? TAG_LINES : 0);
 
 /** Where a file matched the words searched, as its tile's caption; nothing while not known or not searched. */
 function caption(id: number): { label?: JSX.Element } {
@@ -89,11 +95,53 @@ export function gridSections(dirs: readonly DirNode[], files: Files): GridSectio
   ];
 }
 
+export interface TileTagsProps {
+  tags: readonly show.TileTag[];
+}
+
+/** The chips of the tags hidden below the second line. */
+function cutChips(box: HTMLElement): number {
+  const limit = box.clientHeight;
+  return [...box.children].filter((c) => c instanceof HTMLElement && c.offsetTop + c.offsetHeight > limit).length;
+}
+
+/** A file's tags under its tile (board 59): filled when confirmed, dashed when suggested, two lines at most; the rest named in the tooltip. */
+function TileTags({ tags }: TileTagsProps): JSX.Element {
+  const box = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(0);
+  useLayoutEffect(() => {
+    if (box.current) setCut(cutChips(box.current));
+  });
+  const rest = tags.slice(tags.length - cut).map((x) => x.name);
+  const title = cut > 0 ? t("tile.tags.more", { count: cut, names: formatList(rest) }) : undefined;
+  return (
+    <div class="tile-tags" ref={box} title={title}>
+      {tags.map((x) => (
+        <Chip key={`${x.id}-${x.suggested}`} variant={x.suggested ? "suggested" : "tag"}>
+          {x.name}
+        </Chip>
+      ))}
+    </div>
+  );
+}
+
+/** A file's tile with its tags under it, while the tiles show tags. */
+function withTags(tile: JSX.Element, r: FileRow | undefined): JSX.Element {
+  const d = show.display();
+  if (!r || !show.tilesHaveChips(d)) return tile;
+  return (
+    <div class="tile-tagged">
+      {tile}
+      <TileTags tags={show.tileTags(r, tagging.tagById, d)} />
+    </div>
+  );
+}
+
 /** One entry of the grid: a folder tile or a file tile, with the name field over it while it is renamed. */
 export function GridCell({ item, selected, editing, cut = false }: CellProps): JSX.Element {
   const tile =
     typeof item === "number" ? (
-      <FileTile id={item} selected={selected} editing={editing} cut={cut} />
+      withTags(<FileTile id={item} selected={selected} editing={editing} cut={cut} />, row(item))
     ) : (
       <FolderTile name={editing ? "" : item.name} title={item.path} selected={selected} {...folderCount(item)} />
     );

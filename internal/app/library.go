@@ -129,14 +129,21 @@ func (s *LibraryService) withFailures(ctx context.Context, rows []api.FileRow) e
 	return nil
 }
 
-// withTags puts the IDs of the owner's tags on each row.
+// withTags puts the IDs of the owner's tags on each row, and of the
+// suggested ones for the tiles (ADR 0054).
 func (s *LibraryService) withTags(ctx context.Context, rows []api.FileRow) error {
-	on, err := s.core.Lib.TagsOf(ctx, rowFiles(rows))
+	files := rowFiles(rows)
+	on, err := s.core.Lib.TagsOf(ctx, files)
+	if err != nil {
+		return storeError(err, errFileUnknown())
+	}
+	sugg, err := s.core.Lib.SuggestedTagsOf(ctx, files)
 	if err != nil {
 		return storeError(err, errFileUnknown())
 	}
 	for i := range rows {
-		rows[i].Tags = plain(on[c.FileID(rows[i].ID)])
+		id := c.FileID(rows[i].ID)
+		rows[i].Tags, rows[i].Suggested = plain(on[id]), plain(sugg[id])
 	}
 	return nil
 }

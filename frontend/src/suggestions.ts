@@ -15,6 +15,7 @@ import * as api from "./api";
 import { latest } from "./latest";
 import * as meta from "./metadata";
 import * as s from "./state";
+import { display, forViewer, type Display } from "./tagdisplay";
 import { readVocabulary, withSeries } from "./tagging";
 import { isKind, KINDS } from "./tagmanager";
 
@@ -64,9 +65,10 @@ const reads = latest();
 /** The tag an entry proposes: its first candidate's. */
 export const tagOf = (e: api.ReviewEntry): number => e.candidates[0]?.tag ?? 0;
 
-/** Sorts what waits into the panel's parts, each in the order Go gave. */
-export function partsOf(entries: readonly api.ReviewEntry[]): Parts {
-  const of = (kind: api.EntryKind): api.ReviewEntry[] => entries.filter((e) => e.kind === kind);
+/** Sorts what waits into the panel's parts, each in the order Go gave; the suggestions of a kind the viewer shows confirmed only are left out (ADR 0054). */
+export function partsOf(entries: readonly api.ReviewEntry[], shown: Display = display()): Parts {
+  const kept = forViewer(entries, shown);
+  const of = (kind: api.EntryKind): api.ReviewEntry[] => kept.filter((e) => e.kind === kind);
   return {
     suggested: of("suggested"),
     unsure: of("unsure"),

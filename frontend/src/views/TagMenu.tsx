@@ -1,24 +1,40 @@
-// What is done with one tag (design boards 27 and 32): its menu, opened on a tag in
-// the sidebar and on a file, and the dialog that edits its description. The
-// only markup written here is layout.
+// What is done with one tag (design boards 27, 32 and 59): its menu, opened on a tag in
+// the sidebar and on a file, the dialog that edits its description, and the
+// question before a tag for images or videos goes on the other kind by
+// hand. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import type { Tag } from "../api";
+import type { Tag, TagMedia } from "../api";
 import { t } from "../i18n";
 import * as s from "../state";
 import { findImagesFor, openTags } from "../tabs";
+import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
 import * as scoring from "../tagscoring";
 import { Floating, Dialog, Field, Menu, type MenuEntry } from "../ui";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
 
-type TagCommand = "filter" | "find" | "describe" | "manage" | UndoCommand;
+type TagCommand = "filter" | "find" | "describe" | "manage" | "pin" | `media:${TagMedia}` | UndoCommand;
 
 /** "Find images for this tag" (board 27), while an image similarity model is in use. */
 const findItem = (): MenuEntry<TagCommand>[] => (scoring.shown() ? [{ value: "find", label: t("tagmatch.find") }] : []);
 
-/** The items: undo's three (board 42), the filter by the tag, on or off, the description, and the tag manager on the tag. */
+/** "Applies to" (board 59): any, images or videos, the current one marked. */
+function mediaMenu(tag: number): MenuEntry<TagCommand> {
+  const known = tagging.tagById(tag);
+  const now = known ? tagging.mediaOf(known) : "any";
+  return {
+    label: t("tags.media.label"),
+    items: tagging.MEDIA.map((m): MenuEntry<TagCommand> => ({
+      value: `media:${m}`,
+      label: t(`tags.media.${m}`),
+      active: m === now,
+    })),
+  };
+}
+
+/** The items: undo's three (board 42), the filter by the tag, on or off, the description, the tag manager on the tag, the pin in the sidebar and which files it applies to. */
 function items(tag: number): MenuEntry<TagCommand>[] {
   const filtered = s.filter.value.tags.includes(tag);
   return [
@@ -28,12 +44,20 @@ function items(tag: number): MenuEntry<TagCommand>[] {
     "-",
     { value: "describe", label: t("tags.menu.describe") },
     { value: "manage", label: t("tags.menu.manage") },
+    { value: "pin", label: t(show.isPinned(tag) ? "tags.menu.unpin" : "tags.menu.pin") },
+    mediaMenu(tag),
   ];
 }
 
+/** The media a command of "Applies to" names; undefined for any other command. */
+const mediaIn = (command: TagCommand): TagMedia | undefined => tagging.MEDIA.find((m) => command === `media:${m}`);
+
 function choose(tag: number, command: TagCommand): void {
   tagging.closeMenu();
+  const media = mediaIn(command);
   if (isUndoCommand(command)) runUndo(command);
+  else if (media) void tagging.setMedia(tag, media);
+  else if (command === "pin") void show.togglePin(tag);
   else if (command === "filter") s.toggleTagFilter(tag, true);
   else if (command === "manage") openTags(tag);
   else if (command === "find") findImagesFor(tag);
@@ -92,6 +116,23 @@ function Describe({ tag }: DescribeProps): JSX.Element {
 export function DescribeTag(): JSX.Element | null {
   const tag = tagging.describing.value;
   return tag ? <Describe key={tag.id} tag={tag} /> : null;
+}
+
+/** The question before a tag for images or videos goes on files of the other kind by hand (board 59, Q4), or nothing. */
+export function MediaQuestion(): JSX.Element | null {
+  const ask = tagging.mediaAsk.value;
+  if (!ask) return null;
+  return (
+    <Dialog
+      title={t("tags.media.ask.title", { name: ask.tag.name })}
+      confirm={t("tags.media.ask.add")}
+      cancel={t("tags.media.ask.cancel")}
+      onConfirm={() => ask.answer(true)}
+      onCancel={() => ask.answer(false)}
+    >
+      <p>{t(`tags.media.ask.${ask.media}`, { name: ask.tag.name, count: ask.count })}</p>
+    </Dialog>
+  );
 }
 
 /** Where a right click on a tag opens its menu. */

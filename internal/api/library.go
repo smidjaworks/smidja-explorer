@@ -83,6 +83,9 @@ type FileRow struct {
 	ThumbFailed string `json:"thumbFailed"`
 	// Tags are the IDs of the tags the owner put on the file, for the details view.
 	Tags []int64 `json:"tags"`
+	// Suggested are the IDs of the tags suggested on the file, for the
+	// tiles set to show the suggested ones too (ADR 0054).
+	Suggested []int64 `json:"suggested"`
 	// Turn is the quarter turns clockwise the owner gave the file in the
 	// viewer, 0 to 3; the viewer and the grid draw it turned (ADR 0042).
 	Turn int `json:"turn"`

@@ -461,6 +461,9 @@ type TagStore interface {
 	// TagsOf lists the confirmed tags of each file, by tag ID; a file without
 	// one is left out.
 	TagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)
+	// SuggestedTagsOf lists the suggested tags of each file, by tag ID, for
+	// the tiles (ADR 0054); a file without one is left out.
+	SuggestedTagsOf(ctx context.Context, files []FileID) (map[FileID][]TagID, error)
 
 	ReviewItems(ctx context.Context, kind ReviewKind, limit int) ([]ReviewItem, error)
 	ResolveReview(ctx context.Context, id ReviewID) error

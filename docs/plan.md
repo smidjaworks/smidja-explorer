@@ -642,9 +642,9 @@ From the owner's list of 2026-12-01 (item 11), settled in [ADR 0021](adr/0021-ac
 From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 2); the data first, the boards in design round A.
 
 - [x] Which files a tag is for ([ADR 0053](adr/0053-a-tag-says-which-files-it-is-for.md)): `tags.media` (any, image, video), `TagAPI.SetMedia` as one step of undo, `TagDTO.Media`; the merge drops a tag on a file of the other kind; the export and import carry it.
-- [x] Which tags show where ([ADR 0054](adr/0054-which-tags-show-where.md)): the settings `tagDisplay` (per kind: sidebar, tiles, viewer), `sidebarTags` and `sidebarHiddenKinds` in `SettingsDTO`, checked in Go (`internal/app/tagdisplay.go`), `SaveSidebarTags` and `SaveSidebarHiddenKinds`; the defaults keep what was shown before. Round A agreed one switch per kind: `sidebarHiddenKinds` and its save call go when items 3 and 8 are built.
-- [ ] "Applies to" in the tag manager and the tag's menu (board in design round A).
-- [ ] The screens that read them: the sidebar, the tiles, the viewer and Settings (boards in design round A).
+- [x] Which tags show where ([ADR 0054](adr/0054-which-tags-show-where.md)): the settings `tagDisplay` (per kind: sidebar, tiles, viewer) and `sidebarTags` in `SettingsDTO`, checked in Go (`internal/app/tagdisplay.go`), `SaveSidebarTags`; the defaults keep what was shown before; one switch per kind for the sidebar (round A). `FileRow.Suggested` (`SuggestedTagsOf`) carries a file's suggested tags to the tiles.
+- [x] "Applies to" in the tag manager (a choice in the panel, a sortable column blank for any) and the tag's menu (a submenu); a tag for one kind put on the other by hand asks first (board 59).
+- [x] The screens that read them (board 59): Settings › Tags, one row per kind and the pinned tags; the sidebar's pinned tags first, the hidden kinds named on one folded line, a menu per kind and "Choose tags"; tags under the tiles as chips; the viewer hides the suggestions of a kind shown confirmed only (`frontend/src/tagdisplay.ts`).
 
 ### Across phases: the viewer over a screen's own list
 

@@ -101,7 +101,7 @@ export function show(which: Shown): void {
 // ---- what the table lists ----
 
 /** The columns the table sorts by. */
-export type TagSort = "name" | "kind" | "files" | "suggested";
+export type TagSort = "name" | "kind" | "media" | "files" | "suggested";
 /** How many files the Files filter keeps: any, none ("On no file"), 1 to 9, 10 to 99, 100 or more. */
 export type FilesFilter = "" | "none" | "few" | "some" | "many";
 /** The Files filter's choices, in the picker's order. */
@@ -110,7 +110,7 @@ export const FILES_FILTERS: readonly FilesFilter[] = ["", "none", "few", "some",
 /** The table's sort, its kind and Files filters, and the find, kept as the tag list in the settings. */
 export const list: ListState<TagSort, "kind" | "files"> = listState(
   "tags",
-  ["name", "kind", "files", "suggested"],
+  ["name", "kind", "media", "files", "suggested"],
   { key: "files", dir: "descending" },
   { kind: "", files: "" },
 );
@@ -139,6 +139,9 @@ function onFiles(t: api.Tag, files: FilesFilter): boolean {
   return true;
 }
 
+/** "Applies to" sorts any (blank) first, then images, then videos; an unknown value as any. */
+const MEDIA_ORDER: readonly string[] = ["any", "image", "video"];
+
 /** What each column sorts by. */
 const sortBy: Columns<api.Tag, TagSort> = {
   name: (t) => t.name,
@@ -146,6 +149,7 @@ const sortBy: Columns<api.Tag, TagSort> = {
     const at = KINDS.findIndex((k) => k === t.type);
     return at < 0 ? KINDS.length : at;
   },
+  media: (t) => MEDIA_ORDER.indexOf(t.media),
   files: (t) => t.count,
   suggested: (t) => t.suggested,
 };
@@ -241,6 +245,13 @@ export function setKind(kind: api.TagKind): Promise<boolean> {
   nameTaken.value = null;
   if (!tag || tag.type === kind) return Promise.resolve(false);
   return change(() => api.setTagKind(tag.id, kind), takenBy);
+}
+
+/** Sets which files the chosen tag is for (ADR 0053), one step of undo; the same value does nothing. */
+export function setMedia(media: api.TagMedia): Promise<boolean> {
+  const tag = current();
+  if (!tag || tag.media === media) return Promise.resolve(false);
+  return change(() => api.setTagMedia(tag.id, media));
 }
 
 /** Puts the chosen character in one more series (ADR 0049 §4: a character may have several). */

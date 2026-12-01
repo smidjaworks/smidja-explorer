@@ -168,6 +168,12 @@ func testTagDescriptionAndTagsOf(t *testing.T, l Store) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("tags of: got %v, want %v", got, want)
 	}
+	must(t, l.SetState(ctx, 0, []c.FileID{cc}, dusk, c.TagSuggested))
+	sugg, err := l.SuggestedTagsOf(ctx, []c.FileID{a, b, cc})
+	must(t, err)
+	if !reflect.DeepEqual(sugg, map[c.FileID][]c.TagID{cc: {dusk}}) {
+		t.Errorf("suggested tags of: got %v", sugg)
+	}
 }
 
 // A tag is for any file until told otherwise; SetTagMedia changes only
