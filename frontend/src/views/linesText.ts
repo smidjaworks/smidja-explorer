@@ -168,6 +168,7 @@ const blankLine: api.JobStatus = {
   now: { code: "", path: "", count: 0 },
   lastMs: 0,
   nextMs: 0,
+  sinceMs: 0,
   paused: false,
   refill: false,
 };

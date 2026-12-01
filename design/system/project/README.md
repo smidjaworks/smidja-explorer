@@ -45,7 +45,7 @@ Sentence case everywhere.
 
 ## Components
 
-Forty coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
+Forty-one coded components, each with a live example, its rules and its props on the Components page. They are React 18 components in one script, on the global `window.AtelierPaper`.
 
 | Group | Components |
 |---|---|
@@ -53,7 +53,7 @@ Forty coded components, each with a live example, its rules and its props on the
 | Inputs | Field, Picker, IconPicker, Slider, Chip |
 | Navigation | Tabs, Breadcrumbs, SidebarRow, Menu, MenuButton |
 | Content | GridTile, FolderTile, ListRow, Marked, Heading (SectionLabel, GroupHeader), PropertyList, RelationList, LicenceBlock, Disclosure, Badge, MediumBadge, SourceChip, Status, Progress, Icon |
-| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow |
+| Feedback | StatusPill, SelectionBar, Banner, Toast, ToastHost, Popover, Dialog, EmptyState, DownloadRow, JobCard |
 
 In brackets: names kept for the screens that use them, each drawn by the component before it. StatusPill is a Status with `shape: 'pill'` (round A, item 15).
 

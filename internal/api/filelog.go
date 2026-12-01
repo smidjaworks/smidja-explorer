@@ -92,11 +92,13 @@ type FileLogPage struct {
 	Next int64 `json:"next"`
 }
 
-// FileLogSummary counts the entries of a day.
+// FileLogSummary counts the entries of a day or of a range of days.
 type FileLogSummary struct {
-	From int64          `json:"from"` // the day's midnight, Unix milliseconds
-	To   int64          `json:"to"`   // the next day's midnight
-	Ops  map[string]int `json:"ops"`  // per op, each counted read included
+	// From is the first day's midnight, Unix milliseconds; To the midnight
+	// after the last day. 0 for an end left open.
+	From int64          `json:"from"`
+	To   int64          `json:"to"`
+	Ops  map[string]int `json:"ops"` // per op, each counted read included
 	// Results is per result; counted reads have none.
 	Results map[string]int `json:"results"`
 }
@@ -106,9 +108,12 @@ type FileLogAPI interface {
 	// Entries reads the entries q picks, newest first, from files.jsonl
 	// and the older files.
 	Entries(q FileLogQuery) (FileLogPage, error)
-	// Summary counts the entries of the day that holds day, a time in Unix
-	// milliseconds, in the machine's time zone.
-	Summary(day int64) (FileLogSummary, error)
+	// Summary counts the entries of the days from the one that holds from
+	// to the one that holds to, both included, in the machine's time zone:
+	// one day when both are in it. Times in Unix milliseconds; 0 leaves
+	// that end open, from the oldest entry kept or to the newest. Ends in
+	// the wrong order are taken the other way round.
+	Summary(from, to int64) (FileLogSummary, error)
 	// Info reads where the log is, its size and the older files.
 	Info() (FileLogInfo, error)
 	// Reveal shows files.jsonl selected in Explorer, or the logs folder

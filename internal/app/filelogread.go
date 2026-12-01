@@ -23,17 +23,18 @@ func (s *FileLogService) Entries(q api.FileLogQuery) (api.FileLogPage, error) {
 	return api.FileLogPage{Entries: mapSlice(page.Entries, fileLogEntry), Next: page.Next}, nil
 }
 
-// Summary counts the entries of the local day that holds day.
-func (s *FileLogService) Summary(day int64) (api.FileLogSummary, error) {
+// Summary counts the entries of the local days from the one that holds
+// from to the one that holds to, both included, in one pass over the log.
+func (s *FileLogService) Summary(from, to int64) (api.FileLogSummary, error) {
 	if s.core.fileLog == nil {
 		return api.FileLogSummary{}, errNotBuilt()
 	}
-	from, to := dayOf(time.UnixMilli(day))
-	sum, err := s.core.fileLog.log.Summary(from, to)
+	start, end := daysOf(from, to)
+	sum, err := s.core.fileLog.log.Summary(start, end)
 	if err != nil {
 		return api.FileLogSummary{}, s.unread(err)
 	}
-	return api.FileLogSummary{From: from.UnixMilli(), To: to.UnixMilli(), Ops: sum.Ops, Results: sum.Results}, nil
+	return api.FileLogSummary{From: msOrZero(start), To: msOrZero(end), Ops: sum.Ops, Results: sum.Results}, nil
 }
 
 // unread is the error of a log file that could not be read.
@@ -48,6 +49,31 @@ func dayOf(t time.Time) (time.Time, time.Time) {
 	t = t.Local()
 	from := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.Local)
 	return from, from.AddDate(0, 0, 1)
+}
+
+// daysOf is the local midnight that begins from's day and the one that
+// ends to's day; the zero time for an end that is 0, which is open. Ends
+// in the wrong order are taken the other way round.
+func daysOf(from, to int64) (time.Time, time.Time) {
+	if from != 0 && to != 0 && to < from {
+		from, to = to, from
+	}
+	var start, end time.Time
+	if from != 0 {
+		start, _ = dayOf(time.UnixMilli(from))
+	}
+	if to != 0 {
+		_, end = dayOf(time.UnixMilli(to))
+	}
+	return start, end
+}
+
+// msOrZero is t in Unix milliseconds; 0 for the zero time.
+func msOrZero(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.UnixMilli()
 }
 
 // timeOrZero is ms as a time; the zero time for 0, an open end.

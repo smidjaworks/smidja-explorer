@@ -70,6 +70,8 @@ type JobBoard struct {
 	byKey    map[string]*JobLine
 	activity []api.Activity   // newest first, ActivityKept at most
 	last     map[string]int64 // keyJobsLast
+	since    map[string]since // by line key: the state each line was last read in, and since when
+	now      func() time.Time // the clock; tests replace it
 	sentAt   time.Time        // the last jobs.progress
 	timer    *time.Timer      // the next jobs.progress, while one waits
 	closed   bool
@@ -78,7 +80,10 @@ type JobBoard struct {
 // NewJobBoard makes the board with a line for every kind that always has
 // one; store keeps when each last finished.
 func NewJobBoard(store c.SettingsStore) *JobBoard {
-	b := &JobBoard{store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{}}
+	b := &JobBoard{
+		store: store, Every: jobsEvery, byKey: map[string]*JobLine{}, last: map[string]int64{},
+		since: map[string]since{}, now: time.Now,
+	}
 	for _, kind := range boardKinds {
 		if kind != api.JobDescribe && !startedElsewhere[kind] {
 			b.Line(kind, "")
@@ -241,20 +246,24 @@ func (b *JobBoard) ofKind(kind string) []*JobLine {
 }
 
 // overlay adds to each line when it last finished, the wait for image
-// similarity, and what holds it.
+// similarity, what holds it, and since when it is in that state.
 func (b *JobBoard) overlay(lines []api.JobStatus, bg api.BackgroundState) {
 	busy := embedderBusy(lines)
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	now, next := b.now().UnixMilli(), make(map[string]since, len(lines))
 	for i := range lines {
 		st := &lines[i]
-		st.LastMs = b.last[jobKey(st.Kind, st.Model)]
+		key := jobKey(st.Kind, st.Model)
+		st.LastMs = b.last[key]
 		st.Paused = bg.Light == "paused" || slices.Contains(bg.PausedKinds, st.Kind)
 		if busy && waitsForEmbedder[st.Kind] && st.State != api.JobWorking {
 			st.State, st.Reason = api.JobWaiting, api.JobWaitsFor+api.JobDescribe
 		}
 		held(st, bg)
+		st.SinceMs = dated(next, b.since[key], key, sinceState(st, bg), now)
 	}
+	b.since = next
 }
 
 // embedderBusy says image similarity has files to read.
@@ -271,22 +280,72 @@ func embedderBusy(lines []api.JobStatus) bool {
 // its class is held: by the owner's pause, of all work or of its kind, it
 // is paused, by anything else held, with the pill's reason.
 func held(st *api.JobStatus, bg api.BackgroundState) {
-	reason := ""
-	switch {
-	case bg.Light == "paused":
-		reason = bg.Reason
-	case slices.Contains(bg.PausedKinds, st.Kind):
-		reason = api.ReasonUserPause
-	case heavyKinds[st.Kind]:
-		reason = bg.HeavyReason
-	}
+	reason := holdOf(st.Kind, bg)
 	if reason == "" || st.State != api.JobWorking {
 		return
 	}
-	st.State, st.Reason = api.JobHeld, reason
-	if reason == api.ReasonUserPause {
-		st.State = api.JobPaused
+	st.State, st.Reason = heldState(reason), reason
+}
+
+// holdOf is why the work of the kind is held now, the pill's reason; ""
+// when nothing holds it.
+func holdOf(kind string, bg api.BackgroundState) string {
+	switch {
+	case bg.Light == "paused":
+		return bg.Reason
+	case slices.Contains(bg.PausedKinds, kind):
+		return api.ReasonUserPause
+	case heavyKinds[kind]:
+		return bg.HeavyReason
 	}
+	return ""
+}
+
+// heldState is the state of a line held for the reason: paused by the
+// owner's pause, held by anything else.
+func heldState(reason string) string {
+	if reason == api.ReasonUserPause {
+		return api.JobPaused
+	}
+	return api.JobHeld
+}
+
+// since is the state a line was last read in, as sinceState names it,
+// and when it was first read in it, in Unix milliseconds.
+type since struct {
+	state string
+	ms    int64
+}
+
+// sinceState names the state a line's SinceMs dates: held or paused, with
+// the reason; a paused line that has nothing to do is paused all the
+// same; waiting, with what for. "" for working and idle, which are not
+// dated. A held line that runs out of work stays in the same state, so
+// its date holds.
+func sinceState(st *api.JobStatus, bg api.BackgroundState) string {
+	switch {
+	case st.State == api.JobHeld || st.State == api.JobPaused:
+		return st.State + "|" + st.Reason
+	case st.Paused:
+		reason := holdOf(st.Kind, bg)
+		return heldState(reason) + "|" + reason
+	case st.State == api.JobWaiting:
+		return st.State + "|" + st.Reason
+	}
+	return ""
+}
+
+// dated is when the line entered the state: the date it had while the
+// state lasts, now when the state is new, 0 for no state. next keeps it.
+func dated(next map[string]since, was since, key, state string, now int64) int64 {
+	if state == "" {
+		return 0
+	}
+	if was.state != state {
+		was = since{state: state, ms: now}
+	}
+	next[key] = was
+	return was.ms
 }
 
 // HoldReason is why work of the class is held now, or "": what a pass

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,13 +101,64 @@ func TestTheFileLogsEntriesAndADaysSummary(t *testing.T) {
 	if len(page.Entries) != 1 || page.Entries[0].Ms != 3 || page.Entries[0].EndT != now.UnixMilli()+3 || page.Next != 0 {
 		t.Errorf("the step's change: %+v", page)
 	}
-	sum, err := svc.Summary(now.UnixMilli())
+	sum, err := svc.Summary(now.UnixMilli(), now.UnixMilli())
 	must(t, err)
 	if sum.Ops["mkdir"] != 1 || sum.Ops["trash"] != 1 || sum.Results["ok"] != 1 || sum.Results[api.FileLogUnfinished] != 1 {
 		t.Errorf("the day: %+v", sum)
 	}
 	if sum.From > now.UnixMilli() || sum.To <= now.UnixMilli() {
 		t.Errorf("the day's bounds: %d to %d", sum.From, sum.To)
+	}
+}
+
+// mkdirLines are n changes that made a folder, done, the first at t and
+// one an hour after the other, numbered from seq.
+func mkdirLines(t time.Time, seq, n int) string {
+	var b strings.Builder
+	for i := range n {
+		ms := t.Add(time.Duration(i) * time.Hour).UnixMilli()
+		fmt.Fprintf(&b, `{"t":%d,"seq":%d,"phase":"begin","op":"mkdir","path":"d%d","by":"ui.new-folder","action":"a%d"}
+{"t":%d,"seq":%d,"phase":"end","op":"mkdir","path":"d%d","by":"ui.new-folder","action":"a%d","result":"ok","ms":1,"begin":%d}
+`, ms, seq+2*i, i, seq+i, ms+1, seq+2*i+1, i, seq+i, seq+2*i)
+	}
+	return b.String()
+}
+
+func TestTheFileLogsSummaryOfARangeOfDaysReadsTheOlderFiles(t *testing.T) {
+	core, _, _ := newCore(t)
+	logs := t.TempDir()
+	core.UseFileLog(audit.NewLog(logs), nil, nil)
+	svc := NewFileLogService(core)
+	today, _ := dayOf(time.Now())
+	twoAgo, threeAgo := today.AddDate(0, 0, -2), today.AddDate(0, 0, -3)
+	older := mkdirLines(threeAgo.Add(20*time.Hour), 1, 3) + mkdirLines(twoAgo.Add(time.Hour), 7, 2)
+	must(t, os.WriteFile(filepath.Join(logs, "files.1.jsonl"), []byte(older), 0o644))
+	must(t, os.WriteFile(filepath.Join(logs, audit.FileName), []byte(mkdirLines(today.Add(time.Hour), 11, 4)), 0o644))
+	noon := func(day time.Time) int64 { return day.Add(12 * time.Hour).UnixMilli() }
+
+	for _, tc := range []struct {
+		name     string
+		from, to int64
+		want     int
+		start    time.Time
+	}{
+		{"today", noon(today), noon(today), 4, today},
+		{"two days ago to today", noon(twoAgo), noon(today), 6, twoAgo},
+		{"the other way round", noon(today), noon(twoAgo), 6, twoAgo},
+		{"three days ago alone", noon(threeAgo), noon(threeAgo), 3, threeAgo},
+		{"all the log keeps", 0, 0, 9, time.Time{}},
+	} {
+		sum, err := svc.Summary(tc.from, tc.to)
+		must(t, err)
+		if sum.Ops["mkdir"] != tc.want || sum.Results["ok"] != tc.want {
+			t.Errorf("%s: %+v, want %d", tc.name, sum, tc.want)
+		}
+		if sum.From != msOrZero(tc.start) {
+			t.Errorf("%s: from %d, want %d", tc.name, sum.From, msOrZero(tc.start))
+		}
+	}
+	if sum, _ := svc.Summary(noon(twoAgo), noon(today)); sum.To != today.AddDate(0, 0, 1).UnixMilli() {
+		t.Errorf("the range ends at %d, want the midnight after today", sum.To)
 	}
 }
 

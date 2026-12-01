@@ -354,3 +354,21 @@
 .ap-toasts{position:fixed;left:50%;bottom:24px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
 .ap-toasts>*{pointer-events:auto}
 .ap-toasts--inline{position:static;transform:none}
+
+/* Round B (items 11, 13, 14): JobCard, one card per kind of background work; ListRow's tone for a row that must stand out. */
+.ap-job{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);box-sizing:border-box}
+.ap-job--paused{box-shadow:inset 3px 0 0 var(--warn, #8a5a00)}
+.ap-job--failed{box-shadow:inset 3px 0 0 var(--danger, #b3261e)}
+.ap-job__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-job__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-job__detail{min-width:0;color:var(--mute, #5a5a5a)}
+.ap-job__actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ap-job__count{margin-left:auto;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px;white-space:nowrap}
+.ap-job__now{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
+.ap-job__body{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
+.ap-job--failed .ap-job__body{color:var(--danger, #b3261e)}
+.ap-lrow--warn{box-shadow:inset 3px 0 0 var(--warn, #8a5a00)}
+.ap-lrow--danger{box-shadow:inset 3px 0 0 var(--danger, #b3261e)}
+.ap-lrow span.ap-lrow__cell--ok{color:var(--ok, #1f7a45)}
+.ap-lrow span.ap-lrow__cell--warn{color:var(--warn, #8a5a00)}
+.ap-lrow span.ap-lrow__cell--danger{color:var(--danger, #b3261e);font-weight:600}

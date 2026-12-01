@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-01T17:00:00Z",
+    "at": "2026-12-01T20:00:00Z",
     "via": "Claude Code",
-    "note": "Round A (item 15): one Heading with four levels and one fold (SectionLabel, GroupHeader, Disclosure built on it), Status takes StatusPill, new Popover, MenuButton, ToastHost, MediumBadge and SourceChip, the file icon."
+    "note": "Round B (items 11, 13, 14): new JobCard, one card per kind of background work; ListRow takes a tone for a row that must stand out and a tone per cell."
   }
 }

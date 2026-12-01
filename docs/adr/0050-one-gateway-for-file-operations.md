@@ -200,10 +200,10 @@ Each step is one change, merged on its own, with the tests passing and the app b
 
 ### 11. Reading the log
 
-The log is read back in Go for the screen that will show it (its board is not drawn yet), never by the UI from the file:
+The log is read back in Go for the File log tab (board 62), never by the UI from the file:
 
 - **`FileLogAPI.Entries(query)`** reads `files.jsonl` and the older files, newest first, and gives a page of entries. An entry is a change, its `begin` line joined with its `end` line by the `begin` field (an older end line without it, by the op, actor and paths it names), or a read: a `read` line, or a `reads` line of counts. A change whose end line is not there is `unfinished`: it runs, or the app stopped during it. Each entry carries the undo step of its action, from the action's `step` line, and full paths, from its file's `root` lines. The query filters by op, result, actor (`by`), job, undo step, a time range (Unix milliseconds; a day range is from midnight to midnight) and a part of a path in any case, and pages by `before` (a `seq`) and a limit (200, 1,000 at most); the page says the `before` of the next.
-- **`FileLogAPI.Summary(day)`** counts the entries of the local day per op, the counted reads included, and per result.
+- **`FileLogAPI.Summary(from, to)`** counts the entries of the local days from the one that holds `from` to the one that holds `to`, both included (the same day twice for one day; 0 leaves an end open, for all the log keeps), per op, the counted reads included, and per result, in one pass over the files that hold them: the File log tab's day or range of days (board 62).
 - **The reader never holds the writer back.** It takes none of the writer's locks while it reads; the files are read one at a time under a lock of their own that only a rotation takes, as Windows does not rename a file open elsewhere, so a rotation waits at most for one file of 10 MB to be read. A rotation in between is counted, so the next file read is the right one. A last line without its line end is being written and is left out; a line cut short by a crash is skipped.
 - It is in `internal/audit` (`read.go`, `join.go`), tested on generated logs that cross rotations, with a partial last line, and with a reader reading while the log rotates.
 
