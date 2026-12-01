@@ -237,6 +237,8 @@ func sidebarCases() []perfCase {
 			return err
 		}},
 		{"sidebar: review counts", false, func(l *Library) error { _, err := l.ReviewCounts(ctx); return err }},
+		{"tag manager: suggested uses", false, func(l *Library) error { _, err := l.SuggestedCounts(ctx); return err }},
+		{"counts: a round of a merge (review, tags in view, suggested)", false, countRound},
 	}
 }
 
@@ -294,4 +296,18 @@ func reviewCases(t *testing.T, l *Library) []perfCase {
 			return err
 		}},
 	)
+}
+
+// countRound is what the count service counts again once a second while
+// the merge runs (ADR 0051 §5): the merge marks suggestions and review, so
+// the review counts, the tags in the view read last and the suggested uses.
+func countRound(l *Library) error {
+	if _, err := l.ReviewCounts(ctx); err != nil {
+		return err
+	}
+	if _, err := l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true}); err != nil {
+		return err
+	}
+	_, err := l.SuggestedCounts(ctx)
+	return err
 }
