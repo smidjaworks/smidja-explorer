@@ -29,13 +29,19 @@ Items 3 and 8 are one piece of work: both are about which tags show where. Items
 
 ## Part 0: the owner's decisions
 
-Ask these before part 3. None of them blocks part 1.
+These were agreed with the owner on 2026-12-01.
 
-1. **Item 8, the name and values.** The plan is a field on each tag saying which files it is for: any file, images, or videos. It would be named "Applies to" in the UI and `media` in the code (`tags.media`), because "sourceType" could be confused with sources and batches (ADR 0043). Is a third value wanted, for example "animated"?
-2. **Item 2, what "Art" means.** Today the seeded media are photo, illustration, sketch, 3D render, screenshot, pixel art and AI-generated. The plan groups them into Photo / Art / AI-generated, with Art taking illustration, sketch, 3D render and pixel art. Screenshot would sit under "Other", or under Art.
-3. **Item 11, how far "resume now" goes.** `RunNow` already overrides the graphics card, listed programs, hours and manual mode for up to 2 hours. It does not override running on battery or a full-screen program. Should "resume now" also override those two, behind a confirmation?
-4. **Item 9, the Batches screen.** It shows only text rows. A batch already opens in a folder tab, where the viewer works. Is the wish a preview of a batch's pictures on the Batches screen itself, or only the viewer once the batch is open?
-5. **Item 15.** The line ends at "make them". The plan reads it as "make them consistent", using the list in part 7.
+1. **Item 8, the name.** The field on each tag is called "Applies to" in the UI and `media` in the code (`tags.media`). Its values are any, image and video.
+2. **Item 2, the groups.** The filter has four groups:
+   - **Photo:** photo.
+   - **Art:** illustration, sketch, 3D render and pixel art.
+   - **AI-generated:** AI-generated.
+   - **Screenshot:** screenshot, as a group of its own.
+
+   A file with no medium yet is in none of them.
+3. **Item 11, how far "resume now" goes.** "Resume now" may also override running on battery and a full-screen program, behind a confirmation. It still stops on its own after the "run now" limit, which is 2 hours by default.
+4. **Item 9, everywhere.** It works the same on every screen that shows a picture. A double-click on the picture opens the viewer in look-only mode, over that screen's own list. This covers Review, Duplicates, Look-alikes, Batches and an import's result. The Batches screen shows no pictures today, so its rows gain a few small pictures, like the rows of Look-alikes.
+5. **Item 15** means "make them consistent".
 
 ---
 
@@ -115,7 +121,7 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 ### 2d. Background work: settable limits and resume now (item 11, data only)
 
-- Move the governor's constants into a setting `backgroundLimits`. The defaults are today's values, set by owner decision 3:
+- Move the governor's constants into a setting `backgroundLimits`. The defaults are today's values:
 
   | Constant | Today |
   |---|---|
@@ -129,7 +135,7 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 - Each limit has a minimum and maximum checked in Go, plus `Reset` to go back to the defaults.
 - **Make `Pause(kind)` and `Resume(kind)` work per kind.** Today they ignore the kind and pause everything (`app/jobs.go:47`). Keep a set of paused kinds in the backlog.
-- Add `JobAPI.ResumeNow(kind)`: it ends that kind's pause and any timed pause, and starts `RunNow` for that kind if the owner agrees in decision 3.
+- Add `JobAPI.ResumeNow(kind, overrideHolds bool)`. It ends that kind's pause and any timed pause, and starts `RunNow` for that kind. With `overrideHolds`, it also overrides running on battery and a full-screen program (decision 3). The UI asks before it sends `overrideHolds`. A test checks that the override ends at the "run now" limit.
 - `BackgroundState` gains a list of the paused kinds.
 - Edit ADR 0021 and ADR 0048.
 
@@ -158,8 +164,8 @@ One round on the design canvas. Each board is agreed before part 4 starts on it.
 
 | Board | Item | Shows |
 |---|---|---|
-| Viewer, look-only mode | 9 | The viewer opened from Review, Duplicates and Look-alikes over that screen's own list of pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
-| Medium filter and badge | 2 | A Photo / Art / AI-generated / Other section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
+| Viewer, look-only mode | 9 | The viewer opened by a double-click on a picture in Review, Duplicates, Look-alikes, Batches and an import's result, over that screen's own list of pictures. The Batches rows gain a few small pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
+| Medium filter and badge | 2 | A Photo / Art / AI-generated / Screenshot section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
 | Which tags show | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry. |
 | Where a suggestion came from | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
 
@@ -172,7 +178,8 @@ Each item is its own worktree. The order follows what each depends on.
 1. **Item 9, the viewer.**
    - Today `viewer.ts` works on `s.ids`, the browser's list, and `tabs.showFile` opens a folder tab first.
    - Split the viewer's state from the browser: the viewer takes a list source, the ids plus what happens on close, and a mode, `full` or `look`.
-   - The browser passes its own list as before. Review, Duplicates and Look-alikes pass theirs and open the viewer over their screen without moving to a folder.
+   - The browser passes its own list as before. Review, Duplicates, Look-alikes, Batches and the import's result pass theirs. A double-click on a picture opens the viewer over that screen, without moving to a folder.
+  - Batches: `BatchListDTO` gains the ids of a few pictures for each batch, for the row's small pictures. Opening the viewer from a batch loads that batch's files.
    - Tests in `viewer.test.ts` cover the list source and the closing.
    - This is the biggest change of the round, so do it first.
 2. **Item 12, the source chips and labels.**
@@ -192,7 +199,7 @@ This round can be drawn while part 4 is being built.
 
 | Board | Item | Shows |
 |---|---|---|
-| Queues, redrawn | 11 + 13 | One card per kind of work with a clear state (running, waiting and why, paused by the owner, failed) using one status style. A "Resume now" button on each paused or waiting line. A summary strip at the top saying what the whole machine is doing and why, from `BackgroundState`. A Settings → Background "Limits" section with the values of part 2d and "Back to the defaults". |
+| Queues, redrawn | 11 + 13 | One card per kind of work with a clear state (running, waiting and why, paused by the owner, failed) using one status style. A "Resume now" button on each paused or waiting line, which asks first when it would override running on battery or a full-screen program. A summary strip at the top saying what the whole machine is doing and why, from `BackgroundState`. A Settings → Background "Limits" section with the values of part 2d and "Back to the defaults". |
 | File log | 14 | A tab listing the log: time, what was done, the file, who or which job did it, and the result. Filters, a day picker and a day's summary. A row links to its History step and to the file in Explorer. Failures and refusals stand out. |
 | An import's result, again | 4 | "Show the result" on the import's History row and on its toast. It opens the same `ImportResult` dialog. |
 | Why these look alike | 10 | Under each group's heading: the model, how alike the files are, and the τ. On each file, its likeness to the file the group is named by. A tag field taking several tags, with "Tag all" for every tag in it. |
