@@ -162,7 +162,7 @@ func (s *FolderImportService) SaveSkipped(title, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path, err := k.pickFile(title, true, name)
+	path, err := k.pickFile(FileDialog{Title: title, Save: true, Name: name}, dialogList)
 	if err != nil || path == "" {
 		return "", err
 	}

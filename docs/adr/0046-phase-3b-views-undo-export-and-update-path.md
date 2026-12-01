@@ -149,6 +149,7 @@ Phase 3 gives tags, the merge, review and search ([0045](0045-phase-3-merge-revi
 
 ### 5. The import, on another machine
 
+- **Choosing the file**: the system's file dialog starts in the folder the last export was opened from while it is there, else the folder of the last export made, else `Documents` (the setting `dialogFolders`, by kind of dialog, kept in `library.db`). "Save the list" of the unmatched files starts the same way in the folder the last list was saved to, else `Documents`.
 - **The roots first**: the dialog lists each root of the file with the folder it will be on this machine, the same path when it exists, otherwise to be chosen; a root may be left out. A chosen folder of a library root is made a library folder when it is not in one, and the import waits for its listing and for the hasher to read the MD5 of its files ([0043](0043-sources-batches-and-file-identity.md)), saying so in the progress; after a minute in which no MD5 was read it matches all the same (a file the worker cannot read gets none).
 - **Two passes**: the file is read once to match every file line, then again to write what the matched ones carry, 1,000 files at a time, all in the one step of undo.
 - **Matching a file**:
