@@ -737,7 +737,7 @@ After phase 4e ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 
 - [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe.
-- [ ] `rl mcp`: an MCP server over stdin and stdout with `list_folder`, `search`, `get_file`, `list_tags`, `find_similar`, and tag changes only when allowed.
+- [ ] `rl mcp`: an MCP server over stdin and stdout doing everything the app does on the library except delete: reading, tags, review answers, collections and views, moving and renaming inside the library through the gateway, with the file log and undo. `rl` and MCP reach library folders only.
 - [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings. They were to come with phase 5's privacy rules, which are postponed, so this phase builds the part MCP needs ([0016](adr/0016-privacy-local-and-remote-producers.md)).
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
@@ -779,7 +779,6 @@ None blocks use by the owner; each needs a decision before the app is given to a
 | Question | Blocks |
 |---|---|
 | Are MCP answers recorded in the sent list? There is no sent list until phase 5 | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
-| May `rl ls` list folders outside the library, as the browser does? | Phase 7 |
 | On Linux the named pipe for writes is a Unix socket, behind `internal/platform` | Phase 8 |
 
 ### Settled

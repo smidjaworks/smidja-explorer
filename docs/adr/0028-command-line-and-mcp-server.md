@@ -1,6 +1,6 @@
 # 0028: A command line and an MCP server over the same core
 
-Status: Proposed. Built in the last phase; the details are settled when it starts.
+Status: Accepted in principle. Built in phase 7. The owner settled the scope on 2026-12-01: the command line stays inside the library, and MCP does everything the app does on the library except delete; the remaining details are settled when the phase starts.
 
 ## Context
 
@@ -16,7 +16,7 @@ The owner wants a command line (`ls` listing files with their tags) and an MCP s
 
 | Command | Does |
 |---|---|
-| `rl ls [folder]` | Lists a folder: name, kind, size, date, tags. `-r`, `--tags`, `--long`, `--sort` |
+| `rl ls [folder]` | Lists a library folder: name, kind, size, date, tags. `-r`, `--tags`, `--long`, `--sort`. A folder outside the library is refused, for now |
 | `rl find <query>` | Search with the search bar's filter syntax |
 | `rl info <file>` | Facts, tags with origin, caption, sources, note |
 | `rl tags [name]` | Tags with counts; with a name, the files carrying it |
@@ -26,7 +26,9 @@ The owner wants a command line (`ls` listing files with their tags) and an MCP s
 
 Every command takes `--json` and prints the same DTOs the UI gets, a stable, documented shape. Plain output is one full path per line. Files are named by path; IDs are internal.
 
-### MCP tools, first set
+### MCP: everything on the library except delete
+
+The MCP server offers what the app does on the library, **except deleting**: no tool sends a file to the recycle bin or removes a row, tag or collection for good. It covers reading (folders, search, files, tags, similar, look-alikes, duplicates, batches, sources), tagging and review answers, collections and saved views, and moving or renaming files inside the library through `contracts.Files`, so every change is in the file log and in undo. Only library folders are reachable. The first set of tools:
 
 `rl mcp` speaks MCP over stdin and stdout; the client starts it, nothing listens on the network.
 
@@ -37,7 +39,12 @@ Every command takes `--json` and prints the same DTOs the UI gets, a stable, doc
 | `get_file` | As `rl info`; can include the thumbnail |
 | `list_tags` | As `rl tags` |
 | `find_similar` | As `rl similar` |
-| `add_tags`, `remove_tags` | Only when writing is allowed |
+| `add_tags`, `remove_tags` | Tags on files; taking a tag off a file is not a delete |
+| `review` | Answers to suggestions and review items |
+| `collections`, `views` | Adds files to collections, saves views |
+| `move`, `rename` | Inside the library, through the gateway |
+
+The full list is fixed when the phase starts, one tool per action of the app, deleting left out.
 
 ### Reading and writing
 
@@ -47,7 +54,7 @@ Every command takes `--json` and prints the same DTOs the UI gets, a stable, doc
 
 ### Privacy
 
-The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer (built in phase 7, since phase 5's privacy rules are postponed); read-only unless `--allow-write`; image bytes only when asked and only thumbnails. The command line has none of these limits.
+The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer (built in phase 7, since phase 5's privacy rules are postponed); writing allowed once MCP is switched on, deleting never; image bytes only when asked and only thumbnails. The command line has none of these limits.
 
 ### What earlier phases must not block
 
