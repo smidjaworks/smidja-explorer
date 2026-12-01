@@ -94,6 +94,39 @@ type BatchGroup struct {
 	Files     []FileID
 }
 
+// BatchOrder is what a list of batches is sorted by (design board 52).
+type BatchOrder string
+
+const (
+	BatchByDate  BatchOrder = "date"  // the start; the zero BatchOrder is this
+	BatchBySite  BatchOrder = "site"  // the site's ID, the batches with none last
+	BatchByFiles BatchOrder = "files" // the files on disk in a library folder
+	BatchByName  BatchOrder = "name"  // the label, else the folder's path, folded
+)
+
+// BatchQuery picks batches of the library folders for a list; each
+// condition set narrows it. Ties of the order fall to the start, then the
+// ID, the same way round.
+type BatchQuery struct {
+	// Find, folded as tagkey.Fold folds, is found in the label, in the
+	// folder's path of a batch with no label, or names the site: a batch
+	// of one of FindSites matches too.
+	Find      string
+	FindSites []string
+	Site      string    // "" any; SiteUnknown: the batches with no site
+	From, To  time.Time // the start is From or later and before To; zero: no bound
+	Order     BatchOrder
+	Ascending bool
+	Offset    int
+	Limit     int
+}
+
+// BatchBrief is a batch as a list counts it: by its site and its month.
+type BatchBrief struct {
+	Site      string
+	StartedAt time.Time
+}
+
 // SourceReadStore keeps what the reading of sources found and the batches.
 type SourceReadStore interface {
 	// SourcesUnread returns those of the files whose sources were not read
@@ -125,6 +158,13 @@ type SourceReadStore interface {
 	// BatchPage returns batches newest first, from offset, at most limit,
 	// with how many there are in all.
 	BatchPage(ctx context.Context, offset, limit int) (page []Batch, total int, err error)
+	// BatchList returns the batches the query picks, counted as BatchPage
+	// counts, in its order, from Offset, at most Limit (all for 0 or less).
+	BatchList(ctx context.Context, q BatchQuery) ([]Batch, error)
+	// BatchBriefs returns the site and the start of every batch the query
+	// picks, in no order; its order, Offset and Limit are not read. It is
+	// what a list counts: its months and its sites.
+	BatchBriefs(ctx context.Context, q BatchQuery) ([]BatchBrief, error)
 	// BatchOf is the batch a file is in; ok is false when it is in none.
 	BatchOf(ctx context.Context, file FileID) (b Batch, ok bool, err error)
 	// Batch is one batch, counted as BatchPage counts; ok is false when a

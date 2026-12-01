@@ -168,6 +168,22 @@ describe("between runs", () => {
     await at(s, 5);
   });
 
+  it("keeps the Batches tab with its sort and filters (board 52)", async () => {
+    const list = JSON.stringify({ site: "pixiv", when: "year", sort: "files", ascending: false });
+    const record = JSON.stringify({
+      active: 0,
+      tabs: [
+        { kind: "folder", path: pathOf(4), name: "Pictures" },
+        { kind: "batches", path: "", name: "", list },
+      ],
+    });
+    const { s, tabs } = await started(record);
+    await at(s, 4);
+    const bl = await import("./batchlist");
+    expect(bl.query.value).toMatchObject({ site: "pixiv", when: "year", sort: "files" });
+    expect(tabs.parse(tabs.record())?.tabs[1]).toEqual({ kind: "batches", path: "", name: "", list: bl.kept() });
+  });
+
   it("opens the nearest folder above one that is gone", async () => {
     const gone = `${pathOf(5)}\\Gone\\Deeper`;
     const record = JSON.stringify({

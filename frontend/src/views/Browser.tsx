@@ -9,7 +9,7 @@ import { openNumbered } from "../pins";
 import { open as settingsOpen } from "../settings";
 import { duplicatesShown, historyShown, queueShown, reviewShown, tagMatchShown, tagsShown } from "../tabs";
 import { compareShown, modelsShown } from "../tabs";
-import { lookalikesShown, similarShown } from "../tabs";
+import { batchesShown, lookalikesShown, similarShown } from "../tabs";
 import { useWindowKey } from "../ui";
 import { isOpen as viewerOpen } from "../viewer";
 import { BatchMenu } from "./BatchMenu";
@@ -26,7 +26,7 @@ import { Toolbar } from "./Toolbar";
 import { TreeMenu } from "./TreeMenu";
 import { questionOpen } from "./takesKeys";
 
-/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review, the history or the images for a tag. */
+/** A tool is shown over the browser: the settings, the queue, the tag manager, the duplicates, the review, the history, the batches or the images for a tag. */
 const toolShown = (): boolean =>
   settingsOpen.value ||
   queueShown() ||
@@ -34,6 +34,7 @@ const toolShown = (): boolean =>
   duplicatesShown() ||
   reviewShown() ||
   historyShown() ||
+  batchesShown() ||
   tagMatchShown() ||
   modelsShown() ||
   compareShown() ||

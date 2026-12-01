@@ -1,6 +1,6 @@
 // The open tabs (ADR 0022). A tab is a folder, with its own history,
 // filter, selection and place in the list, or a tool: the settings, the
-// queue, the tag manager, the duplicates or the review, at most one tab of each. The
+// queue, the tag manager, the duplicates, the review or the batches, at most one tab of each. The
 // active folder tab lives in the signals of state.ts; a tab that is left keeps its part as a TabState and gets it back,
 // read again from the disk, when it is shown. The list of tabs, with each
 // one's folder, is stored and comes back at the next start. The order of a
@@ -8,6 +8,7 @@
 
 import { effect, signal } from "@preact/signals";
 import * as api from "./api";
+import * as batchlist from "./batchlist";
 import * as dupes from "./duplicates";
 import * as models from "./models";
 import * as lookalikes from "./lookalikes";
@@ -24,7 +25,16 @@ import * as viewer from "./viewer";
 export type TabKind = "folder" | ToolKind | "similar";
 /** The tools that open in a tab of their own. */
 export type ToolKind =
-  "settings" | "queue" | "tags" | "duplicates" | "review" | "history" | "lookalikes" | "tagmatch" | ModelTool;
+  | "settings"
+  | "queue"
+  | "tags"
+  | "duplicates"
+  | "review"
+  | "history"
+  | "lookalikes"
+  | "tagmatch"
+  | "batches"
+  | ModelTool;
 /** The model tools (boards 9 and 47). */
 export type ModelTool = "models" | "compare";
 
@@ -35,6 +45,8 @@ export interface KeptTab {
   path: string;
   /** The folder's name, for the tab's label before it is shown. */
   name: string;
+  /** The Batches tab's sort and filters (board 52); absent for any other tab. */
+  list?: string;
 }
 
 export interface Tab extends KeptTab {
@@ -95,6 +107,9 @@ export const compareShown = (): boolean => activeTab()?.kind === "compare";
 /** The look-alike groups are on screen (board 11). */
 export const lookalikesShown = (): boolean => activeTab()?.kind === "lookalikes";
 
+/** The Batches tab is on screen (board 52). */
+export const batchesShown = (): boolean => activeTab()?.kind === "batches";
+
 /** A find similar tab is on screen (board 25): its ID, or undefined. */
 export function similarShown(): number | undefined {
   const tab = activeTab();
@@ -132,6 +147,7 @@ function show(t: Tab): Promise<void> {
   else review.hide();
   if (t.kind === "history") void undo.load();
   if (t.kind === "models" || t.kind === "compare") void models.load();
+  if (t.kind === "batches") void batchlist.load();
   if (t.kind === "lookalikes") void lookalikes.open();
   else lookalikes.hide();
   if (t.kind !== "folder") return Promise.resolve();
@@ -272,6 +288,33 @@ export const openLookalikes = (): void => openTool("lookalikes");
 export function closeLookalikes(): void {
   const open = tabs.value.find((t) => t.kind === "lookalikes");
   if (open) close(open.id);
+}
+
+/** The folder tab the Batches tab was opened from: a batch opens there (board 52). */
+let batchesFrom = 0;
+
+/** Shows every batch in its own tab (board 52), from "All batches" in the sidebar. */
+export function openBatches(): void {
+  const from = activeTab();
+  if (from?.kind === "folder") batchesFrom = from.id;
+  openTool("batches");
+}
+
+/** Closes the Batches tab. */
+export function closeBatches(): void {
+  const open = tabs.value.find((t) => t.kind === "batches");
+  if (open) close(open.id);
+}
+
+/** Opens a batch of the Batches tab: in a new tab, or in the folder tab the list was opened from, the last one when that is gone; with the cursor in its label's field to rename it. The Batches tab stays. */
+export async function openListedBatch(batch: api.Batch, how: "here" | "newTab" | "rename"): Promise<void> {
+  if (how === "newTab") await newTabHere();
+  else {
+    const from = tabs.value.find((t) => t.id === batchesFrom && t.kind === "folder");
+    await (from ? activate(from.id) : toFolderTab());
+  }
+  if (how === "rename") sources.rename(batch);
+  else sources.open(batch);
 }
 
 /** A tab for find similar or a group's files, after the active one; never kept between runs. */
@@ -426,6 +469,7 @@ const tabKinds: readonly TabKind[] = [
   "models",
   "compare",
   "lookalikes",
+  "batches",
 ];
 const isTabKind = (kind: unknown): kind is TabKind => tabKinds.some((k) => k === kind);
 
@@ -434,10 +478,11 @@ function keptTab(v: unknown): KeptTab | null {
   const kind: unknown = Reflect.get(v, "kind");
   const path: unknown = Reflect.get(v, "path");
   const name: unknown = Reflect.get(v, "name");
+  const list: unknown = Reflect.get(v, "list");
   if (!isTabKind(kind)) return null;
   if (typeof path !== "string" || typeof name !== "string") return null;
   if (kind === "folder" && path === "") return null;
-  return { kind, path, name };
+  return kind === "batches" && typeof list === "string" ? { kind, path, name, list } : { kind, path, name };
 }
 
 /** Reads a stored record; null when there is none or it does not parse. A tab that does not read is left out. */
@@ -461,7 +506,9 @@ export function parse(text: string): Stored | null {
 /** What is stored: every tab's folder and order, and which one is shown. */
 export function record(): string {
   const list = tabs.value.filter((t) => t.kind !== "similar").map(described);
-  const kept: KeptTab[] = list.map(({ kind, path, name }) => ({ kind, path, name }));
+  const kept: KeptTab[] = list.map(({ kind, path, name }) =>
+    kind === "batches" ? { kind, path, name, list: batchlist.kept() } : { kind, path, name },
+  );
   const out: Stored = {
     active: Math.max(
       0,
@@ -490,6 +537,8 @@ export function start(boot: api.BootInfo | null): void {
   const stored = boot?.settings?.tabs ?? "";
   const kept = parse(stored);
   const list: Tab[] = kept ? kept.tabs.map((k) => ({ ...k, id: nextId++, state: null })) : [folderTab("", "")];
+  const batches = kept?.tabs.find((k) => k.list !== undefined);
+  if (batches?.list !== undefined) batchlist.restore(batches.list);
   const first = list[kept?.active ?? 0] ?? list[0];
   if (!first) return;
   tabs.value = list;

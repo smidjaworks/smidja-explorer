@@ -4,6 +4,7 @@ import {
   choicesIn,
   dateIn,
   monthIn,
+  monthYearIn,
   numberIn,
   percentIn,
   shortDateTimeIn,
@@ -49,6 +50,10 @@ describe("dates", () => {
     expect(monthIn("en", noon)).toBe("October");
     expect(monthIn("de", noon)).toBe("Oktober");
     expect(yearIn("en", noon)).toBe("2026");
+  });
+
+  it("names a month with its year, for the month groups of the batches", () => {
+    expect(monthYearIn("en", new Date(2026, 11, 1).getTime())).toBe("December 2026");
   });
 });
 
