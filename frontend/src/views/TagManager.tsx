@@ -14,6 +14,7 @@ import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
+import * as tagging from "../tagging";
 import { focusChosen, headCells, onListKey, useKeepChosen, type Heading as Column } from "../listview";
 import { Button, EmptyState, ListRow, SidebarRow, type ListCell, Heading } from "../ui";
 import { ListFind, NoMatch, type FilterOption, type FindFilter } from "./ListFind";
@@ -27,9 +28,11 @@ import { PairList, PairPanel } from "./TagManagerPairs";
 import { scoredText, TagPanel } from "./TagManagerPanel";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
 
-/** Tag, kind, other names, files, suggested, and how it is scored while an image similarity model is in use. The header and every row share them. */
+/** Tag, kind, applies to, other names, files, suggested, and how it is scored while an image similarity model is in use. The header and every row share them. */
 const columns = (scored: boolean): string =>
-  scored ? "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px 160px" : "minmax(0, 1fr) 90px minmax(0, 1fr) 64px 76px";
+  scored
+    ? "minmax(0, 1fr) 90px 80px minmax(0, 1fr) 64px 76px 160px"
+    : "minmax(0, 1fr) 90px 80px minmax(0, 1fr) 64px 76px";
 
 const escapes = escapeCloses(closeTags);
 
@@ -226,21 +229,29 @@ function suggestedCell(tag: Tag): ListCell {
   };
 }
 
+/** Which files the tag is for, blank for any (board 59). */
+const mediaText = (tag: Tag): string => {
+  const media = tagging.mediaOf(tag);
+  return media === "any" ? "" : t(`tags.media.${media}`);
+};
+
 /** A tag as a row of the table. */
 const cells = (tag: Tag, scored: boolean): ListCell[] => [
   { text: tag.name },
   { text: kindName(tag.type) },
+  { text: mediaText(tag) },
   { text: formatList((tag.otherNames ?? []).map((a) => a.text)) },
   { text: formatNumber(tag.count), mono: true },
   suggestedCell(tag),
   ...(scored ? [{ text: scoredText(scoring.scoredOf(tag)) }] : []),
 ];
 
-/** The table's headings: tag, kind, other names (no key), files, suggested, and how it is scored. */
+/** The table's headings: tag, kind, applies to, other names (no key), files, suggested, and how it is scored. */
 function headings(scored: boolean): Column<tm.TagSort>[] {
   return [
     { label: t("tagman.head.tag"), key: "name" },
     { label: t("tagman.head.kind"), key: "kind" },
+    { label: t("tags.media.label"), key: "media" },
     { label: t("tagman.head.aliases") },
     { label: t("tagman.head.files"), key: "files", first: "descending" },
     { label: t("tagman.head.suggested"), key: "suggested", first: "descending" },

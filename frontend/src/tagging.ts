@@ -4,7 +4,7 @@
 // again after. The tag editor on a selection is open while `editing` holds
 // its files.
 
-import { batch, effect, signal } from "@preact/signals";
+import { batch, computed, effect, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import * as s from "./state";
@@ -90,9 +90,52 @@ export async function changedElsewhere(files: readonly number[], all: boolean): 
   changes.value++;
 }
 
-/** Puts a tag on files by hand: an existing one, or a new one of the kind General by its name. */
+// ---- a tag for images or videos put on the other kind by hand (ADR 0053, board 59, Q4) ----
+
+/** The question before a tag for one kind of file goes on files of the other: how many there are, and the answer. */
+export interface MediaAsk {
+  tag: api.Tag;
+  media: "image" | "video";
+  count: number;
+  answer: (yes: boolean) => void;
+}
+
+/** The question shown; null while none is asked. */
+export const mediaAsk = signal<MediaAsk | null>(null);
+
+/** How many of the files are of the kind a tag for `media` is not for: videos for a tag for images, images for one for videos. */
+export function othersOf(
+  files: readonly number[],
+  media: api.TagMedia,
+  kindOf: (id: number) => string | undefined,
+): number {
+  if (media === "any") return 0;
+  const other = media === "image" ? "video" : "image";
+  return files.filter((f) => kindOf(f) === other).length;
+}
+
+/** Whether the tag may go on the files: at once when it fits them all, else once the owner says so. */
+function mediaFits(files: readonly number[], tag: api.Tag): Promise<boolean> {
+  const media = mediaOf(tag);
+  const count = othersOf(files, media, (id) => s.row(id)?.kind);
+  if (media === "any" || count === 0) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    mediaAsk.value = {
+      tag,
+      media,
+      count,
+      answer: (yes) => {
+        mediaAsk.value = null;
+        resolve(yes);
+      },
+    };
+  });
+}
+
+/** Puts a tag on files by hand: an existing one, or a new one of the kind General by its name. A tag for images or videos asks first when some files are of the other kind. */
 export async function add(files: readonly number[], tag: api.Tag | string): Promise<boolean> {
   if (files.length === 0) return false;
+  if (typeof tag !== "string" && !(await mediaFits(files, tag))) return false;
   try {
     if (typeof tag === "string") await api.addNewTag(files, tag);
     else await api.addTag(files, tag.id);
@@ -185,8 +228,27 @@ export async function saveDescription(text: string): Promise<void> {
   await readVocabulary();
 }
 
+/** Which files a tag is for, as the choices offer them (ADR 0053); an unknown value is any. */
+export const MEDIA: readonly api.TagMedia[] = ["any", "image", "video"];
+export const mediaOf = (tag: api.Tag): api.TagMedia => MEDIA.find((m) => m === tag.media) ?? "any";
+
+/** Sets which files a tag is for, one step of undo; the vocabulary is read again after. */
+export async function setMedia(tag: number, media: api.TagMedia): Promise<void> {
+  try {
+    await api.setTagMedia(tag, media);
+  } catch (err) {
+    s.complain(err);
+    return;
+  }
+  await readVocabulary();
+  changes.value++;
+}
+
+/** The vocabulary by ID, made again when it is read again. */
+const byId = computed(() => new Map(vocabulary.value.map((t) => [t.id, t])));
+
 /** A tag of the vocabulary by its ID. */
-export const tagById = (id: number): api.Tag | undefined => vocabulary.value.find((t) => t.id === id);
+export const tagById = (id: number): api.Tag | undefined => byId.value.get(id);
 
 // ---- the menu of a tag: in the sidebar and on a file ----
 

@@ -14,6 +14,7 @@ export const open = signal(false);
 export const sections = [
   "folders",
   "files",
+  "tags",
   "data",
   "models",
   "background",

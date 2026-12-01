@@ -399,6 +399,16 @@ func (l *Library) setTagMedia(tag c.TagID, media c.TagMedia) error {
 
 // TagsOf lists the confirmed tags of each file, by tag ID.
 func (l *Library) TagsOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	return l.tagsIn(files, c.TagConfirmed), nil
+}
+
+// SuggestedTagsOf lists the suggested tags of each file, by tag ID.
+func (l *Library) SuggestedTagsOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	return l.tagsIn(files, c.TagSuggested), nil
+}
+
+// tagsIn lists the tags of each file in one state, by tag ID.
+func (l *Library) tagsIn(files []c.FileID, state c.TagState) map[c.FileID][]c.TagID {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	out := map[c.FileID][]c.TagID{}
@@ -408,7 +418,7 @@ func (l *Library) TagsOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.
 		}
 		var on []c.TagID
 		for id, a := range l.assigned[f] {
-			if a.State == c.TagConfirmed {
+			if a.State == state {
 				on = append(on, id)
 			}
 		}
@@ -417,5 +427,5 @@ func (l *Library) TagsOf(_ context.Context, files []c.FileID) (map[c.FileID][]c.
 			out[f] = on
 		}
 	}
-	return out, nil
+	return out
 }

@@ -82,3 +82,33 @@ describe("Popover", () => {
     expect(screen.getByRole("dialog").style.width).toBe("320px");
   });
 });
+
+describe("Floating", () => {
+  it("moves what floats back on screen when it grows", () => {
+    let grown: () => void = () => undefined;
+    class Watch {
+      constructor(on: () => void) {
+        grown = on;
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal("ResizeObserver", Watch);
+    let height = 40;
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(() => new DOMRect(0, 0, 100, height));
+    render(
+      <Popover aria-label="Found" at={{ x: 10, y: window.innerHeight - 60 }} onClose={() => undefined}>
+        <p>Found</p>
+      </Popover>,
+    );
+    const box = (): HTMLElement | null => screen.getByRole("dialog", { name: "Found" }).closest(".overlay__box");
+    expect(box()?.style.top).toBe(`${window.innerHeight - 60}px`);
+    height = 200;
+    act(() => grown());
+    expect(Number.parseFloat(box()?.style.top ?? "0")).toBeLessThanOrEqual(window.innerHeight - 200);
+    rect.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});

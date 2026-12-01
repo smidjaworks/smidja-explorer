@@ -18,14 +18,22 @@ export interface PlacedProps {
   children: ComponentChildren;
 }
 
-/** Puts its children at a point, moved as far as needed to be on screen whole. */
+/** Puts its children at a point, moved as far as needed to be on screen whole; again whenever they grow or shrink, such as a list found as one types. */
 function Placed({ at, align, children }: PlacedProps): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [corner, setCorner] = useState<Point>(at);
   useLayoutEffect(() => {
-    const size = box.current!.getBoundingClientRect();
-    const start = align === "end" ? { x: at.x - size.width, y: at.y } : at;
-    setCorner(placeInside(start, size, { width: window.innerWidth, height: window.innerHeight }));
+    const el = box.current!;
+    const place = (): void => {
+      const size = el.getBoundingClientRect();
+      const start = align === "end" ? { x: at.x - size.width, y: at.y } : at;
+      setCorner(placeInside(start, size, { width: window.innerWidth, height: window.innerHeight }));
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    return () => watch.disconnect();
   }, [at, align]);
   return (
     <div class="overlay__box" ref={box} style={{ left: `${corner.x}px`, top: `${corner.y}px` }}>

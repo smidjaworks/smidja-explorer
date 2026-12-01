@@ -3181,3 +3181,99 @@ textarea {
   gap: var(--space-2);
   margin-block: var(--space-3) var(--space-2);
 }
+
+/* Settings › Tags (board 59): one row per kind under the table's header, the pinned tags under it; as wide as the board draws it. */
+.settings__section.tagshow__section {
+  max-width: 980px;
+}
+
+.tagshow {
+  display: flex;
+  flex-direction: column;
+  max-width: 980px;
+}
+
+.tagshow__row {
+  display: grid;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--raised);
+}
+
+.tagshow__kind {
+  font: var(--type-body-strong);
+}
+
+.tagshow__hint {
+  max-width: 980px;
+}
+
+.tagshow__pins {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--space-2);
+  max-width: 980px;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+/* "Choose tags" and "Pin a tag" (board 59): the find, the pinned tags, the kinds in two columns. */
+.choosetags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.choosetags__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.choosetags__kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* "Applies to" in the tag manager's panel (board 59): the label beside its choice. */
+.tagman__media {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Tags under a tile (board 59): small chips, two lines at most; the rest is named in the tooltip. */
+.tile-tagged {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tile-tags {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-1);
+  max-height: calc(24px * 2 + var(--space-1));
+  margin-top: var(--space-1);
+  overflow: hidden;
+}
+
+.tile-tags > .ap-chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The pin icon before a pinned tag's name in "Tags in this view". */
+.sidebar__tagpress > .ap-icon {
+  display: inline-block;
+  margin-right: var(--space-1);
+  vertical-align: -1px;
+}

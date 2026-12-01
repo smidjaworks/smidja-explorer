@@ -89,3 +89,25 @@ describe("the tags in view", () => {
     expect(inViewGroups([])).toEqual([]);
   });
 });
+
+describe("a tag for images or videos put on by hand", () => {
+  const kinds = new Map([
+    [1, "image"],
+    [2, "video"],
+    [3, "image"],
+    [4, "text"],
+  ]);
+  const kindOf = (id: number): string | undefined => kinds.get(id);
+
+  it("counts the files of the other kind: videos for a tag for images, images for one for videos, none for any", () => {
+    expect(tagging.othersOf([1, 2, 3, 4], "image", kindOf)).toBe(1);
+    expect(tagging.othersOf([1, 2, 3, 4], "video", kindOf)).toBe(2);
+    expect(tagging.othersOf([1, 2, 3, 4], "any", kindOf)).toBe(0);
+    expect(tagging.othersOf([4, 9], "video", kindOf)).toBe(0);
+  });
+
+  it("reads a value it does not know as any", () => {
+    expect(tagging.mediaOf({ ...dusk, media: "video" })).toBe("video");
+    expect(tagging.mediaOf({ ...dusk, media: "photo" })).toBe("any");
+  });
+});

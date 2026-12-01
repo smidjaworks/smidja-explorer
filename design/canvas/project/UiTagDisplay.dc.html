@@ -65,7 +65,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Choose tags" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="tag" label="Manage tags" style="display: block"></x-import>
 </div>
-<span style="color: var(--mute)">Pinned tags first, with the pin icon. Then the kinds that show, each under its header, in the kind order. The hidden kinds are named on one folded line; a click on it shows them for now. "Choose tags" opens the popover beside.</span>
+<span style="color: var(--mute)">Pinned tags first, with the pin icon, in the same table as the others and with the same two counts (board 53). Then the kinds that show, each under its header, in the kind order. The hidden kinds are named on one folded line; a click on it shows them for now, and its small menu opens their rows in Settings › Tags. "Choose tags" opens the popover beside. As built 2026-12-01.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -114,7 +114,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Applies to, in a tag's menu" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Chip" menu="{{yes}}" menu-open="{{yes}}" menu-label="More for dance" pressable="{{yes}}">dance</x-import></div>
 <div style="display: flex; min-height: 210px"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tagMenu}}" aria-label="dance"></x-import></div>
-<span style="color: var(--mute)">The submenu marks the current choice. The tag list of the tag manager gains an "Applies to" column, sortable, blank for Any.</span>
+<span style="color: var(--mute)">The submenu marks the current choice; "Pin in the sidebar" (or Unpin) and "Applies to" join the menu's other entries, after "Open in the tag manager". The tag list of the tag manager gains an "Applies to" column, sortable, blank for Any.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">

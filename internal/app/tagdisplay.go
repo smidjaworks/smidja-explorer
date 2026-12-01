@@ -10,12 +10,10 @@ import (
 )
 
 // Which tags show where (ADR 0054): per kind in the sidebar, on the tiles
-// and in the viewer, the tags pinned to the top of "Tags in this view",
-// and the kinds the sidebar hides.
+// and in the viewer, and the tags pinned to the top of "Tags in this view".
 const (
-	keyTagDisplay         = "tagDisplay"
-	keySidebarTags        = "sidebarTags"
-	keySidebarHiddenKinds = "sidebarHiddenKinds"
+	keyTagDisplay  = "tagDisplay"
+	keySidebarTags = "sidebarTags"
 )
 
 // defaultTagShow is how a kind's tags show until the owner changes it:
@@ -86,16 +84,13 @@ func (k *Core) putTagDisplay(ctx context.Context, display map[string]api.TagShow
 }
 
 // tagDisplayOut adds which tags show where to the settings: the setting
-// per kind, the pinned tags still known, the hidden kinds still known.
+// per kind and the pinned tags still known.
 func (k *Core) tagDisplayOut(ctx context.Context, s *api.SettingsDTO) error {
 	var err error
 	if s.TagDisplay, err = storedTagDisplay(ctx, k.Lib); err != nil {
 		return err
 	}
-	if s.SidebarTags, err = k.storedSidebarTags(ctx); err != nil {
-		return err
-	}
-	s.SidebarHiddenKinds, err = storedHiddenKinds(ctx, k.Lib)
+	s.SidebarTags, err = k.storedSidebarTags(ctx)
 	return err
 }
 
@@ -111,18 +106,6 @@ func (k *Core) storedSidebarTags(ctx context.Context) ([]int64, error) {
 		return []int64{}, err
 	}
 	return slices.DeleteFunc(pinned, func(id int64) bool { _, ok := vocab[c.TagID(id)]; return !ok }), nil
-}
-
-// storedHiddenKinds are the hidden kinds still known, in the kind order.
-func storedHiddenKinds(ctx context.Context, store c.SettingsStore) ([]string, error) {
-	hidden, err := readSettingOr(ctx, store, keySidebarHiddenKinds, []string{})
-	out := []string{}
-	for _, k := range c.TagKinds {
-		if slices.Contains(hidden, string(k)) {
-			out = append(out, string(k))
-		}
-	}
-	return out, err
 }
 
 // SaveSidebarTags stores the tags pinned to the top of "Tags in this
@@ -144,21 +127,4 @@ func (s *SettingsService) SaveSidebarTags(tags []int64) error {
 		}
 	}
 	return s.core.put(ctx, keySidebarTags, out)
-}
-
-// SaveSidebarHiddenKinds stores the kinds the sidebar hides, with a call
-// of its own like the folds. A kind not known refuses the call.
-func (s *SettingsService) SaveSidebarHiddenKinds(kinds []string) error {
-	out := []string{}
-	for _, k := range c.TagKinds {
-		if slices.Contains(kinds, string(k)) {
-			out = append(out, string(k))
-		}
-	}
-	for _, k := range kinds {
-		if !slices.Contains(c.TagKinds, c.TagType(k)) {
-			return errTagKindUnknown(k)
-		}
-	}
-	return s.core.put(context.Background(), keySidebarHiddenKinds, out)
 }

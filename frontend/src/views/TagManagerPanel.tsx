@@ -1,5 +1,6 @@
 // The chosen tag in the tag manager (design boards 32 and 38): its name,
-// its files and suggested files, kind and series, its other names and
+// its files and suggested files, kind and series, which files it applies
+// to (board 59), its other names and
 // relations (TagManagerIdentity.tsx), its description, how it is scored
 // (phase 4) with "Find images for this tag", and what can be done with it.
 // Every change is saved at once: a name on Enter or on leaving the field, a
@@ -14,7 +15,8 @@ import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
 import { isKind } from "../kinds";
-import { Button, Field, PropertyList, type MenuEntry, MenuButton } from "../ui";
+import * as tagging from "../tagging";
+import { Button, Field, PropertyList, SegmentedControl, type MenuEntry, MenuButton } from "../ui";
 import { kindName } from "./kindText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
@@ -31,6 +33,7 @@ export function TagPanel({ tag }: TagPanelProps): JSX.Element {
       <NameField key={tag.name} tag={tag} />
       <Counts tag={tag} />
       <KindPicker tag={tag} />
+      <MediaChoice tag={tag} />
       {tag.type === "character" ? <SeriesChips tag={tag} /> : null}
       <OtherNames tag={tag} />
       <Relations tag={tag} />
@@ -125,6 +128,22 @@ function KindPicker({ tag }: TagPanelProps): JSX.Element {
   }));
   return (
     <Choice label={t("tagman.kind")} value={kindName(tag.type)} items={items} onSelect={(k) => void tm.setKind(k)} />
+  );
+}
+
+/** "Applies to" (board 59, ADR 0053): any file, images or videos; one step of undo. */
+function MediaChoice({ tag }: TagPanelProps): JSX.Element {
+  const label = t("tags.media.label");
+  return (
+    <div class="tagman__media">
+      <span class="tagman__note">{label}</span>
+      <SegmentedControl
+        aria-label={label}
+        options={tagging.MEDIA.map((value) => ({ value, label: t(`tags.media.${value}`) }))}
+        value={tagging.mediaOf(tag)}
+        onChange={(media) => void tm.setMedia(media)}
+      />
+    </div>
   );
 }
 

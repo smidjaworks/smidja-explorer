@@ -1,24 +1,40 @@
-// "Tags in this view" at the foot of the sidebar (boards 32, 37 and 53):
+// "Tags in this view" at the foot of the sidebar (boards 32, 37, 53 and 59):
 // every tag on the files the open folder shows, confirmed or suggested,
-// with two counts under a small header, grouped by kind in the kind order.
+// with two counts under a small header. The tags pinned in Settings › Tags
+// come first, with the pin icon; then each kind the setting lists, in the
+// kind order, under its header with a small menu (Choose tags, its row in
+// Settings › Tags). The kinds the setting leaves out are named on one
+// folded line, which shows them for now (ADR 0054: one switch per kind).
 // Each kind shows its first 8, then "and N more" unfolds the rest. A click
 // shows only the files with the tag confirmed or suggested, a second click
-// all again; a right click opens the tag's menu. "Manage tags" ends it.
-// The two counts are as wide as their numbers, under an icon each, so the
-// name has the rest of the row; a name still cut short shows in full as a
-// tooltip.
-// The only markup written here is layout.
+// all again; a right click opens the tag's menu. "Choose tags" and "Manage
+// tags" end it. The two counts are as wide as their numbers, under an icon
+// each, so the name has the rest of the row; a name still cut short shows
+// in full as a tooltip. The only markup written here is layout.
 
-import type { JSX } from "preact";
-import { useState } from "preact/hooks";
-import type { TagInView } from "../api";
+import type { JSX, RefObject } from "preact";
+import { useRef, useState } from "preact/hooks";
+import type { TagInView, TagKind } from "../api";
 import { titleWhenCut } from "../cut";
 import * as folds from "../folds";
-import { formatNumber, t } from "../i18n";
+import { formatList, formatNumber, t } from "../i18n";
 import * as s from "../state";
 import { openTags } from "../tabs";
+import * as show from "../tagdisplay";
 import * as tagging from "../tagging";
-import { Button, Heading, Icon, ListRow, SidebarRow, type IconName, type ListCell } from "../ui";
+import {
+  Button,
+  Heading,
+  Icon,
+  ListRow,
+  MenuButton,
+  SidebarRow,
+  type IconName,
+  type ListCell,
+  type MenuEntry,
+  type Point,
+} from "../ui";
+import { ChooseTagsPopover, openKindSettings, under } from "./ChooseTags";
 import { kindName } from "./kindText";
 import { SidebarHeading } from "./SidebarHeading";
 import { onTagContextMenu } from "./TagMenu";
@@ -34,10 +50,12 @@ const countCell = (n: number, light: boolean): ListCell => ({
 
 export interface InViewRowProps {
   use: TagInView;
+  /** Pinned in Settings › Tags: the pin icon before the name. */
+  pinned?: boolean;
 }
 
 /** One tag: a click filters on it confirmed or suggested, or takes it off; a right click opens its menu. */
-function InViewRow({ use }: InViewRowProps): JSX.Element | null {
+function InViewRow({ use, pinned = false }: InViewRowProps): JSX.Element | null {
   const known = tagging.tagById(use.tag);
   if (!known) return null;
   const chosen = s.filter.value.tags.includes(use.tag);
@@ -48,6 +66,7 @@ function InViewRow({ use }: InViewRowProps): JSX.Element | null {
       aria-pressed={chosen}
       onPointerEnter={(e) => titleWhenCut(e.currentTarget, known.name)}
     >
+      {pinned ? <Icon name="pin" size={12} label={t("sidebar.tags.pinned")} /> : null}
       {known.name}
     </button>
   );
@@ -67,19 +86,62 @@ function InViewRow({ use }: InViewRowProps): JSX.Element | null {
   );
 }
 
-export interface InViewKindProps {
-  kind: string;
-  tags: readonly TagInView[];
+/** What a kind's menu and the hidden line's menu do. */
+type KindCommand = "choose" | TagKind;
+
+/** Choose tags, then the kinds' rows in Settings › Tags. */
+const kindMenu = (kinds: readonly TagKind[]): MenuEntry<KindCommand>[] => [
+  { value: "choose", label: t("sidebar.tags.choose") },
+  "-",
+  ...kinds.map((kind): MenuEntry<KindCommand> => ({
+    value: kind,
+    label: t("sidebar.tags.inSettings", { kind: kindName(kind) }),
+  })),
+];
+
+export interface KindMenuProps {
+  kinds: readonly TagKind[];
+  label: string;
+  onChoose: () => void;
 }
 
-/** The tags of one kind under its name: the first 8, then "and N more", which unfolds the rest. */
-function InViewKind({ kind, tags }: InViewKindProps): JSX.Element {
+/** The small menu at a kind's header: Choose tags, or the kind's row in Settings › Tags. */
+function KindMenu({ kinds, label, onChoose }: KindMenuProps): JSX.Element {
+  const pick = (command: KindCommand): void => (command === "choose" ? onChoose() : openKindSettings(command));
+  return (
+    <MenuButton
+      icon="chevron-down"
+      iconOnly
+      variant="plain"
+      size="xs"
+      align="end"
+      aria-label={label}
+      items={kindMenu(kinds)}
+      onSelect={pick}
+    />
+  );
+}
+
+export interface InViewKindProps {
+  kind: TagKind;
+  tags: readonly TagInView[];
+  onChoose: () => void;
+}
+
+/** The tags of one kind under its header: the first 8, then "and N more", which unfolds the rest. */
+function InViewKind({ kind, tags, onChoose }: InViewKindProps): JSX.Element {
   const [all, setAll] = useState(false);
   const shown = all ? tags : tags.slice(0, tagging.IN_VIEW_FIRST);
   const more = tags.length - shown.length;
+  const name = kindName(kind);
   return (
     <>
-      <Heading level={4} title={kindName(kind)} />
+      <Heading
+        level={4}
+        title={name}
+        count={formatNumber(tags.length)}
+        end={<KindMenu kinds={[kind]} label={t("sidebar.tags.kindMenu", { kind: name })} onChoose={onChoose} />}
+      />
       {shown.map((use) => (
         <InViewRow key={use.tag} use={use} />
       ))}
@@ -91,6 +153,26 @@ function InViewKind({ kind, tags }: InViewKindProps): JSX.Element {
         </span>
       ) : null}
     </>
+  );
+}
+
+export interface HiddenLineProps {
+  kinds: readonly TagKind[];
+  onChoose: () => void;
+}
+
+/** The kinds left out here, named on one folded line: opened, their tags show for now. */
+function HiddenLine({ kinds, onChoose }: HiddenLineProps): JSX.Element {
+  const open = show.hiddenShown.value;
+  return (
+    <Heading
+      level={4}
+      title={t("sidebar.tags.hidden", { kinds: formatList(kinds.map(kindName)) })}
+      open={open}
+      onToggle={(next) => (show.hiddenShown.value = next)}
+      toggleLabel={t(open ? "sidebar.tags.hidden.hide" : "sidebar.tags.hidden.show")}
+      end={<KindMenu kinds={kinds} label={t("sidebar.tags.hidden.menu")} onChoose={onChoose} />}
+    />
   );
 }
 
@@ -106,11 +188,13 @@ const headCell = (icon: IconName, label: string): ListCell => ({
 export interface InViewTableProps {
   list: readonly TagInView[];
   title: string;
+  onChoose: () => void;
 }
 
-/** The header and the kinds; a folder opened afresh folds every kind back to its first 8. */
-function InViewTable({ list, title }: InViewTableProps): JSX.Element | null {
+/** The header, the pinned tags, the kinds and the hidden line; a folder opened afresh folds every kind back to its first 8. */
+function InViewTable({ list, title, onChoose }: InViewTableProps): JSX.Element | null {
   if (list.length === 0) return null;
+  const layout = show.inViewLayout(list, show.display(), show.pinned(), show.hiddenShown.value);
   const head: ListCell[] = [
     { text: t("sidebar.tags.head.tag") },
     headCell("images", t("sidebar.tags.head.files")),
@@ -119,25 +203,53 @@ function InViewTable({ list, title }: InViewTableProps): JSX.Element | null {
   return (
     <div class="sidebar__tags" role="table" aria-label={title} key={s.location.value?.dir.id}>
       <ListRow header columns={COLUMNS} cells={head} />
-      {tagging.inViewGroups(list).map((g) => (
-        <InViewKind key={g.kind} kind={g.kind} tags={g.tags} />
+      {layout.pinned.map((use) => (
+        <InViewRow key={use.tag} use={use} pinned />
       ))}
+      {layout.groups.map((g) => (
+        <InViewKind key={g.kind} kind={g.kind} tags={g.tags} onChoose={onChoose} />
+      ))}
+      {layout.hidden.length > 0 ? <HiddenLine kinds={layout.hidden} onChoose={onChoose} /> : null}
     </div>
   );
 }
 
-/** The tags of the files the open folder shows, and "Manage tags" at the foot; nothing while the library has no tag. While a search is shown, the tags of its results (board 37). */
+export interface TagsFootProps {
+  /** Where the popover of "Choose tags" is open; null while closed. */
+  chosen: Point | null;
+  onChoose: (at: Point | null) => void;
+  /** The row of "Choose tags", which the popover opens under. */
+  anchor: RefObject<HTMLDivElement | null>;
+}
+
+/** "Choose tags" and "Manage tags" at the foot, the popover opening under the first. */
+function TagsFoot({ chosen, onChoose, anchor }: TagsFootProps): JSX.Element {
+  return (
+    <>
+      <div ref={anchor}>
+        <SidebarRow icon="tag" label={t("sidebar.tags.choose")} onClick={() => onChoose(under(anchor.current))} />
+      </div>
+      <SidebarRow icon="tag" label={t("tags.manage")} onClick={() => openTags()} />
+      {chosen ? <ChooseTagsPopover at={chosen} onClose={() => onChoose(null)} /> : null}
+    </>
+  );
+}
+
+/** The tags of the files the open folder shows, "Choose tags" and "Manage tags" at the foot; nothing while the library has no tag. While a search is shown, the tags of its results (board 37). */
 export function TagsInView(): JSX.Element | null {
+  const [chosen, setChosen] = useState<Point | null>(null);
+  const anchor = useRef<HTMLDivElement>(null);
   const list = tagging.inView.value;
   if (list.length === 0 && tagging.vocabulary.value.length === 0) return null;
   const title = t(s.searched.value.search.active ? "search.tagsInResults" : "sidebar.tagsInView");
+  const choose = (): void => setChosen(under(anchor.current));
   return (
     <section class="sidebar__group" aria-label={title}>
       <SidebarHeading heading="tags" title={title} />
       {folds.isFolded("tags") ? null : (
         <>
-          <InViewTable list={list} title={title} />
-          <SidebarRow icon="tag" label={t("tags.manage")} onClick={() => openTags()} />
+          <InViewTable list={list} title={title} onChoose={choose} />
+          <TagsFoot chosen={chosen} onChoose={setChosen} anchor={anchor} />
         </>
       )}
     </section>

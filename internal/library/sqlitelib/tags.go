@@ -469,13 +469,23 @@ func (l *Library) SetTagMedia(ctx context.Context, step c.StepID, tag c.TagID, m
 
 // TagsOf lists the confirmed tags of each file, by tag ID.
 func (l *Library) TagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	return l.tagsIn(ctx, files, c.TagConfirmed)
+}
+
+// SuggestedTagsOf lists the suggested tags of each file, by tag ID.
+func (l *Library) SuggestedTagsOf(ctx context.Context, files []c.FileID) (map[c.FileID][]c.TagID, error) {
+	return l.tagsIn(ctx, files, c.TagSuggested)
+}
+
+// tagsIn lists the tags of each file in one state, by tag ID.
+func (l *Library) tagsIn(ctx context.Context, files []c.FileID, state c.TagState) (map[c.FileID][]c.TagID, error) {
 	out := map[c.FileID][]c.TagID{}
 	if len(files) == 0 {
 		return out, nil
 	}
 	var rows []assignmentRow
 	if err := l.db.NewSelect().Model(&rows).Column("file_id", "tag_id").
-		Where("state = ?", c.TagConfirmed).Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
+		Where("state = ?", state).Where("file_id IN (?)", bun.List(sqlitedb.IDs(files))).
 		Order("file_id", "tag_id").Scan(ctx); err != nil {
 		return nil, err
 	}
