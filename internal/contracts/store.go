@@ -313,6 +313,9 @@ type EvidenceStore interface {
 	// kind, and marks the file for the merge: a file that no longer matches
 	// a role's condition loses that tagger's evidence (ADR 0047 §3).
 	DeleteEvidence(ctx context.Context, file FileID, producer, model string) error
+	// DeleteEvidenceOf is DeleteEvidence for many files in one
+	// transaction; a file not known is passed over.
+	DeleteEvidenceOf(ctx context.Context, files []FileID, producer, model string) error
 	// FilesWithEvidence says which of the files have evidence of the
 	// producer and model, by ID, each once: the files whose photo condition
 	// turned to no and that still hold the photo tagger's evidence (ADR

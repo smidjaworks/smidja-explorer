@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,6 +19,7 @@ var modelTests = map[string]func(*testing.T, Store){
 	"DeleteModelTakesItsEvidenceAndJobs":  testDeleteModelTakesItsEvidenceAndJobs,
 	"EmbeddingMarkersAreNotMergeDue":      testEmbeddingMarkersAreNotMergeDue,
 	"DeleteEvidenceMarksTheFile":          testDeleteEvidenceMarksTheFile,
+	"DeleteEvidenceOfManyFiles":           testDeleteEvidenceOfManyFiles,
 	"DescribeJobsWaitForTheClaim":         testDescribeJobsWaitForTheClaim,
 	"DescribeDueIsTheLazyBacklog":         testDescribeDueIsTheLazyBacklog,
 	"BacklogOrderKeepsAFilesJobsTogether": testBacklogOrderKeepsAFilesJobsTogether,
@@ -240,6 +242,34 @@ func testDeleteEvidenceMarksTheFile(t *testing.T, l Store) {
 	if err := l.DeleteEvidence(ctx, 999, c.ProducerTagger, joytag); !errors.Is(err, c.ErrNoRow) {
 		t.Errorf("an unknown file: %v", err)
 	}
+}
+
+func testDeleteEvidenceOfManyFiles(t *testing.T, l Store) {
+	files := settledFiles(t, l, 3)
+	for _, f := range files {
+		must(t, l.PutEvidence(ctx, []c.Evidence{labelRow(f, joytag), labelRow(f, pixai)}))
+	}
+	mergeAll(t, l)
+	must(t, l.DeleteEvidenceOf(ctx, []c.FileID{files[0], files[2], 999}, c.ProducerTagger, joytag))
+	for i, f := range files {
+		ev, err := l.EvidenceFor(ctx, f)
+		must(t, err)
+		var models []string
+		for _, e := range ev {
+			models = append(models, e.Model)
+		}
+		want := []string{joytag, pixai}
+		if i != 1 {
+			want = []string{pixai}
+		}
+		slices.Sort(models)
+		slices.Sort(want)
+		if !slices.Equal(models, want) {
+			t.Errorf("file %d after the delete: %v, want %v", i, models, want)
+		}
+	}
+	same(t, "the files are due", mergeDueFiles(t, l), []c.FileID{files[0], files[2]})
+	must(t, l.DeleteEvidenceOf(ctx, nil, c.ProducerTagger, joytag))
 }
 
 // settledFiles makes n files in the library folder /lib, each read with an

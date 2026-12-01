@@ -224,6 +224,23 @@ func (l *Library) DeleteEvidence(ctx context.Context, file c.FileID, producer, m
 	})
 }
 
+func (l *Library) DeleteEvidenceOf(ctx context.Context, files []c.FileID, producer, model string) error {
+	if len(files) == 0 {
+		return nil
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		err := eachChunk(files, func(part []int64) error {
+			_, err := tx.NewDelete().Model((*evidenceRow)(nil)).Where("file_id IN (?)", bun.List(part)).
+				Where("producer = ?", producer).Where("model = ?", model).Exec(ctx)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		return markDue(ctx, tx, files, false)
+	})
+}
+
 func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string, files []c.FileID) ([]c.FileID, error) {
 	out := []c.FileID{}
 	err := eachChunk(files, func(part []int64) error {

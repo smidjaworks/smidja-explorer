@@ -32,7 +32,7 @@ type EmbeddingMarkers interface {
 	// MarkedFiles lists the files with a marker of model, in order of ID
 	// after the given one, at most limit of them.
 	MarkedFiles(ctx context.Context, model string, after c.FileID, limit int) ([]c.FileID, error)
-	DeleteEvidence(ctx context.Context, file c.FileID, producer, model string) error
+	DeleteEvidenceOf(ctx context.Context, files []c.FileID, producer, model string) error
 	PutEvidence(ctx context.Context, e []c.Evidence) error
 }
 
@@ -128,6 +128,7 @@ type walker struct {
 	marks, vecs      idCursor
 	unmarked, marked int
 	toMark           []c.FileID // vectors without a marker, written a page at a time
+	toUnmark         []c.FileID // markers without a vector, deleted a page at a time
 }
 
 func (r *VectorRepair) walker(model string) *walker {
@@ -154,6 +155,9 @@ func (w *walker) walk(ctx context.Context) error {
 			return err
 		}
 		if !hasM && !hasV {
+			if err := w.unmark(ctx); err != nil {
+				return err
+			}
 			return w.flush(ctx)
 		}
 		if err := w.step(ctx, m, hasM, v, hasV); err != nil {
@@ -170,8 +174,10 @@ func (w *walker) step(ctx context.Context, m c.FileID, hasM bool, v c.FileID, ha
 		w.vecs.pop()
 	case hasM && (!hasV || m < v):
 		w.marks.pop()
-		w.unmarked++
-		return w.r.marks.DeleteEvidence(ctx, m, c.ProducerEmbedder, w.model)
+		w.toUnmark = append(w.toUnmark, m)
+		if len(w.toUnmark) >= repairPage {
+			return w.unmark(ctx)
+		}
 	default:
 		w.vecs.pop()
 		w.toMark = append(w.toMark, v)
@@ -180,6 +186,18 @@ func (w *walker) step(ctx context.Context, m c.FileID, hasM bool, v c.FileID, ha
 		}
 	}
 	return nil
+}
+
+// unmark deletes the markers without a vector gathered so far, in one
+// transaction: one a file took 150,000 of them after vectors.db was lost.
+func (w *walker) unmark(ctx context.Context) error {
+	if len(w.toUnmark) == 0 {
+		return nil
+	}
+	w.unmarked += len(w.toUnmark)
+	err := w.r.marks.DeleteEvidenceOf(ctx, w.toUnmark, c.ProducerEmbedder, w.model)
+	w.toUnmark = w.toUnmark[:0]
+	return err
 }
 
 // flush writes the markers of the vectors gathered so far, one per view.
