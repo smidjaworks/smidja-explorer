@@ -214,6 +214,10 @@ type FileStore interface {
 	// folder has no row.
 	DirByPath(ctx context.Context, path string) (Dir, error)
 	ChildDirs(ctx context.Context, parent DirID) ([]Dir, error)
+	// FileNames lists the files of one folder, not of the folders below,
+	// that are on disk and not deleted, hidden ones too: their ID and
+	// name only, what the scanner reads to find the ones gone. By ID.
+	FileNames(ctx context.Context, dir DirID) ([]FileName, error)
 	// HasChildren says which of the folders have a subfolder the UI shows:
 	// one not missing, and not hidden unless showHidden. A folder with none
 	// is left out of the map. It is one read for all of them.

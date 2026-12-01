@@ -312,11 +312,7 @@ func (s *Scanner) goneFiles(ctx context.Context, dir c.DirID, onDisk []c.ScanEnt
 	for _, e := range onDisk {
 		seen[strings.ToLower(e.Name)] = true
 	}
-	ids, err := s.Store.QueryIDs(ctx, c.Query{Dirs: []c.DirID{dir}, ShowHidden: true})
-	if err != nil {
-		return nil, err
-	}
-	known, err := s.Store.Files(ctx, ids)
+	known, err := s.Store.FileNames(ctx, dir)
 	if err != nil {
 		return nil, err
 	}

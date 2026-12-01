@@ -43,6 +43,29 @@ func fill(t *testing.T, l Store) (a, b, cc c.FileID) {
 	return ids[0], ids[1], ids[2]
 }
 
+// FileNames lists a folder's files on disk, hidden ones too, by ID, with
+// their names only: not those below it, missing or deleted.
+func testFileNamesAreTheFolderOnDisk(t *testing.T, l Store) {
+	hidden := entry("h.png", 5, t0)
+	hidden.Hidden = true
+	must(t, l.UpsertScan(ctx, p("/lib/a"), []c.ScanEntry{entry("a.png", 1, t0), hidden, entry("m.png", 2, t0), entry("d.png", 3, t0)}))
+	must(t, l.UpsertScan(ctx, p("/lib/a/deep"), []c.ScanEntry{entry("c.png", 4, t0)}))
+	dir, err := l.DirByPath(ctx, p("/lib/a"))
+	must(t, err)
+	byName := map[string]c.FileID{}
+	for _, id := range query(t, l, c.Query{Dirs: []c.DirID{dir.ID}, ShowHidden: true}) {
+		byName[fileOf(t, l, id).Name] = id
+	}
+	must(t, l.MarkMissing(ctx, []c.FileID{byName["m.png"]}))
+	must(t, l.MarkDeleted(ctx, []c.FileID{byName["d.png"]}, t0))
+	got, err := l.FileNames(ctx, dir.ID)
+	must(t, err)
+	want := []c.FileName{{ID: byName["a.png"], Name: "a.png"}, {ID: byName["h.png"], Name: "h.png"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("names %+v, want %+v", got, want)
+	}
+}
+
 func must(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {

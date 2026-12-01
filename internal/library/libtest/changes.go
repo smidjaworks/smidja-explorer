@@ -75,17 +75,17 @@ var reads = []string{
 	"Aliases", "Assignments", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
-	"CountMarkers", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn",
+	"CountMarkers", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn", "CountUnhashed",
 	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor",
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExportIDs", "FailedJobs", "FailedOf", "FileCounts",
-	"Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
+	"FileNames", "Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
 	"FilesWithEvidence", "HasChildren", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
 	"LibraryDirs", "LookalikeDismissed", "MarkedFiles", "MarkerModels", "MergeDue", "MergeInputs", "Model",
 	"Models", "NameKinds", "NotDuplicates", "OriginOf", "Path", "Pins", "QueryDated", "QueryIDs", "Related",
 	"ReviewCounts", "ReviewGroupFiles", "ReviewGroups", "ReviewItems", "ReviewOf", "RoleRules", "Roles",
 	"SearchCoverage", "SearchDue", "SentFor", "Series", "Setting", "SiteCounts", "SiteOf", "SourceAuthors",
 	"SourcesOf", "SourcesUnread", "StepPaths", "Steps", "SuggestedCounts", "Tags", "TagsOf", "Unhashed",
-	"Views",
+	"UnhashedTwins", "Views",
 }
 
 // A new method of the Library is a write in the table or a read, so a new

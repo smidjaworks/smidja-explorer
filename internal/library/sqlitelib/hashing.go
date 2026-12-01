@@ -18,35 +18,74 @@ import (
 const missingTwin = `(f.fresh AND f.size IN (SELECT m.size FROM files AS m
 	WHERE m.missing = TRUE AND m.deleted_at = 0 AND m.md5 <> ''))`
 
-func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64) ([]c.File, error) {
+func (l *Library) UnhashedTwins(ctx context.Context, skip []string) ([]c.File, error) {
 	var rows []fileRow
-	if err := unhashedQuery(l.db.NewSelect().Model(&rows), skip, maxSize).Scan(ctx); err != nil {
+	if err := twinsQuery(l.db.NewSelect().Model(&rows), skip).Scan(ctx); err != nil {
 		return nil, err
 	}
 	return mapSlice(rows, fileRow.file), nil
 }
 
-// unhashedQuery picks the files Unhashed lists: those with no MD5, not
-// missing or deleted, and not of the extensions skip; a new file with the
-// size of a missing one first, then the library's up to maxSize, smallest
-// first. A file that is not missing is never its own twin.
-func unhashedQuery(sel *bun.SelectQuery, skip []string, maxSize int64) *bun.SelectQuery {
+func (l *Library) Unhashed(ctx context.Context, skip []string, maxSize int64, after c.HashCursor, limit int) ([]c.File, error) {
+	var rows []fileRow
+	if err := unhashedQuery(l.db.NewSelect().Model(&rows), skip, maxSize, after, limit).Scan(ctx); err != nil {
+		return nil, err
+	}
+	return mapSlice(rows, fileRow.file), nil
+}
+
+func (l *Library) CountUnhashed(ctx context.Context, skip []string, maxSize int64) (int, error) {
+	n, err := unhashedCountQuery(l.db.NewSelect().Model((*fileRow)(nil)), skip, maxSize).Count(ctx)
+	return int(n), err
+}
+
+// unhashedCountQuery is the files of every page of Unhashed, read through
+// files_unhashed alone.
+func unhashedCountQuery(sel *bun.SelectQuery, skip []string, maxSize int64) *bun.SelectQuery {
+	return unhashedLibrary(sel, skip, maxSize)
+}
+
+// unhashedOnDisk keeps the files with no MD5, on disk, not deleted and
+// not of the extensions skip. Its md5 = ” is the condition of the
+// partial index files_unhashed, so SQLite can read them through it.
+func unhashedOnDisk(sel *bun.SelectQuery, skip []string) *bun.SelectQuery {
 	sel = sel.Where("f.md5 = ''").Where("NOT f.missing").Where("f.deleted_at = 0")
 	if len(skip) > 0 {
 		sel = sel.Where("f.ext NOT IN (?)", bun.List(skip))
 	}
-	// In the library as sites and batches count it: marked or below a
-	// marked folder, not excluded; hidden files too, as for duplicates.
-	sel = sel.WhereGroup(" AND ", func(q *bun.SelectQuery) *bun.SelectQuery {
-		return q.Where(missingTwin).WhereGroup(" OR ", func(q *bun.SelectQuery) *bun.SelectQuery {
-			q = q.Where("f.dir_id IN " + inLibraries)
-			if maxSize > 0 {
-				q = q.Where("f.size <= ?", maxSize)
-			}
-			return q
-		})
-	})
-	return sel.OrderExpr(missingTwin+" DESC").Order("f.size", "f.id")
+	return sel
+}
+
+// twinsQuery picks the files UnhashedTwins lists. A file that is not
+// missing is never its own twin.
+func twinsQuery(sel *bun.SelectQuery, skip []string) *bun.SelectQuery {
+	return unhashedOnDisk(sel, skip).Where(missingTwin).Order("f.size", "f.id")
+}
+
+// unhashedQuery picks a page of the files Unhashed lists: in the library
+// as sites and batches count it (marked or below a marked folder, not
+// excluded; hidden files too, as for duplicates), up to maxSize, after
+// the cursor, through files_unhashed in its order.
+func unhashedQuery(sel *bun.SelectQuery, skip []string, maxSize int64, after c.HashCursor, limit int) *bun.SelectQuery {
+	sel = unhashedLibrary(sel, skip, maxSize)
+	if after != (c.HashCursor{}) {
+		sel = sel.Where("(f.size, f.id) > (?, ?)", after.Size, int64(after.ID))
+	}
+	if limit > 0 {
+		sel = sel.Limit(int64(limit))
+	}
+	return sel.Order("f.size", "f.id")
+}
+
+// unhashedLibrary keeps the library's files with no MD5 up to maxSize. The
+// unary + keeps SQLite from reading them by the folders, which hold nearly
+// every file, rather than by files_unhashed.
+func unhashedLibrary(sel *bun.SelectQuery, skip []string, maxSize int64) *bun.SelectQuery {
+	sel = unhashedOnDisk(sel, skip).Where("+f.dir_id IN " + inLibraries)
+	if maxSize > 0 {
+		sel = sel.Where("f.size <= ?", maxSize)
+	}
+	return sel
 }
 
 func (l *Library) SetMD5(ctx context.Context, f c.File, md5 string) (bool, error) {

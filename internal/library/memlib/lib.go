@@ -9,6 +9,7 @@
 package memlib
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"path/filepath"
@@ -358,6 +359,19 @@ func (l *Library) ChildDirs(_ context.Context, parent c.DirID) ([]c.Dir, error) 
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name) })
+	return out, nil
+}
+
+func (l *Library) FileNames(_ context.Context, dir c.DirID) ([]c.FileName, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := []c.FileName{}
+	for _, f := range l.files {
+		if f.Dir == dir && !f.Missing && f.DeletedAt.IsZero() {
+			out = append(out, c.FileName{ID: f.ID, Name: f.Name})
+		}
+	}
+	slices.SortFunc(out, func(a, b c.FileName) int { return cmp.Compare(a.ID, b.ID) })
 	return out, nil
 }
 

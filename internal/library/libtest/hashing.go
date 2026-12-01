@@ -8,11 +8,8 @@ import (
 	c "reflib/internal/contracts"
 )
 
-// unhashedIDs lists what Go is to hash, skipping what the probe reads.
-func unhashedIDs(t *testing.T, l Store) []c.FileID {
-	t.Helper()
-	files, err := l.Unhashed(ctx, []string{"png"}, 0)
-	must(t, err)
+// fileIDs are the IDs of the files, in their order.
+func fileIDs(files []c.File) []c.FileID {
 	out := []c.FileID{}
 	for _, f := range files {
 		out = append(out, f.ID)
@@ -20,9 +17,26 @@ func unhashedIDs(t *testing.T, l Store) []c.FileID {
 	return out
 }
 
+// unhashedIDs lists the library's files Go is to hash, skipping what the
+// probe reads.
+func unhashedIDs(t *testing.T, l Store) []c.FileID {
+	t.Helper()
+	files, err := l.Unhashed(ctx, []string{"png"}, 0, c.HashCursor{}, 0)
+	must(t, err)
+	return fileIDs(files)
+}
+
+// twinIDs lists the new files Go is to hash first.
+func twinIDs(t *testing.T, l Store, skip ...string) []c.FileID {
+	t.Helper()
+	files, err := l.UnhashedTwins(ctx, skip)
+	must(t, err)
+	return fileIDs(files)
+}
+
 // Go hashes the library's files the probe does not read, smallest first,
-// and a new file elsewhere only when a missing file has its size; the new
-// ones with such a size come first.
+// and a new file elsewhere only when a missing file has its size: one of
+// the twins, hashed before them.
 func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	libraryDir(t, l, "/lib")
 	video := scanOne(t, l, "/lib", "v.mp4", 300, "")
@@ -33,35 +47,87 @@ func testUnhashedListsWhatGoReads(t *testing.T, l Store) {
 	must(t, l.MarkDeleted(ctx, []c.FileID{scanOne(t, l, "/lib", "bin.mp4", 70, "")}, t0))
 	away := scanOne(t, l, "/visited", "x.mp4", 7, "")
 	same(t, "the library's", unhashedIDs(t, l), []c.FileID{psd, video})
+	same(t, "no twins", twinIDs(t, l, "png"), []c.FileID{})
 
 	deleted := scanOne(t, l, "/lib", "old.png", 7, "m7")
 	must(t, l.MarkDeleted(ctx, []c.FileID{deleted}, t0))
 	gone(t, l, deleted)
-	same(t, "a deleted twin", unhashedIDs(t, l), []c.FileID{psd, video})
+	same(t, "a deleted twin", twinIDs(t, l, "png"), []c.FileID{})
 	gone(t, l, scanOne(t, l, "/lib", "was.png", 7, "m7"))
-	same(t, "a new file with a missing twin's size", unhashedIDs(t, l), []c.FileID{away, psd, video})
+	same(t, "a new file with a missing twin's size", twinIDs(t, l, "png"), []c.FileID{away})
+	same(t, "the library's beside it", unhashedIDs(t, l), []c.FileID{psd, video})
 	claim(t, l, away)
-	same(t, "a claim before its MD5 leaves it new", unhashedIDs(t, l), []c.FileID{away, psd, video})
+	same(t, "a claim before its MD5 leaves it new", twinIDs(t, l, "png"), []c.FileID{away})
 }
 
-// A library file over the size limit is listed only once it is new with a
-// missing file's size; one at the limit is listed as any other.
+// A library file over the size limit is left to the twins, listed once it
+// is new with a missing file's size; one at the limit is listed as any
+// other.
 func testUnhashedKeepsTheSizeLimit(t *testing.T, l Store) {
 	libraryDir(t, l, "/lib")
 	at := scanOne(t, l, "/lib", "at.mp4", 200, "")
 	over := scanOne(t, l, "/lib", "over.mp4", 201, "")
 	limited := func() []c.FileID {
-		files, err := l.Unhashed(ctx, nil, 200)
+		files, err := l.Unhashed(ctx, nil, 200, c.HashCursor{}, 0)
 		must(t, err)
-		out := []c.FileID{}
-		for _, f := range files {
-			out = append(out, f.ID)
-		}
-		return out
+		return fileIDs(files)
 	}
 	same(t, "under the limit", limited(), []c.FileID{at})
 	gone(t, l, scanOne(t, l, "/lib/old", "was.mp4", 201, "m1"))
-	same(t, "with a missing twin", limited(), []c.FileID{over, at})
+	same(t, "with a missing twin", limited(), []c.FileID{at})
+	same(t, "the twin", twinIDs(t, l), []c.FileID{over})
+}
+
+// A sweep goes on from its cursor a page at a time, by size and then by
+// ID, and a file found behind the cursor waits for the next sweep.
+func testUnhashedPagesFromTheCursor(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	b := scanOne(t, l, "/lib", "b.mp4", 20, "")
+	a := scanOne(t, l, "/lib", "a.mp4", 10, "")
+	c2 := scanOne(t, l, "/lib", "c.mp4", 20, "")
+	d := scanOne(t, l, "/lib", "d.mp4", 30, "")
+	page := func(after c.HashCursor) []c.File {
+		files, err := l.Unhashed(ctx, nil, 0, after, 2)
+		must(t, err)
+		return files
+	}
+	first := page(c.HashCursor{})
+	same(t, "the first page", fileIDs(first), []c.FileID{a, b})
+	behind := scanOne(t, l, "/lib", "e.mp4", 5, "")
+	second := page(first[1].HashAfter())
+	same(t, "the next page", fileIDs(second), []c.FileID{c2, d})
+	same(t, "past the end", fileIDs(page(second[1].HashAfter())), []c.FileID{})
+	same(t, "the next sweep", fileIDs(page(c.HashCursor{})), []c.FileID{behind, a})
+}
+
+// CountUnhashed counts what Unhashed lists from the first: the limit and
+// the skipped kinds heeded, the twins outside the library and the hashed
+// files left out.
+func testCountUnhashedCountsTheSweep(t *testing.T, l Store) {
+	libraryDir(t, l, "/lib")
+	count := func() int {
+		n, err := l.CountUnhashed(ctx, []string{"png"}, 200)
+		must(t, err)
+		return n
+	}
+	if n := count(); n != 0 {
+		t.Errorf("an empty library: %d", n)
+	}
+	scanOne(t, l, "/lib", "a.mp4", 100, "")
+	scanOne(t, l, "/lib/sub", "b.psd", 200, "")
+	scanOne(t, l, "/lib", "over.mp4", 201, "")
+	scanOne(t, l, "/lib", "p.png", 50, "")
+	scanOne(t, l, "/lib", "done.mp4", 50, "m")
+	scanOne(t, l, "/visited", "x.mp4", 10, "")
+	gone(t, l, scanOne(t, l, "/lib", "lost.mp4", 60, ""))
+	if n := count(); n != 2 {
+		t.Errorf("counted %d, want 2", n)
+	}
+	files, err := l.Unhashed(ctx, []string{"png"}, 200, c.HashCursor{}, 0)
+	must(t, err)
+	if len(files) != count() {
+		t.Errorf("listed %d, counted %d", len(files), count())
+	}
 }
 
 // SetMD5 stores the MD5 once, only under the listing it was read with, and

@@ -187,6 +187,7 @@ func perfCases(t *testing.T, l *Library) []perfCase {
 	cases = append(cases, sidebarCases()...)
 	cases = append(cases, searchCases()...)
 	cases = append(cases, reviewCases(t, l)...)
+	cases = append(cases, scanCases()...)
 	return append(cases, writeCases()...)
 }
 
@@ -239,6 +240,51 @@ func sidebarCases() []perfCase {
 		{"sidebar: review counts", false, func(l *Library) error { _, err := l.ReviewCounts(ctx); return err }},
 		{"tag manager: suggested uses", false, func(l *Library) error { _, err := l.SuggestedCounts(ctx); return err }},
 		{"counts: a round of a merge (review, tags in view, suggested)", false, countRound},
+	}
+}
+
+// scanCases are the background reads of the scanner and the hasher: a
+// folder's names to find the files gone, the new files with a missing
+// file's size, and a page of the hasher's sweep from its start and from
+// the middle.
+func scanCases() []perfCase {
+	page := func(after c.HashCursor) func(l *Library) error {
+		return func(l *Library) error {
+			_, err := l.Unhashed(ctx, []string{"png", "jpg", "webp"}, 1<<30, after, 1000)
+			return err
+		}
+	}
+	return []perfCase{
+		{"scan: the names of a folder", false, func(l *Library) error { _, err := l.FileNames(ctx, 2); return err }},
+		{"hash: the new files with a missing twin", false, func(l *Library) error {
+			_, err := l.UnhashedTwins(ctx, []string{"png", "jpg", "webp"})
+			return err
+		}},
+		{"hash: the first page", false, page(c.HashCursor{})},
+		{"hash: a page from the middle", false, page(c.HashCursor{Size: 1 << 20, ID: 75000})},
+	}
+}
+
+// The plans of the scanner's and the hasher's reads on the seeded library,
+// with its statistics: each reads its own index, not every file, and the
+// hasher's page is not sorted. A check of the plans only, no timing.
+func TestScanPlansOnTheSeededLibrary(t *testing.T) {
+	src := os.Getenv("REFLIB_PERF_DB")
+	if src == "" {
+		t.Skip("REFLIB_PERF_DB names no seeded library.db")
+	}
+	l := openPerfCopy(t, src)
+	skip := []string{"png", "jpg", "webp"}
+	names := planOf(t, l, fileNamesQuery(l.db.NewSelect().Model((*fileNameRow)(nil)), 2))
+	if strings.Contains(names, "SCAN f") {
+		t.Errorf("a folder's names are read by a scan:\n%s", names)
+	}
+	twins := planOf(t, l, twinsQuery(l.db.NewSelect().Model((*fileRow)(nil)), skip))
+	wantPlan(t, twins, "files_missing", "files_unhashed")
+	page := planOf(t, l, unhashedQuery(l.db.NewSelect().Model((*fileRow)(nil)), skip, 1<<30, c.HashCursor{Size: 1 << 20, ID: 75000}, 1000))
+	wantPlan(t, page, "files_unhashed")
+	if strings.Contains(page, "TEMP B-TREE") {
+		t.Errorf("the hasher's page is sorted:\n%s", page)
 	}
 }
 
