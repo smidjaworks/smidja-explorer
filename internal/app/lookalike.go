@@ -19,8 +19,14 @@ import (
 // full build (cells, neighbours) when there are no cells, the model
 // changed or the library grew by a fifth since; else the files embedded
 // since find their neighbours and the files gone leave the lists. The
-// groups are then made again from the stored lists, as Tighter, Looser
-// and the owner's answers do. The math is internal/lookalike's.
+// groups are then made again from the lists it holds in memory.
+//
+// Tighter, Looser and the owner's answers never wait on that job: they
+// take another lock, and start from the grouping the groups stored were
+// made of (lookalike.Grouping), so Tighter parts only the sets it had and
+// an answer settles again only its own group's set. The groups stored
+// stay readable all along and are swapped for the new ones in one write.
+// The math is internal/lookalike's.
 
 // The settings of the look-alike groups.
 const (
@@ -33,6 +39,13 @@ const lookalikeSeed uint64 = 0x0047
 
 // neighbourChunk is how many lists one write to vectors.db holds.
 const neighbourChunk = 5000
+
+// madeGroups is the grouping the groups stored were made of, and of which
+// model.
+type madeGroups struct {
+	model    string
+	grouping *lookalike.Grouping
+}
 
 // lookalikeBuilt is what the last full build was made from.
 type lookalikeBuilt struct {
@@ -49,8 +62,12 @@ type Lookalikes struct {
 	// before it runs, so a backlog being embedded is taken in one go.
 	Settle time.Duration
 
-	core    *Core
-	mu      sync.Mutex // one build or regroup at a time
+	core  *Core
+	build sync.Mutex // one build or update of the lists at a time
+	// mu is one regroup at a time; it guards made. A regroup never takes
+	// build, so the owner does not wait on a build.
+	mu      sync.Mutex
+	made    *madeGroups
 	changed changeEvent
 	wake    chan struct{}
 	life    group
@@ -160,42 +177,50 @@ func (k *Core) embedder(ctx context.Context) (string, error) {
 // Refresh brings the cells, the neighbour lists and the groups up to date
 // with the vectors. Nothing happens without an embedder or vectors.db.
 func (l *Lookalikes) Refresh(ctx context.Context) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
+	l.build.Lock()
+	defer l.build.Unlock()
 	model, p, ok, err := l.points(ctx)
 	if err != nil || !ok {
 		return err
 	}
 	l.line().Start(0)
-	built, err := readSettingOr(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{})
+	lists, err := l.refreshLists(ctx, model, p)
 	if err != nil {
 		return err
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.regroupFrom(ctx, model, lists, p.Similarity)
+}
+
+// refreshLists builds the cells and lists anew when there are no cells,
+// the model changed or the library grew by a fifth since, else updates
+// them; the lists of every point either way.
+func (l *Lookalikes) refreshLists(ctx context.Context, model string, p *lookalike.Points) ([]c.Neighbours, error) {
+	built, err := readSettingOr(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{})
+	if err != nil {
+		return nil, err
 	}
 	centres, err := l.core.Vectors.Cells(ctx, model)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(centres) == 0 || built.Model != model || 5*p.Len() > 6*built.Files {
-		err = l.build(ctx, model, p)
-	} else {
-		err = l.update(ctx, model, p, centres)
+		return l.buildLists(ctx, model, p)
 	}
-	if err != nil {
-		return err
-	}
-	return l.regroup(ctx, model, p)
+	return l.update(ctx, model, p, centres)
 }
 
-// Regroup makes the groups again from the stored lists: after the owner's
-// answers changed, by an undo among them.
+// Regroup makes the groups again after the owner's answers changed, by an
+// answer or by an undo among them: only the sets the change touched.
 func (l *Lookalikes) Regroup(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	model, p, ok, err := l.points(ctx)
-	if err != nil || !ok {
+	tau, err := l.Tau(ctx)
+	if err != nil {
 		return err
 	}
-	return l.regroup(ctx, model, p)
+	return l.regroupAt(ctx, tau)
 }
 
 // Tau is τ as the owner made it.
@@ -203,8 +228,8 @@ func (l *Lookalikes) Tau(ctx context.Context) (float32, error) {
 	return readSettingOr(ctx, l.core.Lib, keyLookalikeTau, lookalike.DefaultTau)
 }
 
-// MoveTau changes τ by move (lookalike.Tighter or Looser), keeps it, and
-// makes the groups again from the stored lists.
+// MoveTau changes τ by move (lookalike.Tighter or Looser), makes the
+// groups again at it, and keeps it once they are stored.
 func (l *Lookalikes) MoveTau(ctx context.Context, move func(float32) float32) (float32, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -213,14 +238,89 @@ func (l *Lookalikes) MoveTau(ctx context.Context, move func(float32) float32) (f
 		return 0, err
 	}
 	tau = move(tau)
-	if err := writeSetting(ctx, l.core.Lib, keyLookalikeTau, tau); err != nil {
+	if err := l.regroupAt(ctx, tau); err != nil {
 		return 0, err
 	}
+	return tau, writeSetting(ctx, l.core.Lib, keyLookalikeTau, tau)
+}
+
+// regroupAt makes the groups at tau with the owner's answers from the
+// grouping made last, or from the stored lists when there is none of the
+// model in use. The caller holds mu.
+func (l *Lookalikes) regroupAt(ctx context.Context, tau float32) error {
+	k := l.core
+	if k.Vectors == nil || k.Held == nil {
+		return nil
+	}
+	model, err := k.embedder(ctx)
+	if err != nil || model == "" {
+		return err
+	}
+	if l.made == nil || l.made.model != model {
+		return l.regroupStored(ctx, tau)
+	}
+	held, err := k.Held.Get(ctx, model)
+	if err != nil {
+		return err
+	}
+	o, err := l.options(ctx, tau, lookalike.PointsOf(held, nil).Similarity)
+	if err != nil {
+		return err
+	}
+	return l.keep(ctx, model, l.made.grouping.With(o))
+}
+
+// regroupStored makes the groups from the stored lists of the files among
+// the points: before the job has made any since the app started. The
+// caller holds mu.
+func (l *Lookalikes) regroupStored(ctx context.Context, tau float32) error {
 	model, p, ok, err := l.points(ctx)
 	if err != nil || !ok {
-		return tau, err
+		return err
 	}
-	return tau, l.regroup(ctx, model, p)
+	st, err := l.state(ctx, model, nil, p)
+	if err != nil {
+		return err
+	}
+	o, err := l.options(ctx, tau, p.Similarity)
+	if err != nil {
+		return err
+	}
+	return l.keep(ctx, model, lookalike.NewGrouping(st.Lists(), o))
+}
+
+// regroupFrom makes the groups of lists anew, at τ as the owner made it.
+// The caller holds mu.
+func (l *Lookalikes) regroupFrom(ctx context.Context, model string, lists []c.Neighbours, sim func(a, b c.FileID) (float32, bool)) error {
+	tau, err := l.Tau(ctx)
+	if err != nil {
+		return err
+	}
+	o, err := l.options(ctx, tau, sim)
+	if err != nil {
+		return err
+	}
+	return l.keep(ctx, model, lookalike.NewGrouping(lists, o))
+}
+
+// options are what shapes the groups: tau, the owner's answers, the
+// cosine of two files.
+func (l *Lookalikes) options(ctx context.Context, tau float32, sim func(a, b c.FileID) (float32, bool)) (lookalike.Options, error) {
+	dismissed, err := l.core.Lib.LookalikeDismissed(ctx, nil)
+	return lookalike.Options{Tau: tau, Dismissed: dismissed, Similarity: sim}, err
+}
+
+// keep stores the grouping's groups in place of the old ones, in one
+// write, and remembers it for the next change. The caller holds mu.
+func (l *Lookalikes) keep(ctx context.Context, model string, gr *lookalike.Grouping) error {
+	groups := gr.Groups()
+	if err := l.core.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
+		return err
+	}
+	l.made = &madeGroups{model: model, grouping: gr}
+	l.line().Made(len(groups))
+	l.changed.send()
+	return nil
 }
 
 // points are the active model's vectors, one a file, the copies of a
@@ -350,34 +450,34 @@ func (k *Core) duplicateCopies(ctx context.Context) (func(c.FileID) bool, error)
 	return func(f c.FileID) bool { return copies[f] }, nil
 }
 
-// build makes the cells and every list anew.
-func (l *Lookalikes) build(ctx context.Context, model string, p *lookalike.Points) error {
+// buildLists makes the cells and every list anew.
+func (l *Lookalikes) buildLists(ctx context.Context, model string, p *lookalike.Points) ([]c.Neighbours, error) {
 	b, err := lookalike.Build(ctx, p, lookalikeSeed)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := l.core.Vectors.PutCells(ctx, model, b.Centres); err != nil {
-		return err
+		return nil, err
 	}
 	if err := l.putLists(ctx, model, b.Lists); err != nil {
-		return err
+		return nil, err
 	}
-	return writeSetting(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
+	return b.Lists, writeSetting(ctx, l.core.Lib, keyLookalikeBuilt, lookalikeBuilt{Model: model, Files: p.Len()})
 }
 
 // update gives each file without a list its neighbours, and takes the
 // files gone out of the lists that name them.
-func (l *Lookalikes) update(ctx context.Context, model string, p *lookalike.Points, centres [][]float32) error {
+func (l *Lookalikes) update(ctx context.Context, model string, p *lookalike.Points, centres [][]float32) ([]c.Neighbours, error) {
 	st, err := l.state(ctx, model, centres, p)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, f := range p.Files() {
 		if !st.Has(f) {
 			st.Add(p, f)
 		}
 	}
-	return l.putLists(ctx, model, st.Changed())
+	return st.Lists(), l.putLists(ctx, model, st.Changed())
 }
 
 // state is the stored lists of the files among the points.
@@ -402,30 +502,6 @@ func (l *Lookalikes) putLists(ctx context.Context, model string, lists []c.Neigh
 			return err
 		}
 	}
-	return nil
-}
-
-// regroup makes the groups of the stored lists with τ and the owner's
-// answers, and keeps them.
-func (l *Lookalikes) regroup(ctx context.Context, model string, p *lookalike.Points) error {
-	st, err := l.state(ctx, model, nil, p)
-	if err != nil {
-		return err
-	}
-	tau, err := l.Tau(ctx)
-	if err != nil {
-		return err
-	}
-	dismissed, err := l.core.Lib.LookalikeDismissed(ctx, nil)
-	if err != nil {
-		return err
-	}
-	groups := lookalike.Groups(st.Lists(), lookalike.Options{Tau: tau, Dismissed: dismissed, Similarity: p.Similarity})
-	if err := l.core.Vectors.ReplaceGroups(ctx, model, groups); err != nil {
-		return err
-	}
-	l.line().Made(len(groups))
-	l.changed.send()
 	return nil
 }
 
