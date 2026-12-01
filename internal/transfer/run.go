@@ -62,7 +62,7 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 	case stepFile:
 		e.file(ctx, j, st)
 	case stepMkdir:
-		e.mkdir(j, st)
+		e.mkdir(ctx, j, st)
 	case stepWhole:
 		e.whole(ctx, j, st)
 	case stepTidy:
@@ -73,9 +73,9 @@ func (e *Engine) step(ctx context.Context, j *job, st step) {
 // mkdir makes the folder the files below a source folder go into; one of
 // that name already there is merged with. Only a source folder whose
 // folder here is made may be removed after the move.
-func (e *Engine) mkdir(j *job, st step) {
-	err := os.Mkdir(st.to, 0o755)
-	if errors.Is(err, fs.ErrExist) && isDir(st.to) {
+func (e *Engine) mkdir(ctx context.Context, j *job, st step) {
+	err := e.disk.MakeDir(ctx, st.to)
+	if errors.Is(err, c.ErrNameTaken) && isDir(st.to) {
 		err = nil
 	}
 	if err != nil {

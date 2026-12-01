@@ -17,7 +17,6 @@ import (
 	"time"
 
 	c "reflib/internal/contracts"
-	"reflib/internal/exchange"
 )
 
 // The downloader (ADR 0047 §4): each file through its part, resumed with
@@ -73,7 +72,7 @@ func (d *fetcher) fetch(ctx context.Context, f File, path string) error {
 // fetchPart downloads f into its part and checks it, and returns the part
 // open and whole, or nil when path is whole already. A wrong hash is tried
 // once more from nothing.
-func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*exchange.Part, error) {
+func (d *fetcher) fetchPart(ctx context.Context, f File, path string) (*partFile, error) {
 	if done, err := whole(f, path); done || err != nil {
 		return nil, err
 	}
@@ -111,8 +110,8 @@ func whole(f File, path string) (bool, error) {
 }
 
 // once resumes the part from its end and checks the whole.
-func (d *fetcher) once(ctx context.Context, f File, path string) (*exchange.Part, error) {
-	p, have, err := exchange.OpenPart(path)
+func (d *fetcher) once(ctx context.Context, f File, path string) (*partFile, error) {
+	p, have, err := openPart(path)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +145,7 @@ func hashPrefix(file *os.File, h hash.Hash, n int64) error {
 }
 
 // restart empties the part to fetch it from nothing.
-func restart(p *exchange.Part, h hash.Hash) int64 {
+func restart(p *partFile, h hash.Hash) int64 {
 	h.Reset()
 	_ = p.File().Truncate(0)
 	_, _ = p.File().Seek(0, io.SeekStart)
@@ -155,7 +154,7 @@ func restart(p *exchange.Part, h hash.Hash) int64 {
 
 // get appends the bytes from have on to the part. A server that sends
 // nothing for the stall time ends it with errStalled.
-func (d *fetcher) get(ctx context.Context, f File, p *exchange.Part, h hash.Hash, have int64) error {
+func (d *fetcher) get(ctx context.Context, f File, p *partFile, h hash.Hash, have int64) error {
 	rctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	watch := newStallWatch(d.stallTime(), func() { cancel(errStalled) })
@@ -176,7 +175,7 @@ func (d *fetcher) stallTime() time.Duration {
 
 // request asks for the bytes from have on and appends them to the part,
 // telling watch of each read.
-func (d *fetcher) request(ctx context.Context, f File, p *exchange.Part, h hash.Hash, have int64, watch *stallWatch) error {
+func (d *fetcher) request(ctx context.Context, f File, p *partFile, h hash.Hash, have int64, watch *stallWatch) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.URL, nil)
 	if err != nil {
 		return err

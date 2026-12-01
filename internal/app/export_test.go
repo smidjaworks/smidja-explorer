@@ -416,8 +416,8 @@ func TestOneCollectionAlone(t *testing.T) {
 	if files != 4 || tags != 1 || views != 0 { // only coat is on its files
 		t.Errorf("files %d, tags %d, views %d", files, tags, views)
 	}
-	if _, err := os.Stat(out + ".part"); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("the part is left: %v", err)
+	if parts, _ := filepath.Glob(out + "*.part"); len(parts) != 0 {
+		t.Errorf("the part is left: %v", parts)
 	}
 }
 

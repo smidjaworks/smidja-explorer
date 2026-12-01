@@ -23,8 +23,11 @@ linters:
     - funlen
     - gocyclo
     - nestif
-    # the owner's files leave only by the recycle bin (ADR 0033)
+    # the owner's files leave only by the recycle bin (ADR 0033), and every
+    # change to them goes through contracts.Files (ADR 0050)
     - forbidigo
+    # OS-specific code only in internal/platform (ADR 0050 §7)
+    - depguard
     # style that prevents mistakes
     - misspell
     - revive
@@ -38,13 +41,31 @@ linters:
     nestif:
       min-complexity: 5
     forbidigo:
+      analyze-types: true # a pattern matches the package, not a local name
       forbid:
+        # Changes on disk go through contracts.Files (ADR 0050 §7); reads and
+        # exec follow with step 5.
+        - pattern: ^os\.(Create|CreateTemp|OpenFile|WriteFile|Rename|Mkdir|MkdirAll|MkdirTemp|Chtimes|Chmod|Chown|Lchown|Link|Symlink|Truncate)$
+          msg: "A change on disk goes through contracts.Files (ADR 0050); the app's own files are written only in the places named in .golangci.yml."
+        - pattern: ^\(\*os\.File\)\.(Truncate|Chmod|Chown)$
+          msg: "A change on disk goes through contracts.Files (ADR 0050)."
+        - pattern: ^windows\.(MoveFile\w*|CopyFile\w*|ReplaceFile\w*|CreateDirectory\w*|RemoveDirectory\w*|SetFile\w*|CreateHardLink\w*|CreateSymbolicLink\w*)$
+          msg: "Only internal/platform changes the disk (ADR 0050)."
         - pattern: ^os\.(Remove|RemoveAll)$
           msg: "The app never deletes a file for good: a file of the owner's goes through Files.Trash (ADR 0033). Code that removes a file the app made itself is listed under exclusions in .golangci.yml."
         - pattern: ^windows\.DeleteFile$
           msg: "The app never deletes a file for good: a file of the owner's goes through Files.Trash (ADR 0033)."
         - pattern: SHEmptyRecycleBin|SHFileOperation
           msg: "The app never empties the recycle bin and moves files to it only in internal/platform (ADR 0033)."
+    depguard:
+      rules:
+        system:
+          files: ["$all", "!**/internal/platform/**"]
+          deny:
+            - pkg: golang.org/x/sys/windows
+              desc: "OS-specific code lives only in internal/platform (ADR 0050)."
+            - pkg: github.com/go-ole/go-ole
+              desc: "OS-specific code lives only in internal/platform (ADR 0050)."
     errcheck:
       exclude-functions:
         - (io.Closer).Close
@@ -65,23 +86,31 @@ linters:
         linters: [funlen, gocyclo, errcheck, unparam]
       - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest)/ # test code that is shared, so not in _test files
         linters: [funlen, gocyclo, errcheck, unparam]
-      # The only places that may remove a file, each one a file the app or its
-      # build made: tests, the development tools, and the copy of a database
-      # taken before a migration.
+      # The places that may change the disk outside contracts.Files, or
+      # remove a file, each for files the app or its build made (ADR 0050
+      # §6, §7): tests and the shared test packages, the development tools,
+      # the implementation of Files, the file log, the databases, the models
+      # folder, the data folder's own files, and starting the worker and
+      # the app.
       - path: _test\.go
         linters: [forbidigo]
-      - path: ^cmd/(fetchdeps|dbtool)/
+      - path: internal/(library/libtest|thumbs/thumbtest|vectors/vectest|sqlitedb/dbtest|platform/filestest|models/modeltest|worker/workertest|classify/classtest)/
         linters: [forbidigo]
-      - path: ^internal/sqlitedb/migrate\.go$
+      - path: ^cmd/
         linters: [forbidigo]
-      # The part of a copy that failed or was stopped, which the copy wrote.
-      - path: ^internal/platform/copy\.go$
+      - path: ^internal/platform/ # the implementation; a failed copy removes the part it wrote
         linters: [forbidigo]
-      # The oldest file log past the ten kept, the app's own (ADR 0050 §5).
-      - path: ^internal/audit/rotate\.go$
+      - path: ^internal/audit/ # the file log; the oldest past the ten kept (ADR 0050 §5)
         linters: [forbidigo]
-      # The part of an export that was stopped or failed, which the export wrote.
-      - path: ^internal/exchange/part\.go$
+      - path: ^internal/sqlitedb/ # the databases, and the copy taken before a migration
+        linters: [forbidigo]
+      - path: ^internal/models/ # the models folder: downloads, the pack, the manifest, its parts
+        linters: [forbidigo]
+      - path: ^internal/app/(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck|exportscratch)\.go$ # the data folder
+        linters: [forbidigo]
+      - path: ^internal/worker/client\.go$ # starting the worker
+        linters: [forbidigo]
+      - path: ^(startup|shell)\.go$ # starting the app; the crash log
         linters: [forbidigo]
     paths:
       - frontend

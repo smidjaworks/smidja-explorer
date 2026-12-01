@@ -55,7 +55,7 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 	if err := s.core.nameError(name); err != nil {
 		return api.DirNode{}, err
 	}
-	path, err := makeFreeDir(d.Path, name)
+	path, err := makeFreeDir(ctx, s.core.Files, d.Path, name)
 	if err != nil {
 		return api.DirNode{}, renameError(err, name)
 	}
@@ -71,15 +71,15 @@ func (s *FileOpsService) NewFolder(parent int64, name string) (api.DirNode, erro
 
 // makeFreeDir makes the folder name in parent, or the first free
 // "name (n)" when that is taken, and returns its path.
-func makeFreeDir(parent, name string) (string, error) {
+func makeFreeDir(ctx context.Context, files c.Files, parent, name string) (string, error) {
 	for n := 1; n <= maxFreeName; n++ {
 		try := name
 		if n > 1 {
 			try = fmt.Sprintf("%s (%d)", name, n)
 		}
 		path := filepath.Join(parent, try)
-		err := os.Mkdir(path, 0o755)
-		if !errors.Is(err, fs.ErrExist) {
+		err := files.MakeDir(ctx, path)
+		if !errors.Is(err, c.ErrNameTaken) {
 			return path, err
 		}
 	}

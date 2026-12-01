@@ -161,7 +161,7 @@ func (s *ExportService) SaveUnmatched(title, name string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	return path, s.core.saveUnmatched(path)
+	return path, s.core.saveUnmatched(context.Background(), path)
 }
 
 func (s *ExportService) RevealExport() error {

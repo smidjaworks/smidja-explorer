@@ -17,7 +17,6 @@ import (
 
 	"reflib/internal/api"
 	c "reflib/internal/contracts"
-	"reflib/internal/exchange"
 )
 
 // The runtime pack (ADR 0047 §16): ONNX Runtime from NuGet, cuBLAS and
@@ -291,7 +290,7 @@ func extractOne(zr *zip.Reader, x Extract, dir string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	p, err := exchange.NewPart(target)
+	p, err := newPart(target)
 	if err != nil {
 		return err
 	}

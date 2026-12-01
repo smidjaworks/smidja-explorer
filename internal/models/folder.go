@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 
 	"reflib/internal/api"
-	"reflib/internal/exchange"
 )
 
 // The models folder (ADR 0047 §4): models in the program folder by
@@ -136,7 +135,7 @@ func stateFor(isDefault bool, state string) string {
 // canWrite makes a file in dir and abandons it: a drive that is read only,
 // or refuses the file, cannot hold models.
 func canWrite(dir string) bool {
-	p, err := exchange.NewPart(filepath.Join(dir, writeProbe))
+	p, err := newPart(filepath.Join(dir, writeProbe))
 	if err != nil {
 		return false
 	}
