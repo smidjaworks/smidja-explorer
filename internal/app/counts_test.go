@@ -320,7 +320,8 @@ func TestOnlyWhatChangedIsSent(t *testing.T) {
 	if !ok || r.ev.count(api.EvCountsChanged) != 2 || ev.Review == nil || ev.Review.Suggested != 2 {
 		t.Fatalf("the change sent %+v", r.ev.last(api.EvCountsChanged))
 	}
-	if ev.Sites != nil || ev.TagUses || ev.Suggested || ev.InView || ev.AsOf != ev.Review.AsOf {
+	// the suggestion rejected changed the tag manager's suggested uses too
+	if ev.Sites != nil || ev.TagUses || !ev.Suggested || ev.InView || ev.AsOf != ev.Review.AsOf {
 		t.Errorf("the event says more than what changed: %+v", ev)
 	}
 }
@@ -363,13 +364,13 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 }
 
 // The sites come with their values and the tag uses are named, each only
-// when a recount changed it (ADR 0051 §4, step 3).
+// when a recount changed the value held (ADR 0051 §4, step 3).
 func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 	r := newCountRig(t)
 	ids, tags := reviewLibrary(t, r.mem)
 	r.first(t)
 	first, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
-	if !ok || first.Sites == nil || !first.TagUses {
+	if !ok || first.Sites != nil || first.TagUses || first.Suggested { // a first value is no change: the screens read it
 		t.Fatalf("the first round sent %+v", first)
 	}
 	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
@@ -388,5 +389,45 @@ func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
 	ev, _ = r.ev.last(api.EvCountsChanged).(api.CountsChanged)
 	if ev.TagUses || len(ev.Sites) == 0 || ev.Sites[0].Site != "pixiv" || ev.Sites[0].Files != 1 {
 		t.Errorf("a site read sent %+v", ev)
+	}
+}
+
+// Tags in this view are held for the plain views read last: on a mark the
+// view read last is counted again in the round, another is read stale once
+// and counted behind the read; a view with a search is counted at each read
+// (ADR 0051 §5, step 4).
+func TestTagsInViewAreHeldForTheViewsReadLast(t *testing.T) {
+	r := newCountRig(t)
+	ids, tags := reviewLibrary(t, r.mem)
+	r.first(t)
+	whole, lib := c.Query{WholeLibrary: true}, c.Query{WholeLibrary: true, ShowHidden: true}
+	uses := func(q c.Query) c.TagUse {
+		t.Helper()
+		got, err := r.k.InView(tctx, q)
+		must(t, err)
+		return got[tags[0]]
+	}
+	if u := uses(lib); u.Suggested != 3 {
+		t.Fatalf("first read of a view: %+v", u)
+	}
+	uses(whole) // read last
+	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
+	r.clock.advance(countsSettle)
+	r.k.tick(tctx)
+	if ev, _ := r.ev.last(api.EvCountsChanged).(api.CountsChanged); !ev.InView {
+		t.Errorf("the view read last changed and the event says %+v", ev)
+	}
+	if u := uses(whole); u.Confirmed != 1 || u.Suggested != 2 {
+		t.Errorf("the view read last after its recount: %+v", u)
+	}
+	if u := uses(lib); u.Confirmed != 0 {
+		t.Errorf("the other view is read stale once, as held: %+v", u)
+	}
+	r.k.tick(tctx) // the read asked for its recount
+	if u := uses(lib); u.Confirmed != 1 {
+		t.Errorf("the other view after the recount behind its read: %+v", u)
+	}
+	if _, held := heldView(c.Query{WholeLibrary: true, Words: []c.SearchWord{{Text: "a"}}}); held {
+		t.Error("a view with a search is held")
 	}
 }

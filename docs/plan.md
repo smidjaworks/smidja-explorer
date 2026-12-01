@@ -612,6 +612,15 @@ From the owner's list of 2026-12-01; boards 50 and 51 agreed with the owner.
 - [x] Board 50: sortable headings and a find with filters on the tag manager's tags and possible duplicates, Review and Duplicates, built once (`frontend/src/listview.ts`, `views/ListFind.tsx`): a first press sorts names A to Z and counts most first, again turns the order; grouped lists sort within their groups; Ctrl K to the find; Tab, Up, Down, Home and End over the rows, Enter opens a row; "Clear the find" when nothing matches; the row chosen stays while it is listed. Each list keeps its sort and filters, not the find, in the settings (`SettingsAPI.SaveList`). The tags and the pairs are sorted and found over the rows the tag manager has loaded; Review (`ReviewAPI.Groups` with a `ReviewQuery`: find, kind, site, found from, sort; site and found from in SQL) and Duplicates (`DuplicateGroups` with a `DuplicateQuery`: find, the same file or picture, a library folder, sort) in Go, with one read of the files and of their tags.
 - [x] Board 51: Keep, To the bin and Not a duplicate on each copy of a duplicate group (`KeepCopy`, `UnkeepCopy`, `NotADuplicate`, and `RemoveDuplicates` with one copy), each one step of undo, the whole-group move too; the answers remembered per pair (ADR 0043), no migration; a copy binned stays greyed until the group is left; the keys Left, Right, K, Delete, N, Up and Down.
 
+### Across phases: counts held, counted again in the background
+
+Settled in [ADR 0051](adr/0051-keep-the-last-count-recount-in-the-background.md), from the Go review and the owner's report that saving in Review was slow and the sidebar lagged during a merge. Each step is merged on its own:
+
+- [x] 1. The marks: every write of the library tells the areas it changed after it commits (`contracts.Area`, `ChangeStore`, `internal/library/changes`); the table of writes, the reflection walk, the seeded writes and the failed writes in `libtest`.
+- [x] 2. The count service (`internal/app/counts.go`, `countheld.go`) with the review counts: `counts.changed` in place of `review.count`, the answers' sequence, the review screen's own numbers (`reviewcounts.ts`).
+- [x] 3. The sites and the tag list's uses held; the sidebar's sites from `counts.changed`; `tags.changed` reads the vocabulary only on `reset`.
+- [x] 4. Tags in this view for the plain views read last, and the tag manager's suggested uses (`countsview.go`); the tag manager follows `counts.changed`.
+
 ### Phase 5: capture and captions
 
 - [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.

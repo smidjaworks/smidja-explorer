@@ -29,7 +29,7 @@ type heldSlot[V any] struct {
 	stale bool   // marked while another key was read last: counted when it is read next
 	now   bool   // counted at once, not after the burst settles: a read waits, or read it stale
 	busy  bool   // a recount of it runs
-	moved bool   // its value changed since the last event
+	moved bool   // its value held changed since the last event; a first value is no change
 	err   error  // the last recount's error, while there is no value
 	ready chan struct{}
 }
@@ -192,7 +192,8 @@ func (h *heldCount[K, V]) took(s *heldSlot[V], v V, err error, asOf uint64) {
 			log.Printf("counting %s: %v", h.name, err)
 		}
 	case !s.has || !reflect.DeepEqual(s.value, v):
-		s.value, s.has, s.asOf, s.err, s.moved = v, true, asOf, nil, true
+		s.moved = s.has
+		s.value, s.has, s.asOf, s.err = v, true, asOf, nil
 	default:
 		s.asOf = asOf
 	}

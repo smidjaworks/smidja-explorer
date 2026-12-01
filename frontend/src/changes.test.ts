@@ -130,3 +130,26 @@ describe("a missed event", () => {
     expect(api.missingCount).toHaveBeenCalled();
   });
 });
+
+describe("counts.changed (ADR 0051)", () => {
+  it("reads Tags in this view again when a held view moved, and the vocabulary when the uses did", async () => {
+    const { api, fake } = await started();
+    await vi.waitFor(() => expect(api.tagsInView).toHaveBeenCalled());
+    api.tagsInView.mockClear();
+    api.tags.mockClear();
+    fake.countsChanged({ inView: true });
+    await vi.waitFor(() => expect(api.tagsInView).toHaveBeenCalledTimes(1));
+    expect(api.tags).not.toHaveBeenCalled();
+    fake.countsChanged({ tagUses: true });
+    await vi.waitFor(() => expect(api.tags).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not read the tag manager on tags.changed of files, nor while it is not shown", async () => {
+    const { api, fake } = await started();
+    api.managedTags.mockClear();
+    fake.tagsChanged([260]);
+    fake.countsChanged({ suggested: true });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.managedTags).not.toHaveBeenCalled();
+  });
+});

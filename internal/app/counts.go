@@ -60,8 +60,10 @@ type Counts struct {
 	review      *heldCount[one, c.ReviewCounts]
 	sites       *heldCount[one, []c.SiteCount]
 	tagUses     *heldCount[bool, map[c.TagID]int] // by "show hidden"
-	hidden      func() bool                       // whether hidden files are shown: the tag uses the start counts
-	order       []counter                         // in the order of §5
+	inView      *heldCount[viewKey, map[c.TagID]c.TagUse]
+	suggested   *heldCount[one, map[c.TagID]int]
+	hidden      func() bool // whether hidden files are shown: the tag uses the start counts
+	order       []counter   // in the order of §5
 
 	wake    chan struct{}
 	stopped chan struct{}
@@ -75,6 +77,13 @@ type Counts struct {
 // of every write.
 func NewCounts(lib c.Library) *Counts {
 	k := &Counts{lib: lib, clock: wallClock{}, wake: make(chan struct{}, 1), stopped: make(chan struct{})}
+	k.hold(lib)
+	lib.OnChange(k.told)
+	return k
+}
+
+// hold makes the held counts, in the order of §5.
+func (k *Counts) hold(lib c.Library) {
 	k.review = newHeldCount(k, "the review", 1, func(one) c.Area { return c.ReviewCountAreas },
 		func(ctx context.Context, _ one) (c.ReviewCounts, error) { return lib.ReviewCounts(ctx) })
 	k.sites = newHeldCount(k, "the sites", 1, func(one) c.Area { return c.SiteCountAreas },
@@ -83,10 +92,11 @@ func NewCounts(lib c.Library) *Counts {
 		func(ctx context.Context, hidden bool) (map[c.TagID]int, error) {
 			return lib.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
 		})
+	k.inView = newHeldCount(k, "the tags in view", 4, func(v viewKey) c.Area { return v.areas }, countView(lib))
+	k.suggested = newHeldCount(k, "the suggested uses", 1, func(one) c.Area { return c.SuggestedAreas },
+		func(ctx context.Context, _ one) (map[c.TagID]int, error) { return lib.SuggestedCounts(ctx) })
 	k.hidden = func() bool { return false }
-	k.order = []counter{k.review, k.sites, k.tagUses}
-	lib.OnChange(k.told)
-	return k
+	k.order = []counter{k.review, k.sites, k.tagUses, k.inView, k.suggested}
 }
 
 // Start counts every held count once, in the background: the screens read
@@ -103,6 +113,7 @@ func (k *Counts) wantAll() {
 	k.review.want(one{})
 	k.sites.want(one{})
 	k.tagUses.want(k.hidden())
+	k.suggested.want(one{})
 }
 
 // run starts the loop, once, and wakes it.
@@ -260,9 +271,8 @@ func (k *Counts) send(ctx context.Context, asOf uint64) {
 		sites, _, _ := k.sites.last()
 		ev.Sites, changed = siteCounts(sites), true
 	}
-	if k.tagUses.takeMoved() {
-		ev.TagUses, changed = true, true
-	}
+	ev.TagUses, ev.InView, ev.Suggested = k.tagUses.takeMoved(), k.inView.takeMoved(), k.suggested.takeMoved()
+	changed = changed || ev.TagUses || ev.InView || ev.Suggested
 	k.mu.Unlock()
 	if changed {
 		k.sendEvent(ev)
