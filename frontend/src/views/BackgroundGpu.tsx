@@ -10,7 +10,18 @@ import * as api from "../api";
 import * as bg from "../bgrules";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as jobs from "../jobs";
-import { Button, Checkbox, Chip, EmptyState, Field, Menu, Progress, SegmentedControl, type MenuEntry } from "../ui";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  EmptyState,
+  Field,
+  Menu,
+  Progress,
+  SegmentedControl,
+  type MenuEntry,
+  Heading,
+} from "../ui";
 import { hourText, leftText } from "./workText";
 
 /** The part of the section about the graphics card. */
@@ -19,7 +30,7 @@ export function GpuPart(): JSX.Element {
   const rules = bg.rules();
   return (
     <>
-      <h3 class="settings__subheading">{t("bg.gpu.title")}</h3>
+      <Heading level={3} title={t("bg.gpu.title")} />
       <p class="hint">{t("bg.gpu.hint")}</p>
       <Checkbox label={t("bg.gpu.pause")} checked={rules.gpu} onChange={(on) => void bg.setRules({ gpu: on })} />
       <Reading />

@@ -7,7 +7,7 @@ import type { Batch, FileSource } from "../api";
 import * as source from "../filesource";
 import { t } from "../i18n";
 import * as src from "../sources";
-import { GroupHeader, PropertyList, type PropertyItem } from "../ui";
+import { Heading, PropertyList, type PropertyItem } from "../ui";
 
 export interface ViewerSourceProps {
   /** The file shown: a source read for another file is not drawn. */
@@ -47,7 +47,7 @@ const asItem = (row: source.SourceRow): PropertyItem =>
 function BatchPart({ batch }: BatchPartProps): JSX.Element {
   return (
     <>
-      <GroupHeader name={t("viewer.batch")} />
+      <Heading level={4} title={t("viewer.batch")} />
       <PropertyList items={source.batchRows(batch)} />
     </>
   );
@@ -70,7 +70,7 @@ export function ViewerSource({ id }: ViewerSourceProps): JSX.Element | null {
   if (now?.file !== id || !src.applies()) return null;
   return (
     <section class="viewer__source" aria-label={t("viewer.source")}>
-      <GroupHeader name={t("viewer.source")} />
+      <Heading level={4} title={t("viewer.source")} />
       <SourceBody data={now.data} />
     </section>
   );

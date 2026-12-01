@@ -8,7 +8,7 @@ import type { FileRow } from "../api";
 import { formatDateTime, formatNumber, formatSize, t } from "../i18n";
 import * as meta from "../metadata";
 import * as s from "../state";
-import { Button, Disclosure, Field, PropertyList, type PropertyItem } from "../ui";
+import { Button, Disclosure, Field, PropertyList, type PropertyItem, Heading } from "../ui";
 import * as v from "../viewer";
 import { changes } from "../transform";
 import { kindText } from "./kind";
@@ -96,7 +96,7 @@ function ViewPart(): JSX.Element {
   const made = changes(v.look());
   return (
     <section class="viewer__view" aria-label={t("viewer.view")}>
-      <span class="section-label">{t("viewer.view")}</span>
+      <Heading level={3} title={t("viewer.view")} />
       <span>{made.length > 0 ? t("viewer.view.changed", { changes: changesText(made) }) : t("viewer.view.plain")}</span>
       <div class="viewer__actions">
         <Button size="sm" disabled={made.length === 0} onClick={v.resetLook}>
@@ -145,7 +145,7 @@ export function ViewerInfo({ id }: ViewerInfoProps): JSX.Element {
       <ViewerSuggestions id={id} />
       <NoteField id={id} />
       <div class="viewer__keys">
-        <span class="section-label">{t("viewer.keys")}</span>
+        <Heading level={3} title={t("viewer.keys")} />
         <span>{t("viewer.keys.hint")}</span>
       </div>
     </aside>

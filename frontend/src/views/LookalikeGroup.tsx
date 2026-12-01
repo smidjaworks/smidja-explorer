@@ -11,9 +11,8 @@ import * as lk from "../lookalikes";
 import * as sel from "../selection";
 import { showFile, openGroupView, openSimilar } from "../tabs";
 import { tagById } from "../tagging";
-import { Button, Chip, Field, Heading, Menu, Status, type MenuEntry } from "../ui";
+import { Floating, Button, Chip, Field, Heading, Menu, Status, type MenuEntry } from "../ui";
 import { FoundTiles } from "./FoundTiles";
-import { Popover } from "./Popover";
 import { alikeText } from "./similarText";
 import { reveal } from "../api";
 import { complain } from "../state";
@@ -161,8 +160,8 @@ function FileMenu(): JSX.Element | null {
     lk.menu.value = null;
   };
   return (
-    <Popover at={at} onClose={close}>
+    <Floating at={at} onClose={close}>
       <Menu autoFocus aria-label={t("lookalikes.menu.label")} items={fileItems()} onSelect={runFile} onClose={close} />
-    </Popover>
+    </Floating>
   );
 }

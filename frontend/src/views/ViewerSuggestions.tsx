@@ -9,8 +9,7 @@ import { formatChoices, formatPercent, t } from "../i18n";
 import * as meta from "../metadata";
 import * as sugg from "../suggestions";
 import { openTags, reviewGroup } from "../tabs";
-import { Button, Chip, GroupHeader, ListRow, Menu, PropertyList, SectionLabel, type MenuEntry } from "../ui";
-import { Popover } from "./Popover";
+import { Floating, Button, Chip, Heading, ListRow, Menu, PropertyList, type MenuEntry } from "../ui";
 import { candidateRow, foundFrom, fromModel, tagName, whyRows } from "./reviewText";
 import { kindName } from "./kindText";
 import { KindRows } from "./KindRows";
@@ -71,7 +70,7 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
       {suggested.length > 0 ? (
         <>
           <div class="viewer__suggest-head">
-            <SectionLabel title={t("viewer.suggest.suggested")} />
+            <Heading level={3} title={t("viewer.suggest.suggested")} />
             <Button size="xs" variant="plain" icon="check" onClick={() => void sugg.confirmAll()}>
               {t("viewer.suggest.confirmAll", { count: suggested.length })}
             </Button>
@@ -81,7 +80,7 @@ function SuggestedPart({ parts }: PartsProps): JSX.Element | null {
       ) : null}
       {unsure.length > 0 ? (
         <>
-          <SectionLabel title={t("viewer.suggest.unsure")} />
+          <Heading level={3} title={t("viewer.suggest.unsure")} />
           <SuggestedChips entries={unsure} />
         </>
       ) : null}
@@ -143,7 +142,8 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
   const asked = entries.find((e) => sugg.tagOf(e) === sugg.whyTag.value);
   return (
     <>
-      <SectionLabel
+      <Heading
+        level={3}
         title={t("viewer.suggest.why")}
         open={open}
         onToggle={sugg.setWhyOpen}
@@ -152,7 +152,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
       {open ? <PropertyList items={entries.map(whyRow)} /> : null}
       {open && asked ? (
         <>
-          <GroupHeader name={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
+          <Heading level={4} title={t("viewer.suggest.why.of", { name: tagName(sugg.tagOf(asked)) })} />
           <PropertyList items={whyRows(asked)} />
         </>
       ) : null}
@@ -166,7 +166,7 @@ function WhyPart({ entries }: EntriesProps): JSX.Element {
 function ConflictPart({ entries }: EntriesProps): JSX.Element {
   return (
     <section class="viewer__suggest" aria-label={t("viewer.suggest.conflict")}>
-      <SectionLabel title={t("viewer.suggest.conflict")} />
+      <Heading level={3} title={t("viewer.suggest.conflict")} />
       {entries.map((e) => (
         <Conflict key={e.key} entry={e} />
       ))}
@@ -213,7 +213,7 @@ function NamesPart({ id, entries }: NamesPartProps): JSX.Element {
   const chosen = sugg.chosen(entries);
   return (
     <section class="viewer__suggest viewer__suggest--names" aria-label={t("viewer.suggest.names")}>
-      <SectionLabel title={t("viewer.suggest.names")} />
+      <Heading level={3} title={t("viewer.suggest.names")} />
       <div role="table" aria-label={t("viewer.suggest.names.table")}>
         {entries.map((e) => (
           <NameRow key={e.key} entry={e} selected={e.key === chosen?.key} />
@@ -289,7 +289,8 @@ function IgnoredPart({ entries }: EntriesProps): JSX.Element {
   const open = sugg.ignoredOpen.value;
   return (
     <section class="viewer__suggest" aria-label={t("viewer.suggest.ignored", { count: entries.length })}>
-      <SectionLabel
+      <Heading
+        level={3}
         title={t("viewer.suggest.ignored", { count: entries.length })}
         open={open}
         onToggle={(next) => (sugg.ignoredOpen.value = next)}
@@ -351,7 +352,7 @@ function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
   const open = sugg.menu.value;
   if (!open) return null;
   return (
-    <Popover at={open.at} onClose={sugg.closeMenu}>
+    <Floating at={open.at} onClose={sugg.closeMenu}>
       <Menu
         autoFocus
         aria-label={t("viewer.suggest.menu.label", { name: tagName(open.tag) })}
@@ -359,6 +360,6 @@ function SuggestionMenu({ id, entries }: FileEntriesProps): JSX.Element | null {
         onSelect={(command) => run(command, open.tag, id, entries)}
         onClose={sugg.closeMenu}
       />
-    </Popover>
+    </Floating>
   );
 }

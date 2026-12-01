@@ -10,7 +10,7 @@ import * as about from "../about";
 import type { AboutRow, AboutSection } from "../about";
 import type { Problem } from "../api";
 import { errorText, t } from "../i18n";
-import { Banner, Button, ListRow, Status } from "../ui";
+import { Banner, Button, ListRow, Status, Heading } from "../ui";
 import { LibraryCheckCard } from "./LibraryCheck";
 import { LicencesCard } from "./Licences";
 
@@ -26,7 +26,7 @@ export function AboutPage(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide about">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("settings.section.about")}</h2>
+        <Heading level={1} title={t("settings.section.about")} />
         <Button variant="primary" disabled={!info} onClick={() => void about.copyDetails()}>
           {t("about.copy")}
         </Button>
@@ -60,7 +60,7 @@ export interface AboutCardProps {
 function AboutCard({ section }: AboutCardProps): JSX.Element {
   return (
     <div class="about__card">
-      <h3 class="about__title">{section.title}</h3>
+      <Heading title={section.title} />
       {section.rows.map((r) => (
         <AboutLine key={r.label} line={r} />
       ))}
@@ -94,7 +94,7 @@ export interface ProblemsProps {
 function Problems({ problems }: ProblemsProps): JSX.Element {
   return (
     <div class="about__card">
-      <h3 class="about__title">{t("about.problems")}</h3>
+      <Heading title={t("about.problems")} />
       {problems.length === 0 ? (
         <p class="hint">{t("about.problems.none")}</p>
       ) : (

@@ -7,7 +7,7 @@
 
 import { computed, signal } from "@preact/signals";
 import * as api from "./api";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as s from "./state";
 
 /** How many batches one read asks for. */

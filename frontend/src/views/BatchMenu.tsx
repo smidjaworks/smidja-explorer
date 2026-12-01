@@ -4,11 +4,10 @@
 import type { JSX } from "preact";
 import type { Batch } from "../api";
 import { t } from "../i18n";
-import type { Point } from "../popup";
+import type { Point } from "../ui";
 import * as src from "../sources";
 import { showBatch } from "../tabs";
-import { Menu, type MenuEntry } from "../ui";
-import { Popover } from "./Popover";
+import { Floating, Menu, type MenuEntry } from "../ui";
 
 export type BatchCommand = "open" | "openTab" | "rename" | "clear";
 
@@ -31,7 +30,7 @@ export interface BatchMenuAtProps {
 /** A batch's menu at a point. A press outside closes it. */
 export function BatchMenuAt({ batch, at, onChoose, onClose }: BatchMenuAtProps): JSX.Element {
   return (
-    <Popover at={at} onClose={onClose}>
+    <Floating at={at} onClose={onClose}>
       <Menu
         autoFocus
         aria-label={t("sources.batch.menu", { name: src.batchName(batch) })}
@@ -42,7 +41,7 @@ export function BatchMenuAt({ batch, at, onChoose, onClose }: BatchMenuAtProps):
         }}
         onClose={onClose}
       />
-    </Popover>
+    </Floating>
   );
 }
 

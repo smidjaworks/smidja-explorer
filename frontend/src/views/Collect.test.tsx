@@ -26,7 +26,6 @@ async function started() {
   const { Toolbar } = await import("./Toolbar");
   const { ContextMenu } = await import("./ContextMenu");
   const { CollectionMenu } = await import("./Collections");
-  const { CollectionPicker } = await import("./CollectionPicker");
   const { NewCollectionDialog } = await import("./CollectDialogs");
   const { Notice } = await import("./Notice");
   const view = render(
@@ -36,7 +35,6 @@ async function started() {
       <Folder />
       <ContextMenu />
       <CollectionMenu />
-      <CollectionPicker />
       <NewCollectionDialog />
       <Notice />
     </>,
@@ -175,7 +173,7 @@ describe("a collection's export and the history from elsewhere (boards 40, 43 an
     const tabs = await import("../tabs");
     const button = buttonOf({ kind: "restored", atMs: 1000 });
     expect(button?.label).toBe("Show the history");
-    button?.run();
+    button?.onClick();
     expect(tabs.historyShown()).toBe(true);
   });
 });

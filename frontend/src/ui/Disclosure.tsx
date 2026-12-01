@@ -1,11 +1,16 @@
 import type { ComponentChildren, JSX } from "preact";
-import { Button } from "./Button";
-import { cx, has } from "./cx";
-import { Icon } from "./Icon";
+import { cx } from "./cx";
+import { Heading } from "./Heading";
 
 export interface DisclosureProps {
-  /** The name of the section, in the title type. */
+  /** The name of the section. */
   title: string;
+  /** The heading's level: 2 in a panel (default), 3 in a sidebar. */
+  level?: 2 | 3;
+  /** As Heading: a few words beside the title. */
+  meta?: string;
+  /** As Heading: how many, beside the title. */
+  count?: string | number;
   /** Whether the body is shown. */
   open: boolean;
   /** Called with the new state when the heading is pressed. */
@@ -19,47 +24,12 @@ export interface DisclosureProps {
   children?: ComponentChildren;
 }
 
-export interface DisclosureEndProps {
-  /** The summary, already dropped while the section is open. */
-  summary: string | undefined;
-  action: string | undefined;
-  onAction: (() => void) | undefined;
-}
-
-/** The right of the heading: the summary of a closed section and the one button. */
-function DisclosureEnd({ summary, action, onAction }: DisclosureEndProps): JSX.Element | null {
-  if (!has(summary) && !action) return null;
-  return (
-    <span class="ap-disclosure__end">
-      {has(summary) ? <span class="ap-disclosure__summary">{summary}</span> : null}
-      {action ? (
-        <Button size="sm" onClick={() => onAction?.()}>
-          {action}
-        </Button>
-      ) : null}
-    </span>
-  );
-}
-
-/** A section of a panel that folds: a heading that opens and closes it, and its body. */
-export function Disclosure({
-  title,
-  open,
-  onToggle,
-  summary,
-  action,
-  onAction,
-  children,
-}: DisclosureProps): JSX.Element {
+/** A section that folds: a folding Heading and its body, drawn only while open. */
+export function Disclosure(props: DisclosureProps): JSX.Element {
+  const { open, children } = props;
   return (
     <section class={cx("ap-disclosure", open && "is-open")}>
-      <div class="ap-disclosure__head">
-        <button type="button" class="ap-disclosure__toggle" aria-expanded={open} onClick={() => onToggle(!open)}>
-          <Icon name={open ? "chevron-down" : "chevron-right"} />
-          <span class="ap-disclosure__title">{title}</span>
-        </button>
-        <DisclosureEnd summary={open ? undefined : summary} action={action} onAction={onAction} />
-      </div>
+      <Heading {...props}>{null}</Heading>
       {open && children ? <div class="ap-disclosure__body">{children}</div> : null}
     </section>
   );

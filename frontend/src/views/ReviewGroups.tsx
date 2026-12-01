@@ -8,10 +8,10 @@ import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
 import { FOUND_FROM, type FoundFrom, type ReviewGroup } from "../api";
 import { KINDS } from "../kinds";
-import { focusChosen, headCells, onListKey, type Heading } from "../listview";
+import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
-import { Banner, GroupHeader, ListRow, Button, type ListCell } from "../ui";
+import { Banner, Heading, ListRow, Button, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 
@@ -183,7 +183,7 @@ function TypeRows({ type, groups, chosen }: TypeRowsProps): JSX.Element {
   const name = kindName(type);
   return (
     <div class="dupes__kind" role="table" aria-label={name}>
-      <GroupHeader name={name} count={formatNumber(groups.length)} sticky />
+      <Heading level={4} title={name} count={formatNumber(groups.length)} sticky />
       {groups.map((g) => (
         <GroupRow key={g.key} group={g} chosen={g.key === chosen} />
       ))}
@@ -229,7 +229,7 @@ function GroupRow({ group, chosen }: GroupRowProps): JSX.Element {
 const kindCell = (g: ReviewGroup): string => kindName(g.type);
 
 /** The new names' headings: all but the series sort. */
-const nameHeadings = (): Heading<review.NameSort>[] => [
+const nameHeadings = (): Column<review.NameSort>[] => [
   { label: t("review.names.head.name"), key: "name" },
   { label: t("review.names.head.kind"), key: "type" },
   { label: t("review.names.head.series") },
@@ -238,7 +238,7 @@ const nameHeadings = (): Heading<review.NameSort>[] => [
 ];
 
 /** The groups of tags' headings: the tag, how sure, how many files. */
-const tagHeadings = (): Heading<review.GroupSort>[] => [
+const tagHeadings = (): Column<review.GroupSort>[] => [
   { label: t("review.head.tag"), key: "name" },
   { label: t("review.head.score"), key: "score", first: "descending" },
   { label: t("review.head.files"), key: "files", first: "descending" },

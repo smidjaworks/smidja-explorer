@@ -19,7 +19,7 @@ import { keepAllowed, mapRefused, pairOffer, proposedSeries, takenBy } from "../
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { tagById, vocabulary } from "../tagging";
-import { Banner, Button, Checkbox, Chip, Field, Heading, Menu, Picker, RelationList, type MenuEntry } from "../ui";
+import { Banner, Button, Checkbox, Chip, Field, Heading, RelationList, type MenuEntry, MenuButton } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { fromWhere, kindSaid, nameMeta, statedSays } from "./newNameText";
 import { JoinHelp } from "./JoinHelp";
@@ -200,24 +200,10 @@ export interface KindChoiceProps {
 
 /** The kind of the tag to make: a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const [open, setOpen] = useState(false);
   const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
-  const pick = (k: TagKind): void => {
-    setOpen(false);
-    onSelect(k);
-  };
   return (
     <span class="review__kind">
-      <Picker label={t("review.name.kind")} value={kindName(kind)} expanded={open} onClick={() => setOpen(!open)} />
-      {open ? (
-        <Menu
-          autoFocus
-          aria-label={t("review.name.kind")}
-          items={items}
-          onSelect={pick}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
+      <MenuButton label={t("review.name.kind")} value={kindName(kind)} items={items} onSelect={onSelect} />
     </span>
   );
 }

@@ -10,10 +10,10 @@ import type { DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
 import { formatNumber, formatSize, t } from "../i18n";
 import { isTyping } from "../keymap";
-import { focusChosen, headCells, onListKey, type Heading } from "../listview";
+import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
 import * as s from "../state";
 import { closeDuplicates, duplicatesShown } from "../tabs";
-import { Button, EmptyState, GroupHeader, ListRow, SegmentedControl, Status, type SegmentOption } from "../ui";
+import { Button, EmptyState, Heading, ListRow, SegmentedControl, Status, type SegmentOption } from "../ui";
 import { BinDialog, GroupPanel, RemoveDialog } from "./DuplicatesGroup";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
@@ -162,7 +162,7 @@ function GroupList({ groups, chosen }: GroupListProps): JSX.Element {
 }
 
 /** The headings: the copy suggested to keep, the copies, the largest copy's size. */
-const headings = (): Heading<dupes.DupSort>[] => [
+const headings = (): Column<dupes.DupSort>[] => [
   { label: t("dupes.head.name"), key: "name" },
   { label: t("dupes.head.copies"), key: "copies", first: "descending", mono: true },
   { label: t("dupes.head.size"), key: "size", first: "descending", mono: true },
@@ -225,7 +225,7 @@ export interface GroupRowsProps {
 function GroupRows({ name, note, groups, chosen }: GroupRowsProps): JSX.Element {
   return (
     <div class="dupes__kind" role="table" aria-label={name}>
-      <GroupHeader name={name} note={note} sticky />
+      <Heading level={4} title={name} note={note} sticky />
       {groups.map((g) => (
         <GroupRow key={dupes.keyOf(g)} group={g} selected={dupes.keyOf(g) === chosen} />
       ))}

@@ -13,7 +13,7 @@ import { countOf, modelsIn, pendingIn, ROLES, usedBytes, type Role } from "../mo
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import { closeModelTool, modelsShown } from "../tabs";
-import { Banner, Button, EmptyState, GroupHeader, Heading, Progress, Status } from "../ui";
+import { Banner, Button, EmptyState, Heading, Progress, Status } from "../ui";
 import { FeatureBanner, FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { ModelDialogs } from "./ModelDialogs";
 import { ModelRow } from "./ModelRow";
@@ -188,7 +188,7 @@ function PackRow(): JSX.Element | null {
   if (!pack || (!packBusy(models.list()) && !models.isWaiting(pack.id))) return null;
   return (
     <div class="models__role">
-      <GroupHeader name={t("models.pack.title")} note={t("models.pack.note")} />
+      <Heading level={4} title={t("models.pack.title")} note={t("models.pack.note")} />
       <ModelRow model={pack} role={null} />
     </div>
   );
@@ -214,7 +214,7 @@ function RoleColumn({ role, st }: RoleColumnProps): JSX.Element {
   const text = roleText(role);
   return (
     <div class="models__role">
-      <GroupHeader name={text.name} note={text.note} />
+      <Heading level={4} title={text.name} note={text.note} />
       {modelsIn(st.models, role).map((m) => (
         <ModelRow key={m.id} model={m} role={role} />
       ))}

@@ -8,7 +8,7 @@ import type { Transfer } from "../api";
 import * as fi from "../folderimport";
 import { formatDate, formatPercent, formatSize, t } from "../i18n";
 import * as tr from "../transfers";
-import { Banner, Button, Checkbox, Dialog, ListRow, Progress, StatusPill } from "../ui";
+import { Banner, Button, Checkbox, Dialog, ListRow, Progress, Status } from "../ui";
 import { heldText } from "./Exchange";
 
 /** The progress line: what is done of what, and the time left when it can be told. */
@@ -78,9 +78,9 @@ export function TransferPill(): JSX.Element | null {
       ? t("folderImport.pill", { percent: formatPercent(now.files > 0 ? now.filesDone / now.files : 0) })
       : t(now.op === "move" ? "transfer.pill.move" : "transfer.pill.copy", { done: now.filesDone, count: now.files });
   return (
-    <StatusPill tone="ok" action={t("transfer.show")} onAction={tr.show} onOpen={tr.show}>
+    <Status shape="pill" tone="ok" action={t("transfer.show")} onAction={tr.show} onOpen={tr.show}>
       {text}
-    </StatusPill>
+    </Status>
   );
 }
 

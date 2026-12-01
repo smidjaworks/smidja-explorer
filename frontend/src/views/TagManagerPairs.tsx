@@ -9,8 +9,8 @@ import type { Tag, TagPair } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
-import { focusChosen, headCells, onListKey, useKeepChosen, type Heading } from "../listview";
-import { Button, EmptyState, GroupHeader, ListRow, type ListCell } from "../ui";
+import { focusChosen, headCells, onListKey, useKeepChosen, type Heading as Column } from "../listview";
+import { Button, EmptyState, Heading, ListRow, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 
@@ -42,7 +42,7 @@ function cells(p: TagPair, shown: pairing.Shown): ListCell[] {
 }
 
 /** The pairs' headings: the tag, the one it is like, their files. */
-const headings = (): Heading<pairing.PairSort>[] => [
+const headings = (): Column<pairing.PairSort>[] => [
   { label: t("tagman.pairs.head.tag"), key: "tag" },
   { label: t("tagman.pairs.head.like"), key: "like" },
   { label: t("tagman.pairs.head.files"), key: "files", first: "descending", mono: true },
@@ -131,7 +131,7 @@ export interface PairGroupProps {
 function PairGroup({ group, chosen }: PairGroupProps): JSX.Element {
   return (
     <div role="rowgroup">
-      <GroupHeader name={reasonName(group.reason)} count={formatNumber(group.pairs.length)} />
+      <Heading level={4} title={reasonName(group.reason)} count={formatNumber(group.pairs.length)} />
       {group.pairs.map((p) => {
         const shown = pairing.shown(p, tm.tagById);
         if (!shown) return null;

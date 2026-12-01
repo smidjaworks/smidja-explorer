@@ -6,7 +6,6 @@
 // selection, then closes the tab. The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useRef, useState } from "preact/hooks";
 import * as api from "../api";
 import type { FileRow } from "../api";
 import { t } from "../i18n";
@@ -16,9 +15,8 @@ import * as sel from "../selection";
 import * as similar from "../similar";
 import { complain } from "../state";
 import { closeActive, openSimilar, showFile, similarShown } from "../tabs";
-import { Banner, EmptyState, GridTile, Heading, Menu, Picker, Status, type MenuEntry } from "../ui";
+import { Floating, Banner, EmptyState, GridTile, Heading, Menu, Status, type MenuEntry, MenuButton } from "../ui";
 import { FoundTiles } from "./FoundTiles";
-import { Popover } from "./Popover";
 import { Problem } from "./Problem";
 import { alikeText, partlyText, scopeName, similarBody, similarTitle } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
@@ -159,42 +157,20 @@ export interface ScopeLineProps extends SearchProps {
 
 /** Where to look: a picker with the whole library, the folder, and it and below it. */
 function ScopeLine({ tab, search }: ScopeLineProps): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
   const items: MenuEntry<api.SimilarScope>[] = similar.scopesOf(search).map((scope) => ({
     value: scope,
     label: scopeName(scope, search.dirName),
     active: scope === search.scope,
   }));
-  const at = (): { x: number; y: number } => {
-    const r = box.current?.getBoundingClientRect();
-    return { x: r?.left ?? 0, y: r?.bottom ?? 0 };
-  };
-  const pick = (scope: api.SimilarScope): void => {
-    setOpen(false);
-    void similar.setScope(tab, scope);
-  };
   return (
     <div class="similar__scope">
-      <span ref={box}>
-        <Picker
-          label={t("similar.in")}
-          value={scopeName(search.scope, search.dirName)}
-          expanded={open}
-          onClick={() => setOpen(!open)}
-        />
-      </span>
-      {open ? (
-        <Popover at={at()} onClose={() => setOpen(false)}>
-          <Menu
-            autoFocus
-            aria-label={t("similar.scope.label")}
-            items={items}
-            onSelect={pick}
-            onClose={() => setOpen(false)}
-          />
-        </Popover>
-      ) : null}
+      <MenuButton
+        label={t("similar.in")}
+        value={scopeName(search.scope, search.dirName)}
+        menuLabel={t("similar.scope.label")}
+        items={items}
+        onSelect={(scope) => void similar.setScope(tab, scope)}
+      />
     </div>
   );
 }
@@ -279,7 +255,7 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
     similar.menu.value = null;
   };
   return (
-    <Popover at={at} onClose={close}>
+    <Floating at={at} onClose={close}>
       <Menu
         autoFocus
         aria-label={t("similar.menu.label")}
@@ -287,6 +263,6 @@ function FileMenu({ tab }: SimilarTabProps): JSX.Element | null {
         onSelect={(c) => runFile(tab, c)}
         onClose={close}
       />
-    </Popover>
+    </Floating>
   );
 }

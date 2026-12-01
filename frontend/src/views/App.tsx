@@ -4,10 +4,10 @@
 // and those of closing the window and quitting; the toast over every tab.
 
 import type { JSX } from "preact";
+import { ToastHost } from "../ui";
 import { Batches } from "./Batches";
 import { Browser } from "./Browser";
 import { NewCollectionDialog, SaveViewDialog } from "./CollectDialogs";
-import { CollectionPicker } from "./CollectionPicker";
 import { CloseDialog, QuitDialog } from "./ClosingDialogs";
 import { DeleteDialog } from "./DeleteDialog";
 import { DragHint } from "./DragHint";
@@ -61,12 +61,14 @@ export function App(): JSX.Element {
         <Lookalikes />
         <Similar />
       </div>
-      <Notice />
+      <ToastHost>
+        <Notice />
+        <ExchangeToast />
+      </ToastHost>
       <DeleteDialog />
       <EndingDialog />
       <TransferDialog />
       <ClashDialog />
-      <CollectionPicker />
       <NewCollectionDialog />
       <SaveViewDialog />
       <ExchangeDialogs />
@@ -74,7 +76,6 @@ export function App(): JSX.Element {
       <CopyUpDialogs />
       <FolderImportDialogs />
       <ImportUndoDialog />
-      <ExchangeToast />
       <DragHint />
       <TagEditor />
       <TagMenu />

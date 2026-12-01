@@ -9,7 +9,7 @@ import type { FileLogInfo, FileLogLevel } from "../api";
 import { FILE_LOG_LEVELS } from "../api";
 import * as fl from "../filelog";
 import { formatSize, t } from "../i18n";
-import { Banner, Button, PropertyList, SegmentedControl } from "../ui";
+import { Banner, Button, PropertyList, SegmentedControl, Heading } from "../ui";
 
 /** The row of the file log: the reads, what each level writes, the warning while every read is on, and where the log is. */
 export function FileLogSettings(): JSX.Element {
@@ -17,7 +17,7 @@ export function FileLogSettings(): JSX.Element {
   const level = fl.level();
   return (
     <>
-      <h3 class="settings__subheading">{t("settings.fileLog")}</h3>
+      <Heading level={3} title={t("settings.fileLog")} />
       <p class="hint">{t("settings.fileLog.text")}</p>
       <div class="settings__row settings__row--plain">
         <span class="settings__label">

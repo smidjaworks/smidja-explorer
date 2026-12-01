@@ -1,10 +1,10 @@
 // The heading of a group of the sidebar, which folds the group (board 34):
-// the design system's SectionLabel with its fold. Each fold is kept.
+// a level 3 Heading with its fold. Each fold is kept.
 
 import type { JSX } from "preact";
 import * as folds from "../folds";
 import { t } from "../i18n";
-import { SectionLabel } from "../ui";
+import { Heading } from "../ui";
 
 export interface SidebarHeadingProps {
   heading: folds.Heading;
@@ -15,7 +15,8 @@ export interface SidebarHeadingProps {
 export function SidebarHeading({ heading, title }: SidebarHeadingProps): JSX.Element {
   const folded = folds.isFolded(heading);
   return (
-    <SectionLabel
+    <Heading
+      level={3}
       title={title}
       open={!folded}
       onToggle={() => void folds.toggle(heading)}

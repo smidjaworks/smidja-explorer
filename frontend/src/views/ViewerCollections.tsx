@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import type { Collection } from "../api";
 import * as coll from "../collections";
 import { t } from "../i18n";
-import { Chip } from "../ui";
+import { Chip, Heading } from "../ui";
 import { PickerButton } from "./CollectionPicker";
 import { nameOf } from "./Collections";
 
@@ -26,10 +26,13 @@ export function ViewerCollections({ id }: ViewerCollectionsProps): JSX.Element {
   const list = holding(id);
   return (
     <section class="viewer__collections" aria-label={t("viewer.collections")}>
-      <div class="viewer__collections-head">
-        <span class="section-label">{t("viewer.collections")}</span>
-        <PickerButton label={t("viewer.collections.add")} files={() => [id]} size="xs" variant="plain" icon="plus" />
-      </div>
+      <Heading
+        level={3}
+        title={t("viewer.collections")}
+        end={
+          <PickerButton label={t("viewer.collections.add")} files={() => [id]} size="xs" variant="plain" icon="plus" />
+        }
+      />
       {list.length > 0 ? (
         <div class="tag-list">
           {list.map((c) => (

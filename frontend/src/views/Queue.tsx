@@ -13,7 +13,7 @@ import * as queue from "../queue";
 import * as lines from "../queuelines";
 import * as s from "../state";
 import { queueShown } from "../tabs";
-import { Button, SegmentedControl, Status, type Tone } from "../ui";
+import { Button, SegmentedControl, Status, type Tone, Heading } from "../ui";
 import { lastText, lineName, stateText, stepText } from "./linesText";
 import { Problem } from "./Problem";
 import { QueueActivity } from "./QueueActivity";
@@ -42,7 +42,7 @@ function OpenQueue(): JSX.Element {
   return (
     <div class="queue">
       <Problem />
-      <Heading />
+      <QueueHeading />
       <QueueLines />
       <div class="queue__body">
         <Failures />
@@ -56,7 +56,7 @@ function OpenQueue(): JSX.Element {
 }
 
 /** What the work is doing, in a sentence, with the one thing to do about it. */
-function Heading(): JSX.Element {
+function QueueHeading(): JSX.Element {
   return <div class="panel queue__heading">{headingParts(queue.heading())}</div>;
 }
 
@@ -211,7 +211,7 @@ function Failures(): JSX.Element {
   return (
     <section class="panel queue__failures" aria-label={t("queue.failed")}>
       <div class="queue__failures-head">
-        <h2 class="queue__subheading">{t("queue.failed")}</h2>
+        <Heading title={t("queue.failed")} />
         <span class="queue__count queue__count--danger">{count}</span>
         <span class="queue__spacer" />
         {list.length > 0 ? (

@@ -18,12 +18,11 @@ import {
   Button,
   Dialog,
   EmptyState,
-  GroupHeader,
   Heading,
   ListRow,
   Progress,
   PropertyList,
-  StatusPill,
+  Status,
   type ListCell,
 } from "../ui";
 import { escapeCloses, useTakesKeys } from "./takesKeys";
@@ -184,14 +183,15 @@ function Running({ progress: p, active, other }: RunningProps): JSX.Element {
   return (
     <div class="compare__run">
       <Progress value={done} max={Math.max(total, 1)} tone={held ? "warn" : "accent"} label={label} />
-      <StatusPill
+      <Status
+        shape="pill"
         tone={held ? "warn" : "ok"}
         action={t("compare.run.stop")}
         ground="raised"
         onAction={() => void compare.stop()}
       >
         {t(held ? "compare.run.heldPill" : "compare.run.pill", { done, total })}
-      </StatusPill>
+      </Status>
       <span class="compare__note">{t("compare.run.body")}</span>
     </div>
   );
@@ -308,9 +308,10 @@ function Groups({ report: r }: ReportPartProps): JSX.Element | null {
   return (
     <div class="compare__groups">
       {r.groups.map((g) => (
-        <GroupHeader
+        <Heading
+          level={4}
           key={`${g.kind}-${g.what}-${g.tagger}`}
-          name={groupName(g, r)}
+          title={groupName(g, r)}
           count={formatNumber(g.count)}
           note={t("compare.group.open")}
           onClick={() => void compare.openGroup(g, groupName(g, r))}

@@ -104,10 +104,10 @@ describe("the pins", () => {
     const { api, pins } = await started();
     await pins.pinAll([{ kind: "dir", id: 5 }]);
     await vi.waitFor(() => row("Art"));
-    fireEvent.click(screen.getByRole("button", { name: "Hide pinned" }));
+    fireEvent.click(screen.getByTitle("Hide pinned"));
     expect(within(section()).queryByRole("button", { name: "Art" })).toBeNull();
     expect(api.saveFolded).toHaveBeenCalledWith(["pins"]);
-    fireEvent.click(screen.getByRole("button", { name: "Show pinned" }));
+    fireEvent.click(screen.getByTitle("Show pinned"));
     expect(row("Art")).toBeTruthy();
   });
 

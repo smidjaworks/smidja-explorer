@@ -23,7 +23,7 @@ import { nameOf } from "./Collections";
 import * as tagmatch from "../tagmatch";
 import { tagName } from "./reviewText";
 import { similarTitle } from "./similarText";
-import { Icon, StatusPill, Tabs, type TabItem, useWindowKey } from "../ui";
+import { Icon, Status, Tabs, type TabItem, useWindowKey } from "../ui";
 import { questionOpen } from "./takesKeys";
 import { TransferPill } from "./Transfers";
 import { ExchangePill } from "./Exchange";
@@ -35,9 +35,9 @@ function IndexPill(): JSX.Element | null {
   const idx = searching.index.value;
   if (!idx || !searching.building(idx) || jobs.pill(s.worker.value?.state)) return null;
   return (
-    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
+    <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
       {t("search.index.pill", { indexed: idx.indexed, files: idx.files })}
-    </StatusPill>
+    </Status>
   );
 }
 
@@ -157,18 +157,19 @@ function BackgroundWork(): JSX.Element | null {
     const text = t(`jobs.stopped.${pill.stop}`);
     // A worker that gave up has nothing paused to show: a dot, not the pause sign.
     return pill.stop === "worker" ? (
-      <StatusPill tone="danger" onOpen={tabs.openQueue}>
+      <Status shape="pill" tone="danger" onOpen={tabs.openQueue}>
         {text}
-      </StatusPill>
+      </Status>
     ) : (
-      <StatusPill tone="danger" icon="pause" onOpen={tabs.openQueue}>
+      <Status shape="pill" tone="danger" icon="pause" onOpen={tabs.openQueue}>
         {text}
-      </StatusPill>
+      </Status>
     );
   }
   if (pill.kind === "paused") {
     return (
-      <StatusPill
+      <Status
+        shape="pill"
         tone="warn"
         icon="pause"
         action={t("jobs.resume")}
@@ -176,27 +177,27 @@ function BackgroundWork(): JSX.Element | null {
         onOpen={tabs.openQueue}
       >
         {t("jobs.paused")}
-      </StatusPill>
+      </Status>
     );
   }
   if (pill.kind === "failed") {
     return (
-      <StatusPill tone="danger" onOpen={tabs.openQueue}>
+      <Status shape="pill" tone="danger" onOpen={tabs.openQueue}>
         {t("jobs.failed", { count: pill.count })}
-      </StatusPill>
+      </Status>
     );
   }
   if (pill.kind === "held") {
     return (
-      <StatusPill tone="warn" icon="pause" onOpen={tabs.openQueue}>
+      <Status shape="pill" tone="warn" icon="pause" onOpen={tabs.openQueue}>
         {t(`jobs.held.${pill.reason}`)}
-      </StatusPill>
+      </Status>
     );
   }
   return (
-    <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
+    <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={tabs.openQueue}>
       {t("jobs.thumbnails", { done: pill.done, total: pill.total })}
-    </StatusPill>
+    </Status>
   );
 }
 

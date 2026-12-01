@@ -6,8 +6,7 @@ import type { Pin } from "../api";
 import { t, textFor } from "../i18n";
 import * as pm from "../pinmenu";
 import * as pins from "../pins";
-import { IconPicker, Menu, type MenuEntry, type TintOption } from "../ui";
-import { Popover } from "./Popover";
+import { Floating, IconPicker, Menu, type MenuEntry, type TintOption } from "../ui";
 
 /** The key that does the same as a command, where there is one. */
 const hints: Partial<Record<pm.PinCommand, string>> = {
@@ -45,7 +44,7 @@ export function PinMenu(): JSX.Element | null {
   const open = pm.menu.value;
   if (!open) return <PinIconPicker />;
   return (
-    <Popover at={open.at} onClose={pm.close}>
+    <Floating at={open.at} onClose={pm.close}>
       <Menu
         autoFocus
         aria-label={t("pins.menu.label", { name: pins.labelOf(open.pin) })}
@@ -53,7 +52,7 @@ export function PinMenu(): JSX.Element | null {
         onSelect={pm.run}
         onClose={pm.close}
       />
-    </Popover>
+    </Floating>
   );
 }
 
@@ -65,7 +64,7 @@ function PinIconPicker(): JSX.Element | null {
   const tint = pins.tintOf(pin);
   const icon = pins.iconOf(pin);
   return (
-    <Popover at={on.at} onClose={pm.closePicker}>
+    <Floating at={on.at} onClose={pm.closePicker}>
       <IconPicker
         autoFocus
         aria-label={t("pins.icon.label")}
@@ -78,6 +77,6 @@ function PinIconPicker(): JSX.Element | null {
         onTint={(next) => void pins.setIcon(pin, icon, next)}
         onClose={pm.closePicker}
       />
-    </Popover>
+    </Floating>
   );
 }

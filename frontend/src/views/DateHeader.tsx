@@ -1,4 +1,4 @@
-// The header over a date group (board 30): the design system's GroupHeader,
+// The header over a date group (board 30): a level 4 Heading,
 // sticky in the grid while its group is scrolled, and a button that selects
 // the group's files. The views lay the groups out as sections of the grid.
 
@@ -7,7 +7,7 @@ import type { GroupWhen } from "../dategroups";
 import { selectGroup, type FileGroup } from "../grouping";
 import { formatMonth, formatNumber, formatYear, t } from "../i18n";
 import type { GridSection } from "../ui";
-import { GroupHeader } from "../ui";
+import { Heading } from "../ui";
 import type { Item, Measure } from "./sections";
 
 /** A header and the space under it, in px: the strong body line, its padding and the divider. */
@@ -44,11 +44,12 @@ function pick(group: FileGroup, event: MouseEvent): void {
 export function DateHeader({ group, table }: DateHeaderProps): JSX.Element {
   const name = groupName(group.when);
   const header = (
-    <GroupHeader
-      name={name}
+    <Heading
+      level={4}
+      title={name}
       count={formatNumber(group.count)}
       sticky
-      title={t("group.select", { count: group.count, name })}
+      tooltip={t("group.select", { count: group.count, name })}
       onClick={(event) => pick(group, event)}
     />
   );

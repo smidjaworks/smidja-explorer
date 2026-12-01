@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARGIN, placeInside } from "./popup";
+import { MARGIN, placeInside } from "./place";
 
 const room = { width: 1280, height: 800 };
 const menu = { width: 240, height: 130 };

@@ -10,8 +10,7 @@ import { takesSuggested } from "../filter";
 import { t } from "../i18n";
 import * as s from "../state";
 import * as tagging from "../tagging";
-import { Chip, Menu, type MenuEntry } from "../ui";
-import { Popover } from "./Popover";
+import { Floating, Chip, Menu, type MenuEntry } from "../ui";
 
 type Takes = "both" | "confirmed";
 
@@ -61,7 +60,7 @@ export function TagFilterMenu(): JSX.Element | null {
     s.setTagSuggested(open.tag, takes === "both");
   };
   return (
-    <Popover at={open.at} onClose={tagging.closeFilterMenu}>
+    <Floating at={open.at} onClose={tagging.closeFilterMenu}>
       <Menu
         autoFocus
         aria-label={tagging.tagById(open.tag)?.name ?? ""}
@@ -69,7 +68,7 @@ export function TagFilterMenu(): JSX.Element | null {
         onSelect={pick}
         onClose={tagging.closeFilterMenu}
       />
-    </Popover>
+    </Floating>
   );
 }
 

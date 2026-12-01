@@ -178,6 +178,12 @@ export const notice = signal<Notice | null>(null);
 export const NOTICE_MS = 3000;
 let fading: ReturnType<typeof setTimeout> | undefined;
 
+/** Takes the toast away at once: its close button. */
+export function dismiss(): void {
+  clearTimeout(fading);
+  notice.value = null;
+}
+
 /** Shows a toast, in place of the one that is there. */
 export function say(next: Notice): void {
   notice.value = next;

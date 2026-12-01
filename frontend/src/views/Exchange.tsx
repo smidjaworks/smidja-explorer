@@ -9,7 +9,17 @@ import type { Exchange } from "../api";
 import * as ex from "../exchange";
 import * as jobs from "../jobs";
 import { errorText, formatNumber, formatPercent, formatSize, t } from "../i18n";
-import { Dialog, Field, Picker, Progress, PropertyList, StatusPill, Toast, type PropertyItem } from "../ui";
+import {
+  Dialog,
+  Field,
+  Picker,
+  Progress,
+  PropertyList,
+  Status,
+  Toast,
+  type PropertyItem,
+  type ToastAction,
+} from "../ui";
 import { ImportProgress, ImportResult } from "./ImportDialogs";
 
 /** What the export's dialog lists: what is in it, how many files, what is not, and about how big. */
@@ -145,38 +155,39 @@ export function ExchangePill(): JSX.Element | null {
   const text = t(now.kind === "export" ? "exchange.pill.export" : "exchange.pill.import", { percent });
   const action = now.held && !paused ? undefined : t(paused ? "exchange.pill.resume" : "exchange.pill.pause");
   return (
-    <StatusPill
+    <Status
+      shape="pill"
       tone={now.held ? "warn" : "ok"}
       {...(action ? { action } : {})}
       onAction={() => void (paused ? jobs.resume() : jobs.pause())}
       onOpen={ex.show}
     >
       {text}
-    </StatusPill>
+    </Status>
   );
 }
 
-/** The toast at the end of a job: the export with Show in Explorer, the import with Undo. */
+/** The toast at the end of a job: the export with Show in Explorer, the import with Undo. It goes in the one ToastHost. */
 export function ExchangeToast(): JSX.Element | null {
   const told = ex.told.value;
   if (!told) return null;
-  return <div class="toast-spot">{toastOf(told)}</div>;
+  return (
+    <Toast actions={actionsOf(told)} onClose={ex.dismissToast} closeLabel={t("toast.close")}>
+      {sentenceOf(told)}
+    </Toast>
+  );
 }
 
-function toastOf(told: ex.Told): JSX.Element {
-  if (told.kind === "exported") {
-    return (
-      <Toast action={t("exchange.showInExplorer")} onAction={ex.reveal}>
-        {t("exchange.exported", { count: told.files, name: told.name })}
-      </Toast>
-    );
-  }
-  if (told.kind === "imported") {
-    return (
-      <Toast action={t("exchange.undo")} onAction={() => void ex.undoImport(told.step)}>
-        {t("exchange.imported", { count: told.files })}
-      </Toast>
-    );
-  }
-  return <Toast>{t("exchange.importUndone")}</Toast>;
+/** What the toast at the end of a job says. */
+function sentenceOf(told: ex.Told): string {
+  if (told.kind === "exported") return t("exchange.exported", { count: told.files, name: told.name });
+  if (told.kind === "imported") return t("exchange.imported", { count: told.files });
+  return t("exchange.importUndone");
+}
+
+/** The toast's button: Show in Explorer after an export, Undo after an import. */
+function actionsOf(told: ex.Told): ToastAction[] {
+  if (told.kind === "exported") return [{ label: t("exchange.showInExplorer"), onClick: ex.reveal }];
+  if (told.kind === "imported") return [{ label: t("exchange.undo"), onClick: () => void ex.undoImport(told.step) }];
+  return [];
 }

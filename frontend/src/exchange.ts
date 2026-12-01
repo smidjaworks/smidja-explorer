@@ -172,6 +172,12 @@ function toast(next: Told): void {
   toastTimer = setTimeout(() => (told.value = null), TOAST_MS);
 }
 
+/** Takes the toast away at once: its close button. */
+export function dismissToast(): void {
+  clearTimeout(toastTimer);
+  told.value = null;
+}
+
 /** Opens the export's dialog for the library, or for one collection (not 0). */
 export async function beginExport(collection = 0): Promise<void> {
   try {

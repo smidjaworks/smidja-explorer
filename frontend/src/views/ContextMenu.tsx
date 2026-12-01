@@ -9,7 +9,7 @@ import { canPaste } from "../clipboard";
 import { listsCollection } from "../filter";
 import { t } from "../i18n";
 import { allowDelete } from "../settings";
-import { Menu, type MenuEntry } from "../ui";
+import { Floating, Menu, type MenuEntry } from "../ui";
 import * as s from "../state";
 import {
   collectionSubmenu,
@@ -25,7 +25,6 @@ import {
   type PhotoPick,
 } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
-import { Popover } from "./Popover";
 
 type MenuCommand =
   | "open"
@@ -209,7 +208,7 @@ export function ContextMenu(): JSX.Element | null {
   if (!open) return null;
   const onEntry = open.on === "entry";
   return (
-    <Popover at={open.at} onClose={act.closeMenu}>
+    <Floating at={open.at} onClose={act.closeMenu}>
       <Menu
         autoFocus
         aria-label={t(onEntry ? "menu.entry.label" : "menu.folder.label")}
@@ -217,6 +216,6 @@ export function ContextMenu(): JSX.Element | null {
         onSelect={(command) => choose(command, onEntry)}
         onClose={act.closeMenu}
       />
-    </Popover>
+    </Floating>
   );
 }

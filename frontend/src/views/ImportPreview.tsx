@@ -9,8 +9,9 @@ import type { FolderImport, FolderImportPlan, FolderName, FolderNameAnswer } fro
 import * as fi from "../folderimport";
 import { formatSize, t } from "../i18n";
 import { kindOf } from "../kinds";
-import type { Point } from "../popup";
+import type { Point } from "../ui";
 import {
+  Floating,
   Chip,
   Dialog,
   EmptyState,
@@ -23,7 +24,6 @@ import {
   type MenuEntry,
 } from "../ui";
 import { kindLabel } from "./FolderImport";
-import { Popover } from "./Popover";
 
 export interface ImportPreviewProps {
   now: FolderImport;
@@ -274,7 +274,7 @@ function NameChip({ name, given }: NameRowProps): JSX.Element {
         {name.name}
       </Chip>
       {at ? (
-        <Popover at={at} onClose={close}>
+        <Floating at={at} onClose={close}>
           <Menu
             autoFocus
             aria-label={name.name}
@@ -285,7 +285,7 @@ function NameChip({ name, given }: NameRowProps): JSX.Element {
             }}
             onClose={close}
           />
-        </Popover>
+        </Floating>
       ) : null}
     </span>
   );

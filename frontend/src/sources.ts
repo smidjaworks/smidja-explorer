@@ -10,7 +10,7 @@ import * as api from "./api";
 import * as flt from "./filter";
 import { formatShortDateTime, formatSpan, t } from "./i18n";
 import { latest } from "./latest";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as s from "./state";
 
 /** The sites with files, "not known" last. */

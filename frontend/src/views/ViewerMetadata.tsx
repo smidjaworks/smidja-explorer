@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import type { FileMetadata, MetadataField, MetadataPart } from "../api";
 import { t } from "../i18n";
 import * as meta from "../metadata";
-import { Button, Chip, Disclosure, PropertyList } from "../ui";
+import { Button, Chip, Disclosure, PropertyList, Heading } from "../ui";
 
 export interface ViewerMetadataProps {
   /** The file shown: metadata read for another file is not drawn. */
@@ -90,7 +90,7 @@ function FieldList({ fields, label, mono }: FieldListProps): JSX.Element {
 function PartView({ part }: PartViewProps): JSX.Element {
   return (
     <div class="viewer__meta-part">
-      <span class="section-label">{meta.partTitle(part.code)}</span>
+      <Heading level={3} title={meta.partTitle(part.code)} />
       <FieldList fields={part.fields} label={meta.fieldLabel} mono={part.code === "text"} />
     </div>
   );
@@ -100,7 +100,7 @@ function PartView({ part }: PartViewProps): JSX.Element {
 function Keywords({ keywords }: KeywordsProps): JSX.Element {
   return (
     <div class="viewer__meta-part">
-      <span class="section-label">{t("metadata.keywords")}</span>
+      <Heading level={3} title={t("metadata.keywords")} />
       <div class="viewer__meta-chips">
         {keywords.map((k) => (
           <Chip key={k} muted>

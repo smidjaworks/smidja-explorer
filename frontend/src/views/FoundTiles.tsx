@@ -8,7 +8,7 @@
 import type { JSX } from "preact";
 import type { FileRow } from "../api";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
-import type { Point } from "../popup";
+import type { Point } from "../ui";
 import * as sel from "../selection";
 import { GridTile, VirtualGrid } from "../ui";
 

@@ -11,7 +11,7 @@ import { errorText, formatDate, t, textFor } from "../i18n";
 import * as lic from "../modellicences";
 import * as models from "../models";
 import { openModels } from "../tabs";
-import { Banner, Button, LicenceBlock } from "../ui";
+import { Banner, Button, LicenceBlock, Heading } from "../ui";
 import { spdxText } from "./modelText";
 
 /** The part's heading, its note, and a row per licence of what was downloaded. */
@@ -22,7 +22,7 @@ export function DownloadedLicences(): JSX.Element {
   const path = models.state.value?.folder.path ?? "";
   return (
     <section class="licences__group" aria-label={t("about.licences.part.models")}>
-      <h4 class="licences__part">{t("about.licences.part.models")}</h4>
+      <Heading level={3} title={t("about.licences.part.models")} />
       <p class="hint">
         {rows.length > 0 ? t("about.models.hint", { path }) : t("about.models.none")}{" "}
         <Button size="xs" variant="plain" onClick={openModels}>

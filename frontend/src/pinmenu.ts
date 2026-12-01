@@ -5,7 +5,7 @@
 import { signal } from "@preact/signals";
 import type * as api from "./api";
 import * as pins from "./pins";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 
 export type PinCommand =
   "open" | "newTab" | "reveal" | "copyPath" | "icon" | "rename" | "up" | "down" | "unpin" | "lookAgain" | "pointAt";

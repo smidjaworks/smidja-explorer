@@ -1,27 +1,162 @@
 import type { ComponentChildren, JSX } from "preact";
-import { has } from "./cx";
+import { Button } from "./Button";
+import { cx, has } from "./cx";
+import { Icon } from "./Icon";
+
+/** 1: the title of a tab's page. 2: what a panel shows. 3: the label over a group of a sidebar or a panel. 4: the header over a group of items. */
+export type HeadingLevel = 1 | 2 | 3 | 4;
 
 export interface HeadingProps {
-  /** What the panel shows, in the title type: a group, a batch, a tag. */
-  title: string;
+  /** 1: a tab's page (20px). 2: what a panel shows (15px, the default). 3: a group of a sidebar or a panel (12px, mute). 4: a group of items in a grid or a list (13px strong, a line under it). */
+  level?: HeadingLevel;
+  /** The heading's words. */
+  title: ComponentChildren;
   /** A few words beside the title, in mute, such as the kind and the place. */
   meta?: string;
-  /** How many, beside the title in count type, such as 37 files. */
-  count?: string;
-  /** One or two lines under the title, in mute: what it is, or what to do. */
+  /** How many, beside the title: count type at levels 1 to 3, a count Badge at level 4. */
+  count?: string | number;
+  /** Short text at the right, in mute. */
+  note?: string;
+  /** Whether the group is shown; read only with onToggle. Default true. */
+  open?: boolean;
+  /** Makes the heading fold: the chevron and the title are one button, called with the state a press asks for. */
+  onToggle?: (open: boolean) => void;
+  /** Tooltip of the fold, such as Hide sites. */
+  toggleLabel?: string;
+  /** One line at the right while folded, such as kind, size and dimensions. */
+  summary?: string;
+  /** Label of one small button at the right, such as Copy all. */
+  action?: string;
+  onAction?: () => void;
+  /** One control at the right in place of action, such as a MenuButton. */
+  end?: ComponentChildren;
+  /** Stays at the top of the scrolling panel while its group is scrolled. */
+  sticky?: boolean;
+  /** Level 4: makes the whole header a button. The event tells whether Ctrl or Shift was held. Not with a fold. */
+  onClick?: (event: MouseEvent) => void;
+  /** Tooltip of the heading. */
+  tooltip?: string;
+  /** One or two lines under the title, in mute: what it is, or what to do. Levels 1 and 2. */
   children?: ComponentChildren;
 }
 
-/** The heading of what a panel shows: its title, a few words and a count beside it, a line under it. */
-export function Heading({ title, meta, count, children }: HeadingProps): JSX.Element {
+export interface HeadingFoldProps {
+  open: boolean;
+  small: boolean;
+  label: string | undefined;
+  onToggle: (open: boolean) => void;
+  children: ComponentChildren;
+}
+
+/** The fold of a heading: the chevron and the title as one button. */
+function HeadingFold({ open, small, label, onToggle, children }: HeadingFoldProps): JSX.Element {
   return (
-    <div class="ap-heading">
-      <div class="ap-heading__line">
-        <h2 class="ap-heading__title">{title}</h2>
-        {has(meta) ? <span class="ap-heading__meta">{meta}</span> : null}
-        {has(count) ? <span class="ap-heading__count">{count}</span> : null}
-      </div>
-      {children === undefined || children === null ? null : <p class="ap-heading__body">{children}</p>}
+    <button type="button" class="ap-heading__fold" aria-expanded={open} title={label} onClick={() => onToggle(!open)}>
+      <Icon name={open ? "chevron-down" : "chevron-right"} size={small ? 12 : 16} />
+      <span>{children}</span>
+    </button>
+  );
+}
+
+export interface HeadingEndProps {
+  note: string | undefined;
+  /** The summary, already dropped unless the heading is folded. */
+  summary: string | undefined;
+  end: ComponentChildren;
+  action: string | undefined;
+  onAction: (() => void) | undefined;
+  small: boolean;
+}
+
+/** The right of a heading: a note, the summary while folded, and one small button or control. */
+function HeadingEnd({ note, summary, end, action, onAction, small }: HeadingEndProps): JSX.Element | null {
+  const hasEnd = end !== undefined && end !== null && end !== false;
+  if (!has(note) && !has(summary) && !hasEnd && !action) return null;
+  return (
+    <span class="ap-heading__end">
+      {has(note) ? <span class="ap-heading__note">{note}</span> : null}
+      {has(summary) ? <span class="ap-heading__summary">{summary}</span> : null}
+      {hasEnd ? end : null}
+      {action ? (
+        <Button size={small ? "xs" : "sm"} variant={small ? "plain" : "quiet"} onClick={() => onAction?.()}>
+          {action}
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
+/** The heading tag of a level, h1 to h4. */
+const TAGS = { 1: "h1", 2: "h2", 3: "h3", 4: "h4" } as const satisfies Record<HeadingLevel, string>;
+
+/** The line of a heading: the title or its fold, the words and count beside it, and its end. */
+function HeadingLine({
+  level = 2,
+  title,
+  meta,
+  count,
+  note,
+  open = true,
+  onToggle,
+  toggleLabel,
+  summary,
+  action,
+  onAction,
+  end,
+  onClick,
+}: HeadingProps): JSX.Element {
+  const small = level >= 3;
+  const Title = !onToggle && onClick !== undefined ? "span" : TAGS[level];
+  return (
+    <div class="ap-heading__line">
+      <Title class="ap-heading__title">
+        {onToggle ? (
+          <HeadingFold open={open} small={small} label={toggleLabel} onToggle={onToggle}>
+            {title}
+          </HeadingFold>
+        ) : (
+          title
+        )}
+      </Title>
+      {has(meta) ? <span class="ap-heading__meta">{meta}</span> : null}
+      {has(count) ? <span class={level === 4 ? "ap-badge ap-badge--count" : "ap-heading__count"}>{count}</span> : null}
+      <HeadingEnd
+        note={note}
+        summary={onToggle && !open ? summary : undefined}
+        end={end}
+        action={action}
+        onAction={onAction}
+        small={small}
+      />
+    </div>
+  );
+}
+
+/** One heading, four levels: a tab's page, a panel, a group of a sidebar or a panel, a group of items. Any level can fold. */
+export function Heading(props: HeadingProps): JSX.Element {
+  const { level = 2, open = true, onToggle, sticky = false, onClick, tooltip, children } = props;
+  const press = !onToggle && onClick !== undefined;
+  const body = children === undefined || children === null ? null : <p class="ap-heading__body">{children}</p>;
+  const classes = cx(
+    "ap-heading",
+    `ap-heading--l${level}`,
+    onToggle && "ap-heading--fold",
+    onToggle && !open && "is-closed",
+    sticky && "ap-heading--sticky",
+    press && "ap-heading--button",
+  );
+  if (press) {
+    return (
+      <button type="button" class={classes} title={tooltip} onClick={onClick}>
+        <HeadingLine {...props} />
+        {body}
+      </button>
+    );
+  }
+  return (
+    <div class={classes} title={tooltip}>
+      <HeadingLine {...props} />
+      {body}
     </div>
   );
 }

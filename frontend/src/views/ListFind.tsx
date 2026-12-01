@@ -5,11 +5,10 @@
 // looked for, what the filters keep, and "Clear the find".
 
 import type { ComponentChildren, JSX } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useRef } from "preact/hooks";
 import { t } from "../i18n";
-import { Chip, EmptyState, Field, Menu, Picker, type IconName, type MenuEntry } from "../ui";
+import { Chip, EmptyState, Field, type IconName, type MenuEntry, MenuButton } from "../ui";
 import { useWindowKey } from "../ui/windowKey";
-import { Popover } from "./Popover";
 
 /** One choice of a filter. */
 export interface FilterOption {
@@ -102,36 +101,19 @@ function FilterChip({ filter }: FilterProps): JSX.Element | null {
 
 /** A filter's picker: its label and choice, and the menu of its choices under it. */
 function FilterPicker({ filter }: FilterProps): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  const at = (): { x: number; y: number } => {
-    const r = box.current?.getBoundingClientRect();
-    return { x: r?.left ?? 0, y: r?.bottom ?? 0 };
-  };
   const items = filter.options.map((o): MenuEntry<string> => ({
     value: o.value,
     label: o.label,
     active: o.value === filter.value,
   }));
-  const pick = (value: string): void => {
-    setOpen(false);
-    filter.onChange(value);
-  };
   return (
-    <span ref={box}>
-      <Picker
-        label={filter.label}
-        value={chosenOf(filter)?.label ?? filter.options[0]?.label ?? ""}
-        mono={filter.mono ?? false}
-        expanded={open}
-        onClick={() => setOpen(!open)}
-      />
-      {open ? (
-        <Popover at={at()} onClose={() => setOpen(false)}>
-          <Menu autoFocus aria-label={filter.label} items={items} onSelect={pick} onClose={() => setOpen(false)} />
-        </Popover>
-      ) : null}
-    </span>
+    <MenuButton
+      label={filter.label}
+      value={chosenOf(filter)?.label ?? filter.options[0]?.label ?? ""}
+      mono={filter.mono ?? false}
+      items={items}
+      onSelect={filter.onChange}
+    />
   );
 }
 

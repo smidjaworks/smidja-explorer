@@ -8,7 +8,7 @@ import { useEffect } from "preact/hooks";
 import type { DataFolderInfo, MoveTarget } from "../api";
 import * as data from "../datafolder";
 import { formatSize, t } from "../i18n";
-import { Banner, Button, Dialog } from "../ui";
+import { Banner, Button, Dialog, Heading } from "../ui";
 import { ExchangeCards } from "./ExchangeSettings";
 import { RefusedBanner } from "./RefusedBanner";
 import { ThumbSettings } from "./ThumbSettings";
@@ -21,7 +21,7 @@ export function DataSection(): JSX.Element {
   const target = data.target.value;
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.section.data")}</h2>
+      <Heading level={1} title={t("settings.section.data")} />
       <div class="settings__row">
         <span class="settings__data">
           <span>{t("settings.data.folder")}</span>

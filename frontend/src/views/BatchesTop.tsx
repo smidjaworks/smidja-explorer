@@ -3,15 +3,12 @@
 // what the tab shows when nothing is listed.
 
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { BatchSiteCount, BatchSummary, BatchWhen } from "../api";
 import * as bl from "../batchlist";
 import { formatList, formatNumber, t } from "../i18n";
-import type { Point } from "../popup";
 import * as src from "../sources";
-import { Chip, EmptyState, Field, Menu, Picker, type MenuEntry } from "../ui";
-import { under } from "./CollectionPicker";
-import { Popover } from "./Popover";
+import { Chip, EmptyState, Field, type MenuEntry, MenuButton } from "../ui";
 
 /** The name of a When choice. */
 const whenName = (when: BatchWhen): string => t(`batches.when.${when}`);
@@ -94,29 +91,7 @@ export interface FilterPickerProps<V extends string> {
 
 /** A picker whose choices open in a menu under it. */
 function FilterPicker<V extends string>({ label, value, items, onSelect }: FilterPickerProps<V>): JSX.Element {
-  const [at, setAt] = useState<Point | null>(null);
-  const close = (): void => setAt(null);
-  return (
-    <>
-      <span class="picker-anchor" onClick={(e) => setAt(at ? null : under(e))}>
-        <Picker label={label} value={value} expanded={at !== null} />
-      </span>
-      {at ? (
-        <Popover at={at} onClose={close}>
-          <Menu
-            autoFocus
-            aria-label={label}
-            items={items}
-            onSelect={(v) => {
-              close();
-              onSelect(v);
-            }}
-            onClose={close}
-          />
-        </Popover>
-      ) : null}
-    </>
-  );
+  return <MenuButton label={label} value={value} items={items} onSelect={onSelect} />;
 }
 
 /** A site in the Site menu, with its batch count. */

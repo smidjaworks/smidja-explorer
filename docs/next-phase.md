@@ -286,6 +286,8 @@ The choices below are made in the design system early, before design round A, as
 
 Do this after parts 4 and 6, so each component is changed once, not twice.
 
+Done before part 4, so round A builds on the kept components: `frontend/src/ui` follows the design system of round A. `Heading` has its four levels and fold, and every view uses it (no `SectionLabel`, `GroupHeader`, `section-label` span or raw heading is left; `Queue.tsx`'s own heading is `QueueHeading`). `Disclosure` is a folding `Heading`. `StatusPill` is `Status` with `shape="pill"`. `Popover` and `Floating` are in `ui/` (every right click's menu floats through `Floating`). `MenuButton` opens every menu from a button, the collection picker included. `Notice` and the export's toast share one `ToastHost`. `SourceChip`, `MediumBadge` and the `GridTile` medium are ready for items 12 and 2. What is left for the sweep: the check of every older component against the typed-props rules.
+
 ---
 
 ## Dependencies at a glance
