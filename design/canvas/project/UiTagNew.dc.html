@@ -23,7 +23,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Back</x-import>
 <span style="font-weight: 600">Tags</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" placeholder="Find a tag or another name" style="flex: 1 1 240px; min-width: 0; margin-left: auto"></x-import>
-<x-import component-from-global-scope="AtelierPaper.Button" icon="plus">New tag</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="plus">New tag</x-import>
 </div>
 
 <div style="flex: 1; display: flex; gap: 8px; min-height: 0">
@@ -198,7 +198,7 @@ const rules = [
   { n: '9', text: 'Every change sends tags.changed, so every view reads its tags again.' },
 ];
 const questions = [
-  { n: 'Q1', text: '"New tag" is a quiet button with a plus at the right of the find field; Ctrl+N opens its dialog while the Tags tab is open.' },
+  { n: 'Q1', text: '"New tag" is a quiet button with a plus at the right of the find field, in the plain style: no fill until the pointer is over it; Ctrl+N opens its dialog while the Tags tab is open.' },
   { n: 'Q2', text: 'Without a prefix the kind starts as the one chosen at the left; under All tags it starts as General.' },
   { n: 'Q3', text: 'A new tag on no file is listed under "On no file" like any other, and "Delete them all" takes it too; Undo brings it back.' },
   { n: 'Q4', text: 'Merge into a name no tag has is a rename: the last row says "Rename to "raiden shogun" and keep "raiden" as an other name".' },

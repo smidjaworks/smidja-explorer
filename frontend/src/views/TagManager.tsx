@@ -86,7 +86,7 @@ function Bar(): JSX.Element {
           filters={tagFilters()}
         />
       </div>
-      <Button icon="plus" onClick={tm.askNew}>
+      <Button variant="plain" icon="plus" onClick={tm.askNew}>
         {t("tagman.new")}
       </Button>
     </div>
