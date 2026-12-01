@@ -84,12 +84,31 @@ func (l *Loader) Get(ctx context.Context, model string) (*Loaded, error) {
 		return l.held, nil
 	}
 	l.held = nil
-	loaded := &Loaded{Model: model}
-	if err := l.store.EachVector(ctx, model, loaded.Add); err != nil {
+	loaded, err := l.read(ctx, model)
+	if err != nil {
 		return nil, err
 	}
 	l.held = loaded
 	return loaded, nil
+}
+
+// read reads every vector of model, its arrays made as long as the count
+// says first: grown by appending, the halves of 150,000 vectors were copied
+// about twice over, and held twice for a moment. The count is only a
+// hint; a vector stored meanwhile still goes in.
+func (l *Loader) read(ctx context.Context, model string) (*Loaded, error) {
+	n, err := l.store.CountVectors(ctx, model)
+	if err != nil {
+		return nil, err
+	}
+	loaded := &Loaded{Model: model, Files: make([]c.FileID, 0, n), Views: make([]c.ViewRef, 0, n)}
+	err = l.store.EachVector(ctx, model, func(file c.FileID, view c.ViewRef, vec []float32) error {
+		if loaded.Halves == nil {
+			loaded.Halves = make([]uint16, 0, n*len(vec))
+		}
+		return loaded.Add(file, view, vec)
+	})
+	return loaded, err
 }
 
 // Holds reports whether the vectors of model are in memory.
