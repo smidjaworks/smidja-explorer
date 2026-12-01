@@ -50,7 +50,7 @@ func returnsWithin(t *testing.T, d time.Duration, what string, f func()) {
 func TestStoppingTheCoreCancelsARefillAndWaitsForIt(t *testing.T) {
 	ctx := context.Background()
 	lib := &stallingLib{Library: memlib.New()}
-	core := NewCore(lib, platform.NewFake())
+	core := NewCore(lib, platform.NewFake(), platform.NewFake())
 	core.Thumbs = NewThumbs(thumbs.NewMemory(), &fakeMaker{}, lib)
 	core.UseBacklog(NewBacklog(lib, core.Thumbs, func() bool { return true }))
 	d, err := lib.EnsureDir(ctx, t.TempDir())

@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -43,7 +44,7 @@ type dirWatch struct {
 	pin     runtime.Pinner // the system writes into buf and ov after the call returns
 }
 
-func (native) Watch(root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
+func (disk) Watch(_ context.Context, root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return nil, err

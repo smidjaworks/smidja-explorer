@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -62,7 +63,7 @@ func TestWatchReportsTheFolderThatChanged(t *testing.T) {
 	deep := filepath.Join(root, "a", "b")
 	writeFile(t, filepath.Join(deep, "old.png"))
 	var h heard
-	stop, err := New().Watch(root, true, h.add)
+	stop, err := NewFiles().Watch(context.Background(), root, true, h.add)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestWatchReportsTheFolderThatChanged(t *testing.T) {
 
 func TestWatchStopsAtOnce(t *testing.T) {
 	var h heard
-	stop, err := New().Watch(t.TempDir(), true, h.add)
+	stop, err := NewFiles().Watch(context.Background(), t.TempDir(), true, h.add)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func TestWatchStopsAtOnce(t *testing.T) {
 }
 
 func TestWatchOfAFolderThatIsNotThere(t *testing.T) {
-	_, err := New().Watch(filepath.Join(t.TempDir(), "gone"), true, func(contracts.FolderChange) {})
+	_, err := NewFiles().Watch(context.Background(), filepath.Join(t.TempDir(), "gone"), true, func(contracts.FolderChange) {})
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("error %v, want one that says the folder does not exist", err)
 	}
@@ -107,7 +108,7 @@ func TestWatchReportsLostChanges(t *testing.T) {
 	var h heard
 	hold := make(chan struct{})
 	first := true
-	stop, err := New().Watch(root, true, func(ch contracts.FolderChange) {
+	stop, err := NewFiles().Watch(context.Background(), root, true, func(ch contracts.FolderChange) {
 		if first {
 			first = false
 			<-hold // the buffer fills while the first change is being handled
@@ -132,7 +133,7 @@ func TestWatchEndsWhenTheRootGoes(t *testing.T) {
 	root := filepath.Join(parent, "lib")
 	writeFile(t, filepath.Join(root, "a.png"))
 	var h heard
-	stop, err := New().Watch(root, true, h.add)
+	stop, err := NewFiles().Watch(context.Background(), root, true, h.add)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +149,7 @@ func TestAWatchOfOneFolderLeavesTheFoldersBelowOut(t *testing.T) {
 	below := filepath.Join(root, "below")
 	writeFile(t, filepath.Join(below, "old.png"))
 	var h heard
-	stop, err := New().Watch(root, false, h.add)
+	stop, err := NewFiles().Watch(context.Background(), root, false, h.add)
 	if err != nil {
 		t.Fatal(err)
 	}

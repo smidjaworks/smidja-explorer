@@ -172,7 +172,7 @@ func (s *ExportService) RevealExport() error {
 	if path == "" {
 		return fail(api.APINotFound, api.ReasonFileUnknown, "There is no export", nil)
 	}
-	if err := s.core.Plat.RevealInFileManager(path); err != nil {
+	if err := s.core.Files.Reveal(context.Background(), path); err != nil {
 		return withDetail(api.APIFileSystem, api.ReasonRevealFailed, "Could not show the export", err)
 	}
 	return nil

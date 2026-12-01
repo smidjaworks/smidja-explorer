@@ -88,7 +88,7 @@ func (k *Core) serveIcon(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	data, err := k.icons.get(iconKey(name, own, size), func() ([]byte, error) { return k.Plat.FileIcon(name, size) })
+	data, err := k.icons.get(iconKey(name, own, size), func() ([]byte, error) { return k.Files.Icon(r.Context(), name, size) })
 	switch {
 	case errors.Is(err, c.ErrNoIcons):
 		http.Error(w, "this system gives no icons", http.StatusNotImplemented)

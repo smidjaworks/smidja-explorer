@@ -179,7 +179,7 @@ func newOpsRig(t *testing.T) *opsRig {
 	t.Cleanup(func() { _ = lib.Close() })
 	plat := platform.NewFake()
 	plat.BinDir = t.TempDir()
-	core := NewCore(lib, plat)
+	core := NewCore(lib, plat, plat)
 	core.UseTransfers(nil)
 	t.Cleanup(core.Transfers.Close)
 	r := &opsRig{core: core, plat: plat, ops: NewFileOpsService(core), lib: NewLibraryService(core), root: t.TempDir()}

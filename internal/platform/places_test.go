@@ -22,8 +22,8 @@ func TestWithPlacesListsOnlyTheGivenPlaces(t *testing.T) {
 	if again, _ := p.Places(); again[0].Name != "Test" {
 		t.Error("a caller changed the list")
 	}
-	if err := p.Open("x"); err != nil || len(inner.Opened) != 1 {
-		t.Errorf("the rest goes to the platform inside: %v %v", err, inner.Opened)
+	if err := p.LowerPriority(7); err != nil || len(inner.Lowered) != 1 {
+		t.Errorf("the rest goes to the platform inside: %v %v", err, inner.Lowered)
 	}
 }
 

@@ -54,7 +54,7 @@ func TestAMovedFileTakesItsRowWhenItIsRead(t *testing.T) {
 	was := filepath.Join(root, "inbox", "a.png")
 	must(t, os.MkdirAll(filepath.Dir(was), 0o755))
 	must(t, os.WriteFile(was, []byte("picture"), 0o644))
-	k := NewCore(memlib.New(), platform.NewFake())
+	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	k.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, k.Lib)
 	ev := &events{}
 	k.Scans.Emit = ev.add

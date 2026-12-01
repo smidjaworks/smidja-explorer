@@ -93,7 +93,7 @@ func (k *Core) recycle(ctx context.Context, files []doomed) ([]c.FileID, error) 
 		return []c.FileID{}, nil
 	}
 	paths := mapSlice(files, func(d doomed) string { return d.path })
-	trashErr := k.Plat.Trash(paths)
+	trashErr := k.Files.Trash(ctx, paths)
 	moved := make([]c.FileID, 0, len(files))
 	for _, d := range files {
 		if trashErr == nil || gone(d.path) {

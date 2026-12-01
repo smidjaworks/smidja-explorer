@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -35,14 +36,14 @@ func TestRenameNeverReplaces(t *testing.T) {
 	a, b := filepath.Join(dir, "a.png"), filepath.Join(dir, "b.png")
 	write(t, a, "a")
 	write(t, b, "b")
-	if err := (native{}).Rename(a, b); !errors.Is(err, contracts.ErrNameTaken) {
+	if err := (disk{}).Rename(context.Background(), a, b); !errors.Is(err, contracts.ErrNameTaken) {
 		t.Fatalf("onto a taken name: %v, want ErrNameTaken", err)
 	}
 	if read(t, a) != "a" || read(t, b) != "b" {
 		t.Fatal("a refused rename changed a file")
 	}
 	c := filepath.Join(dir, "c.png")
-	if err := (native{}).Rename(a, c); err != nil || read(t, c) != "a" {
+	if err := (disk{}).Rename(context.Background(), a, c); err != nil || read(t, c) != "a" {
 		t.Fatalf("to a free name: %v", err)
 	}
 }
@@ -50,7 +51,7 @@ func TestRenameNeverReplaces(t *testing.T) {
 func TestRenameChangesCaseAlone(t *testing.T) {
 	dir := t.TempDir()
 	write(t, filepath.Join(dir, "pose.png"), "x")
-	if err := (native{}).Rename(filepath.Join(dir, "pose.png"), filepath.Join(dir, "Pose.png")); err != nil {
+	if err := (disk{}).Rename(context.Background(), filepath.Join(dir, "pose.png"), filepath.Join(dir, "Pose.png")); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(dir)
@@ -73,7 +74,7 @@ func TestRenameOfAFileInUse(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer windows.CloseHandle(h)
-	err = (native{}).Rename(path, filepath.Join(dir, "moved.png"))
+	err = (disk{}).Rename(context.Background(), path, filepath.Join(dir, "moved.png"))
 	if !errors.Is(err, contracts.ErrInUse) {
 		t.Fatalf("a file held open: %v, want ErrInUse", err)
 	}
@@ -90,7 +91,7 @@ func TestRenameOnALongPath(t *testing.T) {
 	}
 	from, to := filepath.Join(deep, "a.png"), filepath.Join(deep, "b.png")
 	write(t, from, "x")
-	if err := (native{}).Rename(from, to); err != nil || read(t, to) != "x" {
+	if err := (disk{}).Rename(context.Background(), from, to); err != nil || read(t, to) != "x" {
 		t.Fatalf("on a path of %d characters: %v", len(to), err)
 	}
 }

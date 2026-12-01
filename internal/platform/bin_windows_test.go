@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -99,7 +100,7 @@ func TestADriveMadeWithSubstHasNoBin(t *testing.T) {
 	if !substDrive(drive) {
 		t.Errorf("%s made with subst is not seen as such", drive)
 	}
-	if err := New().Trash([]string{drive + `\a.png`}); !errors.Is(err, contracts.ErrNoRecycleBin) {
+	if err := NewFiles().Trash(context.Background(), []string{drive + `\a.png`}); !errors.Is(err, contracts.ErrNoRecycleBin) {
 		t.Errorf("Trash on a subst drive: %v, want ErrNoRecycleBin", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "a.png")); err != nil {

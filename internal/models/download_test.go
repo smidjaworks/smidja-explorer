@@ -177,7 +177,7 @@ func TestTheAppsEndKeepsADownloadToGoOn(t *testing.T) {
 		t.Fatalf("after the app's end: %s", row.State)
 	}
 	close(d.srv.hold)
-	m2, err := NewManager(d.lib, d.plat, d.m.ProgramDir)
+	m2, err := NewManager(d.lib, d.plat, d.plat, d.m.ProgramDir)
 	if err != nil {
 		t.Fatal(err)
 	}

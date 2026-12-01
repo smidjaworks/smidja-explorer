@@ -64,6 +64,10 @@ func (m *Manager) root(ctx context.Context) (string, error) {
 	return f.Path, nil
 }
 
+// FolderPath is the models folder as set, whatever its state: the file
+// log leaves what happens inside it out (ADR 0050 §6).
+func (m *Manager) FolderPath(ctx context.Context) string { return m.rootPath(ctx) }
+
 // rootPath is the folder as set, whatever its state: where the installed
 // files are looked for.
 func (m *Manager) rootPath(ctx context.Context) string {

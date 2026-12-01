@@ -111,7 +111,7 @@ func (s *FileOpsService) Rename(file int64, name string) (api.FileRow, error) {
 // renameFile gives the file at path another name, on disk and in its row.
 func (k *Core) renameFile(ctx context.Context, f c.File, path, name string) error {
 	to := filepath.Join(filepath.Dir(path), name)
-	if err := k.Plat.Rename(path, to); err != nil {
+	if err := k.Files.Rename(ctx, path, to); err != nil {
 		return renameError(err, f.Name)
 	}
 	log.Printf("rename: %s to %s", path, name)
@@ -164,7 +164,7 @@ func (s *FileOpsService) RenameDir(dir int64, name string) (api.DirNode, error) 
 func (k *Core) renameDir(ctx context.Context, d c.Dir, name string) error {
 	to := filepath.Join(filepath.Dir(d.Path), name)
 	resume := k.releaseWatches(ctx, d.Path)
-	if err := k.Plat.Rename(d.Path, to); err != nil {
+	if err := k.Files.Rename(ctx, d.Path, to); err != nil {
 		resume(d.Path)
 		return renameError(err, d.Name)
 	}

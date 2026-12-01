@@ -69,7 +69,7 @@ func verifyLibrary(path string) func(ctx context.Context) error {
 // (after an update or an unclean end), and reports whether it did (design
 // boards "Start-up" and 44). A newer file is never opened or changed, and a
 // damaged one is never updated.
-func databasesFirst(folder app.DataFolder, plat contracts.Platform, sessions *app.Sessions) bool {
+func databasesFirst(folder app.DataFolder, plat contracts.Platform, files contracts.Files, sessions *app.Sessions) bool {
 	dir := folder.Path
 	updates, newer := updatesOf(dir)
 	lib := filepath.Join(dir, sqlitelib.FileName)
@@ -94,7 +94,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, sessions *ap
 			return app.NewUpdatingService(dir, updates, restart, quit)
 		})
 	default:
-		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat)
+		plan := checkPlan(dir, lib, cmp.Or(reason, api.CheckUpdated), plat, files)
 		runStartupSized(dir, checkWindow, func(_ func(string) (string, error), restart, quit func()) *app.StartupService {
 			return app.NewCheckingService(dir, plan, updates, sessions, restart, quit)
 		})
@@ -103,7 +103,7 @@ func databasesFirst(folder app.DataFolder, plat contracts.Platform, sessions *ap
 }
 
 // checkPlan is what the start-up window checks in library.db at lib.
-func checkPlan(dir, lib, reason string, plat contracts.Platform) app.LibraryCheckPlan {
+func checkPlan(dir, lib, reason string, plat contracts.Platform, files contracts.Files) app.LibraryCheckPlan {
 	return app.LibraryCheckPlan{
 		Path: lib, Reason: reason, Version: version,
 		Settle: func(ctx context.Context) error {
@@ -116,7 +116,9 @@ func checkPlan(dir, lib, reason string, plat contracts.Platform) app.LibraryChec
 		},
 		ReadBytes:  func() (int64, error) { return plat.ProcessReadBytes(os.Getpid()) },
 		LastExport: func() (string, time.Time) { return app.ReadLastExport(dir) },
-		ShowLog:    func() error { return plat.RevealInFileManager(filepath.Join(app.LogDir(dir), app.LogName)) },
+		ShowLog: func() error {
+			return files.Reveal(context.Background(), filepath.Join(app.LogDir(dir), app.LogName))
+		},
 	}
 }
 

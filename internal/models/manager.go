@@ -43,6 +43,7 @@ var _ Runtime = (*worker.Supervisor)(nil)
 type Manager struct {
 	store Store
 	plat  c.Platform
+	files c.Files   // the models folder is the app's own: the audit passes it by (ADR 0050 §6)
 	cat   Catalogue // the built-in one, or merged with a fetched one
 	http  *http.Client
 
@@ -91,14 +92,14 @@ type job struct {
 }
 
 // NewManager makes the manager over the built-in catalogue.
-func NewManager(store Store, plat c.Platform, programDir string) (*Manager, error) {
+func NewManager(store Store, plat c.Platform, files c.Files, programDir string) (*Manager, error) {
 	cat, err := BuiltIn()
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
-		store: store, plat: plat, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
+		store: store, plat: plat, files: files, cat: cat, builtIn: cat, http: newClient(plat), ProgramDir: programDir,
 		clock: time.Now, sameDrive: sameVolume, saveEvery: 2 * time.Second, emitEvery: 500 * time.Millisecond,
 		jobs: map[string]*job{}, baseCtx: ctx, cancelBase: cancel,
 	}, nil

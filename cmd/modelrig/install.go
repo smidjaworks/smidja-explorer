@@ -135,7 +135,7 @@ func newManager(lib *sqlitelib.Library, exe string) (*models.Manager, func(), er
 	if err != nil {
 		return nil, nil, err
 	}
-	mgr, err := models.NewManager(lib, platform.New(), filepath.Dir(exe))
+	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe))
 	if err != nil {
 		return nil, nil, err
 	}

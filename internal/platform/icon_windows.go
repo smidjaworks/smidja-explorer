@@ -4,6 +4,7 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"image"
@@ -111,8 +112,8 @@ const (
 // picture it had not drawn yet.
 var errBlankIcon = errors.New("the shell gave a blank icon")
 
-// FileIcon gives the icon of a type (".psd") or of a file's own (a full path).
-func (native) FileIcon(name string, size int) ([]byte, error) {
+// Icon gives the icon of a type (".psd") or of a file's own (a full path).
+func (disk) Icon(_ context.Context, name string, size int) ([]byte, error) {
 	if !filepath.IsAbs(name) && !strings.HasPrefix(name, ".") {
 		return nil, fmt.Errorf("icon of %q: not a type", name)
 	}

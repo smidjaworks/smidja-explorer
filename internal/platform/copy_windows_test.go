@@ -4,6 +4,7 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -33,7 +34,7 @@ func TestCopyFileKeepsTimeAndNeverReplaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	var seen int64
-	if err := (native{}).CopyFile(from, to, func(done int64) bool { seen = done; return true }); err != nil {
+	if err := (disk{}).CopyFile(context.Background(), from, to, func(done int64) bool { seen = done; return true }); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(to)
@@ -41,7 +42,7 @@ func TestCopyFileKeepsTimeAndNeverReplaces(t *testing.T) {
 		t.Fatalf("copy: %v, time %v, progress %d", err, info.ModTime(), seen)
 	}
 	putFile(t, from, []byte("other"))
-	err = (native{}).CopyFile(from, to, nil)
+	err = (disk{}).CopyFile(context.Background(), from, to, nil)
 	if !errors.Is(err, contracts.ErrNameTaken) {
 		t.Fatalf("copy onto a file: %v, want ErrNameTaken", err)
 	}
@@ -54,7 +55,7 @@ func TestCopyFileStoppedLeavesNothing(t *testing.T) {
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "big.bin"), filepath.Join(dir, "copy.bin")
 	putFile(t, from, bytes.Repeat([]byte{7}, 8<<20))
-	err := (native{}).CopyFile(from, to, func(int64) bool { return false })
+	err := (disk{}).CopyFile(context.Background(), from, to, func(int64) bool { return false })
 	if !errors.Is(err, contracts.ErrCancelled) {
 		t.Fatalf("stopped copy: %v, want ErrCancelled", err)
 	}
@@ -74,11 +75,11 @@ func TestMoveFileNeverReplaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	putFile(t, to, []byte("there"))
-	if err := (native{}).MoveFile(from, to, nil); !errors.Is(err, contracts.ErrNameTaken) {
+	if err := (disk{}).MoveFile(context.Background(), from, to, nil); !errors.Is(err, contracts.ErrNameTaken) {
 		t.Fatalf("move onto a file: %v, want ErrNameTaken", err)
 	}
 	moved := filepath.Join(dir, "sub", "b.png")
-	if err := (native{}).MoveFile(from, moved, nil); err != nil {
+	if err := (disk{}).MoveFile(context.Background(), from, moved, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(from); !os.IsNotExist(err) {
@@ -101,11 +102,11 @@ func TestMoveFileToAnotherDrive(t *testing.T) {
 	}
 	from, to := filepath.Join(abs, "a.bin"), filepath.Join(there, "a.bin")
 	putFile(t, from, bytes.Repeat([]byte{1}, 3<<20))
-	if err := (native{}).Rename(from, to); !errors.Is(err, contracts.ErrOtherDrive) {
+	if err := (disk{}).Rename(context.Background(), from, to); !errors.Is(err, contracts.ErrOtherDrive) {
 		t.Fatalf("rename across drives: %v, want ErrOtherDrive", err)
 	}
 	var seen int64
-	if err := (native{}).MoveFile(from, to, func(done int64) bool { seen = done; return true }); err != nil {
+	if err := (disk{}).MoveFile(context.Background(), from, to, func(done int64) bool { seen = done; return true }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(from); !os.IsNotExist(err) || seen != 3<<20 {
@@ -165,7 +166,7 @@ func TestMoveFileToAnotherDriveOfAHeldFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = (native{}).MoveFile(from, to, nil)
+	err = (disk{}).MoveFile(context.Background(), from, to, nil)
 	windows.CloseHandle(h)
 	t.Logf("moving a held file to another drive: %v", err)
 	_, serr := os.Stat(from)
@@ -208,13 +209,13 @@ func TestRemoveEmptyDirKeepsAFolderWithFiles(t *testing.T) {
 		}
 	}
 	putFile(t, filepath.Join(full, "keep.png"), []byte("k"))
-	if err := (native{}).RemoveEmptyDir(full); !errors.Is(err, contracts.ErrNotEmpty) {
+	if err := (disk{}).RemoveEmptyDir(context.Background(), full); !errors.Is(err, contracts.ErrNotEmpty) {
 		t.Fatalf("remove a folder with a file: %v, want ErrNotEmpty", err)
 	}
 	if _, err := os.Stat(filepath.Join(full, "keep.png")); err != nil {
 		t.Fatal(err)
 	}
-	if err := (native{}).RemoveEmptyDir(empty); err != nil {
+	if err := (disk{}).RemoveEmptyDir(context.Background(), empty); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -26,7 +26,7 @@ const emitEvery = 100 * time.Millisecond
 
 // Engine runs the transfers one after another. Create it with New.
 type Engine struct {
-	disk    Disk
+	disk    c.Files
 	lib     Library
 	changed func(State) // told of every change, at most every emitEvery
 	// sending is held from a state's snapshot to the end of its changed
@@ -62,7 +62,7 @@ type job struct {
 }
 
 // New starts the engine's goroutine; Close ends it.
-func New(disk Disk, lib Library, changed func(State)) *Engine {
+func New(disk c.Files, lib Library, changed func(State)) *Engine {
 	ctx, stop := context.WithCancel(context.Background())
 	e := &Engine{disk: disk, lib: lib, changed: changed, wake: make(chan struct{}, 1), stop: stop, done: make(chan struct{})}
 	go e.loop(ctx)

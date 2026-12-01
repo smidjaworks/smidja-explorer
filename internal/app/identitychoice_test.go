@@ -41,7 +41,7 @@ func scanTwin(t *testing.T, k *Core, dir, name string) c.FileID {
 func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()
-	k := NewCore(memlib.New(), platform.NewFake())
+	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	ev := &events{}
 	k.Scans.Emit = ev.add
 	lib := NewLibraryService(k)
@@ -85,7 +85,7 @@ func TestIdentityChoicesAreListedAndChosen(t *testing.T) {
 func TestIdentityChoiceOfNoneKeepsANewFile(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()
-	k := NewCore(memlib.New(), platform.NewFake())
+	k := NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "one"), "x.png")
 	b := scanTwin(t, k, filepath.Join(root, "two"), "x.png")
@@ -109,7 +109,7 @@ func TestIdentityTakesTheFileMissingLast(t *testing.T) {
 	mem := memlib.New()
 	now := time.Date(2026, 11, 26, 9, 0, 0, 0, time.UTC)
 	mem.SetClock(func() time.Time { return now })
-	k := NewCore(mem, platform.NewFake())
+	k := NewCore(mem, platform.NewFake(), platform.NewFake())
 	lib := NewLibraryService(k)
 	a := scanTwin(t, k, filepath.Join(root, "one", "pics"), "x.png")
 	b := scanTwin(t, k, filepath.Join(root, "two", "pics"), "x.png")

@@ -42,7 +42,7 @@ text{fill:#e7ebf3}
 <text x="165" y="59" class="s" text-anchor="middle">full screen, battery</text>
 <rect x="330" y="20" width="510" height="50" rx="25" class="ext"/>
 <text x="585" y="41" class="t" text-anchor="middle">Windows change notices</text>
-<text x="585" y="59" class="s" text-anchor="middle">Platform.Watch: a folder and everything below it</text>
+<text x="585" y="59" class="s" text-anchor="middle">Files.Watch: a folder and everything below it</text>
 <rect x="890" y="20" width="510" height="50" rx="25" class="ext"/>
 <text x="1145" y="41" class="t" text-anchor="middle">The owner, in the UI</text>
 <text x="1145" y="59" class="s" text-anchor="middle">expands a folder, changes a setting</text>

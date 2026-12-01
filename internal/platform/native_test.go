@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -33,24 +34,26 @@ func TestNative(t *testing.T) {
 		t.Errorf("DriveKind(%s) = %q, %v", dir, kind, err)
 	}
 
-	created, err := p.CreatedTime(file)
+	files := NewFiles()
+	entry, err := files.Stat(context.Background(), file)
+	created := entry.Created
 	if err != nil || time.Since(created) > time.Minute || time.Since(created) < -time.Minute {
-		t.Errorf("CreatedTime = %v, %v; want about now", created, err)
+		t.Errorf("Stat's created time = %v, %v; want about now", created, err)
 	}
 
 	info, _ := os.Stat(file)
 	if got := Created(info); !got.Equal(created) {
-		t.Errorf("Created(info) = %v, CreatedTime(path) = %v", got, created)
+		t.Errorf("Created(info) = %v, Stat(path).Created = %v", got, created)
 	}
 	if Hidden(info) {
 		t.Errorf("a plain file is reported hidden")
 	}
 
-	if _, ok, err := p.ReadOrigin(file); ok || err != nil {
+	if _, ok, err := files.ReadOrigin(context.Background(), file); ok || err != nil {
 		t.Errorf("ReadOrigin of a local file: ok=%v err=%v", ok, err)
 	}
 	// Only the refusal is tested: opening a real file would start a program.
-	if err := p.Open(filepath.Join(dir, "gone.txt")); !errors.Is(err, fs.ErrNotExist) {
+	if err := files.OpenWithSystem(context.Background(), filepath.Join(dir, "gone.txt")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Open of a file that is not there: %v", err)
 	}
 	if _, err := p.Activity(nil); err != nil {

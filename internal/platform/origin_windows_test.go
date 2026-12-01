@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -22,7 +23,7 @@ func TestReadOriginFromZoneIdentifier(t *testing.T) {
 	if err := os.WriteFile(file+":Zone.Identifier", []byte(zone), 0o644); err != nil {
 		t.Skipf("this volume has no alternate data streams: %v", err)
 	}
-	o, ok, err := New().ReadOrigin(file)
+	o, ok, err := NewFiles().ReadOrigin(context.Background(), file)
 	if err != nil || !ok || o.Zone != 3 || o.HostURL != "https://cdn.example.test/pic.png" || o.ReferrerURL != "https://example.test/post/1" {
 		t.Errorf("got %+v ok=%v err=%v", o, ok, err)
 	}
@@ -33,7 +34,7 @@ func TestReadOriginWithoutStream(t *testing.T) {
 	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	o, ok, err := New().ReadOrigin(file)
+	o, ok, err := NewFiles().ReadOrigin(context.Background(), file)
 	if err != nil || ok || o != (contracts.Origin{}) {
 		t.Errorf("got %+v ok=%v err=%v", o, ok, err)
 	}

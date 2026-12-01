@@ -186,7 +186,7 @@ func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 	if entries, err := os.ReadDir(path); err != nil || len(entries) > 0 {
 		return api.UndoFileChanged
 	}
-	if err := k.Plat.RemoveEmptyDir(path); err != nil {
+	if err := k.Files.RemoveEmptyDir(ctx, path); err != nil {
 		return api.UndoFileFailed
 	}
 	return ""
@@ -208,7 +208,7 @@ func turnDeletes(k *Core, ctx context.Context, paths []c.PathChange, back bool) 
 	var r api.UndoResult
 	dirs := map[string]string{}
 	for _, p := range paths {
-		if why := restoreError(k.Plat.Restore(p.Before, p.At)); why != "" {
+		if why := restoreError(k.Files.Restore(ctx, p.Before, p.At)); why != "" {
 			leave(&r, p.Before, why)
 			continue
 		}
@@ -310,7 +310,7 @@ func (k *Core) removeMade(ctx context.Context, paths []c.PathChange) {
 		if p.Kind != c.PathDir || p.Before != "" {
 			continue
 		}
-		if err := k.Plat.RemoveEmptyDir(p.After); err == nil {
+		if err := k.Files.RemoveEmptyDir(ctx, p.After); err == nil {
 			k.relist(ctx, filepath.Dir(p.After))
 		}
 	}
