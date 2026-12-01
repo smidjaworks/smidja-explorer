@@ -20,7 +20,10 @@ The control that starts an action.
 | `iconOnly` | `boolean` | Square button; give it an `aria-label`. |
 | `pressed` | `boolean` | Makes it a toggle, with `aria-pressed`: the `chip` fill and 600 weight while `true`. Leave out for a button that is not a toggle. |
 | `disabled` | `boolean` |  |
+| `muted` | `boolean` | Words in `mute`, for an action that leads nowhere now but is not disabled. |
+| `type` | `'button' \| 'submit'` | Default `button`; `submit` inside a form. |
 | `title` | `string` | Tooltip. |
+| `aria-label` | `string` | Names an icon-only button. |
 | `onClick` | `() => void` |  |
 | `children` | `ReactNode` | The label: say what happens. |
 

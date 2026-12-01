@@ -20,7 +20,7 @@ Closed on 2026-12-01: G10 (switching the embedding model: the new one is pending
 | 10 | The four browser boards have three different toolbars | The code has one `Toolbar` (`views/Toolbar.tsx`); open for the boards only, redrawn to it |
 | 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped: Dialog keeps two actions |
 | 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are laid out by hand | Open: `views/Queue.tsx` writes a raw `<table>`, and about ten settings and tag views lay out their rows by hand; a table component (sortable, as the owner asked for lists) goes into the design system first |
-| 22 | Some props the screens use are not on the component pages | Open, low: the code is strictly typed now; the design system's component pages are checked against it |
+| 22 | Some props the screens use are not in the typings or the component pages | Closed in the final sweep (item 15): the typings and pages of Button, Field, Chip, SidebarRow, GridTile, Picker and IconPicker list every prop `frontend/src/ui` takes; only the controlled props (`defaultChecked`) and Popover's `at` and `closable` differ, as `frontend/src/ui/README.md` says |
 | 23 | The tile state "cut" stands for things that are not cut | Open: it is now used for a duplicate copy that is gone (`views/DuplicatesGroup.tsx`); a state of its own for a gone or unreachable file or folder |
 | 24 | Flip and Grey drawn as exclusive choices | The code has the flips as buttons and Grey as a switch; open for the board only: `AtelierViewer` still draws "Fit, 100%, Flip, Grey" as one segmented control |
 

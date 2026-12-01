@@ -13,13 +13,13 @@ export interface PickerProps {
   size?: "md" | "lg";
   /** Set the value in mono type, for paths. */
   mono?: boolean;
-  /** The menu with the choices is open. */
+  /** What it opens is open. */
   expanded?: boolean;
-  /** Opens the menu with the choices. */
+  /** Opens what it opens. */
   onClick?: () => void;
 }
 
-/** A field that opens a list of choices. */
+/** The look of a button that shows the current choice, for one that opens something else, such as a folder dialog. */
 export function Picker({
   value,
   label,

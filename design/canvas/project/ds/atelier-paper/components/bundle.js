@@ -137,7 +137,7 @@
   }
 
   function Picker(p) {
-    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, 'aria-haspopup': 'listbox' },
+    return h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg', p.className), onClick: p.onClick, 'aria-haspopup': 'menu', 'aria-expanded': !!p.expanded },
       p.label ? h('span', { className: 'ap-picker__label' }, p.label) : null,
       h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value || p.children),
       h(Icon, { name: 'chevron-down', size: 12 }));
@@ -178,7 +178,7 @@
       if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && p.onMenu) { e.preventDefault(); p.onMenu(); }
     }
     var kids = pressable ? [h.apply(null, ['button', { type: 'button', className: 'ap-chip__press', 'aria-label': p.pressLabel, onClick: p.onClick, onKeyDown: onKeyDown }].concat(body)), menu, x] : body.concat([menu, x]);
-    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.warning && 'has-warning', p.className), title: p.title }].concat(kids));
+    return h.apply(null, ['span', { className: cx('ap-chip', 'ap-chip--' + variant, p.muted && 'is-muted', pressable && 'is-pressable', p.warning && 'has-warning', p.className), title: p.title, onContextMenu: p.onContextMenu }].concat(kids));
   }
 
   function Badge(p) {
@@ -260,7 +260,7 @@
   function SidebarRow(p) {
     var level = parseFloat(p.level) || (p.nested ? 1 : 0);
     return h('button', {
-      type: 'button', onClick: p.onClick, title: p.title, 'aria-current': p.current ? 'page' : undefined,
+      type: 'button', onClick: p.onClick, onContextMenu: p.onContextMenu, title: p.title, 'aria-current': p.current ? 'page' : undefined,
       className: cx('ap-row', p.current && 'is-current', p.hovered && 'is-hover', p.muted && 'is-muted', (p.tint === 'cool' || p.tint === 'warm') && 'ap-row--' + p.tint, p.className),
       style: level ? { paddingLeft: 10 + 16 * level } : undefined
     }, p.icon ? h(Icon, { name: p.icon }) : null,
@@ -408,7 +408,8 @@
     return h('div', { ref: ref, className: cx('ap-iconpick', tint !== 'ink' && 'ap-iconpick--' + tint, p.className), role: 'group', 'aria-label': p['aria-label'], onKeyDown: onKeyDown },
       h('div', { className: 'ap-iconpick__grid' },
         icons.map(function (n) {
-          return h('button', { key: n, type: 'button', title: n, 'aria-label': n, 'aria-pressed': n === p.value, tabIndex: n === reachable ? 0 : -1, onClick: function () { if (p.onChange) p.onChange(n); } }, h(Icon, { name: n }));
+          var name = p.iconLabel ? p.iconLabel(n) : n;
+          return h('button', { key: n, type: 'button', title: name, 'aria-label': name, 'aria-pressed': n === p.value, tabIndex: n === reachable ? 0 : -1, onClick: function () { if (p.onChange) p.onChange(n); } }, h(Icon, { name: n }));
         })),
       tints.length ? h('div', { className: 'ap-iconpick__tints' }, tints.map(function (t) {
         return h('button', { key: t.value, type: 'button', className: 'ap-iconpick__tint--' + t.value, title: t.label, 'aria-label': t.label, 'aria-pressed': t.value === tint, onClick: function () { if (p.onTint) p.onTint(t.value); } });
@@ -430,7 +431,7 @@
         state !== 'error' && has(p.icon) ? h('img', { className: 'ap-tile__icon', src: p.icon, alt: '', onError: p.onIconError }) : null,
         state !== 'error' && has(p.kind) ? h('span', { className: 'ap-mono' }, p.kind) : null,
         p.badge ? h('span', { className: 'ap-tile__badge' }, p.badge) : null,
-        has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel }, p.medium)) : null,
+        has(p.medium) && !flat ? h('span', { className: 'ap-tile__medium' }, h(MediumBadge, { state: p.mediumState, stateLabel: p.mediumStateLabel, title: p.mediumTitle }, p.medium)) : null,
         p.corner ? h('span', {
           className: cx('ap-tile__corner', p.cornerShown && 'is-shown'),
           onMouseDown: function (e) { e.stopPropagation(); },

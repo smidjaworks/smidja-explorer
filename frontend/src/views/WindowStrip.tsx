@@ -43,6 +43,7 @@ function IndexPill(): JSX.Element | null {
   );
 }
 
+/** The strip at the top of the window: the tabs, the pills of the work going on, and the window's buttons. */
 export function WindowStrip(): JSX.Element {
   useWindowKey(onTabKey);
   return (

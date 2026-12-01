@@ -11,11 +11,13 @@ A place to type or pick a value.
 | Prop | Type | Notes |
 |---|---|---|
 | `label` | `string` | Shown above in `mute`. Without one, pass `aria-label`. |
+| `aria-label` | `string` | Names the field when it has no label; default the placeholder. |
 | `value` | `string` | With `onChange` it is controlled; without, it is the starting text. |
 | `placeholder` | `string` | An example, never the label. |
 | `error` | `string` | The reason, shown under the field in `danger`. |
 | `hint` | `string` | Shown under the field in `mute`; hidden while there is an error. |
 | `search` | `boolean` | Search look: magnifier icon and `radius-md`. |
+| `rounded` | `boolean` | `radius-md` without the magnifier, for the address bar. |
 | `keyHint` | `string` | Key hint at the right edge, such as `Ctrl K`. |
 | `size` | `'md' \| 'lg'` | 32 or 40px tall. `lg` is for the one main search of a screen. |
 | `multiline` | `boolean` | A note field, several lines tall. |

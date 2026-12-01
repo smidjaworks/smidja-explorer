@@ -78,6 +78,7 @@ function RunningText(): JSX.Element {
   );
 }
 
+/** The Queue's heading for the state of the work: its words and its buttons. */
 function headingParts(h: queue.Heading): JSX.Element {
   switch (h.kind) {
     case "running":

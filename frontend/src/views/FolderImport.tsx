@@ -92,11 +92,23 @@ function PlacePickers({ choices }: ChoicesDialogProps): JSX.Element {
   const refused = fi.refused.value;
   return (
     <>
-      <span class="picker-anchor" onClick={() => void fi.chooseFrom(t("folderImport.pickFrom"))}>
-        <Picker label={t("folderImport.from")} value={choices.from || t("folderImport.choose")} mono fill />
+      <span class="picker-anchor">
+        <Picker
+          label={t("folderImport.from")}
+          value={choices.from || t("folderImport.choose")}
+          mono
+          fill
+          onClick={() => void fi.chooseFrom(t("folderImport.pickFrom"))}
+        />
       </span>
-      <span class="picker-anchor" onClick={() => void fi.chooseInto(t("folderImport.pickInto"))}>
-        <Picker label={t("folderImport.into")} value={choices.into || t("folderImport.choose")} mono fill />
+      <span class="picker-anchor">
+        <Picker
+          label={t("folderImport.into")}
+          value={choices.into || t("folderImport.choose")}
+          mono
+          fill
+          onClick={() => void fi.chooseInto(t("folderImport.pickInto"))}
+        />
       </span>
       {refused ? (
         <p class="folder-import__error" role="alert">

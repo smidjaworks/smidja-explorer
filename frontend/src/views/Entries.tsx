@@ -37,6 +37,7 @@ function sectionsFor(mode: s.ViewMode, dirs: readonly DirNode[], files: Files): 
   return mode === "list" ? listSections(dirs, files) : gridSections(dirs, files);
 }
 
+/** One entry drawn as the view mode draws it: a row of the table, a line of the list, or a tile. */
 function cellFor(mode: s.ViewMode, props: CellProps): JSX.Element {
   if (mode === "details") return <DetailsRow {...props} />;
   return mode === "list" ? <ListCell {...props} /> : <GridCell {...props} />;

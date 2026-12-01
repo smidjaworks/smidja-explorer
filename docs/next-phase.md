@@ -214,6 +214,8 @@ Item 12 needs no new data. The evidence already carries producer `classifier`, w
 
 ## Part 4: build round A
 
+Done 2026-12-01: items 9, 12, 3 + 8 and 2 are built and merged, and boards 57 to 60 are in step with what was built. Nothing is left of this part.
+
 Each item is its own worktree. The order follows what each depends on.
 
 1. **Item 9, the viewer.**
@@ -223,8 +225,10 @@ Each item is its own worktree. The order follows what each depends on.
   - Batches: `BatchListDTO` gains the ids of a few pictures for each batch, for the row's small pictures. Opening the viewer from a batch loads that batch's files.
    - Tests in `viewer.test.ts` cover the list source and the closing.
    - This is the biggest change of the round, so do it first.
+   - Built 2026-12-01 on `feat/viewer-look`; the look-only viewer shows the file's Source whatever folder the browser shows.
 2. **Item 12, the source chips and labels.**
    - Change `reviewText.ts` and add the i18n keys. Use one chip component, from the design system, in `ReviewFile`, `ReviewGroup`, `ViewerSuggestions` and `ViewerTaggers`.
+   - Built 2026-12-01 on `feat/suggestion-sources`.
 3. **Items 3 and 8, which tags show.** Built 2026-12-01 on `feat/tag-display-ui`.
    - Built on parts 2a and 2b.
    - Add the Settings section, then "Applies to" in the tag manager and the tag menu.
@@ -250,6 +254,8 @@ Agreed with the owner 2026-12-01; each board ends with an "Agreed 2026-12-01" no
 
 ## Part 6: build round B
 
+Done 2026-12-01: items 11 + 13, 14, 4 and 10 are built and merged, each board with its "As built" note. What is left is in those notes: an import's result has no Not copied list and no danger toast, as it keeps no count of failures.
+
 These items do not depend on each other and can run in parallel.
 
 - **Items 11 and 13, Queues.**
@@ -274,6 +280,22 @@ These items do not depend on each other and can run in parallel.
   - Built 2026-12-01 on its branch: `lookalikes.ts` reads the members (`members`, `whyOf`, `inOrder`, `spread`, `isSplit`, `fileOrder`, `why`, `taken`), and `views/lookalikeText.ts` words them. Under the heading the three facts; "split" in the list; each tile captioned with its likeness and reason, the whole sentence as its tooltip; "Why it is here" from the menu or I; most or least alike first. "Tags for all" is the tag field with its tags as chips; Tag all makes new names with `TagAPI.Create` and calls `AddMany` once. The step of `AddMany` keeps the second tag's name, so the toast of two names both. Board 64 has its "As built" note.
 
 ## Part 7: review of the UI components (item 15)
+
+Done 2026-12-01 with the final sweep (`chore/final-sweep`):
+
+- Every component in `frontend/src/ui` and `frontend/src/views` has an exported `interface` props type, destructures its props in the signature (or hands them on whole to a part), returns `JSX.Element` and has a one-line doc comment; there is no `any`, `as` cast or `@ts-ignore`, and the only `!` are on refs read inside effects. The last few were fixed: `PairProps` exported, `RenamingLine` given its own props type, doc comments on `WindowStrip` and four helpers.
+- One pattern, one component: an other name's menu in the tag manager floats through `Floating` as every chip's menu does, where it was drawn in the row; the import's From and Into pickers take their press through `Picker`'s `onClick`.
+- No interface text outside `i18n`. Four row heights use `--control-sm` in place of 28px; three unused rules are gone from `style.css`.
+- `Switch` and `Slider` have their tests; every `ui/` component with behaviour has one.
+- The design system's typings and pages list every prop `ui/` takes (`docs/review.md`, finding 22): Button `muted`, `type`, `aria-label`; Field `aria-label`, `rounded`; Chip and SidebarRow `onContextMenu`; GridTile `mediumTitle`; Picker `expanded`; IconPicker `iconLabel`. The canvas has the new bundle.
+
+Left, because each would change a screen visibly and needs a board first:
+
+- Panel titles drawn as styled spans, not `Heading`: Review, Tags, Duplicates, a tag pair, the Settings bar, the Batches bar, the model cards, the join help and the keyboard help's groups. Their 13 px strong type is none of `Heading`'s four levels; the design system has to say whether a level is added or the titles move to level 2.
+- The sort panel behind "More" is a hand-made popover, and the keyboard help a hand-made dialog; `Popover` and `Dialog` draw a different head and footer.
+- "Add a program" in Settings › Background work opens its `Menu` by hand; as a `MenuButton` it would gain a chevron.
+- The details view's renaming row is a copy of `ListRow`, because the name field's error must show outside the row.
+- The design system keeps its three thin aliases (`SectionLabel`, `GroupHeader`, `StatusPill`): 39 boards still use them, and moving the boards to `Heading` and `Status` is a design change of its own.
 
 The choices below are made in the design system early, before design round A, as the section "Consistency in every part" says. The sweep of the code comes last. Then bring the canvas sources in `design/` into step. Found today:
 

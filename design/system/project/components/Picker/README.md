@@ -13,6 +13,7 @@ The look of a button that shows the current choice. To open a Menu from it, use 
 | `fill` | `boolean` | Stretch to the width of the container. |
 | `size` | `'md' \| 'lg'` | 32 or 40px tall. |
 | `mono` | `boolean` | Set the value in mono type, for paths. |
+| `expanded` | `boolean` | What it opens is open: `aria-expanded`. |
 | `onClick` | `() => void` | Opens what it chooses from. |
 
 Mount it as `AtelierPaper.Picker`.

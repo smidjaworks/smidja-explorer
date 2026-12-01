@@ -36,7 +36,7 @@ const COLUMNS = "minmax(0, 1fr) 120px repeat(4, 180px)";
 const SUGGEST = 0.6;
 
 /** The two taggers of the screen. */
-interface PairProps {
+export interface PairProps {
   active: Model | undefined;
   other: Model | undefined;
 }

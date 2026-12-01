@@ -17,8 +17,14 @@ export interface ButtonProps {
   /** Makes it a toggle, with aria-pressed: the chip fill and 600 weight while true. Leave out for a button that is not a toggle. */
   pressed?: boolean;
   disabled?: boolean;
+  /** Words in mute, for an action that leads nowhere now but is not disabled. */
+  muted?: boolean;
+  /** Default button; submit inside a form. */
+  type?: 'button' | 'submit';
   /** Tooltip. */
   title?: string;
+  /** Names an icon-only button. */
+  'aria-label'?: string;
   onClick?: () => void;
   /** The label: say what happens. */
   children?: ReactNode;
@@ -69,6 +75,8 @@ export declare function Checkbox(props: CheckboxProps): JSX.Element;
 export interface FieldProps {
   /** Shown above in mute. Without one, pass aria-label. */
   label?: string;
+  /** Names the field when it has no label; default the placeholder. */
+  'aria-label'?: string;
   /** With onChange it is controlled; without, it is the starting text. */
   value?: string;
   /** An example, never the label. */
@@ -79,6 +87,8 @@ export interface FieldProps {
   hint?: string;
   /** Search look: magnifier icon and radius-md. */
   search?: boolean;
+  /** radius-md without the magnifier, for the address bar. */
+  rounded?: boolean;
   /** Key hint at the right edge, such as Ctrl K. */
   keyHint?: string;
   /** 32 or 40px tall. lg is for the one main search of a screen. */
@@ -122,6 +132,8 @@ export interface ChipProps {
   warningLabel?: string;
   /** Tooltip of the chip: where the tag or name came from. */
   title?: string;
+  /** A right click, such as for the menu of the tag. */
+  onContextMenu?: (event: MouseEvent) => void;
   /** Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press. */
   onMenu?: () => void;
   /** Names the menu button, such as More for 申鶴. Default More. */
@@ -189,6 +201,8 @@ export interface SidebarRowProps {
   /** Colour of the icon, for a pin the owner coloured: thumb-cool or thumb-warm. Default the text colour; a muted row stays mute. */
   tint?: 'cool' | 'warm';
   onClick?: () => void;
+  /** A right click, such as for the menu of a tag. */
+  onContextMenu?: (event: MouseEvent) => void;
 }
 export declare function SidebarRow(props: SidebarRowProps): JSX.Element;
 
@@ -221,6 +235,8 @@ export interface GridTileProps {
   mediumState?: 'confirmed' | 'suggested';
   /** The state in words, for the badge's tooltip. */
   mediumStateLabel?: string;
+  /** The badge's tooltip in full, such as Art: sketch, suggested; default the medium and the state. */
+  mediumTitle?: string;
   /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
   label?: string | ReactNode;
   /** Placeholder colour for mockups. */
@@ -370,6 +386,8 @@ export interface IconPickerProps {
   value?: IconName;
   /** Called with the icon pressed. */
   onChange?: (name: IconName) => void;
+  /** The name of an icon, read out and shown as a tooltip. Default the icon's own name. */
+  iconLabel?: (name: IconName) => string;
   /** The colours to choose from, in a row under the icons; none, no row. */
   tints?: {value: 'ink' | 'cool' | 'warm', label: string}[];
   /** The chosen colour; the icons are drawn in it. Default ink. */
@@ -724,6 +742,8 @@ export interface PickerProps {
   size?: 'md' | 'lg';
   /** Set the value in mono type, for paths. */
   mono?: boolean;
+  /** What it opens is open: aria-expanded. */
+  expanded?: boolean;
   /** Opens what it chooses from. */
   onClick?: () => void;
 }

@@ -26,8 +26,8 @@
   },
   "lastChange": {
     "by": "Claude",
-    "at": "2026-12-01T20:30:00Z",
+    "at": "2026-12-01T22:00:00Z",
     "via": "Claude Code",
-    "note": "UI port in step: MenuButton takes mono, disabled, menuLabel and title; Toast takes onTimeout and leaves by itself after 6 s, 10 s with an action, held under the pointer, a failure staying; Popover's closable is for boards only."
+    "note": "Final sweep (item 15): the typings and pages list every prop the screens use. Button takes muted, type and aria-label; Field aria-label and rounded; Chip and SidebarRow onContextMenu; GridTile mediumTitle; Picker expanded; IconPicker iconLabel."
   }
 }
