@@ -170,7 +170,7 @@ func linkDerived(ctx context.Context, tx bun.Tx, file c.FileID, s c.Source) erro
 	row.ID, row.FetchedAt = 0, 0
 	if row.PostURL != "" {
 		err := tx.NewSelect().Model((*sourceRow)(nil)).Column("id").
-			Where("post_url = ?", row.PostURL).Where("media_url = ?", row.MediaURL).Scan(ctx, &row.ID)
+			Apply(samePost(row)).Scan(ctx, &row.ID)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}

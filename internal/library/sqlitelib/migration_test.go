@@ -37,7 +37,8 @@ func TestTagIdentityMigratesUpAndDown(t *testing.T) {
 	must(t, err)
 	exec(t, db, oldIdentityRows)
 
-	ran, err := Schema.Migrate(ctx, db, path)
+	through := dbtest.Before(t, Schema, tagIdentity+"_~") // up to tag identity; later migrations are not this test's
+	ran, err := through.Migrate(ctx, db, path)
 	if err != nil || len(ran) != 1 {
 		t.Fatalf("ran %v, %v; want the one migration", ran, err)
 	}
@@ -50,7 +51,7 @@ func TestTagIdentityMigratesUpAndDown(t *testing.T) {
 	wantRows(t, db, "SELECT count(*) FROM name_kinds", "0")
 
 	exec(t, db, "INSERT INTO character_series (character_id, series_id) VALUES (10, 102), (11, 102)")
-	undone, err := Schema.Rollback(ctx, db, path)
+	undone, err := through.Rollback(ctx, db, path)
 	if err != nil || len(undone) != 1 {
 		t.Fatalf("rolled back %v, %v; want the one migration", undone, err)
 	}
@@ -58,7 +59,7 @@ func TestTagIdentityMigratesUpAndDown(t *testing.T) {
 	wantRows(t, db, "SELECT count(*) FROM sqlite_master WHERE name IN ('character_series', 'name_kinds')", "0")
 	wantRows(t, db, "SELECT count(*) FROM pragma_table_info('aliases')", "2")
 	wantRows(t, db, "SELECT after FROM undo_rows WHERE tbl = 'aliases'", `{"text":"heroic","tag_id":10}`)
-	if _, err := Schema.Migrate(ctx, db, path); err != nil {
+	if _, err := through.Migrate(ctx, db, path); err != nil {
 		t.Errorf("up again: %v", err)
 	}
 }

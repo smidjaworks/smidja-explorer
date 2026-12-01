@@ -145,14 +145,19 @@ func bySource(sel *bun.SelectQuery, q c.Query) *bun.SelectQuery {
 		sel = sel.Where(`EXISTS (SELECT 1 FROM batch_files AS b WHERE b.file_id = f.id AND b.batch_id = ?)`, int64(q.Batch))
 	}
 	if q.Site == c.SiteUnknown {
-		return sel.Where(`EXISTS (SELECT 1 FROM source_reads AS sr WHERE sr.file_id = f.id AND sr.site = '')`)
+		return sel.Where(`f.id IN (SELECT sr.file_id FROM source_reads AS sr WHERE sr.site = '')`)
 	}
 	if q.Site != "" {
-		sel = sel.Where(`EXISTS (SELECT 1 FROM file_sources AS fs JOIN sources AS s ON s.id = fs.source_id
-			WHERE fs.file_id = f.id AND s.site_key = ?)`, key(q.Site))
+		sel = sel.Where("f.id IN "+fromSite, key(q.Site))
 	}
 	return sel
 }
+
+// fromSite is the IDs of the files linked to a post of one site, its one
+// argument the site's key. It is read once for the query, as the files
+// with no site known are: as a test for each file, SQLite read every post
+// of the site for every file of the library, minutes for a large site.
+const fromSite = `(SELECT fs.file_id FROM sources AS s JOIN file_sources AS fs ON fs.source_id = s.id WHERE s.site_key = ?)`
 
 // inName tests a word as any part of the file's name; inNameOrIndex also
 // in the file's row of the index. The MATCH value is one bound FTS5 string

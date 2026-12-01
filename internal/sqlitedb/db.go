@@ -19,8 +19,11 @@ import (
 
 // Open opens the file, creating it and its folder if needed, gives it the
 // schema's page size and vacuum mode, and brings its schema up to date.
+//
+// The write-ahead log is copied into the file in the background
+// (CheckpointEvery); the store closes the file with Close.
 func Open(ctx context.Context, path string, schema Schema) (*bun.DB, error) {
-	db, err := Connect(path)
+	db, err := connect(path, true)
 	if err != nil {
 		return nil, err
 	}
@@ -36,23 +39,38 @@ func Open(ctx context.Context, path string, schema Schema) (*bun.DB, error) {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate %s: %w", path, err)
 	}
+	startCheckpoints(db, CheckpointEvery)
 	return db, nil
 }
 
 // Connect opens the file without touching its schema. The migration tool
-// uses it; the stores use Open.
-func Connect(path string) (*bun.DB, error) {
+// uses it; the stores use Open. SQLite copies the log into the file itself.
+func Connect(path string) (*bun.DB, error) { return connect(path, false) }
+
+// connect opens the file; inBackground leaves the copying of the log to
+// the checkpointer.
+func connect(path string, inBackground bool) (*bun.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
 	// WAL lets one part of the app read while another writes. A transaction
 	// takes the write lock when it starts, so two writers queue up (for at
-	// most busy_timeout) instead of failing halfway.
+	// most busy_timeout) instead of failing halfway. For a store the log is
+	// copied into the file in the background (CheckpointEvery), not by a
+	// writer.
+	//
+	// Reads go through a memory map of the file, shared by every connection
+	// and the system's cache: with SQLite's own cache of 2 MB a connection
+	// read the pages of a large library again from the file at each count.
 	opts := url.Values{}
 	opts.Add("_pragma", "journal_mode(WAL)")
 	opts.Add("_pragma", "synchronous(NORMAL)")
 	opts.Add("_pragma", "foreign_keys(1)")
 	opts.Add("_pragma", "busy_timeout(10000)")
+	opts.Add("_pragma", fmt.Sprintf("mmap_size(%d)", mmapSize))
+	if inBackground {
+		opts.Add("_pragma", "wal_autocheckpoint(0)")
+	}
 	opts.Add("_txlock", "immediate")
 	dsn := "file:" + filepath.ToSlash(path) + "?" + opts.Encode()
 
@@ -60,8 +78,12 @@ func Connect(path string) (*bun.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return bun.NewDB(sqldb, sqlitedialect.New()), nil
+	return withSlowLog(bun.NewDB(sqldb, sqlitedialect.New())), nil
 }
+
+// mmapSize is how much of a file is read through the memory map: 1 GiB,
+// address space only, of a 64-bit process.
+const mmapSize = 1 << 30
 
 // ConnectReadOnly opens a file that must already be there, for reading
 // only: nothing is created and nothing in it can be changed. The migration

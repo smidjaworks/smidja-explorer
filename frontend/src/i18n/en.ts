@@ -148,7 +148,11 @@ export const en = defineMessages({
   "sources.batch.titleNoSite": "{span} · {folder}",
   "sources.batch.where": "{site} · {folder}",
   "sources.batch.whereNoSite": "{folder}",
-  "sources.batch.showAll": { one: "Show all {count} batch", other: "Show all {count} batches" },
+  "sources.batch.showMore": { one: "Show {count} more batch", other: "Show {count} more batches" },
+  "sources.batch.notListed": {
+    one: "{count} older batch is not listed here",
+    other: "{count} older batches are not listed here",
+  },
   "sources.batch.showFewer": "Show fewer batches",
   "sources.batch.label": "Label",
   "sources.batch.labelPlaceholder": "Such as armor references",

@@ -13,9 +13,11 @@ import (
 // the owner's answers, each one transaction however many files it covers.
 
 // onLibraryDisk keeps the rows of files on disk, not deleted, in the
-// library folders; the query joins files as f.
+// library folders; the query joins files as f. CROSS JOIN keeps the rows
+// first and looks each one's file up: left to choose, SQLite started from
+// the folder list and read every file of the library and its tags.
 func onLibraryDisk(q *bun.SelectQuery, fileColumn string) *bun.SelectQuery {
-	return q.Join("JOIN files AS f ON f.id = " + fileColumn).
+	return q.Join("CROSS JOIN files AS f ON f.id = " + fileColumn).
 		Where("NOT f.missing").Where("f.deleted_at = 0").Where("f.dir_id IN " + inLibraries)
 }
 
