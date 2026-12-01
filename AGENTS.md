@@ -121,6 +121,11 @@ export function Badge({ variant = "count", children }: BadgeProps): JSX.Element 
 - **Every design is made in Claude Design first.** A new or changed screen or component is drawn as a board on the design canvas, from design-system components, and agreed with the owner before UI code is written. A component the system lacks is added to the design system first.
 - UI code follows the design: tokens and components from the design system, no values typed into a stylesheet. When the built UI has to differ, the design is changed in the same change.
 - After a design changes, bring its sources in `design/` in step ([design/README.md](design/README.md)).
+- **Every element and page is consistent, and the design system is always up to date.**
+  - One pattern has one component. The same thing looks and behaves the same everywhere: opening a picture, a state, a heading, a menu, a toast. A view never draws a one-off copy of something the system has.
+  - A new pattern goes into the design system before any board uses it.
+  - Inconsistencies a change touches are fixed in that same change.
+  - Before the merge, the design system, the canvas and their sources in `design/` match the built UI. A change that leaves them behind is unfinished.
 
 | Design | Artifact | Sources |
 |---|---|---|
