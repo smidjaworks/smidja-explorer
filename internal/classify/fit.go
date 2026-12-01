@@ -42,13 +42,14 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 		Version: Version, FittedAt: f.At,
 	}
 	r := newRivalry(f.Tag, ex.Rivals)
+	var k calibration
 	switch {
 	case len(ex.Positives) >= MinPositives && linearReady(len(ex.Positives), len(ex.Negatives)):
 		rule.Kind = c.RuleLinear
-		rule.Weights, rule.Bias, rule.CalibA, rule.CalibB = fitLinear(ex, r)
+		rule.Weights, rule.Bias, k = fitLinear(ex, r)
 	case len(ex.Positives) >= MinPositives:
 		rule.Kind = c.RuleCentroid
-		rule.Weights, rule.CalibA, rule.CalibB = fitCentroid(ex, r)
+		rule.Weights, k = fitCentroid(ex, r)
 	case len(ex.Phrase) > 0:
 		rule.Kind = c.RulePhrase
 		rule.Weights = unit(sumOf([][]float32{ex.Phrase}, len(ex.Phrase)))
@@ -60,7 +61,8 @@ func Fit(f Fitting, ex Examples) (c.ClassifierRule, bool) {
 		return c.ClassifierRule{}, false
 	}
 	if rule.Kind != c.RulePhrase {
-		rule = r.fold(rule)
+		rule.CalibA, rule.CalibB = k.a, k.b
+		rule = r.fold(rule, k.w)
 	}
 	return rule, true
 }
@@ -87,7 +89,7 @@ func Logit(r c.ClassifierRule, v []float32) float64 {
 // as the positive class, the rejections' and the background's cosines to
 // the mean as the negative one, the background at BackgroundWeight; for a
 // medium, in its rivals' softmax, the background split by its phrase.
-func fitCentroid(ex Examples, r rivalry) (weights []float32, a, b float64) {
+func fitCentroid(ex Examples, r rivalry) ([]float32, calibration) {
 	dim := len(ex.Positives[0])
 	sum := sumOf(ex.Positives, dim)
 	centre := unit(sum)
@@ -95,21 +97,15 @@ func fitCentroid(ex Examples, r rivalry) (weights []float32, a, b float64) {
 	for _, p := range ex.Positives {
 		addScaled(sum, p, -1)
 		if others := unit(sum); others != nil {
-			samples = append(samples, sample{score: dot(others, p), pos: true, weight: 1, offset: r.offset(p)})
+			samples = append(samples, r.sample(p, dot(others, p), true))
 		}
 		addScaled(sum, p, 1)
 	}
 	for _, v := range ex.Negatives {
-		samples = append(samples, sample{score: dot(centre, v), weight: 1, offset: r.offset(v)})
+		samples = append(samples, r.sample(v, dot(centre, v), false))
 	}
 	for _, v := range ex.Background {
-		offset, neg, pos := r.background(v)
-		score := dot(centre, v)
-		samples = append(samples, sample{score: score, weight: neg, offset: offset})
-		if pos > 0 {
-			samples = append(samples, sample{score: score, pos: true, weight: pos, offset: offset})
-		}
+		samples = append(samples, r.backgroundSample(v, dot(centre, v)))
 	}
-	a, b = platt(samples)
-	return centre, a, b
+	return centre, platt(samples, r.learnsPhrase())
 }

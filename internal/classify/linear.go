@@ -13,33 +13,28 @@ const (
 	linearRounds = 300
 )
 
-// example is one training vector with its class, its weight, its fold
-// for cross-validation and its rivals' offset (rivalry).
+// example is one training vector with its fold for cross-validation and
+// its sample: its class, its weight and its rivals' offset (rivalry), the
+// score left for its margin.
 type example struct {
-	v      []float32
-	pos    bool
-	weight float64
-	fold   int
-	offset float64
+	v    []float32
+	fold int
+	sample
 }
 
 // trainingSet is the positives and rejections at full weight and the
-// background as weak negatives (for a medium, split by its phrase into
-// negative and positive), each class dealt into the folds in turn.
+// background as weak negatives (for a medium, of the medium by its
+// phrase's share), each class dealt into the folds in turn.
 func trainingSet(ex Examples, r rivalry) []example {
 	out := make([]example, 0, len(ex.Positives)+len(ex.Negatives)+len(ex.Background))
 	for i, v := range ex.Positives {
-		out = append(out, example{v: v, pos: true, weight: 1, fold: i % Folds, offset: r.offset(v)})
+		out = append(out, example{v: v, fold: i % Folds, sample: r.sample(v, 0, true)})
 	}
 	for i, v := range ex.Negatives {
-		out = append(out, example{v: v, weight: 1, fold: i % Folds, offset: r.offset(v)})
+		out = append(out, example{v: v, fold: i % Folds, sample: r.sample(v, 0, false)})
 	}
 	for i, v := range ex.Background {
-		offset, neg, pos := r.background(v)
-		out = append(out, example{v: v, weight: neg, fold: i % Folds, offset: offset})
-		if pos > 0 {
-			out = append(out, example{v: v, pos: true, weight: pos, fold: i % Folds, offset: offset})
-		}
+		out = append(out, example{v: v, fold: i % Folds, sample: r.backgroundSample(v, 0)})
 	}
 	return out
 }
@@ -47,7 +42,7 @@ func trainingSet(ex Examples, r rivalry) []example {
 // fitLinear fits the logistic regression and calibrates its margin: by
 // cross-validation from CrossFrom examples, else on its own margins; for a
 // medium, in its rivals' softmax.
-func fitLinear(ex Examples, r rivalry) (weights []float32, bias, a, b float64) {
+func fitLinear(ex Examples, r rivalry) (weights []float32, bias float64, k calibration) {
 	set := trainingSet(ex, r)
 	weights, bias = logistic(set, len(ex.Positives[0]))
 	var samples []sample
@@ -56,8 +51,7 @@ func fitLinear(ex Examples, r rivalry) (weights []float32, bias, a, b float64) {
 	} else {
 		samples = margins(nil, set, weights, bias)
 	}
-	a, b = platt(samples)
-	return weights, bias, a, b
+	return weights, bias, platt(samples, r.learnsPhrase())
 }
 
 // crossMargins is each example's margin under the rule fitted on the other
@@ -86,7 +80,9 @@ func crossMargins(set []example, dim int) []sample {
 // margins adds each example's margin under w and bias as a sample.
 func margins(out []sample, set []example, w []float32, bias float64) []sample {
 	for _, e := range set {
-		out = append(out, sample{score: dot(w, e.v) + bias, pos: e.pos, weight: e.weight, offset: e.offset})
+		m := e.sample
+		m.score = dot(w, e.v) + bias
+		out = append(out, m)
 	}
 	return out
 }
@@ -126,39 +122,35 @@ func logistic(set []example, dim int) ([]float32, float64) {
 	return w, bias
 }
 
-// balanced is each example's weight in the fit: its own, scaled so each
-// class weighs a half.
-func balanced(set []example) []float64 {
+// classWeights are an example's weights in the fit as a positive and as
+// a negative.
+type classWeights struct{ pos, neg float64 }
+
+// balanced is each example's weights in the fit: its own, split by its
+// share of the positive class (a medium's background by its phrase's), and
+// scaled so each class weighs a half.
+func balanced(set []example) []classWeights {
 	var posW, negW float64
 	for _, e := range set {
-		if e.pos {
-			posW += e.weight
-		} else {
-			negW += e.weight
-		}
+		y := e.share(1)
+		posW += e.weight * y
+		negW += e.weight * (1 - y)
 	}
-	out := make([]float64, len(set))
+	out := make([]classWeights, len(set))
 	for i, e := range set {
-		if e.pos {
-			out[i] = e.weight / (2 * posW)
-		} else {
-			out[i] = e.weight / (2 * negW)
-		}
+		y := e.share(1)
+		out[i] = classWeights{pos: e.weight * y / (2 * posW), neg: e.weight * (1 - y) / (2 * negW)}
 	}
 	return out
 }
 
 // gradient writes the weighted log loss's gradient at w and bias into grad
 // and returns the bias's.
-func gradient(grad []float64, set []example, fw []float64, w []float32, bias float64) float64 {
+func gradient(grad []float64, set []example, fw []classWeights, w []float32, bias float64) float64 {
 	clear(grad)
 	gBias := 0.0
 	for i, e := range set {
-		y := 0.0
-		if e.pos {
-			y = 1
-		}
-		d := fw[i] * (sigmoid(dot(w, e.v)+bias-e.offset) - y)
+		d := (fw[i].pos+fw[i].neg)*sigmoid(dot(w, e.v)+bias-e.offset) - fw[i].pos
 		addScaled(grad, e.v, d)
 		gBias += d
 	}

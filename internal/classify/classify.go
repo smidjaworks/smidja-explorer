@@ -22,8 +22,9 @@ import (
 )
 
 // Version is the fitting code's version, stored with each rule. A rule of
-// another version is fitted again.
-const Version = 1
+// another version is fitted again: 2 learns the weight of a medium's own
+// phrase next to its examples.
+const Version = 2
 
 // The starting values (ADR 0047 §8), chosen on generated data: see
 // classtest.

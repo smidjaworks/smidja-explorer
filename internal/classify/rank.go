@@ -37,35 +37,44 @@ type Match struct {
 // Rank is the n files whose views are nearest a unit vector, nearest first
 // ("Find images for this tag", ADR 0036, 0047 §8): it writes nothing.
 func Rank(views Views, query []float32, n int) []Match {
-	if n <= 0 {
-		return nil
-	}
-	var all []Match
-	for file, vecs := range views {
-		m := Match{File: file, Cosine: -2}
-		for _, v := range vecs {
-			m.Cosine = max(m.Cosine, dot(query, v))
-		}
-		all = append(all, m)
-	}
-	slices.SortFunc(all, func(a, b Match) int {
-		return cmp.Or(cmp.Compare(b.Cosine, a.Cosine), cmp.Compare(a.File, b.File))
-	})
-	return all[:min(n, len(all))]
+	return rankBy(views, n, -2, func(v []float32) float64 { return dot(query, v) })
 }
 
 // RankRule is the n files whose views score highest under a tag's rule,
 // best first, each with its probability in Cosine's place ("Find images
 // for this tag" from the owner's examples). It writes nothing.
 func RankRule(views Views, r c.ClassifierRule, n int) []Match {
+	return rankBy(views, n, 0, func(v []float32) float64 { return Score(r, v) })
+}
+
+// RankShare is RankRule for a tag among the rules scored with it: a
+// medium by its share of the media's softmax, the probability its evidence
+// is written at, not its rule's probability alone (ADR 0047 §8). The set
+// holds the tag's rule; for a medium, the media's rules alone keep it
+// cheap. It writes nothing.
+func RankShare(views Views, s Set, tag c.TagID, n int) []Match {
+	i := s.Index(tag)
+	if i < 0 {
+		return nil
+	}
+	p := make([]float64, len(s.Rules))
+	return rankBy(views, n, 0, func(v []float32) float64 {
+		s.Probabilities(v, p)
+		return p[i]
+	})
+}
+
+// rankBy is the n files whose best view scores highest, best first, ties
+// by file; a file starts from least.
+func rankBy(views Views, n int, least float64, score func(v []float32) float64) []Match {
 	if n <= 0 {
 		return nil
 	}
 	var all []Match
 	for file, vecs := range views {
-		m := Match{File: file}
+		m := Match{File: file, Cosine: least}
 		for _, v := range vecs {
-			m.Cosine = max(m.Cosine, Score(r, v))
+			m.Cosine = max(m.Cosine, score(v))
 		}
 		all = append(all, m)
 	}

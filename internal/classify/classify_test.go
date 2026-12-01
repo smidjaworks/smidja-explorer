@@ -83,7 +83,8 @@ func TestPlattSeparates(t *testing.T) {
 	for i := range 1000 {
 		s = append(s, sample{score: 0.1 + float64(i%20)*0.01, weight: 0.5})
 	}
-	a, b := platt(s)
+	k := platt(s, false)
+	a, b := k.a, k.b
 	if p := sigmoid(a*0.7 + b); p < 0.5 {
 		t.Errorf("a positive at %v", p)
 	}
@@ -208,6 +209,39 @@ func TestRankRuleIsMostProbableFirst(t *testing.T) {
 	}
 }
 
+// "Find images for this tag" for a medium ranks by its share of the
+// media's softmax. Two close media's phrase rules each give the other's
+// images nearly 1 alone; by share each medium's own images come first, at
+// the probability its evidence is written at.
+func TestRankShareRanksAMediumByItsShare(t *testing.T) {
+	a := c.ClassifierRule{Tag: 1, Kind: c.RulePhrase, Weights: []float32{1, 0}, CalibA: 100, CalibB: -10}
+	b := c.ClassifierRule{Tag: 2, Kind: c.RulePhrase, Weights: []float32{0.98, 0.199}, CalibA: 100, CalibB: -10}
+	views := Given(map[c.FileID][]c.ViewVector{
+		1: {{Vec: []float32{0.92, 0.39}}},  // b's: nearer b, still near a
+		2: {{Vec: []float32{0.995, -0.1}}}, // a's
+		3: {{Vec: []float32{0.97, 0.24}}},  // b's
+	})
+	if alone := RankRule(views, a, 3); alone[0].File == 2 || alone[2].Cosine < 0.99 {
+		t.Fatalf("a's rule alone should give every image nearly 1 and not put its own first: %+v", alone)
+	}
+	set := NewSet([]c.ClassifierRule{a, b}, func(c.TagID) bool { return true })
+	got := RankShare(views, set, 1, 3)
+	if len(got) != 3 || got[0].File != 2 {
+		t.Fatalf("a ranked by its share %+v", got)
+	}
+	p := make([]float64, 2)
+	set.Probabilities([]float32{0.995, -0.1}, p)
+	if math.Abs(got[0].Cosine-p[0]) > 1e-12 || got[2].Cosine > 0.5 {
+		t.Errorf("shares %+v, a's share on its image %v", got, p[0])
+	}
+	if mine := RankShare(views, set, 2, 3); mine[0].File == 2 || mine[2].File != 2 {
+		t.Errorf("b ranked by its share %+v", mine)
+	}
+	if RankShare(views, set, 9, 3) != nil {
+		t.Error("a tag not in the set was ranked")
+	}
+}
+
 // Platt scaling fits around each sample's offset: offsetting every sample
 // alike moves B by as much and leaves A.
 func TestPlattFitsAroundTheOffset(t *testing.T) {
@@ -218,15 +252,16 @@ func TestPlattFitsAroundTheOffset(t *testing.T) {
 		s.offset = 3
 		offset = append(offset, s)
 	}
-	a, b := platt(plain)
-	oa, ob := platt(offset)
+	k, ko := platt(plain, false), platt(offset, false)
+	a, b, oa, ob := k.a, k.b, ko.a, ko.b
 	if math.Abs(oa-a) > 1e-6 || math.Abs(ob-b-3) > 1e-6 {
 		t.Errorf("offset by 3: A %v B %v, plain A %v B %v", oa, ob, a, b)
 	}
 }
 
-// A medium's example rule keeps its phrase: its logit is the phrase's
-// plus the examples', one linear function of the vector.
+// A medium's example rule keeps its phrase: its logit is the phrase's, at
+// the weight Platt scaling learned, plus the examples', one linear
+// function of the vector.
 func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 	rng := rand.New(rand.NewPCG(5, 6))
 	scale := Fitting{Model: "m", Scale: Scale{Logit: 100, Bias: -10}}
@@ -238,11 +273,11 @@ func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
 	}
 	r := newRivalry(1, phrases)
 	ex := Examples{Positives: units(rng, 6, 16), Background: units(rng, 50, 16)}
-	weights, a, b := fitCentroid(ex, r)
-	alone := c.ClassifierRule{Weights: weights, CalibA: a, CalibB: b}
-	folded := r.fold(alone)
+	weights, k := fitCentroid(ex, r)
+	alone := c.ClassifierRule{Weights: weights, CalibA: k.a, CalibB: k.b}
+	folded := r.fold(alone, k.w)
 	for _, v := range units(rng, 5, 16) {
-		if got, want := Logit(folded, v), Logit(alone, v)+Logit(phrases[0], v); math.Abs(got-want) > 1e-4 {
+		if got, want := Logit(folded, v), Logit(alone, v)+k.w*Logit(phrases[0], v); math.Abs(got-want) > 1e-4 {
 			t.Errorf("folded logit %v, want %v", got, want)
 		}
 	}
