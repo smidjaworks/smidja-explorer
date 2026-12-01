@@ -87,7 +87,7 @@ body{margin:0}
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Review: Suggested, Not sure and Conflicts</span>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag" style="flex: 1 1 160px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Any kind"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="Any site"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Found from" value="PixAI tagger"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" aria-label="Find a tag" placeholder="Find a tag" style="flex: 1 1 160px; min-width: 0"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Kind" value="Any kind"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Site" value="Any site"></x-import><x-import component-from-global-scope="AtelierPaper.Picker" label="Found from" value="A tagger"></x-import></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{gHead}}" columns="{{gcols}}"></x-import>
 <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
@@ -185,7 +185,7 @@ const dupes = [
   { reason: 'Same name, another kind', count: '2', rows: [pair('aemeath · General', 'aemeath · Character', '4 · 96'), pair('fate · General', 'fate · Series', '7 · 120')] },
 ];
 const ncols = 'minmax(0, 1fr) 120px minmax(0, 1fr) 72px 48px';
-const nHead = [h('Name as found'), h('Kind'), h('Series proposed'), h('Site'), h('Files', 'descending')];
+const nHead = [h('Name as found'), h('Kind'), 'Series proposed', h('Site'), h('Files', 'descending')];
 const names = [
   { selected: true, cells: ['shenhe (genshin impact)', 'Character, a guess', 'Genshin Impact', 'Pixiv', n('12')] },
   { cells: ['申鶴', 'Character, stated', 'Genshin Impact', 'Pixiv', n('41')] },
@@ -218,8 +218,8 @@ const filesMenu = [
 ];
 const goCalls = [
   { label: 'One query per list', value: 'The find text, the filters, the sort key and its direction, and a page: offset and count. Go answers with the page and the total.' },
-  { label: 'Tags', value: 'TagAPI.Managed takes the query; the find matches names and other names through the folded key (tagkey).' },
-  { label: 'Pairs', value: 'TagAPI.Duplicates takes find, kind and sort.' },
+  { label: 'Tags', value: 'Sorted, found and filtered in the UI over the tags it has loaded (the tag manager reads every tag once); the find folds names and other names as search does (NFKC, lower case).' },
+  { label: 'Pairs', value: 'The same, over the pairs loaded: find, kind and sort within each reason.' },
   { label: 'Review', value: 'ReviewAPI.Groups takes find, kind, site, found from and sort.' },
   { label: 'Duplicates', value: 'The groups call takes find, exact or near, folder and sort.' },
   { label: 'Remembered', value: 'Sort and filters per list in the settings, read when the list opens.' },
@@ -240,7 +240,7 @@ const questions = [
   { n: 'Q2', text: 'Each list remembers its sort and filters across restarts, stored with the settings; the find text is not kept.' },
   { n: 'Q3', text: 'A first press sorts names A to Z and counts most first, as drawn.' },
   { n: 'Q4', text: 'Grouped lists keep their groups and sort within them, as drawn; or should sorting by another column drop the groups?' },
-  { n: 'Q5', text: 'Review\'s reason filter is "Found from": sidecar, keyword, file name, download record, a tagger by name, your examples.' },
+  { n: 'Q5', text: 'Review\'s reason filter is "Found from": sidecar, keyword, file name, download record, a tagger, your examples (a tagger by name would need the model in the stored evidence).' },
   { n: 'Q6', text: 'Duplicates: the same file and the same picture as a three-way switch (All, The same file, The same picture), and Folder as a picker of the library folders.' },
 ];
 return { yes: true, kinds, cols, head, headA, headB, rows, dcols, dHead, dupes, ncols, nHead, names, gcols, gHead, groups, ucols, uHead, exact, near, filesMenu, goCalls, rules, questions };

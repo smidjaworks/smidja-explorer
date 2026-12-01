@@ -7,7 +7,9 @@
 import { signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
+import { holds, listState, sortRows, type Columns, type ListState } from "./listview";
 import * as s from "./state";
+import { tagById } from "./tagging";
 
 /** The pairs, by reason, as Go lists them. */
 export const pairs = signal<readonly api.TagPair[]>([]);
@@ -23,11 +25,51 @@ export interface PairGroup {
   pairs: readonly api.TagPair[];
 }
 
-/** The pairs grouped by reason, in the order the screen lists them; a reason with none is left out. */
-export function grouped(list: readonly api.TagPair[]): PairGroup[] {
-  return api.PAIR_REASONS.map((reason) => ({ reason, pairs: list.filter((p) => p.reason === reason) })).filter(
-    (g) => g.pairs.length > 0,
-  );
+/** The columns the pairs sort by: the first tag, the one it is like, and their files together. */
+export type PairSort = "tag" | "like" | "files";
+
+/** The pairs' sort, their Kind filter and the find, kept as the pair list in the settings (board 50). */
+export const list: ListState<PairSort, "kind"> = listState(
+  "pairs",
+  ["tag", "like", "files"],
+  { key: "tag", dir: "ascending" },
+  { kind: "" },
+);
+
+/** A pair's two tags as the list knows them, in the order shown. */
+const tagsOf = (p: api.TagPair): Shown | undefined => shown(p, tagById);
+
+/** What each column sorts by. */
+const sortBy: Columns<api.TagPair, PairSort> = {
+  tag: (p) => tagsOf(p)?.first.name ?? "",
+  like: (p) => tagsOf(p)?.second.name ?? "",
+  files: (p) => {
+    const both = tagsOf(p);
+    return both ? both.first.count + both.second.count : 0;
+  },
+};
+
+/** Whether the find matches either tag of a pair, by name or other name, and either is of the kind kept. */
+function kept(p: api.TagPair): boolean {
+  const both = tagsOf(p);
+  const kind = list.filters.value.kind;
+  const find = list.find.value;
+  if (!both) return find.trim() === "" && kind === "";
+  const names = [both.first.name, ...(both.first.aliases ?? []), both.second.name, ...(both.second.aliases ?? [])];
+  return holds(find, names) && (kind === "" || both.first.type === kind || both.second.type === kind);
+}
+
+/** The pairs grouped by reason, in the order the screen lists them, each group in the sort's order; only the pairs the find and the filter keep; a reason with none is left out. */
+export function grouped(pairs: readonly api.TagPair[]): PairGroup[] {
+  return api.PAIR_REASONS.map((reason) => ({
+    reason,
+    pairs: sortRows(
+      pairs.filter((p) => p.reason === reason && kept(p)),
+      list.sort.value,
+      sortBy,
+      (p) => sortBy.tag(p).toString(),
+    ),
+  })).filter((g) => g.pairs.length > 0);
 }
 
 /** The pairs in the order the screen lists them. */

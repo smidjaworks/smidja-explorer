@@ -5,7 +5,7 @@
 // The only markup written here is layout.
 
 import type { JSX } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import type { Tag } from "../api";
 import { formatList, formatNumber, t } from "../i18n";
 import * as review from "../review";
@@ -14,7 +14,9 @@ import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
-import { Button, EmptyState, Field, ListRow, SidebarRow, type ListCell } from "../ui";
+import { focusChosen, headCells, onListKey, type Heading } from "../listview";
+import { Button, EmptyState, ListRow, SidebarRow, type ListCell } from "../ui";
+import { ListFind, NoMatch, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { kindName } from "./kindText";
 import { IgnoredAbout, IgnoredList } from "./TagManagerIgnored";
@@ -54,7 +56,7 @@ function OpenManager(): JSX.Element {
   );
 }
 
-/** Back, the title and the search field. */
+/** Back, the title, and the find with the Kind and Files filters. */
 function Bar(): JSX.Element {
   return (
     <div class="panel tagman__bar">
@@ -63,17 +65,37 @@ function Bar(): JSX.Element {
       </Button>
       <span class="tagman__title">{t("tagman.title")}</span>
       <div class="tagman__search">
-        <Field
-          search
-          aria-label={t("tagman.search")}
-          placeholder={t("tagman.search")}
-          spellcheck={false}
-          value={tm.query.value}
-          onChange={(text) => (tm.query.value = text)}
-        />
+        <ListFind label={t("tagman.search")} text={tm.query.value} onText={(text) => (tm.query.value = text)} filters={tagFilters()} />
       </div>
     </div>
   );
+}
+
+/** The words of a Files filter: in the picker and in its chip. */
+function filesText(f: tm.FilesFilter): FilterOption {
+  if (f === "none") return { value: f, label: t("tagman.files.none"), chip: t("tagman.files.none") };
+  if (f === "few") return { value: f, label: t("tagman.files.few"), chip: t("tagman.files.few.chip") };
+  if (f === "some") return { value: f, label: t("tagman.files.some"), chip: t("tagman.files.some.chip") };
+  if (f === "many") return { value: f, label: t("tagman.files.many"), chip: t("tagman.files.many.chip") };
+  return { value: f, label: t("tagman.files.any") };
+}
+
+/** The kind of the line shown, "" for every tag. */
+const kindShown = (): string => (tm.isKind(tm.shown.value) ? tm.shown.value : "");
+
+/** The Kind and Files filters of the tag list: a kind here and the kind at the left are one filter, "On no file" and its line too. */
+function tagFilters(): FindFilter[] {
+  const kinds = [{ value: "", label: t("tagman.all") }, ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) }))];
+  const files = tm.FILES_FILTERS.map(filesText);
+  return [
+    { label: t("tagman.filter.kind"), value: kindShown(), options: kinds, onChange: (v) => tm.show(tm.isKind(v) ? v : "all") },
+    {
+      label: t("tagman.filter.files"),
+      value: tm.filesFilter(),
+      options: files,
+      onChange: (v) => tm.setFiles(tm.FILES_FILTERS.find((f) => f === v) ?? ""),
+    },
+  ];
 }
 
 export interface KindRowProps {
@@ -187,36 +209,47 @@ const cells = (tag: Tag, scored: boolean): ListCell[] => [
   ...(scored ? [{ text: scoredText(scoring.scoredOf(tag)) }] : []),
 ];
 
-/** Up and Down choose the tag above or below. */
-function onTableKey(event: KeyboardEvent, list: readonly Tag[]): void {
-  const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-  if (by === 0 || list.length === 0) return;
-  event.preventDefault();
-  const at = list.findIndex((x) => x.id === tm.chosen.value);
-  const next = list[Math.max(0, Math.min(list.length - 1, at < 0 ? 0 : at + by))];
-  if (next) tm.choose(next.id);
+/** The table's headings: tag, kind, other names (no key), files, suggested, and how it is scored. */
+function headings(scored: boolean): Heading<tm.TagSort>[] {
+  return [
+    { label: t("tagman.head.tag"), key: "name" },
+    { label: t("tagman.head.kind"), key: "kind" },
+    { label: t("tagman.head.aliases") },
+    { label: t("tagman.head.files"), key: "files", first: "descending" },
+    { label: t("tagman.head.suggested"), key: "suggested", first: "descending" },
+    ...(scored ? [{ label: t("tagman.head.scored") }] : []),
+  ];
 }
 
-/** The tags of the line chosen at the left that the search finds; a click chooses one. */
+/** Puts the focus in the panel's first field: Enter on a row, as board 50 says. */
+function focusPanel(): void {
+  queueMicrotask(() => document.querySelector<HTMLInputElement>(".tagman__panel input")?.focus());
+}
+
+/** The tags of the line chosen at the left that the find and the filters keep, in the sort's order; a click or the arrow keys choose one. */
 function Table(): JSX.Element {
-  const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value);
+  const box = useRef<HTMLDivElement>(null);
+  const list = tm.listed(tm.tags.value, tm.shown.value, tm.query.value, tm.filesFilter(), tm.list.sort.value);
   const scored = scoring.shown();
   const cols = columns(scored);
-  const head = [
-    t("tagman.head.tag"),
-    t("tagman.head.kind"),
-    t("tagman.head.aliases"),
-    t("tagman.head.files"),
-    t("tagman.head.suggested"),
-    ...(scored ? [t("tagman.head.scored")] : []),
-  ];
+  const at = list.findIndex((x) => x.id === tm.chosen.value);
+  const onKey = (e: KeyboardEvent): void => {
+    if (onListKey(e, list, at, (tag) => tm.choose(tag.id), focusPanel)) focusChosen(box.current);
+  };
   return (
     <section class="panel tagman__list" aria-label={t("tagman.table")}>
       {tm.shown.value === "empty" ? <EmptyActions count={list.length} /> : null}
-      <div class="tagman__table" role="table" tabIndex={0} onKeyDown={(e) => onTableKey(e, list)}>
-        <ListRow header columns={cols} cells={head} />
-        {list.map((tag) => (
-          <div key={tag.id} role="none" class="tagman__row" onClick={() => tm.choose(tag.id)}>
+      <div class="tagman__table" role="table" ref={box} onKeyDown={onKey}>
+        <ListRow header columns={cols} cells={headCells(headings(scored), tm.list)} />
+        {list.map((tag, i) => (
+          <div
+            key={tag.id}
+            role="none"
+            class="tagman__row"
+            tabIndex={i === Math.max(at, 0) ? 0 : -1}
+            data-chosen={tag.id === tm.chosen.value}
+            onClick={() => tm.choose(tag.id)}
+          >
             <ListRow
               columns={cols}
               cells={cells(tag, scored)}
@@ -231,7 +264,7 @@ function Table(): JSX.Element {
   );
 }
 
-/** The table finds nothing: no tag at all yet, none matches, or none in the line. */
+/** The table finds nothing: no tag at all yet, none the find matches, or none in the line. */
 function NoTags(): JSX.Element {
   if (tm.tags.value.length === 0) {
     return (
@@ -240,7 +273,17 @@ function NoTags(): JSX.Element {
       </EmptyState>
     );
   }
-  return <EmptyState plain title={t(tm.query.value.trim() ? "tagman.noMatch" : "tagman.noTags")} />;
+  const text = tm.query.value.trim();
+  if (text === "") return <EmptyState plain title={t("tagman.noTags")} />;
+  const on = tagFilters()
+    .map((f) => f.options.find((o) => o.value !== "" && o.value === f.value))
+    .filter((o) => o !== undefined)
+    .map((o) => o.chip ?? o.label);
+  return (
+    <NoMatch icon="tag" title={t("tagman.noMatch.title", { text })} onClear={() => (tm.query.value = "")}>
+      {on.length > 0 ? t("tagman.noMatch.filters", { filters: formatList(on) }) : t("tagman.noMatch.body")}
+    </NoMatch>
+  );
 }
 
 export interface EmptyActionsProps {
@@ -273,8 +316,16 @@ function Chosen(): JSX.Element {
   }
   const tag = tm.current();
   return (
-    <section class="panel tagman__panel" aria-label={tag?.name ?? t("tagman.choose")}>
+    <section class="panel tagman__panel" aria-label={tag?.name ?? t("tagman.choose")} onKeyDown={backToList}>
       {tag ? <TagPanel key={tag.id} tag={tag} /> : <EmptyState plain title={t("tagman.choose")} />}
     </section>
   );
+}
+
+/** Escape in a field of the panel gives the focus back to the list, on the same row, and does not close the manager; a menu or a question uses it first. */
+function backToList(e: KeyboardEvent): void {
+  const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+  if (e.key !== "Escape" || e.defaultPrevented || !field) return;
+  e.preventDefault();
+  focusChosen(document.querySelector<HTMLElement>(".tagman__table"));
 }

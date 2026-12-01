@@ -5,11 +5,15 @@
 // new names, Ctrl and a click picks several.
 
 import type { JSX } from "preact";
-import type { ReviewGroup } from "../api";
+import { useRef } from "preact/hooks";
+import { FOUND_FROM, type FoundFrom, type ReviewGroup } from "../api";
+import { KINDS } from "../kinds";
+import { focusChosen, headCells, onListKey, type Heading } from "../listview";
 import { formatNumber, formatPercent, t } from "../i18n";
 import * as review from "../review";
 import { Banner, GroupHeader, ListRow, Button, type ListCell } from "../ui";
 import { kindName } from "./kindText";
+import { ListFind, NoMatch, type FindFilter } from "./ListFind";
 
 /** The name, how sure, how many files. */
 const COLUMNS = "minmax(0, 1fr) 44px 44px";
@@ -29,20 +33,25 @@ function byType(groups: readonly ReviewGroup[]): [string, ReviewGroup[]][] {
   return [...out];
 }
 
-/** The groups read so far, and "Show more" while there are more. */
+/** The groups read so far, under the find and the headings, and "Show more" while there are more; the arrow keys choose a group. */
 export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element {
+  const box = useRef<HTMLElement>(null);
   const left = review.total.value - groups.length;
-  const names = groups[0]?.kind === "unresolved";
+  const names = review.kind.value === "unresolved";
+  const at = groups.findIndex((g) => g.key === chosen);
+  const onKey = (e: KeyboardEvent): void => {
+    if (onListKey(e, groups, at, (g) => void review.choose(g.key))) focusChosen(box.current);
+  };
   return (
     <section
       class={`panel dupes__list review__groups${names ? " review__groups--names" : ""}`}
       aria-label={t("review.groups")}
+      ref={box}
+      onKeyDown={onKey}
     >
-      {names ? (
-        <NameRows groups={groups} chosen={chosen} />
-      ) : (
-        byType(groups).map(([type, list]) => <TypeRows key={type} type={type} groups={list} chosen={chosen} />)
-      )}
+      <ReviewFind />
+      {groups.length === 0 ? <NoGroup /> : null}
+      {names ? <NameRows groups={groups} chosen={chosen} /> : <TagRows groups={groups} chosen={chosen} />}
       {left > 0 ? (
         <span class="dupes__more">
           <Button variant="plain" size="sm" onClick={() => void review.more()}>
@@ -51,6 +60,62 @@ export function ReviewGroups({ groups, chosen }: ReviewGroupsProps): JSX.Element
         </span>
       ) : null}
     </section>
+  );
+}
+
+/** The find over the groups, with the Kind, Site and Found from filters (no Site for suggestions, which have none of their own). */
+function ReviewFind(): JSX.Element {
+  const f = review.filtersShown();
+  const filters: FindFilter[] = [
+    {
+      label: t("review.filter.kind"),
+      value: f.type,
+      options: [{ value: "", label: t("review.filter.anyKind") }, ...KINDS.map((k) => ({ value: k, label: kindName(k) }))],
+      onChange: (v) => void review.setFilter("type", v),
+    },
+  ];
+  if (review.kind.value !== "suggested") filters.push(siteFilter(f.site));
+  filters.push({
+    label: t("review.filter.from"),
+    value: f.from,
+    options: [{ value: "", label: t("review.filter.anyFrom") }, ...FOUND_FROM.map((x) => ({ value: x, label: foundFromName(x) }))],
+    onChange: (v) => void review.setFilter("from", v),
+  });
+  return <ListFind label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")} text={review.findShown()} onText={review.findText} filters={filters} />;
+}
+
+/** The Site filter: the sites files came from, by their own names. */
+function siteFilter(value: string): FindFilter {
+  const known = review.sites.value.filter((x) => x.name !== "");
+  return {
+    label: t("review.filter.site"),
+    value,
+    options: [{ value: "", label: t("review.filter.anySite") }, ...known.map((x) => ({ value: x.site, label: x.name }))],
+    onChange: (v) => void review.setFilter("site", v),
+  };
+}
+
+/** Where a group was found from, as the Found from filter names it. */
+function foundFromName(from: FoundFrom): string {
+  if (from === "sidecar") return t("review.from.sidecar.plain");
+  if (from === "keyword") return t("review.from.keyword");
+  if (from === "filename") return t("review.from.filename");
+  if (from === "download") return t("review.from.download");
+  if (from === "tagger") return t("review.from.tagger.any");
+  return t("review.from.examples.any");
+}
+
+/** Nothing the find and the filters keep: what was looked for, and "Clear the find". */
+function NoGroup(): JSX.Element {
+  const text = review.findShown().trim();
+  return (
+    <NoMatch
+      icon="tag"
+      title={text ? noMatchTitle(text) : t("review.noMatch.filters")}
+      {...(text ? { onClear: () => review.findText("") } : {})}
+    >
+      {t("review.noMatch.body")}
+    </NoMatch>
   );
 }
 
@@ -74,13 +139,7 @@ export interface NameRowsProps {
 
 /** The new names in one table, under its header. */
 function NameRows({ groups, chosen }: NameRowsProps): JSX.Element {
-  const head = [
-    t("review.names.head.name"),
-    t("review.names.head.kind"),
-    t("review.names.head.series"),
-    t("review.names.head.site"),
-    t("review.names.head.files"),
-  ];
+  const head = headCells(nameHeadings(), review.nameList, () => void review.relist());
   const waiting = review.counts.value.waiting;
   return (
     <div class="dupes__kind" role="table" aria-label={t("review.kind.names")}>
@@ -91,7 +150,7 @@ function NameRows({ groups, chosen }: NameRowsProps): JSX.Element {
       ) : null}
       <ListRow header columns={NAME_COLUMNS} cells={head} />
       {groups.map((g) => (
-        <GroupRow key={g.key} group={g} selected={g.key === chosen || review.picked.value.has(g.key)} />
+        <GroupRow key={g.key} group={g} chosen={g.key === chosen} />
       ))}
     </div>
   );
@@ -110,7 +169,7 @@ function TypeRows({ type, groups, chosen }: TypeRowsProps): JSX.Element {
     <div class="dupes__kind" role="table" aria-label={name}>
       <GroupHeader name={name} count={formatNumber(groups.length)} sticky />
       {groups.map((g) => (
-        <GroupRow key={g.key} group={g} selected={g.key === chosen || review.picked.value.has(g.key)} />
+        <GroupRow key={g.key} group={g} chosen={g.key === chosen} />
       ))}
     </div>
   );
@@ -118,11 +177,13 @@ function TypeRows({ type, groups, chosen }: TypeRowsProps): JSX.Element {
 
 export interface GroupRowProps {
   group: ReviewGroup;
-  selected: boolean;
+  /** The group shown in the middle: the row Tab reaches. */
+  chosen: boolean;
 }
 
 /** One group: its name, how sure and how many files. A click or Enter shows it; Ctrl and a click picks a new name too. */
-function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
+function GroupRow({ group, chosen }: GroupRowProps): JSX.Element {
+  const selected = chosen || review.picked.value.has(group.key);
   const name = review.groupName(group);
   const onClick = (e: MouseEvent): void => void review.choose(group.key, e.ctrlKey);
   const onKeyDown = (e: KeyboardEvent): void => {
@@ -133,7 +194,8 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
   return (
     <div
       class="tagman__row"
-      tabIndex={0}
+      tabIndex={chosen ? 0 : -1}
+      data-chosen={chosen}
       aria-label={t("review.choose", { name })}
       onClick={onClick}
       onKeyDown={onKeyDown}
@@ -149,3 +211,40 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
 
 /** A new name's kind in the list, as board 4 draws it: the kind alone; who stated or guessed it is in the panel. */
 const kindCell = (g: ReviewGroup): string => kindName(g.type);
+
+/** The new names' headings: all but the series sort. */
+const nameHeadings = (): Heading<review.NameSort>[] => [
+  { label: t("review.names.head.name"), key: "name" },
+  { label: t("review.names.head.kind"), key: "type" },
+  { label: t("review.names.head.series") },
+  { label: t("review.names.head.site"), key: "site" },
+  { label: t("review.names.head.files"), key: "files", first: "descending" },
+];
+
+/** The groups of tags' headings: the tag, how sure, how many files. */
+const tagHeadings = (): Heading<review.GroupSort>[] => [
+  { label: t("review.head.tag"), key: "name" },
+  { label: t("review.head.score"), key: "score", first: "descending" },
+  { label: t("review.head.files"), key: "files", first: "descending" },
+];
+
+export interface TagRowsProps {
+  groups: readonly ReviewGroup[];
+  chosen: string;
+}
+
+/** The groups of tags under one row of headings, each kind of tag under its header, sorted within it. */
+function TagRows({ groups, chosen }: TagRowsProps): JSX.Element {
+  return (
+    <>
+      <ListRow header columns={COLUMNS} cells={headCells(tagHeadings(), review.tagList, () => void review.relist())} />
+      {byType(groups).map(([type, list]) => (
+        <TypeRows key={type} type={type} groups={list} chosen={chosen} />
+      ))}
+    </>
+  );
+}
+
+/** "No tag matches "xyz"", or name among the new names. */
+const noMatchTitle = (text: string): string =>
+  review.kind.value === "unresolved" ? t("review.noMatch.names", { text }) : t("review.noMatch", { text });

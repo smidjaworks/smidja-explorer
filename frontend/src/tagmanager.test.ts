@@ -57,6 +57,32 @@ describe("what the table lists", () => {
     expect(tm.listed(list, "all", " rim ").map((t) => t.id)).toEqual([1]);
     expect(tm.listed(list, "general", "eva")).toEqual([]);
   });
+
+  it("keeps the tags on as many files as the Files filter says, sorted by a heading, ties by name (board 50)", async () => {
+    const tm = await import("./tagmanager");
+    const ids = (files: Parameters<typeof tm.listed>[3], sort: Parameters<typeof tm.listed>[4]): number[] =>
+      tm.listed(list, "all", "", files, sort).map((t) => t.id);
+    const none = { key: "", dir: "ascending" } as const;
+    expect(ids("few", none)).toEqual([2]);
+    expect(ids("many", none)).toEqual([1]);
+    expect(ids("none", none)).toEqual([3]);
+    expect(ids("some", none)).toEqual([]);
+    expect(ids("", { key: "files", dir: "descending" })).toEqual([1, 2, 3]);
+    expect(ids("", { key: "name", dir: "ascending" })).toEqual([2, 3, 1]);
+    expect(ids("", { key: "kind", dir: "ascending" })).toEqual([2, 3, 1]);
+  });
+
+  it("makes “On no file” and the Files filter one, and a kind at the left and the Kind filter one", async () => {
+    const tm = await import("./tagmanager");
+    tm.setFiles("none");
+    expect(tm.shown.value).toBe("empty");
+    tm.show("character");
+    expect(tm.list.filters.value).toEqual({ kind: "character", files: "" });
+    tm.setFiles("many");
+    expect(tm.shown.value).toBe("character");
+    tm.show("empty");
+    expect(tm.filesFilter()).toBe("none");
+  });
 });
 
 describe("changes to a tag", () => {

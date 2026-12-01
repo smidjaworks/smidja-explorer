@@ -73,7 +73,7 @@ describe("the duplicates", () => {
     expect(within(card("hands.png")).getByText("Keep · suggested: the longest on this disk")).toBeTruthy();
     expect(within(card("hands copy.png")).getByText("Goes to the recycle bin")).toBeTruthy();
     expect(within(card("hands copy.png")).getByText('"for the cover"')).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Not the same picture" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Not a duplicate" })).toBeNull();
   });
 
   it("show a chain's far copy as staying, and keep another copy on request", async () => {
@@ -81,15 +81,17 @@ describe("the duplicates", () => {
     await open();
     expect(within(card("aemeath.jpg")).getByText("Keep · suggested: the largest file")).toBeTruthy();
     expect(within(card("image (14).webp")).getByText(/Stays/)).toBeTruthy();
-    expect(within(card("image (14).webp")).queryByRole("button", { name: "Not the same picture" })).toBeNull();
-    expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not the same picture" })).toBeTruthy();
+    const marked = within(card("aemeath.jpg"));
+    expect(marked.getByRole("button", { name: "To the bin" }).hasAttribute("disabled")).toBe(true);
+    expect(marked.getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(true);
+    expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByRole("button", { name: "Move the other 1 to the recycle bin" })).toBeTruthy();
     fireEvent.click(within(card("8841_p0.jpg")).getByRole("button", { name: "Keep this one instead" }));
     expect(within(card("8841_p0.jpg")).getByText("Keep · your choice")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move the other 2 to the recycle bin" })).toBeTruthy();
   });
 
-  it("move the others after a question with Cancel first, and say so in a toast", async () => {
+  it("move the others after a question with Cancel first", async () => {
     const { api } = await started([exact()]);
     await open();
     fireEvent.click(screen.getByRole("button", { name: "Move the other 1 to the recycle bin" }));
@@ -97,8 +99,7 @@ describe("the duplicates", () => {
     const buttons = within(dialog).getAllByRole("button");
     expect(buttons.map((b) => b.textContent)).toEqual(["Cancel", "Move 1 copy"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Move 1 copy" }));
-    expect(await screen.findByText("1 copy moved to the recycle bin")).toBeTruthy();
-    expect(api.removeDuplicates).toHaveBeenCalledWith(1, [2]);
+    await vi.waitFor(() => expect(api.removeDuplicates).toHaveBeenCalledWith(1, [2]));
     expect(await screen.findByText("No duplicates in the library folders")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Duplicates/ })).toBeNull();
   });
@@ -124,7 +125,10 @@ describe("the duplicates", () => {
     await open();
     expect(screen.queryByRole("button", { name: /Move the other/ })).toBeNull();
     expect(screen.queryByText(/gets from the other/)).toBeNull();
-    expect(within(card("8841_p0.jpg")).getByText("Another copy")).toBeTruthy();
+    expect(within(card("8841_p0.jpg")).getByText("Not answered")).toBeTruthy();
+    const bin = within(card("8841_p0.jpg")).getByRole("button", { name: "To the bin" });
+    expect(bin.hasAttribute("disabled")).toBe(true);
+    expect(bin.getAttribute("title")).toBe("Switched off in Settings");
     fireEvent.click(screen.getByRole("button", { name: "Open Settings" }));
     expect(tabs.activeTab()?.kind).toBe("settings");
     expect(set.section.value).toBe("files");
@@ -136,5 +140,31 @@ describe("the duplicates", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep all" }));
     expect(await screen.findByText("No duplicates in the library folders")).toBeTruthy();
     expect(api.keepAllDuplicates).toHaveBeenCalledWith([11, 12, 13]);
+  });
+});
+
+describe("one copy at a time (board 51)", () => {
+  it("keeps a copy with K, and moves one to the bin after a question, greyed in its place", async () => {
+    const { api } = await started([chain()]);
+    await open();
+    const screenRoot = document.querySelector<HTMLElement>(".dupes");
+    if (!screenRoot) throw new Error("no screen");
+    fireEvent.keyDown(screenRoot, { key: "ArrowRight" });
+    fireEvent.keyDown(screenRoot, { key: "k" });
+    await vi.waitFor(() => expect(api.keepCopy).toHaveBeenCalledWith(12));
+    expect(await within(card("8841_p0.jpg")).findByText("Kept · your answer")).toBeTruthy();
+    fireEvent.click(within(card("image (14).webp")).getByRole("button", { name: "To the bin" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Cancel", "Move to the recycle bin"]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move to the recycle bin" }));
+    expect(await within(card("image (14).webp")).findByText("In the recycle bin")).toBeTruthy();
+    expect(api.removeDuplicates).toHaveBeenCalledWith(11, [13]);
+  });
+
+  it("finds by a copy's kind with the switch", async () => {
+    await started([exact(), chain()]);
+    await open();
+    fireEvent.click(within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same picture" }));
+    await vi.waitFor(() => expect(screen.getAllByRole("table").map((t) => t.getAttribute("aria-label"))).toEqual(["The same picture"]));
   });
 });

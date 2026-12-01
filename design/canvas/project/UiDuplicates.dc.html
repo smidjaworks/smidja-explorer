@@ -104,7 +104,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Deleting is switched off</span>
-<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep all and Not the same picture still work.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" action="Open Settings" style="display: block">Moving copies to the recycle bin is switched off in Settings. Keep all and Not a duplicate still work.</x-import>
 <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button">Keep all</x-import></div>
 <span style="color: var(--mute)">The banner sits above the copies; the move button and what the kept copy gets are not shown, and the other copies read "Another copy". Open Settings opens Settings › Files at "Allow deleting files"; once it is on, the button shows here at once.</span>
 </div>
@@ -149,10 +149,10 @@ const copies = [
     props: fact('D:\\Refs\\References', '2.4 MB', '1920 × 2716', '26 Nov 2026', '5', 'None', 'Pixiv'), actions: [] },
   { tone: '#6b7f93', state: 'default', name: '8841_p0_master1200.jpg', tone2: 'danger', status: 'Goes to the recycle bin',
     props: fact('D:\\Refs\\Unsorted', '0.4 MB', '848 × 1200', '12 Oct 2026', '2', '"Pose for the cover"', 'Pixiv'),
-    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not the same picture', variant: 'plain' }] },
+    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not a duplicate', variant: 'plain' }] },
   { tone: '#6b7f93', state: 'default', name: 'image (14).webp', tone2: 'danger', status: 'Goes to the recycle bin',
     props: fact('D:\\Refs\\Inbox', '0.3 MB', '1200 × 1697', '3 Sep 2026', 'None', 'None', 'Not known'),
-    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not the same picture', variant: 'plain' }] },
+    actions: [{ label: 'Keep this one instead', variant: 'quiet' }, { label: 'Not a duplicate', variant: 'plain' }] },
 ];
 const folded = [
   { label: 'Tags', value: 'sketch, pose: the 2 it lacks. A tag on both keeps the stronger state' },
@@ -163,10 +163,10 @@ const rules = [
   { n: '1', text: 'The same file is the same size and checksum (MD5); the same picture is within 6 bits of the picture hash. The same file comes first.' },
   { n: '2', text: 'Suggested to keep: the largest file; then one with tags or a note; then the one longest on this disk. The card says which rule chose it.' },
   { n: '3', text: 'Keep this one instead moves the mark; the reason then reads "Keep · your choice". Nothing is stored until you act.' },
-  { n: '4', text: 'Keep all and Not the same picture are remembered per pair. Not the same picture answers that copy and the one kept, and shows only for the same picture, never for the same file.' },
+  { n: '4', text: 'Keep all and Not a duplicate are remembered per pair. Not a duplicate answers that copy and the one kept, and shows only for the same picture, never for the same file.' },
   { n: '5', text: 'Answering a pair finds the group again: a copy leaves it unless it still looks like another copy.' },
   { n: '6', text: 'Moving needs "Allow deleting files"; files only ever go to the recycle bin.' },
-  { n: '7', text: 'Near copies can chain: A like B, B like C, with A and C too far apart. Only the pairs of the copy kept go with the others; another copy reads "Stays: it looks like another copy, not the one kept" and has no Not the same picture.' },
+  { n: '7', text: 'Near copies can chain: A like B, B like C, with A and C too far apart. Only the pairs of the copy kept go with the others; another copy reads "Stays: it looks like another copy, not the one kept" and has no Not a duplicate.' },
   { n: '8', text: 'The sidebar count is read at the start, after the walks end, at most once a minute while thumbnails are made, and after each answer; not on every change.' },
 ];
 const resCols = 'minmax(0, 1.2fr) minmax(0, 2fr)';

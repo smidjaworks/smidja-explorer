@@ -11,7 +11,7 @@ import { asking } from "../deleting";
 import { asking as licenceAsks } from "../licenceask";
 import { removing as removingModel, switching as switchingModel } from "../models";
 import { move as modelsMove } from "../modelsfolder";
-import { asking as removingCopies } from "../duplicates";
+import { asking as removingCopies, binning as binningCopy } from "../duplicates";
 import { asked as removingMissing } from "../missing";
 import { ending } from "../renaming";
 import { saving } from "../savedviews";
@@ -29,6 +29,7 @@ const transferOpen = (): boolean =>
 export const questionAsked = (): boolean =>
   asking.value !== null ||
   removingCopies.value ||
+  binningCopy.value !== 0 ||
   removingMissing.value ||
   closingAsks.value !== null ||
   ending.value !== null ||

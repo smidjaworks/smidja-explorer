@@ -40,10 +40,11 @@ export function GroupPanel({ group }: GroupPanelProps): JSX.Element {
   return (
     <section class="panel dupes__group" aria-label={heading(group)}>
       <Heading title={heading(group)}>{t(group.exact ? "dupes.group.exactBody" : "dupes.group.nearBody")}</Heading>
+      <span class="hint">{t("dupes.copy.about")}</span>
       {allowDelete() ? null : <DeletingOff exact={group.exact} />}
       <Results />
       <div class="dupes__cards" aria-label={t("dupes.copies")}>
-        {group.copies.map((c) => (
+        {dupes.cards(group).map((c) => (
           <CopyCard key={c.id} group={group} copy={c} kept={kept} />
         ))}
       </div>
@@ -81,45 +82,70 @@ export interface CopyCardProps {
   kept: number;
 }
 
-/** One copy: its picture and name, whether it is kept and why, its facts, and what can be done with it. */
+/** One copy: its picture and name, its state, its facts, and what can be done with it alone; a copy binned stays greyed until the group is left. */
 function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
-  const isKept = copy.id === kept;
+  const gone = dupes.isBinned(copy.id);
+  const under = !gone && copy.id === dupes.cursorCopy(group);
   const src = pictureUrl(copy.row);
+  const tile = gone ? "cut" : copy.id === kept ? "selected" : under ? "focus" : "default";
   return (
-    <div class="dupes__card">
-      <GridTile
-        ratio="4 / 3"
-        {...(src === undefined ? {} : { src })}
-        state={isKept ? "selected" : "default"}
-        name={copy.row.name}
-        title={copy.row.name}
-      />
+    <div
+      class={`dupes__card${gone ? " dupes__card--gone" : ""}`}
+      tabIndex={under ? 0 : -1}
+      aria-label={copy.row.name}
+      onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
+    >
+      <GridTile ratio="4 / 3" {...(src === undefined ? {} : { src })} state={tile} name={copy.row.name} title={copy.row.name} />
       <CopyStatus group={group} copy={copy} kept={kept} />
       <PropertyList items={facts(copy)} />
-      {isKept ? null : (
-        <div class="dupes__card-actions">
-          <Button size="sm" variant="quiet" onClick={() => dupes.keepInstead(copy.id)}>
-            {t("dupes.keepInstead")}
-          </Button>
-          {!group.exact && dupes.isPaired(copy, kept) ? (
-            <Button size="sm" variant="plain" onClick={() => void dupes.notSame(copy.id)}>
-              {t("dupes.notSame")}
-            </Button>
-          ) : null}
-        </div>
-      )}
+      {gone ? null : <CopyActions group={group} copy={copy} kept={kept} />}
     </div>
   );
 }
 
-/** Kept and why; goes to the recycle bin; or stays, being no pair of the one kept. */
+/** A copy's own buttons: Keep (pressed while kept), To the bin, Not a duplicate (not for the same file), and Keep this one instead; on the copy marked to keep, To the bin and Not a duplicate are greyed. */
+function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
+  const marked = copy.id === kept;
+  const binWhy = marked ? t("dupes.copy.markOther") : allowDelete() ? "" : t("dupes.copy.binOff");
+  return (
+    <div class="dupes__card-actions">
+      <Button size="sm" variant="quiet" pressed={marked || copy.kept} disabled={marked} onClick={() => void dupes.keep(copy.id)}>
+        {t("dupes.copy.keep")}
+      </Button>
+      <Button size="sm" variant="quiet" disabled={binWhy !== ""} {...(binWhy ? { title: binWhy } : {})} onClick={() => dupes.askBin(copy.id)}>
+        {t("dupes.copy.bin")}
+      </Button>
+      {group.exact ? null : (
+        <Button
+          size="sm"
+          variant="plain"
+          disabled={marked}
+          {...(marked ? { title: t("dupes.copy.markOther") } : {})}
+          onClick={() => void dupes.notDuplicate(copy.id)}
+        >
+          {t("dupes.notDuplicate")}
+        </Button>
+      )}
+      {marked ? null : (
+        <Button size="sm" variant="plain" onClick={() => dupes.keepInstead(copy.id)}>
+          {t("dupes.keepInstead")}
+        </Button>
+      )}
+      {binWhy ? <span class="hint dupes__card-why">{binWhy}</span> : null}
+    </div>
+  );
+}
+
+/** Marked to keep and why; in the recycle bin; kept by your answer; goes with the others; or stays, being no pair of the one kept. */
 function CopyStatus({ group, copy, kept }: CopyCardProps): JSX.Element {
+  if (dupes.isBinned(copy.id)) return <Status tone="danger">{t("dupes.copy.binned")}</Status>;
   if (copy.id === kept) {
     const why = dupes.yourChoice(group) ? t("dupes.keep.yours") : keepReason(group);
     return <Status tone="ok">{why}</Status>;
   }
+  if (copy.kept) return <Status tone="ok">{t("dupes.copy.kept")}</Status>;
   if (!dupes.isPaired(copy, kept)) return <Status>{t("dupes.stays")}</Status>;
-  if (!allowDelete()) return <Status>{t("dupes.another")}</Status>;
+  if (!allowDelete()) return <Status>{t("dupes.copy.open")}</Status>;
   return <Status tone="danger">{t("dupes.goes")}</Status>;
 }
 
@@ -269,6 +295,24 @@ export function RemoveDialog(): JSX.Element | null {
     >
       <p class="delete__names">{named(going)}</p>
       <p>{t("dupes.ask.body", { count, name: dupes.keptCopy(group)?.row.name ?? "" })}</p>
+    </Dialog>
+  );
+}
+
+/** The question before one copy goes to the recycle bin; Cancel comes first. Nothing while it is not asked. */
+export function BinDialog(): JSX.Element | null {
+  const group = dupes.current();
+  const copy = group?.copies.find((c) => c.id === dupes.binning.value);
+  if (!group || !copy) return null;
+  return (
+    <Dialog
+      title={t("dupes.bin.title", { name: copy.row.name })}
+      cancel={t("dupes.ask.cancel")}
+      confirm={t("dupes.bin.confirm")}
+      onCancel={dupes.cancelBin}
+      onConfirm={() => void dupes.confirmBin()}
+    >
+      <p>{t("dupes.bin.body", { name: dupes.keptCopy(group)?.row.name ?? "" })}</p>
     </Dialog>
   );
 }

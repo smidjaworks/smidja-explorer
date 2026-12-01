@@ -134,7 +134,29 @@ describe("reading again on events", () => {
     fake.reviewCount();
     expect(review.counts.value.suggested).toBe(5);
     await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
-    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100, false);
+    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100, expect.objectContaining({ fromSites: false, find: "" }));
+  });
+
+  it("reads the groups with the find, a filter and the sort, and keeps the group shown while it is listed (board 50)", async () => {
+    const { review, fake, api } = await started();
+    fake.review.groups.set("suggested", [suggested(10, "miku", 5), suggested(11, "rin", 3)]);
+    await review.open();
+    await review.choose("11");
+    await review.setFilter("type", "character");
+    expect(api.reviewGroups).toHaveBeenLastCalledWith("suggested", 0, 100, expect.objectContaining({ type: "character" }));
+    review.tagList.press("name", "ascending");
+    await review.relist();
+    expect(api.reviewGroups).toHaveBeenLastCalledWith("suggested", 0, 100, expect.objectContaining({ sort: "name", desc: false }));
+    expect(review.current()?.key).toBe("11");
+    vi.useFakeTimers();
+    try {
+      review.findText("miku");
+      await vi.advanceTimersByTimeAsync(300);
+    } finally {
+      vi.useRealTimers();
+    }
+    await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
+    expect(review.current()?.key).toBe("10");
   });
 
   it("only counts while the tab is closed", async () => {

@@ -11,9 +11,9 @@ import * as api from "./api";
 import { latest } from "./latest";
 import * as s from "./state";
 import * as ignoring from "./tagignored";
-import { normal } from "./tagging";
 import * as pairing from "./tagpairs";
-import { isKind } from "./kinds";
+import { isKind, KINDS } from "./kinds";
+import { holds, listState, sortRows, type Columns, type ListState, type Sort } from "./listview";
 
 /** The kinds, in the order the list on the left shows them. */
 export { isKind, KINDS } from "./kinds";
@@ -29,8 +29,6 @@ export const isTagLine = (which: Shown): boolean =>
 export const tags = signal<readonly api.Tag[]>([]);
 /** Which tags the table lists. */
 export const shown = signal<Shown>("all");
-/** The text of the search field: names and other names. */
-export const query = signal("");
 /** The tag on the right; 0 for none. */
 export const chosen = signal(0);
 /** The tag that has the name a rename or a change of kind asked for: the merge is offered into it. */
@@ -70,7 +68,7 @@ function took(list: readonly api.Tag[]): void {
 /** Opens the manager afresh, on a tag when one is given. */
 export function openOn(tag = 0): void {
   batch(() => {
-    shown.value = "all";
+    restoreList(tag !== 0);
     query.value = "";
     choose(tag);
   });
@@ -87,12 +85,69 @@ export function choose(tag: number): void {
   });
 }
 
-/** Lists one kind, the tags on no file, or every tag. */
+/** Lists one kind, the tags on no file, or every tag; a kind and "On no file" are remembered as the list's filters (board 50). */
 export function show(which: Shown): void {
   shown.value = which;
+  if (which === "empty") {
+    list.filter("files", "none");
+    return;
+  }
+  if (!isTagLine(which)) return;
+  list.filter("kind", which === "all" ? "" : which);
+  if (list.filters.value.files === "none") list.filter("files", "");
 }
 
 // ---- what the table lists ----
+
+/** The columns the table sorts by. */
+export type TagSort = "name" | "kind" | "files" | "suggested";
+/** How many files the Files filter keeps: any, none ("On no file"), 1 to 9, 10 to 99, 100 or more. */
+export type FilesFilter = "" | "none" | "few" | "some" | "many";
+/** The Files filter's choices, in the picker's order. */
+export const FILES_FILTERS: readonly FilesFilter[] = ["", "none", "few", "some", "many"];
+
+/** The table's sort, its kind and Files filters, and the find, kept as the tag list in the settings. */
+export const list: ListState<TagSort, "kind" | "files"> = listState(
+  "tags",
+  ["name", "kind", "files", "suggested"],
+  { key: "files", dir: "descending" },
+  { kind: "", files: "" },
+);
+/** The text of the search field: names and other names. */
+export const query = list.find;
+
+/** The Files filter in force. */
+export const filesFilter = (): FilesFilter => FILES_FILTERS.find((f) => f === list.filters.value.files) ?? "";
+
+/** Sets the Files filter: "On no file" is the line of that name; another leaves it for every tag. */
+export function setFiles(value: FilesFilter): void {
+  if (value === "none") {
+    show("empty");
+    return;
+  }
+  if (shown.value === "empty") shown.value = "all";
+  list.filter("files", value);
+}
+
+/** Whether a tag is on as many confirmed files as the filter keeps. */
+function onFiles(t: api.Tag, files: FilesFilter): boolean {
+  if (files === "none") return onNoFile(t);
+  if (files === "few") return t.count >= 1 && t.count <= 9;
+  if (files === "some") return t.count >= 10 && t.count <= 99;
+  if (files === "many") return t.count >= 100;
+  return true;
+}
+
+/** What each column sorts by. */
+const sortBy: Columns<api.Tag, TagSort> = {
+  name: (t) => t.name,
+  kind: (t) => {
+    const at = KINDS.findIndex((k) => k === t.type);
+    return at < 0 ? KINDS.length : at;
+  },
+  files: (t) => t.count,
+  suggested: (t) => t.suggested,
+};
 
 /** How many tags each line of the list on the left has. */
 export function counts(list: readonly api.Tag[]): Record<Shown, number> {
@@ -122,18 +177,21 @@ export function counts(list: readonly api.Tag[]): Record<Shown, number> {
 /** Whether no file has the tag, confirmed or suggested: "On no file" and "Delete them all" spare a tag only suggested. */
 export const onNoFile = (t: api.Tag): boolean => t.count === 0 && t.suggested === 0;
 
-/** Whether the tag's name or one of its other names holds the text. */
-export function matches(tag: api.Tag, text: string): boolean {
-  const want = normal(text);
-  if (want === "") return true;
-  return normal(tag.name).includes(want) || (tag.aliases ?? []).some((a) => normal(a).includes(want));
-}
+/** Whether the tag's name or one of its other names holds the text, folded as search folds it. */
+export const matches = (tag: api.Tag, text: string): boolean => holds(text, [tag.name, ...(tag.aliases ?? [])]);
 
-/** The tags of a line of the list that hold the text, in the order of the list. */
-export function listed(list: readonly api.Tag[], which: Shown, text: string): api.Tag[] {
+/** The tags of a line of the list that hold the text and pass the Files filter, in the sort's order (the list's own without one). */
+export function listed(
+  tags: readonly api.Tag[],
+  which: Shown,
+  text: string,
+  files: FilesFilter = "",
+  sort: Sort<TagSort> = { key: "", dir: "ascending" },
+): api.Tag[] {
   if (!isTagLine(which)) return [];
   const inLine = (t: api.Tag): boolean => which === "all" || (which === "empty" ? onNoFile(t) : t.type === which);
-  return list.filter((t) => inLine(t) && matches(t, text));
+  const kept = tags.filter((t) => inLine(t) && onFiles(t, files) && matches(t, text));
+  return sortRows(kept, sort, sortBy, (t) => t.name);
 }
 
 /** The series a character can belong to, by name. */
@@ -310,4 +368,16 @@ export async function remove(what: api.Tag | "empty"): Promise<boolean> {
   const done = await change(() => api.deleteTag(what.id));
   if (done && chosen.value === what.id) choose(0);
   return done;
+}
+
+/** Shows the list as the settings keep it: its sort, its kind and its Files filter; opened on a tag, every tag, so the tag is in it. */
+function restoreList(onTag: boolean): void {
+  list.restore();
+  if (onTag) {
+    list.filters.value = { kind: "", files: "" };
+    shown.value = "all";
+    return;
+  }
+  const kind = list.filters.value.kind;
+  shown.value = list.filters.value.files === "none" ? "empty" : isKind(kind) ? kind : "all";
 }
