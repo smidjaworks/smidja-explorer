@@ -41,6 +41,22 @@ describe("ListRow", () => {
     expect(size?.hasAttribute("aria-sort")).toBe(false);
   });
 
+  it("gives a row that must stand out its tone's bar, and a cell its tone's colour", () => {
+    render(
+      <ListRow tone="danger" cells={["a.png", { text: "Failed", tone: "danger" }, { text: "Done", tone: "ok" }]} />,
+    );
+    expect(screen.getByRole("row").className).toContain("ap-lrow--danger");
+    const cells = screen.getAllByRole("cell");
+    expect(cells[1]?.className).toBe("ap-lrow__cell--danger");
+    expect(cells[2]?.className).toBe("ap-lrow__cell--ok");
+    expect(cells[0]?.hasAttribute("class")).toBe(false);
+  });
+
+  it("gives the header no tone", () => {
+    render(<ListRow header tone="warn" cells={["Name"]} />);
+    expect(screen.getByRole("row").className).not.toContain("ap-lrow--warn");
+  });
+
   it("does not make a button of a cell outside the header", () => {
     render(<ListRow cells={[{ text: "a.png", onClick: () => undefined }]} />);
     expect(screen.queryByRole("button")).toBeNull();

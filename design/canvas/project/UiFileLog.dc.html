@@ -41,7 +41,7 @@ body{margin:0}
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reads <span style="color: var(--mute)">Looking at your files changes nothing; write it down only to find a fault.</span></span>
 <x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Off" aria-label="Reads in the file log"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{levels}}" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">C:\Users\[YOU]\AppData\Local\reflib\logs\files.jsonl</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2.4 MB · 3 older files, 100 MB at most</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Show the file log</x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">C:\Users\[YOU]\AppData\Local\reflib\logs\files.jsonl</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2.4 MB · 3 older files, 100 MB at most</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="primary" size="sm">Open the file log</x-import><x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Show in Explorer</x-import></div>
 <span style="color: var(--mute)">It stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Open it with any text editor.</span>
 </div>
 
@@ -60,10 +60,10 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Show the file log: Explorer, not a viewer</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Show in Explorer; the viewer is the File log tab (board 62)</span>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{explorerHead}}" columns="{{explorerCols}}" style="display: block"></x-import>
 <sc-for list="{{explorer}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{explorerCols}}" style="display: block"></x-import></sc-for>
-<span style="color: var(--mute)">Opens the logs folder in Explorer with files.jsonl selected (Q20). There is no viewer in the app, for now. Before the first change it opens the folder.</span>
+<span style="color: var(--mute)">Show in Explorer opens the logs folder with files.jsonl selected (Q20); before the first change it opens the folder. Open the file log opens the File log tab (board 62).</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -137,7 +137,7 @@ const rules = [
   { n: "2", text: "Changes are always written, not a setting (ADR 0050 §4); the row says so and offers no switch for them." },
   { n: "3", text: "Reads: Off (default), Counted, Every read; stored in library.db's settings as fileLog off, counted, every; checked in Go; taking effect at once. Before library.db is open, Off." },
   { n: "4", text: "Every read shows a warning under the control while it is on, with \"Turn it off\"." },
-  { n: "5", text: "\"Show the file log\" opens Explorer with files.jsonl selected. There is no viewer in the app for now, as you chose." },
+  { n: "5", text: "\"Show in Explorer\" opens Explorer with files.jsonl selected. \"Open the file log\" opens the File log tab, the viewer in the app (board 62)." },
   { n: "6", text: "The row shows the newest file's path and size and the number of older files, read when the section opens." },
   { n: "7", text: "When the log cannot be written, every change to your files is refused: a danger banner across the app until a line is written again, and the refused action's toast says nothing was changed." },
   { n: "8", text: "The log holds paths and sizes only and never leaves this computer (ADR 0050 §3); the row says so." },

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -19,16 +20,21 @@ import (
 
 // Query picks the entries Entries reads. A zero field picks every entry.
 type Query struct {
-	Before int64 // only entries with a smaller seq: the Next of the page before
-	Limit  int   // how many at most: 0 is DefaultLimit, MaxLimit at most
-	Op     string
-	Result string // ok, refused, failed, stopped or Unfinished
-	By     string
+	Before int64  // only entries with a smaller seq: the Next of the page before
+	Limit  int    // how many at most: 0 is DefaultLimit, MaxLimit at most
+	Kind   string // KindChange or KindRead
+	// Op, Result and By pick the entries with any of the values given.
+	Op     []string
+	Result []string // ok, refused, failed, stopped or Unfinished
+	By     []string
 	Job    string
 	Step   int64     // the undo step the entry's action was stored as
 	From   time.Time // entries begun at or after it
 	To     time.Time // entries begun before it
 	Path   string    // a part of one of its paths, in any case
+	// Progress, when given, is told how many log files were read so far,
+	// after each one.
+	Progress func(read int)
 }
 
 // The page size of Entries.
@@ -95,7 +101,7 @@ func (l *Log) Entries(q Query) (Page, error) {
 	}
 	limit = min(limit, MaxLimit)
 	var page Page
-	err := l.walk(q.From, func(e *Entry) bool {
+	err := l.walk(q.From, q.Progress, func(e *Entry) bool {
 		if !q.picks(e) {
 			return true
 		}
@@ -109,10 +115,11 @@ func (l *Log) Entries(q Query) (Page, error) {
 	return page, err
 }
 
-// Summary counts the entries begun from from to before to.
-func (l *Log) Summary(from, to time.Time) (Summary, error) {
+// Summary counts the entries begun from from to before to. progress, when
+// given, is told how many log files were read so far, after each one.
+func (l *Log) Summary(from, to time.Time, progress func(read int)) (Summary, error) {
 	s := Summary{Ops: map[string]int{}, Results: map[string]int{}}
-	err := l.walk(from, func(e *Entry) bool {
+	err := l.walk(from, progress, func(e *Entry) bool {
 		if within(e.T, from, to) {
 			s.add(e)
 		}
@@ -139,15 +146,21 @@ func (s *Summary) add(e *Entry) {
 func (q *Query) picks(e *Entry) bool {
 	switch {
 	case q.Before > 0 && e.Seq >= q.Before,
-		q.Op != "" && e.Op != q.Op,
-		q.Result != "" && e.Result != q.Result,
-		q.By != "" && e.By != q.By,
+		q.Kind != "" && e.Kind != q.Kind,
+		!anyOf(q.Op, e.Op),
+		!anyOf(q.Result, e.Result),
+		!anyOf(q.By, e.By),
 		q.Job != "" && e.Job != q.Job,
 		q.Step != 0 && e.Step != q.Step,
 		!within(e.T, q.From, q.To):
 		return false
 	}
 	return q.Path == "" || e.hasPath(strings.ToLower(q.Path))
+}
+
+// anyOf says whether v is one of values; every v when there are none.
+func anyOf(values []string, v string) bool {
+	return len(values) == 0 || slices.Contains(values, v)
 }
 
 // within says whether the time ms is in [from, to); a zero end is open.
@@ -167,13 +180,17 @@ func (e *Entry) hasPath(part string) bool {
 
 // walk hands visit every entry, newest first, until it says false. It
 // stops at a file whose newest line is older than from, when from is set.
-func (l *Log) walk(from time.Time, visit func(*Entry) bool) error {
+// progress, when given, is told how many files were read, after each one.
+func (l *Log) walk(from time.Time, progress func(read int), visit func(*Entry) bool) error {
 	j := newJoin()
 	cur := l.cursor()
 	for {
 		data, more, err := cur.next()
 		if err != nil || !more {
 			return err
+		}
+		if progress != nil {
+			progress(cur.i)
 		}
 		recs := parse(data)
 		if len(recs) > 0 && !from.IsZero() && recs[len(recs)-1].T < from.UnixMilli() {

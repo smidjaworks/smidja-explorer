@@ -16,6 +16,7 @@ import { vi } from "vitest";
 import type {
   ComparisonProgress,
   CountsChange,
+  FileLogReading,
   FileLogState,
   FolderImport,
   LookProgress,
@@ -240,6 +241,8 @@ export interface Controls {
   fileWork: FileWorkData;
   /** Sends filelog.state. */
   fileLogState: (state: FileLogState) => void;
+  /** Sends filelog.reading. */
+  fileLogReading: (reading: FileLogReading) => void;
   /** Sends copyup.progress. */
   lookProgress: (p: LookProgress) => void;
   /** Sends folderimport.progress. */
@@ -1744,6 +1747,7 @@ export function fakeApi() {
     exchanged: exchange.send,
     fileWork: fileWork.data,
     fileLogState: fileWork.fileLogState,
+    fileLogReading: fileWork.fileLogReading,
     lookProgress: fileWork.lookProgress,
     folderImported: fileWork.folderImported,
     suggest: tags.suggest,
@@ -1835,6 +1839,8 @@ export function fakeApi() {
     ACTIVITY_KEPT: 20,
     ALL_KINDS: "all",
     FILE_LOG_LEVELS: ["off", "counted", "every"],
+    FILE_LOG_CHANGE: "change",
+    FILE_LOG_READ: "read",
     toApiError,
     failInto,
     [CONTROLS]: controls,

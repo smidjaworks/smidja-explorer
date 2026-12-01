@@ -6,6 +6,12 @@ import { formsIn, textIn, translate, type Catalogue, type MessageArgs, type Mess
 import { en } from "./en";
 import {
   choicesIn,
+  clockIn,
+  dayRangeIn,
+  durationIn,
+  longDayIn,
+  momentIn,
+  weekdayIn,
   coordinateIn,
   dateIn,
   insideIn,
@@ -83,3 +89,10 @@ export const formatDayMonth = (ms: number): string => dayMonthIn(language.value,
 export const formatPercent = (share: number): string => percentIn(language.value, share);
 /** A sentence set inside another after a colon: its first letter as the language writes it there. */
 export const inside = (text: string): string => insideIn(language.value, text);
+// The file log's times (board 62).
+export const formatClock = (ms: number): string => clockIn(language.value, ms);
+export const formatMoment = (ms: number): string => momentIn(language.value, ms);
+export const formatLongDay = (ms: number): string => longDayIn(language.value, ms);
+export const formatWeekday = (ms: number): string => weekdayIn(language.value, ms);
+export const formatDayRange = (from: number, to: number): string => dayRangeIn(language.value, from, to);
+export const formatDuration = (ms: number): string => durationIn(language.value, ms);

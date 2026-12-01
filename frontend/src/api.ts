@@ -1905,20 +1905,24 @@ export const onComparisonProgress = (fn: (p: ComparisonProgress) => void): (() =
 // ---- the file log (board 56, ADR 0050 §4, §5) ----
 
 import * as FileLogService from "../bindings/reflib/internal/app/filelogservice";
-import { FilelogState as FileLogEvent } from "../bindings/events";
+import { FilelogReading as FileLogReadingEvent, FilelogState as FileLogEvent } from "../bindings/events";
 import type {
   FileLogEntry,
   FileLogInfo,
   FileLogPage,
   FileLogQuery,
+  FileLogReading,
   FileLogState,
   FileLogSummary,
 } from "../bindings/reflib/internal/api/models";
 
-export type { FileLogEntry, FileLogInfo, FileLogPage, FileLogQuery, FileLogState, FileLogSummary };
+export type { FileLogEntry, FileLogInfo, FileLogPage, FileLogQuery, FileLogReading, FileLogState, FileLogSummary };
 /** How much of the reading of files the file log writes down: the setting fileLog. */
 export type FileLogLevel = "off" | "counted" | "every";
 export const FILE_LOG_LEVELS: readonly FileLogLevel[] = ["off", "counted", "every"];
+/** The kinds of an entry of the file log: a change, or a read. */
+export const FILE_LOG_CHANGE = "change";
+export const FILE_LOG_READ = "read";
 
 /** Where the file log is, how large, and how many older files it has. */
 export const fileLogInfo = (): Promise<FileLogInfo> => FileLogService.Info();
@@ -1939,6 +1943,10 @@ export const fileLogSummary = (from: number, to: number): Promise<FileLogSummary
   FileLogService.Summary(from, to).then((s) => ({ ...s, ops: s.ops ?? {}, results: s.results ?? {} }));
 /** Calls back when the file log can no longer be written, and when it can again. */
 export const onFileLog = (fn: (state: FileLogState) => void): (() => void) => on(FileLogEvent, fn);
+/** Shows the file of an entry in Explorer: where it is now, or the folder it was in (board 62). */
+export const revealFileLogEntry = (seq: number): Promise<void> => FileLogService.RevealEntry(seq);
+/** Calls back after each log file a read of the file log has read. */
+export const onFileLogReading = (fn: (reading: FileLogReading) => void): (() => void) => on(FileLogReadingEvent, fn);
 
 // ---- copy files from subfolders (board 55) ----
 

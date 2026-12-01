@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   cached,
+  clockIn,
+  dayRangeIn,
+  durationIn,
+  longDayIn,
+  momentIn,
+  weekdayIn,
   choicesIn,
   dateIn,
   monthIn,
@@ -99,5 +105,33 @@ describe("spans, short times and shares", () => {
   it("writes a share as a whole percentage", () => {
     expect(percentIn("en", 0.9)).toBe("90%");
     expect(percentIn("en", 0.955)).toBe("96%");
+  });
+});
+
+describe("the file log's times", () => {
+  const at = new Date(2026, 11, 1, 14, 22, 7, 418).getTime();
+
+  it("writes a time to the second, and a moment to the millisecond", () => {
+    expect(clockIn("en-GB", at)).toBe("14:22:07");
+    expect(momentIn("en-GB", at)).toContain("1 December 2026");
+    expect(momentIn("en-GB", at)).toContain("14:22:07.418");
+  });
+
+  it("writes a day with its year, or by its weekday", () => {
+    expect(longDayIn("en-GB", at)).toBe("1 December 2026");
+    expect(weekdayIn("en-GB", new Date(2026, 10, 28).getTime())).toBe("Saturday 28 November");
+  });
+
+  it("writes a range of days with the year once", () => {
+    const range = dayRangeIn("en-GB", new Date(2026, 10, 24).getTime(), at);
+    expect(range.match(/2026/g)).toHaveLength(1);
+    expect(range).toContain("24");
+    expect(dayRangeIn("en-GB", at, at)).toBe("1 December 2026");
+  });
+
+  it("writes how long it took in milliseconds, seconds or minutes", () => {
+    expect(durationIn("en", 41)).toBe("41 ms");
+    expect(durationIn("en", 4100)).toBe("4.1 sec");
+    expect(durationIn("en", 150_000)).toBe("2.5 min");
   });
 });

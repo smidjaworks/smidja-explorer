@@ -19,6 +19,8 @@ export const history = signal<api.UndoHistory | null>(null);
 export const left = signal<{ step: api.Step; files: readonly api.UndoLeft[] } | null>(null);
 /** The row chosen in the History tab, for "Undo to here"; 0 for none. */
 export const chosen = signal(0);
+/** The menu of a step of the History tab and where it opens (board 62: "Show in the file log"); null while closed. */
+export const menu = signal<{ step: number; at: { x: number; y: number } } | null>(null);
 
 /**
  * The actions whose toast their caller says, with what only it knows: an

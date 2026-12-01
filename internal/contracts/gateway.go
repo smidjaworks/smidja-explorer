@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -173,6 +174,11 @@ const (
 // "a<the run's start in Unix ms>-<a count>".
 func NewAction() string {
 	return "a" + runStarted + "-" + strconv.FormatInt(actions.Add(1), 10)
+}
+
+// ThisRun says whether action was given in this run of the app.
+func ThisRun(action string) bool {
+	return strings.HasPrefix(action, "a"+runStarted+"-")
 }
 
 var (
