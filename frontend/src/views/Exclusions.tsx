@@ -7,7 +7,7 @@ import { useState } from "preact/hooks";
 import type { ExcludedDir } from "../api";
 import * as ex from "../exclusions";
 import { t } from "../i18n";
-import { Button, Chip, Field } from "../ui";
+import { Button, Chip, Field, Heading } from "../ui";
 import { RefusedBanner } from "./RefusedBanner";
 
 /** The excluded folders and names, with what was refused last. */
@@ -16,7 +16,7 @@ export function Exclusions(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("settings.excluded.title")}</h2>
+        <Heading level={1} title={t("settings.excluded.title")} />
         <Button onClick={() => void ex.excludeDir(t("settings.excluded.pick"))}>{t("settings.excluded.add")}</Button>
       </div>
       <p class="hint">{t("settings.excluded.hint")}</p>
@@ -63,7 +63,7 @@ function ExcludedNames(): JSX.Element {
   };
   return (
     <div class="settings__names">
-      <h3 class="settings__subheading">{t("settings.excluded.names")}</h3>
+      <Heading level={3} title={t("settings.excluded.names")} />
       <form class="settings__chips" onSubmit={submit}>
         {ex.current.value.patterns.map((name) => (
           <Chip

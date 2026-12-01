@@ -7,7 +7,6 @@
 // clears the selection, then closes the tab. Only layout is written here.
 
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
 import type { LookalikeGroup, LookalikeOrder } from "../api";
 import * as api from "../api";
 import { t } from "../i18n";
@@ -221,11 +220,10 @@ const AGAINST_COLUMNS = "72px minmax(0, 1fr) minmax(0, 1fr)";
 
 /** How look-alikes differ from duplicates (board 11), folded until asked for. */
 function Against(): JSX.Element {
-  const [open, setOpen] = useState(false);
   const head = ["", t("lookalikes.vs.duplicates"), t("lookalikes.vs.lookalikes")];
   return (
     <div class="lookalikes__against">
-      <Disclosure title={t("lookalikes.vs.title")} open={open} onToggle={setOpen}>
+      <Disclosure title={t("lookalikes.vs.title")} defaultOpen={false}>
         <div role="table" aria-label={t("lookalikes.vs.title")}>
           <ListRow header columns={AGAINST_COLUMNS} cells={head} />
           {againstRows().map((r) => (

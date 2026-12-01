@@ -13,8 +13,7 @@ import * as ex from "../exchange";
 import * as folds from "../folds";
 import { formatNumber, t } from "../i18n";
 import * as tabs from "../tabs";
-import { Field, Menu, SidebarRow, type MenuEntry } from "../ui";
-import { Popover } from "./Popover";
+import { Floating, Field, Menu, SidebarRow, type MenuEntry } from "../ui";
 import { SidebarHeading } from "./SidebarHeading";
 
 export interface CollectionLineProps {
@@ -196,7 +195,7 @@ export function CollectionMenu(): JSX.Element | null {
   if (!open || !c) return null;
   const all = coll.list.value;
   return (
-    <Popover at={open.at} onClose={coll.closeMenu}>
+    <Floating at={open.at} onClose={coll.closeMenu}>
       <Menu
         autoFocus
         aria-label={t("collections.menu.label", { name: nameOf(c) })}
@@ -204,6 +203,6 @@ export function CollectionMenu(): JSX.Element | null {
         onSelect={(command) => runCollection(c.id, command)}
         onClose={coll.closeMenu}
       />
-    </Popover>
+    </Floating>
   );
 }

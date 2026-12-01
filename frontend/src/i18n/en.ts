@@ -1850,6 +1850,7 @@ export const en = defineMessages({
   },
   "toast.imported": { one: "Imported {count} file into {dest}", other: "Imported {count} files into {dest}" },
   "toast.show": "Show",
+  "toast.close": "Close",
   "toast.missingRemoved": {
     one: "{count} missing file removed from the library",
     other: "{count} missing files removed from the library",

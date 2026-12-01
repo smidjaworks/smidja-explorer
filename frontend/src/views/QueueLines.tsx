@@ -11,7 +11,7 @@ import * as queue from "../queue";
 import * as lines from "../queuelines";
 import { openCompare, openModels } from "../tabs";
 import * as transfers from "../transfers";
-import { Button, Progress, SectionLabel, Status } from "../ui";
+import { Button, Progress, Heading, Status } from "../ui";
 import { barOf, countText, lastText, lineName, nowText, stateText, stateTone } from "./linesText";
 
 /** The groups in each column: the files and the models; what comes of them, upkeep and the rest. */
@@ -48,7 +48,7 @@ function LineGroup({ group }: LineGroupProps): JSX.Element {
   return (
     <div class="queue__group">
       <div class="queue__group-head">
-        <SectionLabel title={t(`lines.group.${group.id}`)} />
+        <Heading level={3} title={t(`lines.group.${group.id}`)} />
         <span class="queue__mute">{t(`lines.group.${group.id}.note`)}</span>
       </div>
       {group.lines.map((l) => (

@@ -16,6 +16,7 @@ What just happened, in one line, with at most two actions. Always inside the one
 | `onAction` | `() => void` |  |
 | `tone` | `'danger'` | Something failed: a `danger` bar at the left. The words say what failed. |
 | `onClose` | `() => void` | Adds the close button. |
+| `onTimeout` | `() => void` | Called when it leaves by itself: after 6 s, or 10 s with an action, counted again once the pointer leaves it. Never for a `danger` toast. |
 | `closable` | `boolean` | Draws the close button without `onClose`, for a board. |
 | `closeLabel` | `string` | Names the close button. Default `Close`. |
 

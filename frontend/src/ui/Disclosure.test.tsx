@@ -41,7 +41,14 @@ describe("Disclosure", () => {
     const heading = screen.getByRole("button", { name: "Metadata" });
     const summary = screen.getByText("JPEG, 2.4 MB");
     expect(heading.contains(summary)).toBe(false);
-    expect(heading.parentElement?.contains(summary)).toBe(true);
+    expect(heading.closest(".ap-heading__line")?.contains(summary)).toBe(true);
+  });
+
+  it("is a level 2 heading in a panel and level 3 in a sidebar", () => {
+    const { rerender } = render(<Disclosure title="Metadata" open={false} onToggle={() => undefined} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Metadata" })).toBeTruthy();
+    rerender(<Disclosure title="Metadata" level={3} open={false} onToggle={() => undefined} />);
+    expect(screen.getByRole("heading", { level: 3, name: "Metadata" })).toBeTruthy();
   });
 
   it("keeps its one button apart from the heading", () => {
@@ -53,5 +60,22 @@ describe("Disclosure", () => {
     expect(onToggle).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Metadata" }));
     expect(onToggle).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps its own state when not given open, closed at first unless defaultOpen", () => {
+    render(
+      <div>
+        <Disclosure title="Closed">
+          <p>Hidden body</p>
+        </Disclosure>
+        <Disclosure title="Open" defaultOpen>
+          <p>Shown body</p>
+        </Disclosure>
+      </div>,
+    );
+    expect(screen.queryByText("Hidden body")).toBeNull();
+    expect(screen.getByText("Shown body")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Closed" }));
+    expect(screen.getByText("Hidden body")).not.toBeNull();
   });
 });

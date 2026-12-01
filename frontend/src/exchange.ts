@@ -77,9 +77,10 @@ export const last = signal<api.LastExport | null>(null);
 
 /** How many files the list of those not found shows; Save the list writes them all. */
 export const NOT_FOUND_SHOWN = 500;
-/** How long the toast stays. */
-const TOAST_MS = 8000;
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+let toasts = 0;
+
+/** Which toast this is, counted up: a new one is a new Toast with its own time. */
+export const toastKey = (): number => toasts;
 
 /** Whether the job runs, waiting or not. */
 export const running = (x: api.Exchange | null): boolean =>
@@ -167,9 +168,13 @@ export const baseName = (path: string): string =>
   path.slice(Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1);
 
 function toast(next: Told): void {
+  toasts += 1;
   told.value = next;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (told.value = null), TOAST_MS);
+}
+
+/** Takes the toast away: its close button, or its time is up. */
+export function dismissToast(): void {
+  told.value = null;
 }
 
 /** Opens the export's dialog for the library, or for one collection (not 0). */

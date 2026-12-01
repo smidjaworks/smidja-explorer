@@ -7,7 +7,7 @@
 // of the scope are read. The state of each tab is kept here by its ID.
 
 import { batch, signal } from "@preact/signals";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as api from "./api";
 import { formatPercent } from "./i18n";
 import { latest, type Latest } from "./latest";

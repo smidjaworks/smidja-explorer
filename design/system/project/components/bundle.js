@@ -364,17 +364,17 @@
     function toggle() { st[1](!open); }
     function choose(v) { st[1](false); if (p.onSelect) p.onSelect(v); }
     var trigger = has(p.value)
-      ? h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg'), 'aria-haspopup': 'menu', 'aria-expanded': open, onClick: toggle },
+      ? h('button', { type: 'button', className: cx('ap-picker', p.fill && 'ap-picker--fill', p.size === 'lg' && 'ap-picker--lg'), 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: p.title, disabled: p.disabled, onClick: toggle },
         has(p.label) ? h('span', { className: 'ap-picker__label' }, p.label) : null,
-        h('span', { className: 'ap-picker__value' }, p.value),
+        h('span', { className: cx('ap-picker__value', p.mono && 'ap-mono') }, p.value),
         h(Icon, { name: 'chevron-down', size: 12 }))
       : h('button', {
-        type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: p.title, onClick: toggle,
+        type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': open, 'aria-label': p['aria-label'], title: p.title, disabled: p.disabled, onClick: toggle,
         className: cx('ap-btn', 'ap-btn--' + (p.variant || 'quiet'), p.size === 'sm' && 'ap-btn--sm', p.size === 'xs' && 'ap-btn--xs', p.iconOnly && 'ap-btn--icon')
       }, p.icon ? h(Icon, { name: p.icon }) : null, p.iconOnly ? null : p.label, p.iconOnly ? null : h(Icon, { name: 'chevron-down', size: 12 }));
     return h('span', { ref: ref, className: cx('ap-menubutton', p.align === 'end' && 'ap-menubutton--end', p.className) },
       trigger,
-      open ? h('span', { className: 'ap-menubutton__menu' }, h(Menu, { items: p.items, onSelect: choose, onClose: function () { st[1](false); }, autoFocus: !p.defaultOpen && p.open === undefined, 'aria-label': p['aria-label'] || p.label })) : null);
+      open ? h('span', { className: 'ap-menubutton__menu' }, h(Menu, { items: p.items, onSelect: choose, onClose: function () { st[1](false); }, autoFocus: !p.defaultOpen && p.open === undefined, 'aria-label': p.menuLabel || p['aria-label'] || p.label })) : null);
   }
 
   var PICKER_COLUMNS = 6;
@@ -509,9 +509,18 @@
   }
 
   // What just happened, in one line, with at most two actions (Undo, Show the result) and a close button.
+  // It leaves by itself (onTimeout) after 6 s, or 10 s with an action; the pointer over it holds it; a failure stays.
+  var TOAST_MS = 6000, TOAST_ACTION_MS = 10000;
   function Toast(p) {
     var actions = Array.isArray(p.actions) ? p.actions.slice(0, 2) : (p.action ? [{ label: p.action, onClick: p.onAction }] : []);
-    return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status' },
+    var held = useState(false);
+    var lasts = p.tone === 'danger' ? 0 : (actions.length ? TOAST_ACTION_MS : TOAST_MS);
+    React.useEffect(function () {
+      if (!p.onTimeout || !lasts || held[0]) return undefined;
+      var timer = setTimeout(p.onTimeout, lasts);
+      return function () { clearTimeout(timer); };
+    }, [p.onTimeout, lasts, held[0]]);
+    return h('div', { className: cx('ap-toast', p.tone === 'danger' && 'ap-toast--danger', p.className), role: p.tone === 'danger' ? 'alert' : 'status', onMouseEnter: function () { held[1](true); }, onMouseLeave: function () { held[1](false); } },
       h('span', { className: 'ap-toast__text' }, p.children),
       actions.map(function (a, i) { return h('button', { key: i, type: 'button', className: 'ap-toast__action', onClick: a.onClick }, a.label); }),
       p.onClose || p.closable ? h('button', { type: 'button', className: 'ap-toast__close', 'aria-label': p.closeLabel || 'Close', onClick: p.onClose }, h(Icon, { name: 'close', size: 12 })) : null);

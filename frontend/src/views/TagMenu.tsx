@@ -10,9 +10,8 @@ import * as s from "../state";
 import { findImagesFor, openTags } from "../tabs";
 import * as tagging from "../tagging";
 import * as scoring from "../tagscoring";
-import { Dialog, Field, Menu, type MenuEntry } from "../ui";
+import { Floating, Dialog, Field, Menu, type MenuEntry } from "../ui";
 import { isUndoCommand, runUndo, undoItems, type UndoCommand } from "./menuParts";
-import { Popover } from "./Popover";
 
 type TagCommand = "filter" | "find" | "describe" | "manage" | UndoCommand;
 
@@ -49,7 +48,7 @@ export function TagMenu(): JSX.Element | null {
   const open = tagging.menu.value;
   if (!open) return null;
   return (
-    <Popover at={open.at} onClose={tagging.closeMenu}>
+    <Floating at={open.at} onClose={tagging.closeMenu}>
       <Menu
         autoFocus
         aria-label={t("tags.menu.label", { name: tagging.tagById(open.tag)?.name ?? "" })}
@@ -57,7 +56,7 @@ export function TagMenu(): JSX.Element | null {
         onSelect={(command) => choose(open.tag, command)}
         onClose={tagging.closeMenu}
       />
-    </Popover>
+    </Floating>
   );
 }
 

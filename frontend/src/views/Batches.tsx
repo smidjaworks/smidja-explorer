@@ -12,16 +12,7 @@ import { formatMonthYear, formatNumber, formatShortDateTime, t } from "../i18n";
 import { isTyping } from "../keymap";
 import * as src from "../sources";
 import { batchesShown, closeBatches, openListedBatch } from "../tabs";
-import {
-  Badge,
-  GroupHeader,
-  ListRow,
-  Status,
-  VirtualGrid,
-  type DrawnRange,
-  type GridSection,
-  type ListCell,
-} from "../ui";
+import { Badge, Heading, ListRow, Status, VirtualGrid, type DrawnRange, type GridSection, type ListCell } from "../ui";
 import { BatchesEmpty, BatchesTop } from "./BatchesTop";
 import { BatchMenuAt, type BatchCommand } from "./BatchMenu";
 import { GROUP_HEADING } from "./DateHeader";
@@ -108,7 +99,7 @@ function sectionsOf(runs: readonly bl.Run[]): GridSection<number>[] {
     rowHeight: ROW,
     heading:
       run.startMs === undefined ? undefined : (
-        <GroupHeader name={formatMonthYear(run.startMs)} count={formatNumber(run.places.length)} sticky />
+        <Heading level={4} title={formatMonthYear(run.startMs)} count={formatNumber(run.places.length)} sticky />
       ),
     headingHeight: GROUP_HEADING,
     sticky: true,

@@ -13,7 +13,7 @@ import * as lib from "../library";
 import * as set from "../settings";
 import { closeSettings } from "../tabs";
 import { themes } from "../theme";
-import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
+import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch, Heading } from "../ui";
 import { AboutPage } from "./About";
 import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
@@ -93,7 +93,7 @@ function SectionContent(): JSX.Element {
 function Appearance(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.section.appearance")}</h2>
+      <Heading level={1} title={t("settings.section.appearance")} />
       <div class="settings__row settings__row--plain">
         <span class="settings__label">{t("settings.theme")}</span>
         <SegmentedControl
@@ -113,7 +113,7 @@ function Folders(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("settings.library.title")}</h2>
+        <Heading level={1} title={t("settings.library.title")} />
         <Button variant="primary" onClick={() => void lib.add(t("settings.library.pick"))}>
           {t("settings.library.add")}
         </Button>
@@ -176,7 +176,7 @@ function ScanState({ folder }: ScanStateProps): JSX.Element | null {
 function Files(): JSX.Element {
   return (
     <section class="settings__section">
-      <h2 class="settings__heading">{t("settings.files")}</h2>
+      <Heading level={1} title={t("settings.files")} />
       <Switch
         label={t("settings.allowDelete")}
         checked={set.allowDelete()}
@@ -185,7 +185,7 @@ function Files(): JSX.Element {
       <p class="hint">{t("settings.allowDelete.off")}</p>
       <p class="hint">{t("settings.allowDelete.how")}</p>
       <FileLogSettings />
-      <h3 class="settings__subheading">{t("settings.defaultOrder")}</h3>
+      <Heading level={3} title={t("settings.defaultOrder")} />
       <div class="settings__order">
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />
       </div>

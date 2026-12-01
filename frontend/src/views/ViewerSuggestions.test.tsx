@@ -74,7 +74,9 @@ describe("ViewerSuggestions", () => {
   it("draws the parts in the board's order, each only when it has something", async () => {
     await drawn([ignored, newName, artist, twin, hair, miku]);
     await screen.findByRole("button", { name: 'Confirm "hatsune miku"' });
-    const labels = [...document.querySelectorAll(".viewer__info .ap-seclabel__title")].map((e) => e.textContent);
+    const labels = [
+      ...document.querySelectorAll(".viewer__info .viewer__suggest .ap-heading--l3 .ap-heading__title"),
+    ].map((e) => e.textContent);
     expect(labels).toEqual(["Suggested", "Not sure", "Why", "Conflict", "New names", "Ignored (1)"]);
     expect(screen.getByRole("button", { name: "Confirm all 2" })).toBeTruthy();
     expect(screen.getByText("Artist: some-artist or painter?")).toBeTruthy();
@@ -115,7 +117,7 @@ describe("ViewerSuggestions", () => {
 
   it("opens Why, kept, with a row per item, and on a tag from the chip's menu", async () => {
     const { api } = await drawn([miku, hair]);
-    fireEvent.click(await screen.findByRole("button", { name: "Show why" }));
+    fireEvent.click(await screen.findByTitle("Show why"));
     expect(api.savePanel).toHaveBeenLastCalledWith(expect.objectContaining({ why: true }));
     expect(screen.getAllByText("Sidecar .txt · 90%").length).toBeGreaterThan(0);
     fireEvent.contextMenu(screen.getByRole("button", { name: 'Confirm "long hair"' }));

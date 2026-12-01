@@ -1,5 +1,6 @@
 import type { ComponentChildren, CSSProperties, JSX } from "preact";
 import { cx, has } from "./cx";
+import { MediumBadge, type MediumState } from "./MediumBadge";
 
 export interface GridTileProps {
   /** The thumbnail. Without one the tile is a flat placeholder. */
@@ -11,6 +12,12 @@ export interface GridTileProps {
   ratio?: string;
   /** Format badge, bottom left: GIF, a video length, a page count. */
   badge?: string;
+  /** The medium's group as a MediumBadge, top right: Photo, Art, AI-generated, Screenshot. */
+  medium?: string;
+  /** Filled when confirmed, dashed when only suggested. Default confirmed. */
+  mediumState?: MediumState;
+  /** The state in words, for the badge's tooltip. */
+  mediumStateLabel?: string;
   /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
   label?: string | JSX.Element;
   /** Placeholder colour for mockups. */
@@ -74,6 +81,24 @@ function TileCorner({ shown, children }: TileCornerProps): JSX.Element {
   );
 }
 
+export interface TileMediumProps {
+  medium: string | undefined;
+  state: MediumState | undefined;
+  stateLabel: string | undefined;
+}
+
+/** The medium badge in the top right corner of a tile, when the file has a medium. */
+function TileMedium({ medium, state, stateLabel }: TileMediumProps): JSX.Element | null {
+  if (!has(medium)) return null;
+  return (
+    <span class="ap-tile__medium">
+      <MediumBadge state={state ?? "confirmed"} {...(has(stateLabel) ? { stateLabel } : {})}>
+        {medium}
+      </MediumBadge>
+    </span>
+  );
+}
+
 /** A file that is not an image: it has a type or an icon in place of a picture. */
 const isKind = (kind: string | undefined, icon: string | undefined): boolean => has(kind) || has(icon);
 
@@ -104,6 +129,9 @@ function Picture({
   children,
   corner,
   cornerShown = false,
+  medium,
+  mediumState,
+  mediumStateLabel,
 }: GridTileProps): JSX.Element {
   const flat = isFlat(state, isKind(kind, icon));
   return (
@@ -118,6 +146,7 @@ function Picture({
       ) : null}
       {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
+      {flat ? null : <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} />}
       {corner ? <TileCorner shown={cornerShown}>{corner}</TileCorner> : null}
     </div>
   );

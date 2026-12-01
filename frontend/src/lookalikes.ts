@@ -12,7 +12,7 @@ import { batch, signal } from "@preact/signals";
 import * as api from "./api";
 import { latest } from "./latest";
 import { say } from "./notice";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as sel from "./selection";
 import * as s from "./state";
 import * as tagging from "./tagging";

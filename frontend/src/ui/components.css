@@ -293,3 +293,82 @@
 .ap-iconpick__tint--ink{background:var(--text, #151515)}
 .ap-iconpick__tint--cool{background:var(--thumb-cool, #6b7f93)}
 .ap-iconpick__tint--warm{background:var(--thumb-warm, #8c7767)}
+
+/* Round A (item 15): one heading with levels, one fold, one status, Popover, MenuButton, one toast host, MediumBadge, SourceChip. */
+.ap-heading__fold:focus-visible,.ap-heading--button:focus-visible,.ap-toast__close:focus-visible,.ap-toast__action:focus-visible,.ap-source.is-pressable:focus-visible{outline:0;box-shadow:0 0 0 2px var(--panel, #ffffff),0 0 0 4px var(--accent, #151515)}
+.ap-heading--l1 .ap-heading__title{font-size:20px;line-height:28px}
+.ap-heading--l3 .ap-heading__line,.ap-heading--l4 .ap-heading__line,.ap-heading--fold .ap-heading__line{align-items:center}
+.ap-heading--l3 .ap-heading__title{padding:4px 8px;font-size:12px;line-height:16px;color:var(--mute, #5a5a5a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-heading--l3.ap-heading--fold .ap-heading__title{padding:0}
+.ap-heading--l4{width:100%;padding:10px 2px 4px;border:0;border-bottom:1px solid var(--line, #c4c4c4);border-radius:0;background:transparent;color:var(--text, #151515);font:inherit;text-align:left;box-sizing:border-box}
+.ap-heading--l4 .ap-heading__line{gap:8px}
+.ap-heading--l4 .ap-heading__title{font-size:13px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ap-heading--sticky{position:sticky;top:0;z-index:1;background:var(--panel, #ffffff)}
+.ap-heading--button{border-radius:var(--radius-sm, 6px) var(--radius-sm, 6px) 0 0;cursor:pointer}
+.ap-heading--button:hover{background:var(--raised, #f2f2f2)}
+.ap-heading__fold{display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:var(--control-sm, 28px);margin:0 0 0 -6px;padding:0 8px 0 6px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:inherit;font:inherit;font-weight:inherit;text-align:left;cursor:pointer}
+.ap-heading__fold:hover{background:var(--raised, #f2f2f2)}
+.ap-heading__fold .ap-icon{color:var(--mute, #5a5a5a)}
+.ap-heading--l3 .ap-heading__fold{min-height:24px;margin:0;padding:4px 8px 4px 4px}
+.ap-heading__end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
+.ap-heading__note,.ap-heading__summary{min-width:0;color:var(--mute, #5a5a5a);font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.ap-status__detail{color:var(--mute, #5a5a5a)}
+.ap-status--icon .ap-icon{color:var(--mute, #5a5a5a)}
+.ap-status--ok .ap-icon{color:var(--ok, #1f7a45)}
+.ap-status--warn .ap-icon{color:var(--warn, #8a5a00)}
+.ap-status--danger .ap-icon{color:var(--danger, #b3261e)}
+.ap-status>.ap-btn{margin-left:2px}
+
+.ap-medium{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:4px;background:var(--chip, #e6e6e6);color:var(--text, #151515);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.ap-medium--suggested{border:1px dashed var(--mute, #5a5a5a);background:var(--panel, #ffffff);color:var(--mute, #5a5a5a);font-weight:400}
+.ap-medium__conf{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:10px;color:var(--mute, #5a5a5a)}
+.ap-tile__medium{position:absolute;top:6px;right:6px;display:flex}
+.ap-tile__medium .ap-medium{background:var(--panel, #ffffff)}
+
+.ap-source{display:inline-flex;align-items:center;gap:4px;max-width:100%;height:20px;padding:0 6px;border:0;border-radius:4px;background:var(--raised, #f2f2f2);color:var(--mute, #5a5a5a);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;box-sizing:border-box}
+.ap-source .ap-icon{flex:none}
+.ap-source__label{color:var(--text, #151515)}
+.ap-source__detail{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ap-source__score{font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:11px}
+.ap-source.is-pressable{cursor:pointer}
+.ap-source.is-pressable:hover{background:var(--chip, #e6e6e6)}
+
+.ap-popover{display:inline-flex;flex-direction:column;gap:8px;min-width:240px;max-width:100%;padding:10px 12px 12px;border-radius:var(--radius-md, 8px);background:var(--panel, #ffffff);color:var(--text, #151515);box-shadow:0 0 0 1px var(--line, #c4c4c4),0 8px 24px rgba(0,0,0,.14);box-sizing:border-box}
+.ap-popover__head{display:flex;align-items:center;gap:8px;min-height:24px}
+.ap-popover__title{flex:1;min-width:0;font-weight:600}
+.ap-popover__body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ap-popover__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding-top:4px}
+
+.ap-menubutton{position:relative;display:inline-flex}
+.ap-menubutton__menu{position:absolute;top:calc(100% + 4px);left:0;z-index:10;display:flex}
+.ap-menubutton--end .ap-menubutton__menu{left:auto;right:0}
+.ap-menubutton .ap-btn .ap-icon:last-child:not(:first-child){color:var(--mute, #5a5a5a)}
+.ap-menu button>span{white-space:nowrap}
+
+.ap-toast__text{flex:1;min-width:0}
+.ap-toast--danger{box-shadow:inset 3px 0 0 var(--danger, #b3261e),0 6px 20px rgba(0,0,0,.18)}
+.ap-toast__close{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:-4px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--on-accent, var(--on, #ffffff));opacity:.75;cursor:pointer}
+.ap-toast__close:hover{opacity:1}
+.ap-toast__action+.ap-toast__action{margin-left:-6px}
+.ap-toasts{position:fixed;left:50%;bottom:24px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
+.ap-toasts>*{pointer-events:auto}
+.ap-toasts--inline{position:static;transform:none}
+
+/* Round B (items 11, 13, 14): JobCard, one card per kind of background work; ListRow's tone for a row that must stand out. */
+.ap-job{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px 12px;border-radius:var(--radius-md, 8px);background:var(--raised, #f2f2f2);box-sizing:border-box}
+.ap-job--paused{box-shadow:inset 3px 0 0 var(--warn, #8a5a00)}
+.ap-job--failed{box-shadow:inset 3px 0 0 var(--danger, #b3261e)}
+.ap-job__line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
+.ap-job__name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+.ap-job__detail{min-width:0;color:var(--mute, #5a5a5a)}
+.ap-job__actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.ap-job__count{margin-left:auto;color:var(--mute, #5a5a5a);font-family:var(--font-mono, "Geist Mono", ui-monospace, Consolas, monospace);font-size:12px;line-height:16px;white-space:nowrap}
+.ap-job__now{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
+.ap-job__body{color:var(--mute, #5a5a5a);overflow-wrap:anywhere}
+.ap-job--failed .ap-job__body{color:var(--danger, #b3261e)}
+.ap-lrow--warn{box-shadow:inset 3px 0 0 var(--warn, #8a5a00)}
+.ap-lrow--danger{box-shadow:inset 3px 0 0 var(--danger, #b3261e)}
+.ap-lrow span.ap-lrow__cell--ok{color:var(--ok, #1f7a45)}
+.ap-lrow span.ap-lrow__cell--warn{color:var(--warn, #8a5a00)}
+.ap-lrow span.ap-lrow__cell--danger{color:var(--danger, #b3261e);font-weight:600}

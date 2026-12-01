@@ -11,7 +11,7 @@ import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
 import { showFile } from "../tabs";
-import { Button, GridTile, GroupHeader, ListRow, PropertyList } from "../ui";
+import { Button, GridTile, Heading, ListRow, PropertyList } from "../ui";
 import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
 
 /** What waits, its kind, how sure. Every row shares them. */
@@ -64,7 +64,7 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
   const shown = entries.find((e) => e.key === group.key);
   return (
     <>
-      <GroupHeader name={t("review.file.on")} count={formatNumber(entries.length)} />
+      <Heading level={4} title={t("review.file.on")} count={formatNumber(entries.length)} />
       <div role="table" aria-label={t("review.file.table")}>
         {entries.map((e) => (
           <ListRow
@@ -76,7 +76,7 @@ function Waiting({ entries, group }: WaitingProps): JSX.Element {
       </div>
       {shown ? (
         <>
-          <GroupHeader name={t("review.why", { name: entryName(shown) })} />
+          <Heading level={4} title={t("review.why", { name: entryName(shown) })} />
           <PropertyList items={whyRows(shown)} />
         </>
       ) : null}

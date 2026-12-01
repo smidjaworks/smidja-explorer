@@ -15,7 +15,7 @@ What floats over the screen and is not a menu: a list to tick, a short form, a f
 | `footer` | `ReactNode` | Buttons at the bottom right. |
 | `width` | `number` | Width in px. Default: its content, at least 240. |
 | `onClose` | `() => void` | Escape, a press outside, or the close button. |
-| `closable` | `boolean` | Draws the close button without `onClose`, for a board. |
+| `closable` | `boolean` | Draws the close button without `onClose`, for a board only: in the app `onClose` is always given. |
 | `closeLabel` | `string` | Names the close button. Default `Close`. |
 | `autoFocus` | `boolean` | Move keyboard focus into it when it appears. |
 | `aria-label` | `string` | Names it when it has no title. |

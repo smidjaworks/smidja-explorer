@@ -18,7 +18,7 @@ import { formatNumber, t } from "../i18n";
 import * as s from "../state";
 import { openTags } from "../tabs";
 import * as tagging from "../tagging";
-import { Button, GroupHeader, Icon, ListRow, SidebarRow, type IconName, type ListCell } from "../ui";
+import { Button, Heading, Icon, ListRow, SidebarRow, type IconName, type ListCell } from "../ui";
 import { kindName } from "./kindText";
 import { SidebarHeading } from "./SidebarHeading";
 import { onTagContextMenu } from "./TagMenu";
@@ -79,7 +79,7 @@ function InViewKind({ kind, tags }: InViewKindProps): JSX.Element {
   const more = tags.length - shown.length;
   return (
     <>
-      <GroupHeader name={kindName(kind)} />
+      <Heading level={4} title={kindName(kind)} />
       {shown.map((use) => (
         <InViewRow key={use.tag} use={use} />
       ))}

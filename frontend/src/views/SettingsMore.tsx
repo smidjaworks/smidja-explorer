@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { t } from "../i18n";
 import * as set from "../settings";
-import { Checkbox, SegmentedControl } from "../ui";
+import { Checkbox, SegmentedControl, Heading } from "../ui";
 import { GpuPart } from "./BackgroundGpu";
 import { KeyGroups, KeySearch } from "./KeysHelp";
 
@@ -17,7 +17,7 @@ export function BackgroundSection(): JSX.Element {
   const pauses = set.pauses();
   return (
     <section class="settings__section">
-      <h2 class="settings__heading">{t("settings.section.background")}</h2>
+      <Heading level={1} title={t("settings.section.background")} />
       <p class="hint">{t("settings.background.hint")}</p>
       <Checkbox
         label={t("settings.background.fullScreen")}
@@ -56,7 +56,7 @@ export function KeyboardSection(): JSX.Element {
   return (
     <section class="settings__section settings__section--wide">
       <div class="settings__head">
-        <h2 class="settings__heading">{t("settings.section.keyboard")}</h2>
+        <Heading level={1} title={t("settings.section.keyboard")} />
         <KeySearch value={search} onChange={setSearch} />
       </div>
       <p class="hint">{t("settings.keyboard.hint")}</p>

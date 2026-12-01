@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import type { Tag, TagOnFile } from "../api";
 import { formatNumber, t } from "../i18n";
 import * as tagging from "../tagging";
-import { Chip, Dialog } from "../ui";
+import { Chip, Dialog, Heading } from "../ui";
 import * as v from "../viewer";
 import { KindRows } from "./KindRows";
 import { kindWord } from "./kindText";
@@ -37,7 +37,7 @@ export function ViewerTags(): JSX.Element {
   const tags = v.fileTags.value?.tags ?? [];
   return (
     <section class="viewer__tags" aria-label={t("tags.title")}>
-      <span class="section-label">{t("tags.title")}</span>
+      <Heading level={3} title={t("tags.title")} />
       {tags.length > 0 ? (
         <KindRows
           items={tags}
@@ -100,7 +100,7 @@ function HeldTags({ label, held, some = false }: HeldTagsProps): JSX.Element | n
   if (held.length === 0) return null;
   return (
     <div class="tag-editor__part">
-      <span class="section-label">{label}</span>
+      <Heading level={3} title={label} />
       <div class="tag-list">
         {held.map((h) => (
           <HeldTag key={h.tag.id} held={h} some={some} />

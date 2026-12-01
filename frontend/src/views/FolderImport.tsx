@@ -10,7 +10,6 @@ import type { FolderImport, FolderLevel } from "../api";
 import { errorText, formatSize, t } from "../i18n";
 import * as fi from "../folderimport";
 import { isKind, KINDS } from "../kinds";
-import type { Point } from "../popup";
 import {
   Button,
   Checkbox,
@@ -18,16 +17,14 @@ import {
   Dialog,
   Field,
   ListRow,
-  Menu,
   Picker,
   Progress,
   SegmentedControl,
   type MenuEntry,
+  MenuButton,
 } from "../ui";
-import { under } from "./CollectionPicker";
 import { AnotherTag, ImportPreview } from "./ImportPreview";
 import { ImportResult, SkippedList } from "./ImportResult";
-import { Popover } from "./Popover";
 
 /** Whichever dialog of the import is open, or nothing. */
 export function FolderImportDialogs(): JSX.Element | null {
@@ -206,34 +203,12 @@ export interface KindPickerProps {
 
 /** A level's kind: a kind of tag, or Not a tag. */
 function KindPicker({ kind, onPick }: KindPickerProps): JSX.Element {
-  const [at, setAt] = useState<Point | null>(null);
-  const close = (): void => setAt(null);
   const items: MenuEntry<string>[] = [
     ...KINDS.map((k) => ({ value: k, label: t(`tags.kind.${k}`), active: k === kind })),
     "-",
     { value: "", label: t("folderImport.notATag"), active: kind === "" },
   ];
-  return (
-    <>
-      <span class="picker-anchor" onClick={(e) => setAt(at ? null : under(e))}>
-        <Picker label={t("folderImport.kind")} value={kindLabel(kind)} expanded={at !== null} />
-      </span>
-      {at ? (
-        <Popover at={at} onClose={close}>
-          <Menu
-            autoFocus
-            aria-label={t("folderImport.kind")}
-            items={items}
-            onSelect={(k) => {
-              close();
-              onPick(k);
-            }}
-            onClose={close}
-          />
-        </Popover>
-      ) : null}
-    </>
-  );
+  return <MenuButton label={t("folderImport.kind")} value={kindLabel(kind)} items={items} onSelect={onPick} />;
 }
 
 /** A kind's label, or Not a tag. */

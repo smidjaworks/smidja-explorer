@@ -14,8 +14,8 @@ import * as ignoring from "../tagignored";
 import * as tm from "../tagmanager";
 import * as pairing from "../tagpairs";
 import * as scoring from "../tagscoring";
-import { focusChosen, headCells, onListKey, useKeepChosen, type Heading } from "../listview";
-import { Button, EmptyState, ListRow, SidebarRow, type ListCell } from "../ui";
+import { focusChosen, headCells, onListKey, useKeepChosen, type Heading as Column } from "../listview";
+import { Button, EmptyState, ListRow, SidebarRow, type ListCell, Heading } from "../ui";
 import { ListFind, NoMatch, type FilterOption, type FindFilter } from "./ListFind";
 import { Problem } from "./Problem";
 import { kindName } from "./kindText";
@@ -162,12 +162,12 @@ function Kinds(): JSX.Element {
   const sites = review.counts.value.newNamesFromSites;
   return (
     <nav class="panel tagman__kinds" aria-label={t("tagman.kinds")}>
-      <h2 class="section-label">{t("tagman.kinds")}</h2>
+      <Heading level={3} title={t("tagman.kinds")} />
       <KindRow which="all" label={t("tagman.all")} count={counts.all} />
       {tm.KINDS.map((kind) => (
         <KindRow key={kind} which={kind} label={kindName(kind)} count={counts[kind]} />
       ))}
-      <h2 class="section-label">{t("tagman.attention")}</h2>
+      <Heading level={3} title={t("tagman.attention")} />
       <KindRow attention which="dupes" label={t("tagman.dupes")} count={pairing.pairs.value.length} />
       <KindRow attention which="checks" label={t("tagman.checks")} count={tm.checks.value.length} />
       <KindRow
@@ -237,7 +237,7 @@ const cells = (tag: Tag, scored: boolean): ListCell[] => [
 ];
 
 /** The table's headings: tag, kind, other names (no key), files, suggested, and how it is scored. */
-function headings(scored: boolean): Heading<tm.TagSort>[] {
+function headings(scored: boolean): Column<tm.TagSort>[] {
   return [
     { label: t("tagman.head.tag"), key: "name" },
     { label: t("tagman.head.kind"), key: "kind" },

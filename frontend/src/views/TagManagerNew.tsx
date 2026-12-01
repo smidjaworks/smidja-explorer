@@ -16,7 +16,7 @@ import { latest } from "../latest";
 import { aliasKey } from "../newname";
 import { normal } from "../tagging";
 import * as tm from "../tagmanager";
-import { Dialog, Field, Menu, Picker, type MenuEntry } from "../ui";
+import { Dialog, Field, type MenuEntry, MenuButton } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 
 /** The dialog while "New tag" is open, or nothing. */
@@ -87,25 +87,11 @@ export interface KindChoiceProps {
 
 /** The kind, a picker whose list opens under it, in the kind order. */
 function KindChoice({ kind, onSelect }: KindChoiceProps): JSX.Element {
-  const [open, setOpen] = useState(false);
   const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
-  const pick = (k: TagKind): void => {
-    setOpen(false);
-    onSelect(k);
-  };
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{t("tagman.new.kind")}</span>
-      <Picker value={kindName(kind)} expanded={open} onClick={() => setOpen(!open)} />
-      {open ? (
-        <Menu
-          autoFocus
-          aria-label={t("tagman.new.kind")}
-          items={items}
-          onSelect={pick}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
+      <MenuButton value={kindName(kind)} menuLabel={t("tagman.new.kind")} items={items} onSelect={onSelect} />
     </div>
   );
 }

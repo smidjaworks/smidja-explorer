@@ -12,18 +12,7 @@ import { pictureUrl } from "../picture";
 import { allowDelete, section } from "../settings";
 import { openSettings } from "../tabs";
 import { tagById } from "../tagging";
-import {
-  Banner,
-  Button,
-  Dialog,
-  GridTile,
-  GroupHeader,
-  Heading,
-  ListRow,
-  PropertyList,
-  Status,
-  type PropertyItem,
-} from "../ui";
+import { Banner, Button, Dialog, GridTile, Heading, ListRow, PropertyList, Status, type PropertyItem } from "../ui";
 
 /** Copy, result. The header and every row share them. */
 const RESULT_COLUMNS = "minmax(0, 1.2fr) minmax(0, 2fr)";
@@ -231,7 +220,7 @@ function Gets({ group }: GetsProps): JSX.Element | null {
   ];
   return (
     <div class="dupes__gets">
-      <GroupHeader name={t("dupes.gets", { name: kept.row.name, count: going.length })} />
+      <Heading level={4} title={t("dupes.gets", { name: kept.row.name, count: going.length })} />
       <PropertyList items={items} />
     </div>
   );

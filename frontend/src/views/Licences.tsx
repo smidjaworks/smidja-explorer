@@ -8,7 +8,7 @@ import { useEffect } from "preact/hooks";
 import type { LicensedPart, Licences } from "../api";
 import { errorText, t } from "../i18n";
 import * as lic from "../licences";
-import { Banner } from "../ui";
+import { Banner, Heading } from "../ui";
 import { DownloadedLicences } from "./DownloadedLicences";
 
 /** The card: a line on the app's own licence, then the components by part. */
@@ -18,7 +18,7 @@ export function LicencesCard(): JSX.Element {
   const failed = lic.failed.value;
   return (
     <div class="about__card">
-      <h3 class="about__title">{t("about.licences")}</h3>
+      <Heading title={t("about.licences")} />
       <p class="hint">{t("about.licences.hint")}</p>
       {failed ? <Banner tone="warn">{errorText(failed)}</Banner> : null}
       {list ? (
@@ -40,7 +40,7 @@ export interface LicenceGroupProps {
 function LicenceGroup({ group, list }: LicenceGroupProps): JSX.Element {
   return (
     <section class="licences__group" aria-label={group.title}>
-      <h4 class="licences__part">{group.title}</h4>
+      <Heading level={3} title={group.title} />
       {group.items.map((p) => (
         <LicenceRow key={`${p.name} ${p.version}`} item={p} text={lic.textOf(list, p)} />
       ))}

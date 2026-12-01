@@ -13,7 +13,7 @@ import { errorText, formatNumber, t, textFor } from "../i18n";
 import { KINDS } from "../kinds";
 import { showTaggedWith } from "../tabs";
 import * as tm from "../tagmanager";
-import { Button, Chip, Dialog, Field, Menu, Picker, RelationList, type MenuEntry } from "../ui";
+import { Button, Chip, Dialog, Field, Menu, RelationList, type MenuEntry, MenuButton } from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { TagField } from "./TagField";
 
@@ -256,7 +256,6 @@ export interface SplitFormProps {
 function SplitForm({ open }: SplitFormProps): JSX.Element {
   const [name, setName] = useState(open.alias);
   const [kind, setKind] = useState<TagKind>(open.kind);
-  const [picking, setPicking] = useState(false);
   const items = KINDS.map((k): MenuEntry<TagKind> => ({ value: k, label: kindName(k), active: k === kind }));
   return (
     <Dialog
@@ -270,19 +269,7 @@ function SplitForm({ open }: SplitFormProps): JSX.Element {
         <Field label={t("tagman.split.name")} value={name} spellcheck={false} onChange={setName} />
         <div class="tagman__choice">
           <span class="tagman__note">{t("tagman.split.kind")}</span>
-          <Picker value={kindName(kind)} expanded={picking} onClick={() => setPicking(!picking)} />
-          {picking ? (
-            <Menu
-              autoFocus
-              aria-label={t("tagman.split.kind")}
-              items={items}
-              onSelect={(k) => {
-                setKind(k);
-                setPicking(false);
-              }}
-              onClose={() => setPicking(false)}
-            />
-          ) : null}
+          <MenuButton value={kindName(kind)} menuLabel={t("tagman.split.kind")} items={items} onSelect={setKind} />
         </div>
         {open.stated > 0 ? (
           <span class="hint">{t("tagman.split.stated", { kind: kindA(open.kind), count: open.stated })}</span>

@@ -1,6 +1,6 @@
 // The stroke icons of the design system: a 16px grid, a 1.5px stroke, in the colour of the text beside them.
 // The interface's own, the icons a pin in the sidebar can take, and the viewer's tools.
-// alert is the warning mark beside words. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
+// alert is the warning mark beside words, file the page of a SourceChip. One is filled: heart-filled, the heart of a pressed toggle (a picture in favourites).
 
 import type { JSX } from "preact";
 
@@ -126,6 +126,8 @@ const ICONS = {
     ["path", { d: "M8 2.5 14 13H2z" }],
     ["path", { d: "M8 6.5v3M8 11.5v.01" }],
   ],
+  // A page: a file's name, a sidecar file (SourceChip).
+  file: [["path", { d: "M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3" }]],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof ICONS;

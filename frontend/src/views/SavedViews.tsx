@@ -11,9 +11,8 @@ import { formatNumber, t, textFor } from "../i18n";
 import * as views from "../savedviews";
 import * as s from "../state";
 import * as tabs from "../tabs";
-import { Menu, SidebarRow, type MenuEntry } from "../ui";
+import { Floating, Menu, SidebarRow, type MenuEntry } from "../ui";
 import { NameField } from "./Collections";
-import { Popover } from "./Popover";
 import { SidebarHeading } from "./SidebarHeading";
 
 export interface ViewLineProps {
@@ -146,7 +145,7 @@ export function ViewMenu(): JSX.Element | null {
   const view = open ? list.find((v) => v.id === open.id) : undefined;
   if (!open || !view) return null;
   return (
-    <Popover at={open.at} onClose={views.closeMenu}>
+    <Floating at={open.at} onClose={views.closeMenu}>
       <Menu
         autoFocus
         aria-label={t("views.menu.label", { name: view.name })}
@@ -154,6 +153,6 @@ export function ViewMenu(): JSX.Element | null {
         onSelect={(command) => runView(view, command)}
         onClose={views.closeMenu}
       />
-    </Popover>
+    </Floating>
   );
 }

@@ -5,12 +5,11 @@
 
 import { signal } from "@preact/signals";
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
 import type { SortBy, SortKey } from "../api";
 import { t, type MessageKey } from "../i18n";
 import * as ord from "../order";
 import * as s from "../state";
-import { Button, Menu, Picker, SegmentedControl, type SegmentOption } from "../ui";
+import { Button, SegmentedControl, type SegmentOption, MenuButton } from "../ui";
 import { useTakeFocus } from "../ui/focus";
 
 type Way = "asc" | "desc";
@@ -65,16 +64,16 @@ export interface OrderRowProps {
 
 /** One key of an order: its place, the key, its direction, and the way out for a key after the first. */
 function OrderRow({ order, row, by, onChange }: OrderRowProps): JSX.Element {
-  const [choosing, setChoosing] = useState(false);
-  const pick = (key: SortKey): void => {
-    setChoosing(false);
-    onChange(ord.setKey(order, row, key));
-  };
   return (
     <div class="sort-rows__item">
       <div class="sort-rows__row">
         <span class="sort-rows__place">{t(row === 0 ? "sort.first" : "sort.then")}</span>
-        <Picker value={keyName(by.key)} expanded={choosing} onClick={() => setChoosing(!choosing)} />
+        <MenuButton
+          value={keyName(by.key)}
+          menuLabel={t("toolbar.sort.label")}
+          items={ord.keys.map((key) => ({ value: key, label: keyName(key), active: key === by.key }))}
+          onSelect={(key) => onChange(ord.setKey(order, row, key))}
+        />
         <SegmentedControl
           aria-label={t("sort.way")}
           options={ways(by.key)}
@@ -92,15 +91,6 @@ function OrderRow({ order, row, by, onChange }: OrderRowProps): JSX.Element {
           />
         ) : null}
       </div>
-      {choosing ? (
-        <Menu
-          autoFocus
-          aria-label={t("toolbar.sort.label")}
-          items={ord.keys.map((key) => ({ value: key, label: keyName(key), active: key === by.key }))}
-          onSelect={pick}
-          onClose={() => setChoosing(false)}
-        />
-      ) : null}
     </div>
   );
 }

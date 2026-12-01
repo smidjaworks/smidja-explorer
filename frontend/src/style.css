@@ -294,14 +294,6 @@ textarea {
   flex-direction: column;
 }
 
-.section-label {
-  margin: 0;
-  padding: var(--space-1) var(--space-2);
-  color: var(--mute);
-  font: var(--type-label);
-  letter-spacing: var(--type-label-tracking);
-}
-
 /* Below the newest batches (board 36): the button that lists more, and how many older ones are not listed. */
 .sidebar__more {
   display: flex;
@@ -460,16 +452,7 @@ textarea {
 }
 
 .section-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
   margin: 0 0 var(--space-2);
-  font: var(--type-title);
-}
-
-.section-head__count {
-  color: var(--mute);
-  font: var(--type-count);
 }
 
 /* One entry. The ring shows where the keyboard is while the list has the focus; it is drawn inside
@@ -659,33 +642,18 @@ textarea {
   background: var(--raised);
 }
 
-.settings__subheading {
-  margin: var(--space-4) 0 0;
-  font: var(--type-label);
+/* A group within a section of the settings: a level 3 heading, set apart from what is above it. */
+.settings__section > .ap-heading--l3,
+.settings__names > .ap-heading--l3 {
+  margin-top: var(--space-4);
+}
+
+.settings__section > .ap-heading--l3 .ap-heading__title,
+.settings__names > .ap-heading--l3 .ap-heading__title {
+  padding: 0;
 }
 
 /* ---- what floats ---- */
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-}
-
-.overlay__box {
-  position: absolute;
-}
-
-.toast-spot {
-  position: fixed;
-  right: 0;
-  bottom: var(--space-6);
-  left: 0;
-  z-index: 9;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
 
 /* ---- status line ---- */
 
@@ -983,7 +951,7 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__view > .section-label {
+.viewer__view > .ap-heading--l3 .ap-heading__title {
   padding: 0;
 }
 
@@ -1082,7 +1050,7 @@ textarea {
   color: var(--mute);
 }
 
-.viewer__keys > .section-label {
+.viewer__keys > .ap-heading--l3 .ap-heading__title {
   padding: 0;
 }
 
@@ -1101,16 +1069,9 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__collections-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.viewer__collections-head > .section-label,
-.viewer__tags > .section-label,
-.tag-editor__part > .section-label {
+.viewer__collections > .ap-heading--l3 .ap-heading__title,
+.viewer__tags > .ap-heading--l3 .ap-heading__title,
+.tag-editor__part > .ap-heading--l3 .ap-heading__title {
   padding: 0;
 }
 
@@ -1132,11 +1093,11 @@ textarea {
   gap: var(--space-2);
 }
 
-.viewer__suggest-head > .ap-seclabel {
+.viewer__suggest-head > .ap-heading {
   flex: 1;
 }
 
-.viewer__suggest .ap-seclabel__title {
+.viewer__suggest .ap-heading--l3 .ap-heading__title {
   padding-left: 0;
 }
 
@@ -1252,11 +1213,6 @@ textarea {
   max-width: 820px;
 }
 
-.settings__heading {
-  margin: 0;
-  font: var(--type-heading);
-}
-
 /* A section whose rows take the whole width. */
 .settings__section--wide {
   align-items: stretch;
@@ -1268,7 +1224,7 @@ textarea {
   gap: var(--space-3);
 }
 
-.settings__head > .settings__heading {
+.settings__head > .ap-heading {
   flex: 1;
 }
 
@@ -1340,20 +1296,15 @@ textarea {
   gap: var(--space-1);
 }
 
-.queue__title {
-  margin: 0;
-  font: var(--type-heading);
-}
-
-.queue__title--warn {
+/* The title of the queue's heading takes the tone of the work: warn while paused, danger while stopped. */
+.queue__lead--warn .ap-heading__title {
   color: var(--warn);
 }
 
-.queue__title--danger {
+.queue__lead--danger .ap-heading__title {
   color: var(--danger);
 }
 
-.queue__text,
 .queue__mute {
   margin: 0;
   color: var(--mute);
@@ -1440,11 +1391,6 @@ textarea {
 
 .queue__line-count {
   margin-left: auto;
-}
-
-.queue__subheading {
-  margin: 0;
-  font: var(--type-title);
 }
 
 .queue__job {
@@ -1909,10 +1855,8 @@ textarea {
   align-items: center;
 }
 
-.about__title {
-  margin: 0;
+.about__card > .ap-heading {
   padding-bottom: var(--space-2);
-  font: var(--type-title);
 }
 
 .about__row {
@@ -1942,10 +1886,12 @@ textarea {
   flex-direction: column;
 }
 
-.licences__part {
+.licences__group > .ap-heading--l3 {
   margin: var(--space-3) 0 var(--space-1);
-  font: var(--type-label);
-  color: var(--mute);
+}
+
+.licences__group > .ap-heading--l3 .ap-heading__title {
+  padding: 0;
 }
 
 .licences__row {
@@ -2100,7 +2046,7 @@ textarea {
   overflow: auto;
 }
 
-.tagman__kinds > .section-label:not(:first-child) {
+.tagman__kinds > .ap-heading:not(:first-child) {
   padding-top: var(--space-3);
 }
 
@@ -2458,7 +2404,7 @@ textarea {
   gap: var(--space-1);
 }
 
-.viewer__meta-part > .section-label {
+.viewer__meta-part > .ap-heading--l3 .ap-heading__title {
   padding: 0;
 }
 
@@ -2712,14 +2658,12 @@ textarea {
 }
 
 /* A role's name is kept whole; its note gives way. */
-.models__role .ap-group__name {
-  flex-shrink: 0;
+.models__role .ap-heading__line {
+  flex-wrap: nowrap;
 }
 
-.models__role .ap-group__note {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.models__role .ap-heading__title {
+  flex-shrink: 0;
 }
 
 /* ---- files found and the files of a group (boards 25 and 11) ---- */

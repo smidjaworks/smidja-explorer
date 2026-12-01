@@ -13,7 +13,7 @@ import { captionLine, matchOf } from "../searching";
 import { row, searched } from "../state";
 import { thumbSize } from "../settings";
 import { size, wantsLarge } from "../tilesize";
-import { Button, FolderTile, GridTile, Marked, type GridSection } from "../ui";
+import { Button, FolderTile, GridTile, Marked, type GridSection, Heading } from "../ui";
 import { asTurn } from "../transform";
 import { tileType } from "./kind";
 import { turnBadge, Turned } from "./look";
@@ -58,10 +58,9 @@ export interface FileTileProps {
 /** The title of a section with how many it holds. */
 function SectionHead({ title, count }: SectionHeadProps): JSX.Element {
   return (
-    <h2 class="section-head">
-      {title}
-      <span class="section-head__count">{formatNumber(count)}</span>
-    </h2>
+    <div class="section-head">
+      <Heading title={title} count={formatNumber(count)} />
+    </div>
   );
 }
 

@@ -12,7 +12,7 @@ import { errorText } from "./i18n";
 import * as flt from "./filter";
 import { latest } from "./latest";
 import * as ord from "./order";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as scope from "./scope";
 import { queryText, readTerm, lastTokenStart, type SearchTerm } from "./searchterms";
 import * as s from "./state";

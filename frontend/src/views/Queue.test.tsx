@@ -57,7 +57,7 @@ describe("the queue", () => {
   it("pauses and resumes from its heading", async () => {
     const { api, fake } = await drawn();
     await openFromPill(fake);
-    const heading = screen.getByRole("heading", { level: 1 }).parentElement?.parentElement;
+    const heading = screen.getByRole("heading", { level: 1 }).closest<HTMLElement>(".queue__heading");
     if (!heading) throw new Error("no heading");
     fireEvent.click(within(heading).getByRole("button", { name: "Pause" }));
     expect(api.pauseBackground).toHaveBeenCalled();

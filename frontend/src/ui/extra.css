@@ -46,3 +46,24 @@ dialog.ap-dialog {
 .ap-tile__img:has(> img) {
   background: var(--raised, #f2f2f2);
 }
+
+/* Floating (Popover, a right click's Menu, a MenuButton's Menu): the design system draws them in
+   place on a board; in the app they float over everything, on a layer that catches a press outside. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.overlay__box {
+  position: absolute;
+}
+
+/* MenuButton with fill: the wrapper stretches with the Picker it holds. */
+.ap-menubutton--fill {
+  display: flex;
+}
+
+.ap-menubutton--fill > .ap-picker {
+  flex: 1;
+}

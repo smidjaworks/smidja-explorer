@@ -14,7 +14,7 @@ import { findImagesFor, reviewTag, showTagged } from "../tabs";
 import * as tm from "../tagmanager";
 import * as scoring from "../tagscoring";
 import { isKind } from "../kinds";
-import { Button, Field, Menu, Picker, PropertyList, type MenuEntry } from "../ui";
+import { Button, Field, PropertyList, type MenuEntry, MenuButton } from "../ui";
 import { kindName } from "./kindText";
 import { JoinHelp } from "./JoinHelp";
 import { TagField, type NewRow } from "./TagField";
@@ -108,16 +108,10 @@ export interface ChoiceProps<V extends string | number> {
 
 /** A label over a picker whose list opens under it. */
 function Choice<V extends string | number>({ label, value, items, onSelect }: ChoiceProps<V>): JSX.Element {
-  const [open, setOpen] = useState(false);
-  const pick = (v: V): void => {
-    setOpen(false);
-    onSelect(v);
-  };
   return (
     <div class="tagman__choice">
       <span class="tagman__note">{label}</span>
-      <Picker value={value} expanded={open} onClick={() => setOpen(!open)} />
-      {open ? <Menu autoFocus aria-label={label} items={items} onSelect={pick} onClose={() => setOpen(false)} /> : null}
+      <MenuButton value={value} menuLabel={label} items={items} onSelect={onSelect} />
     </div>
   );
 }

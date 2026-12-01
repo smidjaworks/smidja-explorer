@@ -14,7 +14,7 @@ import { t } from "./i18n";
 import type { Command } from "./keymap";
 import { say } from "./notice";
 import * as pins from "./pins";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as rn from "./renaming";
 import * as sel from "./selection";
 import type { Asked } from "./similar";
@@ -39,7 +39,7 @@ export interface Held {
 }
 
 export const menu = signal<OpenMenu | null>(null);
-export { notice, NOTICE_MS, type Notice } from "./notice";
+export { notice, type Notice } from "./notice";
 
 /** Folders and files of the open folder together. */
 export const count = (): number => s.dirs().length + s.ids.value.length;

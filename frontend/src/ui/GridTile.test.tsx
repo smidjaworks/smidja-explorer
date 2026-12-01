@@ -102,4 +102,26 @@ describe("GridTile", () => {
       expect(button.tabIndex).toBe(0);
     });
   });
+
+  describe("medium", () => {
+    it("shows the medium badge top right, filled when confirmed", () => {
+      const { container } = render(<GridTile src="/thumb/1" medium="Photo" mediumStateLabel="confirmed" />);
+      const badge = container.querySelector(".ap-tile__img .ap-tile__medium .ap-medium");
+      expect(badge?.textContent).toBe("Photo");
+      expect(badge?.classList.contains("ap-medium--suggested")).toBe(false);
+      expect(badge?.getAttribute("title")).toBe("Photo, confirmed");
+    });
+
+    it("draws it dashed when only suggested", () => {
+      const { container } = render(<GridTile src="/thumb/1" medium="Art" mediumState="suggested" />);
+      expect(container.querySelector(".ap-tile__medium .ap-medium--suggested")).not.toBeNull();
+    });
+
+    it("shows none without a medium, or on a flat tile", () => {
+      const { container, rerender } = render(<GridTile src="/thumb/1" />);
+      expect(container.querySelector(".ap-tile__medium")).toBeNull();
+      rerender(<GridTile src="/thumb/1" state="loading" medium="Photo" />);
+      expect(container.querySelector(".ap-tile__medium")).toBeNull();
+    });
+  });
 });

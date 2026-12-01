@@ -4,10 +4,9 @@
 import type { JSX } from "preact";
 import { t } from "../i18n";
 import * as tm from "../treemenu";
-import { Menu, type MenuEntry } from "../ui";
+import { Floating, Menu, type MenuEntry } from "../ui";
 import { isPhotoPick, photoSubmenu, runPhotoPick, type PhotoPick } from "./menuParts";
 import { folderCommandItems, isFolderCommand, runFolderCommand, type FolderCommand } from "./folderCommands";
-import { Popover } from "./Popover";
 
 /** The menu's entries; leaving out and taking off the list are greyed where they do not apply. */
 function items(node: tm.OpenTreeMenu["node"]): MenuEntry<tm.TreeCommand | PhotoPick | FolderCommand>[] {
@@ -48,7 +47,7 @@ export function TreeMenu(): JSX.Element | null {
   const open = tm.menu.value;
   if (!open) return null;
   return (
-    <Popover at={open.at} onClose={tm.close}>
+    <Floating at={open.at} onClose={tm.close}>
       <Menu
         autoFocus
         aria-label={t("tree.menu.label", { name: open.node.name })}
@@ -56,6 +55,6 @@ export function TreeMenu(): JSX.Element | null {
         onSelect={(command) => choose(command, open.node)}
         onClose={tm.close}
       />
-    </Popover>
+    </Floating>
   );
 }

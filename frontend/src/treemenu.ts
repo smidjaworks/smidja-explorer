@@ -8,7 +8,7 @@ import * as api from "./api";
 import type { DirNode } from "./api";
 import * as lib from "./library";
 import * as pins from "./pins";
-import type { Point } from "./popup";
+import type { Point } from "./ui";
 import * as s from "./state";
 import * as tabs from "./tabs";
 import * as tree from "./treeState";

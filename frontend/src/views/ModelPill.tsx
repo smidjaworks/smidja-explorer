@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
 import { openQueue } from "../tabs";
-import { StatusPill } from "../ui";
+import { Status } from "../ui";
 import { heldText, leftText, roleCount } from "./workText";
 
 /** The kinds of the pill this file draws. */
@@ -30,7 +30,8 @@ export function ModelPill({ pill }: ModelPillProps): JSX.Element {
   switch (pill.kind) {
     case "pausedUntil":
       return (
-        <StatusPill
+        <Status
+          shape="pill"
           tone="warn"
           icon="pause"
           action={t("jobs.resume")}
@@ -38,21 +39,27 @@ export function ModelPill({ pill }: ModelPillProps): JSX.Element {
           onOpen={openQueue}
         >
           {t("work.pausedUntil", { time: formatTime(pill.untilMs) })}
-        </StatusPill>
+        </Status>
       );
     case "runNow":
       return (
-        <StatusPill tone="ok" action={t("work.stop")} onAction={() => void jobs.stopRunNow()} onOpen={openQueue}>
+        <Status
+          shape="pill"
+          tone="ok"
+          action={t("work.stop")}
+          onAction={() => void jobs.stopRunNow()}
+          onOpen={openQueue}
+        >
           {t("work.runningNow", { left: leftText(jobs.minutesLeft(pill.untilMs)) })}
-        </StatusPill>
+        </Status>
       );
     case "heavyHeld":
       return <HeldPill pill={pill} />;
     default:
       return (
-        <StatusPill tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={openQueue}>
+        <Status shape="pill" tone="ok" action={t("jobs.pause")} onAction={() => void jobs.pause()} onOpen={openQueue}>
           {roleCount(pill.role, pill.done, pill.total)}
-        </StatusPill>
+        </Status>
       );
   }
 }
@@ -66,13 +73,14 @@ function HeldPill({ pill }: HeldPillProps): JSX.Element {
   const text = heldText(pill.hold, pill.program);
   if (pill.hold === "battery") {
     return (
-      <StatusPill tone="warn" icon="pause" onOpen={openQueue}>
+      <Status shape="pill" tone="warn" icon="pause" onOpen={openQueue}>
         {text}
-      </StatusPill>
+      </Status>
     );
   }
   return (
-    <StatusPill
+    <Status
+      shape="pill"
       tone="warn"
       icon="pause"
       action={t("work.runNow")}
@@ -80,6 +88,6 @@ function HeldPill({ pill }: HeldPillProps): JSX.Element {
       onOpen={openQueue}
     >
       {text}
-    </StatusPill>
+    </Status>
   );
 }

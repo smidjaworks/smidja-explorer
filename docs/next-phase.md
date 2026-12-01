@@ -255,6 +255,7 @@ These items do not depend on each other and can run in parallel.
 - **Items 11 and 13, Queues.**
   - Built on part 2d.
   - Split `Queue.tsx` along the new cards.
+  - Board 61's `JobCard` gives each card its state's tone. Until then the Queue's title tone (warn, danger) is a wrapper class, `queue__lead--{tone}`, around a level 1 `Heading`; drop it with the redraw.
   - `queuelines.ts` gains the per-kind pause state.
   - Add the Settings Limits section.
 - **Item 14, the file log tab.**
@@ -287,6 +288,8 @@ The choices below are made in the design system early, before design round A, as
 - Check every component against the rules for typed props and doc comments in `CLAUDE.md`.
 
 Do this after parts 4 and 6, so each component is changed once, not twice.
+
+Done before part 4, so round A builds on the kept components: `frontend/src/ui` follows the design system of round A. `Heading` has its four levels and fold, and every view uses it (no `SectionLabel`, `GroupHeader`, `section-label` span or raw heading is left; `Queue.tsx`'s own heading is `QueueHeading`). `Disclosure` is a folding `Heading`. `StatusPill` is `Status` with `shape="pill"`. `Popover` and `Floating` are in `ui/` (every right click's menu floats through `Floating`). `MenuButton` opens every menu from a button, the collection picker included. `Notice` and the export's toast share one `ToastHost`; a toast leaves after 6 s, 10 s with an action, is held under the pointer, a failure stays until closed, and files copied or moved have Undo and Show. `SourceChip`, `MediumBadge` and the `GridTile` medium are ready for items 12 and 2. What is left for the sweep: the check of every older component against the typed-props rules.
 
 ---
 

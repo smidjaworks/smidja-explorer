@@ -26,7 +26,6 @@ async function started() {
   const { Toolbar } = await import("./Toolbar");
   const { ContextMenu } = await import("./ContextMenu");
   const { CollectionMenu } = await import("./Collections");
-  const { CollectionPicker } = await import("./CollectionPicker");
   const { NewCollectionDialog } = await import("./CollectDialogs");
   const { Notice } = await import("./Notice");
   const view = render(
@@ -36,7 +35,6 @@ async function started() {
       <Folder />
       <ContextMenu />
       <CollectionMenu />
-      <CollectionPicker />
       <NewCollectionDialog />
       <Notice />
     </>,
@@ -171,12 +169,20 @@ describe("a collection's export and the history from elsewhere (boards 40, 43 an
   });
 
   it("gives the toast of a restored copy Show the history, which opens the History tab", async () => {
-    const { buttonOf } = await import("./Notice");
+    const { actionsOf } = await import("./Notice");
     const tabs = await import("../tabs");
-    const button = buttonOf({ kind: "restored", atMs: 1000 });
+    const [button] = actionsOf({ kind: "restored", atMs: 1000 });
     expect(button?.label).toBe("Show the history");
-    button?.run();
+    button?.onClick();
     expect(tabs.historyShown()).toBe(true);
+  });
+
+  it("gives the toast of files copied or moved into a folder Undo and Show", async () => {
+    const { actionsOf } = await import("./Notice");
+    const moved = actionsOf({ kind: "movedTo", count: 3, dest: "Refs", dir: 7 });
+    expect(moved.map((a) => a.label)).toEqual(["Undo", "Show"]);
+    const copied = actionsOf({ kind: "copiedTo", count: 3, dest: "Refs", dir: 7 });
+    expect(copied.map((a) => a.label)).toEqual(["Undo", "Show"]);
   });
 });
 

@@ -12,7 +12,7 @@ import { nameOf } from "../modelnames";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { Button } from "../ui";
+import { Button, Heading } from "../ui";
 import { heldText, hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
@@ -25,9 +25,10 @@ export interface HeadingTextProps {
 /** The heading's two lines. */
 export function HeadingText({ title, text, tone }: HeadingTextProps): JSX.Element {
   return (
-    <div class="queue__lead">
-      <h1 class={tone ? `queue__title queue__title--${tone}` : "queue__title"}>{title}</h1>
-      <span class="queue__text">{text}</span>
+    <div class={tone ? `queue__lead queue__lead--${tone}` : "queue__lead"}>
+      <Heading level={1} title={title}>
+        {text}
+      </Heading>
     </div>
   );
 }

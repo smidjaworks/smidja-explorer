@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import * as models from "../models";
 import * as folder from "../modelsfolder";
 import { openModels } from "../tabs";
-import { Button, PropertyList } from "../ui";
+import { Button, PropertyList, Heading } from "../ui";
 import { FolderBanner, FolderNotes, MoveDialog } from "./ModelBanners";
 import { usageText } from "./Models";
 
@@ -20,7 +20,7 @@ export function ModelsSection(): JSX.Element {
   const f = st?.folder;
   return (
     <section class="settings__section settings__section--wide">
-      <h2 class="settings__heading">{t("settings.section.models")}</h2>
+      <Heading level={1} title={t("settings.section.models")} />
       <p class="hint">{t("models.settings.lead")}</p>
       <FolderBanner />
       <FolderNotes />
