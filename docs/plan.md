@@ -100,13 +100,13 @@ All of these are in [internal/contracts](../internal/contracts), with in-memory 
 | `sources` | Posts: site, URL, author, caption, hashtags, dates | One post can cover many files |
 | `file_sources` | Which file came from which post | |
 | `batches`, `batch_files` | Download runs and their labels | Labels and membership are steps of undo ([0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) |
-| `tags` | Canonical tags: type, name, description | Names stored once; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md) |
+| `tags` | Canonical tags: kind (character, series, person, artist, medium, subject, general, meta), name, description | A name is unique within its kind; `parent_id` is unused and empty since [0049](adr/0049-tag-identity-aliases-and-relations.md) |
 | `aliases` | Other names of a tag: text, origin, site, when the owner said "It is the same" | Normalised text; one tag per text, never moved to another ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `character_series` | A character's series, any number | Steps of undo; go with either tag ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `name_kinds` | The name census' stated kinds: per key and kind, the files a source states it on | Replaced whole by each census ([0049](adr/0049-tag-identity-aliases-and-relations.md)) |
 | `file_tags` | Tag on a file: state, confidence, producers | Indexed both ways: by file and by tag |
 | `pins` | The sidebar's pinned folders and files: row, last known path, label, icon, tint, position | Follows the row; `ON DELETE SET NULL` keeps the pin with its path ([ADR 0041](adr/0041-pinned-items-in-the-sidebar.md)) |
-| `review_items` | Unsure picks, conflicts, new names with their kind stated or guessed; a key groups them across files, with the item's confidence | Replaced per file by each merge; new names kept apart for the owner's answer ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
+| `review_items` | Unsure picks, conflicts (a medium only), new names with their kind stated or guessed, Check again after a split other name; a key groups them across files, with the item's confidence | Replaced per file by each merge; new names kept apart for the owner's answer ([0045](adr/0045-phase-3-merge-review-and-search.md)) |
 | `merge_due` | Library files whose evidence, vocabulary or rules changed since their last merge | Marked with each write of evidence, in its transaction; the files an answer or a vocabulary change touches at the front |
 | `ignored_names` | The owner's "Not a tag" names by key, and the built-in ones the owner stopped ignoring | The built-in list is in Go |
 | `evidence` | Raw statements: file, view, producer, model, kind, source, payload | The input to the merge. Captions live here; there is no separate captions table |
@@ -209,7 +209,7 @@ See the [pipeline diagram](diagrams/pipeline.svg).
 | Duplicates | Exact and near duplicates, keep or remove | 2 |
 | Tag editor | Add and remove tags by hand: on one file in the viewer's panel, on a selection in the editor ([0034](adr/0034-tags-added-by-hand.md)) | 1c |
 | Review | Suggestions grouped by tag or cluster, confirm and reject in bulk, conflicts, "unsure" | 3 |
-| Tag manager | Rename, merge and retype tags; edit aliases; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3 | 1c, 3 |
+| Tag manager | Rename, merge and retype tags; edit other names; delete tags; a character's series. A first version for tags made by hand (board 32) before phase 3. Other names to check, "This is a different tag", several series and the relations worked out from the files (4b) | 1c, 3, 4b |
 | Saved views and collections | A stored search; a hand-picked set, Favourites among them (boards 40 and 41) | 3b |
 | Undo and history | Ctrl+Z and Ctrl+Y, the toast's Undo, the History tab (board 42) | 3b |
 | Export and import | One file of the owner's work; import on another machine (board 43) | 3b |
@@ -462,7 +462,7 @@ Designed in [0045](adr/0045-phase-3-merge-review-and-search.md), accepted. Board
     - [x] The table `ignored_names`, the built-in list in Go (`merge.Housekeeping`), `ReviewAPI.NotATag`, `StopIgnoring` and `Ignored`.
     - [x] "Stop ignoring" in the tag manager (board 38, 0045 §9).
 - [x] Merge step: normalise and merge by trust (no model resolver yet).
-  - [x] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on artist and medium; never a confirmed or rejected row (0045 §1, §2).
+  - [x] `internal/merge`, pure and deterministic: trust per producer, noisy-OR capped per rank, suggestion at 0.6, unsure from 0.3, conflicts on a single-valued kind (medium alone since phase 4b); never a confirmed or rejected row (0045 §1, §2).
   - [x] The evidence it reads: sidecar raw tags, keywords and creator from the probe, artists from source claims, a Danbooru name's tag part; prompts not merged (0045 §5).
   - [x] The job `merge`: `merge_due` marked with each evidence write, the files a vocabulary change touches at the front, the whole library on a new version of the rules; held by the pause and the governor; `tags.changed` and `review.count` (0045 §6).
   - [x] One store call per chunk of files replaces their suggestions and review items, each file as a whole (`SaveMerges`; `memlib`, `sqlitelib`, `libtest`).
@@ -585,7 +585,7 @@ Work packages, in this order; WP2 to WP5 run in parallel once WP1 is in:
 - [x] WP4 the kind prefixes: one table in `internal/search` (`TagKind`), search's new keys `person:`, `medium:`, `subject:`, `general:`, `meta:` and `copyright:`; `TagAPI.Complete` and `TagAPI.AddNew` reading the prefix; an unknown prefix as text.
 - [x] WP5 the services: Review's `CreateTags` (never an existing tag, `KeepKey`, series), `MapName`'s refusal, the group fields, Check again and `Recheck`; the tag manager's `AddAlias` refusals, `Merge` within a kind, `SetSeries` with several, `SplitAlias`, `AliasesToCheck`, `KeepAlias`, `Related`; `tagalike`'s pairs across kinds; the import's skipped other names, counted and listed.
 - [x] WP6 the UI per agreed board: the New name panel, Check again and medium-only conflicts (board 4); the viewer's tags grouped by kind and the tag field's prefix (boards 24, 26, 39); the tag's panel with other names, series and relations, Other names to check and the duplicates' answers (boards 32, 38); the import's skipped names (board 43); the Chip's additions and RelationList in `frontend/src/ui`, with their tests.
-- [x] WP7 the documents: ADRs 0010, 0012, 0013, 0034, 0045 and 0047 edited in place; the data model above and the merge diagram in step.
+- [x] WP7 the documents: ADRs 0010, 0012, 0013, 0034, 0045, 0046 and 0047 edited in place, and 0049 to what was built; the data model above, the description pipeline and tags-by-hand diagrams in step.
 
 Done when a library with an artist wrongly kept as Shenhe's other name stops suggesting Shenhe on that artist's files as soon as it is merged again, the owner repairs it in one undo step, five artists drawing Shenhe show as her "Drawn by", and a cosplay photo carries a person, the character, its series and the photographer: all as automated tests on synthetic files.
 
