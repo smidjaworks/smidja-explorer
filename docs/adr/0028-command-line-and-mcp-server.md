@@ -42,12 +42,12 @@ Every command takes `--json` and prints the same DTOs the UI gets, a stable, doc
 ### Reading and writing
 
 - **Reads go straight to `library.db`**, opened read-only (WAL allows it with the app running or closed), each command inside one read transaction.
-- **Writes go through the running app** over a local named pipe, so there is one writer and the window updates at once. `rl` never writes on its own: when the app is not running, `rl` starts it in the tray and writes through it ([0040](0040-the-app-keeps-running-in-the-tray.md)).
+- **Writes go through the running app** over a local named pipe (a Unix socket on Linux, both behind `internal/platform`), so there is one writer and the window updates at once. `rl` never writes on its own: when the app is not running, `rl` starts it in the tray and writes through it ([0040](0040-the-app-keeps-running-in-the-tray.md)).
 - **Similarity and search by meaning** need the vectors and the embedding model: with the app running `rl` asks it; with it closed `rl similar` loads `vectors.db` itself and search by typed description is unavailable.
 
 ### Privacy
 
-The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer; read-only unless `--allow-write`; image bytes only when asked and only thumbnails. The command line has none of these limits.
+The MCP server counts as a remote producer ([0016](0016-privacy-local-and-remote-producers.md)): off until switched on in settings; "never send" folders and tags never appear in an answer (built in phase 7, since phase 5's privacy rules are postponed); read-only unless `--allow-write`; image bytes only when asked and only thumbnails. The command line has none of these limits.
 
 ### What earlier phases must not block
 

@@ -25,11 +25,16 @@ Later phases, with their contracts and ADRs:
 
 | Phase | Components |
 |---|---|
-| 2 | File identity (a moved or renamed file recognised by size, time and MD5, so tags follow it); origin reader (`OriginReader`, [0009](adr/0009-source-capture.md)); batcher (downloads grouped by time gap and site, `Batch`); the site list and filename parsers (post ID or hash, `internal/sites`); sidecar reader (tag `.txt`, metadata `.json` or `.yaml`, `Extractor`); duplicate finder (MD5, perceptual hash; `internal/dupes`, `DuplicateStore`, `DuplicatesAPI`); the purge of rows deleted 30 days before (`Purger`); scheduled copy of `library.db` |
+| 2 | File identity (a moved or renamed file recognised by size, time and MD5, so tags follow it); origin reader (`OriginReader`, [0009](adr/0009-source-capture.md)); batcher (downloads grouped by time gap and site, `Batch`); the site list and filename parsers (post ID or hash, `internal/sites`); sidecar reader (tag `.txt`, metadata `.json` or `.yaml`, `Extractor`); duplicate finder (MD5, perceptual hash; `internal/dupes`, `DuplicateStore`, `DuplicatesAPI`); the purge of rows deleted 30 days before (`Purger`); a copy of each database before a schema change (the scheduled copy of `library.db` moved to 4c) |
 | 3 | Tag store and aliases (`TagStore`, [0010](adr/0010-typed-tags-and-character-identification.md)); merger (normalise, merge by trust, review items, `Merger`); search (FTS5, [0017](adr/0017-storage-layout-and-query-strategy.md)) |
 | 3b | Saved views, favourites and collections; undo log for tag and file operations; sidecar JSON export; integrity check at start and repair |
 | 4 | Tokenizer in Go (`internal/tokenize`, [0007](adr/0007-ml-runtime-without-python.md)); model manager (catalogue, downloads, the known-answer check, states, selection, GPU pack; `internal/models`, [0014](adr/0014-model-management.md), [0047](adr/0047-phase-4-fast-models.md)); resumable hash-checked downloader (`RemoteFile`); vector index (`VectorIndex`); classifier (a rule per tag fitted in Go from the owner's examples, scoring stored embeddings; [0013](adr/0013-categorisation.md), [0044](adr/0044-the-classifier-learns-rules-not-models.md)); clusterer; extractors, taggers and embedders ([0015](adr/0015-extractors-and-describers.md)) |
-| 5 | Fetcher running gallery-dl once downloaded and switched on (`Fetcher`); caption client, OpenAI-compatible (its own interface in the pattern of `Tagger`, [0008](adr/0008-two-tier-image-description.md)); leftover resolver, a local LLM picking from candidates (`LeftoverResolver`); privacy policy and sent log (`PrivacyPolicy`, `SentLog`, [0016](adr/0016-privacy-local-and-remote-producers.md)) |
+| 4c | Scheduled copy of `library.db` and a restore from Settings; a table component; a tile state for a gone file |
+| 4d | Find similar from any picture and from an outside image; search by a sentence ([0055](adr/0055-find-similar-from-anywhere.md)) |
+| 4e | Format adapters giving a stand-in image ([0056](adr/0056-stand-in-images-for-more-formats.md)); palette extraction, its store and search ([0057](adr/0057-colour-palette-and-search-by-colour.md)) |
+| 5 (postponed) | Caption client, OpenAI-compatible (its own interface in the pattern of `Tagger`, [0008](adr/0008-two-tier-image-description.md)); leftover resolver, a local LLM picking from candidates (`LeftoverResolver`); privacy policy and sent log (`PrivacyPolicy`, `SentLog`, [0016](adr/0016-privacy-local-and-remote-producers.md)) |
+| 7 | The app's own name; `rl`; `rl mcp`; the "never send" rules MCP honours ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| 8 | Linux platform code; installer, updates, Linux package; a second language ([0058](adr/0058-release-installer-updates-and-languages.md)) |
 
 ## Go app: shell
 

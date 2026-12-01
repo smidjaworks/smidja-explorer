@@ -671,13 +671,14 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] The data race between `JobBoard.send` and `Core.UseEvents`, and the flaky `TestRequestsForOneThumbnailShareOneCall` (with the round above); `go test -race` run on Windows where the toolchain allows, not only in WSL.
 - [ ] The Go review's remaining proposals on counts, duplicates and look-alikes ([measured-targets.md](measured-targets.md)): each confirmed still open or closed.
 - [ ] Failure paths checked against the code: a corrupt or truncated file of every read format, the worker killed mid-batch, the app killed during a write of each database, a full or read-only disk, a library folder that goes away. Each ends in a stated state, never a lost or half-written row.
-- [ ] A backup of `library.db`: a scheduled copy into the data folder, a few kept, and a restore from Settings and at start when the quick check fails (moved here from phase 7: it protects the library now).
+- [ ] A scheduled backup of `library.db`. Today a copy is made only before a schema change (`internal/sqlitedb/backup.go`, the last few kept), and the start-up window already restores the newest sound copy when the quick check fails (board 44). Missing: copies on a schedule (planned in phase 2, never built), how many are kept, and a restore the owner starts from Settings. Moved here from phase 7: it protects the library now.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
 - [ ] Phase 0's unticked checks: the outdated closed, the real ones kept with a reason.
-- [ ] The open findings of [review.md](review.md), each checked against the built UI and fixed or closed: the Tabs component closing only the active tab (9), one toolbar for the browser screens (10), a table component for Queue, Tags, Settings, Review and the viewer (18), props missing from the typings (22), the offline folder's tile state and Flip and Grey as exclusive choices (23, 24). Design-system changes first. The late part of the A7 sweep of `next-phase.md` overlaps: done together with that session.
+- [ ] The open findings of [review.md](review.md), checked against the code on 2026-12-01 (each with its verdict there): a table component for the hand-laid tables and rows (18); a tile state for a file or folder that is gone, in place of "cut" (23); closing a tab that is not the active one (9, the owner's choice); the viewer board that still draws Flip and Grey as one exclusive control (24, the board only); the browser boards' toolbars against the one built `Toolbar` (10, the boards only); the design system's component pages against the props the code uses (22). Design-system changes first; the A7 sweep of `next-phase.md` overlaps, done together with that session.
 - [ ] Phase 4's list of what it delivers ticked against the code; the items built and only waiting for the owner's measurements say so.
+- [ ] The older documents re-read, not only searched (review.md, 16): `build.md`, `worker.md`, `components.md`, `wails.md` and ADRs 0001 to 0018 against the code.
 - [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; `phases.md` and this plan ticked as built.
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, memory in the tray, a run on a clean machine.
 
@@ -737,6 +738,7 @@ After phase 4e ([ADR 0028](adr/0028-command-line-and-mcp-server.md), proposed). 
 - [ ] `rl.exe`, a console program built from the same core: `ls`, `find`, `info`, `tags`, `similar`, `tag add`, `tag rm`, `status`; `--json` on every command.
 - [ ] Reads straight from `library.db`, read-only. Writes through the running app over a local named pipe.
 - [ ] `rl mcp`: an MCP server over stdin and stdout with `list_folder`, `search`, `get_file`, `list_tags`, `find_similar`, and tag changes only when allowed.
+- [ ] The "never send" rules MCP honours: folders and tags marked never to appear in an answer, with their place in Settings. They were to come with phase 5's privacy rules, which are postponed, so this phase builds the part MCP needs ([0016](adr/0016-privacy-local-and-remote-producers.md)).
 - [ ] MCP is off until switched on, honours the "never send" rules, and returns thumbnails only.
 - [ ] A documented, versioned JSON shape shared by the UI, the command line and MCP.
 - [ ] `rl` starts the app in the tray to write ([0040](adr/0040-the-app-keeps-running-in-the-tray.md)); the tray itself comes in phase 1d.
@@ -776,7 +778,9 @@ None blocks use by the owner; each needs a decision before the app is given to a
 
 | Question | Blocks |
 |---|---|
-| Are MCP answers recorded in the sent list? | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| Are MCP answers recorded in the sent list? There is no sent list until phase 5 | Phase 7 ([0028](adr/0028-command-line-and-mcp-server.md)) |
+| May `rl ls` list folders outside the library, as the browser does? | Phase 7 |
+| On Linux the named pipe for writes is a Unix socket, behind `internal/platform` | Phase 8 |
 
 ### Settled
 
