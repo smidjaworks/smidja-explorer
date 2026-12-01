@@ -19,6 +19,7 @@ One image or file in the grid.
 | `medium` | `string` | The medium's group as a MediumBadge, top right: `Photo`, `Art`, `AI-generated`, `Screenshot`. |
 | `mediumState` | `'confirmed' \| 'suggested'` | Filled when confirmed, dashed when only suggested. |
 | `mediumStateLabel` | `string` | The state in words, for the badge's tooltip. |
+| `mediumTitle` | `string` | The badge's tooltip in full, such as `Art: sketch, suggested`; default the medium and the state. |
 | `label` | `string \| ReactNode` | Caption under the tile; off in the default grid. A Marked marks the words a search matched. |
 | `tone` | `string` | Placeholder colour for mockups. |
 | `height` | `number` | Fixed height in px, for justified rows; replaces `ratio`. |

@@ -140,6 +140,7 @@ export interface IconProps {
   label?: string;
 }
 
+/** One part of an icon's drawing as its SVG element. */
 function shape(s: Shape): JSX.Element {
   if (s[0] === "path") return <path {...s[1]} />;
   if (s[0] === "circle") return <circle {...s[1]} />;

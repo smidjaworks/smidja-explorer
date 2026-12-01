@@ -49,7 +49,7 @@ Not applied to the plan; they change scope, so they wait for the owner.
 | 10 | The four browser boards have three different toolbars | Open: one toolbar to be settled |
 | 17 | Four text links act as buttons; Dialog has two actions where the unreachable-folder dialog needs three | Skipped for now: Dialog keeps two actions |
 | 18 | Tables and rows on Queue, Tags, Settings, Review and the viewer are laid out by hand | Open: needs a table component in the design system |
-| 22 | Some props the screens use are not in the typings or the component pages | Open, low |
+| 22 | Some props the screens use are not in the typings or the component pages | Closed in the final sweep (item 15): the typings and pages of Button, Field, Chip, SidebarRow, GridTile, Picker and IconPicker list every prop `frontend/src/ui` takes; only the controlled props (`defaultChecked`) and Popover's `at` and `closable` differ, as `frontend/src/ui/README.md` says |
 | 23, 24 | "Cut" tile state reused for an offline folder; Flip and Grey drawn as exclusive choices | Open, low |
 
 ## The owner's answers against the documents

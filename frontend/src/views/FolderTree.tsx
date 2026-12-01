@@ -71,8 +71,13 @@ function onTreeKey(event: KeyboardEvent, row: TreeRow<DirNode>, locked: boolean)
   rn.start({ kind: "dir", id: node.id, parent: node.parent, name: node.name, where: "tree", place: row.key });
 }
 
+export interface RenamingLineProps {
+  /** How deep the folder is in the tree. */
+  depth: number;
+}
+
 /** The row of a folder being renamed: the name field, indented as the row is. */
-function RenamingLine({ depth }: Pick<TreeRow<DirNode>, "depth">): JSX.Element {
+function RenamingLine({ depth }: RenamingLineProps): JSX.Element {
   return (
     <div class="tree__rename" style={{ paddingLeft: `${(depth + 1) * INDENT}px` }}>
       <NameField ground="panel" />

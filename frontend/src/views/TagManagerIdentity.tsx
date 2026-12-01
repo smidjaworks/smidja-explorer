@@ -13,7 +13,18 @@ import { errorText, formatNumber, t, textFor } from "../i18n";
 import { KINDS } from "../kinds";
 import { showTaggedWith } from "../tabs";
 import * as tm from "../tagmanager";
-import { Button, Chip, Dialog, Field, Menu, RelationList, type MenuEntry, MenuButton } from "../ui";
+import {
+  Button,
+  Chip,
+  Dialog,
+  Field,
+  Floating,
+  Menu,
+  RelationList,
+  type MenuEntry,
+  MenuButton,
+  type Point,
+} from "../ui";
 import { kindA, kindName, kindWord } from "./kindText";
 import { TagField } from "./TagField";
 
@@ -55,37 +66,44 @@ export interface OtherNameProps {
 
 /** One other name: its origin in the tooltip, the mark when it is to check, a menu with "This is a different tag…" and Remove. */
 function OtherName({ tag, alias }: OtherNameProps): JSX.Element {
-  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<Point | null>(null);
+  const box = useRef<HTMLSpanElement>(null);
+  const toggle = (): void => {
+    const r = box.current?.getBoundingClientRect();
+    setAt(at ? null : { x: r?.left ?? 0, y: (r?.bottom ?? 0) + 4 });
+  };
   const items: MenuEntry<"split" | "remove">[] = [
     { value: "split", label: t("tagman.aliasMenu.split") },
     "-",
     { value: "remove", label: t("tagman.aliasMenu.remove") },
   ];
   const pick = (what: "split" | "remove"): void => {
-    setOpen(false);
+    setAt(null);
     if (what === "split") tm.askSplit(tag, alias.text);
     else void tm.removeAlias(alias.text);
   };
   return (
-    <span class="tagman__alias">
+    <span class="tagman__alias" ref={box}>
       <Chip
         title={originText(alias)}
         warning={alias.suspect}
         warningLabel={t("tagman.checks")}
-        onMenu={() => setOpen(!open)}
+        onMenu={toggle}
         menuLabel={t("tagman.aliasMenu", { alias: alias.text })}
-        menuOpen={open}
+        menuOpen={at !== null}
       >
         {alias.text}
       </Chip>
-      {open ? (
-        <Menu
-          autoFocus
-          aria-label={t("tagman.aliasMenu", { alias: alias.text })}
-          items={items}
-          onSelect={pick}
-          onClose={() => setOpen(false)}
-        />
+      {at ? (
+        <Floating at={at} onClose={() => setAt(null)}>
+          <Menu
+            autoFocus
+            aria-label={t("tagman.aliasMenu", { alias: alias.text })}
+            items={items}
+            onSelect={pick}
+            onClose={() => setAt(null)}
+          />
+        </Floating>
       ) : null}
     </span>
   );

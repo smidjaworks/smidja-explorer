@@ -79,7 +79,7 @@ Where the port differs from the design system (whose typings list every prop nam
 - `Menu` stops the keys pressed on its items, so the keys of the window (Delete, letters, Ctrl+A) do not act on what lies under an open menu.
 - `Checkbox` is a native `input` under the design system's box and `Dialog` a native modal `dialog`, where the design system has a `button` and a `div`; their rules are in `extra.css`.
 - `ListRow` belongs inside an element with `role="table"`; its header cells are column headers.
-- `muted` on `Button` and `rounded` on `Field` are in the bundle but not its typings. `SegmentedControl` takes its options as an array only.
+- `SegmentedControl` takes its options as an array only. Every other prop named here is in the design system's typings and component pages.
 
 ## Rules
 

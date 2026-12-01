@@ -19,5 +19,6 @@ One folder, tag or saved search in the sidebar.
 | `title` | `string` | Tooltip, such as the full path. |
 | `tint` | `'cool' \| 'warm'` | Colour of the icon, for a pin the owner coloured: `thumb-cool` or `thumb-warm`. Default the text colour; a muted row stays `mute`. |
 | `onClick` | `() => void` |  |
+| `onContextMenu` | `(event: MouseEvent) => void` | A right click, such as for the menu of a tag. |
 
 Mount it as `AtelierPaper.SidebarRow`.

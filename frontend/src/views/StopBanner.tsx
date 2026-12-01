@@ -34,6 +34,7 @@ export function DamagedBanner(): JSX.Element | null {
   );
 }
 
+/** The banner of what stopped the work: the worker, or another cause. */
 function bannerFor(stop: jobs.Stop): JSX.Element {
   if (stop === "worker") {
     return (

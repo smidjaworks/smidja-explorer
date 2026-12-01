@@ -1,0 +1,24 @@
+// A slider is controlled: it hands on the value asked for and shows the
+// value only when the parent sets it.
+
+import { fireEvent, render, screen } from "@testing-library/preact";
+import { describe, expect, it, vi } from "vitest";
+import { Slider } from "./Slider";
+
+describe("Slider", () => {
+  it("hands on the value asked for and goes back to its prop", () => {
+    const onChange = vi.fn<(value: number) => void>();
+    render(<Slider aria-label="Tile size" value={40} min={0} max={100} onChange={onChange} />);
+    const input = screen.getByRole("slider", { name: "Tile size" });
+    if (!(input instanceof HTMLInputElement)) throw new Error("not an input");
+    input.value = "70";
+    fireEvent.input(input);
+    expect(onChange).toHaveBeenCalledWith(70);
+    expect(input.value).toBe("40");
+  });
+
+  it("is named by its label", () => {
+    render(<Slider label="Size" value={10} />);
+    expect(screen.getByRole("slider", { name: "Size" })).toBeTruthy();
+  });
+});

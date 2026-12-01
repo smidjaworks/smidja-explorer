@@ -26,6 +26,7 @@ A tag, or a filter built from one.
 | `warning` | `boolean` | A warning mark in `warn` before the name: something about the tag waits for the owner's answer. |
 | `warningLabel` | `string` | What the mark means, in words; its tooltip and accessible name, such as `Named as an artist on 34 files`. Required with `warning`. |
 | `title` | `string` | Tooltip of the chip: where the tag or name came from. |
+| `onContextMenu` | `(event: MouseEvent) => void` | A right click, such as for the menu of the tag. |
 | `onMenu` | `() => void` | Adds a menu button (a small chevron) after the name; the screen opens its Menu under it. On a pressable chip the menu is also Shift+F10 or the menu key on the press. |
 | `menuLabel` | `string` | Names the menu button, such as `More for 申鶴`. Default `More`. |
 | `menuOpen` | `boolean` | The menu is open: `aria-expanded` on the button. |
