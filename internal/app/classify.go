@@ -322,7 +322,7 @@ func (k *Classifier) refit(ctx context.Context, m ClassifierModel, loaded *vecto
 		if !ok {
 			continue // deleted: its rule went with it
 		}
-		rule, ok, err := k.fit(ctx, m, loaded, tag)
+		rule, ok, err := k.fit(ctx, m, loaded, tags, tag)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -355,8 +355,9 @@ func (k *Classifier) storeRule(ctx context.Context, tag c.TagID, model string, r
 }
 
 // fit fits a tag's rule from its examples, its description and the
-// library's background; ok is false when it gets none.
-func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tag c.Tag) (c.ClassifierRule, bool, error) {
+// library's background, a medium's among the media's phrases; ok is false
+// when it gets none.
+func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors.Loaded, tags map[c.TagID]c.Tag, tag c.Tag) (c.ClassifierRule, bool, error) {
 	pos, err := k.examples(ctx, loaded.Model, tag.ID, c.TagConfirmed)
 	if err != nil {
 		return c.ClassifierRule{}, false, err
@@ -370,14 +371,48 @@ func (k *Classifier) fit(ctx context.Context, m ClassifierModel, loaded *vectors
 	switch {
 	case len(ex.Positives) >= classify.MinPositives:
 		ex.Background = background(loaded, pos, uint64(tag.ID))
+		if tag.Type == c.TagMedium {
+			ex.Rivals, err = k.mediaPhrases(ctx, m, loaded.Model, tags)
+		}
 	case tag.Description != "":
 		if ex.Phrase, err = embedText(ctx, m.Embedder, tag.Description); err != nil {
 			return c.ClassifierRule{}, false, err
 		}
 	}
+	if err != nil {
+		return c.ClassifierRule{}, false, err
+	}
 	f := classify.Fitting{Tag: tag.ID, Model: loaded.Model, Scale: m.Scale, At: k.clock()}
 	rule, ok := classify.Fit(f, ex)
 	return rule, ok, nil
+}
+
+// mediaPhrases are the phrase rules of the media with a description, from
+// their texts embedded at once: what a medium's example rule is fitted
+// among (Examples.Rivals). Never nil, so a medium is fitted as one.
+func (k *Classifier) mediaPhrases(ctx context.Context, m ClassifierModel, model string, tags map[c.TagID]c.Tag) ([]c.ClassifierRule, error) {
+	var media []c.Tag
+	for _, id := range slices.Sorted(maps.Keys(tags)) {
+		if t := tags[id]; t.Type == c.TagMedium && t.Description != "" {
+			media = append(media, t)
+		}
+	}
+	texts := make([]string, len(media))
+	for i, t := range media {
+		texts[i] = t.Description
+	}
+	vecs, err := embedTexts(ctx, m.Embedder, texts)
+	if err != nil {
+		return nil, err
+	}
+	out := []c.ClassifierRule{}
+	for i, t := range media {
+		f := classify.Fitting{Tag: t.ID, Model: model, Scale: m.Scale, At: k.clock()}
+		if rule, ok := classify.Fit(f, classify.Examples{Phrase: vecs[i]}); ok {
+			out = append(out, rule)
+		}
+	}
+	return out, nil
 }
 
 // examples are the vectors of the files where the tag is in the state.
@@ -414,14 +449,37 @@ func background(loaded *vectors.Loaded, pos map[c.FileID][]c.ViewVector, seed ui
 
 // embedText is a text's vector.
 func embedText(ctx context.Context, e c.Embedder, text string) ([]float32, error) {
-	res, err := e.Embed(ctx, []c.Input{{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: text}}})
+	vecs, err := embedTexts(ctx, e, []string{text})
+	if err != nil {
+		return nil, err
+	}
+	return vecs[0], nil
+}
+
+// embedTexts are the texts' vectors, in order, embedded in one call.
+func embedTexts(ctx context.Context, e c.Embedder, texts []string) ([][]float32, error) {
+	if len(texts) == 0 {
+		return nil, nil
+	}
+	in := make([]c.Input, len(texts))
+	for i, text := range texts {
+		in[i] = c.Input{View: c.View{Ref: c.ViewRef{Kind: c.ViewText}, Text: text}}
+	}
+	res, err := e.Embed(ctx, in)
 	switch {
 	case err != nil:
 		return nil, err
-	case len(res) != 1:
-		return nil, errors.New("embed: no answer for the text")
+	case len(res) != len(texts):
+		return nil, errors.New("embed: no answer for every text")
 	}
-	return res[0].Vector, res[0].Err
+	out := make([][]float32, len(res))
+	for i, r := range res {
+		if r.Err != nil {
+			return nil, r.Err
+		}
+		out[i] = r.Vector
+	}
+	return out, nil
 }
 
 // rescore scores every held vector with the redone tags' rules before and

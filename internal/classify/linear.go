@@ -13,34 +13,42 @@ const (
 	linearRounds = 300
 )
 
-// example is one training vector with its class, its weight and its fold
-// for cross-validation.
+// example is one training vector with its class, its weight, its fold
+// for cross-validation and its rivals' offset (rivalry).
 type example struct {
 	v      []float32
 	pos    bool
 	weight float64
 	fold   int
+	offset float64
 }
 
 // trainingSet is the positives and rejections at full weight and the
-// background as weak negatives, each class dealt into the folds in turn.
-func trainingSet(ex Examples) []example {
+// background as weak negatives (for a medium, split by its phrase into
+// negative and positive), each class dealt into the folds in turn.
+func trainingSet(ex Examples, r rivalry) []example {
 	out := make([]example, 0, len(ex.Positives)+len(ex.Negatives)+len(ex.Background))
-	add := func(vecs [][]float32, pos bool, weight float64) {
-		for i, v := range vecs {
-			out = append(out, example{v: v, pos: pos, weight: weight, fold: i % Folds})
+	for i, v := range ex.Positives {
+		out = append(out, example{v: v, pos: true, weight: 1, fold: i % Folds, offset: r.offset(v)})
+	}
+	for i, v := range ex.Negatives {
+		out = append(out, example{v: v, weight: 1, fold: i % Folds, offset: r.offset(v)})
+	}
+	for i, v := range ex.Background {
+		offset, neg, pos := r.background(v)
+		out = append(out, example{v: v, weight: neg, fold: i % Folds, offset: offset})
+		if pos > 0 {
+			out = append(out, example{v: v, pos: true, weight: pos, fold: i % Folds, offset: offset})
 		}
 	}
-	add(ex.Positives, true, 1)
-	add(ex.Negatives, false, 1)
-	add(ex.Background, false, BackgroundWeight)
 	return out
 }
 
 // fitLinear fits the logistic regression and calibrates its margin: by
-// cross-validation from CrossFrom examples, else on its own margins.
-func fitLinear(ex Examples) (weights []float32, bias, a, b float64) {
-	set := trainingSet(ex)
+// cross-validation from CrossFrom examples, else on its own margins; for a
+// medium, in its rivals' softmax.
+func fitLinear(ex Examples, r rivalry) (weights []float32, bias, a, b float64) {
+	set := trainingSet(ex, r)
 	weights, bias = logistic(set, len(ex.Positives[0]))
 	var samples []sample
 	if len(ex.Positives)+len(ex.Negatives) >= CrossFrom {
@@ -78,7 +86,7 @@ func crossMargins(set []example, dim int) []sample {
 // margins adds each example's margin under w and bias as a sample.
 func margins(out []sample, set []example, w []float32, bias float64) []sample {
 	for _, e := range set {
-		out = append(out, sample{score: dot(w, e.v) + bias, pos: e.pos, weight: e.weight})
+		out = append(out, sample{score: dot(w, e.v) + bias, pos: e.pos, weight: e.weight, offset: e.offset})
 	}
 	return out
 }
@@ -150,7 +158,7 @@ func gradient(grad []float64, set []example, fw []float64, w []float32, bias flo
 		if e.pos {
 			y = 1
 		}
-		d := fw[i] * (sigmoid(dot(w, e.v)+bias) - y)
+		d := fw[i] * (sigmoid(dot(w, e.v)+bias-e.offset) - y)
 		addScaled(grad, e.v, d)
 		gBias += d
 	}

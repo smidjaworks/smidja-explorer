@@ -257,3 +257,37 @@ func TestTheClassifierWaitsForHeavyWork(t *testing.T) {
 		t.Errorf("no model: %v", err)
 	}
 }
+
+// A medium taught by five confirms is fitted among the media's phrases:
+// its rule keeps its phrase folded in, and it keeps winning on its own
+// images, its share of the softmax kept as photo's score. The rig's
+// phrases are noise but photo's: its images lie near its description, and
+// the noise has photo win on some of the library before teaching too, on
+// no more after.
+func TestATaughtMediumWinsAmongTheMedia(t *testing.T) {
+	r := newClassifyRig(t)
+	phrase := modeltest.Vector("a photograph", classtest.Dim)
+	for _, f := range r.files[:tagFiles] {
+		must(t, r.vecs.PutVector(r.ctx, classifyModel, f, c.ViewRef{Kind: c.ViewImage}, r.gen.At(phrase, 0.3)))
+	}
+	r.pass(t)
+	photo := r.medium(t, "photo")
+	before := r.scored(t, photo, c.RulePhrase)
+	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], photo, c.TagConfirmed))
+	r.pass(t)
+	rule, ok := r.rule(t, photo)
+	if !ok || rule.Kind != c.RuleCentroid || rule.CalibA != 1 {
+		t.Fatalf("photo's rule %+v", rule)
+	}
+	found := r.scored(t, photo, c.RuleCentroid)
+	scores, err := r.lib.ConditionScores(r.ctx, photo, classifyModel, r.files)
+	must(t, err)
+	for _, f := range r.files[5:tagFiles] {
+		if found[f] < 900 || scores[f] < 0.9 {
+			t.Errorf("photo %d on file %d, its score %v", found[f], f, scores[f])
+		}
+	}
+	if len(found) > len(before) {
+		t.Errorf("photo won on %d files, on %d by its phrase", len(found), len(before))
+	}
+}

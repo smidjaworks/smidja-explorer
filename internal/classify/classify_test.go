@@ -2,6 +2,7 @@ package classify
 
 import (
 	"encoding/json"
+	"math"
 	"math/rand/v2"
 	"reflect"
 	"slices"
@@ -204,5 +205,73 @@ func TestRankRuleIsMostProbableFirst(t *testing.T) {
 	}
 	if RankRule(views, r, 0) != nil {
 		t.Error("none asked for")
+	}
+}
+
+// Platt scaling fits around each sample's offset: offsetting every sample
+// alike moves B by as much and leaves A.
+func TestPlattFitsAroundTheOffset(t *testing.T) {
+	var plain, offset []sample
+	for i := range 40 {
+		s := sample{score: float64(i%20) * 0.05, pos: i%20 > 12, weight: 1}
+		plain = append(plain, s)
+		s.offset = 3
+		offset = append(offset, s)
+	}
+	a, b := platt(plain)
+	oa, ob := platt(offset)
+	if math.Abs(oa-a) > 1e-6 || math.Abs(ob-b-3) > 1e-6 {
+		t.Errorf("offset by 3: A %v B %v, plain A %v B %v", oa, ob, a, b)
+	}
+}
+
+// A medium's example rule keeps its phrase: its logit is the phrase's
+// plus the examples', one linear function of the vector.
+func TestAMediumsRuleFoldsInItsPhrase(t *testing.T) {
+	rng := rand.New(rand.NewPCG(5, 6))
+	scale := Fitting{Model: "m", Scale: Scale{Logit: 100, Bias: -10}}
+	var phrases []c.ClassifierRule
+	for tag := range c.TagID(3) {
+		scale.Tag = tag + 1
+		rule, _ := Fit(scale, Examples{Phrase: randomUnit(rng, 16)})
+		phrases = append(phrases, rule)
+	}
+	r := newRivalry(1, phrases)
+	ex := Examples{Positives: units(rng, 6, 16), Background: units(rng, 50, 16)}
+	weights, a, b := fitCentroid(ex, r)
+	alone := c.ClassifierRule{Weights: weights, CalibA: a, CalibB: b}
+	folded := r.fold(alone)
+	for _, v := range units(rng, 5, 16) {
+		if got, want := Logit(folded, v), Logit(alone, v)+Logit(phrases[0], v); math.Abs(got-want) > 1e-4 {
+			t.Errorf("folded logit %v, want %v", got, want)
+		}
+	}
+	scale.Tag = 1
+	rule, _ := Fit(scale, Examples{Positives: ex.Positives, Background: ex.Background, Rivals: phrases})
+	if rule.Kind != c.RuleCentroid || rule.CalibA != 1 || rule.Bias != 0 {
+		t.Errorf("the medium's rule %+v", rule)
+	}
+}
+
+// The media share one softmax, whatever their rules' kinds; a medium alone
+// has its own sigmoid, and a tag that is not a medium scores alone.
+func TestTheMediaShareOneSoftmax(t *testing.T) {
+	rng := rand.New(rand.NewPCG(7, 8))
+	rules := []c.ClassifierRule{
+		{Tag: 1, Kind: c.RulePhrase, Weights: randomUnit(rng, 8), CalibA: 50, CalibB: -5},
+		{Tag: 2, Kind: c.RuleCentroid, Weights: randomUnit(rng, 8), CalibA: 7, CalibB: 1},
+		{Tag: 3, Kind: c.RuleLinear, Weights: randomUnit(rng, 8), CalibA: 2},
+	}
+	media := func(tag c.TagID) bool { return tag < 3 }
+	v := randomUnit(rng, 8)
+	p := make([]float64, 3)
+	NewSet(rules, media).Probabilities(v, p)
+	e1, e2 := math.Exp(Logit(rules[0], v)), math.Exp(Logit(rules[1], v))
+	if math.Abs(p[0]-e1/(e1+e2)) > 1e-12 || math.Abs(p[0]+p[1]-1) > 1e-12 || p[2] != Score(rules[2], v) {
+		t.Errorf("probabilities %v", p)
+	}
+	NewSet(rules[1:], media).Probabilities(v, p[:2])
+	if p[0] != Score(rules[1], v) {
+		t.Errorf("a medium alone at %v, its sigmoid %v", p[0], Score(rules[1], v))
 	}
 }

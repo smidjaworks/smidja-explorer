@@ -23,7 +23,7 @@ The owner wants the app to suggest characters and categories from the images it 
 
 **Scoring needs no model run.** Every image's stored embedding is scored against each rule: a dot product per image and rule. A changed rule re-scores the 150,000 images in a fraction of a second, as a background job. The vector index in memory answers "find images like these" from a selection's embeddings in the same way, by their centroid.
 
-**Zero-shot first.** A category or tag with describing phrases ([0013](0013-categorisation.md), [0036](0036-tags-with-a-description-matched-on-demand.md)) gets a rule from the phrases' text embedding (`embed` of tokens), so it scores images before it has any example. Once it has enough examples, the example-based rule takes over; the phrase vector can stay as one more positive.
+**Zero-shot first.** A category or tag with describing phrases ([0013](0013-categorisation.md), [0036](0036-tags-with-a-description-matched-on-demand.md)) gets a rule from the phrases' text embedding (`embed` of tokens), so it scores images before it has any example. Once it has enough examples, the example-based rule takes over; a medium's keeps its phrase, adjusted by the examples ([0047](0047-phase-4-fast-models.md) §8).
 
 **Scores are evidence.** The classifier writes them as evidence of the producer `classifier` ([0012](0012-evidence-and-merge-pipeline.md)), rank 5 in the trust order. The merge turns them into suggestions; the owner confirms or rejects them in review; each answer is a new example, which refits the rule. That is the feedback loop. A score never confirms a tag.
 
@@ -46,7 +46,7 @@ The owner wants the app to suggest characters and categories from the images it 
 
 - **A character drawn in very different styles scatters** in embedding space: one centroid lies between the styles and scores none of them well. It needs more examples, and the linear classifier copes better than the centroid; the tagger's character tags and the source post's tags add evidence the embeddings lack.
 - **Similar-looking characters overlap.** Their centroids lie close; rejections are the negatives that move the boundary between them, so each rejection in review tightens it.
-- **The facets of [0013](0013-categorisation.md) hold.** Medium has exactly one value per file: its rules compete and the merge keeps the best, a close second becoming a conflict for review. Subject allows several: each rule scores on its own.
+- **The facets of [0013](0013-categorisation.md) hold.** Medium has exactly one value per file: its rules compete in one softmax and the merge keeps the best, a close second becoming a conflict for review. A medium's examples adjust its phrase's logit in that softmax rather than replace it, calibrated against the other media and not against a background full of the medium's own images ([0047](0047-phase-4-fast-models.md) §8). Subject allows several: each rule scores on its own.
 
 ## Alternatives considered
 
