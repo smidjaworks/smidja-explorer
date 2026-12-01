@@ -144,6 +144,13 @@ export function selectedLibraryDirs(): DirNode[] {
   return s.dirs().filter((d) => ids.has(d.id) && d.library && !d.excluded);
 }
 
+/** The one folder selected, when one entry is selected and it is a folder: what "Copy files from subfolders here…" and "Import a folder here…" act on. */
+export function oneDir(): DirNode | undefined {
+  const p = picked();
+  if (p.files.length !== 0 || p.dirs.length !== 1) return undefined;
+  return s.dirs().find((d) => d.id === p.dirs[0]);
+}
+
 /** The files among what is selected. Folders cannot be deleted. */
 export const selectedFiles = (): number[] => picked().files;
 
@@ -189,7 +196,11 @@ export function folderOf(path: string): string {
 /** "Show in its folder": a new tab on the file's folder, with the file selected. */
 export async function showInFolder(): Promise<void> {
   const id = selectedFiles()[0];
-  if (id === undefined) return;
+  if (id !== undefined) await showFileInFolder(id);
+}
+
+/** Opens the folder a file is in, in a new tab, with the file selected. */
+export async function showFileInFolder(id: number): Promise<void> {
   try {
     const dir = folderOf((await api.detail(id)).path);
     if (dir === "") return;

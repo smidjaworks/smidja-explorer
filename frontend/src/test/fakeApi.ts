@@ -13,7 +13,14 @@
 //   9  D:\                      (a drive)
 
 import { vi } from "vitest";
-import type { ComparisonProgress, ModelProgress, ModelsChanged } from "../api";
+import type {
+  ComparisonProgress,
+  FileLogState,
+  FolderImport,
+  LookProgress,
+  ModelProgress,
+  ModelsChanged,
+} from "../api";
 import type {
   Exchange,
   BackgroundState,
@@ -62,6 +69,7 @@ import { valid } from "../order";
 import { failInto, toApiError, type ApiError } from "../apiError";
 import { fakeCollections, fakeViews } from "./fakeCollections";
 import { fakeExchange, type ExchangeData } from "./fakeExchange";
+import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
 import { fakePins } from "./fakePins";
@@ -226,6 +234,14 @@ export interface Controls {
   exchange: ExchangeData;
   /** Sends exchange.progress. */
   exchanged: (x: Exchange) => void;
+  /** The file log, copying from subfolders and importing from a folder (boards 54 to 56): what the calls answer. */
+  fileWork: FileWorkData;
+  /** Sends filelog.state. */
+  fileLogState: (state: FileLogState) => void;
+  /** Sends copyup.progress. */
+  lookProgress: (p: LookProgress) => void;
+  /** Sends folderimport.progress. */
+  folderImported: (now: FolderImport) => void;
   /** Sends review.count with the counts of what the review holds now. */
   reviewCount: () => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
@@ -1518,6 +1534,9 @@ export function transferOf(t: Partial<Transfer> & Pick<Transfer, "id" | "phase">
   return {
     rev: 1,
     op: "copy",
+    kind: "",
+    renamed: 0,
+    held: "",
     dest: 5,
     destName: "Art",
     files: 0,
@@ -1585,6 +1604,7 @@ export function fakeApi() {
   const search = fakeSearch();
   const review = fakeReview(refused.act);
   const exchange = fakeExchange();
+  const fileWork = fakeFileWork();
   const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const compareParts = fakeCompare(refused.act, rejection);
   const parts = [
@@ -1611,6 +1631,7 @@ export function fakeApi() {
     collections,
     views,
     exchange,
+    fileWork,
   ];
   const spies = {
     ...dirs.spies,
@@ -1633,6 +1654,7 @@ export function fakeApi() {
     ...collections.spies,
     ...views.spies,
     ...exchange.spies,
+    ...fileWork.spies,
     ...modelParts.spies,
     ...compareParts.spies,
   };
@@ -1682,6 +1704,10 @@ export function fakeApi() {
     reviewCount: review.send,
     exchange: exchange.data,
     exchanged: exchange.send,
+    fileWork: fileWork.data,
+    fileLogState: fileWork.fileLogState,
+    lookProgress: fileWork.lookProgress,
+    folderImported: fileWork.folderImported,
     suggest: tags.suggest,
     identity: tags.identity,
     unlisted,
@@ -1770,6 +1796,7 @@ export function fakeApi() {
     CHECK_PASSED: "passed",
     ACTIVITY_KEPT: 20,
     ALL_KINDS: "all",
+    FILE_LOG_LEVELS: ["off", "counted", "every"],
     toApiError,
     failInto,
     [CONTROLS]: controls,

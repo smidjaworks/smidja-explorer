@@ -132,6 +132,8 @@ func (k *Core) gone(ctx context.Context, path string) bool {
 // trashError turns a refusal of the recycle bin into what the UI shows.
 func trashError(err error) error {
 	switch {
+	case errors.Is(err, c.ErrAuditUnwritten):
+		return errAuditUnwritten()
 	case errors.Is(err, c.ErrNoRecycleBin):
 		return fail(api.APIFileSystem, api.ReasonNoRecycleBin, "This drive has no recycle bin, so nothing was deleted", nil)
 	case errors.Is(err, c.ErrTooLargeForBin):

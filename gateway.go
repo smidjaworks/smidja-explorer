@@ -46,6 +46,10 @@ func (g *gateway) useStores(lib contracts.Library, mgr *models.Manager) {
 	g.reads.Store(level)
 }
 
+// setReads is a level of reads the owner chose: it holds from the next
+// read on.
+func (g *gateway) setReads(level audit.ReadLevel) { g.reads.Store(level) }
+
 func (g *gateway) levels() audit.Levels {
 	level, _ := g.reads.Load().(audit.ReadLevel)
 	return audit.Levels{Reads: level}

@@ -40,6 +40,7 @@ type plan struct {
 	bytes   int64
 	clashes int
 	failed  []Failure
+	planned map[string]bool // the files' targets, by c.PathKey: a second one there is a clash too
 }
 
 // look reads the disk for a transfer: through the owner's files, under the
@@ -51,6 +52,9 @@ type look struct {
 
 func makePlan(lk look, r Request) plan {
 	p := plan{look: lk}
+	for _, d := range r.Dirs {
+		p.steps = append(p.steps, step{kind: stepMkdir, to: filepath.Clean(d)})
+	}
 	for i, src := range r.Sources {
 		p.add(r.Op, filepath.Clean(src), target(r, i))
 	}
@@ -120,14 +124,25 @@ func (lk look) realPath(path string, left int) string {
 
 func (p *plan) addFile(s step) {
 	if !s.auto {
-		if there, err := p.stat(s.to); err == nil && !there.Dir && !there.Link {
+		key := c.PathKey(s.to)
+		if p.planned[key] || p.takenByFile(s.to) {
 			s.asked = true
 			p.clashes++
 		}
+		if p.planned == nil {
+			p.planned = map[string]bool{}
+		}
+		p.planned[key] = true
 	}
 	p.steps = append(p.steps, s)
 	p.files++
 	p.bytes += s.size
+}
+
+// takenByFile says a file is at path.
+func (p *plan) takenByFile(path string) bool {
+	there, err := p.stat(path)
+	return err == nil && !there.Dir && !there.Link
 }
 
 // addDir plans a folder: one rename for a move to a free name, or else a

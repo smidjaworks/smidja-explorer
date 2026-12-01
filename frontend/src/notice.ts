@@ -23,6 +23,21 @@ export interface Transferred {
   dir: number;
 }
 
+/** Files copied into a folder from its subfolders (board 55): how many, the folder, and how many subfolders. */
+export interface CopiedUp {
+  kind: "copiedUp";
+  count: number;
+  dest: string;
+  subfolders: number;
+}
+
+/** Files imported from a folder into a library folder (board 54). */
+export interface Imported {
+  kind: "imported";
+  count: number;
+  dest: string;
+}
+
 /** The data folder was moved, on the first start after it. */
 export interface DataMoved {
   kind: "dataMoved";
@@ -138,6 +153,8 @@ export type Notice =
   | Counted
   | Renamed
   | Transferred
+  | CopiedUp
+  | Imported
   | DataMoved
   | DataNotMoved
   | Reviewed

@@ -535,3 +535,41 @@ func TestCountedReadsAreByCaller(t *testing.T) {
 		t.Errorf("one tally for the caller: %+v", got)
 	}
 }
+
+func TestTheLogSaysWhenItCannotBeWrittenAndWhenItCanAgain(t *testing.T) {
+	r := newRig(t)
+	var told []bool
+	r.log.OnState(func(writable bool) { told = append(told, writable) })
+	r.put(t, "a.png", "a")
+	if len(told) != 0 {
+		t.Fatalf("told while it was writable: %v", told)
+	}
+	dir := r.log.dir
+	unwritable(t, r)
+	_ = r.files.MakeDir(ctx, r.at("x"))
+	_ = r.files.MakeDir(ctx, r.at("y"))
+	if got := r.log.Info(); got.Writable {
+		t.Errorf("info: %+v", got)
+	}
+	r.log.mu.Lock()
+	r.log.dir = dir
+	r.log.mu.Unlock()
+	must(t, r.files.MakeDir(ctx, r.at("z")))
+	if fmt.Sprint(told) != "[false true]" {
+		t.Errorf("told %v, want once unwritable and once writable", told)
+	}
+}
+
+func TestInfoSaysThePathTheSizeAndTheOlderFiles(t *testing.T) {
+	r := newRig(t)
+	if got := r.log.Info(); got.Exists || got.Older != 0 || got.Path != filepath.Join(r.dir, FileName) || !got.Writable {
+		t.Errorf("before the first line: %+v", got)
+	}
+	r.put(t, "a.png", "a")
+	must(t, os.WriteFile(filepath.Join(r.dir, nameOf(1)), []byte("{}\n"), 0o644))
+	must(t, os.WriteFile(filepath.Join(r.dir, nameOf(2)), []byte("{}\n"), 0o644))
+	got := r.log.Info()
+	if !got.Exists || got.Size == 0 || got.Older != 2 || got.Dir != r.dir {
+		t.Errorf("info: %+v", got)
+	}
+}

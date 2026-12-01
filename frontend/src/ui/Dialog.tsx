@@ -9,6 +9,8 @@ export interface DialogProps {
   children?: ComponentChildren;
   /** Label of the primary button, named after what it does. */
   confirm?: string;
+  /** Greys the primary button while what it does cannot be done yet, such as while a question waits for an answer. */
+  confirmDisabled?: boolean;
   /** Label of the other button. Without one there is no such button. */
   cancel?: string;
   onConfirm?: () => void;
@@ -37,6 +39,7 @@ export function Dialog({
   title,
   children,
   confirm,
+  confirmDisabled = false,
   cancel,
   onConfirm,
   onCancel,
@@ -55,7 +58,7 @@ export function Dialog({
       <div class="ap-dialog__actions">
         {cancel ? <Button onClick={() => onCancel?.()}>{cancel}</Button> : null}
         {confirm ? (
-          <Button variant="primary" onClick={() => onConfirm?.()}>
+          <Button variant="primary" disabled={confirmDisabled} onClick={() => onConfirm?.()}>
             {confirm}
           </Button>
         ) : null}

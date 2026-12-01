@@ -61,6 +61,74 @@ type Sources struct {
 	whole bool              // the whole library is to be looked at
 	dirs  map[c.DirID]bool  // folders the scans found files in
 	files map[c.FileID]bool // files to read again
+	// labels are the labels the batches of these files get once they are
+	// grouped (LabelLater).
+	labels []laterLabel
+}
+
+// laterLabel is a label for the batches files will be in.
+type laterLabel struct {
+	label string
+	files []c.FileID
+}
+
+// LabelLater has the batches the files are grouped into labelled, once
+// they are, unless the owner labelled one already: an import's batches are
+// "Imported from" its folder (board 54, Q9). The label is the owner's
+// words, sent by the UI. It is kept in memory only.
+func (s *Sources) LabelLater(files []c.FileID, label string) {
+	if len(files) == 0 || label == "" {
+		return
+	}
+	s.mu.Lock()
+	s.labels = append(s.labels, laterLabel{label: label, files: slices.Clone(files)})
+	s.mu.Unlock()
+	s.Kick()
+}
+
+// labelLater labels the batches made of the files waiting for one; a file
+// not in a batch yet waits for the next pass.
+func (s *Sources) labelLater(ctx context.Context) error {
+	s.mu.Lock()
+	todo := s.labels
+	s.labels = nil
+	s.mu.Unlock()
+	var left []laterLabel
+	for _, l := range todo {
+		rest, err := s.labelBatches(ctx, l)
+		if err != nil {
+			return err
+		}
+		if len(rest.files) > 0 {
+			left = append(left, rest)
+		}
+	}
+	s.mu.Lock()
+	s.labels = append(left, s.labels...)
+	s.mu.Unlock()
+	return nil
+}
+
+// labelBatches labels the unlabelled batches of l's files, and returns the
+// files in none yet.
+func (s *Sources) labelBatches(ctx context.Context, l laterLabel) (laterLabel, error) {
+	rest := laterLabel{label: l.label}
+	done := map[c.BatchID]bool{}
+	for _, f := range l.files {
+		b, ok, err := s.lib.BatchOf(ctx, f)
+		switch {
+		case err != nil:
+			return rest, err
+		case !ok:
+			rest.files = append(rest.files, f)
+		case b.Label == "" && !done[b.ID]:
+			if err := s.lib.LabelBatch(ctx, 0, b.ID, l.label); err != nil {
+				return rest, err
+			}
+			done[b.ID] = true
+		}
+	}
+	return rest, nil
 }
 
 func NewSources(lib c.Library, files c.Files) *Sources {
@@ -154,6 +222,9 @@ func (s *Sources) pass(ctx context.Context) error {
 		return err
 	}
 	regrouped, err := s.group(ctx, todo)
+	if err == nil {
+		err = s.labelLater(ctx)
+	}
 	if err == nil && (len(todo) > 0 || regrouped) && s.Changed != nil {
 		s.Changed()
 	}

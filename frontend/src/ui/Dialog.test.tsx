@@ -29,4 +29,13 @@ describe("Dialog", () => {
     escape();
     expect([onClose.mock.calls.length, onCancel.mock.calls.length]).toEqual([1, 1]);
   });
+
+  it("greys the primary button while it cannot be pressed", () => {
+    const onConfirm = vi.fn<() => void>();
+    render(<Dialog title="Import?" confirm="Import" cancel="Back" confirmDisabled onConfirm={onConfirm} />);
+    const button = screen.getByRole("button", { name: "Import" });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 });

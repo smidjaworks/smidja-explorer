@@ -49,6 +49,10 @@ type Log struct {
 	roots    map[int64]bool // the roots this file has a root line for
 	lastSync time.Time
 	counts   *counter
+	// stuck says the last line could not be written; onState is told when
+	// that changes (OnState).
+	stuck   bool
+	onState func(writable bool)
 }
 
 // NewLog is the log in dir, the logs folder. Nothing is opened yet.
@@ -76,6 +80,13 @@ func (l *Log) Close() error {
 // sync flushes the file to disk now; otherwise it is flushed at most every
 // syncEvery.
 func (l *Log) write(r *record, sync bool) error {
+	err := l.writeOnce(r, sync)
+	l.noteState(err == nil)
+	return err
+}
+
+// writeOnce is write without the note of the log's state.
+func (l *Log) writeOnce(r *record, sync bool) error {
 	if err := l.ready(); err != nil {
 		return err
 	}

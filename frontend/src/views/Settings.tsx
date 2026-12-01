@@ -15,6 +15,7 @@ import { closeSettings } from "../tabs";
 import { themes } from "../theme";
 import { Button, Checkbox, SegmentedControl, SidebarRow, Status, Switch } from "../ui";
 import { AboutPage } from "./About";
+import { FileLogSettings } from "./FileLogSettings";
 import { DataSection } from "./DataFolder";
 import { ModelsSection } from "./ModelsSettings";
 import { Exclusions } from "./Exclusions";
@@ -183,6 +184,7 @@ function Files(): JSX.Element {
       />
       <p class="hint">{t("settings.allowDelete.off")}</p>
       <p class="hint">{t("settings.allowDelete.how")}</p>
+      <FileLogSettings />
       <h3 class="settings__subheading">{t("settings.defaultOrder")}</h3>
       <div class="settings__order">
         <OrderRows order={set.defaultOrder()} onChange={(next) => void set.setDefaultOrder(next)} />

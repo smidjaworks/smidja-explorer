@@ -32,7 +32,7 @@ func (e *Engine) run(ctx context.Context, j *job) {
 		s.Phase, s.Files, s.Bytes, s.Failed = Running, p.files, p.bytes, p.failed
 	})
 	for _, st := range p.steps {
-		if j.stopped() || ctx.Err() != nil {
+		if j.stopped() || ctx.Err() != nil || !e.hold(ctx, j) {
 			break
 		}
 		e.step(ctx, j, st)
@@ -141,11 +141,43 @@ func (e *Engine) file(ctx context.Context, j *job, st step) {
 		return
 	}
 	j.wrote(filepath.Dir(to))
-	j.done = append(j.done, Done{From: st.from, To: to, Replaced: replace})
+	d := Done{From: st.from, To: to, Replaced: replace}
+	j.done = append(j.done, d)
 	if j.Op == Move {
 		e.followMove(ctx, st.from, to)
 	}
-	e.update(j, func(s *State) { s.Done++; s.FilesDone++; s.BytesDone = base + st.size })
+	e.lib.Arrived(ctx, j.Request, d)
+	renamed := filepath.Base(to) != filepath.Base(st.to)
+	e.update(j, func(s *State) {
+		s.Done++
+		s.FilesDone++
+		s.BytesDone = base + st.size
+		if renamed {
+			s.Renamed++
+		}
+	})
+}
+
+// holdEvery is how often a held transfer asks again whether it may go on.
+const holdEvery = time.Second
+
+// hold waits while the library holds the transfer, saying why; false when
+// it was stopped meanwhile.
+func (e *Engine) hold(ctx context.Context, j *job) bool {
+	for {
+		why := e.lib.Held(j.Request)
+		e.update(j, func(s *State) { s.Held = why })
+		if why == "" {
+			return true
+		}
+		select {
+		case <-j.cancel:
+			return false
+		case <-ctx.Done():
+			return false
+		case <-time.After(holdEvery):
+		}
+	}
 }
 
 // whole moves a folder by one rename. On another drive the rename cannot
@@ -312,6 +344,9 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choi
 	if all == Replace && !e.lib.MayReplace(ctx) {
 		all = ""
 	}
+	if all == "" && (j.Ahead == Skip || j.Ahead == KeepBoth) {
+		all = j.Ahead
+	}
 	if all != "" {
 		return all
 	}
@@ -319,6 +354,7 @@ func (e *Engine) choose(ctx context.Context, j *job, st step, here c.Entry) Choi
 	clash := &Clash{
 		Seq:      j.asked,
 		Name:     filepath.Base(st.to),
+		Dir:      filepath.Base(filepath.Dir(st.to)),
 		Here:     Stat{Size: here.Size, Mod: here.Changed},
 		Arriving: Stat{Size: st.size, Mod: st.mod},
 		KeepName: filepath.Base(e.look(ctx).freeName(st.to)),
@@ -349,8 +385,12 @@ func (e *Engine) fail(ctx context.Context, j *job, st step, err error) {
 // failCode lists the step's file or folder as failed, with where it was to
 // go, so Retry takes it there.
 func (e *Engine) failCode(j *job, st step, code string, size int64) {
+	path := st.from
+	if path == "" {
+		path = st.to // a folder of Request.Dirs
+	}
 	e.update(j, func(s *State) {
-		s.Failed = append(s.Failed, Failure{Path: st.from, To: st.to, Code: code})
+		s.Failed = append(s.Failed, Failure{Path: path, To: st.to, Code: code})
 		s.FilesDone++
 		s.BytesDone += size
 	})
@@ -359,6 +399,8 @@ func (e *Engine) failCode(j *job, st step, code string, size int64) {
 // codeOf names an error for the list of what failed (board 23).
 func codeOf(err error) string {
 	switch {
+	case errors.Is(err, c.ErrAuditUnwritten):
+		return CodeUnlogged
 	case errors.Is(err, c.ErrInUse):
 		return CodeInUse
 	case errors.Is(err, c.ErrDenied), errors.Is(err, fs.ErrPermission):

@@ -145,6 +145,9 @@ func errCopyFailed() error {
 
 // withDetail is an error whose sentence ends in what the system said.
 func withDetail(code, reason, message string, err error) error {
+	if refused, ok := auditRefused(err); ok {
+		return refused
+	}
 	return fail(code, reason, message+": "+err.Error(), map[string]string{"detail": err.Error()})
 }
 
@@ -154,6 +157,8 @@ func diskError(path string, err error) error {
 	switch {
 	case errors.Is(err, context.Canceled):
 		return err
+	case errors.Is(err, c.ErrAuditUnwritten):
+		return errAuditUnwritten()
 	case errors.Is(err, fs.ErrNotExist):
 		return fail(api.APINotFound, api.ReasonFolderMissing, "This folder does not exist: "+path, at)
 	case errors.Is(err, fs.ErrPermission):

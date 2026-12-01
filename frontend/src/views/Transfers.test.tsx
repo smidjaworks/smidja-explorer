@@ -160,6 +160,7 @@ describe("a name that is taken", () => {
   const clash = {
     seq: 3,
     name: "a.png",
+    dirName: "Art",
     hereSize: 2_100_000,
     hereMs: Date.UTC(2026, 10, 8),
     arrivingSize: 2_400_000,

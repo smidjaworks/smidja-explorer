@@ -21,6 +21,10 @@ type SettingsDTO struct {
 	// AllowDelete lets the owner move files to the recycle bin from the app.
 	// Off until the owner turns it on (ADR 0033).
 	AllowDelete bool `json:"allowDelete"`
+	// FileLog is how the file log records reads (ADR 0050 §4, board 56):
+	// "off" (the default), "counted" or "every". Changes are always
+	// recorded; it is not a setting.
+	FileLog string `json:"fileLog"`
 	// DefaultOrder is the order of every folder without one of its own;
 	// never empty: added, newest first until the owner changes it (ADR 0035).
 	DefaultOrder []SortBy `json:"defaultOrder"`

@@ -5,7 +5,7 @@
 
 import type { JSX } from "preact";
 import { formatDate, formatPercent, inside, t } from "../i18n";
-import { notice, type Counted, type Notice as Told } from "../notice";
+import { notice, type CopiedUp, type Counted, type Notice as Told } from "../notice";
 import * as s from "../state";
 import { openHistory } from "../tabs";
 import { Toast } from "../ui";
@@ -83,7 +83,16 @@ function sentence(told: Told): string {
   if (told.kind === "copiedTo" || told.kind === "movedTo") {
     return t(told.kind === "copiedTo" ? "toast.copiedTo" : "toast.movedTo", { count: told.count, dest: told.dest });
   }
+  if (told.kind === "copiedUp") return copiedUpText(told);
+  if (told.kind === "imported") return t("toast.imported", { count: told.count, dest: told.dest });
   return t(sentences[told.kind], { count: told.count });
+}
+
+/** Files copied from subfolders: from how many. */
+function copiedUpText(told: CopiedUp): string {
+  const values = { count: told.count, dest: told.dest };
+  if (told.subfolders === 1) return t("toast.copiedUpOne", values);
+  return t("toast.copiedUp", { ...values, folders: told.subfolders });
 }
 
 /** The toasts of steps that can be undone: their one button is Undo (ADR 0046 §3). */
@@ -97,6 +106,8 @@ const undoable: ReadonlySet<Told["kind"]> = new Set<Told["kind"]>([
   "rejectedTag",
   "unignored",
   "photoRule",
+  "copiedUp",
+  "imported",
 ]);
 
 /** The toast's one button, and what it does: Undo, Redo, or the way to the history. */

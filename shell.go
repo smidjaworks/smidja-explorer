@@ -429,6 +429,8 @@ func services(svc *app.AppService, core *app.Core) []application.Service {
 		application.NewService(app.NewExportService(core)),
 		application.NewService(app.NewLookalikeService(core)),
 		application.NewService(app.NewRoleService(core)),
+		application.NewService(app.NewFileLogService(core)),
+		application.NewService(app.NewFolderImportService(core)),
 	}
 }
 
@@ -571,5 +573,6 @@ func (sh *shell) useDataFolder(core *app.Core) {
 	core.DataDir = sh.dataDir
 	core.Folder = sh.folder
 	core.StepLine = sh.gw.log.Step
+	core.UseFileLog(sh.gw.log, sh.gw.setReads, sh.emit)
 	app.DropStaleScratch(sh.dataDir)
 }
