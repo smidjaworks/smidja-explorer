@@ -297,8 +297,42 @@ func (l *Library) CountTagsIn(ctx context.Context, q c.Query) (map[c.TagID]int, 
 	if err != nil {
 		return nil, err
 	}
-	return l.countConfirmed(ctx, "a.file_id IN (?)", sel)
+	if !broad(q) {
+		return l.countConfirmed(ctx, "a.file_id IN (?)", sel)
+	}
+	var rows []tagCount
+	if err := l.db.NewRaw(confirmedLeftOut, c.TagConfirmed, c.TagConfirmed, sel).Scan(ctx, &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[c.TagID]int, len(rows))
+	for _, r := range rows {
+		out[c.TagID(r.Tag)] = r.N
+	}
+	return out, nil
 }
+
+// broad says whether a query keeps all files, or all of the library's, but
+// for their state: none deleted, missing or hidden. Its counts are read as
+// those of every file less those of the few files it leaves out (leftOut),
+// from the index of the tags alone; read file by file they are 0.2 to 0.6 s
+// at 150,000 files. Either way gives the same counts for any query.
+func broad(q c.Query) bool {
+	return len(q.Dirs) == 0 && q.Collection == 0 && !q.Missing && !q.Unprobed && len(q.Kinds) == 0 &&
+		len(q.Words) == 0 && q.Site == "" && q.Batch == 0 && !q.NeedsReview &&
+		len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags) == 0
+}
+
+// leftOut is the files the query (?) does not match.
+const leftOut = `SELECT x.id FROM files AS x EXCEPT ?`
+
+// confirmedLeftOut counts, per tag, the files that have it confirmed, less
+// those of them the query (?) leaves out; one statement, so both counts
+// see the same library.
+const confirmedLeftOut = `SELECT u.tag_id, SUM(u.n) AS n FROM (
+	SELECT a.tag_id, count(*) AS n FROM file_tags AS a WHERE a.state = ? GROUP BY a.tag_id
+	UNION ALL
+	SELECT a.tag_id, -count(*) FROM file_tags AS a WHERE a.state = ? AND a.file_id IN (` + leftOut + `) GROUP BY a.tag_id
+) AS u GROUP BY u.tag_id HAVING SUM(u.n) > 0`
 
 // tagUseCount is one line of a count of tags confirmed and suggested.
 type tagUseCount struct {
@@ -321,6 +355,22 @@ const tagUses = `SELECT u.tag_id, SUM(u.state = ?) AS confirmed, SUM(u.state <> 
 	AND NOT EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = r.file_id AND a.tag_id = ` + unsureTag + `)
 ) AS u GROUP BY u.tag_id`
 
+// tagUsesLeftOut is tagUses for a broad query: the uses of every file,
+// less those of the files the query (?) leaves out.
+const tagUsesLeftOut = `WITH lout (id) AS MATERIALIZED (` + leftOut + `)
+SELECT u.tag_id, SUM(u.confirmed) AS confirmed, SUM(u.suggested) AS suggested FROM (
+	SELECT a.tag_id, SUM(a.state = ?) AS confirmed, SUM(a.state <> ?) AS suggested
+	FROM file_tags AS a WHERE a.state IN (?) GROUP BY a.tag_id
+	UNION ALL
+	SELECT a.tag_id, -SUM(a.state = ?), -SUM(a.state <> ?)
+	FROM file_tags AS a WHERE a.state IN (?) AND a.file_id IN lout GROUP BY a.tag_id
+	UNION ALL
+	SELECT ` + unsureTag + `, 0, COUNT(*) FROM review_items AS r
+	WHERE r.kind = ? AND r.file_id NOT IN lout
+	AND NOT EXISTS (SELECT 1 FROM file_tags AS a WHERE a.file_id = r.file_id AND a.tag_id = ` + unsureTag + `)
+	GROUP BY 1
+) AS u GROUP BY u.tag_id HAVING SUM(u.confirmed) > 0 OR SUM(u.suggested) > 0`
+
 // CountTagUsesIn counts, per tag, the files a query matches that have it
 // confirmed, and those that have it only suggested or Not sure (board 53).
 func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.TagUse, error) {
@@ -330,9 +380,13 @@ func (l *Library) CountTagUsesIn(ctx context.Context, q c.Query) (map[c.TagID]c.
 		return nil, err
 	}
 	states := bun.List([]c.TagState{c.TagConfirmed, c.TagSuggested})
+	raw := l.db.NewRaw(tagUses, c.TagConfirmed, c.TagConfirmed, states, sel, c.TagSuggested, c.ReviewUnsure, sel)
+	if broad(q) {
+		raw = l.db.NewRaw(tagUsesLeftOut, sel, c.TagConfirmed, c.TagConfirmed, states,
+			c.TagConfirmed, c.TagConfirmed, states, c.ReviewUnsure)
+	}
 	var rows []tagUseCount
-	if err := l.db.NewRaw(tagUses, c.TagConfirmed, c.TagConfirmed, states, sel,
-		c.TagSuggested, c.ReviewUnsure, sel).Scan(ctx, &rows); err != nil {
+	if err := raw.Scan(ctx, &rows); err != nil {
 		return nil, err
 	}
 	out := make(map[c.TagID]c.TagUse, len(rows))

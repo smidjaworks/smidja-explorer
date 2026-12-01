@@ -104,3 +104,15 @@ func TestVectorsOfMixedLengthsAreAnError(t *testing.T) {
 		t.Errorf("a model with vectors of two lengths was loaded")
 	}
 }
+
+// The arrays are made as long as the store's count first, not grown: the
+// halves of 150,000 vectors are 346 MB.
+func TestTheVectorsAreReadIntoArraysOfTheirLength(t *testing.T) {
+	got, err := vectors.NewLoader(filled(t)).Get(context.Background(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cap(got.Halves) != 3*2 || cap(got.Files) != 3 || cap(got.Views) != 3 {
+		t.Errorf("capacities %d, %d, %d; want 6, 3, 3", cap(got.Halves), cap(got.Files), cap(got.Views))
+	}
+}

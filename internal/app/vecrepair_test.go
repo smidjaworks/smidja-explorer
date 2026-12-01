@@ -14,6 +14,7 @@ import (
 type fakeMarkers struct {
 	rows    map[string]map[c.FileID][]c.Evidence
 	deleted []c.FileID
+	deletes int // calls of DeleteEvidenceOf
 }
 
 func newFakeMarkers() *fakeMarkers {
@@ -49,10 +50,13 @@ func (f *fakeMarkers) MarkedFiles(_ context.Context, model string, after c.FileI
 	return ids[:min(limit, len(ids))], nil
 }
 
-func (f *fakeMarkers) DeleteEvidence(_ context.Context, file c.FileID, producer, model string) error {
+func (f *fakeMarkers) DeleteEvidenceOf(_ context.Context, files []c.FileID, producer, model string) error {
+	f.deletes++
 	if producer == c.ProducerEmbedder {
-		delete(f.rows[model], file)
-		f.deleted = append(f.deleted, file)
+		for _, file := range files {
+			delete(f.rows[model], file)
+			f.deleted = append(f.deleted, file)
+		}
 	}
 	return nil
 }
@@ -111,6 +115,9 @@ func TestTheRepairMatchesMarkersAndVectors(t *testing.T) {
 	}
 	if n, _ := store.CountVectors(context.Background(), "m"); n != 3 {
 		t.Errorf("the repair changed the vectors: %d left", n)
+	}
+	if marks.deletes != 2 {
+		t.Errorf("the markers without a vector were deleted in %d calls; want one a model", marks.deletes)
 	}
 }
 

@@ -250,6 +250,33 @@ func (l *Lookalikes) points(ctx context.Context) (string, *lookalike.Points, boo
 	return model, p, true, nil
 }
 
+// groupFilesChunk is how many files of the duplicates groups one read takes.
+const groupFilesChunk = 5000
+
+// filesOfGroups reads the files of every duplicates group, a chunk of
+// groups at a time rather than one read a group.
+func (k *Core) filesOfGroups(ctx context.Context, groups []dupes.Group) (map[c.FileID]c.File, error) {
+	out := map[c.FileID]c.File{}
+	var ids []c.FileID
+	flush := func() error {
+		files, err := k.Lib.Files(ctx, ids)
+		for _, f := range files {
+			out[f.ID] = f
+		}
+		ids = ids[:0]
+		return err
+	}
+	for _, g := range groups {
+		ids = append(ids, g.Files...)
+		if len(ids) >= groupFilesChunk {
+			if err := flush(); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return out, flush()
+}
+
 // addFresh puts into p the vectors stored after the held ones were read.
 func (k *Core) addFresh(ctx context.Context, model string, p *lookalike.Points, held []c.FileID, skip func(c.FileID) bool) error {
 	have := make(map[c.FileID]bool, len(held))
@@ -303,15 +330,19 @@ func (k *Core) duplicateCopies(ctx context.Context) (func(c.FileID) bool, error)
 	if err != nil {
 		return nil, err
 	}
+	byID, err := k.filesOfGroups(ctx, groups)
+	if err != nil {
+		return nil, err
+	}
 	copies := map[c.FileID]bool{}
 	for _, g := range groups {
-		files, err := k.Lib.Files(ctx, g.Files)
-		if err != nil {
-			return nil, err
+		choices := make([]dupes.Choice, 0, len(g.Files))
+		for _, id := range g.Files {
+			if f, ok := byID[id]; ok {
+				choices = append(choices, dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: f.Note != ""})
+			}
 		}
-		keep, _ := dupes.SuggestKeep(mapSlice(files, func(f c.File) dupes.Choice {
-			return dupes.Choice{ID: f.ID, Size: f.Size, Created: f.CreatedAt, Owned: f.Note != ""}
-		}))
+		keep, _ := dupes.SuggestKeep(choices)
 		for _, f := range g.Files {
 			copies[f] = f != keep
 		}
