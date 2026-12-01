@@ -191,6 +191,11 @@ These pieces do not depend on how the screens will look. They can be built and m
 
 ## Part 3: design round A, seeing pictures and tags
 
+The owner's answers so far:
+
+- **57:** opened from Review or from a list of similar pictures ("Find similar", look-alikes), the viewer does not offer everything the full viewer does when opened from the library or a folder. That is the look-only mode as drawn, and the similar list joins its screens.
+- **58:** variant A, a section in the sidebar.
+
 One round on the design canvas. Each board is agreed before part 4 starts on it. A component the design system lacks is added to "Atelier Paper" first.
 
 Drawn on 2026-12-01, to be agreed: boards 57 to 60 below, and on the Components page the board "Components: one pattern, one component (round A)". The design system gained MediumBadge, SourceChip, Popover, MenuButton and ToastHost, and merged Heading, Status and Toast patterns (ADR 0023, "One pattern, one component"). Each board ends with its questions for the owner.
