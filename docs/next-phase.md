@@ -101,6 +101,20 @@ Item 1 was dropped, so this item no longer waits for it. It is checked on the ge
 
 ## Part 2: back-end groundwork (Go only, in parallel with the design rounds)
 
+Done 2026-12-01, merged into `main`. The new ADRs are 0053 (which files a tag is for) and 0054 (which tags show where).
+
+These points are still open for the boards:
+
+- Which tags show in the sidebar: ADR 0054 has both a switch per kind in Settings and a quick "hide" in the sidebar's menu. Round A decides whether they become one control.
+- "Resume now" with the override of battery and full screen applies to all background work while it is in force, not only the kind resumed (ADR 0021).
+- The file log is read with no index. A deep page, or a filter that rarely matches, can read all ten files, about a second.
+
+Found during parts 1 and 2, for a later cleanup:
+
+- A data race between `JobBoard.send` and `Core.UseEvents`. It shows in `TestTheBacklogAnnouncesWhatItStored` under `-race`, run in WSL.
+- `TestRequestsForOneThumbnailShareOneCall` is flaky. It once saw two worker calls, wanting one.
+- `-race` cannot run on this Windows machine: there is no gcc, and with `zig cc` ThreadSanitizer cannot allocate.
+
 These pieces do not depend on how the screens will look. They can be built and merged while the boards are being drawn. Each one gets its in-memory version, SQLite version and shared test where a store is touched, plus a row in `libtest/changes.go` for each new write.
 
 ### 2a. Which files a tag is for (item 8, data only)
