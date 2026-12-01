@@ -4,10 +4,10 @@ import "context"
 
 // Capture (ADR 0009)
 
-// OriginReader reads what the OS recorded about a download. One
-// implementation per operating system.
+// OriginReader reads what the OS recorded about a download: the part of
+// Files the sources need.
 type OriginReader interface {
-	ReadOrigin(path string) (o Origin, ok bool, err error)
+	ReadOrigin(ctx context.Context, path string) (o Origin, ok bool, err error)
 }
 
 // FetchedFile is one downloaded file with the post it belongs to.

@@ -63,18 +63,19 @@ type NewFile interface {
 }
 ```
 
-- **`Entry`** is name, path, size, changed and created times, folder, link, hidden: what the scanner reads from a listing today, so a listing costs no extra call.
+- **`Entry`** is name, path, size, changed and created times, folder, link, hidden: what the scanner reads from a listing today, so a listing costs no extra call. `Platform.CreatedTime` is gone: `Stat` gives the created time.
 - **`ReadFile`** is `io.ReadSeekCloser` plus `Stat`.
+- **`ErrAuditUnwritten`** is in `contracts` beside the other errors of the gateway. `contracts.OriginReader` stays as the part of `Files` the sources need (`ReadOrigin` with its context).
 - **The guards of 0033 move with the methods**, unchanged: the bin checked per volume, the shell's questions never answered with yes, no replace on copy, move or rename, the source checked after a move.
-- **`CreateNew` closes the holes of `exchange.Part`**: the part's name is new for each call (`<name>.<random>.part`) and made with `CREATE_NEW`, so an owner's file is never emptied; `Commit` renames with `MoveFileEx` without `MOVEFILE_REPLACE_EXISTING`, so nothing that took the name is replaced; `Abandon` removes the part by the handle it holds, never by name.
-- **The actor** rides on the context: `contracts.WithActor(ctx, Actor{By, Action, Job})`. `By` names the caller (`ui.rename`, `ui.delete`, `ui.undo`, `job.transfer`, `job.scan`, `job.import`); `Action` is one ID for everything one owner's action or one job's pass does; `Job` is the job's kind from the Queue (0048). A UI service makes the actor where the call arrives; a job makes one per pass.
+- **`CreateNew` closes the holes of `exchange.Part`**: the part's name is new for each call (`<name>.<random>.part`) and made with `CREATE_NEW`, held open without sharing, so an owner's file is never emptied; `Commit` flushes it and renames it by its handle (`SetFileInformationByHandle`, `FileRenameInfo` with `ReplaceIfExists` false), so nothing that took the name is replaced; `Abandon` marks the part deleted by the same handle (`FileDispositionInfo`), never by name. Other systems make the part with `O_EXCL` and commit it with a hard link, which fails rather than replace.
+- **The actor** rides on the context: `contracts.WithActor(ctx, Actor{By, Action, Job})`; `contracts.ActorOf` reads it, `By` `unknown` when there is none. `By` names the caller (`ui.rename`, `ui.delete`, `ui.undo`, `job.transfer`, `job.scan`, `job.import`); `Action` is one ID for everything one owner's action or one job's pass does; `Job` is the job's kind from the Queue (0048). A UI service makes the actor where the call arrives; a job makes one per pass.
 - **What stays out**: `CheckName` stays on `Platform` (it touches no file). `FreeSpace` and `DriveKind` stay on `Platform`; they read a drive, not a file.
 
 ### 2. Where it lives
 
 - **The real implementation** is `internal/platform`'s, built from the code that is there now (`trash_windows.go`, `copy_windows.go`, `rename_windows.go`, `watch_windows.go`, `shell_windows.go`, `icon_windows.go`, the listing). OS-specific code stays only there, as now.
-- **The audit** is `internal/audit`: `audit.Wrap(files contracts.Files, log *audit.Log, levels func() audit.Levels) contracts.Files`. It knows no system; it calls the files it wraps and writes records.
-- **The shell** builds one `Files` at start, wraps it once, and hands the wrapped one to everything: the scanner, the watches, the sources, the hasher, the thumbnails and the describe jobs (for `HandOver`), the transfer engine, the file services, undo, export and import. Nothing gets the unwrapped one.
+- **The audit** is `internal/audit`: `audit.Wrap(files contracts.Files, log *audit.Log, opt audit.Options) contracts.Files`, where `Options` holds three functions: `Levels` (the read level, read at every read), `Roots` (the library folders by ID) and `Own` (the data folder and the models folder, §6), the last two asked again at most every ten seconds. It knows no system; it calls the files it wraps and writes records.
+- **The shell** (`gateway.go`) builds one `Files` at start, right after the data folder is found, wraps it once, and hands the wrapped one to everything, the start-up window included: the scanner, the watches, the sources, the hasher, the thumbnails and the describe jobs (for `HandOver`), the transfer engine, the file services, undo, export and import. Nothing gets the unwrapped one.
 - `transfer.Disk` becomes `contracts.Files`.
 
 ### 3. The record
@@ -103,7 +104,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 | `ms` | How long it took |
 
 - **A change writes its `begin` line before it touches the disk.** If that line cannot be written, the change is refused (`ErrAuditUnwritten`) and nothing moves. A change that found the log full or the disk unwritable stops; the owner's files are never changed unrecorded.
-- **Each line is one write call** to a file opened for appending; the file is flushed to disk at the end of every action, and at once for `trash` and `restore`.
+- **Each line is one write call** to a file opened for appending; the file is flushed to disk at once for `trash` and `restore`, and for any other change at most a second after it (the end of an action, once actors mark actions in step 4). The log is opened at its first line and again after a failure, so a data folder that comes back is written to again; the last `seq` is read from the end of the newest log file then.
 - **The log never holds file contents**, only paths and sizes. It stays on this machine and is never sent anywhere.
 
 ### 4. Levels
@@ -114,14 +115,14 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 | Hand-offs | `OpenWithSystem`, `Reveal` | Always (a program opened on a file may change it). `Icon` counts as a read |
 | Reads | `List`, `Stat`, `Walk`, `Open`, `ReadOrigin`, `Watch`, `HandOver`, `Icon` | A setting: **Off** (default), **Counted**, **Every read** |
 
-- **Counted** writes one `reads` line a minute for each actor that read: how many of each op, and the bytes opened. A scan of 150,000 files is a handful of lines.
+- **Counted** writes one `reads` line a minute for each actor that read: how many of each op (`counts`), and the bytes of the files opened (`bytes`). A scan of 150,000 files is a handful of lines. A tally a minute old is written with the next read counted, and every tally when the log closes.
 - **Every read** is for finding a fault, and says so in the settings: a full walk writes some 150,000 lines.
 - **Counted** is one line a minute per actor rather than one per job pass: the screens read too, and they have no pass.
-- **The setting** is Settings › Files › "File log", stored in `library.db`'s settings like the delete switch and checked in Go. Before `library.db` is open (the start-up window), the defaults hold.
+- **The setting** is Settings › Files › "File log", stored in `library.db`'s settings under `fileLog` (`"off"`, `"counted"`, `"every"`) like the delete switch and checked in Go; it is read when the library opens. Before `library.db` is open (the start-up window), the defaults hold. Its row in the settings comes with step 5, once drawn.
 
 ### 5. Rotation and limits
 
-- `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). The oldest past ten is removed: it is the app's own file (named in `.golangci.yml`).
+- `files.jsonl` becomes `files.1.jsonl` when it passes **10 MB**, the older ones move up a number, and **10 files** are kept (100 MB at most, some 500,000 changes). The oldest past ten is removed: it is the app's own file (`internal/audit/rotate.go`, named in `.golangci.yml`). Each file starts its own `root` lines, so a file read alone names its roots.
 - The app never edits or shortens a log file; it only appends to the newest and renames the older ones.
 - Settings › Files shows "Show the file log", which opens the logs folder in Explorer.
 
@@ -138,7 +139,7 @@ The gateway is for the owner's files. The app's own:
 | Moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`) | No, as now | The owner's choice: these are the app's own folders, moved or cleared at the owner's request, and are not recorded with the owner's files |
 | The export and "Save the list" | **Yes, area `owner`**, through `CreateNew` | They write into a folder the owner chose |
 
-The gateway is told the data folder and the models folder at start; a path inside neither is `owner`.
+The gateway is told the data folder and the models folder (`audit.Options.Own`); a call whose every path is inside them is not recorded, and a path inside neither is `owner`. The models folder's own moves, copies and trash go through the same `Files`, unrecorded by this rule.
 
 ### 7. Enforcement
 
@@ -168,7 +169,7 @@ The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns 
 ### 8. Testing
 
 - **A conformance suite**, `internal/platform/filestest` (shared code, not `_test` files, as `libtest`): every method's behaviour (no replace, `CreateNew` never empties a file of the part's name, `Commit` refuses a taken name, `RemoveEmptyDir` refuses a full folder, a walk sees links without following them), run against the real implementation in `t.TempDir()` and against the fake.
-- **The fake**, `platform.FakeFiles`, keeps a tree in memory and records every call with its actor. Tests of the scanner, transfer, undo, export and import use it instead of the disk where they can.
+- **The fake**, `platform.FakeFiles`, keeps a tree in memory and records every call with its actor. Tests of the scanner, transfer, undo, export and import use it instead of the disk where they can. Until their code reads through `Files` (step 5), they use `platform.Fake`, which answers `Files` on the real disk of a test's temporary folder, with the recycle bin, watches, origins and hand-offs played from its fields.
 - **The audit's tests**: every change writes `begin` and `end`; a log that cannot be written refuses the change and leaves the files as they were; levels; the counted reads; rotation at the limit with ten kept; `seq` carries over a restart. One test walks the methods of `contracts.Files` by reflection and fails when the decorator does not record one, so a new method cannot skip the log.
 - **A test without an actor fails**: the fake refuses a context with none, so every caller is named.
 

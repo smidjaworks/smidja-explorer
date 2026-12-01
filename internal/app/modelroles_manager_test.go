@@ -21,7 +21,7 @@ import (
 func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 	ctx := context.Background()
 	lib := memlib.New()
-	mgr, err := models.NewManager(lib, platform.NewFake(), t.TempDir())
+	mgr, err := models.NewManager(lib, platform.NewFake(), platform.NewFake(), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestTheClassifiersScaleIsTheCatalogues(t *testing.T) {
 	manifest, _ := json.Marshal(e)
 	must(t, lib.PutModel(ctx, c.InstalledModel{ID: e.ID, Role: c.RoleEmbedderImage, Manifest: manifest, State: c.ModelReady}))
 	must(t, lib.SetActive(ctx, c.RoleEmbedderImage, e.ID))
-	core := NewCore(lib, platform.NewFake())
+	core := NewCore(lib, platform.NewFake(), platform.NewFake())
 	t.Cleanup(core.TagsChanged.Close)
 	roles := NewModelRoles(lib, mgr.Reader(), models.Runners{
 		Embedder: func(e models.Entry) c.Embedder { return modeltest.NewFakeEmbedder(e.Info) },

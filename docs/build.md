@@ -52,7 +52,7 @@ There is no CI; the checks run on the owner's machine.
 | `modernc.org/sqlite` (pure Go, FTS5) | App | Go module proxy | BSD-style |
 | Bun and its SQLite dialect ([ADR 0029](adr/0029-bun-and-sql-migrations.md)) | App | Go module proxy | BSD-2-Clause |
 | `golang.org/x/sys`, also for the file watcher ([ADR 0037](adr/0037-watching-library-folders.md)) | App | Go module proxy | BSD-3-Clause |
-| `github.com/go-ole/go-ole`, the shell's recycle bin for `Platform.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
+| `github.com/go-ole/go-ole`, the shell's recycle bin for `Files.Restore` ([ADR 0046](adr/0046-phase-3b-views-undo-export-and-update-path.md)) | App | Go module proxy | MIT |
 | `golang.org/x/text`: the plural form and the digits of the count in the tray's state line ([ADR 0040](adr/0040-the-app-keeps-running-in-the-tray.md)); NFKC, the form searched text, tag names and the names the merge reads are folded to ([ADR 0045](adr/0045-phase-3-merge-review-and-search.md)) | App | Go module proxy | BSD-3-Clause |
 | `github.com/eliben/go-sentencepiece` v0.7.0, with `google.golang.org/protobuf`: SigLIP 2's tokenizer in `internal/tokenize` ([ADR 0047](adr/0047-phase-4-fast-models.md) §2) | App | Go module proxy | Apache-2.0; BSD-3-Clause |
 | Preact 11, `@preact/signals`, `@wailsio/runtime`, Vite 8, `@preact/preset-vite` | UI | npm | MIT |
@@ -146,12 +146,14 @@ reflib/
   shell.go, window.go        services, log, single instance, window, shutdown
   startup.go, databases.go   the start-up window: data folder out of reach or moving, library.db to check, databases to update
   places.go                  REFLIB_PLACES
+  gateway.go                 the owner's files, wrapped once in the file log (ADR 0050)
   Taskfile.yml               build tasks
   deps.lock.json             every fetched binary, pinned
   cmd/
     fetchdeps/               fetches what deps.lock.json pins into worker/deps/
     dbtool/                  migrations of the three database files, for development
     synthlib/                the synthetic library from a seed
+    perfseed/                a library.db of the synthetic library, for timing queries
     measure/                 the phase 0 targets, headless (measured-targets.md)
     modelrig/                the phase 4 integration on scratch folders (phase4-integration.md)
     notices/                 writes internal/notices/licences.json
@@ -171,7 +173,9 @@ reflib/
     sites/                   the site list (sites.json) and file-name patterns
     tokenize/                text into SigLIP 2's token IDs; testdata/ has the goldens and tokenizer.model
     worker/                  worker supervision and protocol client
-    platform/                contracts.Platform: *_windows.go, other.go, fake.go
+    audit/                   the file log of the owner's files (ADR 0050)
+    platform/                contracts.Platform and contracts.Files: *_windows.go, other.go, files.go, fake.go, fakefiles.go
+      filestest/             the tests every contracts.Files runs
   frontend/
     scripts/tokens.mjs       writes ui/tokens.css from ui/tokens.json
     src/                     i18n/, ui/, views/, test/; *.test.ts beside the code

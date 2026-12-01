@@ -30,7 +30,7 @@ CUDA is the only GPU backend ([0007](0007-ml-runtime-without-python.md)); Zig cr
 - The os package handles them (the process is long-path aware); so does the worker.
 - The Win32 calls in `internal/platform` (rename, copy and move, removing an empty folder, the watch, the hidden mark, free space) get `\\?\` or `\\?\UNC\` through `longPath`.
 - The shell refuses `\\?\`. Reveal passes a long path as an item list (`SHParseDisplayName`, `SHOpenFolderAndSelectItems`); a short one uses `explorer.exe /select`.
-- At 260 characters or more the recycle bin would ask to delete for good, which must never happen ([0033](0033-deleting-is-an-option-with-guards.md)): `Platform.Trash` refuses first (`ErrTooLongForBin`, reason `too_long_for_bin`). `ShellExecute` cannot open such a file: `Platform.Open` refuses (`ErrTooLong`, reason `open_too_long`); Reveal works.
+- At 260 characters or more the recycle bin would ask to delete for good, which must never happen ([0033](0033-deleting-is-an-option-with-guards.md)): `Files.Trash` refuses first (`ErrTooLongForBin`, reason `too_long_for_bin`). `ShellExecute` cannot open such a file: `Files.OpenWithSystem` refuses (`ErrTooLong`, reason `open_too_long`); Reveal works.
 
 **The portable build** (`wails3 task portable`) is `bin/portable/reflib/` and a zip of it: `reflib.exe`, `rlworker.exe`, `libvips-42.dll`, `LICENSE`, `THIRD-PARTY-NOTICES.md`, and `licenses/` with one text per component. Nothing in it is written at run time; the data folder is where [0017](0017-storage-layout-and-query-strategy.md) puts it (bootstrap file in the app data folder, or `REFLIB_DATA`).
 

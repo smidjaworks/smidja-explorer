@@ -27,7 +27,7 @@ import (
 // transfer.progress; nil sends nothing.
 func (k *Core) UseTransfers(emit Emit) {
 	var revs sequence
-	k.Transfers = transfer.New(k.Plat, &follower{k: k}, func(s transfer.State) {
+	k.Transfers = transfer.New(k.Files, &follower{k: k}, func(s transfer.State) {
 		k.transferLine(s)
 		revs.send(emit, api.EvTransfer, func(rev api.Rev) (any, bool) {
 			t := k.transferOut(context.Background(), s)
@@ -133,7 +133,7 @@ func (f *follower) Replace(ctx context.Context, path string) error {
 	if err != nil {
 		return err
 	}
-	if err := f.k.Plat.Trash([]string{path}); err != nil {
+	if err := f.k.Files.Trash(ctx, []string{path}); err != nil {
 		return err
 	}
 	log.Printf("replace: moved to the recycle bin: %s", path)

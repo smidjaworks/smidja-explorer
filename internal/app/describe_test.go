@@ -82,7 +82,7 @@ func newModelRig(t *testing.T, n int) *modelRig {
 		lib: memlib.New(), vecs: vectors.NewMemory(), gov: &fakeGovernor{},
 		infos: map[string]c.ModelInfo{}, whens: map[string]*models.When{}, taggers: map[string]*modeltest.FakeTagger{},
 	}
-	r.core = NewCore(r.lib, platform.NewFake())
+	r.core = NewCore(r.lib, platform.NewFake(), platform.NewFake())
 	t.Cleanup(r.core.TagsChanged.Close)
 	r.merge = NewMerge(r.lib)
 	r.core.UseMerge(r.merge)

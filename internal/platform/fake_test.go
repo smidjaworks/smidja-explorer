@@ -2,6 +2,7 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image/png"
 	"testing"
@@ -17,19 +18,19 @@ func TestFake(t *testing.T) {
 			t.Errorf("DriveKind(%s) = %s, want %s", path, got, want)
 		}
 	}
-	if err := f.Trash([]string{"a", "b"}); err != nil || len(f.Trashed) != 2 {
+	if err := f.Trash(context.Background(), []string{"a", "b"}); err != nil || len(f.Trashed) != 2 {
 		t.Errorf("Trash: %v, %v", err, f.Trashed)
 	}
-	if err := f.Open(`C:\pics\a.png`); err != nil || len(f.Opened) != 1 || f.Opened[0] != `C:\pics\a.png` {
+	if err := f.OpenWithSystem(context.Background(), `C:\pics\a.png`); err != nil || len(f.Opened) != 1 || f.Opened[0] != `C:\pics\a.png` {
 		t.Errorf("Open: %v, %v", err, f.Opened)
 	}
 	f.Err = errors.New("refused")
-	if err := f.Open("b"); err == nil || len(f.Opened) != 1 {
+	if err := f.OpenWithSystem(context.Background(), "b"); err == nil || len(f.Opened) != 1 {
 		t.Errorf("Open with an error set: %v, %v", err, f.Opened)
 	}
 	f.Err = nil
-	icon, _ := f.FileIcon(".png", 16)
+	icon, _ := f.Icon(context.Background(), ".png", 16)
 	if _, err := png.Decode(bytes.NewReader(icon)); err != nil {
-		t.Errorf("FileIcon is not a PNG: %v", err)
+		t.Errorf("Icon is not a PNG: %v", err)
 	}
 }

@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -93,7 +94,7 @@ func withReporter(progress func(int64) bool, call func(cb, data uintptr) error) 
 	return call(routine, n)
 }
 
-func (native) CopyFile(from, to string, progress func(done int64) bool) error {
+func (disk) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
 	src, dst, err := utf16Pair(from, to)
 	if err != nil {
 		return err
@@ -109,7 +110,7 @@ func (native) CopyFile(from, to string, progress func(done int64) bool) error {
 	return nil
 }
 
-func (native) MoveFile(from, to string, progress func(done int64) bool) error {
+func (disk) MoveFile(_ context.Context, from, to string, progress func(done int64) bool) error {
 	src, dst, err := utf16Pair(from, to)
 	if err != nil {
 		return err
@@ -150,7 +151,7 @@ func sourceTaken(from, to string) error {
 
 // RemoveEmptyDir uses RemoveDirectory, which the system refuses for a
 // folder that holds anything.
-func (native) RemoveEmptyDir(path string) error {
+func (disk) RemoveEmptyDir(_ context.Context, path string) error {
 	p, err := winPath(path)
 	if err != nil {
 		return err

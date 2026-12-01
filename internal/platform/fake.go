@@ -5,6 +5,7 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"image"
@@ -22,6 +23,12 @@ import (
 
 // Fake is a contracts.Platform with no operating system behind it. The zero
 // value is not usable; call NewFake.
+//
+// It is a contracts.Files too, on the real disk: it changes and reads the
+// files of a test's t.TempDir() as the real one does, with the system's own
+// parts (the recycle bin, the watches, opening and showing files, icons,
+// origins) played from its fields and recorded. Tests whose code still reads
+// the disk directly use it; FakeFiles keeps its files in memory.
 type Fake struct {
 	mu sync.Mutex
 
@@ -34,7 +41,6 @@ type Fake struct {
 	Children   map[int][]int               // the processes each process started, for ChildProcesses
 	Programs   []string                    // returned by RunningPrograms
 	Origins    map[string]contracts.Origin // by path
-	Created    map[string]time.Time        // by path; a missing path gives the zero time
 	DriveKinds map[string]string           // by path prefix; no match gives "fixed"
 	PlaceList  []contracts.Place           // returned by Places
 	DataFolder string                      // returned by DataDir
@@ -63,18 +69,22 @@ type Fake struct {
 	Renamed  [][2]string // from, to
 	Copied   [][2]string
 	Moved    [][2]string
+	// The paths HandOver was told of.
+	HandedOver []string
 
 	bin     []binItem                               // what Trash took, oldest first
 	watches map[string]func(contracts.FolderChange) // armed watches, by lower-case root
 	trees   map[string]bool                         // whether each watch takes the folders below
 }
 
-var _ contracts.Platform = (*Fake)(nil)
+var (
+	_ contracts.Platform = (*Fake)(nil)
+	_ contracts.Files    = (*Fake)(nil)
+)
 
 func NewFake() *Fake {
 	return &Fake{
 		Origins:    map[string]contracts.Origin{},
-		Created:    map[string]time.Time{},
 		DriveKinds: map[string]string{},
 		watches:    map[string]func(contracts.FolderChange){},
 		trees:      map[string]bool{},
@@ -82,7 +92,7 @@ func NewFake() *Fake {
 }
 
 // Watch arms a watch that reports only what a test plays with Change.
-func (f *Fake) Watch(root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
+func (f *Fake) Watch(_ context.Context, root string, tree bool, changed func(contracts.FolderChange)) (func(), error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -125,7 +135,7 @@ func (f *Fake) Change(root string, ch contracts.FolderChange) bool {
 	return true
 }
 
-func (f *Fake) ReadOrigin(path string) (contracts.Origin, bool, error) {
+func (f *Fake) ReadOrigin(_ context.Context, path string) (contracts.Origin, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	o, ok := f.Origins[path]
@@ -211,8 +221,8 @@ func (f *Fake) LowerPriority(pid int) error {
 	return f.Err
 }
 
-// FileIcon returns a fixed one-pixel PNG, and records what it was asked for.
-func (f *Fake) FileIcon(name string, size int) ([]byte, error) {
+// Icon returns a fixed one-pixel PNG, and records what it was asked for.
+func (f *Fake) Icon(_ context.Context, name string, size int) ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Icons = append(f.Icons, fmt.Sprintf("%s %d", name, size))
@@ -222,7 +232,7 @@ func (f *Fake) FileIcon(name string, size int) ([]byte, error) {
 	return append([]byte(nil), onePixelPNG...), f.Err
 }
 
-func (f *Fake) Trash(paths []string) error {
+func (f *Fake) Trash(_ context.Context, paths []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -256,7 +266,7 @@ type binItem struct {
 
 // Restore puts back the newest file Trash took from path at after or later,
 // as the shell's Restore does; with BinDir, the file itself.
-func (f *Fake) Restore(path string, after time.Time) error {
+func (f *Fake) Restore(_ context.Context, path string, after time.Time) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -284,21 +294,15 @@ func (f *Fake) Restore(path string, after time.Time) error {
 	return nil
 }
 
-func (f *Fake) CreatedTime(path string) (time.Time, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.Created[path], f.Err
-}
-
-func (f *Fake) RevealInFileManager(path string) error {
+func (f *Fake) Reveal(_ context.Context, path string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.Revealed = append(f.Revealed, path)
 	return f.Err
 }
 
-// Open records the path; it starts nothing.
-func (f *Fake) Open(path string) error {
+// OpenWithSystem records the path; it starts nothing.
+func (f *Fake) OpenWithSystem(_ context.Context, path string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -407,7 +411,7 @@ func (f *Fake) CheckName(name string) contracts.NameCheck { return windowsName(n
 
 // Rename renames on the real disk, refusing a taken name, and records it.
 // RenameErr, when set, is returned instead and nothing is renamed.
-func (f *Fake) Rename(from, to string) error {
+func (f *Fake) Rename(_ context.Context, from, to string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.Err != nil {
@@ -425,7 +429,7 @@ func (f *Fake) Rename(from, to string) error {
 
 // CopyFile copies on the real disk, refusing a taken name, and records it.
 // A source named in FailCopy fails with its error.
-func (f *Fake) CopyFile(from, to string, progress func(done int64) bool) error {
+func (f *Fake) CopyFile(_ context.Context, from, to string, progress func(done int64) bool) error {
 	if err := f.failFor(from); err != nil {
 		return err
 	}
@@ -439,7 +443,7 @@ func (f *Fake) CopyFile(from, to string, progress func(done int64) bool) error {
 }
 
 // MoveFile renames on the real disk, refusing a taken name, and records it.
-func (f *Fake) MoveFile(from, to string, progress func(done int64) bool) error {
+func (f *Fake) MoveFile(_ context.Context, from, to string, progress func(done int64) bool) error {
 	if err := f.failFor(from); err != nil {
 		return err
 	}
@@ -455,7 +459,7 @@ func (f *Fake) MoveFile(from, to string, progress func(done int64) bool) error {
 	return nil
 }
 
-func (f *Fake) RemoveEmptyDir(path string) error {
+func (f *Fake) RemoveEmptyDir(_ context.Context, path string) error {
 	if f.Error() != nil {
 		return f.Error()
 	}
@@ -477,4 +481,56 @@ func (f *Fake) Error() error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.Err
+}
+
+// List reads the real disk.
+func (f *Fake) List(ctx context.Context, dir string) ([]contracts.Entry, error) {
+	if err := f.Error(); err != nil {
+		return nil, err
+	}
+	return disk{}.List(ctx, dir)
+}
+
+// Stat reads the real disk.
+func (f *Fake) Stat(ctx context.Context, path string) (contracts.Entry, error) {
+	if err := f.Error(); err != nil {
+		return contracts.Entry{}, err
+	}
+	return disk{}.Stat(ctx, path)
+}
+
+// Walk walks the real disk.
+func (f *Fake) Walk(ctx context.Context, root string, visit func(contracts.Entry) error) error {
+	return walkWith(ctx, root, f.List, visit)
+}
+
+// Open opens a file of the real disk.
+func (f *Fake) Open(ctx context.Context, path string) (contracts.ReadFile, error) {
+	if err := f.Error(); err != nil {
+		return nil, err
+	}
+	return disk{}.Open(ctx, path)
+}
+
+// HandOver records the path.
+func (f *Fake) HandOver(_ context.Context, path string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.HandedOver = append(f.HandedOver, path)
+}
+
+// MakeDir makes the folder on the real disk.
+func (f *Fake) MakeDir(ctx context.Context, path string) error {
+	if err := f.Error(); err != nil {
+		return err
+	}
+	return disk{}.MakeDir(ctx, path)
+}
+
+// CreateNew writes on the real disk, as the system's does.
+func (f *Fake) CreateNew(ctx context.Context, path string) (contracts.NewFile, error) {
+	if err := f.Error(); err != nil {
+		return nil, err
+	}
+	return disk{}.CreateNew(ctx, path)
 }

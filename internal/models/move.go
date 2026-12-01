@@ -106,9 +106,9 @@ func (m *Manager) moveByRename(ctx context.Context, from, to string) (api.Models
 		if !fileExists(filepath.Join(from, sub)) {
 			continue
 		}
-		if err := m.plat.Rename(filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
+		if err := m.files.Rename(ctx, filepath.Join(from, sub), filepath.Join(to, sub)); err != nil {
 			for _, back := range moved {
-				_ = m.plat.Rename(filepath.Join(to, back), filepath.Join(from, back))
+				_ = m.files.Rename(ctx, filepath.Join(to, back), filepath.Join(from, back))
 			}
 			return api.ModelsMove{}, errMoveFailed(sub, err)
 		}
@@ -171,7 +171,7 @@ func (m *Manager) copyChecked(f ownFile, from, to string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return errMoveFailed(rel, err)
 	}
-	if err := m.plat.CopyFile(f.path, target, nil); err != nil {
+	if err := m.files.CopyFile(context.Background(), f.path, target, nil); err != nil {
 		return errMoveFailed(rel, err)
 	}
 	want := f.sha256

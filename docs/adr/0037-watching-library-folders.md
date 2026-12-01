@@ -8,7 +8,7 @@ Library folders are walked when added and at every start ([0025](0025-library-fo
 
 ## Decision
 
-**The system's own change notices, behind `contracts.Platform`.** `Platform.Watch(root, changed)` follows a folder and everything below it; with a flag it follows the folder's own entries only. Each system has its file in `internal/platform`:
+**The system's own change notices, behind `contracts.Files` ([0050](0050-one-gateway-for-file-operations.md)).** `Files.Watch(ctx, root, tree, changed)` follows a folder and everything below it; with a flag it follows the folder's own entries only. Each system has its file in `internal/platform`:
 
 | File | System | How |
 |---|---|---|

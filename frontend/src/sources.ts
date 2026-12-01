@@ -18,7 +18,7 @@ export const sites = signal<readonly api.SiteCount[]>([]);
 export const batches = signal<readonly api.Batch[]>([]);
 /** How many batches there are in all. */
 export const total = signal(0);
-/** Every batch is listed, not only the newest few. */
+/** The most batches are listed, not only the newest few. */
 export const all = signal(false);
 /** The batches opened, by ID, for their headings while the list does not hold them: each tab may show another. */
 const opened = signal<ReadonlyMap<number, api.Batch>>(new Map());
@@ -38,10 +38,10 @@ export function takeLabelFocus(): boolean {
 /** The open menu of a batch, at the pointer; null while none is open. */
 export const menu = signal<{ batch: api.Batch; at: Point } | null>(null);
 
-/** How many batches the sidebar lists until all are asked for. */
+/** How many batches the sidebar lists until more are asked for. */
 export const FEW = 6;
-/** How many batches one call reads while all are listed. */
-export const PAGE = 500;
+/** The most batches the sidebar lists: a library may have thousands, and the older ones stay out of it, counted. */
+export const MANY = 50;
 
 /** Sites and batches cover the library folders only (ADR 0043): the sidebar shows them while the open folder is one, or in one, and not excluded. */
 export function applies(): boolean {
@@ -51,23 +51,10 @@ export function applies(): boolean {
 
 const reads = latest();
 
-/** Every batch, read a page at a time. A batch that moved to the next page as the batches changed between two reads is listed once. */
-async function everyBatch(): Promise<api.BatchPage> {
-  const got = new Map<number, api.Batch>();
-  let offset = 0;
-  for (;;) {
-    const page = await api.batches(offset, PAGE);
-    for (const b of page.batches) if (!got.has(b.id)) got.set(b.id, b);
-    offset += page.batches.length;
-    if (page.batches.length === 0 || offset >= page.total) break;
-  }
-  return { batches: [...got.values()], total: got.size };
-}
-
-/** Reads the sites and the batches again: the newest few, or all of them once asked for. */
+/** Reads the sites and the batches again: the newest few, or the newest MANY once more are asked for. */
 export function load(): Promise<void> {
   const read = async (): Promise<[api.SiteCount[], api.BatchPage]> =>
-    Promise.all([api.sites(), all.value ? everyBatch() : api.batches(0, FEW)]);
+    Promise.all([api.sites(), api.batches(0, all.value ? MANY : FEW)]);
   const take = ([found, page]: [api.SiteCount[], api.BatchPage]): void => {
     sites.value = found;
     batches.value = page.batches;
@@ -76,18 +63,24 @@ export function load(): Promise<void> {
   return reads.read(read, take, s.report);
 }
 
-/** Lists every batch. */
-export function showAll(): Promise<void> {
+/** Lists the newest MANY batches. */
+export function showMore(): Promise<void> {
   all.value = true;
   return load();
 }
 
-/** Lists the newest few again; a read of every batch still under way is dropped. */
+/** Lists the newest few again; a read of more still under way is dropped. */
 export function showFewer(): void {
   reads.drop();
   all.value = false;
   batches.value = batches.value.slice(0, FEW);
 }
+
+/** How many batches "Show more" would list beyond the few: 0 when every batch is listed already. */
+export const moreToShow = (): number => Math.max(0, Math.min(total.value, MANY) - FEW);
+
+/** How many batches the sidebar leaves out while the most are listed: the older ones. */
+export const notListed = (): number => (all.value ? Math.max(0, total.value - batches.value.length) : 0);
 
 // ---- what a site and a batch are called ----
 

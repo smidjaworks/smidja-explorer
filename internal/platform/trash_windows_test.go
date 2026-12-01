@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -43,15 +44,15 @@ func TestTrashRefusesWhatIsNotAFileAndMovesNothing(t *testing.T) {
 	if err := os.Mkdir(sub, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	p := New()
+	p := NewFiles()
 	// The folder comes second: the file before it must not be moved either.
-	if err := p.Trash([]string{file, sub}); !errors.Is(err, contracts.ErrNotAFile) {
+	if err := p.Trash(context.Background(), []string{file, sub}); !errors.Is(err, contracts.ErrNotAFile) {
 		t.Errorf("a folder among the paths: %v", err)
 	}
-	if err := p.Trash([]string{file, filepath.Join(dir, "gone.txt")}); err == nil {
+	if err := p.Trash(context.Background(), []string{file, filepath.Join(dir, "gone.txt")}); err == nil {
 		t.Errorf("a path that is not there was accepted")
 	}
-	if err := p.Trash([]string{`\\host\share\a.txt`}); err == nil {
+	if err := p.Trash(context.Background(), []string{`\\host\share\a.txt`}); err == nil {
 		t.Errorf("a network path was accepted")
 	}
 	for _, kept := range []string{file, sub} {
@@ -79,7 +80,7 @@ func TestTrashMovesAFileToTheRecycleBin(t *testing.T) {
 		}
 	}
 	before := binItems(t, root)
-	if err := New().Trash([]string{a, b}); err != nil {
+	if err := NewFiles().Trash(context.Background(), []string{a, b}); err != nil {
 		t.Fatalf("Trash: %v", err)
 	}
 	for _, f := range []string{a, b} {
@@ -105,17 +106,17 @@ func TestRestorePutsAFileBackFromTheRecycleBin(t *testing.T) {
 	if err := os.WriteFile(a, []byte("made by a test of reflib; safe to remove"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := New().Restore(a, time.Now()); !errors.Is(err, contracts.ErrNameTaken) {
+	if err := NewFiles().Restore(context.Background(), a, time.Now()); !errors.Is(err, contracts.ErrNameTaken) {
 		t.Errorf("Restore onto a file that is there: %v, want ErrNameTaken", err)
 	}
 	start := time.Now()
-	if err := New().Trash([]string{a}); err != nil {
+	if err := NewFiles().Trash(context.Background(), []string{a}); err != nil {
 		t.Fatalf("Trash: %v", err)
 	}
-	if err := New().Restore(a, start.Add(time.Hour)); !errors.Is(err, contracts.ErrNotInBin) {
+	if err := NewFiles().Restore(context.Background(), a, start.Add(time.Hour)); !errors.Is(err, contracts.ErrNotInBin) {
 		t.Errorf("Restore of a file deleted before the time given: %v, want ErrNotInBin", err)
 	}
-	if err := New().Restore(a, start); err != nil {
+	if err := NewFiles().Restore(context.Background(), a, start); err != nil {
 		t.Fatalf("Restore: %v", err)
 	}
 	if got, err := os.ReadFile(a); err != nil || len(got) == 0 {

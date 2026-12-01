@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -18,7 +19,7 @@ func (native) CheckName(name string) contracts.NameCheck { return windowsName(na
 // refuses a name that is taken: there is no gap between a check and the
 // rename for another file to fall into. A change of case alone renames the
 // same file, which Windows allows.
-func (native) Rename(from, to string) error {
+func (disk) Rename(_ context.Context, from, to string) error {
 	src, err := winPath(from)
 	if err != nil {
 		return err

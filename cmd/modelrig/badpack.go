@@ -175,7 +175,7 @@ func tryBrokenPack(ctx context.Context, lib *sqlitelib.Library, packDir, exe str
 	if err != nil {
 		return err
 	}
-	mgr, err := models.NewManager(lib, platform.New(), filepath.Dir(exe))
+	mgr, err := models.NewManager(lib, platform.New(), platform.NewFiles(), filepath.Dir(exe))
 	if err != nil {
 		return err
 	}

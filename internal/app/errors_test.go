@@ -47,7 +47,7 @@ func (l *brokenLib) Dir(ctx context.Context, id c.DirID) (c.Dir, error) {
 func TestAFailingStoreReachesTheUIAsAnInternalError(t *testing.T) {
 	ctx := context.Background()
 	lib := &brokenLib{Library: memlib.New(), broken: map[string]bool{}}
-	core := NewCore(lib, platform.NewFake())
+	core := NewCore(lib, platform.NewFake(), platform.NewFake())
 	root, err := lib.EnsureDir(ctx, t.TempDir())
 	if err != nil {
 		t.Fatal(err)

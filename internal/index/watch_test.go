@@ -22,7 +22,7 @@ func started(t *testing.T, root string) (*platform.Fake, chan Refresh, *Watch) {
 	t.Helper()
 	plat := platform.NewFake()
 	got := make(chan Refresh, 10)
-	w, err := StartWatch(plat, root, true, settle, func(r Refresh) { got <- r })
+	w, err := StartWatch(context.Background(), plat, root, true, settle, func(r Refresh) { got <- r })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestWatchEndsWithTheLastBatch(t *testing.T) {
 func TestStartWatchWhereThereIsNone(t *testing.T) {
 	plat := platform.NewFake()
 	plat.WatchErr = c.ErrWatchNotSupported
-	if _, err := StartWatch(plat, "/lib", true, settle, func(Refresh) {}); !errors.Is(err, c.ErrWatchNotSupported) {
+	if _, err := StartWatch(context.Background(), plat, "/lib", true, settle, func(Refresh) {}); !errors.Is(err, c.ErrWatchNotSupported) {
 		t.Errorf("error %v", err)
 	}
 }

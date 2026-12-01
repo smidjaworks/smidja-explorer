@@ -30,7 +30,7 @@ func newHashLib(t *testing.T) *hashLib {
 	t.Helper()
 	ctx := context.Background()
 	h := &hashLib{root: t.TempDir()}
-	h.core = NewCore(memlib.New(), platform.NewFake())
+	h.core = NewCore(memlib.New(), platform.NewFake(), platform.NewFake())
 	h.core.Thumbs = NewThumbs(thumbs.NewMemory(), contentMaker{}, h.core.Lib)
 	h.hash = NewHasher(h.core.Lib)
 	h.core.UseHasher(h.hash)

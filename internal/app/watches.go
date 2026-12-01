@@ -32,7 +32,7 @@ func startWatch(
 	refresh func(context.Context, index.Refresh),
 ) (w watching, ok bool) {
 	ctx, cancel := context.WithCancel(context.Background())
-	watch, err := index.StartWatch(watcher, path, tree, settle, func(r index.Refresh) { refresh(ctx, r) })
+	watch, err := index.StartWatch(ctx, watcher, path, tree, settle, func(r index.Refresh) { refresh(ctx, r) })
 	if err != nil {
 		cancel()
 		if !errors.Is(err, c.ErrWatchNotSupported) {

@@ -67,7 +67,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 }
 
 // Close flushes and closes the file.
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error { return sqlitedb.Close(s.db) }
 
 func (s *Store) Put(ctx context.Context, id c.FileID, size c.ThumbSize, version string, webp []byte) error {
 	if webp == nil {

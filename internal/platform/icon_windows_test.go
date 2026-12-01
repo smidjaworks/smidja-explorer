@@ -4,6 +4,7 @@ package platform
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/png"
@@ -16,7 +17,7 @@ import (
 // The icon of a type comes in the size of the list asked for, with pixels
 // that show; a program's own icon comes from its path.
 func TestFileIcon(t *testing.T) {
-	p := native{}
+	p := disk{}
 	for _, tc := range []struct {
 		name string
 		size int
@@ -27,7 +28,7 @@ func TestFileIcon(t *testing.T) {
 		{".zip", 48, []int{48}},
 		{".pdf", 100, []int{256, 48}}, // a type without a large icon gets its 48 pixel one
 	} {
-		data, err := p.FileIcon(tc.name, tc.size)
+		data, err := p.Icon(context.Background(), tc.name, tc.size)
 		if err != nil {
 			t.Fatalf("%s at %d: %v", tc.name, tc.size, err)
 		}
@@ -47,10 +48,10 @@ func TestFileIcon(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.FileIcon(filepath.Clean(exe), 32); err != nil {
+	if _, err := p.Icon(context.Background(), filepath.Clean(exe), 32); err != nil {
 		t.Errorf("the icon of a program: %v", err)
 	}
-	if _, err := p.FileIcon("psd", 32); err == nil {
+	if _, err := p.Icon(context.Background(), "psd", 32); err == nil {
 		t.Error("a name that is neither a type nor a path gave an icon")
 	}
 }

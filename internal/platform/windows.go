@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -98,7 +99,7 @@ func (native) Places() ([]contracts.Place, error) {
 // ReadOrigin reads the Zone.Identifier stream that browsers attach to a
 // download. A file without one gives ok=false and no error, and so does a
 // file on a drive that keeps no streams (FAT32, exFAT, some shares).
-func (native) ReadOrigin(path string) (contracts.Origin, bool, error) {
+func (disk) ReadOrigin(_ context.Context, path string) (contracts.Origin, bool, error) {
 	f, err := os.Open(path + ":Zone.Identifier")
 	if err != nil {
 		return contracts.Origin{}, false, originError(path, err)
@@ -206,14 +207,6 @@ func (native) LowerPriority(pid int) error {
 func (native) HideConsole(cmd *exec.Cmd) {
 	const createNoWindow = 0x08000000
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
-}
-
-func (native) CreatedTime(path string) (time.Time, error) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return time.Time{}, err
-	}
-	return Created(info), nil
 }
 
 func (native) DataDir() (string, error) {
