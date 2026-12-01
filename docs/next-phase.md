@@ -1,0 +1,267 @@
+# The next phase: plan
+
+This is the plan for the items in `TODO.md` as of 2026-12-01: items 2 to 15. The owner dropped items 1 and 8 of the first list ("check AI-generated on real pictures" and "push to GitHub"). The "8" used here is the new item 8. This plan replaces the "Suggested order" line in `TODO.md`, which still names item 1.
+
+Each item below says what exists today, found in the code, and what is to be built. It also says which design board, ADR and tests the item needs and what it depends on. Every part follows the rules in `CLAUDE.md`:
+
+- one worktree and branch per change
+- a board agreed before any UI code
+- an ADR for each new decision
+- fmt, lint, build and test before the merge
+- a look at `bin/reflib.exe` for every UI change
+
+## Overview
+
+| Part | What | Items | Design needed | Can start |
+|---|---|---|---|---|
+| 0 | The owner's decisions | all | no | now |
+| 1 | Groundwork with no design | 5, 6, 7 | no | now, in parallel |
+| 2 | Back-end groundwork for the designed items | 4, 8, 10, 11, 14 (Go only) | no | now, in parallel with part 3 |
+| 3 | Design round A: seeing pictures and tags | 2, 3 + 8, 9, 12 | yes, one round | after part 0 |
+| 4 | Build round A | 2, 3 + 8, 9, 12 | | after the boards of part 3 |
+| 5 | Design round B: work, history and groups | 4, 10, 11 + 13, 14 | yes, one round | in parallel with part 4 |
+| 6 | Build round B | 4, 10, 11 + 13, 14 | | after the boards of part 5 |
+| 7 | Review of the UI components | 15 | design system first | last |
+
+Items 3 and 8 are one piece of work: both are about which tags show where. Items 11 and 13 are one piece too, the Queues screen. Doing each pair together saves a second board and a second pass over the same code.
+
+---
+
+## Part 0: the owner's decisions
+
+Ask these before part 3. None of them blocks part 1.
+
+1. **Item 8, the name and values.** The plan is a field on each tag saying which files it is for: any file, images, or videos. It would be named "Applies to" in the UI and `media` in the code (`tags.media`), because "sourceType" could be confused with sources and batches (ADR 0043). Is a third value wanted, for example "animated"?
+2. **Item 2, what "Art" means.** Today the seeded media are photo, illustration, sketch, 3D render, screenshot, pixel art and AI-generated. The plan groups them into Photo / Art / AI-generated, with Art taking illustration, sketch, 3D render and pixel art. Screenshot would sit under "Other", or under Art.
+3. **Item 11, how far "resume now" goes.** `RunNow` already overrides the graphics card, listed programs, hours and manual mode for up to 2 hours. It does not override running on battery or a full-screen program. Should "resume now" also override those two, behind a confirmation?
+4. **Item 9, the Batches screen.** It shows only text rows. A batch already opens in a folder tab, where the viewer works. Is the wish a preview of a batch's pictures on the Batches screen itself, or only the viewer once the batch is open?
+5. **Item 15.** The line ends at "make them". The plan reads it as "make them consistent", using the list in part 7.
+
+---
+
+## Part 1: groundwork with no design (items 5, 6 and 7)
+
+These items run as three worktrees in parallel. None of them changes what the owner sees.
+
+### 1a. Cleanup (item 7). Small.
+
+- Remove the `NotTheSamePicture` API call, its binding, the TS wrapper and any test of it.
+- `api.undoStep` from Settings should refresh an open Duplicates screen. The Duplicates state should listen for the same undo-done event that History uses. A UI test covers it.
+- `Counts.Start`: call `hidden()` before taking the lock, then pass the result in. A test runs it with `-race` alongside a scanner that does take a lock.
+- Old folders under `.claude/worktrees/`: run `git worktree prune`, then delete the leftovers by hand. This is not a commit. Report what could not be removed.
+
+### 1b. Remaining slow spots (item 5). Medium.
+
+There is one branch per bullet, so each one can be reviewed and reverted on its own.
+
+1. **Duplicates.** Each answer should recompute only the group it touched, not every group. Keep the groups in memory, keyed by group. A test checks that one answer leaves every other group unchanged.
+2. **Look-alike Tighter, Looser and Not alike.**
+   - Run the rebuild in the background, not under the build's lock while the owner waits. Show the old groups until the new ones are ready, then swap.
+   - Tighter only splits groups, so it can work from the stored `neighbours` alone.
+   - Not alike touches one group, so only that group's cells need redoing.
+   - This fits ADR 0047 §7; edit it.
+3. **Classifier and Describe evidence.** Write the evidence in batches, for example 256 files per transaction. Cache the rules and re-read them only when a rule changes, through the change sequence (ADR 0051), not every 256 files.
+4. **Scanner and hasher.**
+   - To find files that are gone, select only id and path.
+   - The hasher should keep a cursor, the last id it has hashed, so a new run does not re-list every unhashed file.
+   - Each new query gets its plan checked in `perf_test.go` against `REFLIB_PERF_DB`. This is a query-plan check, not a timing run.
+5. **The timing run** on `J:\reflib-perf` happens only when the owner asks (ADR 0039).
+
+### 1c. Classifier refinement (item 6). Medium.
+
+Item 1 was dropped, so this item no longer waits for it. It is checked on the generated vectors in `classify/classtest` instead.
+
+- **A third Platt parameter.** Learn a weight for the description phrase's score next to the examples, so that a noisy description no longer holds back what the owner's examples teach. Precision and recall in `classtest` must not fall for any medium. Edit ADR 0044.
+- **"Find images for this tag" for a medium.** Show its share in the media's softmax (`classify/set.go`), not the rule's own probability. Add a test with two close media.
+
+---
+
+## Part 2: back-end groundwork (Go only, in parallel with the design rounds)
+
+These pieces do not depend on how the screens will look. They can be built and merged while the boards are being drawn. Each one gets its in-memory version, SQLite version and shared test where a store is touched, plus a row in `libtest/changes.go` for each new write.
+
+### 2a. Which files a tag is for (item 8, data only)
+
+- Migration: add `tags.media TEXT NOT NULL DEFAULT 'any'`, with the values any, image and video. Add `contracts.Tag.Media` and expose it in the tag DTO.
+- `TagAPI.SetMedia(tag, media)` writes it as one undo step.
+- The merge ignores suggestions of an image-only tag on a video, and the reverse. A test is added to `internal/merge`.
+- Search needs no change: `kind:video tag:x` already works.
+- A new ADR: "A tag says which files it is for".
+
+### 2b. The settings for which tags show (items 3 and 8, data only)
+
+- Add a setting `tagDisplay` with one entry per kind (`contracts.TagKinds`):
+
+  ```
+  { sidebar: bool, tiles: "none"|"confirmed"|"suggested", viewer: "confirmed"|"suggested" }
+  ```
+
+- Also add `sidebarTags`, a list of tags pinned to the top of "Tags in this view", and `sidebarHiddenKinds`.
+- The defaults keep today's behaviour.
+- Add the setting to `SettingsDTO` and to the loader in `internal/app/settings.go`.
+- A new ADR, or a section in ADR 0049.
+
+### 2c. Look-alike group details (item 10, data only)
+
+- `LookalikeGroup` DTO: add the embedding model's name and the τ the group was built at.
+- `LookalikeGroupFiles`: add each member's cosine to the medoid and whether the pair is mutual. These are worked out when the group is opened, from `VectorStore`. That is exact and cheap for one group, and needs no new table.
+- For the "why", the reason codes are:
+  - `mutual`: within each other's 10 nearest at a cosine of τ or more
+  - `split`: taken from a larger group that was split
+  - `named`: the file the group is named by
+- The UI turns the codes into sentences (ADR 0030).
+- **Several tags at once:** `TagAPI.AddMany(files []int64, tags []int64)` adds several tags to many files as one undo step. `TagAll` keeps working.
+- Edit ADR 0047 §7.
+
+### 2d. Background work: settable limits and resume now (item 11, data only)
+
+- Move the governor's constants into a setting `backgroundLimits`. The defaults are today's values, set by owner decision 3:
+
+  | Constant | Today |
+  |---|---|
+  | `governorQuiet` | 2 min |
+  | `gpuHoldPct` | 15 |
+  | `gpuHoldEncPct` | 10 |
+  | `gpuQuietPct` | 5 |
+  | `gpuWindow` | 10 s |
+  | `runNowAtMost` | 2 h |
+  | `modelHeadroomMB` | 1024 |
+
+- Each limit has a minimum and maximum checked in Go, plus `Reset` to go back to the defaults.
+- **Make `Pause(kind)` and `Resume(kind)` work per kind.** Today they ignore the kind and pause everything (`app/jobs.go:47`). Keep a set of paused kinds in the backlog.
+- Add `JobAPI.ResumeNow(kind)`: it ends that kind's pause and any timed pause, and starts `RunNow` for that kind if the owner agrees in decision 3.
+- `BackgroundState` gains a list of the paused kinds.
+- Edit ADR 0021 and ADR 0048.
+
+### 2e. Reading the file log (item 14, data only)
+
+- Add `FileLogAPI.Entries(query)`. The query takes:
+  - `before seq` and `limit` for paging, newest first
+  - filters by op, result, actor (`by`), job, undo step, a day range and a path substring
+- It reads `files.jsonl` and the rotated files backwards and joins each `begin` with its `end` by seq.
+- Add `FileLogAPI.Summary(day)`: counts per op and per result.
+- The reader is in `internal/audit` and is tested on generated log files that cross a rotation.
+- Edit ADR 0050.
+
+### 2f. Keeping an import's result (item 4, data only)
+
+- Migration: add a table `import_results(step_id, json, created_at)`. It holds the `FolderImportResult` of each import, kept as long as its undo step. Add it in both `memlib` and `sqlitelib`.
+- Add `FolderImportAPI.Result(stepID)`.
+- `StepDTO` gains `HasResult`.
+- Edit ADR 0052.
+
+---
+
+## Part 3: design round A, seeing pictures and tags
+
+One round on the design canvas. Each board is agreed before part 4 starts on it. A component the design system lacks is added to "Atelier Paper" first.
+
+| Board | Item | Shows |
+|---|---|---|
+| Viewer, look-only mode | 9 | The viewer opened from Review, Duplicates and Look-alikes over that screen's own list of pictures. The side panel keeps the file facts, metadata and source. It hides tag editing, collections, the note and the suggestions; in Review it keeps the current item's suggestions, read-only. Shows how to step through the list and how to go back. |
+| Medium filter and badge | 2 | A Photo / Art / AI-generated / Other section in the sidebar, or a chip row over the grid. Shows the small medium badge on tiles: where it sits, and how it differs when the medium is confirmed or only suggested. |
+| Which tags show | 3 + 8 | Settings → Tags: one row per kind with sidebar, tiles and viewer choices. "Applies to" in the tag manager and the tag menu. In the sidebar, pinned tags first, hidden kinds folded away, and a small "Choose tags" entry. |
+| Where a suggestion came from | 12 | On each suggestion in Review and the viewer, a source chip: file name, metadata, sidecar, origin, tagger with the model's name, "image model (SigLIP): description" or "image model (SigLIP): your examples". The "Found from" filter is split the same way. |
+
+Item 12 needs no new data. The evidence already carries producer `classifier`, with `Model = "<rule>:<embedding model>"` and `Rule`. Today `evidenceLabel` (`frontend/src/reviewText.ts:25`) shows "Description" or "Your examples" without saying it was the image model. The fix is mostly labels, plus a new value in `FOUND_FROM` (`api.ts:1085`).
+
+## Part 4: build round A
+
+Each item is its own worktree. The order follows what each depends on.
+
+1. **Item 9, the viewer.**
+   - Today `viewer.ts` works on `s.ids`, the browser's list, and `tabs.showFile` opens a folder tab first.
+   - Split the viewer's state from the browser: the viewer takes a list source, the ids plus what happens on close, and a mode, `full` or `look`.
+   - The browser passes its own list as before. Review, Duplicates and Look-alikes pass theirs and open the viewer over their screen without moving to a folder.
+   - Tests in `viewer.test.ts` cover the list source and the closing.
+   - This is the biggest change of the round, so do it first.
+2. **Item 12, the source chips and labels.**
+   - Change `reviewText.ts` and add the i18n keys. Use one chip component, from the design system, in `ReviewFile`, `ReviewGroup`, `ViewerSuggestions` and `ViewerTaggers`.
+3. **Items 3 and 8, which tags show.**
+   - Built on parts 2a and 2b.
+   - Add the Settings section, then "Applies to" in the tag manager and the tag menu.
+   - `SidebarTags.tsx` reads the setting. The tiles and the viewer read it too.
+4. **Item 2, the medium filter and badge.**
+   - Built on part 3 of this list, because the badge uses the tiles' tag setting.
+   - The filter is a fixed tag filter on the medium tags, so the search code only gains a group, for example `medium:art`, which takes the media of that group.
+   - Add the badge to `GridTile`, through a prop with a test.
+
+## Part 5: design round B, work, history and groups
+
+This round can be drawn while part 4 is being built.
+
+| Board | Item | Shows |
+|---|---|---|
+| Queues, redrawn | 11 + 13 | One card per kind of work with a clear state (running, waiting and why, paused by the owner, failed) using one status style. A "Resume now" button on each paused or waiting line. A summary strip at the top saying what the whole machine is doing and why, from `BackgroundState`. A Settings → Background "Limits" section with the values of part 2d and "Back to the defaults". |
+| File log | 14 | A tab listing the log: time, what was done, the file, who or which job did it, and the result. Filters, a day picker and a day's summary. A row links to its History step and to the file in Explorer. Failures and refusals stand out. |
+| An import's result, again | 4 | "Show the result" on the import's History row and on its toast. It opens the same `ImportResult` dialog. |
+| Why these look alike | 10 | Under each group's heading: the model, how alike the files are, and the τ. On each file, its likeness to the file the group is named by. A tag field taking several tags, with "Tag all" for every tag in it. |
+
+## Part 6: build round B
+
+These items do not depend on each other and can run in parallel.
+
+- **Items 11 and 13, Queues.**
+  - Built on part 2d.
+  - Split `Queue.tsx` along the new cards.
+  - `queuelines.ts` gains the per-kind pause state.
+  - Add the Settings Limits section.
+- **Item 14, the file log tab.**
+  - Built on part 2e.
+  - A new tab in `tabs.ts`, a state module with paging and filters and its tests, and a `VirtualGrid` of rows.
+- **Item 4, reopening an import's result.**
+  - Built on part 2f.
+  - `fi.resultOpen` gets an opener that loads the result by its step. The History row and the toast get the action.
+- **Item 10, look-alike details.**
+  - Built on part 2c.
+  - `LookalikeGroup.tsx` gets the heading line and the likeness per file.
+  - `TagAll` becomes a field taking several tags and calls `AddMany`.
+
+## Part 7: review of the UI components (item 15)
+
+The design system changes first, then the code. Then bring the canvas sources in `design/` into step. Found today:
+
+- **Four kinds of heading:**
+  - `Heading` and `SectionLabel`, both an `h2`
+  - `GroupHeader`
+  - raw `<span class="section-label">` in 9 places in views (`TagEditor`, `TagManager`, `ViewerCollections`, `ViewerInfo`, `ViewerMetadata`)
+  - 13 raw `<h2 class=…>` in views
+
+  Keep one heading component with levels. `Queue.tsx:59` defines its own `Heading`, which hides `ui/Heading`.
+- **Two ways to fold a section:** `Disclosure`, and `SectionLabel` with `onToggle`. Keep one.
+- **Three ways to show a state:** `Status`, `StatusPill` and `Badge`. Decide each one's role, or merge two. The Queues redraw in part 6 is the first user of whichever is kept.
+- **The generic popover** sits in `views/Popover.tsx`. Move it to `ui/`, with a test.
+- **Two toast hosts:** `Notice.tsx` and `ExchangeToast`. Use one host, with actions.
+- **Pickers opened by hand** with `Picker` and `Menu`, as in `ReviewNames` and `BatchesTop`. Add one "menu button" component.
+- Check every component against the rules for typed props and doc comments in `CLAUDE.md`.
+
+Do this after parts 4 and 6, so each component is changed once, not twice.
+
+---
+
+## Dependencies at a glance
+
+```
+part 0 decisions ──► part 3 boards ──► part 4 (9 → 12 → 3+8 → 2)
+part 1 (5, 6, 7)  independent
+part 2a, 2b ─────────────────────────► part 4 items 3+8, 2
+part 2c, 2d, 2e, 2f ──► part 5 boards ──► part 6 (10, 11+13, 14, 4)
+parts 4 and 6 ──► part 7 (15)
+```
+
+## Sizes, roughly
+
+| Item | Size | Main risk |
+|---|---|---|
+| 7 Cleanup | S | none |
+| 5 Slow spots | M | keeping look-alike groups right when rebuilt in the background |
+| 6 Classifier | M | the third parameter overfitting on few examples |
+| 8 + 3 Which tags show | M | the merge rule for image-only and video-only tags |
+| 2 Medium filter | S | after 3 + 8 |
+| 9 Viewer over any list | M–L | separating the viewer from the browser's state |
+| 12 Sources | S | labels only |
+| 10 Look-alike details | M | likeness worked out when a group opens |
+| 11 + 13 Queues | M–L | per-kind pause in the backlog |
+| 14 File log | M | reading backwards across rotated files |
+| 4 Import result | S–M | a new table, kept with its undo step |
+| 15 Components | M | touches many views; do last |
