@@ -67,7 +67,31 @@ type SettingsDTO struct {
 	// the UI's own name for the list; the find text is not kept. None until
 	// the owner sorts or filters one.
 	Lists map[string]ListViewDTO `json:"lists"`
+	// Which tags show where (ADR 0054). TagDisplay has every kind, by
+	// kind: as before until the owner changes it. SidebarTags are the tags
+	// pinned to the top of "Tags in this view", in order; SidebarHiddenKinds
+	// the kinds the sidebar hides, in the kind order. None until the owner
+	// pins or hides one.
+	TagDisplay         map[string]TagShowDTO `json:"tagDisplay"`
+	SidebarTags        []int64               `json:"sidebarTags"`
+	SidebarHiddenKinds []string              `json:"sidebarHiddenKinds"`
 }
+
+// TagShowDTO is where the tags of one kind show (ADR 0054): listed in the
+// sidebar or not, on the tiles none, the confirmed ones or the suggested
+// ones too, in the viewer the confirmed ones or the suggested ones too.
+type TagShowDTO struct {
+	Sidebar bool   `json:"sidebar"`
+	Tiles   string `json:"tiles"`  // TagsNone, TagsConfirmed or TagsSuggested
+	Viewer  string `json:"viewer"` // TagsConfirmed or TagsSuggested
+}
+
+// Which tags of a kind show in a place (TagShowDTO).
+const (
+	TagsNone      = "none"
+	TagsConfirmed = "confirmed"
+	TagsSuggested = "suggested"
+)
 
 // ListViewDTO is how one list is shown: its sort key and direction, and
 // its filters by the UI's names for them and their values.
@@ -150,7 +174,8 @@ type SettingsAPI interface {
 	// LibraryDirs lists the library folders.
 	LibraryDirs() ([]LibraryDir, error)
 	Get() (SettingsDTO, error)
-	// Set stores the settings; Tabs, Panel, Folded and Lists are left as they are.
+	// Set stores the settings; Tabs, Panel, Folded, Lists, SidebarTags and
+	// SidebarHiddenKinds are left as they are, and so is TagDisplay when nil.
 	Set(s SettingsDTO) error
 	// SaveTabs stores the UI's record of its open tabs, which comes back in
 	// SettingsDTO.Tabs.
@@ -164,6 +189,12 @@ type SettingsAPI interface {
 	// SaveList stores how one list is shown, which comes back in
 	// SettingsDTO.Lists under its name.
 	SaveList(name string, view ListViewDTO) error
+	// SaveSidebarTags stores the tags pinned to the top of "Tags in this
+	// view", in order, which come back in SettingsDTO.SidebarTags.
+	SaveSidebarTags(tags []int64) error
+	// SaveSidebarHiddenKinds stores the kinds the sidebar hides, which come
+	// back in SettingsDTO.SidebarHiddenKinds.
+	SaveSidebarHiddenKinds(kinds []string) error
 	// PickFolder opens the native folder dialog. Empty means cancelled.
 	PickFolder(title string) (string, error)
 	// AddLibraryDir refuses a folder on a network or removable drive, the

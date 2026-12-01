@@ -198,3 +198,68 @@ func TestListsKeepTheirSortAndFilters(t *testing.T) {
 		t.Errorf("pairs: %+v", v)
 	}
 }
+
+// Which tags show where (ADR 0054): as before until changed, checked in
+// Go, the pins and hidden kinds kept apart from Set.
+func TestWhichTagsShowWhereIsKeptAndChecked(t *testing.T) {
+	core, _, root := newCore(t)
+	o := openRoot(t, core, root)
+	set, tags := NewSettingsService(core), NewTagService(core)
+	got, err := set.Get()
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := api.TagShowDTO{Sidebar: true, Tiles: "none", Viewer: "suggested"}
+	if len(got.TagDisplay) != 8 || got.TagDisplay["artist"] != before || len(got.SidebarTags) != 0 || len(got.SidebarHiddenKinds) != 0 {
+		t.Fatalf("defaults: %+v, %v, %v", got.TagDisplay, got.SidebarTags, got.SidebarHiddenKinds)
+	}
+	got.TagDisplay = map[string]api.TagShowDTO{"artist": {Sidebar: false, Tiles: "confirmed", Viewer: "confirmed"}}
+	must(t, set.Set(got))
+	back, _ := set.Get()
+	if back.TagDisplay["artist"] != got.TagDisplay["artist"] || back.TagDisplay["general"] != before {
+		t.Errorf("kept %+v", back.TagDisplay)
+	}
+	back.TagDisplay = nil // left as it is
+	must(t, set.Set(back))
+	if again, _ := set.Get(); again.TagDisplay["artist"].Tiles != "confirmed" {
+		t.Errorf("nil changed it: %+v", again.TagDisplay)
+	}
+	for _, bad := range []struct {
+		kind   string
+		show   api.TagShowDTO
+		reason string
+	}{
+		{"colour", before, api.ReasonTagKindUnknown},
+		{"artist", api.TagShowDTO{Tiles: "all", Viewer: "confirmed"}, api.ReasonTagDisplaySetting},
+		{"artist", api.TagShowDTO{Tiles: "none", Viewer: "none"}, api.ReasonTagDisplaySetting},
+	} {
+		back.TagDisplay = map[string]api.TagShowDTO{bad.kind: bad.show}
+		back.Theme = "graphite"
+		if r := refusal(set.Set(back)); r != bad.reason {
+			t.Errorf("%s %+v: %s, want %s", bad.kind, bad.show, r, bad.reason)
+		}
+		if again, _ := set.Get(); again.Theme == "graphite" {
+			t.Error("a refused call stored the theme")
+		}
+	}
+
+	red, _ := tags.AddNew([]int64{o.rows[0].ID}, "red")
+	blue, _ := tags.AddNew([]int64{o.rows[0].ID}, "blue")
+	if r := refusal(set.SaveSidebarTags([]int64{red.ID, 999})); r != api.ReasonTagUnknown {
+		t.Errorf("an unknown pinned tag: %s", r)
+	}
+	must(t, set.SaveSidebarTags([]int64{blue.ID, red.ID, blue.ID}))
+	if r := refusal(set.SaveSidebarHiddenKinds([]string{"meta", "colour"})); r != api.ReasonTagKindUnknown {
+		t.Errorf("an unknown hidden kind: %s", r)
+	}
+	must(t, set.SaveSidebarHiddenKinds([]string{"meta", "artist", "meta"}))
+	must(t, tags.Delete(red.ID))
+	back, _ = set.Get()
+	if !slices.Equal(back.SidebarTags, []int64{blue.ID}) || !slices.Equal(back.SidebarHiddenKinds, []string{"artist", "meta"}) {
+		t.Errorf("pins %v, hidden %v", back.SidebarTags, back.SidebarHiddenKinds)
+	}
+	must(t, set.Set(back))
+	if again, _ := set.Get(); !slices.Equal(again.SidebarTags, []int64{blue.ID}) {
+		t.Errorf("Set changed the pins: %v", again.SidebarTags)
+	}
+}

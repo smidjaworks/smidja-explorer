@@ -2063,6 +2063,7 @@ export const en = defineMessages({
   "error.import_busy": "An import from a folder runs. Wait until it is done.",
   "error.import_unanswered": "A subfolder name waits for your answer: {name}.",
   "error.cleanup_setting": "The settings do not offer a thumbnail clean-up at this interval.",
+  "error.tag_display_setting": "The settings do not offer showing the tags of this kind so.",
   "error.thumb_setting": "The settings do not offer thumbnails of {size} px at quality {quality}.",
   "error.reveal_failed": "Could not show it in Explorer: {detail}",
   "error.library_not_replaced": "That could not be done. The log in the data folder says why.",

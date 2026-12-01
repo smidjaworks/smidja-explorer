@@ -145,8 +145,9 @@ func (k *Core) settings(ctx context.Context) (api.SettingsDTO, error) {
 	return k.libraryDirsIn(ctx, s)
 }
 
-// foldsOut adds what the owner folded: the parts of the viewer's panel and
-// the headings of the sidebar.
+// foldsOut adds what the owner folded: the parts of the viewer's panel, the
+// headings of the sidebar and how each list is shown; then which tags show
+// where.
 func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 	var err error
 	if s.Panel, err = storedPanel(ctx, k.Lib); err != nil {
@@ -161,7 +162,10 @@ func (k *Core) foldsOut(ctx context.Context, s *api.SettingsDTO) error {
 	if s.Lists, err = readSettingOr(ctx, k.Lib, keyLists, map[string]api.ListViewDTO{}); s.Lists == nil {
 		s.Lists = map[string]api.ListViewDTO{}
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return k.tagDisplayOut(ctx, s)
 }
 
 // isOrder says whether an order names a key the app sorts by. Without one,
@@ -195,15 +199,19 @@ func (s *SettingsService) Get() (api.SettingsDTO, error) {
 // deleting, the default order, the theme, the switch for hidden files, the
 // switches that pause the background work and the heavy work's mode, hours
 // and programs, the level of reads in the file log, the switch for the
-// date groups
-// and what closing the window does. Starting with Windows has a call of its
-// own.
+// date groups,
+// what closing the window does and where the tags of each kind show (ADR
+// 0054). Starting with Windows has a call of its own.
 // The folder lists have calls of their own. A thumbnail size, quality or
 // clean-up interval the settings do not offer refuses the whole call before
 // anything is stored.
 func (s *SettingsService) Set(next api.SettingsDTO) error {
 	ctx := context.Background()
 	every, err := cleanupEveryIn(next.ThumbCleanup)
+	if err != nil {
+		return err
+	}
+	display, err := tagDisplayIn(next.TagDisplay)
 	if err != nil {
 		return err
 	}
@@ -235,6 +243,9 @@ func (s *SettingsService) Set(next api.SettingsDTO) error {
 		return err
 	}
 	if err := s.core.putCloseAction(ctx, next.CloseAction); err != nil {
+		return err
+	}
+	if err := s.core.putTagDisplay(ctx, display); err != nil {
 		return err
 	}
 	return s.core.put(ctx, keyDefaultOrder, orderOut(orderIn(next.DefaultOrder)))
