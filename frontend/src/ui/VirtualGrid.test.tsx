@@ -355,6 +355,18 @@ describe("VirtualGrid with the keyboard", () => {
     expect(list.scrollTop).toBe(150);
   });
 
+  it("does not scroll when a list read again only moves the cursor's item to another place", () => {
+    const p = props(BIG, { onMove: vi.fn<OnMove>() });
+    const view = render(<VirtualGrid {...p} cursor={0} />);
+    const list = screen.getByRole("list");
+    list.scrollTop = 4000;
+    fireEvent.scroll(list);
+    // Item 0 is still under the cursor; ten items before it arrived.
+    const moved = { ...p, sections: [{ ...section(BIG), items: [...numbers(10, -10), ...numbers(BIG)] }] };
+    view.rerender(<VirtualGrid {...moved} cursor={10} />);
+    expect(list.scrollTop).toBe(4000);
+  });
+
   it("takes the keyboard focus when an item is pressed", () => {
     render(<VirtualGrid {...props(100)} onMove={vi.fn<OnMove>()} renderItem={(n) => <button>item {n}</button>} />);
     const list = screen.getByRole("list");

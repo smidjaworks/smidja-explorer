@@ -7,10 +7,14 @@
 //
 // The sidebar shows how much waits while anything does: the counts are read
 // at the start and come with counts.changed (ADR 0051). An answer lowers them
-// at once, until Go's count is as of it (reviewcounts.ts). While the tab is
-// shown, review counts that came read the groups and the group's files again,
-// and so does a tags.changed of a file shown (ADR 0019: a read after every
-// change).
+// at once, until Go's count is as of it (reviewcounts.ts).
+//
+// The lists hold still while the owner works. A background merge changes
+// suggestions about once a second while it runs; the screen does not read
+// its lists again for that. A tags.changed of a file shown only takes out of
+// the group the files that left it, in place: nothing is added, nothing
+// moves. What else changed is read at the next natural point: an answer,
+// another group or kind, the find, a missed event, opening the tab.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -77,6 +81,8 @@ export const fileReview = signal<api.FileReview | null>(null);
 export const rows = signal<ReadonlyMap<number, api.FileRow>>(new Map());
 
 let shown = false; // the tab is on screen
+/** Something changed behind the lists shown; they are read again at the next natural point. */
+let stale = false;
 /** The file the cursor goes to once the group asked for is read ("Review this file", board 39). */
 let seekFile: number | undefined;
 
@@ -184,7 +190,8 @@ function tookGroups(page: api.ReviewGroupPage): void {
         (groups.value ?? []).findIndex((g) => g.key === before),
       );
   relisting = false;
-  const list = inKindOrder(page.groups);
+  stale = false;
+  const list = inKindOrder(onceEach(page.groups));
   const next = follow(before, at, list);
   const keys = new Set(list.map((g) => g.key));
   batch(() => {
@@ -206,33 +213,56 @@ export async function load(): Promise<void> {
   await loadFiles();
 }
 
-/** Shows PAGE more groups. */
+/** Shows PAGE more groups: the groups are read from their start, so a list that moved since is neither skipped nor read twice. */
 export function more(): Promise<void> {
-  const shownGroups = groups.value ?? [];
+  const want = (groups.value?.length ?? 0) + PAGE;
   const k = kind.value;
-  return groupReads.read(
-    () => readGroups(k, shownGroups.length, PAGE, query()),
-    (page) => {
-      groups.value = inKindOrder([...shownGroups, ...page.groups]);
-      total.value = page.total;
-    },
-    s.complain,
-  );
+  const q = query();
+  const seek = chosen.value;
+  return groupReads.read(() => readGroups(k, 0, want, q, seek), tookGroups, s.complain);
+}
+
+/** The groups once each, the first of a key kept. */
+export function onceEach(list: readonly api.ReviewGroup[]): api.ReviewGroup[] {
+  const seen = new Set<string>();
+  return list.filter((g) => !seen.has(g.key) && seen.add(g.key) !== undefined);
 }
 
 /** Takes the files of the group shown: the ticks carried over, the cursor on the file it was on. */
 function tookFiles(g: api.ReviewGroup, list: readonly api.ReviewFile[]): void {
   const fresh = files.value === null;
-  const before = fileIds();
   const on = seekFile ?? cursorFile();
   seekFile = undefined;
   const ids = list.map((f) => f.file);
   const at = on === undefined ? -1 : ids.indexOf(on);
   batch(() => {
-    ticked.value = fresh ? ticks.initial(g.kind, ids) : ticks.carried(g.kind, ticked.value, before, ids);
+    ticked.value = fresh ? ticks.initial(g.kind, ids) : ticks.carried(ticked.value, ids);
     files.value = list;
     cursor.value = at >= 0 ? at : Math.max(0, Math.min(cursor.value, ids.length - 1));
   });
+}
+
+/** Takes out of the group shown the files no longer in Go's list, in place: none is added, none moves, the cursor stays on its file or at its place. */
+function tookLeft(list: readonly api.ReviewFile[]): void {
+  const still = new Set(list.map((f) => f.file));
+  const before = files.value ?? [];
+  const kept = before.filter((f) => still.has(f.file));
+  if (kept.length === before.length) return;
+  const on = cursorFile();
+  const at = on === undefined ? -1 : kept.findIndex((f) => f.file === on);
+  batch(() => {
+    files.value = kept;
+    ticked.value = new Set([...ticked.value].filter((id) => still.has(id)));
+    cursor.value = at >= 0 ? at : Math.max(0, Math.min(cursor.value, kept.length - 1));
+  });
+  if (cursorFile() !== on) void loadFileReview();
+}
+
+/** Reads the group shown and takes out the files that left it. */
+async function prune(): Promise<void> {
+  const g = current();
+  if (!g || files.value === null) return;
+  await fileReads.read(() => api.reviewGroupFiles(g.kind, g.key), tookLeft, s.complain);
 }
 
 /** Reads the files of the group shown, then what waits on the file under the cursor. */
@@ -370,7 +400,7 @@ export function choose(key: string, adding = false): Promise<void> {
     chosen.value = key;
     forgetGroup();
   });
-  return loadFiles();
+  return stale ? load() : loadFiles();
 }
 
 /** Shows the next group (1) or the one before (-1); the ends stop it. */
@@ -388,6 +418,12 @@ export function moveTo(index: number): Promise<void> {
   cursor.value = index;
   fileReview.value = null;
   return loadFileReview();
+}
+
+/** Puts the cursor on a file of the group by its ID; nothing when it has left the group. */
+export function moveToFile(id: number): Promise<void> {
+  const at = fileIds().indexOf(id);
+  return at < 0 ? Promise.resolve() : moveTo(at);
 }
 
 /** Ticks a file of the group, or unticks it. */
@@ -418,11 +454,11 @@ export async function recount(): Promise<void> {
   }
 }
 
-/** Go's counts changed (counts.changed): the review counts that came are taken, and the tab shown reads its groups again. */
+/** Go's counts changed (counts.changed): the review counts that came are taken; the lists shown are read again at the next natural point, not now. */
 export function countsChanged(change: api.CountsChange): void {
   if (!change.review) return;
   hold(own.took(held, change.review.counts, change.review.asOf));
-  if (shown) void load();
+  if (shown) stale = true;
 }
 
 /** An answer of the screen was stored as write seq: its kind and the total are lowered at once by what it answered (ADR 0051 §4). */
@@ -430,11 +466,12 @@ export function answered(seq: number, kind: api.ReviewKind, by: number, fromSite
   hold(own.answered(held, { seq, kind, by, fromSites }));
 }
 
-/** Tags of files changed (tags.changed): the tab shown reads its group again when it shows one of them. */
+/** Tags of files changed (tags.changed): when the group shown has one of them, the files that left it are taken out in place. */
 export function tagsChanged(changed: readonly number[], all: boolean): void {
   if (!shown) return;
+  stale = true;
   const ids = new Set(fileIds());
-  if (all || changed.some((f) => ids.has(f))) void load();
+  if (all || changed.some((f) => ids.has(f))) void prune();
 }
 
 /** An event was missed: the counts are read again, and the tab shown reads everything again. */
