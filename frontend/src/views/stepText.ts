@@ -20,9 +20,13 @@ export function valuesOf(step: Step): Record<string, string | number> {
   return out;
 }
 
-/** The key of a step's label: its action, and for favourites its own words. */
-export const labelKey = (step: Step): string =>
-  step.args["builtin"] === "favourites" ? `undo.step.${step.action}.favourites` : `undo.step.${step.action}`;
+/** The key of a step's label: its action, for favourites its own words, and two tags added at once both named (board 64). */
+export function labelKey(step: Step): string {
+  if (step.args["builtin"] === "favourites") return `undo.step.${step.action}.favourites`;
+  if (step.action === "tags.addMany" && step.args["tags"] === "2" && step.args["second"])
+    return "undo.step.tags.addTwo";
+  return `undo.step.${step.action}`;
+}
 
 /** What a step did, as one sentence: "Added "rim light" to 500 files". */
 export function stepText(step: Step): string {

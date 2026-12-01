@@ -132,7 +132,7 @@ func TestSeveralTagsAreAddedAsOneStepOfUndo(t *testing.T) {
 	}
 	hist, err := undo.History(10)
 	if err != nil || hist.Undo.Action != "tags.addMany" || hist.Undo.Files != 2 ||
-		hist.Undo.Args["tag"] != "blue" || hist.Undo.Args["tags"] != "2" {
+		hist.Undo.Args["tag"] != "blue" || hist.Undo.Args["second"] != "red" || hist.Undo.Args["tags"] != "2" {
 		t.Fatalf("the step: %+v, %v", hist.Undo, err)
 	}
 	if res, err := undo.Undo(); err != nil || res.State != api.StepUndone {

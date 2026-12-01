@@ -7,9 +7,10 @@
 // of one kind (`only`) or with one kind first (`first`), the others under
 // a divider; its last line may offer something for a name no tag has
 // (`newRow`, board 49), and choosing it gives onAdd the name typed. The
-// viewer's panel, the tag editor, Review and the tag manager use it.
+// viewer's panel, the tag editor, Review, the tag manager and a look-alike
+// group (board 64, with its tags as chips in the field) use it.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import * as api from "../api";
 import type { Tag, TagKind } from "../api";
@@ -17,7 +18,7 @@ import { formatNumber, t } from "../i18n";
 import { latest } from "../latest";
 import * as tagging from "../tagging";
 import { chooseOffer, fromCompletion, type Choice, type NewTag, type Offer } from "../tagfield";
-import { Field, Menu, type MenuEntry } from "../ui";
+import { Field, Menu, type IconName, type MenuEntry } from "../ui";
 import { kindName, kindWord } from "./kindText";
 
 export interface TagFieldProps {
@@ -33,6 +34,12 @@ export interface TagFieldProps {
   placeholder?: string;
   /** Names the field. Default: Add a tag. */
   label?: string;
+  /** Shows the name above the field, as a field's label, rather than only naming it. */
+  labelShown?: boolean;
+  /** The icon at the left edge. Default plus. */
+  icon?: IconName;
+  /** Chips inside the field before the text: the tags taken so far (board 64). */
+  children?: ComponentChildren;
   /** The last line of the list makes a new tag. Off where only an existing tag can be chosen. */
   allowNew?: boolean;
   /** Only tags of this kind are offered (a field that chooses). */
@@ -110,6 +117,7 @@ function useOffer(text: string, on: ReadonlySet<number>, props: TagFieldProps): 
 /** The field and, while something is typed, its list. */
 export function TagField(props: TagFieldProps): JSX.Element {
   const { on, onAdd, onEmptyBackspace, autoFocus = false, placeholder, label, allowNew = true } = props;
+  const { labelShown = false, icon = "plus", children } = props;
   const [text, setText] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const input = (): HTMLInputElement | null => box.current?.querySelector("input") ?? null;
@@ -142,14 +150,16 @@ export function TagField(props: TagFieldProps): JSX.Element {
   return (
     <div class="tag-field" ref={box} onKeyDown={onKey}>
       <Field
-        aria-label={label ?? t("tags.add")}
+        {...(labelShown ? { label: label ?? t("tags.add") } : { "aria-label": label ?? t("tags.add") })}
         placeholder={placeholder ?? (allowNew ? t("tags.addPlaceholder") : t("tags.add"))}
-        icon="plus"
+        icon={icon}
         keyHint={t("key.tag")}
         spellcheck={false}
         value={text}
         onChange={setText}
-      />
+      >
+        {children}
+      </Field>
       {items.length > 0 ? (
         <Menu
           aria-label={label ?? t("tags.add")}

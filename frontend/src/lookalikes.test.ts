@@ -1,9 +1,11 @@
 // The look-alike groups' state (board 11) over a fake API: the order,
 // Tighter and Looser with their toast, the group chosen and its files,
-// Not alike and Take out as steps of undo, Tag all as one call, the tags on
-// some, the state without the model, and lookalikes.changed.
+// Not alike and Take out as steps of undo, Tag all with several tags as one
+// call, the tags on some, why each file is here and the order of the files
+// (board 64), the state without the model, and lookalikes.changed.
 
 import { describe, expect, it, vi } from "vitest";
+import type { LookalikeGroup, LookalikeMember } from "./api";
 import type { FakeGroup } from "./test/fakeLookalikes";
 import { dupRow } from "./test/fakeDuplicates";
 import { rejection } from "./test/fakeApi";
@@ -96,26 +98,43 @@ describe("the answers", () => {
     await vi.waitFor(() => expect(lk.files.value?.map((r) => r.id)).toEqual([10, 11, 13]));
   });
 
-  it("Tag all puts an existing tag on every file in one call, by its name", async () => {
+  it("Tag all puts every tag taken on every file in one call, a name a tag has being that tag", async () => {
     const { lk, api, fake } = await started([group(10, 3, 0.9)]);
     const tagging = await import("./tagging");
-    const known = await api.addNewTag([101], "rim light");
+    const rim = await api.addNewTag([101], "rim light");
+    const hands = await api.addNewTag([101], "hands");
     await tagging.readVocabulary();
-    api.addTag.mockClear();
-    lk.tagText.value = ` ${known.name.toUpperCase()} `;
+    lk.take(` ${rim.name.toUpperCase()} `);
+    lk.take(hands);
+    lk.take(rim);
+    expect(lk.taken.value.map(lk.takenName)).toEqual(["rim light", "hands"]);
     expect(await lk.tagAll()).toBe(true);
-    expect(api.addTag).toHaveBeenCalledTimes(1);
-    expect(api.addTag).toHaveBeenCalledWith([10, 11, 12], known.id);
-    expect(lk.tagText.value).toBe("");
+    expect(api.addTags).toHaveBeenCalledTimes(1);
+    expect(api.addTags).toHaveBeenCalledWith([10, 11, 12], [rim.id, hands.id]);
+    expect(lk.taken.value).toEqual([]);
     expect(fake.lookalikes.groups).toHaveLength(1);
   });
 
-  it("Tag all makes a new tag for a new name, and does nothing without one", async () => {
+  it("Tag all makes a tag of a new name first, and does nothing with no tag taken", async () => {
     const { lk, api } = await started([group(10, 3, 0.9)]);
     expect(await lk.tagAll()).toBe(false);
-    lk.tagText.value = "aemeath";
+    lk.take("aemeath");
+    lk.take("artist:someone");
     expect(await lk.tagAll()).toBe(true);
-    expect(api.addNewTag).toHaveBeenCalledWith([10, 11, 12], "aemeath");
+    expect(api.createTag).toHaveBeenCalledWith("general", "aemeath");
+    expect(api.createTag).toHaveBeenCalledWith("general", "artist:someone");
+    expect(api.addTags).toHaveBeenCalledWith([10, 11, 12], expect.arrayContaining([expect.any(Number)]));
+  });
+
+  it("takes a chip out by its place, or the last one", async () => {
+    const { lk } = await started([group(10, 3, 0.9)]);
+    ["a", "b", "c"].forEach(lk.take);
+    lk.untake(0);
+    expect(lk.taken.value).toEqual(["b", "c"]);
+    lk.untake();
+    expect(lk.taken.value).toEqual(["b"]);
+    await lk.choose(10);
+    expect(lk.taken.value).toEqual([]);
   });
 
   it("counts the tags already on some files, the most common first", async () => {
@@ -164,5 +183,84 @@ describe("without the model, and after a change", () => {
     await vi.waitFor(() => expect(lk.count.value).toBe(0));
     expect(api.lookalikeGroups).toHaveBeenCalledWith(0, 1, "largest");
     expect(lk.groups.value).toHaveLength(2);
+  });
+});
+
+describe("why each file is here (board 64)", () => {
+  const member = (
+    id: number,
+    similarity: number,
+    reason: LookalikeMember["reason"],
+    mutual = true,
+  ): LookalikeMember => ({
+    file: dupRow(id, `f${id}.png`),
+    similarity,
+    mutual,
+    reason,
+  });
+
+  it("words the reason: named, close with the mutual flag, through without it, split", async () => {
+    const lk = await import("./lookalikes");
+    expect(lk.whyOf(member(1, 1, "named"))).toBe("named");
+    expect(lk.whyOf(member(2, 0.9, "mutual"))).toBe("close");
+    expect(lk.whyOf(member(3, 0.8, "mutual", false))).toBe("through");
+    expect(lk.whyOf(member(4, 0.9, "split", false))).toBe("split");
+  });
+
+  it("orders most alike first with the named file leading, or least alike first with it last", async () => {
+    const lk = await import("./lookalikes");
+    const list = [member(3, 0.8, "mutual"), member(1, 1, "named"), member(4, 0.95, "mutual"), member(2, 0.8, "mutual")];
+    expect(lk.inOrder(list, "most").map((m) => m.file.id)).toEqual([1, 4, 2, 3]);
+    expect(lk.inOrder(list, "least").map((m) => m.file.id)).toEqual([2, 3, 4, 1]);
+  });
+
+  it("finds the lowest and highest likeness without the named file, and tells a split group", async () => {
+    const lk = await import("./lookalikes");
+    expect(lk.spread([member(1, 1, "named"), member(2, 0.86, "mutual"), member(3, 0.97, "mutual")])).toEqual({
+      low: 0.86,
+      high: 0.97,
+    });
+    expect(lk.spread([member(1, 1, "named")])).toBeNull();
+    const g = (tau: number): LookalikeGroup => ({
+      id: 1,
+      size: 3,
+      alike: 0.9,
+      show: dupRow(1, "f1.png"),
+      others: [],
+      model: "m",
+      modelName: "M",
+      tau,
+    });
+    expect(lk.isSplit(g(0.88), 0.85)).toBe(true);
+    expect(lk.isSplit(g(0.85), 0.85)).toBe(false);
+    expect(lk.isSplit(g(0.853), 0.85)).toBe(false);
+  });
+
+  it("reads each file's likeness and reason with the group, and orders them as chosen", async () => {
+    const g = group(10, 4, 0.9);
+    g.why = {
+      11: { similarity: 0.8, mutual: false, reason: "mutual" },
+      12: { similarity: 0.97, mutual: true, reason: "mutual" },
+      13: { similarity: 0.9, mutual: true, reason: "mutual" },
+    };
+    const { lk, api } = await started([g]);
+    expect(api.lookalikeGroupMembers).toHaveBeenCalledWith(10);
+    expect(lk.files.value?.map((r) => r.id)).toEqual([10, 12, 13, 11]);
+    expect(lk.memberOf(11)?.mutual).toBe(false);
+    lk.selectAll();
+    lk.setFileOrder("least");
+    expect(lk.files.value?.map((r) => r.id)).toEqual([11, 13, 12, 10]);
+    expect(lk.members.value?.map((m) => m.file.id)).toEqual([11, 13, 12, 10]);
+    expect(lk.selectedFiles()).toEqual([]);
+  });
+
+  it("opens Why it is here only for a file of the group, and a new group closes it", async () => {
+    const { lk } = await started([group(10, 3, 0.9), group(20, 3, 0.9)]);
+    lk.openWhy(99, { x: 0, y: 0 });
+    expect(lk.why.value).toBeNull();
+    lk.openWhy(11, { x: 5, y: 6 });
+    expect(lk.why.value).toEqual({ file: 11, at: { x: 5, y: 6 } });
+    await lk.choose(20);
+    expect(lk.why.value).toBeNull();
   });
 });

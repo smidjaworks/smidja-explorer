@@ -2,11 +2,13 @@
 // the duplicates. The groups are made by Go in the background; the tab lists
 // them largest or most alike first, 20 at a time, and shows the files of the
 // group chosen. Tighter and Looser move the likeness two files need by 3
-// points and the groups are made again. "Tag all" puts a tag on every file
-// of the group by hand, "Not alike" hides the group and "Take out" one file:
-// each one step of undo, whose toast the history announces. Nothing here is
-// ever deleted. After lookalikes.changed the list is read again while the
-// tab is shown, and the count for the sidebar always.
+// points and the groups are made again. Each file says how alike it is to
+// the file the group is named by and why it is there (board 64), most or
+// least alike first. "Tag all" puts every tag taken into its field on every
+// file of the group by hand, "Not alike" hides the group and "Take out" one
+// file: each one step of undo, whose toast the history announces. Nothing
+// here is ever deleted. After lookalikes.changed the list is read again
+// while the tab is shown, and the count for the sidebar always.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -36,14 +38,23 @@ export const tau = signal(0);
 export const order = signal<api.LookalikeOrder>("largest");
 /** The group shown at the right, by its ID; 0 for the first. */
 export const chosen = signal(0);
-/** The files of the group shown; null while they are read. */
+/** The files of the group shown, in the order chosen; null while they are read. */
 export const files = signal<readonly api.FileRow[] | null>(null);
+/** The same files with their likeness to the named file and why each is there, in the same order; null while read. */
+export const members = signal<readonly api.LookalikeMember[] | null>(null);
+/** The order of the group's files: the most alike to the named file first, or the least (board 64). */
+export type FileOrder = "most" | "least";
+export const fileOrder = signal<FileOrder>("most");
+/** The file whose "Why it is here" is open, and where; null while none is. */
+export const why = signal<{ file: number; at: Point } | null>(null);
 /** The files selected in the group shown. */
 export const selection = signal<sel.Selection>(sel.none);
 /** Why there are no groups to show: a reason code, such as no_embedder; empty otherwise. */
 export const failed = signal("");
-/** What is typed in "Tag all". */
-export const tagText = signal("");
+/** A tag taken into the field of "Tag all": one of the library's, or the name of a new one, which Tag all makes (Q5). */
+export type Taken = api.Tag | string;
+/** The tags taken into the field of "Tag all", as chips. */
+export const taken = signal<readonly Taken[]>([]);
 
 /** The tab is shown: the list follows lookalikes.changed. */
 let shown = false;
@@ -58,6 +69,58 @@ export function current(): api.LookalikeGroup | undefined {
 export interface TagOnSome {
   tag: number;
   count: number;
+}
+
+// ---- why a file is here (board 64) ----
+
+/** A file's reason in words: it names the group, it is close to that file, it is joined through others, or it came from a split group. */
+export type Why = "named" | "close" | "through" | "split";
+
+/** The reason of a member as the tab says it: a mutual pair with the named file is close to it; without, it is joined through others. */
+export function whyOf(m: api.LookalikeMember): Why {
+  if (m.reason === "named" || m.reason === "split") return m.reason;
+  return m.mutual ? "close" : "through";
+}
+
+/** The members in an order: most alike first, the named file leading; or least alike first, the named file last. Ties by ID. */
+export function inOrder(list: readonly api.LookalikeMember[], by: FileOrder): api.LookalikeMember[] {
+  const named = (m: api.LookalikeMember): number => (m.reason === "named" ? 1 : 0);
+  const sign = by === "most" ? 1 : -1;
+  return [...list].sort((a, b) => sign * (named(b) - named(a) || b.similarity - a.similarity) || a.file.id - b.file.id);
+}
+
+/** The lowest and highest likeness of the group's files to the named file, that file aside; null with no other. */
+export function spread(list: readonly api.LookalikeMember[]): { low: number; high: number } | null {
+  const others = list.filter((m) => m.reason !== "named").map((m) => m.similarity);
+  if (others.length === 0) return null;
+  return { low: Math.min(...others), high: Math.max(...others) };
+}
+
+/** A group split from a larger one: joined at a higher bar than the page's (half a point either way is the same bar). */
+export const isSplit = (g: api.LookalikeGroup, pageTau: number): boolean => g.tau > pageTau + 0.005;
+
+/** The member of the group shown for a file, if it is one. */
+export const memberOf = (file: number): api.LookalikeMember | undefined =>
+  members.value?.find((m) => m.file.id === file);
+
+/** Shows the group's files in another order; the selection goes, as for a new list. */
+export function setFileOrder(next: FileOrder): void {
+  if (next === fileOrder.value) return;
+  batch(() => {
+    fileOrder.value = next;
+    if (members.value) put(members.value);
+    selection.value = sel.none;
+  });
+}
+
+/** Opens "Why it is here" for a file of the group shown, at a point. */
+export function openWhy(file: number, at: Point): void {
+  if (memberOf(file)) why.value = { file, at };
+}
+
+/** Closes "Why it is here". */
+export function closeWhy(): void {
+  why.value = null;
 }
 
 /** The tags already on some files of the group, the most common first, then by ID. */
@@ -144,32 +207,43 @@ export function more(): Promise<void> {
   );
 }
 
-/** Reads the files of a group. */
+/** Keeps the members in the order chosen, and their rows as the files. */
+function put(list: readonly api.LookalikeMember[]): void {
+  const sorted = inOrder(list, fileOrder.value);
+  batch(() => {
+    members.value = sorted;
+    files.value = sorted.map((m) => m.file);
+  });
+}
+
+/** Reads the files of a group, each with its likeness and why it is there. */
 function readFiles(id: number): Promise<void> {
   if (id === 0) {
-    files.value = [];
+    put([]);
     return Promise.resolve();
   }
   return fileReads.read(
-    () => api.lookalikeGroupFiles(id),
-    (rows) => {
-      files.value = rows;
+    () => api.lookalikeGroupMembers(id),
+    (list) => {
+      put(list);
       selection.value = sel.clear(selection.value);
     },
     (err) => {
-      files.value = [];
+      put([]);
       if (api.toApiError(err).reason !== api.REASON_LOOKALIKE_GROUP) s.complain(err);
     },
   );
 }
 
-/** Shows a group at the right; what was selected or typed for the one before is dropped. */
+/** Shows a group at the right; what was selected or taken for the one before is dropped. */
 export function choose(id: number): Promise<void> {
   batch(() => {
     chosen.value = id;
     files.value = null;
+    members.value = null;
     selection.value = sel.none;
-    tagText.value = "";
+    taken.value = [];
+    why.value = null;
   });
   return readFiles(id);
 }
@@ -252,16 +326,52 @@ export function takeOut(file: number): Promise<boolean> {
   return answer(() => api.takeOutOfGroup(g.id, file));
 }
 
-/** "Tag all": the tag typed, an existing one by its name or alias or else a new one, on every file of the group by hand; one step of undo. */
+// ---- tag all (board 64) ----
+
+/** The name of a tag taken, as its chip says it. */
+export const takenName = (tag: Taken): string => (typeof tag === "string" ? tag : tag.name);
+
+/** What tells two tags taken apart: a tag by its ID, a new name by its words. */
+const takenKey = (tag: Taken): string => (typeof tag === "string" ? `new:${tagging.normal(tag)}` : `tag:${tag.id}`);
+
+/** Takes a tag into the field: one of the library's, or a name; a name a tag has is that tag, and none is taken twice. */
+export function take(tag: Taken): void {
+  const known = typeof tag === "string" ? (tagging.named(tag, tagging.vocabulary.value) ?? tag.trim()) : tag;
+  if (known === "" || taken.value.some((x) => takenKey(x) === takenKey(known))) return;
+  taken.value = [...taken.value, known];
+}
+
+/** Takes a tag out of the field: by its place, or the last one, as Backspace in the empty field does. */
+export function untake(index = taken.value.length - 1): void {
+  taken.value = taken.value.filter((_, i) => i !== index);
+}
+
+/** The IDs of the tags taken: a new name is made a tag first, of the kind its prefix names, else General. */
+async function tagIds(list: readonly Taken[]): Promise<number[]> {
+  const ids: number[] = [];
+  for (const tag of list) ids.push(typeof tag === "string" ? (await api.createTag("general", tag)).id : tag.id);
+  return ids;
+}
+
+/** "Tag all": every tag in the field on every file of the group, by hand, as one step of undo (AddMany); the field empties. */
 export async function tagAll(): Promise<boolean> {
-  const text = tagText.value.trim();
+  const list = taken.value;
   const ids = (files.value ?? []).map((f) => f.id);
-  if (text === "" || ids.length === 0) return false;
-  const done = await tagging.add(ids, tagging.named(text, tagging.vocabulary.value) ?? text);
-  if (!done) return false;
-  tagText.value = "";
-  await readFiles(chosen.value);
-  return true;
+  if (list.length === 0 || ids.length === 0) return false;
+  let done = true;
+  try {
+    await api.addTags(ids, await tagIds(list));
+    taken.value = [];
+    s.reread(ids);
+  } catch (err) {
+    s.complain(err);
+    done = false;
+  }
+  // A new name made before a refusal is a tag now: the vocabulary is read either way.
+  await tagging.readVocabulary();
+  tagging.changes.value++;
+  if (done) await readFiles(chosen.value);
+  return done;
 }
 
 // ---- the selection in the group shown ----

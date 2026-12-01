@@ -124,6 +124,11 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="6"><span>{{q}}</span></sc-for>
+</div>
 </div>
 
 </div>
@@ -201,7 +206,16 @@ const questions = [
   { n: 'Q5', text: 'A new tag name typed into the field is made by Tag all, with New tag "x" in its menu.' },
   { n: 'Q6', text: 'Why it is here takes the key I.' },
 ];
-return { yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions };
+const asBuilt = [
+  "Per cent is written as the app's number format writes it: 88% with no space, as everywhere else in the app.",
+  "The tiles keep the grid's fixed picture height (136 px) rather than 3 / 4; with the name and the caption each row is two lines taller and a cell 144 px wide.",
+  "The tag field is the app's tag field (TagField): Go reads what is typed, kind prefix and all, and its last line is New tag “x”, or New artist tag “x” with a prefix; it keeps its key hint T. Enter in the empty field is Tag all.",
+  "“Already on some” lists only the tags on the files; the suggested chip with its confidence is not built, since a group's rows carry no suggestions.",
+  "The toast of two tags names both: the step of AddMany keeps the second tag's name too (args second); three or more are counted.",
+  "Why it is here opens at the pointer from the menu, and under the file's tile on I; Escape or a press outside closes it.",
+  "The three facts wrap onto more lines in a narrow panel (at least 180 px each). How alike's lowest and highest appear once the files are read.",
+];
+return { yes: true, no: false, tabs, groups, why, whySplit, tagMenu, tiles, whyFile, fileMenu, reasons, rules, goCalls, questions, asBuilt };
 }
 }
 </script>

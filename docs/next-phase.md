@@ -270,6 +270,7 @@ These items do not depend on each other and can run in parallel.
   - Built on part 2c.
   - `LookalikeGroup.tsx` gets the heading line and the likeness per file.
   - `TagAll` becomes a field taking several tags and calls `AddMany`.
+  - Built 2026-12-01 on its branch: `lookalikes.ts` reads the members (`members`, `whyOf`, `inOrder`, `spread`, `isSplit`, `fileOrder`, `why`, `taken`), and `views/lookalikeText.ts` words them. Under the heading the three facts; "split" in the list; each tile captioned with its likeness and reason, the whole sentence as its tooltip; "Why it is here" from the menu or I; most or least alike first. "Tags for all" is the tag field with its tags as chips; Tag all makes new names with `TagAPI.Create` and calls `AddMany` once. The step of `AddMany` keeps the second tag's name, so the toast of two names both. Board 64 has its "As built" note.
 
 ## Part 7: review of the UI components (item 15)
 
