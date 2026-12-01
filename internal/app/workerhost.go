@@ -39,6 +39,10 @@ type WorkerHost struct {
 	// Pack, when set before Start, names the runtime pack installed now:
 	// the first model loaded loads it (ADR 0047 §16).
 	Pack func() (contracts.LoadRuntimeParams, bool)
+	// Changed, when set before Start, is told each change of the worker's
+	// state, after the UI: the thumbnail backlog waits on it for a worker
+	// that takes requests again. nil tells no one.
+	Changed func()
 
 	revs    sequence // of worker.state
 	mu      sync.Mutex
@@ -162,6 +166,18 @@ func (h *WorkerHost) About() api.AboutWorker {
 // Ready is whether a worker answers now.
 func (h *WorkerHost) Ready() bool { return h.State().State == worker.StateReady }
 
+// Available is whether a request would be answered without waiting for a
+// worker to come back: one answers now, or it rests and the request starts
+// it again (ADR 0040). Background work waits only while it is not.
+func (h *WorkerHost) Available() bool {
+	switch h.State().State {
+	case worker.StateReady, worker.StateResting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Thumbnail asks the worker for a preview. A request made while the worker
 // is starting, or starting again, waits for it. It fails at once when there
 // is no worker and none will come.
@@ -209,6 +225,9 @@ func (h *WorkerHost) report(st worker.State) {
 		h.Problems.Add(api.ProblemWorker, st.Stop, "")
 	}
 	h.revs.send(h.emit, api.EvWorkerState, func(rev api.Rev) (any, bool) { return h.toState(st, rev), true })
+	if h.Changed != nil {
+		h.Changed()
+	}
 }
 
 // toState is what the UI is told of a state: the restarts since the app
