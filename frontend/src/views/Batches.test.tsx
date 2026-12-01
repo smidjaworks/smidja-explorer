@@ -98,6 +98,19 @@ describe("the Batches tab", () => {
     expect(tabs.activeTab()?.kind).toBe("folder");
   });
 
+  it("filters by When from its picker, a chip in the find that takes it off", async () => {
+    const { api } = await started();
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "When All" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "This month" }));
+    await vi.waitFor(() =>
+      expect(api.batchSummary).toHaveBeenLastCalledWith(expect.objectContaining({ when: "month" })),
+    );
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show the batches of any time" }));
+    await vi.waitFor(() => expect(api.batchSummary).toHaveBeenLastCalledWith(expect.objectContaining({ when: "all" })));
+  });
+
   it("says when the find matches nothing, and clears it", async () => {
     await started();
     await open();

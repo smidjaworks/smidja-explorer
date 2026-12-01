@@ -97,8 +97,10 @@ function FilterPicker<V extends string>({ label, value, items, onSelect }: Filte
   const [at, setAt] = useState<Point | null>(null);
   const close = (): void => setAt(null);
   return (
-    <span class="picker-anchor" onClick={(e) => setAt(at ? null : under(e))}>
-      <Picker label={label} value={value} expanded={at !== null} />
+    <>
+      <span class="picker-anchor" onClick={(e) => setAt(at ? null : under(e))}>
+        <Picker label={label} value={value} expanded={at !== null} />
+      </span>
       {at ? (
         <Popover at={at} onClose={close}>
           <Menu
@@ -113,7 +115,7 @@ function FilterPicker<V extends string>({ label, value, items, onSelect }: Filte
           />
         </Popover>
       ) : null}
-    </span>
+    </>
   );
 }
 

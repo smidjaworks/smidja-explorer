@@ -184,7 +184,7 @@ function BatchLine({ place, batch, chosen }: BatchLineProps): JSX.Element {
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <ListRow columns={COLUMNS} cells={cellsOf(batch)} selected={chosen} muted={batch.site === ""} />
+      <ListRow columns={COLUMNS} cells={cellsOf(batch)} selected={chosen} />
     </div>
   );
 }
