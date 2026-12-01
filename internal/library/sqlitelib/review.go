@@ -28,15 +28,27 @@ type kindCount struct {
 	Keys  int    `bun:"keys"`
 }
 
+// ReviewCounts reads its parts in one read transaction, so they are of one
+// moment (ADR 0051 §3).
 func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 	var out c.ReviewCounts
-	err := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id").
+	err := l.readTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		var err error
+		out, err = l.reviewCounts(ctx, tx)
+		return err
+	})
+	return out, err
+}
+
+func (l *Library) reviewCounts(ctx context.Context, tx bun.Tx) (c.ReviewCounts, error) {
+	var out c.ReviewCounts
+	err := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("COUNT(*)"), "a.file_id").
 		Where("a.state = ?", c.TagSuggested).Scan(ctx, &out.Suggested)
 	if err != nil {
 		return out, err
 	}
 	var kinds []kindCount
-	err = onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").
+	err = onLibraryDisk(tx.NewSelect().TableExpr("review_items AS r").
 		ColumnExpr("r.kind, COUNT(*) AS items, COUNT(DISTINCT r.key) AS keys"), "r.file_id").
 		Group("r.kind").Scan(ctx, &kinds)
 	for _, k := range kinds {
@@ -54,12 +66,12 @@ func (l *Library) ReviewCounts(ctx context.Context) (c.ReviewCounts, error) {
 	if err != nil {
 		return out, err
 	}
-	err = l.itemKeys(c.ReviewUnresolved, c.ReviewFilter{FromSites: true}).
+	err = l.itemKeys(c.ReviewUnresolved, c.ReviewFilter{FromSites: true}).Conn(tx).
 		ColumnExpr("COUNT(DISTINCT r.key)").Scan(ctx, &out.NewNamesFromSites)
 	if err != nil {
 		return out, err
 	}
-	out.Files, err = l.waitingFiles(ctx)
+	out.Files, err = waitingFiles(ctx, tx)
 	return out, err
 }
 
@@ -89,13 +101,13 @@ func (l *Library) sitedKeys(kind c.ReviewKind) *bun.SelectQuery {
 }
 
 // waitingFiles counts the files with a suggestion or a review item, each once.
-func (l *Library) waitingFiles(ctx context.Context) (int, error) {
-	suggested := onLibraryDisk(l.db.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.file_id"), "a.file_id").
+func waitingFiles(ctx context.Context, tx bun.Tx) (int, error) {
+	suggested := onLibraryDisk(tx.NewSelect().Model((*assignmentRow)(nil)).ColumnExpr("a.file_id"), "a.file_id").
 		Where("a.state = ?", c.TagSuggested)
-	items := onLibraryDisk(l.db.NewSelect().TableExpr("review_items AS r").ColumnExpr("r.file_id"), "r.file_id").
+	items := onLibraryDisk(tx.NewSelect().TableExpr("review_items AS r").ColumnExpr("r.file_id"), "r.file_id").
 		Where("r.kind != ?", c.ReviewNewTag)
 	var n int
-	err := l.db.NewSelect().TableExpr("(?) AS w", suggested.Union(items)).ColumnExpr("COUNT(*)").Scan(ctx, &n)
+	err := tx.NewSelect().TableExpr("(?) AS w", suggested.Union(items)).ColumnExpr("COUNT(*)").Scan(ctx, &n)
 	return n, err
 }
 

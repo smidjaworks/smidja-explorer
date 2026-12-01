@@ -188,9 +188,6 @@ func (k *Core) rowsTurned(ctx context.Context, res c.UndoResult) {
 		logError("undo: the merge", k.Lib.MarkMergeDue(ctx, res.Files, true))
 		k.mergeDue()
 	}
-	if tables["file_tags"] || tables["ignored_names"] || tables["aliases"] {
-		k.sendReviewCount(ctx)
-	}
 	if tables["collections"] || tables["collection_files"] {
 		k.colls.send()
 	}

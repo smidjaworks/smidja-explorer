@@ -199,7 +199,6 @@ func (s *TagService) SplitAlias(tag int64, alias, kind, name string) (api.TagDTO
 	if err := s.core.vocabularyChanged(ctx, []c.TagID{sp.from.ID, made}, []string{sp.text}); err != nil {
 		return api.TagDTO{}, err
 	}
-	s.core.sendReviewCount(ctx)
 	return s.tag(made)
 }
 
@@ -320,7 +319,6 @@ func (k *Core) splitRedone(ctx context.Context, st c.Step) error {
 	if err := tags.recheckLost(ctx, before, split{from: from, text: text}, confirmed); err != nil {
 		return err
 	}
-	k.sendReviewCount(ctx)
 	return nil
 }
 

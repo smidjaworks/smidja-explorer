@@ -6,9 +6,11 @@
 // with why. The answers are in reviewAnswers.ts.
 //
 // The sidebar shows how much waits while anything does: the counts are read
-// at the start and come with every review.count. While the tab is shown, a
-// review.count reads the groups and the group's files again, and so does a
-// tags.changed of a file shown (ADR 0019: a read after every change).
+// at the start and come with counts.changed (ADR 0051). An answer lowers them
+// at once, until Go's count is as of it (reviewcounts.ts). While the tab is
+// shown, review counts that came read the groups and the group's files again,
+// and so does a tags.changed of a file shown (ADR 0019: a read after every
+// change).
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -19,6 +21,7 @@ import * as s from "./state";
 import { tagById } from "./tagging";
 import { isKind, KINDS } from "./kinds";
 import { listState, type ListState } from "./listview";
+import * as own from "./reviewcounts";
 
 /** How many groups are read first, and how many "Show more" adds. */
 export const PAGE = 100;
@@ -39,8 +42,16 @@ const none: api.ReviewCounts = {
   waiting: 0,
 };
 
-/** How much waits, for the sidebar and the kinds. */
+/** How much waits, for the sidebar and the kinds: Go's counts less the answers it has not counted yet. */
 export const counts = signal<api.ReviewCounts>(none);
+/** Go's counts, as of which write, and the answers since. */
+let held: own.Held = { served: none, asOf: 0, own: [] };
+
+/** Keeps the counts held and shows them. */
+function hold(next: own.Held): void {
+  held = next;
+  counts.value = own.shown(next);
+}
 /** The kind shown. */
 export const kind = signal<api.ReviewKind>("suggested");
 /** New names are filtered to those that came with a site (the tag manager's "Names from sites", board 38). */
@@ -391,19 +402,26 @@ export function tickAll(on: boolean): void {
 
 // ---- the counts and the events ----
 
-/** Reads the counts now. A failure leaves them as they were: the sidebar is no place for it. */
+/** Reads the counts Go holds now, which costs nothing. A failure leaves them as they were: the sidebar is no place for it. */
 export async function recount(): Promise<void> {
   try {
-    counts.value = await api.reviewCounts();
+    const got = await api.reviewCounts();
+    hold(own.took(held, got.counts, got.asOf));
   } catch {
-    // read again with the next review.count
+    // read again with the next counts.changed
   }
 }
 
-/** The counts changed (review.count): they are taken, and the tab shown reads its groups again. */
-export function countsChanged(next: api.ReviewCounts): void {
-  counts.value = next;
+/** Go's counts changed (counts.changed): the review counts that came are taken, and the tab shown reads its groups again. */
+export function countsChanged(change: api.CountsChange): void {
+  if (!change.review) return;
+  hold(own.took(held, change.review.counts, change.review.asOf));
   if (shown) void load();
+}
+
+/** An answer of the screen was stored as write seq: its kind and the total are lowered at once by what it answered (ADR 0051 §4). */
+export function answered(seq: number, kind: api.ReviewKind, by: number, fromSites = 0): void {
+  hold(own.answered(held, { seq, kind, by, fromSites }));
 }
 
 /** Tags of files changed (tags.changed): the tab shown reads its group again when it shows one of them. */
@@ -421,12 +439,12 @@ export function missed(): void {
 
 let listening = false;
 
-/** Reads the counts and listens to review.count. */
+/** Reads the counts and listens to counts.changed. */
 export function listen(): void {
   void recount();
   if (listening) return;
   listening = true;
-  api.onReviewCount(countsChanged);
+  api.onCountsChanged(countsChanged);
 }
 
 // ---- the find, the filters and the sort (board 50) ----

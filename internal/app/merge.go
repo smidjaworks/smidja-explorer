@@ -29,10 +29,10 @@ const mergeChunk = 64
 const mergePoll = 15 * time.Second
 
 // mergeCountEvery is how often a pass says what it changed at most: the
-// files whose suggestions or items changed (tags.changed) and the counts
-// of the review (review.count). Each makes the UI read its tags and counts
-// again, so a pass of many chunks says it once a second, not each chunk;
-// a pass says it once more at its end.
+// files whose suggestions or items changed (tags.changed). Each makes the
+// UI read what it shows of those files again, so a pass of many chunks says
+// it once a second, not each chunk; a pass says it once more at its end.
+// The review counts follow the library's marks (ADR 0051).
 const mergeCountEvery = time.Second
 
 // settingMergeRules holds the version of the rules the library was merged
@@ -45,12 +45,10 @@ type Merge struct {
 	rules merge.Rules
 	// Held says whether background work is held; nil holds never. Set it before Start.
 	Held func() bool
-	// Changed is told the files whose suggestions or items changed, and
-	// Counted the counts of the review after it, at most every
-	// mergeCountEvery and at the end of a pass. nil calls nothing. Set
-	// them before Start.
+	// Changed is told the files whose suggestions or items changed, at most
+	// every mergeCountEvery and at the end of a pass. nil calls nothing.
+	// Set it before Start.
 	Changed func(files []c.FileID)
-	Counted func(ctx context.Context)
 	// Line is the merge's line of the Queue. nil reports to no one.
 	Line *JobLine
 
@@ -136,7 +134,7 @@ func (m *Merge) pass(ctx context.Context) error {
 	due := m.lineStarts(ctx)
 	defer func() {
 		if ctx.Err() == nil {
-			m.tell(ctx, &told)
+			m.tell(&told)
 		}
 	}()
 	for turn(ctx, m.Held) {
@@ -147,7 +145,7 @@ func (m *Merge) pass(ctx context.Context) error {
 		due = m.merged(n, due)
 		told.files = append(told.files, changed...)
 		if len(told.files) > 0 && time.Since(told.at) >= m.every {
-			m.tell(ctx, &told)
+			m.tell(&told)
 		}
 	}
 	return ctx.Err()
@@ -162,15 +160,12 @@ type mergeTold struct {
 
 // tell says which files changed since the last time and sends the counts,
 // if any did.
-func (m *Merge) tell(ctx context.Context, told *mergeTold) {
+func (m *Merge) tell(told *mergeTold) {
 	if len(told.files) == 0 {
 		return
 	}
 	if m.Changed != nil {
 		m.Changed(told.files)
-	}
-	if m.Counted != nil {
-		m.Counted(ctx)
 	}
 	told.files, told.at = nil, time.Now()
 }
@@ -302,8 +297,8 @@ func vocabularyWith(ctx context.Context, lib c.Library, put *c.Alias) (*merge.Vo
 
 // UseMerge has the library merged in the background: held with the
 // backlog, woken by every read of sources and every probe, saying through
-// tags.changed which files' suggestions changed and through review.count
-// what waits. Call it after UseEvents, UseBacklog and UseSources.
+// tags.changed which files' suggestions changed; the review counts follow
+// the library's marks. Call it after UseEvents, UseBacklog and UseSources.
 func (k *Core) UseMerge(m *Merge) {
 	k.Merge = m
 	m.Line = k.Jobs.Line(api.JobMerge, "")
@@ -311,7 +306,6 @@ func (k *Core) UseMerge(m *Merge) {
 		m.Held = k.Backlog.Held
 	}
 	m.Changed = func(files []c.FileID) { k.TagsChanged.Add(plain(files)...) }
-	m.Counted = func(ctx context.Context) { k.sendReviewCount(ctx) }
 	if k.Sources != nil {
 		changed := k.Sources.Changed
 		k.Sources.Changed = func() {

@@ -163,3 +163,19 @@ describe("new names", () => {
     expect(api.notATag).toHaveBeenCalledWith(["sitting"]);
   });
 });
+
+describe("the counts after an answer (ADR 0051 §4)", () => {
+  it("lowers the count at once, while Go's held count is older, and takes Go's once it is as of the answer", async () => {
+    const { review, answers, api, fake } = await started(5);
+    review.listen();
+    await vi.waitFor(() => expect(review.counts.value.suggested).toBe(5));
+    const before = await api.reviewCounts();
+    api.reviewCounts.mockResolvedValue(before); // Go has not counted the answer yet
+    await answers.onTicked("confirm");
+    expect(review.counts.value.suggested).toBe(0);
+    expect(review.counts.value.total).toBe(before.counts.total - 5);
+    fake.review.groups.set("suggested", [reviewGroup("suggested", "30", { tags: [30], name: "portrait", files: 1 })]);
+    fake.reviewCount(); // as of the answer: Go's number from now on
+    expect(review.counts.value.suggested).toBe(1);
+  });
+});

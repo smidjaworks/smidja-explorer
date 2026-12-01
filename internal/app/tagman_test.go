@@ -296,7 +296,7 @@ func TestDeleteEmptySparesASuggestedTag(t *testing.T) {
 func TestIgnoredNamesSayWhichAreBuiltIn(t *testing.T) {
 	core, _, _ := newCore(t)
 	review := NewReviewService(core)
-	if err := review.NotATag([]string{"オリジナル", "1girl", " "}); err != nil {
+	if _, err := review.NotATag([]string{"オリジナル", "1girl", " "}); err != nil {
 		t.Fatal(err)
 	}
 	if err := review.StopIgnoring("absurdres"); err != nil {

@@ -8,7 +8,7 @@
 //
 // Only library files get suggestions (ADR 0043); for another file nothing
 // is read. What waits on the file is read when it is shown, after each
-// answer, and again on tags.changed naming it and on review.count.
+// answer, and again on tags.changed naming it and on counts.changed with review counts.
 
 import { batch, signal } from "@preact/signals";
 import * as api from "./api";
@@ -170,7 +170,7 @@ export function tagsChanged(files: readonly number[], all: boolean): void {
   if (wanted !== undefined && inLibrary.value && (all || files.includes(wanted))) void fetch(wanted);
 }
 
-/** The review counts changed (review.count): what waits on the file shown may have too. */
+/** The review counts changed (counts.changed): what waits on the file shown may have too. */
 export function countsChanged(): void {
   if (wanted !== undefined && inLibrary.value) void fetch(wanted);
 }

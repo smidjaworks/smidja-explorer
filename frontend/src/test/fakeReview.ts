@@ -2,11 +2,15 @@
 // it: groups by kind, the files of each group, and what waits on a file. An
 // answer takes the files it answers out of their group, as the Go side
 // does once it merged them again; the calls are spies, so a test sees that
-// a bulk answer is one call.
+// a bulk answer is one call. Each answer is a write of the library with the
+// next sequence; counts.changed is sent only when a test sends it, as of the
+// writes so far (ADR 0051).
 
 import { vi } from "vitest";
 import type {
+  CountsChange,
   FileReview,
+  HeldReviewCounts,
   IgnoredName,
   NewTag,
   ReviewCounts,
@@ -65,7 +69,10 @@ const empty = (): ReviewData => ({ groups: new Map(), files: new Map(), onFile: 
 
 export function fakeReview(act: () => Promise<void>) {
   const data = empty();
-  const counts = new Set<(c: ReviewCounts) => void>();
+  const counts = new Set<(c: CountsChange) => void>();
+  let seq = 0;
+  /** One write of the library: its sequence. */
+  const write = (): number => ++seq;
   const countOf = (kind: ReviewKind): number => (data.groups.get(kind) ?? []).reduce((n, g) => n + g.files, 0);
   const tally = (): ReviewCounts => {
     const c = {
@@ -108,7 +115,8 @@ export function fakeReview(act: () => Promise<void>) {
     );
   };
   const spies = {
-    reviewCounts: vi.fn(async (): Promise<ReviewCounts> => tally()),
+    reviewCounts: vi.fn(async (): Promise<HeldReviewCounts> => ({ counts: tally(), asOf: seq })),
+    reviewSeq: vi.fn(async (): Promise<number> => seq),
     reviewGroups: vi.fn(
       async (
         kind: ReviewKind,
@@ -133,32 +141,38 @@ export function fakeReview(act: () => Promise<void>) {
     fileReview: vi.fn(
       async (file: number): Promise<FileReview> => data.onFile.get(file) ?? { file, entries: [], due: false },
     ),
-    confirmTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+    confirmTag: vi.fn(async (files: readonly number[], tag: number): Promise<number> => {
       await act();
       answered(["suggested", "unsure"], String(tag), files);
       settled(files, (e) => (e.kind === "suggested" || e.kind === "unsure") && tagOf(e) === tag);
+      return write();
     }),
-    confirmFile: vi.fn(async (file: number, tags: readonly number[]): Promise<void> => {
+    confirmFile: vi.fn(async (file: number, tags: readonly number[]): Promise<number> => {
       await act();
       for (const tag of tags) answered(["suggested", "unsure"], String(tag), [file]);
       settled([file], (e) => e.kind === "suggested" && tags.includes(tagOf(e)));
+      return write();
     }),
-    rejectTag: vi.fn(async (files: readonly number[], tag: number): Promise<void> => {
+    rejectTag: vi.fn(async (files: readonly number[], tag: number): Promise<number> => {
       await act();
       answered(["suggested", "unsure"], String(tag), files);
       settled(files, (e) => (e.kind === "suggested" || e.kind === "unsure") && tagOf(e) === tag);
+      return write();
     }),
-    pickTag: vi.fn(async (files: readonly number[], key: string, _chosen: number): Promise<void> => {
+    pickTag: vi.fn(async (files: readonly number[], key: string, _chosen: number): Promise<number> => {
       await act();
       answered(["conflict"], key, files);
       settled(files, (e) => e.kind === "conflict" && e.key === key);
+      return write();
     }),
-    mapName: vi.fn(async (key: string, _tag: number): Promise<void> => {
+    mapName: vi.fn(async (key: string, _tag: number): Promise<number> => {
       await act();
       dropNames([key]);
+      return write();
     }),
     createTags: vi.fn(async (names: readonly NewTag[]): Promise<Tag[]> => {
       await act();
+      write();
       dropNames(names.map((n) => n.key));
       return names.map((n, i) => ({
         id: 900 + i,
@@ -175,6 +189,7 @@ export function fakeReview(act: () => Promise<void>) {
     }),
     mapToNewTag: vi.fn(async (key: string, kind: TagKind, name: string): Promise<Tag> => {
       await act();
+      write();
       dropNames([key]);
       return {
         id: 950,
@@ -189,34 +204,44 @@ export function fakeReview(act: () => Promise<void>) {
         description: "",
       };
     }),
-    recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<void> => {
+    recheck: vi.fn(async (files: readonly number[], tag: number, _keep: boolean): Promise<number> => {
       await act();
       answered(["recheck"], `,${tag},`, files);
+      return write();
     }),
-    notATag: vi.fn(async (keys: readonly string[]): Promise<void> => {
+    notATag: vi.fn(async (keys: readonly string[]): Promise<number> => {
       await act();
       dropNames(keys);
       const fresh = keys.filter((k) => !data.ignored.some((n) => n.key === k));
       data.ignored = [...fresh.map((key) => ({ key, builtIn: false })), ...data.ignored];
+      return write();
     }),
     stopIgnoring: vi.fn(async (key: string): Promise<void> => {
       await act();
       data.ignored = data.ignored.filter((n) => n.key !== key);
     }),
     ignoredNames: vi.fn(async (): Promise<IgnoredName[]> => [...data.ignored]),
-    onReviewCount: vi.fn((fn: (c: ReviewCounts) => void): (() => void) => {
+    onCountsChanged: vi.fn((fn: (c: CountsChange) => void): (() => void) => {
       counts.add(fn);
       return () => counts.delete(fn);
     }),
   };
-  /** Sends review.count with the counts of what the fake holds now. */
-  const send = (): void => {
-    const c = tally();
+  /** Sends counts.changed with the review counts of what the fake holds now, as of the writes so far, or as of an older one. */
+  const send = (asOf = seq): void => {
+    const c: CountsChange = {
+      asOf,
+      review: { counts: tally(), asOf },
+      sites: null,
+      tagUses: false,
+      suggested: false,
+      inView: false,
+    };
     counts.forEach((fn) => fn(c));
   };
   const reset = (): void => {
     Object.assign(data, empty());
     counts.clear();
+    seq = 0;
   };
   return { spies, data, send, reset };
 }

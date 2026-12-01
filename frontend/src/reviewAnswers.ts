@@ -4,7 +4,8 @@
 // one call. Nothing is asked first, however many files: every answer is one
 // step of undo, and its toast has Undo (ADR 0046 §9). A new name is made a
 // tag, mapped to a tag, or ignored. After each answer the screen is read
-// again (ADR 0019) and a toast says what was done.
+// again (ADR 0019) and a toast says what was done; the counts are lowered at
+// once by what was answered, until Go's recount is as of it (ADR 0051 §4).
 
 import * as api from "./api";
 import { say } from "./notice";
@@ -17,6 +18,8 @@ import { normal, readVocabulary, vocabulary } from "./tagging";
 /** An answer on files: confirm or reject a tag, or pick one of a conflict's candidates (0: Neither). */
 export interface Answer {
   act: "confirm" | "reject" | "pick";
+  /** The kind of the group answered: its count is lowered by the files. */
+  kind: api.ReviewKind;
   files: readonly number[];
   /** The tag confirmed or rejected, or the candidate picked. */
   tag: number;
@@ -26,11 +29,18 @@ export interface Answer {
   name: string;
 }
 
-/** Runs a call, then reads the screen and the counts again; a refusal shows as the problem. */
-async function settle(call: () => Promise<unknown>): Promise<boolean> {
+/** What an answer takes off the counts: so many of a kind and, of new names, so many that came with a site. */
+interface Lowers {
+  kind: api.ReviewKind;
+  by: number;
+  fromSites?: number;
+}
+
+/** Runs a call that returns its write's sequence, lowers the counts by what it answered, then reads the screen and the counts again; a refusal shows as the problem. */
+async function settle(call: () => Promise<number>, lowers: Lowers): Promise<boolean> {
   let done = true;
   try {
-    await call();
+    review.answered(await call(), lowers.kind, lowers.by, lowers.fromSites ?? 0);
   } catch (err) {
     s.complain(err);
     done = false;
@@ -40,7 +50,7 @@ async function settle(call: () => Promise<unknown>): Promise<boolean> {
 }
 
 /** The one call of an answer, for all its files. */
-function callOf(a: Answer): Promise<void> {
+function callOf(a: Answer): Promise<number> {
   if (a.act === "pick") return api.pickTag(a.files, a.key, a.tag);
   return a.act === "confirm" ? api.confirmTag(a.files, a.tag) : api.rejectTag(a.files, a.tag);
 }
@@ -50,7 +60,7 @@ const confirms = (a: Answer): boolean => a.act === "confirm" || (a.act === "pick
 
 /** Sends one answer, then the toast. */
 async function send(a: Answer): Promise<void> {
-  if (!(await settle(() => callOf(a)))) return;
+  if (!(await settle(() => callOf(a), { kind: a.kind, by: a.files.length }))) return;
   say({ kind: confirms(a) ? "confirmedTag" : "rejectedTag", name: a.name, count: a.files.length });
 }
 
@@ -70,14 +80,15 @@ function groupTag(): api.ReviewGroup | undefined {
 export function onTicked(act: "confirm" | "reject"): Promise<void> {
   const g = groupTag();
   if (!g) return Promise.resolve();
-  return answer({ act, files: review.tickedFiles(), tag: g.tags[0] ?? 0, key: g.key, name: review.groupName(g) });
+  const files = review.tickedFiles();
+  return answer({ act, kind: g.kind, files, tag: g.tags[0] ?? 0, key: g.key, name: review.groupName(g) });
 }
 
 /** Answers the conflict shown for every file of its group: the tag picked, or 0 for Neither. */
 export function pick(tag: number, name: string): Promise<void> {
   const g = review.current();
   if (!g || g.kind !== "conflict") return Promise.resolve();
-  return answer({ act: "pick", files: review.fileIds(), tag, key: g.key, name });
+  return answer({ act: "pick", kind: "conflict", files: review.fileIds(), tag, key: g.key, name });
 }
 
 /** The tags suggested on a file, leaving Not sure items out. */
@@ -92,7 +103,7 @@ export async function confirmFile(): Promise<void> {
   const r = review.fileReview.value;
   if (!r) return;
   const tags = suggestedTags(r.entries);
-  if (tags.length > 0) await settle(() => api.confirmFile(r.file, tags));
+  if (tags.length > 0) await settle(() => api.confirmFile(r.file, tags), { kind: "suggested", by: tags.length });
 }
 
 // ---- new names (ADR 0049 §3, §9) ----
@@ -126,11 +137,12 @@ export async function createTag(d: Draft): Promise<void> {
   const g = newName();
   if (!g) return;
   let made: api.Tag | undefined;
-  const call = async (): Promise<void> => {
+  const call = async (): Promise<number> => {
     const series = d.kind === "character" ? await seriesIds(d.series) : [];
     [made] = await api.createTags([{ key: g.key, name: d.name, kind: d.kind, keepKey: d.keepKey, series }]);
+    return api.reviewSeq();
   };
-  if (await created(call)) await offerPair(g, made);
+  if (await created(call, namesOf([g]))) await offerPair(g, made);
 }
 
 /** "Create xyz as an artist": the refusal's answer, the name as found and of the kind its source stated. */
@@ -142,15 +154,16 @@ export function createAsStated(): Promise<void> {
 
 /** Makes a tag of each new name picked, as found and of its kind. */
 export async function createPicked(kindOfType: (type: string) => api.TagKind): Promise<void> {
-  const names = review.pickedGroups().map((g) => ({ key: g.key, name: g.name, kind: kindOfType(g.type) }));
-  if (names.length > 0) await created(() => api.createTags(names));
+  const picked = review.pickedGroups();
+  const names = picked.map((g) => ({ key: g.key, name: g.name, kind: kindOfType(g.type) }));
+  if (names.length > 0) await created(() => api.createTags(names).then(api.reviewSeq), namesOf(picked));
 }
 
 /** Makes the new name shown another name of a tag; a stated name is refused onto another kind. */
 export async function mapTo(tag: api.Tag): Promise<void> {
   const g = newName();
   if (!g) return;
-  if (await created(() => api.mapName(g.key, tag.id))) await offerPair(g, tag);
+  if (await created(() => api.mapName(g.key, tag.id), namesOf([g]))) await offerPair(g, tag);
 }
 
 /** "Another name for…" a tag no one has yet (board 49): the tag of the kind and name is made and the name shown mapped to it, one step. */
@@ -158,10 +171,11 @@ export async function mapToNew(name: string, kind: api.TagKind): Promise<void> {
   const g = newName();
   if (!g) return;
   let made: api.Tag | undefined;
-  const call = async (): Promise<void> => {
+  const call = async (): Promise<number> => {
     made = await api.mapToNewTag(g.key, kind, name);
+    return api.reviewSeq();
   };
-  if (await created(call)) await offerPair(g, made);
+  if (await created(call, namesOf([g]))) await offerPair(g, made);
 }
 
 /** After an answer: the translated name the shown one came with is offered for the same tag, while it waits as a new name. */
@@ -181,7 +195,7 @@ async function offerPair(g: api.ReviewGroup, tag: api.Tag | undefined): Promise<
 export async function answerPair(): Promise<void> {
   const offer = pairOffer.value;
   pairOffer.value = null;
-  if (offer) await created(() => api.mapName(offer.key, offer.tag.id));
+  if (offer) await created(() => api.mapName(offer.key, offer.tag.id), { kind: "unresolved", by: 1 });
 }
 
 // ---- Check again (ADR 0049 §7) ----
@@ -191,18 +205,26 @@ export async function recheck(keep: boolean): Promise<void> {
   const g = review.current();
   const files = review.tickedFiles();
   if (!g || g.kind !== "recheck" || files.length === 0) return;
-  await settle(() => api.recheck(files, g.tags[0] ?? 0, keep));
+  await settle(() => api.recheck(files, g.tags[0] ?? 0, keep), { kind: "recheck", by: files.length });
 }
 
 /** Ignores the new names picked, or the one shown: they are not offered again. */
 export async function notATag(): Promise<void> {
-  const keys = review.pickedGroups().map((g) => g.key);
-  if (keys.length > 0) await settle(() => api.notATag(keys));
+  const picked = review.pickedGroups();
+  const keys = picked.map((g) => g.key);
+  if (keys.length > 0) await settle(() => api.notATag(keys), namesOf(picked));
 }
 
+/** What answering these new names takes off the counts. */
+const namesOf = (groups: readonly api.ReviewGroup[]): Lowers => ({
+  kind: "unresolved",
+  by: groups.length,
+  fromSites: groups.filter((g) => g.site !== "").length,
+});
+
 /** Changes the vocabulary, then reads it again with the screen; whether it was done. */
-async function created(call: () => Promise<unknown>): Promise<boolean> {
-  const done = await settle(call);
+async function created(call: () => Promise<number>, lowers: Lowers): Promise<boolean> {
+  const done = await settle(call, lowers);
   if (done) await readVocabulary();
   return done;
 }

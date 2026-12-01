@@ -242,8 +242,8 @@ export interface Controls {
   lookProgress: (p: LookProgress) => void;
   /** Sends folderimport.progress. */
   folderImported: (now: FolderImport) => void;
-  /** Sends review.count with the counts of what the review holds now. */
-  reviewCount: () => void;
+  /** Sends counts.changed with the review counts of what the review holds now, as of the writes so far or of an older one. */
+  reviewCount: (asOf?: number) => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
   /** Tag identity (ADR 0049): the rows of Other names to check and each tag's relations, as a test sets them. */

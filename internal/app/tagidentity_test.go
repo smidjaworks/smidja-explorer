@@ -160,7 +160,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 		}
 	}
 
-	err = r.review.MapName("xyz", int64(shenhe))
+	_, err = r.review.MapName("xyz", int64(shenhe))
 	var e *api.APIError
 	if refusal(err) != api.ReasonAliasKindMismatch || !errorAs(err, &e) ||
 		e.Values["kind"] != "artist" || e.Values["tagKind"] != "character" || e.Values["name"] != "Shenhe" {
@@ -169,7 +169,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 	if got := r.aliasesOf(t, shenhe); len(got) != 0 {
 		t.Errorf("Shenhe's other names %v", got)
 	}
-	must(t, r.review.MapName("申鶴", int64(shenhe))) // a bare name: no obstacle
+	must(t, second(r.review.MapName("申鶴", int64(shenhe)))) // a bare name: no obstacle
 	if got := r.aliasesOf(t, shenhe); !slices.Equal(got, []string{"申鶴"}) {
 		t.Errorf("Shenhe's other names %v", got)
 	}
@@ -179,7 +179,7 @@ func TestAStatedNameStaysInItsKind(t *testing.T) {
 		t.Errorf("a stated artist kept as a character's other name: %v", got)
 	}
 	xyzArt := r.tag(t, c.TagArtist, "xyz art")
-	must(t, r.review.MapName("xyz", int64(xyzArt)))
+	must(t, second(r.review.MapName("xyz", int64(xyzArt))))
 	if got := r.aliasesOf(t, xyzArt); !slices.Equal(got, []string{"xyz"}) {
 		t.Errorf("the artist's other names %v", got)
 	}
@@ -322,11 +322,11 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	if len(files) != 1 || files[0].File != int64(r.files[0]) {
 		t.Errorf("Check again on %+v, want the file whose support went", files)
 	}
-	if counts, _ := r.review.Counts(); counts.Recheck != 1 {
+	if counts := reviewNow(t, r.core); counts.Recheck != 1 {
 		t.Errorf("counts %+v", counts)
 	}
 	r.mergeAll(t)
-	if counts, _ := r.review.Counts(); counts.Recheck != 1 {
+	if counts := reviewNow(t, r.core); counts.Recheck != 1 {
 		t.Errorf("the merge took Check again away: %+v", counts)
 	}
 
@@ -338,13 +338,13 @@ func TestSplitAliasIsOneUndoStep(t *testing.T) {
 	if _, ok := managed(t, r.tags)[made.ID]; ok {
 		t.Error("the new tag stayed after the undo")
 	}
-	if counts, _ := r.review.Counts(); counts.Recheck != 0 {
+	if counts := reviewNow(t, r.core); counts.Recheck != 0 {
 		t.Errorf("Check again of a split undone stayed: %+v", counts)
 	}
 
 	_, err = NewUndoService(r.core).Redo()
 	must(t, err)
-	if counts, _ := r.review.Counts(); counts.Recheck != 1 {
+	if counts := reviewNow(t, r.core); counts.Recheck != 1 {
 		t.Errorf("the redo did not bring Check again back: %+v", counts)
 	}
 }
@@ -363,9 +363,9 @@ func TestRecheckKeepsOrTakesOff(t *testing.T) {
 	_, err := r.tags.SplitAlias(int64(shenhe), "xyz", "artist", "")
 	must(t, err)
 
-	must(t, r.review.Recheck([]int64{int64(r.files[0])}, int64(shenhe), true))
-	must(t, r.review.Recheck([]int64{int64(r.files[1])}, int64(shenhe), false))
-	if counts, _ := r.review.Counts(); counts.Recheck != 0 {
+	must(t, second(r.review.Recheck([]int64{int64(r.files[0])}, int64(shenhe), true)))
+	must(t, second(r.review.Recheck([]int64{int64(r.files[1])}, int64(shenhe), false)))
+	if counts := reviewNow(t, r.core); counts.Recheck != 0 {
 		t.Errorf("counts %+v", counts)
 	}
 	state := func(f c.FileID) c.TagState {

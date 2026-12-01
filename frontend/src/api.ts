@@ -20,13 +20,13 @@ import {
   AppRequest as AppRequestEvent,
   BackgroundState as BackgroundStateEvent,
   CollectionsChanged as CollectionsChangedEvent,
+  CountsChanged as CountsChangedEvent,
   DirsChanged as DirsChangedEvent,
   JobsProgress as JobsProgressEvent,
   FilesChanged as FilesChangedEvent,
   LibraryScan as LibraryScanEvent,
   ListingProgress as ListingEvent,
   PinsChanged as PinsChangedEvent,
-  ReviewCount as ReviewCountEvent,
   SourcesChanged as SourcesChangedEvent,
   TagsChanged as TagsChangedEvent,
   ThumbsCleanup as ThumbsCleanupEvent,
@@ -434,7 +434,7 @@ export function onMissedEvent(fn: () => void): () => void {
     on(TagsChangedEvent, (d) => check(TagsChangedEvent, d.rev)),
     on(PinsChangedEvent, (d) => check(PinsChangedEvent, d.rev)),
     on(SourcesChangedEvent, (d) => check(SourcesChangedEvent, d.rev)),
-    on(ReviewCountEvent, (d) => check(ReviewCountEvent, d.rev)),
+    on(CountsChangedEvent, (d) => check(CountsChangedEvent, d.rev)),
     on(ViewsChangedEvent, (d) => check(ViewsChangedEvent, d.rev)),
     on(CollectionsChangedEvent, (d) => check(CollectionsChangedEvent, d.rev)),
     on(UndoChangedEvent, (d) => check(UndoChangedEvent, d.rev)),
@@ -980,7 +980,7 @@ export const tagDuplicates = (): Promise<TagPair[]> =>
 export const notDuplicates = (a: number, b: number): Promise<void> => TagService.NotDuplicates(a, b);
 
 // ---- the review screen (ADR 0045 §7, board 4) ----
-// Every answer is one call over all its files; Go sends tags.changed and review.count after it.
+// Every answer is one call over all its files; Go sends tags.changed after it, and counts.changed once it counted it.
 
 /** What waits: a suggestion (60% and up), an unsure item (30% to 60%), a conflict, a new name, or a confirmed tag to check again (ADR 0049 §7). */
 export type ReviewKind = "suggested" | "unsure" | "conflict" | "unresolved" | "recheck";
@@ -990,7 +990,12 @@ export type NameFrom = NameFromDTO;
 /** What waits on a file: a kind of the screen, or a name of its evidence that is ignored. */
 export type EntryKind = ReviewKind | "ignored";
 /** How much waits of each kind, in all, and on how many files. */
-export type ReviewCounts = Omit<ReviewCountDTO, "rev">;
+export type ReviewCounts = Omit<ReviewCountDTO, "asOf">;
+/** The review counts Go holds, and the library's write sequence they are as of (ADR 0051). */
+export interface HeldReviewCounts {
+  counts: ReviewCounts;
+  asOf: number;
+}
 /** The files of one kind that share a key: a tag, a set of candidates, or a new name. */
 export interface ReviewGroup extends Omit<ReviewGroupDTO, "kind" | "tags" | "series"> {
   kind: ReviewKind;
@@ -1062,6 +1067,7 @@ const countsOf = ({
   files,
   waiting,
 });
+const heldOf = (d: ReviewCountDTO): HeldReviewCounts => ({ counts: countsOf(d), asOf: d.asOf });
 const entryKindOf = (code: string): EntryKind => (code === "ignored" ? code : reviewKindOf(code));
 const candidateOf = (c: CandidateDTO): Candidate => ({ ...c, evidence: c.evidence ?? [] });
 const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
@@ -1071,8 +1077,10 @@ const entryOf = (e: ReviewEntryDTO): ReviewEntry => ({
   disagreed: (e.disagreed ?? []).map(candidateOf),
 });
 
-/** How much waits in the review screen. */
-export const reviewCounts = (): Promise<ReviewCounts> => ReviewService.Counts().then(countsOf);
+/** How much waits in the review screen: the counts Go holds, at once. */
+export const reviewCounts = (): Promise<HeldReviewCounts> => ReviewService.Counts().then(heldOf);
+/** The library's write sequence now: what an answer that returns something else is counted by (ADR 0051 §4). */
+export const reviewSeq = (): Promise<number> => ReviewService.Seq();
 /** Where a group was found from (board 50, "Found from"). */
 export type FoundFrom = "sidecar" | "keyword" | "filename" | "download" | "tagger" | "examples";
 /** Every "found from", in the order the picker lists them. */
@@ -1120,20 +1128,21 @@ export async function fileReview(file: number): Promise<FileReview> {
   const got = await ReviewService.FileReview(file);
   return { file: got.file, entries: (got.entries ?? []).map(entryOf), due: got.due };
 }
+// Each answer returns the library's write sequence of its write (ADR 0051 §4).
 /** Confirms tags on one file, in one call: "Confirm all" in the viewer, "Confirm N suggested" in review. */
-export const confirmFile = (file: number, tags: readonly number[]): Promise<void> =>
+export const confirmFile = (file: number, tags: readonly number[]): Promise<number> =>
   ReviewService.ConfirmFile(file, [...tags]);
 /** Confirms a tag on files, in one call. */
-export const confirmTag = (files: readonly number[], tag: number): Promise<void> =>
+export const confirmTag = (files: readonly number[], tag: number): Promise<number> =>
   ReviewService.Confirm([...files], tag);
 /** Rejects a tag on files, in one call: it is never suggested on them again. */
-export const rejectTag = (files: readonly number[], tag: number): Promise<void> =>
+export const rejectTag = (files: readonly number[], tag: number): Promise<number> =>
   ReviewService.Reject([...files], tag);
 /** Answers a conflict on files: the tag chosen is confirmed and the other candidates rejected; 0 rejects them all. */
-export const pickTag = (files: readonly number[], key: string, chosen: number): Promise<void> =>
+export const pickTag = (files: readonly number[], key: string, chosen: number): Promise<number> =>
   ReviewService.Pick([...files], key, chosen);
 /** Makes a new name another name of a tag; every file with it then gets the tag suggested. */
-export const mapName = (key: string, tag: number): Promise<void> => ReviewService.MapName(key, tag);
+export const mapName = (key: string, tag: number): Promise<number> => ReviewService.MapName(key, tag);
 /** Makes a tag of each new name, of its kind. */
 export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
   ReviewService.CreateTags(
@@ -1143,19 +1152,37 @@ export const createTags = (names: readonly NewTag[]): Promise<Tag[]> =>
 export const mapToNewTag = (key: string, kind: TagKind, name: string): Promise<Tag> =>
   ReviewService.MapToNewTag(key, kind, name);
 /** Answers Check again for a tag on files: kept, or taken off. */
-export const recheck = (files: readonly number[], tag: number, keep: boolean): Promise<void> =>
+export const recheck = (files: readonly number[], tag: number, keep: boolean): Promise<number> =>
   ReviewService.Recheck([...files], tag, keep);
 /** Ignores names: they are not offered again. */
-export const notATag = (keys: readonly string[]): Promise<void> => ReviewService.NotATag([...keys]);
+export const notATag = (keys: readonly string[]): Promise<number> => ReviewService.NotATag([...keys]);
 /** Takes a name off the ignored names. */
 export const stopIgnoring = (key: string): Promise<void> => ReviewService.StopIgnoring(key);
 /** A name the merge drops, by key, and whether it came with the app or from the owner. */
 export type IgnoredName = IgnoredNameDTO;
 /** The ignored names: the owner's, then the built-in ones. */
 export const ignoredNames = (): Promise<IgnoredName[]> => ReviewService.Ignored().then((k) => k ?? []);
-/** Calls back with the counts whenever they change (review.count). Returns the function that stops it. */
-export const onReviewCount = (fn: (counts: ReviewCounts) => void): (() => void) =>
-  on(ReviewCountEvent, (d) => fn(countsOf(d)));
+/** What changed in one recount round of Go's counts (counts.changed, ADR 0051 §4): the small counts with their values, null when unchanged; the large ones named, to be read again. */
+export interface CountsChange {
+  asOf: number;
+  review: HeldReviewCounts | null;
+  sites: SiteCount[] | null;
+  tagUses: boolean;
+  suggested: boolean;
+  inView: boolean;
+}
+/** Calls back with what changed whenever Go's counts change (counts.changed). Returns the function that stops it. */
+export const onCountsChanged = (fn: (change: CountsChange) => void): (() => void) =>
+  on(CountsChangedEvent, (d) =>
+    fn({
+      asOf: d.asOf,
+      review: d.review ? heldOf(d.review) : null,
+      sites: d.sites,
+      tagUses: d.tagUses,
+      suggested: d.suggested,
+      inView: d.inView,
+    }),
+  );
 
 // ---- renaming and new folders (board 15) ----
 

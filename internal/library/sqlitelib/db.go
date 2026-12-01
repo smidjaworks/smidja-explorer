@@ -123,3 +123,10 @@ func changed(res sql.Result, err error) error {
 	}
 	return nil
 }
+
+// readTx runs fn in one read transaction: every statement of it reads the
+// library as it was at its first. It takes no write lock (a read-only
+// transaction begins DEFERRED whatever _txlock says).
+func (l *Library) readTx(ctx context.Context, fn func(ctx context.Context, tx bun.Tx) error) error {
+	return l.db.RunInTx(ctx, &sql.TxOptions{ReadOnly: true}, fn)
+}
