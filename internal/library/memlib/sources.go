@@ -164,6 +164,12 @@ func (l *Library) PutEvidence(_ context.Context, rows []c.Evidence) error {
 			return ErrNotFound
 		}
 	}
+	l.putEvidence(rows)
+	return nil
+}
+
+// putEvidence writes rows of known files; the lock is held.
+func (l *Library) putEvidence(rows []c.Evidence) {
 next:
 	for _, e := range rows {
 		if e.CreatedAt.IsZero() {
@@ -185,7 +191,6 @@ next:
 			l.markDue(false, e.File)
 		}
 	}
-	return nil
 }
 
 func (l *Library) DeleteEvidence(_ context.Context, file c.FileID, producer, model string) error {
@@ -230,6 +235,39 @@ func (l *Library) FilesWithEvidence(_ context.Context, producer, model string, f
 	}
 	slices.Sort(out)
 	return slices.Compact(out), nil
+}
+
+func (l *Library) EvidenceOf(_ context.Context, producer string, files []c.FileID) (map[c.FileID][]c.Evidence, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	asked := map[c.FileID]bool{}
+	for _, f := range files {
+		asked[f] = l.files[f] != nil
+	}
+	out := map[c.FileID][]c.Evidence{}
+	for _, e := range l.evidence {
+		if asked[e.File] && e.Producer == producer {
+			out[e.File] = append(out[e.File], e)
+		}
+	}
+	return out, nil
+}
+
+// RewriteEvidence drops and puts in one step, passing over unknown files.
+func (l *Library) RewriteEvidence(_ context.Context, put []c.Evidence, drop []c.EvidenceDrop) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	known := func(f c.FileID) bool { return l.files[f] != nil }
+	drop = slices.DeleteFunc(slices.Clone(drop), func(d c.EvidenceDrop) bool { return !known(d.File) })
+	put = slices.DeleteFunc(slices.Clone(put), func(e c.Evidence) bool { return !known(e.File) })
+	for _, d := range drop {
+		l.evidence = slices.DeleteFunc(l.evidence, func(e c.Evidence) bool {
+			return e.File == d.File && e.Producer == d.Producer && e.Model == d.Model
+		})
+		l.markDue(false, d.File)
+	}
+	l.putEvidence(put)
+	return nil
 }
 
 func (l *Library) EvidenceFor(_ context.Context, file c.FileID) ([]c.Evidence, error) {

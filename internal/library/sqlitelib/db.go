@@ -66,6 +66,9 @@ func (l *Library) Close() error { return sqlitedb.Close(l.db) }
 // OnChange sets the function told of each write's areas (ADR 0051).
 func (l *Library) OnChange(fn func(c.Change)) { l.changes.OnChange(fn) }
 
+// LastMarked is the Seq of the last write that marked any of the areas.
+func (l *Library) LastMarked(areas c.Area) uint64 { return l.changes.LastMarked(areas) }
+
 // SetClock replaces the clock used for every timestamp. Tests use it.
 func (l *Library) SetClock(now func() time.Time) { l.clock = now }
 

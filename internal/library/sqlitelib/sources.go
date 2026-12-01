@@ -180,26 +180,89 @@ func (l *Library) PutEvidence(ctx context.Context, rows []c.Evidence) error {
 		return nil
 	}
 	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
-		now := l.clock()
 		for _, e := range rows {
 			if err := mustExist(ctx, tx, "files", int64(e.File)); err != nil {
 				return err
 			}
-			if e.CreatedAt.IsZero() {
-				e.CreatedAt = now
-			}
-			row := newEvidenceRow(e)
-			_, err := tx.NewInsert().Model(&row).
-				On("CONFLICT (file_id, view_kind, view_index, view_time_ms, producer, model, kind, source_id) DO UPDATE").
-				Set("payload = EXCLUDED.payload").
-				Set("created_at = EXCLUDED.created_at").
-				Exec(ctx)
-			if err != nil {
-				return err
-			}
 		}
-		return markDue(ctx, tx, mergeTouched(rows), false)
+		return l.putEvidence(ctx, tx, rows)
 	})
+}
+
+// putEvidence writes rows of stored files and marks them for the merge.
+func (l *Library) putEvidence(ctx context.Context, tx bun.Tx, rows []c.Evidence) error {
+	now := l.clock()
+	for _, e := range rows {
+		if e.CreatedAt.IsZero() {
+			e.CreatedAt = now
+		}
+		row := newEvidenceRow(e)
+		_, err := tx.NewInsert().Model(&row).
+			On("CONFLICT (file_id, view_kind, view_index, view_time_ms, producer, model, kind, source_id) DO UPDATE").
+			Set("payload = EXCLUDED.payload").
+			Set("created_at = EXCLUDED.created_at").
+			Exec(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	return markDue(ctx, tx, mergeTouched(rows), false)
+}
+
+// RewriteEvidence drops and puts in one transaction, passing over files
+// not stored.
+func (l *Library) RewriteEvidence(ctx context.Context, put []c.Evidence, drop []c.EvidenceDrop) error {
+	if len(put) == 0 && len(drop) == 0 {
+		return nil
+	}
+	files := make([]c.FileID, 0, len(put)+len(drop))
+	for _, e := range put {
+		files = append(files, e.File)
+	}
+	for _, d := range drop {
+		files = append(files, d.File)
+	}
+	return l.inTx(ctx, func(ctx context.Context, tx bun.Tx) error {
+		known, err := storedSet(ctx, tx, files)
+		if err != nil {
+			return err
+		}
+		if err := dropEvidence(ctx, tx, drop, known); err != nil {
+			return err
+		}
+		return l.putEvidence(ctx, tx, slices.DeleteFunc(slices.Clone(put), func(e c.Evidence) bool { return !known[e.File] }))
+	})
+}
+
+// dropEvidence removes the drops of stored files and marks them for the
+// merge.
+func dropEvidence(ctx context.Context, tx bun.Tx, drop []c.EvidenceDrop, known map[c.FileID]bool) error {
+	var touched []c.FileID
+	for _, d := range drop {
+		if !known[d.File] {
+			continue
+		}
+		if _, err := tx.NewDelete().Model((*evidenceRow)(nil)).Where("file_id = ?", int64(d.File)).
+			Where("producer = ?", d.Producer).Where("model = ?", d.Model).Exec(ctx); err != nil {
+			return err
+		}
+		touched = append(touched, d.File)
+	}
+	return markDue(ctx, tx, touched, false)
+}
+
+// storedSet says which of the files are stored.
+func storedSet(ctx context.Context, db bun.IDB, files []c.FileID) (map[c.FileID]bool, error) {
+	out := map[c.FileID]bool{}
+	err := eachChunk(files, func(part []int64) error {
+		var ids []int64
+		err := db.NewSelect().Model((*fileRow)(nil)).Column("id").Where("id IN (?)", bun.List(part)).Scan(ctx, &ids)
+		for _, id := range ids {
+			out[c.FileID(id)] = true
+		}
+		return err
+	})
+	return out, err
 }
 
 // mergeTouched are the files of the rows that change what the merge
@@ -260,6 +323,21 @@ func (l *Library) FilesWithEvidence(ctx context.Context, producer, model string,
 
 func (l *Library) EvidenceFor(ctx context.Context, file c.FileID) ([]c.Evidence, error) {
 	return rowsOfFile(ctx, l.db, file, "id", evidenceRow.evidence)
+}
+
+func (l *Library) EvidenceOf(ctx context.Context, producer string, files []c.FileID) (map[c.FileID][]c.Evidence, error) {
+	out := map[c.FileID][]c.Evidence{}
+	err := eachChunk(files, func(part []int64) error {
+		var rows []evidenceRow
+		err := l.db.NewSelect().Model(&rows).Where("file_id IN (?)", bun.List(part)).
+			Where("producer = ?", producer).Order("id").Scan(ctx)
+		for _, r := range rows {
+			e := r.evidence()
+			out[e.File] = append(out[e.File], e)
+		}
+		return err
+	})
+	return out, err
 }
 
 // ---- sent log ----

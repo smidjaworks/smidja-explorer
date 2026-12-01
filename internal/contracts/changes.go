@@ -2,7 +2,8 @@ package contracts
 
 // What the library's writes changed (ADR 0051 §1, §2).
 
-// Area is a part of library.db that counts are read from (ADR 0051).
+// Area is a part of library.db that counts, or a cache in the app, are
+// read from (ADR 0051).
 type Area uint8
 
 const (
@@ -12,11 +13,15 @@ const (
 	AreaReview                       // review items
 	AreaSites                        // the site read of each file
 	AreaBatches                      // batches and their files
-	AreaAll         = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches
+	// AreaRules is the classifier's rules, which no count reads: the
+	// classifier keeps them in memory and reads them again when it is
+	// marked (ADR 0051 §1, 0044). It is not part of AreaAll.
+	AreaRules
+	AreaAll = AreaFiles | AreaTags | AreaSuggestions | AreaReview | AreaSites | AreaBatches
 )
 
 // areaNames are the areas' names, in the order of their bits.
-var areaNames = []string{"files", "tags", "suggestions", "review", "sites", "batches"}
+var areaNames = []string{"files", "tags", "suggestions", "review", "sites", "batches", "rules"}
 
 // String names the areas, joined by "|"; "none" for none.
 func (a Area) String() string {
@@ -50,6 +55,11 @@ type ChangeStore interface {
 	// the writer's goroutine, outside the store's transactions and locks;
 	// it must not block or call the store.
 	OnChange(fn func(Change))
+	// LastMarked is the Seq of the last write told that marked any of the
+	// areas, 0 when none has since the library opened. A cache that takes
+	// it before reading holds every write up to it: a later mark gives
+	// another value.
+	LastMarked(areas Area) uint64
 }
 
 // The areas each held count is read from (ADR 0051 §5): a mark of one of

@@ -14,6 +14,7 @@ import (
 // screen's (ADR 0045); Run runs them with the rest.
 var mergeTests = map[string]func(*testing.T, Store){
 	"EvidenceWritesMarkFilesDue":          testEvidenceWritesMarkFilesDue,
+	"EvidenceIsRewrittenForManyFiles":     testEvidenceIsRewrittenForManyFiles,
 	"MergeDueTakesLibraryFilesFrontFirst": testMergeDueTakesLibraryFilesFrontFirst,
 	"ALaterMarkOutlivesTheMerge":          testALaterMarkOutlivesTheMerge,
 	"IsMergeDueSaysWhatWaits":             testIsMergeDueSaysWhatWaits,
@@ -81,6 +82,43 @@ func testEvidenceWritesMarkFilesDue(t *testing.T, l Store) {
 	mergeAll(t, l)
 	must(t, l.MergeDuplicate(ctx, 0, ids[3], ids[0]))
 	same(t, "after a duplicate's fold", mergeDueFiles(t, l), ids[:1])
+}
+
+// RewriteEvidence drops and puts the evidence of many files at once,
+// marks them for the merge, and passes over unknown files; EvidenceOf
+// reads one producer's evidence of many files.
+func testEvidenceIsRewrittenForManyFiles(t *testing.T, l Store) {
+	ids := libFiles(t, l, 4)
+	row := func(file c.FileID, model string) c.Evidence {
+		return c.Evidence{File: file, Producer: c.ProducerClassifier, Model: model, Kind: c.EvidenceTagScores, Payload: []byte(`{"tags":[1],"scores":[500]}`)}
+	}
+	must(t, l.PutEvidence(ctx, []c.Evidence{
+		row(ids[0], "a"), row(ids[0], "b"), row(ids[1], "a"), rawRow(ids[1], c.ProducerSidecar),
+	}))
+	mergeAll(t, l)
+	must(t, l.RewriteEvidence(ctx,
+		[]c.Evidence{row(ids[2], "a"), row(9999, "a")},
+		[]c.EvidenceDrop{{File: ids[0], Producer: c.ProducerClassifier, Model: "a"}, {File: 9999, Producer: c.ProducerClassifier, Model: "a"}},
+	))
+	same(t, "marked for the merge", mergeDueFiles(t, l), []c.FileID{ids[0], ids[2]})
+	got, err := l.EvidenceOf(ctx, c.ProducerClassifier, []c.FileID{ids[0], ids[1], ids[2], ids[3], 9999})
+	must(t, err)
+	models := map[c.FileID][]string{}
+	for f, rows := range got {
+		for _, e := range rows {
+			if e.File != f || e.Producer != c.ProducerClassifier {
+				t.Errorf("file %d read a row of file %d by %s", f, e.File, e.Producer)
+			}
+			models[f] = append(models[f], e.Model)
+		}
+	}
+	want := map[c.FileID][]string{ids[0]: {"b"}, ids[1]: {"a"}, ids[2]: {"a"}}
+	if !reflect.DeepEqual(models, want) {
+		t.Errorf("classifier evidence after the rewrite %v, want %v", models, want)
+	}
+	if one, err := l.EvidenceFor(ctx, ids[1]); err != nil || len(one) != 2 {
+		t.Errorf("another producer's row was touched: %v %v", one, err)
+	}
 }
 
 func testMergeDueTakesLibraryFilesFrontFirst(t *testing.T, l Store) {

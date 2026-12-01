@@ -13,6 +13,8 @@ import (
 type Teller struct {
 	seq atomic.Uint64
 	fn  atomic.Pointer[func(c.Change)]
+	// last is the Seq of the last write that marked each area, by bit.
+	last [8]atomic.Uint64
 }
 
 // OnChange sets the function told; nil tells no one.
@@ -31,6 +33,11 @@ func (t *Teller) Tell(areas c.Area) {
 		return
 	}
 	seq := t.seq.Add(1)
+	for bit := range t.last {
+		if areas&(1<<bit) != 0 {
+			raise(&t.last[bit], seq)
+		}
+	}
 	if fn := t.fn.Load(); fn != nil {
 		(*fn)(c.Change{Seq: seq, Areas: areas})
 	}
@@ -48,4 +55,27 @@ func (t *Teller) Told(areas c.Area, err *error) {
 // ToldAs is Told with areas the method learns as it writes.
 func (t *Teller) ToldAs(areas *c.Area, err *error) {
 	t.Told(*areas, err)
+}
+
+// LastMarked is the Seq of the last write told that marked any of the
+// areas; 0 when none has.
+func (t *Teller) LastMarked(areas c.Area) uint64 {
+	var out uint64
+	for bit := range t.last {
+		if areas&(1<<bit) != 0 {
+			out = max(out, t.last[bit].Load())
+		}
+	}
+	return out
+}
+
+// raise sets v to seq unless it holds a later one already: two writes
+// told at once keep the later.
+func raise(v *atomic.Uint64, seq uint64) {
+	for {
+		old := v.Load()
+		if old >= seq || v.CompareAndSwap(old, seq) {
+			return
+		}
+	}
 }

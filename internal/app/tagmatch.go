@@ -175,7 +175,11 @@ func (k *Classifier) RankForTag(ctx context.Context, tag c.TagID, n int) ([]clas
 		return nil, "", errNoEmbedder
 	}
 	model := m.Embedder.Info().ID
-	rules, err := k.rulesByTag(ctx, model)
+	tags, err := k.tagIndex(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	rules, err := k.rulesByTag(ctx, model, tags)
 	if err != nil {
 		return nil, "", err
 	}
