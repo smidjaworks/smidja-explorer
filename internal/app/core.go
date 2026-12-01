@@ -197,6 +197,7 @@ func NewCore(lib c.Library, plat c.Platform, files c.Files) *Core {
 		Problems: problems, About: About{Started: time.Now()}, Jobs: NewJobBoard(lib),
 		Counts: NewCounts(lib),
 	}
+	k.Counts.hidden = k.showsHidden
 	scans.Line = k.Jobs.Line(api.JobScan, "")
 	k.Walks = newWalks(scan, k.walkSkips)
 	return k

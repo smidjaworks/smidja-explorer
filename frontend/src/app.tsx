@@ -99,9 +99,7 @@ export function listenToChanges(): void {
     review.tagsChanged(files, all);
     savedviews.tagsChanged();
   });
-  api.onCountsChanged((change) => {
-    if (change.review) suggestions.countsChanged();
-  });
+  api.onCountsChanged(countsChanged);
   // An answer on duplicates undone or done again changes the groups, and only they show it (board 51).
   // Not on undo.changed: an answer reads the groups after its own call, and a second read costs as much.
   undo.onWalked(() => {
@@ -113,6 +111,13 @@ export function listenToChanges(): void {
     if (tabs.batchesShown()) void batchlist.load();
   });
   api.onMissedEvent(readShownAgain);
+}
+
+/** Go's counts changed (counts.changed, ADR 0051): the review counts move the viewer's suggestions, the sites come with their values, and the tag list's uses are read again. */
+function countsChanged(change: api.CountsChange): void {
+  if (change.review) suggestions.countsChanged();
+  if (change.sites) sources.sitesCame(change.sites);
+  if (change.tagUses) void tagging.readVocabulary();
 }
 
 /** An event was missed (ADR 0019): everything shown is read again, keeping the place in the open folder. */

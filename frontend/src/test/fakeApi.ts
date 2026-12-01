@@ -15,6 +15,7 @@
 import { vi } from "vitest";
 import type {
   ComparisonProgress,
+  CountsChange,
   FileLogState,
   FolderImport,
   LookProgress,
@@ -244,6 +245,8 @@ export interface Controls {
   folderImported: (now: FolderImport) => void;
   /** Sends counts.changed with the review counts of what the review holds now, as of the writes so far or of an older one. */
   reviewCount: (asOf?: number) => void;
+  /** Sends counts.changed with what is given: the sites, tagUses, suggested, inView. */
+  countsChanged: (change: Partial<CountsChange>) => void;
   /** Gives a tag suggestions on so many library files, as Managed counts them (board 38). */
   suggest: (tag: number, count: number) => void;
   /** Tag identity (ADR 0049): the rows of Other names to check and each tag's relations, as a test sets them. */
@@ -1702,6 +1705,7 @@ export function fakeApi() {
     searchIndex: search.send,
     review: review.data,
     reviewCount: review.send,
+    countsChanged: review.emit,
     exchange: exchange.data,
     exchanged: exchange.send,
     fileWork: fileWork.data,

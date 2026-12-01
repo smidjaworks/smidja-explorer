@@ -58,7 +58,10 @@ type Counts struct {
 	promised    uint64    // an answer's sequence the review screen holds its own number for
 	sent        *api.ReviewCount
 	review      *heldCount[one, c.ReviewCounts]
-	order       []counter // in the order of §5
+	sites       *heldCount[one, []c.SiteCount]
+	tagUses     *heldCount[bool, map[c.TagID]int] // by "show hidden"
+	hidden      func() bool                       // whether hidden files are shown: the tag uses the start counts
+	order       []counter                         // in the order of §5
 
 	wake    chan struct{}
 	stopped chan struct{}
@@ -74,7 +77,14 @@ func NewCounts(lib c.Library) *Counts {
 	k := &Counts{lib: lib, clock: wallClock{}, wake: make(chan struct{}, 1), stopped: make(chan struct{})}
 	k.review = newHeldCount(k, "the review", 1, func(one) c.Area { return c.ReviewCountAreas },
 		func(ctx context.Context, _ one) (c.ReviewCounts, error) { return lib.ReviewCounts(ctx) })
-	k.order = []counter{k.review}
+	k.sites = newHeldCount(k, "the sites", 1, func(one) c.Area { return c.SiteCountAreas },
+		func(ctx context.Context, _ one) ([]c.SiteCount, error) { return lib.SiteCounts(ctx) })
+	k.tagUses = newHeldCount(k, "the tag uses", 2, func(bool) c.Area { return c.TagUseAreas },
+		func(ctx context.Context, hidden bool) (map[c.TagID]int, error) {
+			return lib.CountTagsIn(ctx, c.Query{ShowHidden: hidden})
+		})
+	k.hidden = func() bool { return false }
+	k.order = []counter{k.review, k.sites, k.tagUses}
 	lib.OnChange(k.told)
 	return k
 }
@@ -83,9 +93,16 @@ func NewCounts(lib c.Library) *Counts {
 // as they did, and a read before the first value waits for it.
 func (k *Counts) Start() {
 	k.mu.Lock()
-	k.review.want(one{})
+	k.wantAll()
 	k.mu.Unlock()
 	k.run()
+}
+
+// wantAll has every held count counted at once. The caller holds the lock.
+func (k *Counts) wantAll() {
+	k.review.want(one{})
+	k.sites.want(one{})
+	k.tagUses.want(k.hidden())
 }
 
 // run starts the loop, once, and wakes it.
@@ -239,10 +256,31 @@ func (k *Counts) send(ctx context.Context, asOf uint64) {
 	k.mu.Lock()
 	ev := api.CountsChanged{AsOf: int64(asOf)}
 	changed := k.reviewChanged(&ev, waiting, asOf)
+	if k.sites.takeMoved() {
+		sites, _, _ := k.sites.last()
+		ev.Sites, changed = siteCounts(sites), true
+	}
+	if k.tagUses.takeMoved() {
+		ev.TagUses, changed = true, true
+	}
 	k.mu.Unlock()
 	if changed {
 		k.sendEvent(ev)
 	}
+}
+
+// Sites is the files of each site held, at once; the first read waits for
+// the first count.
+func (k *Counts) Sites(ctx context.Context) ([]c.SiteCount, error) {
+	v, _, err := k.sites.get(ctx, one{})
+	return v, err
+}
+
+// TagUses is the uses of each tag over the files shown, or over every file
+// with hidden, held, at once. The map is shared: it is not to be changed.
+func (k *Counts) TagUses(ctx context.Context, hidden bool) (map[c.TagID]int, error) {
+	v, _, err := k.tagUses.get(ctx, hidden)
+	return v, err
 }
 
 // sendEvent sends one counts.changed with the next revision.

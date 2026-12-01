@@ -84,7 +84,9 @@ export async function changedElsewhere(files: readonly number[], all: boolean): 
   else s.reread(files);
   if (s.filter.value.tags.length > 0) s.reloadAfterDisk();
   if (editing.value) void readCounts();
-  await readVocabulary();
+  // The uses of the tag list follow counts.changed (ADR 0051); a change of every
+  // file is also one of the vocabulary: a tag renamed, merged or deleted.
+  if (all) await readVocabulary();
   changes.value++;
 }
 

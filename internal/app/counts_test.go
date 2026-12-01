@@ -121,7 +121,7 @@ func newCountRig(t *testing.T) *countRig {
 func (r *countRig) first(t *testing.T) {
 	t.Helper()
 	r.k.mu.Lock()
-	r.k.review.want(one{})
+	r.k.wantAll()
 	r.k.mu.Unlock()
 	r.k.tick(tctx)
 	if n := r.lib.count(); n != 1 {
@@ -359,5 +359,34 @@ func TestStoppingCancelsTheRecount(t *testing.T) {
 	}
 	if _, err := r.k.Review(tctx); !errors.Is(err, errCountsStopped) {
 		t.Errorf("a read after the stop: %v", err)
+	}
+}
+
+// The sites come with their values and the tag uses are named, each only
+// when a recount changed it (ADR 0051 §4, step 3).
+func TestSitesAndTagUsesAreSentWhenTheyChange(t *testing.T) {
+	r := newCountRig(t)
+	ids, tags := reviewLibrary(t, r.mem)
+	r.first(t)
+	first, ok := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	if !ok || first.Sites == nil || !first.TagUses {
+		t.Fatalf("the first round sent %+v", first)
+	}
+	must(t, r.mem.SettleTags(tctx, 0, ids[:1], []c.TagDecision{{Tag: tags[0], State: c.TagConfirmed}}))
+	r.clock.advance(countsSettle)
+	r.k.tick(tctx)
+	ev, _ := r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	if !ev.TagUses || ev.Sites != nil {
+		t.Errorf("a tag confirmed sent %+v", ev)
+	}
+	if uses, err := r.k.TagUses(tctx, false); err != nil || uses[tags[0]] != 1 {
+		t.Errorf("uses held %v, %v", uses, err)
+	}
+	must(t, r.mem.SaveSourceRead(tctx, c.SourceRead{File: ids[1], Version: "v1", Site: "pixiv", Confidence: 0.9}))
+	r.clock.advance(countsSettle)
+	r.k.tick(tctx)
+	ev, _ = r.ev.last(api.EvCountsChanged).(api.CountsChanged)
+	if ev.TagUses || len(ev.Sites) == 0 || ev.Sites[0].Site != "pixiv" || ev.Sites[0].Files != 1 {
+		t.Errorf("a site read sent %+v", ev)
 	}
 }

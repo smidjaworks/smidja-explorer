@@ -238,10 +238,23 @@ export function fakeReview(act: () => Promise<void>) {
     };
     counts.forEach((fn) => fn(c));
   };
+  /** Sends counts.changed with what a test gives; the rest unchanged. */
+  const emit = (change: Partial<CountsChange>): void => {
+    const c: CountsChange = {
+      asOf: seq,
+      review: null,
+      sites: null,
+      tagUses: false,
+      suggested: false,
+      inView: false,
+      ...change,
+    };
+    counts.forEach((fn) => fn(c));
+  };
   const reset = (): void => {
     Object.assign(data, empty());
     counts.clear();
     seq = 0;
   };
-  return { spies, data, send, reset };
+  return { spies, data, send, emit, reset };
 }

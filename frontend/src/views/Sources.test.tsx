@@ -106,12 +106,11 @@ describe("the sites and batches in the sidebar", () => {
     expect(screen.queryByRole("region", { name: "Batches" })).toBeNull();
   });
 
-  it("are read again on sources.changed", async () => {
+  it("take the sites of counts.changed", async () => {
     const { fake } = await drawn();
     (await import("../app")).listenToChanges();
     await screen.findByRole("region", { name: "Sites" });
-    fake.sources.sites = [{ site: "twitter", name: "Twitter/X", files: 3 }];
-    fake.sourcesChanged();
+    fake.countsChanged({ sites: [{ site: "twitter", name: "Twitter/X", files: 3 }] });
     expect(await screen.findByRole("button", { name: /Twitter\/X/ })).toBeTruthy();
   });
 });
