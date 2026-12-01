@@ -675,6 +675,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] The Queue's leftovers: the merge's line says what it updates and counts its new suggestions; folder scans count the files the watch adds.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
+- [ ] Find similar and look-alike groups seen working end to end on the owner's machine: SigLIP 2 downloaded through the fixed downloader, the library embedded, the results looked at. The download used to get stuck, so the owner may never have seen them.
+- [ ] The diagrams brought in step ([architecture](diagrams/architecture.svg), [dependencies](diagrams/dependencies.svg), [pipeline](diagrams/pipeline.svg) and the diagram page): gallery-dl taken out, the caption server marked postponed; the diagram artifact published again.
 - [ ] Phase 0's unticked checks: the outdated closed, the real ones kept with a reason.
 - [ ] The open findings of [review.md](review.md), checked against the code on 2026-12-01 (each with its verdict there): a table component for the hand-laid tables and rows (18); a tile state for a file or folder that is gone, in place of "cut" (23); closing a tab that is not the active one (9, the owner's choice); the viewer board that still draws Flip and Grey as one exclusive control (24, the board only); the browser boards' toolbars against the one built `Toolbar` (10, the boards only); the design system's component pages against the props the code uses (22). Design-system changes first; the A7 sweep of `next-phase.md` overlaps, done together with that session.
 - [ ] Phase 4's list of what it delivers ticked against the code; the items built and only waiting for the owner's measurements say so.
@@ -752,10 +754,12 @@ Earlier phases must keep this possible: queries and DTOs in the core, the search
 
 The last phase ([0058](adr/0058-release-installer-updates-and-languages.md)).
 
-- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux; `internal/platform` for Linux; paths, keys and text that assume Windows.
+- [ ] The Linux build: the worker, libvips and ONNX Runtime with CUDA for Linux, through `cmd/fetchdeps` and `deps.lock.json`; whether Wails v3 on WebKitGTK is good enough, checked first.
+- [ ] `internal/platform` for Linux: the trash, folder watching, the tray, file icons, "Show in folder", the download origin from extended attributes, GPU use and game detection, the proxy, the single-instance lock and the socket for `rl`.
+- [ ] What assumes Windows outside `internal/platform`: stored paths and drive letters, case-insensitive names, the UI splitting paths on `\` (`frontend/src/actions.ts`), interface text naming Explorer and the recycle bin.
 - [ ] A signed Windows installer and a Linux package; uninstall keeps the data folder unless asked.
 - [ ] Automatic updates, with the owner's agreement per update.
-- [ ] Slovak or Czech as the second interface language, with the choice in Settings and the text outside the web UI.
+- [ ] Slovak or Czech as the second interface language: the choice in Settings, the translation, the layouts checked with the longer text, the text outside the web UI (tray menu, system dialogs), and whether the shipped tag and category names (media, subjects) are translated.
 - [ ] The grid at 100, 150 and 200% scaling and on several monitors.
 - [ ] NVIDIA's terms for fetching CUDA and cuDNN for another user, read.
 
