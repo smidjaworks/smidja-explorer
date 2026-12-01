@@ -117,6 +117,23 @@ type TagInView struct {
 	Suggested int    `json:"suggested"`
 }
 
+// MediumInView is a group of the medium filter (board 58) with how many
+// files of a view are in it, by their medium confirmed or, while none is,
+// suggested; and the group's medium tags the library has, each with its
+// own count, in the group's order.
+type MediumInView struct {
+	Key   string            `json:"key"` // in the syntax, medium:<key>: photo, art, ai, screenshot
+	Count int               `json:"count"`
+	Tags  []MediumTagInView `json:"tags"`
+}
+
+// MediumTagInView is a medium tag of a group with how many files of a
+// view have it as their medium.
+type MediumTagInView struct {
+	Tag   int64 `json:"tag"`
+	Count int   `json:"count"`
+}
+
 // TagPairDTO is two tags that may be the same (ADR 0045 §9), with why:
 // "alike" (names alike), "kind" (the same name in two kinds) or "alias"
 // (A's name is an other name of B). Otherwise A has the lower ID. Across
@@ -212,6 +229,11 @@ type TagAPI interface {
 	// suggested (board 53), by kind in the kind order, then the most files
 	// first, confirmed and suggested together.
 	InView(f Filter) ([]TagInView, error)
+	// MediaInView counts the files a filter matches in each group of the
+	// medium filter and each of its tags (board 58), its own tag and medium
+	// filters left out: the sidebar's Medium section. Every group is
+	// there, at 0 when no file is in it.
+	MediaInView(f Filter) ([]MediumInView, error)
 	// SetDescription stores what an image with the tag shows (ADR 0036).
 	SetDescription(tag int64, text string) error
 	// SetMedia stores which files the tag is for, "Applies to" in the UI

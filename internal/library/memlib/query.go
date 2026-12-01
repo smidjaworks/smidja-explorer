@@ -93,7 +93,7 @@ func (l *Library) newMatcher(q c.Query) *matcher {
 }
 
 func (m *matcher) matches(f *c.File) bool {
-	return m.place(f) && m.tags(f.ID) && m.rest(f)
+	return m.place(f) && m.tags(f.ID) && m.media(f.ID) && m.rest(f)
 }
 
 // place: which folder, which kind, present or missing.

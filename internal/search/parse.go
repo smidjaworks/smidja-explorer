@@ -18,7 +18,9 @@ import (
 //	-tag:wip            without the tag
 //	artist:alpha        a tag of that kind; the keys are TagKind's:
 //	                    character:, series:, copyright:, person:, artist:,
-//	                    medium:, subject:, general:, meta:
+//	                    subject:, general:, meta:
+//	medium:art          a group of media, or a medium tag (medium.go): by
+//	                    the medium confirmed, or suggested while none is
 //	site:pixiv, site:-  a site; - is "not known"
 //	batch:"armor refs"  a batch by its label
 //	kind:video          a kind of file, as the kind picker
@@ -38,6 +40,7 @@ type TagTerm struct {
 type Parsed struct {
 	Words   []c.SearchWord
 	Tags    []TagTerm
+	Media   []MediumTerm  // the medium: terms, apart from the tags: they read suggested media too
 	Site    string        // the last site: given, lower case; "-" is not known
 	Batch   string        // the label of the last batch: given
 	Kinds   []c.MediaKind // what the kind: terms name, together
@@ -46,7 +49,7 @@ type Parsed struct {
 
 // Empty says the text asks for nothing.
 func (p Parsed) Empty() bool {
-	return len(p.Words) == 0 && len(p.Tags) == 0 && p.Site == "" && p.Batch == "" &&
+	return len(p.Words) == 0 && len(p.Tags) == 0 && len(p.Media) == 0 && p.Site == "" && p.Batch == "" &&
 		len(p.Kinds) == 0 && len(p.BadKind) == 0
 }
 
@@ -80,6 +83,12 @@ type term struct {
 
 // add puts one term where it belongs.
 func (p *Parsed) add(t term) {
+	if t.key == "medium" {
+		if value := strings.TrimSpace(t.value); value != "" {
+			p.Media = append(p.Media, MediumTerm{Value: value, Negated: t.negated})
+		}
+		return
+	}
 	if kind, ok := tagKey(t.key); ok {
 		if name := strings.TrimSpace(t.value); name != "" {
 			p.Tags = append(p.Tags, TagTerm{Name: name, Type: kind, Negated: t.negated})

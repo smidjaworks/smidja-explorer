@@ -137,6 +137,19 @@ export const en = defineMessages({
   "sidebar.show.sites": "Show sites",
   "sidebar.hide.batches": "Hide batches",
   "sidebar.show.batches": "Show batches",
+  "sidebar.hide.medium": "Hide medium",
+  "sidebar.show.medium": "Show medium",
+  "sidebar.medium": "Medium",
+  "medium.group.photo": "Photo",
+  "medium.group.art": "Art",
+  "medium.group.ai": "AI-generated",
+  "medium.group.screenshot": "Screenshot",
+  "medium.badge.confirmed": "{group}: {tag}, confirmed",
+  "medium.badge.suggested": "{group}: {tag}, suggested",
+  "medium.none.title": "No file has a medium yet",
+  "medium.none.body":
+    "The image model suggests one as the background work reads the files. Until then the section stays, with its counts at 0.",
+  "medium.add.hint": "Ctrl and a click adds a second medium",
 
   // Sites and batches (board 36, ADR 0043): in the sidebar of a library folder
   "sources.sites": "Sites",

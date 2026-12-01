@@ -1,11 +1,11 @@
 // The headings of the sidebar fold (boards 34, 36 and 40): Pinned, Collections, Saved views, Library folders,
-// sites, batches, This PC and the tags. Each fold is kept in the settings.
+// Medium, sites, batches, This PC and the tags. Each fold is kept in the settings.
 
 import * as api from "./api";
 import * as s from "./state";
 
 /** A heading of the sidebar that folds. */
-export type Heading = "pins" | "collections" | "views" | "library" | "pc" | "tags" | "sites" | "batches";
+export type Heading = "pins" | "collections" | "views" | "library" | "medium" | "pc" | "tags" | "sites" | "batches";
 
 /** The folded headings with one turned: folded if it was open, open if it was folded. */
 export function toggled(folded: readonly string[], heading: Heading): string[] {

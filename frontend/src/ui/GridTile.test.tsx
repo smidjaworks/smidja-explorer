@@ -117,6 +117,13 @@ describe("GridTile", () => {
       expect(container.querySelector(".ap-tile__medium .ap-medium--suggested")).not.toBeNull();
     });
 
+    it("takes its whole tooltip, naming the tag and the state", () => {
+      const { container } = render(
+        <GridTile src="/thumb/1" medium="Art" mediumState="suggested" mediumTitle="Art: sketch, suggested" />,
+      );
+      expect(container.querySelector(".ap-medium")?.getAttribute("title")).toBe("Art: sketch, suggested");
+    });
+
     it("shows none without a medium, or on a flat tile", () => {
       const { container, rerender } = render(<GridTile src="/thumb/1" />);
       expect(container.querySelector(".ap-tile__medium")).toBeNull();

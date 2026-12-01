@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { renameNext } from "../actions";
 import type { DirNode, FileRow } from "../api";
 import * as coll from "../collections";
+import * as medium from "../medium";
 import { formatList, formatNumber, t, textFor } from "../i18n";
 import { failedPictures, iconUrl, pictureFailed, pictureUrl } from "../picture";
 import { captionLine, matchOf } from "../searching";
@@ -202,7 +203,13 @@ export interface PictureTileProps {
   named: boolean;
 }
 
-/** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35). */
+/** The medium badge of a file's tile (board 58), as Settings › Tags sets the medium kind's tiles; nothing for none. */
+function badgeProps(r: FileRow): { medium?: string; mediumState?: "confirmed" | "suggested"; mediumTitle?: string } {
+  const badge = medium.badgeOf(r, tagging.tagById, show.display(), medium.groups.value);
+  return badge ? { medium: badge.label, mediumState: badge.state, mediumTitle: badge.title } : {};
+}
+
+/** A file's thumbnail as a tile, drawn turned with a mark when the owner turned the file in the viewer (board 35); its medium badge top right. */
 function PictureTile({ row: r, heart, label, src, state, height, named }: PictureTileProps): JSX.Element {
   const turn = asTurn(r.turn);
   return (
@@ -215,6 +222,7 @@ function PictureTile({ row: r, heart, label, src, state, height, named }: Pictur
         onPictureError={() => pictureFailed(src)}
         {...heart}
         {...turnBadge(turn)}
+        {...badgeProps(r)}
         {...(named ? { name: r.name } : {})}
         {...(label ? { label } : {})}
       />

@@ -147,13 +147,14 @@ Drawn on board 39. For library files only ([0043](0043-sources-batches-and-file-
 | `-sketch` | Files without the word |
 | `tag:rim_light`, `tag:"rim light"` | The tag, by name or alias, confirmed on the file |
 | `-tag:wip` | Without the tag |
-| `character:`, `series:` (or `copyright:`), `person:`, `artist:`, `medium:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
+| `character:`, `series:` (or `copyright:`), `person:`, `artist:`, `subject:`, `general:`, `meta:` | A tag of that kind; the keys are one table in Go (`search.TagKind`), which the tag field's prefix reads too ([0049](0049-tag-identity-aliases-and-relations.md) §6) |
+| `medium:photo`, `medium:art`, `medium:ai`, `medium:screenshot`, `medium:sketch` | A group of media (board 58: art is illustration, sketch, 3D render and pixel art; `search.MediumGroups`), or one medium tag by name or alias. A file's medium is its medium tag confirmed, or suggested while it has none confirmed; several `medium:` take the files of any of them, and a minus leaves one out |
 | `site:pixiv`, `site:-` | A site; `-` is "not known" |
 | `batch:"armor references"` | A batch by its label |
 | `kind:video` | A kind of file, as the kind picker |
 
-- **A completed `tag:`, `site:` or `batch:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
-- **A minus** counts before a word, a phrase and a tag (`-tag:`, `-artist:`, ...); a key that names no kind is a word; `site:`, `batch:` and `kind:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
+- **A completed `tag:`, `medium:`, `site:` or `batch:` becomes a chip** in the field (on a space or Enter), as picking a tag from the list already does; a chip's cross takes it out. A name no tag has shows an error under the field and finds nothing.
+- **A minus** counts before a word, a phrase, a tag (`-tag:`, `-artist:`, ...) and a medium (`-medium:`); a key that names no kind is a word; `site:`, `batch:` and `kind:` have no negative form. A word without a letter or digit is left out: the index has nothing to find for it. The last `site:` and `batch:` count; several `kind:` add up, within the kinds the folder's picker shows.
 - **A tag name** is looked up by name and alias in the form aliases are keyed in (NFKC, lower case, `_` as a space); when tags of several kinds have it, `tag:` finds a file with any of them, and `-tag:` a file with none. A batch is found by its label, in any case. A tag, batch or kind the library does not have is named back to the UI and the search finds nothing.
 - **Suggested tags are not matched by `tag:`**; they are in the review screen until confirmed. Their words, from sidecars and metadata, are found as text.
 

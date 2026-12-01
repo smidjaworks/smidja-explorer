@@ -2,7 +2,7 @@
 // views (board 40), the missing files (board 18)
 // the duplicates (board 12) and what waits for review (board 4), the folder tree under a heading
 // per group of roots with the sites and batches of the library below its
-// library folders (board 36), and the tags of the open folder with the way
+// library folders (board 36), the Medium section (board 58), and the tags of the open folder with the way
 // to the tag manager. Every heading folds, and the folds are kept.
 
 import type { JSX } from "preact";
@@ -22,6 +22,7 @@ import { FolderTree } from "./FolderTree";
 import { Pins } from "./Pins";
 import { SavedViews } from "./SavedViews";
 import { SidebarHeading } from "./SidebarHeading";
+import { SidebarMedium } from "./SidebarMedium";
 import { SourcesGroups } from "./Sources";
 import { TagsInView } from "./SidebarTags";
 
@@ -46,6 +47,7 @@ export function Sidebar(): JSX.Element {
           <LookalikesRow />
           <ReviewRow />
           <TreeGroup heading="library" title={t("sidebar.library")} roots={p.library ?? []} />
+          <SidebarMedium />
           <SourcesGroups />
           <TreeGroup heading="pc" title={t("sidebar.thisPc")} roots={s.roots()} />
           <TagsInView />

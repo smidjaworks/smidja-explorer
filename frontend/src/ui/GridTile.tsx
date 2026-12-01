@@ -18,6 +18,8 @@ export interface GridTileProps {
   mediumState?: MediumState;
   /** The state in words, for the badge's tooltip. */
   mediumStateLabel?: string;
+  /** The badge's tooltip in full, such as "Art: sketch, suggested"; default the medium and the state. */
+  mediumTitle?: string;
   /** Caption under the tile; off in the default grid. A Marked marks the words a search matched. */
   label?: string | JSX.Element;
   /** Placeholder colour for mockups. */
@@ -85,14 +87,19 @@ export interface TileMediumProps {
   medium: string | undefined;
   state: MediumState | undefined;
   stateLabel: string | undefined;
+  title: string | undefined;
 }
 
 /** The medium badge in the top right corner of a tile, when the file has a medium. */
-function TileMedium({ medium, state, stateLabel }: TileMediumProps): JSX.Element | null {
+function TileMedium({ medium, state, stateLabel, title }: TileMediumProps): JSX.Element | null {
   if (!has(medium)) return null;
   return (
     <span class="ap-tile__medium">
-      <MediumBadge state={state ?? "confirmed"} {...(has(stateLabel) ? { stateLabel } : {})}>
+      <MediumBadge
+        state={state ?? "confirmed"}
+        {...(has(stateLabel) ? { stateLabel } : {})}
+        {...(has(title) ? { title } : {})}
+      >
         {medium}
       </MediumBadge>
     </span>
@@ -132,6 +139,7 @@ function Picture({
   medium,
   mediumState,
   mediumStateLabel,
+  mediumTitle,
 }: GridTileProps): JSX.Element {
   const flat = isFlat(state, isKind(kind, icon));
   return (
@@ -146,7 +154,9 @@ function Picture({
       ) : null}
       {state !== "error" && has(kind) ? <span class="ap-mono">{kind}</span> : null}
       {badge ? <span class="ap-tile__badge">{badge}</span> : null}
-      {flat ? null : <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} />}
+      {flat ? null : (
+        <TileMedium medium={medium} state={mediumState} stateLabel={mediumStateLabel} title={mediumTitle} />
+      )}
       {corner ? <TileCorner shown={cornerShown}>{corner}</TileCorner> : null}
     </div>
   );

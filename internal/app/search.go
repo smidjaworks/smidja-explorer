@@ -53,6 +53,9 @@ func (k *Core) applySearch(ctx context.Context, q *c.Query, p search.Parsed, sta
 	if err := k.applyTags(ctx, q, p.Tags, state); err != nil {
 		return err
 	}
+	if err := k.applyMedia(ctx, q, p.Media, state); err != nil {
+		return err
+	}
 	if p.Batch == "" {
 		return nil
 	}

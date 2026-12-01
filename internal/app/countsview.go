@@ -44,7 +44,8 @@ func plainView(q c.Query) bool {
 
 // filtersTags says whether a query filters by tags.
 func filtersTags(q c.Query) bool {
-	return len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.TagStates) > 0
+	return len(q.AllTags)+len(q.AnyTags)+len(q.NoTags)+len(q.TagSets)+len(q.SuggestedTags)+len(q.TagStates)+
+		len(q.Media)+len(q.NoMedia) > 0
 }
 
 // countView counts the tags of a held view.

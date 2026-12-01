@@ -88,10 +88,16 @@ type Query struct {
 	// as a Not sure item, never rejected: the sidebar's "Tags in this view"
 	// (board 53). TagStates does not apply to them.
 	SuggestedTags []TagID
-	NeedsReview   bool // only files with suggestions or review items
-	Kinds         []MediaKind
-	Site          string
-	Batch         BatchID // 0 = any
+	// Media are medium tags the file must have one of (board 58): by its
+	// medium confirmed, or suggested while it has none confirmed. NoMedia
+	// are those it must have none of, read the same way. TagStates does
+	// not apply to them.
+	Media       []TagID
+	NoMedia     []TagID
+	NeedsReview bool // only files with suggestions or review items
+	Kinds       []MediaKind
+	Site        string
+	Batch       BatchID // 0 = any
 	// Collection lists the files of a collection (ADR 0046 §2), from every
 	// folder, in place of Dirs; its missing files are in it too, in their
 	// place. 0 = off.
@@ -443,6 +449,10 @@ type TagStore interface {
 	// sure item (board 53); a rejected tag counts on no file. A tag on none
 	// is left out.
 	CountTagUsesIn(ctx context.Context, q Query) (map[TagID]TagUse, error)
+	// CountMediaIn says, for each set of medium tags, how many files the
+	// query matches have one of them as Query.Media reads it: confirmed,
+	// or suggested while the file has no medium confirmed (board 58).
+	CountMediaIn(ctx context.Context, q Query, sets [][]TagID) ([]int, error)
 	// CountAnswered says, for each tag type, how many files not deleted
 	// carry a tag of it the owner confirmed or rejected: the answers the
 	// comparison of taggers checks against (ADR 0047 §3).

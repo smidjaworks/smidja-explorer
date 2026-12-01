@@ -17,6 +17,7 @@ import * as jobs from "./jobs";
 import * as queuelines from "./queuelines";
 import * as library from "./library";
 import * as lookalikes from "./lookalikes";
+import * as medium from "./medium";
 import * as metadata from "./metadata";
 import * as missing from "./missing";
 import * as modelwork from "./modelwork";
@@ -53,6 +54,7 @@ export function start(): void {
   void integrity.announce();
   void tagging.readVocabulary();
   tagging.start();
+  medium.start();
   listenToChanges();
 }
 
