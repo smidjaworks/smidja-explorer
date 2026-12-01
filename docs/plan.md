@@ -676,6 +676,8 @@ The owner's rule of 2026-12-01: what is built is made solid before new features.
 - [ ] The medium AI-generated: whether such images still skip the photo tagger unless confirmed photo, and the older general or meta tag `ai-generated` with the same name; settled with the owner.
 - [ ] The downloader left over from gallery-dl removed: `contracts.Fetcher`, `Settings.Downloader`, `Settings.DownloaderBackground` and the runtime entry for a tool ([0032](adr/0032-no-reverse-lookup.md)). The sidecar reader keeps reading gallery-dl's `.json` files.
 - [ ] Phase 0's unticked checks: the outdated closed, the real ones kept with a reason.
+- [ ] The open findings of [review.md](review.md), each checked against the built UI and fixed or closed: the Tabs component closing only the active tab (9), one toolbar for the browser screens (10), a table component for Queue, Tags, Settings, Review and the viewer (18), props missing from the typings (22), the offline folder's tile state and Flip and Grey as exclusive choices (23, 24). Design-system changes first. The late part of the A7 sweep of `next-phase.md` overlaps: done together with that session.
+- [ ] Phase 4's list of what it delivers ticked against the code; the items built and only waiting for the owner's measurements say so.
 - [ ] Upkeep: the folders under `.claude/worktrees/` that are no longer worktrees removed; `phases.md` and this plan ticked as built.
 - [ ] The owner's checks, only when the owner asks ([0039](adr/0039-measuring-performance-on-request.md)): timings on `J:\reflib-perf`, no dropped frame in a game, find similar under 200 ms, PixAI against WD on the owner's tags, memory in the tray, a run on a clean machine.
 
