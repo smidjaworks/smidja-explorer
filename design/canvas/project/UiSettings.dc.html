@@ -54,6 +54,15 @@ button{font:inherit;cursor:pointer}
 <x-import component-from-global-scope="AtelierPaper.Switch" label="Allow deleting files"></x-import>
 <span style="color: var(--mute)">While this is off, the app cannot remove any file.</span>
 <span style="color: var(--mute)">When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.</span>
+<div style="align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<span style="font-size: 15px; font-weight: 600">File log</span>
+<span style="color: var(--mute)">Every change the app makes to your files is written down: each copy, move, rename, new folder and trip to the recycle bin, with when, what asked for it and how it ended. Changes are always written; reading is up to you.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reads <span style="color: var(--mute)">Looking at your files changes nothing; write it down only to find a fault.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Off" aria-label="Reads in the file log"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{fileLogLevels}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">C:\Users\[YOU]\AppData\Local\reflib\logs\files.jsonl</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2.4 MB · 3 older files, 100 MB at most</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Show the file log</x-import></div>
+<span style="color: var(--mute)">It stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Open it with any text editor. Its states are on board 56.</span>
+</div>
 </div>
 
 <div id="data" style="max-width: 820px; display: flex; flex-direction: column; gap: 10px">
@@ -164,7 +173,12 @@ button{font:inherit;cursor:pointer}
 class Component extends DCLogic {
 renderVals() {
 const programs = [{ label: 'blender.exe', active: true }, 'obs64.exe', 'Photoshop.exe', 'steam.exe', 'Discord.exe', '-', 'Type a program name'];
-return { programs };
+const fileLogLevels = [
+  { label: "Off", value: "Only changes are written. The default." },
+  { label: "Counted", value: "Also, once a minute, how many files each part of the app looked at and read." },
+  { label: "Every read", value: "A line for every file looked at or read. For finding a fault; it fills the log fast." },
+];
+return { programs, fileLogLevels };
 }
 }
 </script>
