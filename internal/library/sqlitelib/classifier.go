@@ -106,7 +106,8 @@ func (l *Library) ClearClassifierDue(ctx context.Context, t c.ClassifierTicket) 
 	return err
 }
 
-func (l *Library) PutClassifierRule(ctx context.Context, r c.ClassifierRule) error {
+func (l *Library) PutClassifierRule(ctx context.Context, r c.ClassifierRule) (err error) {
+	defer l.changes.Told(c.AreaRules, &err)
 	row := classifierRuleRow{
 		TagID: int64(r.Tag), ModelID: r.Model, Kind: string(r.Kind), Weights: float32s(r.Weights),
 		Bias: r.Bias, CalibA: r.CalibA, CalibB: r.CalibB, Positives: r.Positives, Negatives: r.Negatives,
@@ -125,8 +126,9 @@ func (l *Library) PutClassifierRule(ctx context.Context, r c.ClassifierRule) err
 	})
 }
 
-func (l *Library) DeleteClassifierRule(ctx context.Context, tag c.TagID, model string) error {
-	_, err := l.db.NewDelete().Model((*classifierRuleRow)(nil)).
+func (l *Library) DeleteClassifierRule(ctx context.Context, tag c.TagID, model string) (err error) {
+	defer l.changes.Told(c.AreaRules, &err)
+	_, err = l.db.NewDelete().Model((*classifierRuleRow)(nil)).
 		Where("tag_id = ?", int64(tag)).Where("model_id = ?", model).Exec(ctx)
 	return err
 }

@@ -132,7 +132,8 @@ func (l *Library) ClearClassifierDue(_ context.Context, t c.ClassifierTicket) er
 	return nil
 }
 
-func (l *Library) PutClassifierRule(_ context.Context, r c.ClassifierRule) error {
+func (l *Library) PutClassifierRule(_ context.Context, r c.ClassifierRule) (err error) {
+	defer l.changes.Told(c.AreaRules, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if _, ok := l.tags[r.Tag]; !ok {
@@ -143,7 +144,8 @@ func (l *Library) PutClassifierRule(_ context.Context, r c.ClassifierRule) error
 	return nil
 }
 
-func (l *Library) DeleteClassifierRule(_ context.Context, tag c.TagID, model string) error {
+func (l *Library) DeleteClassifierRule(_ context.Context, tag c.TagID, model string) (err error) {
+	defer l.changes.Told(c.AreaRules, &err)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	delete(l.rules, ruleKey{tag, model})

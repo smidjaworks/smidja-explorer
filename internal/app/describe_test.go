@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -533,5 +534,28 @@ func TestABatchTheHoldCutsShortCostsNoAttempt(t *testing.T) {
 		if j.Model == siglipID && (j.State != c.JobPending || j.Attempts != 0 || !j.NotBefore.IsZero()) {
 			t.Fatalf("a job of the batch the hold cut short: %+v", j)
 		}
+	}
+}
+
+// evidenceWrites counts the library's writes of evidence.
+type evidenceWrites struct {
+	*memlib.Library
+	writes []int // the rows of each PutEvidence
+}
+
+func (l *evidenceWrites) PutEvidence(ctx context.Context, rows []c.Evidence) error {
+	l.writes = append(l.writes, len(rows))
+	return l.Library.PutEvidence(ctx, rows)
+}
+
+// A batch's evidence is written in one transaction, not one per file.
+func TestABatchWritesItsEvidenceAtOnce(t *testing.T) {
+	r := newModelRig(t, describeBatch+4)
+	lib := &evidenceWrites{Library: r.lib}
+	r.describe.lib = lib
+	r.install(t, embedderInfo(siglipID), c.RoleEmbedderImage)
+	r.drain(t)
+	if !slices.Equal(lib.writes, []int{describeBatch, 4}) {
+		t.Errorf("evidence written in parts of %v rows, want one per batch: [%d 4]", lib.writes, describeBatch)
 	}
 }

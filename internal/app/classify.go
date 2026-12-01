@@ -32,6 +32,9 @@ import (
 const (
 	classifyFitBatch = 32
 	classifyNewBatch = 256
+	// classifyWriteBatch is how many files' evidence one transaction
+	// writes.
+	classifyWriteBatch = 256
 	// conditionChunk is how many condition scores one write stores.
 	conditionChunk = 1000
 )
@@ -92,6 +95,17 @@ type Classifier struct {
 
 	mu     sync.Mutex
 	queued []c.FileID
+	held   heldRules
+}
+
+// heldRules are one model's rules as read after the library's write
+// sequence seq marked the rules last (ADR 0051): read again only when a
+// rule was written since.
+type heldRules struct {
+	model string
+	seq   uint64
+	rules []c.ClassifierRule
+	ok    bool
 }
 
 // NewClassifier is the classifier over the library and the vectors, held
@@ -280,7 +294,7 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 	if err != nil {
 		return 0, err
 	}
-	old, err := k.rulesByTag(ctx, model)
+	old, err := k.rulesByTag(ctx, model, tags)
 	if err != nil {
 		return 0, err
 	}
@@ -300,14 +314,41 @@ func (k *Classifier) refitDue(ctx context.Context, m ClassifierModel) (int, erro
 	return len(tickets), nil
 }
 
-// rulesByTag is the model's rules, by tag.
-func (k *Classifier) rulesByTag(ctx context.Context, model string) (map[c.TagID]c.ClassifierRule, error) {
-	rules, err := k.lib.ClassifierRules(ctx, model)
+// rulesByTag is the model's rules of the tags, by tag.
+func (k *Classifier) rulesByTag(ctx context.Context, model string, tags map[c.TagID]c.Tag) (map[c.TagID]c.ClassifierRule, error) {
+	rules, err := k.rules(ctx, model, tags)
 	out := make(map[c.TagID]c.ClassifierRule, len(rules))
 	for _, r := range rules {
 		out[r.Tag] = r
 	}
 	return out, err
+}
+
+// rules is the model's rules of the tags, from those held unless a rule
+// was written since they were read. A tag deleted takes its rule with it
+// without a mark of the rules, so the rules are those of the tags given.
+func (k *Classifier) rules(ctx context.Context, model string, tags map[c.TagID]c.Tag) ([]c.ClassifierRule, error) {
+	seq := k.lib.LastMarked(c.AreaRules)
+	k.mu.Lock()
+	held := k.held
+	k.mu.Unlock()
+	if !held.ok || held.model != model || held.seq != seq {
+		rules, err := k.lib.ClassifierRules(ctx, model)
+		if err != nil {
+			return nil, err
+		}
+		held = heldRules{model: model, seq: seq, rules: rules, ok: true}
+		k.mu.Lock()
+		k.held = held
+		k.mu.Unlock()
+	}
+	out := make([]c.ClassifierRule, 0, len(held.rules))
+	for _, r := range held.rules {
+		if _, ok := tags[r.Tag]; ok {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 // refit fits the tickets' tags and stores their rules: next is the rules
@@ -500,31 +541,35 @@ func (k *Classifier) rescore(ctx context.Context, model string, loaded *vectors.
 	before := classify.Scan(classify.Held(loaded), pick(old), nil)
 	after := classify.Scan(classify.Held(loaded), pick(next), k.watchedTags(tags))
 	isRedone := func(id c.TagID) bool { return redone[id] }
-	for _, file := range classify.Changed(before.Hits, after.Hits) {
-		if err := k.writeHits(ctx, model, file, after.Hits[file], isRedone); err != nil {
-			return err
-		}
+	if err := k.writeHits(ctx, model, classify.Changed(before.Hits, after.Hits), after.Hits, isRedone); err != nil {
+		return err
 	}
 	return k.putConditions(ctx, model, after.Watched)
 }
 
-// writeHits rewrites a file's classifier evidence for the tags scored
-// again; the store marks the file for the merge.
-func (k *Classifier) writeHits(ctx context.Context, model string, file c.FileID, hits []classify.Hit, redone func(c.TagID) bool) error {
-	have, err := k.lib.EvidenceFor(ctx, file)
-	if err != nil {
-		return err
-	}
-	rw := classify.Update(have, file, model, hits, redone)
-	for _, m := range rw.Drop {
-		if err := k.lib.DeleteEvidence(ctx, file, c.ProducerClassifier, m); err != nil {
+// writeHits rewrites the files' classifier evidence for the tags scored
+// again, classifyWriteBatch files a transaction; the store marks the files
+// for the merge.
+func (k *Classifier) writeHits(ctx context.Context, model string, files []c.FileID, hits map[c.FileID][]classify.Hit, redone func(c.TagID) bool) error {
+	for chunk := range slices.Chunk(files, classifyWriteBatch) {
+		have, err := k.lib.EvidenceOf(ctx, c.ProducerClassifier, chunk)
+		if err != nil {
+			return err
+		}
+		var put []c.Evidence
+		var drop []c.EvidenceDrop
+		for _, file := range chunk {
+			rw := classify.Update(have[file], file, model, hits[file], redone)
+			put = append(put, rw.Put...)
+			for _, m := range rw.Drop {
+				drop = append(drop, c.EvidenceDrop{File: file, Producer: c.ProducerClassifier, Model: m})
+			}
+		}
+		if err := k.lib.RewriteEvidence(ctx, put, drop); err != nil {
 			return err
 		}
 	}
-	if len(rw.Put) == 0 {
-		return nil
-	}
-	return k.lib.PutEvidence(ctx, rw.Put)
+	return nil
 }
 
 // putConditions stores the watched tags' scores, a chunk at a time, and
@@ -569,15 +614,13 @@ func (k *Classifier) scoreNew(ctx context.Context, m ClassifierModel) (int, erro
 	if err != nil {
 		return 0, err
 	}
-	rules, err := k.lib.ClassifierRules(ctx, model)
+	rules, err := k.rules(ctx, model, tags)
 	if err != nil {
 		return 0, err
 	}
 	res := classify.Scan(classify.Given(vecs), classify.NewSet(rules, mediumOf(tags)), k.watchedTags(tags))
-	for _, file := range slices.Sorted(maps.Keys(vecs)) {
-		if err := k.writeHits(ctx, model, file, res.Hits[file], nil); err != nil {
-			return 0, err
-		}
+	if err := k.writeHits(ctx, model, slices.Sorted(maps.Keys(vecs)), res.Hits, nil); err != nil {
+		return 0, err
 	}
 	if err := k.putConditions(ctx, model, res.Watched); err != nil {
 		return 0, err

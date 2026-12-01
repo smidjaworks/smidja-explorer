@@ -21,6 +21,7 @@ var changeTests = map[string]func(*testing.T, Store){
 	"NoCountChangesWithoutItsMark": testNoCountChangesWithoutItsMark,
 	"AFailedWriteTellsNothing":     testAFailedWriteTellsNothing,
 	"ChangesAreToldInOrder":        testChangesAreToldInOrder,
+	"LastMarkedFollowsItsAreas":    testLastMarkedFollowsItsAreas,
 }
 
 const (
@@ -30,6 +31,7 @@ const (
 	aR = c.AreaReview
 	aI = c.AreaSites
 	aB = c.AreaBatches
+	aU = c.AreaRules
 )
 
 // writeAreas is every write of contracts.Library with the areas it must
@@ -50,19 +52,21 @@ var writeAreas = map[string]c.Area{
 	"SaveSourceRead": aI, "LinkSource": aI, "ResetSourceReads": aI, "SaveBatches": aB, "CreateBatch": aB, "LabelBatch": aB,
 	// every area
 	"MergeDuplicate": c.AreaAll, "UndoStep": c.AreaAll, "RedoStep": c.AreaAll, "ImportFiles": c.AreaAll,
+	// the classifier's rules, which the classifier holds (no count)
+	"PutClassifierRule": aU, "DeleteClassifierRule": aU,
 	// no count changes
 	"AcceptLicence": 0, "AddIdentityChoice": 0, "AddPaths": 0, "AddPin": 0, "AddToCollection": 0,
 	"AnswerCopy": 0, "AnswerDuplicates": 0, "ClearClassifierDue": 0, "Complete": 0, "CountCrash": 0,
-	"CreateCollection": 0, "DeleteAlias": 0, "DeleteClassifierRule": 0, "DeleteCollection": 0,
+	"CreateCollection": 0, "DeleteAlias": 0, "DeleteCollection": 0,
 	"DeleteEvidence": 0, "DeleteEvidenceOf": 0, "DeleteModel": 0, "DeleteView": 0, "DismissLookalikes": 0,
 	"DropSteps": 0, "Ensure": 0, "EnsureDir": 0, "EnsureDirs": 0, "Fail": 0,
 	"MarkAllMergeDue": 0, "MarkClassifierDue": 0, "MarkMergeDue": 0, "MarkMergeDueFor": 0,
 	"MoveCollection": 0, "MovePin": 0, "MoveView": 0, "NewStep": 0, "PromotePending": 0, "PutAlias": 0,
-	"PutClassifierRule": 0, "PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
+	"PutConditionScores": 0, "PutEvidence": 0, "PutModel": 0, "PutNameKinds": 0,
 	"PutSetting": 0, "PutSource": 0, "PutTag": 0, "RecordSent": 0, "Release": 0, "RemoveFromCollection": 0,
 	"RemovePin": 0, "RenameCollection": 0, "ReorderCollection": 0, "ReplaceCensus": 0,
 	"RequeueAfterCrash": 0, "ResetRunning": 0, "ResetSearch": 0, "ResolveIdentityChoice": 0, "Retry": 0,
-	"RetryFailed": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
+	"RetryFailed": 0, "RewriteEvidence": 0, "SaveSearch": 0, "SaveView": 0, "SetActive": 0, "SetDirOrder": 0, "SetDirShows": 0,
 	"SetDownload": 0, "SetIgnored": 0, "SetMD5": 0, "SetModelState": 0, "SetNotDuplicate": 0, "SetNote": 0,
 	"SetOrigin": 0, "SetPending": 0, "SetProbe": 0, "SetRoleRule": 0, "SetSeries": 0, "SetStepState": 0,
 	"SetTagDescription": 0, "SetTurn": 0, "SetVisible": 0, "Take": 0, "UpdatePin": 0, "UpdateView": 0,
@@ -71,12 +75,12 @@ var writeAreas = map[string]c.Area{
 
 // reads are the methods that change nothing stored, and OnChange.
 var reads = []string{
-	"OnChange",
+	"OnChange", "LastMarked",
 	"Aliases", "Assignments", "Batch", "BatchBriefs", "BatchItems", "BatchList", "BatchOf", "BatchPage",
 	"Batches", "CensusCounts", "Characters", "ChildDirs", "ClassifierDue", "ClassifierRules",
 	"CollectionFiles", "Collections", "CollectionsOf", "ConditionScores", "CountAnswered", "CountJobs",
 	"CountMarkers", "CountMergeDue", "CountModelJobs", "CountTagUsesIn", "CountTags", "CountTagsIn",
-	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor",
+	"DescribeDue", "Dir", "DirByPath", "DuplicateAnswers", "DuplicateHashes", "EvidenceAfter", "EvidenceFor", "EvidenceOf",
 	"ExcludedDirs", "ExistingFiles", "ExportFiles", "ExportIDs", "FailedJobs", "FailedOf", "FileCounts",
 	"Files", "FilesAnswered", "FilesAt", "FilesByContent", "FilesMatching", "FilesToEnrich",
 	"FilesWithEvidence", "HasChildren", "HashCounts", "IdentityChoices", "IgnoredNames", "IsMergeDue",
@@ -461,9 +465,33 @@ var stepWrites = []markedWrite{
 	}},
 }
 
+// ruleWrites are the writes of the classifier's rules.
+var ruleWrites = []markedWrite{
+	{"PutClassifierRule", func(t *testing.T, l Store, s *marksSeed) error {
+		s.start()
+		return l.PutClassifierRule(ctx, aRule(s.tags[3]))
+	}},
+	{"DeleteClassifierRule", func(t *testing.T, l Store, s *marksSeed) error {
+		must(t, l.PutClassifierRule(ctx, aRule(s.tags[2])))
+		s.start()
+		return l.DeleteClassifierRule(ctx, s.tags[2], siglip)
+	}},
+}
+
+// aRule is a phrase rule of the tag.
+func aRule(tag c.TagID) c.ClassifierRule {
+	return c.ClassifierRule{Tag: tag, Model: siglip, Kind: c.RulePhrase, Weights: []float32{1}, CalibA: 1, Version: 1, FittedAt: t0}
+}
+
 // unmarkedWrites are some of the writes that mark nothing: no count may
 // change by them.
 var unmarkedWrites = []markedWrite{
+	{"RewriteEvidence", func(t *testing.T, l Store, s *marksSeed) error {
+		id := s.file(t, l)
+		s.start()
+		return l.RewriteEvidence(ctx, []c.Evidence{rawRow(id, c.ProducerClassifier)},
+			[]c.EvidenceDrop{{File: id, Producer: c.ProducerSidecar}})
+	}},
 	{"PutTag", func(t *testing.T, l Store, s *marksSeed) error {
 		s.start()
 		_, err := l.PutTag(ctx, 0, c.Tag{Type: c.TagGeneral, Name: "neko"})
@@ -506,7 +534,7 @@ var unmarkedWrites = []markedWrite{
 }
 
 // markedWrites are the writes in the order the tests call them.
-var markedWrites = slices.Concat(fileWrites, tagWrites, vocabularyWrites, siteWrites, stepWrites, unmarkedWrites)
+var markedWrites = slices.Concat(fileWrites, tagWrites, vocabularyWrites, siteWrites, stepWrites, ruleWrites, unmarkedWrites)
 
 // recheck is a Recheck item of a tag on a file.
 func recheck(file c.FileID, tag c.TagID) c.ReviewItem {
@@ -649,5 +677,34 @@ func testChangesAreToldInOrder(t *testing.T, l Store) {
 	s.file(t, l)
 	if got := s.told.take(); got != 0 {
 		t.Errorf("told %v after OnChange(nil)", got)
+	}
+}
+
+// LastMarked is the sequence of the last write that marked one of the
+// areas asked: a write of another area leaves it.
+func testLastMarkedFollowsItsAreas(t *testing.T, l Store) {
+	s := seedMarks(t, l)
+	if got := l.LastMarked(c.AreaRules); got != 0 {
+		t.Errorf("rules marked %d before any rule was written", got)
+	}
+	must(t, l.PutClassifierRule(ctx, aRule(s.tags[0])))
+	rules := l.LastMarked(c.AreaRules)
+	if rules == 0 {
+		t.Fatal("a rule written left LastMarked at 0")
+	}
+	s.file(t, l)
+	if got := l.LastMarked(c.AreaRules); got != rules {
+		t.Errorf("a file's writes moved the rules' mark from %d to %d", rules, got)
+	}
+	files := l.LastMarked(c.AreaFiles)
+	if files <= rules {
+		t.Errorf("files marked %d, not after the rule's %d", files, rules)
+	}
+	if got := l.LastMarked(c.AreaFiles | c.AreaRules); got != files {
+		t.Errorf("files or rules marked %d, want the later %d", got, files)
+	}
+	must(t, l.DeleteClassifierRule(ctx, s.tags[0], siglip))
+	if got := l.LastMarked(c.AreaRules); got <= files {
+		t.Errorf("a rule deleted left the rules' mark at %d", got)
 	}
 }

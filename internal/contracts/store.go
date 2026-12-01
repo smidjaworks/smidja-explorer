@@ -302,6 +302,14 @@ type SourceStore interface {
 	LabelBatch(ctx context.Context, step StepID, id BatchID, label string) error
 }
 
+// EvidenceDrop names one model's evidence of a file, every view and kind,
+// for RewriteEvidence to remove.
+type EvidenceDrop struct {
+	File     FileID
+	Producer string
+	Model    string
+}
+
 // EvidenceStore holds raw evidence.
 type EvidenceStore interface {
 	// PutEvidence replaces rows with the same identity (see Evidence), and
@@ -316,6 +324,15 @@ type EvidenceStore interface {
 	// DeleteEvidenceOf is DeleteEvidence for many files in one
 	// transaction; a file not known is passed over.
 	DeleteEvidenceOf(ctx context.Context, files []FileID, producer, model string) error
+	// EvidenceOf is the producer's evidence of each of the files, by file,
+	// in the order EvidenceFor gives; a file with none, or unknown, is left
+	// out.
+	EvidenceOf(ctx context.Context, producer string, files []FileID) (map[FileID][]Evidence, error)
+	// RewriteEvidence removes the drops' evidence and puts the rows in one
+	// transaction, and marks their files for the merge as PutEvidence and
+	// DeleteEvidence do: the classifier's evidence of many files at once
+	// (ADR 0047 §8). A drop or row of a file not known is passed over.
+	RewriteEvidence(ctx context.Context, put []Evidence, drop []EvidenceDrop) error
 	// FilesWithEvidence says which of the files have evidence of the
 	// producer and model, by ID, each once: the files whose photo condition
 	// turned to no and that still hold the photo tagger's evidence (ADR

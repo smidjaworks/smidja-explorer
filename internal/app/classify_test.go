@@ -291,3 +291,43 @@ func TestATaughtMediumWinsAmongTheMedia(t *testing.T) {
 		t.Errorf("photo won on %d files, on %d by its phrase", len(found), len(before))
 	}
 }
+
+// rulesReads counts the reads of the classifier's rules.
+type rulesReads struct {
+	*memlib.Library
+	reads int
+}
+
+func (l *rulesReads) ClassifierRules(ctx context.Context, model string) ([]c.ClassifierRule, error) {
+	l.reads++
+	return l.Library.ClassifierRules(ctx, model)
+}
+
+// The rules are read once while new vectors are scored a batch at a time,
+// and again only after a rule was written (ADR 0051).
+func TestTheRulesAreReadAgainOnlyWhenOneChanged(t *testing.T) {
+	r := newClassifyRig(t)
+	lib := &rulesReads{Library: r.lib}
+	r.k.lib = lib
+	r.pass(t) // fits the media, then scores every file, eight batches
+	if lib.reads > 2 {
+		t.Errorf("the rules were read %d times in a pass of %d batches", lib.reads, rigFiles/classifyNewBatch)
+	}
+	lib.reads = 0
+	r.k.Enqueue(r.files[:classifyNewBatch])
+	r.k.Enqueue(r.files[classifyNewBatch : 2*classifyNewBatch])
+	r.pass(t)
+	if lib.reads != 0 {
+		t.Errorf("the rules were read %d times with none changed", lib.reads)
+	}
+	must(t, r.lib.SetState(r.ctx, 0, r.files[:5], r.tag, c.TagConfirmed))
+	r.pass(t)
+	r.k.Enqueue(r.files[5:6])
+	r.pass(t)
+	if lib.reads != 1 {
+		t.Errorf("the rules were read %d times after one was written, want once", lib.reads)
+	}
+	if got := r.scored(t, r.tag, c.RuleCentroid); got[r.files[5]] < 500 {
+		t.Errorf("the new rule did not score: %v", got[r.files[5]])
+	}
+}

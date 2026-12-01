@@ -19,8 +19,9 @@ import (
 // under the model and view, then its marker row. A file with no tag above
 // the floors still gets its row, so it is not due again.
 
-// record writes each file's answers and ends its job; a file whose answer
-// for any view is an error has that error on its job.
+// record writes each file's answers, the batch's evidence in one
+// transaction, and ends their jobs; a file whose answer for any view is an
+// error has that error on its job.
 func (d *Describe) record(ctx context.Context, role models.Role, files []batchFile, answers []answer) error {
 	byFile := map[c.FileID][]answer{}
 	for _, a := range answers {
@@ -28,19 +29,29 @@ func (d *Describe) record(ctx context.Context, role models.Role, files []batchFi
 	}
 	info := role.Info()
 	labels := labelIndex(info.Vocabulary.Labels)
-	written := []c.FileID{}
+	var done []c.Job
+	var rows []c.Evidence
 	for _, f := range files {
 		got := byFile[f.job.File]
 		if err := firstError(got, len(f.views)); err != nil {
 			d.failed(ctx, f.job, err)
 			continue
 		}
-		if err := d.write(ctx, info, labels, got); err != nil {
-			d.retryAll([]c.Job{f.job}, retryReason(err))
+		r, err := d.rows(ctx, info, labels, got)
+		if err != nil {
+			d.retryAll(append(done, f.job), retryReason(err))
 			return err
 		}
-		d.finish(ctx, f.job)
-		written = append(written, f.job.File)
+		rows, done = append(rows, r...), append(done, f.job)
+	}
+	if err := d.lib.PutEvidence(ctx, rows); err != nil {
+		d.retryAll(done, retryReason(err))
+		return err
+	}
+	written := make([]c.FileID, 0, len(done))
+	for _, j := range done {
+		d.finish(ctx, j)
+		written = append(written, j.File)
 	}
 	d.counted(info.ID, len(written))
 	d.tell(role, written)
@@ -64,14 +75,15 @@ func firstError(got []answer, views int) error {
 	return nil
 }
 
-// write stores one file's answers.
-func (d *Describe) write(ctx context.Context, info c.ModelInfo, labels map[labelKey]int32, got []answer) error {
+// rows are one file's evidence rows; an embedding's vectors are stored
+// on the way, before their markers.
+func (d *Describe) rows(ctx context.Context, info c.ModelInfo, labels map[labelKey]int32, got []answer) ([]c.Evidence, error) {
 	at := time.Now()
 	rows := make([]c.Evidence, 0, len(got))
 	for _, a := range got {
 		if info.Producer == c.ProducerEmbedder {
 			if err := d.vectors.PutVector(ctx, info.ID, a.file, a.ref, a.vector); err != nil {
-				return err
+				return nil, err
 			}
 			rows = append(rows, embeddingMarker(a.file, a.ref, info.ID, at))
 			continue
@@ -82,7 +94,7 @@ func (d *Describe) write(ctx context.Context, info c.ModelInfo, labels map[label
 			Kind: kind, Payload: payload, CreatedAt: at,
 		})
 	}
-	return d.lib.PutEvidence(ctx, rows)
+	return rows, nil
 }
 
 // labelKey finds a label by its name and namespace.
