@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -175,7 +176,7 @@ func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 		if !free(path) {
 			return api.UndoFileTaken
 		}
-		if err := os.Mkdir(path, 0o755); err != nil {
+		if err := k.Files.MakeDir(ctx, path); err != nil {
 			return api.UndoFileFailed
 		}
 		if _, err := k.Lib.EnsureDir(ctx, path); err != nil {
@@ -190,6 +191,29 @@ func (k *Core) newFolder(ctx context.Context, path string, back bool) string {
 		return api.UndoFileFailed
 	}
 	return ""
+}
+
+// makeDirs makes the folder at path and every folder missing above it,
+// one at a time through the gateway; a folder there already is kept.
+func makeDirs(ctx context.Context, files c.Files, path string) error {
+	if info, err := os.Stat(path); err == nil {
+		if info.IsDir() {
+			return nil
+		}
+		return fmt.Errorf("make %s: %w", path, c.ErrNameTaken)
+	}
+	if parent := filepath.Dir(path); parent != path {
+		if err := makeDirs(ctx, files, parent); err != nil {
+			return err
+		}
+	}
+	err := files.MakeDir(ctx, path)
+	if errors.Is(err, c.ErrNameTaken) {
+		if info, serr := os.Stat(path); serr == nil && info.IsDir() {
+			return nil // made meanwhile
+		}
+	}
+	return err
 }
 
 // relist lists a folder again, so the library follows what an undo did.
@@ -261,14 +285,14 @@ func (k *Core) deleteAgain(ctx context.Context, paths []c.PathChange) (api.UndoR
 // turnMove moves files and folders back where they were, or there again,
 // through the transfer engine.
 func turnMove(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
-	return k.transferBack(transfer.Move, paths, back, true)
+	return k.transferBack(ctx, transfer.Move, paths, back, true)
 }
 
 // turnCopy sends the copies to the recycle bin, which needs deleting to be
 // allowed (ADR 0033), or copies again.
 func turnCopy(k *Core, ctx context.Context, paths []c.PathChange, back bool) (api.UndoResult, error) {
 	if !back {
-		return k.transferBack(transfer.Copy, paths, false, false)
+		return k.transferBack(ctx, transfer.Copy, paths, false, false)
 	}
 	if !k.deleteAllowed(ctx) {
 		return api.UndoResult{Reason: api.UndoDeleteOff}, nil
@@ -319,7 +343,7 @@ func (k *Core) removeMade(ctx context.Context, paths []c.PathChange) {
 // transferBack starts the transfer that turns a move or a copy: the files
 // and folders that may go, each to its own path. The folders the step made
 // are made first going forward; going back they are left, empty.
-func (k *Core) transferBack(op transfer.Op, paths []c.PathChange, back, sameTime bool) (api.UndoResult, error) {
+func (k *Core) transferBack(ctx context.Context, op transfer.Op, paths []c.PathChange, back, sameTime bool) (api.UndoResult, error) {
 	if k.Transfers == nil {
 		return api.UndoResult{}, errNotBuilt()
 	}
@@ -329,7 +353,7 @@ func (k *Core) transferBack(op transfer.Op, paths []c.PathChange, back, sameTime
 		from, to := ends(p, back)
 		if p.Before == "" {
 			if !back {
-				logError("undo: making "+to, os.MkdirAll(to, 0o755))
+				logError("undo: making "+to, makeDirs(ctx, k.Files, to))
 			}
 			continue
 		}
@@ -337,7 +361,7 @@ func (k *Core) transferBack(op transfer.Op, paths []c.PathChange, back, sameTime
 			leave(&r, from, why)
 			continue
 		}
-		logError("undo: making "+filepath.Dir(to), os.MkdirAll(filepath.Dir(to), 0o755))
+		logError("undo: making "+filepath.Dir(to), makeDirs(ctx, k.Files, filepath.Dir(to)))
 		req.Sources, req.To = append(req.Sources, from), append(req.To, to)
 	}
 	if len(req.Sources) == 0 {

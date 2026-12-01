@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,8 +16,9 @@ import (
 )
 
 // The export (ADR 0046 §4): one JSON Lines file, written where the owner
-// picks and never into a library folder, under a temporary name renamed
-// when whole. The files are read exportChunk at a time, each chunk in its
+// picks and never into a library folder, through Files.CreateNew (ADR 0050):
+// under a part name of its own, given its name when whole and only if the
+// name is still free, so no file of the owner's is emptied or replaced. The files are read exportChunk at a time, each chunk in its
 // own read, with a turn at the pause and the governor before each.
 
 // exportChunk is how many files are read and written at a time.
@@ -85,16 +87,16 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 		return err
 	}
 	k.setExchange(true, func(x *api.Exchange) { x.State, x.Total = api.ExchangeWriting, len(ids) })
-	part, err := exchange.NewPart(job.path)
+	part, err := k.Files.CreateNew(ctx, job.path)
 	if err != nil {
 		return exportUnwritten(job.path, err)
 	}
-	scratch, err := part.TempPart(filepath.Base(job.path) + ".files")
+	scratch, err := k.newScratch()
 	if err != nil {
 		part.Abandon()
 		return exportUnwritten(job.path, err)
 	}
-	defer exchange.DropScratch(scratch)
+	defer dropScratch(scratch)
 	w := &exportWriter{vocab: vocab, body: exchange.NewWriter(scratch), tags: map[c.TagID]bool{}, batches: map[c.BatchID]bool{}}
 	if err := k.writeFiles(ctx, w, ids); err != nil {
 		part.Abandon()
@@ -110,7 +112,7 @@ func (k *Core) runExport(ctx context.Context, job exportJob) error {
 
 // exportUnwritten is a write of the export that failed.
 func exportUnwritten(path string, err error) error {
-	if errors.Is(err, exchange.ErrExists) {
+	if errors.Is(err, c.ErrNameTaken) {
 		return fail(api.APIInvalid, api.ReasonNameTaken, "A file has this name already", map[string]string{"name": filepath.Base(path)})
 	}
 	return fail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the export",
@@ -173,8 +175,8 @@ func sourceLine(s c.Source) exchange.Source {
 }
 
 // finishExport writes the header and the vocabulary, then the file lines,
-// and gives the file its name.
-func (k *Core) finishExport(job exportJob, part *exchange.Part, scratch *os.File, w *exportWriter) (api.ExportResult, error) {
+// and gives the file its name. A failure drops the part.
+func (k *Core) finishExport(job exportJob, part c.NewFile, scratch *os.File, w *exportWriter) (api.ExportResult, error) {
 	tags := w.tags
 	if job.in == 0 {
 		tags = nil // every tag of the library
@@ -183,35 +185,49 @@ func (k *Core) finishExport(job exportJob, part *exchange.Part, scratch *os.File
 	}
 	lines := w.vocab.vocabLines(tags, w.batches)
 	header := k.exportHeader(job, w, lines)
-	out := exchange.NewWriter(part.File())
-	for _, line := range append([]any{header}, lines...) {
-		if err := out.Write(line); err != nil {
-			part.Abandon()
-			return api.ExportResult{}, exportUnwritten(job.path, err)
-		}
-	}
-	err := out.Flush()
-	if err == nil {
-		err = exchange.CopyInto(part.File(), scratch)
-	}
-	if err != nil {
+	counted := &countingWriter{w: part}
+	if err := writeExport(counted, scratch, append([]any{header}, lines...)); err != nil {
 		part.Abandon()
 		return api.ExportResult{}, exportUnwritten(job.path, err)
 	}
-	if err := part.Finish(); err != nil {
+	if err := part.Commit(); err != nil {
 		return api.ExportResult{}, exportUnwritten(job.path, err)
 	}
 	result := api.ExportResult{
 		Path: job.path, Files: w.files, Tags: header.Counts.Tags, Aliases: header.Counts.Aliases,
-		Collections: header.Counts.Collections, Views: header.Counts.Views,
-	}
-	if info, err := os.Stat(job.path); err == nil {
-		result.Bytes = info.Size()
+		Collections: header.Counts.Collections, Views: header.Counts.Views, Bytes: counted.n,
 	}
 	if job.in == 0 {
 		k.recordExport(job.path, time.UnixMilli(header.ExportedAt))
 	}
 	return result, nil
+}
+
+// writeExport writes the header and vocabulary lines, then the file lines
+// the scratch holds.
+func writeExport(to io.Writer, scratch *os.File, lines []any) error {
+	out := exchange.NewWriter(to)
+	for _, line := range lines {
+		if err := out.Write(line); err != nil {
+			return err
+		}
+	}
+	if err := out.Flush(); err != nil {
+		return err
+	}
+	return copyScratch(to, scratch)
+}
+
+// countingWriter counts the bytes written through it.
+type countingWriter struct {
+	w io.Writer
+	n int64
+}
+
+func (cw *countingWriter) Write(p []byte) (int, error) {
+	n, err := cw.w.Write(p)
+	cw.n += int64(n)
+	return n, err
 }
 
 // withSeries adds the series of the characters among the tags.

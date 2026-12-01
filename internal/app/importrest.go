@@ -1,13 +1,9 @@
 package app
 
 import (
-	"bufio"
-	"errors"
-	"fmt"
 	"log"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"reflib/internal/api"
@@ -158,30 +154,4 @@ func (k *Core) lookAgain() error {
 		roots = append(roots, api.RootChoice{ID: r.ID, Path: r.Path})
 	}
 	return k.startImport(path, roots)
-}
-
-// saveUnmatched writes the list of the files not matched as text, one a
-// line: the path below its root, its size, why, and what it carried.
-func (k *Core) saveUnmatched(path string) error {
-	files, err := k.unmatched(0)
-	if err != nil {
-		return err
-	}
-	if len(files) == 0 {
-		return errNoUnmatched()
-	}
-	out, err := os.Create(path)
-	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
-	}
-	w := bufio.NewWriter(out)
-	for _, f := range files {
-		fmt.Fprintf(w, "%s\t%d\t%s\ttags=%d\tnote=%t\tcollections=%s\r\n",
-			f.Path, f.Size, f.Reason, f.Tags, f.Note, strings.Join(f.Collections, ","))
-	}
-	err = errors.Join(w.Flush(), out.Close())
-	if err != nil {
-		return withDetail(api.APIFileSystem, api.ReasonExportUnwritten, "Could not write the list", err)
-	}
-	return nil
 }
