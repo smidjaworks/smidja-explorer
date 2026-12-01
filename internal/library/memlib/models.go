@@ -58,8 +58,9 @@ func newPhase4() phase4 {
 	}
 }
 
-// seededMedia are the medium tags a new library has, as the migration
-// 20261201000040_medium_tags of sqlitelib seeds them (ADR 0047 §8).
+// seededMedia are the medium tags a new library has, as the migrations
+// 20261201000040_medium_tags and 20261204000010_medium_ai_generated of
+// sqlitelib seed them (ADR 0047 §8).
 var seededMedia = [][2]string{
 	{"photo", "a photograph"},
 	{"illustration", "a digital illustration or painting"},
@@ -67,6 +68,7 @@ var seededMedia = [][2]string{
 	{"3D render", "a 3D rendered image"},
 	{"screenshot", "a screenshot of a computer screen, an app or a game"},
 	{"pixel art", "pixel art"},
+	{"AI-generated", "an AI-generated image"},
 }
 
 // seedMedia puts the medium tags in a new library.

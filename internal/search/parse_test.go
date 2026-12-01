@@ -46,6 +46,9 @@ func TestParse(t *testing.T) {
 		{`-Artist:"xyz art" META:wip`, Parsed{Tags: []TagTerm{
 			{Name: "xyz art", Type: c.TagArtist, Negated: true}, {Name: "wip", Type: c.TagMeta},
 		}}},
+		{"medium:AI-generated -medium:ai-generated", Parsed{Tags: []TagTerm{
+			{Name: "AI-generated", Type: c.TagMedium}, {Name: "ai-generated", Type: c.TagMedium, Negated: true},
+		}}},
 		{"artist:re:zero", Parsed{Tags: []TagTerm{{Name: "re:zero", Type: c.TagArtist}}}},
 		{"person:", Parsed{}},
 		{"a:alpha c:miku wip:coat", Parsed{Words: []c.SearchWord{word("a:alpha"), word("c:miku"), word("wip:coat")}}},

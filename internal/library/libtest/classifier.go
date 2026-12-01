@@ -420,8 +420,8 @@ func testLookalikeAnswersAreExported(t *testing.T, l Store) {
 	}
 }
 
-// A new library has the medium tags of ADR 0013, each with its phrase,
-// each due for the classifier.
+// A new library has the medium tags of ADR 0013, AI-generated among them,
+// each with its phrase, each due for the classifier.
 func testTheMediumTagsAreSeeded(t *testing.T, l Store) {
 	media, err := l.Tags(ctx, c.TagMedium)
 	must(t, err)
@@ -429,6 +429,7 @@ func testTheMediumTagsAreSeeded(t *testing.T, l Store) {
 		"photo": "a photograph", "illustration": "a digital illustration or painting",
 		"sketch": "a rough pencil or ink sketch", "3D render": "a 3D rendered image",
 		"screenshot": "a screenshot of a computer screen, an app or a game", "pixel art": "pixel art",
+		"AI-generated": "an AI-generated image",
 	}
 	got := map[string]string{}
 	ids := []c.TagID{}
