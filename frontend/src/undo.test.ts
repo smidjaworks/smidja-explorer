@@ -111,4 +111,20 @@ describe("undo and redo", () => {
     expect(api.undoTo).toHaveBeenCalledWith(2);
     await vi.waitFor(() => expect(u.history.value?.steps.map((s) => s.state)).toEqual(["undone", "undone", "done"]));
   });
+
+  it("tells those listening after each undo, redo and undo to here, not when a step is made", async () => {
+    const { u, fake } = await started();
+    const heard = vi.fn<() => void>();
+    const stop = u.onWalked(heard);
+    fake.made({ action: "duplicates.keep_copy", files: 1 });
+    await vi.waitFor(() => expect(u.history.value?.steps.length).toBe(1));
+    expect(heard).not.toHaveBeenCalled();
+    await u.undo();
+    await u.redo();
+    await u.undoTo(1);
+    expect(heard).toHaveBeenCalledTimes(3);
+    stop();
+    await u.redo();
+    expect(heard).toHaveBeenCalledTimes(3);
+  });
 });
