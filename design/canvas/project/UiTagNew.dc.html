@@ -89,8 +89,8 @@ body{margin:0}
 <span style="font-size: 12px; font-weight: 600; color: var(--mute)">Merge into…: a name no tag has</span>
 <x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" label="Merge &quot;raiden&quot; into" value="raiden shogun" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.Menu" items="{{mergeMenu}}"></x-import>
-<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Merged &quot;raiden&quot; into the new tag &quot;raiden shogun&quot;: 28 files</x-import></div>
-<span style="color: var(--mute)">Tags that match come first, as today. When no tag of that kind has the very text typed, the last row offers to make it. The new tag has the kind of the tag merged, since a merge stays within one kind. Choosing it makes the tag and merges into it: one step of undo (Q4, Q5).</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Renamed &quot;raiden&quot; to &quot;raiden shogun&quot;; &quot;raiden&quot; is kept as an other name</x-import></div>
+<span style="color: var(--mute)">Tags that match come first, as today. When no tag of that kind has the very text typed, the last row offers the rename: the tag takes the new name and keeps its old one as an other name, so nothing moves and its kind stays. One step of undo.</span>
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -129,7 +129,7 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Agreed with the owner</span>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
@@ -171,7 +171,7 @@ const rows = [
 const mergeMenu = [
   { label: 'raiden mei', hint: 'Character · 12' },
   '-',
-  { label: 'New character tag "raiden shogun"', hint: 'Then merge', active: true },
+  { label: 'Rename to "raiden shogun" and keep "raiden" as an other name', active: true },
 ];
 const aliasMenu = [
   { label: 'yae', hint: 'General · 3' },
@@ -191,7 +191,7 @@ const rules = [
   { n: '2', text: 'The name takes a kind prefix as the tag field does (board 26): character:, series: (or copyright:), person:, artist:, medium:, subject:, general:, meta:. An unknown prefix is part of the name. The prefix and the picker always agree.' },
   { n: '3', text: 'Refused, as everywhere: a name a tag of that kind has (the button becomes "Open" that tag), and a name that is another tag\'s other name, in any kind (ADR 0049 D1). The same name in another kind is allowed and said under the field.' },
   { n: '4', text: 'Afterwards the new tag is chosen in the list, its panel open; the toast has Undo. Making a tag is one step of undo.' },
-  { n: '5', text: 'Where a tag is picked to merge into or to map a name to, the list\'s last row is "New <kind> tag "<text>"" whenever no tag of that kind has the very text. Choosing it makes the tag and does the merge or the mapping, as one step of undo.' },
+  { n: '5', text: 'Where a tag is picked to map a name to (Review\'s Another name for…), the list\'s last row is "New <kind> tag "<text>"" whenever no tag of that kind has the very text; choosing it makes the tag and maps the name, as one step of undo. In Merge into… that row is "Rename to "<text>" and keep "<name>" as an other name": merging into a tag that does not exist is a rename.' },
   { n: '6', text: 'The new tag\'s kind: the merged tag\'s in Merge into…, the name\'s in Another name for…. Merging stays within one kind; a stated kind is never crossed.' },
   { n: '7', text: 'Merge: two tags are one thing; the files move and the name merged away becomes an other name of the tag kept. Other name: another way to write a tag; no files move.' },
   { n: '8', text: 'Where both are offered (the tag\'s panel, Review\'s New name panel) one line under the actions says when to use which, and the Disclosure "Merge or other name?" explains both with an example.' },
@@ -201,7 +201,7 @@ const questions = [
   { n: 'Q1', text: '"New tag" is a quiet button with a plus at the right of the find field; Ctrl+N opens its dialog while the Tags tab is open.' },
   { n: 'Q2', text: 'Without a prefix the kind starts as the one chosen at the left; under All tags it starts as General.' },
   { n: 'Q3', text: 'A new tag on no file is listed under "On no file" like any other, and "Delete them all" takes it too; Undo brings it back.' },
-  { n: 'Q4', text: 'Merging into a new tag is the same as renaming the tag and keeping its old name as an other name. Drawn as asked; or should the last row say "Rename to "raiden shogun" and keep "raiden" as an other name" instead?' },
+  { n: 'Q4', text: 'Merge into a name no tag has is a rename: the last row says "Rename to "raiden shogun" and keep "raiden" as an other name".' },
   { n: 'Q5', text: 'In the two pickers a kind prefix is not read: the kind is fixed by the merge or by the name, as rule 6 says.' },
   { n: 'Q6', text: 'The Disclosure "Merge or other name?" is closed at first and stays as the owner last left it, in both places.' },
 ];
