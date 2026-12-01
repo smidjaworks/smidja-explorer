@@ -63,7 +63,13 @@ describe("the background work's pill", () => {
         .map((b) => b.textContent),
     ).toEqual(["Paused: a game is running"]);
     fake.governor("battery");
-    expect(await screen.findByText("Paused: on battery")).toBeTruthy();
+    expect(await screen.findByText("Paused while on battery")).toBeTruthy();
+    // On battery the pill offers Resume now, which asks first (board 61).
+    expect(
+      within(screen.getByRole("status"))
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Paused while on battery", "Resume now"]);
     fake.governor("");
     expect(await screen.findByText("Thumbnails 2 of 12")).toBeTruthy();
     fake.governor("game");

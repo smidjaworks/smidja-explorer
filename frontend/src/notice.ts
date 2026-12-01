@@ -149,6 +149,18 @@ export interface TaggerChosen {
   made: boolean;
 }
 
+/** A kind of background work resumed with "Resume now" (board 61): its name. */
+export interface Resumed {
+  kind: "resumed";
+  name: string;
+}
+
+/** Held work run now with "Resume now" (board 61), until the run-now limit; Stop ends it. */
+export interface RunningNow {
+  kind: "runningNow";
+  untilMs: number;
+}
+
 export type Notice =
   | Counted
   | Renamed
@@ -170,7 +182,9 @@ export type Notice =
   | PhotoRuleSet
   | ModelsMoved
   | LookalikesMoved
-  | TaggerChosen;
+  | TaggerChosen
+  | Resumed
+  | RunningNow;
 
 export const notice = signal<Notice | null>(null);
 

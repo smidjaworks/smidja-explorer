@@ -96,8 +96,9 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="idle">Up to date</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok">Working</x-import>
 <x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume now">Paused while on battery</x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">Paused by you for an hour</x-import>
-<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Working · 2 kinds paused</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">Paused until 15:10</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Thumbnails 380 of 2,410 · 2 kinds paused</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">2 kinds paused by you</x-import>
 </div>
 <span style="color: var(--mute)">On battery the pill now has Resume now, which asks first (part 0, decision 3); before, it had no button. Kinds paused one by one do not take the pill's place: it says the rest works and how many are paused.</span>
 </div>
@@ -144,6 +145,10 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
 <sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="As built 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{asBuilt}}" as="q" hint-placeholder-count="11"><span>{{q}}</span></sc-for>
+</div>
 </div>
 
 </div>
@@ -179,7 +184,7 @@ const groups = [
   { title: 'Models', note: 'On the graphics card, one batch of 16 at a time; one pause for all of them', action: 'Pause the models', cards: [
     card('Image similarity', 'held', 'Held: another program is using the graphics card', { detail: 'SigLIP 2 so400m', reason: 'since 12:31', count: '41,208 of 150,000', value: 41208, max: 150000, actions: [R, F(4)] }),
     card('Tags', 'held', 'Held: another program is using the graphics card', { detail: 'PixAI tagger v0.9', reason: 'since 12:31', count: '31,960 of 150,000', value: 31960, max: 150000, actions: [R, F(6)] }),
-    card('Photo tags', 'failed', 'Stopped: the model crashed 3 times', { detail: 'JoyTag', count: '2,140 of 8,412 photos', now: 'The other models go on. Start again counts its crashes from 0.', actions: [{ label: 'Start again' }, F(4)] }),
+    card('Photo tags', 'failed', "Stopped: the models' worker crashed too often", { detail: 'JoyTag', count: '2,140 of 8,412 photos', actions: [{ label: 'Start again' }, F(4)] }),
   ] },
   { title: 'From what the models found', note: 'Starts when a model has written', action: '', cards: [
     card('Tags from your examples', 'waiting', 'Waiting for image similarity', { count: '12 tags due', actions: [P] }),
@@ -261,7 +266,20 @@ const questions = [
   { n: 'Q6', text: "The limits' words as drawn, units in the label." },
   { n: 'Q7', text: "Three cards to a row on a wide window; board 6's single list of lines goes." },
 ];
-return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions };
+const asBuilt = [
+  `The pill keeps "Paused until 15:10" for Pause for an hour, and stays hidden while everything is up to date, as on board 6.`,
+  `Kinds paused one by one follow the pill's own words ("Thumbnails 380 of 2,410 · 2 kinds paused"); with nothing else to say the pill reads "2 kinds paused by you", warn, with Resume (all).`,
+  `Go counts crashes per model only inside the worker's supervisor, not in JobStatus: when the worker gives up, every model card says "Stopped: the models' worker crashed too often" with Start again. A failed write or a full drive stops the cards it holds, with Try again; a damaged library has no button.`,
+  `Resume now is also the strip's primary button while the models are held by the battery or a full-screen program (Run now cannot pass them), and a quiet button while light work is held by them; both ask first, without naming a kind.`,
+  `The battery question names the kind pressed in quotes: not only "Look-alike groups". The override's heading and pill say "Running now, on battery too", or "Running now, past the full-screen program" when that was the hold.`,
+  `Upkeep folded is its heading alone, its note "All up to date · Last finished 09:14"; a paused card unfolds it.`,
+  `A limit that is not a whole number says "Type a whole number, such as 10." under its field. A value is stored on Enter or on leaving the field.`,
+  `Resume now on a held card says "Running the models now, until 14:31" with Stop; on a paused card "<name> resumed".`,
+  `The 2 hours in board 7's Run now hint and in the Queue's Run now text are the run-now limit with its value.`,
+  `A paused kind leaves the pill: with the thumbnails paused the pill does not count them, and the Queue's heading reads "1 kind paused by you" with the kinds named ("Look-alike groups waits until you resume it. Everything else is up to date.").`,
+  `Back to the defaults also clears a refused value from its field.`,
+];
+return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions, asBuilt };
 }
 }
 </script>

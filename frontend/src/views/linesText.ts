@@ -27,6 +27,24 @@ export function lineName(l: api.JobStatus): string {
   return t(`lines.name.${kind}`);
 }
 
+/** A card's name (board 61): a model's work, such as "Tags", with the model beside it in its detail. */
+export function cardName(l: api.JobStatus): string {
+  const role = kindOf(l) === "describe" ? roleOf(l) : undefined;
+  return role ? roleWork(role) : lineName(l);
+}
+
+/** The words beside a card's name: the model of a model's card; "" for none. */
+export const cardDetail = (l: api.JobStatus): string => (kindOf(l) === "describe" && roleOf(l) ? nameOf(l.model) : "");
+
+/** "since 09:40" today, else "since" a short date and time; "" for not known (board 61, Q2). */
+export function sinceText(ms: number, now = Date.now()): string {
+  if (ms <= 0) return "";
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  return ms >= today
+    ? t("lines.since.today", { time: formatTime(ms) })
+    : t("lines.since.date", { date: formatShortDateTime(ms) });
+}
+
 /** Why a line is held or paused, as the pill says it. */
 function heldWords(reason: string): string {
   const heavy = jobs.heavyHold(reason);

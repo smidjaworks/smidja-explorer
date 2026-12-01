@@ -76,6 +76,7 @@ import { fakeExchange, type ExchangeData } from "./fakeExchange";
 import { fakeFileWork, type FileWorkData } from "./fakeFileWork";
 import { fakeIdentity, matchOf, splitKind, type IdentityData } from "./fakeIdentity";
 import { fakeModels, type HeavyState, type ModelsData } from "./fakeModels";
+import { fakeQueue, PAUSABLE_KINDS, type LimitsData } from "./fakeQueue";
 import { fakePins } from "./fakePins";
 import { fakeUndo, type Answer, type Made } from "./fakeUndo";
 import { fakeDuplicates, type DuplicateData } from "./fakeDuplicates";
@@ -141,6 +142,8 @@ export interface Controls {
   heavy: (state: HeavyState) => void;
   /** Sends worker.state ready with these models loaded. */
   loaded: (models: string[]) => void;
+  /** The limits of Settings › Background work (board 61), as the fake stores them. */
+  limits: LimitsData;
   /** Sends describe.progress to whoever listens. */
   describe: (now: DescribeProgress) => void;
   /** Records a step of undo, as a part of the Go side does after a change. */
@@ -1233,6 +1236,28 @@ function fakeEvents() {
   const resets = listeners<[]>();
   const jobs = listeners<[number, JobStatus[]]>();
   const background = listeners<[BackgroundState]>();
+  const idleBackground: BackgroundState = {
+    rev: 0,
+    light: "run",
+    heavy: "run",
+    reason: "",
+    untilMs: 0,
+    heavyReason: "",
+    override: "",
+    overrideHolds: false,
+    pausedKinds: [],
+  };
+  let last = idleBackground;
+  /** Sends background.state, kept as the last one sent. */
+  const sendBackground = (state: BackgroundState): void => {
+    last = state;
+    background.send(state);
+  };
+  /** Sends background.state with these fields changed, the rest as last sent. */
+  const patchBackground = (patch: Partial<BackgroundState>): void => {
+    rev++;
+    sendBackground({ ...last, ...patch, rev });
+  };
   const workers = listeners<[WorkerState]>();
   const thumbs = listeners<[number[], boolean]>();
   const tagChanges = listeners<[number[], boolean]>();
@@ -1272,13 +1297,13 @@ function fakeEvents() {
           overrideHolds: false,
           pausedKinds: [],
         };
-    background.send(state);
+    sendBackground(state);
   };
   /** Sends background.state as the governor does when it holds the work, or lets it go. */
   const governor = (reason: string): void => {
     rev++;
     const light = reason === "" ? "run" : "paused";
-    background.send({
+    sendBackground({
       rev,
       light,
       heavy: light,
@@ -1293,7 +1318,7 @@ function fakeEvents() {
   /** Sends background.state with the models held, or an override, as phase 4's governor does. */
   const heavy = (h: HeavyState): void => {
     rev++;
-    background.send({ rev, reason: "", overrideHolds: false, pausedKinds: [], ...h });
+    sendBackground({ rev, reason: "", overrideHolds: false, pausedKinds: [], ...h });
   };
   const spies = {
     onDirsChanged: vi.fn(dirs.on),
@@ -1381,6 +1406,7 @@ function fakeEvents() {
     [dirs, resets, jobs, background, workers, thumbs, tagChanges, missed, passes].forEach((l) => l.reset());
     ended = [];
     rev = 0;
+    last = idleBackground;
     workerRev = 1;
     failed = [];
   };
@@ -1412,6 +1438,7 @@ function fakeEvents() {
     sendActivity,
     governor,
     heavy,
+    patchBackground,
     loaded,
     workerState,
     fail,
@@ -1670,7 +1697,9 @@ export function fakeApi() {
   const fileWork = fakeFileWork();
   const modelParts = fakeModels(refused.act, rejection, events.heavy);
   const compareParts = fakeCompare(refused.act, rejection);
+  const queueParts = fakeQueue(rejection, events.patchBackground);
   const parts = [
+    queueParts,
     modelParts,
     compareParts,
     refused,
@@ -1720,6 +1749,7 @@ export function fakeApi() {
     ...fileWork.spies,
     ...modelParts.spies,
     ...compareParts.spies,
+    ...queueParts.spies,
   };
   const controls: Controls = {
     broken: dirs.broken,
@@ -1786,6 +1816,7 @@ export function fakeApi() {
     modelsChanged: modelParts.changed,
     modelProgress: modelParts.progress,
     compare: compareParts.data,
+    limits: queueParts.data,
     compared: compareParts.send,
     reset: () => {
       parts.forEach((part) => part.reset());
@@ -1861,6 +1892,9 @@ export function fakeApi() {
     CHECK_PASSED: "passed",
     ACTIVITY_KEPT: 20,
     ALL_KINDS: "all",
+    PAUSABLE_KINDS,
+    REASON_KIND_NOT_PAUSABLE: "kind_not_pausable",
+    REASON_LIMIT_OUT_OF_RANGE: "limit_out_of_range",
     FILE_LOG_LEVELS: ["off", "counted", "every"],
     FILE_LOG_CHANGE: "change",
     FILE_LOG_READ: "read",

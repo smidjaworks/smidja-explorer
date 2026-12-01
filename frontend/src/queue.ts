@@ -28,23 +28,17 @@ export type Heading =
   | { kind: "held"; reason: jobs.HoldReason }
   | { kind: "heavyHeld"; hold: jobs.HeavyHold; program: string }
   | { kind: "runNow"; untilMs: number }
+  | { kind: "override"; untilMs: number }
   | { kind: "stopped"; stop: jobs.Stop }
   | { kind: "idle" };
 
 /** The heading, from the pill's own reading of the work (board 6: the pill says one reason, the queue the same with more words). */
 export function heading(): Heading {
   const pill = jobs.pill(s.worker.value?.state);
-  if (!pill || pill.kind === "failed") return { kind: "idle" }; // the failures have their own panel
+  // The failures have their own panel; the kinds paused one by one their own fact in the strip.
+  if (!pill || pill.kind === "failed" || pill.kind === "kindsPaused") return { kind: "idle" };
   if (pill.kind === "progress" || pill.kind === "models") return { kind: "running" };
   return pill;
-}
-
-/** How far the thumbnails are: made since the queue was last empty, of all there are to make. */
-export function progress(): { done: number; total: number } {
-  const t = jobs.thumbnails.value;
-  const left = t ? t.pending + t.running : 0;
-  const done = t?.done ?? 0;
-  return { done, total: done + left };
 }
 
 /** Reads the failed files again. A failed read leaves the list as it was. */

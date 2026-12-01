@@ -1,31 +1,32 @@
-// The queue's parts of phase 4 (board 6): the heading while the models are
-// held, while "Run now" or "Pause for an hour" is in force, with "Run now",
-// "Pause for an hour" and the settings; the backlog of each model with an
-// estimate of the time left; the models the worker has loaded and the
-// card's memory. The only markup written here is layout.
+// The summary strip's heading parts (boards 6 and 61): the heading's two
+// lines; Pause all, a menu of an hour or until you resume, and Settings;
+// "Pause for an hour" in force; "Run now", also past the battery and a
+// full-screen program; the models held, with "Run now" or, on battery,
+// "Resume now", which asks first; the worker's models and the card's
+// memory. The only markup written here is layout.
 
 import type { JSX } from "preact";
 import * as bg from "../bgrules";
 import { formatNumber, formatPercent, formatTime, t } from "../i18n";
 import * as jobs from "../jobs";
+import { runNowMinutes } from "../limits";
 import { nameOf } from "../modelnames";
+import * as resume from "../resumenow";
 import { section } from "../settings";
 import * as s from "../state";
 import { openSettings } from "../tabs";
-import { Button, Heading } from "../ui";
+import { Button, Heading, MenuButton } from "../ui";
 import { heldText, hourText, leftText } from "./workText";
 
 export interface HeadingTextProps {
   title: string;
   text: string;
-  /** Colours the title: warn while paused, danger while stopped. */
-  tone?: "warn" | "danger";
 }
 
-/** The heading's two lines. */
-export function HeadingText({ title, text, tone }: HeadingTextProps): JSX.Element {
+/** The heading's two lines: the first reason, and what it means. */
+export function HeadingText({ title, text }: HeadingTextProps): JSX.Element {
   return (
-    <div class={tone ? `queue__lead queue__lead--${tone}` : "queue__lead"}>
+    <div class="queue__lead">
       <Heading level={1} title={title}>
         {text}
       </Heading>
@@ -39,15 +40,34 @@ function openBackground(): void {
   openSettings();
 }
 
-/** "Pause for an hour" and the settings, beside the heading's own button. */
+/** The choices of Pause all (board 61, rule 8). */
+type PauseChoice = "hour" | "untilResumed";
+
+/** "Pause all", a menu: for an hour, or until you resume; then Settings. */
 export function OverrideButtons(): JSX.Element {
+  const items = [
+    { value: "hour" as const, label: t("work.pauseAll.hour") },
+    { value: "untilResumed" as const, label: t("work.pauseAll.untilResumed") },
+  ];
   return (
     <>
-      <Button onClick={() => void jobs.pauseForAnHour()}>{t("work.pauseHour")}</Button>
-      <Button variant="plain" onClick={openBackground}>
-        {t("work.settings")}
-      </Button>
+      <MenuButton<PauseChoice>
+        label={t("work.pauseAll")}
+        icon="pause"
+        items={items}
+        onSelect={(v) => void (v === "hour" ? jobs.pauseForAnHour() : jobs.pause())}
+      />
+      <SettingsButton />
     </>
+  );
+}
+
+/** Settings › Background work, from the strip. */
+export function SettingsButton(): JSX.Element {
+  return (
+    <Button variant="plain" onClick={openBackground}>
+      {t("work.settings")}
+    </Button>
   );
 }
 
@@ -55,16 +75,15 @@ export interface UntilProps {
   untilMs: number;
 }
 
-/** "Pause for an hour" in force: until when, and Resume. */
+/** "Pause for an hour" in force: until when, and Resume, the one thing to do. */
 export function PausedUntilHeading({ untilMs }: UntilProps): JSX.Element {
   return (
     <>
-      <HeadingText
-        title={t("work.pausedUntil", { time: formatTime(untilMs) })}
-        text={t("work.text.pausedUntil")}
-        tone="warn"
-      />
-      <Button onClick={() => void jobs.endPause()}>{t("jobs.resume")}</Button>
+      <HeadingText title={t("work.pausedUntil", { time: formatTime(untilMs) })} text={t("work.text.pausedUntil")} />
+      <Button variant="primary" onClick={() => void jobs.endPause()}>
+        {t("jobs.resume")}
+      </Button>
+      <SettingsButton />
     </>
   );
 }
@@ -75,8 +94,20 @@ export function RunNowHeading({ untilMs }: UntilProps): JSX.Element {
     <>
       <HeadingText
         title={t("work.runningNow", { left: leftText(jobs.minutesLeft(untilMs)) })}
-        text={t("work.text.runNow")}
+        text={t("work.text.runNow", { limit: leftText(runNowMinutes()) })}
       />
+      <Button onClick={() => void jobs.stopRunNow()}>{t("work.stop")}</Button>
+      <OverrideButtons />
+    </>
+  );
+}
+
+/** "Resume now" past the battery or a full-screen program in force: until when, and Stop (board 61). */
+export function OverrideHeading({ untilMs }: UntilProps): JSX.Element {
+  const hold = resume.overrode.value ?? "battery";
+  return (
+    <>
+      <HeadingText title={t(`work.override.${hold}`)} text={t("work.text.override", { time: formatTime(untilMs) })} />
       <Button onClick={() => void jobs.stopRunNow()}>{t("work.stop")}</Button>
       <OverrideButtons />
     </>
@@ -104,16 +135,32 @@ function heldWhy(hold: jobs.HeavyHold, program: string): string {
   return t(`work.text.${hold}`);
 }
 
-/** The models held: why, in the pill's words and in a sentence, with "Run now" where it helps. */
+export interface HeldButtonProps {
+  hold: jobs.HeavyHold;
+}
+
+/** The one primary button while the models are held: Run now, or on battery and before a full-screen program Resume now, which asks first. */
+function HeldButton({ hold }: HeldButtonProps): JSX.Element {
+  if (hold === "battery" || hold === "game") {
+    return (
+      <Button variant="primary" onClick={() => void resume.resumeNow("", "", "held")}>
+        {t("lines.resumeNow")}
+      </Button>
+    );
+  }
+  return (
+    <Button variant="primary" onClick={() => void jobs.runNow()}>
+      {t("work.runNow")}
+    </Button>
+  );
+}
+
+/** The models held: why, in the pill's words and in a sentence, with the one way to run them now. */
 export function HeavyHeading({ hold, program }: HeavyHeadingProps): JSX.Element {
   return (
     <>
-      <HeadingText title={heldText(hold, program)} text={heldWhy(hold, program)} tone="warn" />
-      {hold === "battery" ? null : (
-        <Button variant="primary" onClick={() => void jobs.runNow()}>
-          {t("work.runNow")}
-        </Button>
-      )}
+      <HeadingText title={heldText(hold, program)} text={heldWhy(hold, program)} />
+      <HeldButton hold={hold} />
       <OverrideButtons />
     </>
   );

@@ -21,7 +21,7 @@ describe("a line's words", () => {
     );
     expect(stateText(lineOf({ kind: "census", state: "waiting", reason: "more_tags" }))).toBe("Waiting for more tags");
     expect(stateText(lineOf({ kind: "check", reason: "passed" }))).toBe("Passed");
-    expect(stateText(lineOf({ kind: "scan", state: "paused" }))).toBe("Paused");
+    expect(stateText(lineOf({ kind: "scan", state: "paused" }))).toBe("Paused by you");
   });
 
   it("counts x of y with a bar where it can, the files due for the merge, and when an idle line last finished", () => {

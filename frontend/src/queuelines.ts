@@ -1,10 +1,12 @@
-// The Queue's lines (board 6): every kind of background work, one line
-// each, in five groups in the order the work flows; Upkeep folded to one
-// line while it is idle; the passes that ended in this run. Read whole when
-// the app starts, then followed through jobs.progress and jobs.activity.
+// The Queue's lines (boards 6 and 61): every kind of background work, one
+// card each, in five groups in the order the work flows; Upkeep folded
+// while all of it is up to date; each card's state, the owner's pause of a
+// kind among them; the passes that ended in this run. Read whole when the
+// app starts, then followed through jobs.progress and jobs.activity.
 
 import { signal } from "@preact/signals";
 import * as api from "./api";
+import * as jobs from "./jobs";
 import { ROLES } from "./modelwork";
 
 /** The lines as Go last sent them; empty until read. */
@@ -81,9 +83,50 @@ export function kindOf(l: api.JobStatus): api.LineKind {
   return api.LINE_KINDS.find((k) => k === l.kind) ?? "transfer";
 }
 
-/** Upkeep folds while none of its lines runs or has failed (rule 2). */
+/** Upkeep folds while all of it is up to date: none of its cards works, waits, is paused or has failed (board 61, rule 1). */
 export const folds = (group: readonly api.JobStatus[]): boolean =>
-  group.length > 0 && group.every((l) => l.state === "idle" && l.failed === 0);
+  group.length > 0 && group.every((l) => cardState(l) === "idle" && l.failed === 0);
+
+// ---- a card's state (board 61, rules 2 to 4) ----
+
+/** The state of a card: one of JobCard's six. */
+export type CardState = "working" | "waiting" | "held" | "paused" | "failed" | "idle";
+
+/** Whether a kind has a pause of its own (ADR 0021): the rest are refused with kind_not_pausable. */
+export const pausable = (kind: string): boolean => api.PAUSABLE_KINDS.includes(kind);
+
+/** Whether the owner paused the line's kind: one by one, all work, or for an hour. */
+export function pausedByYou(l: api.JobStatus): boolean {
+  const bg = jobs.background.value;
+  if (!bg || !pausable(l.kind)) return false;
+  return (
+    jobs.pausedKinds().includes(l.kind) || bg.reason === api.REASON_USER_PAUSE || bg.override === api.OVERRIDE_PAUSE
+  );
+}
+
+/** The stop that stops a line: a failed write or a full drive holds every line with its reason; the worker that gave up, the models. */
+export function stopOf(l: api.JobStatus, workerState: string | undefined): jobs.Stop | null {
+  const stop = jobs.stop(workerState);
+  if (stop === null) return null;
+  if (stop === "worker") return l.kind === "describe" ? stop : null;
+  return l.reason === stop ? stop : null;
+}
+
+/** A card's one state: stopped, paused by you, held by the machine, or the line's own. */
+export function cardState(l: api.JobStatus, workerState?: string): CardState {
+  if (stopOf(l, workerState)) return "failed";
+  if (l.state === "paused" || pausedByYou(l)) return "paused";
+  return api.LINE_STATES.find((s) => s === l.state) ?? "idle";
+}
+
+/** The kinds the owner paused one by one, as lines: their names come from them. */
+export const pausedLines = (): api.JobStatus[] => {
+  const kinds = jobs.pausedKinds();
+  return lines.value.filter((l, at, all) => kinds.includes(l.kind) && all.findIndex((o) => o.kind === l.kind) === at);
+};
+
+/** Whether the models' one pause is on: their heading offers Resume in place of Pause (board 61, Q1). */
+export const modelsPaused = (): boolean => jobs.pausedKinds().includes("describe");
 
 /** The groups to show: every group with lines; Started elsewhere only while something in it runs. */
 export function groups(): Group[] {
