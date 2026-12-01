@@ -96,6 +96,12 @@ body{margin:0}
 <span style="color: var(--mute)">The result's pictures are a list too: a double-click opens one over the files of that result (board 54). Esc comes back to the result, still open.</span>
 </div>
 
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Find similar: the files found" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px"><sc-for list="{{found}}" as="t" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="1 / 1" tone="{{t.bg}}" state="{{t.state}}" badge="{{t.score}}" style="display: block"></x-import></sc-for></div>
+<span style="color: var(--mute)">The Find similar tab (board 25): the list is the files found, most alike first, the file asked about leading. A double-click opens one look-only; Enter, which opens the first selected file in its folder today, does the same. Esc comes back to the tab.</span>
+</div>
+
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Batches: rows gain a few small pictures" style="display: block"></x-import>
 <x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{bhead}}" columns="{{bcols}}" style="display: block"></x-import>
@@ -116,7 +122,7 @@ body{margin:0}
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Going back, and going on" style="display: block"></x-import>
-<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Look-alikes</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Batches</x-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Duplicates</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Look-alikes</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Batches</x-import><x-import component-from-global-scope="AtelierPaper.Button" icon="chevron-left">Find similar</x-import></div>
 <span style="color: var(--mute)">The back button names the screen it came from; it and Esc return there with the file you ended on selected and scrolled into view. The viewer opens no folder tab and moves no screen.</span>
 <div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" icon="folder">Open in its folder</x-import></div>
 <span style="color: var(--mute)">To edit tags, a note or collections: Open in its folder opens the file in the full viewer in a browser tab of its folder, as today. Esc there goes to that folder, not back.</span>
@@ -127,9 +133,9 @@ body{margin:0}
 <sc-for list="{{rules}}" as="r" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
 </div>
 
-<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{agreed}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -147,6 +153,7 @@ const copies = [
   { bg: tones[0], state: 'default', name: 'miku_stage_small.jpg', label: '240 KB · 800 × 1131' },
 ];
 const alike = Array.from({ length: 8 }, (_, i) => ({ bg: tones[(i * 3) % tones.length], state: i === 2 ? 'selected' : 'default' }));
+const found = Array.from({ length: 10 }, (_, i) => ({ bg: tones[(i * 5 + 1) % tones.length], state: i === 0 ? 'selected' : 'default', score: ['Asked', '97%', '95%', '93%', '91%', '90%', '88%', '87%', '85%', '84%'][i] }));
 const imported = Array.from({ length: 6 }, (_, i) => ({ bg: tones[(i + 5) % tones.length], state: i === 1 ? 'focus' : 'default' }));
 const facts = [
   { label: 'Name', value: '__hatsune_miku_vocaloid_drawn_by_x__0a1b.png' },
@@ -171,21 +178,22 @@ const keeps = [
 ];
 const rules = [
   { n: '1', text: 'A double-click on a picture opens the viewer, on every screen that shows pictures; Enter on a focused picture does the same.' },
-  { n: '2', text: 'Opened from Review, Duplicates, Look-alikes, Batches or an import\'s result, the viewer is look-only and steps through that screen\'s own list, in its order.' },
+  { n: '2', text: 'Opened from Review, Find similar, Duplicates, Look-alikes, Batches or an import\'s result, the viewer is look-only and steps through that screen\'s own list, in its order.' },
   { n: '3', text: 'Opened from a folder or a search, it is the full viewer, as today.' },
   { n: '4', text: 'The bar says the list ("12 of 38 in hatsune miku") and the mode as a Status with the eye icon: Look only.' },
   { n: '5', text: 'Back and Esc return to the screen it came from, with the last file shown selected there. Nothing else moves.' },
   { n: '6', text: 'Open in its folder leaves look-only for the full viewer in a browser tab of the file\'s folder.' },
   { n: '7', text: 'The viewer\'s own state is split from the browser\'s: it takes a list (the ids and what happens on close) and a mode, full or look.' },
 ];
-const questions = [
-  { n: 'Q1', text: 'In Review, Space in the viewer ticks or unticks the file in the group. Keep it, or make the viewer only look there too?' },
-  { n: 'Q2', text: 'Should the look-only viewer offer Open in its folder at all, or only Show in Explorer?' },
-  { n: 'Q3', text: 'The Batches rows show the first four pictures of a batch. Four, or as many as fit?' },
-  { n: 'Q4', text: 'At the end of the list, Right stops on the last file, as in the full viewer. Or go on to the next group (Review, Duplicates, Look-alikes)?' },
-  { n: 'Q5', text: 'Duplicates: show the copy suggested to keep as such in the viewer\'s bar, or leave that to the Duplicates screen?' },
+const agreed = [
+  { n: '57', text: 'Agreed: the viewer opened from Review or from a list of similar pictures is look-only, not the full viewer of the library or a folder. Find similar joins its screens.' },
+  { n: 'Q1', text: 'In Review, Space ticks or unticks the file in the group, as drawn.' },
+  { n: 'Q2', text: 'Open in its folder stays, beside Show in Explorer.' },
+  { n: 'Q3', text: 'Batches rows show four pictures.' },
+  { n: 'Q4', text: 'Right stops on the last file of the list.' },
+  { n: 'Q5', text: 'The copy to keep is chosen on the Duplicates screen only.' },
 ];
-return { yes: true, no: false, strip, review, copies, alike, imported, facts, bcols, bhead, batches, keeps, rules, questions };
+return { yes: true, no: false, strip, review, found, copies, alike, imported, facts, bcols, bhead, batches, keeps, rules, agreed };
 }
 }
 </script>

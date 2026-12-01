@@ -49,7 +49,7 @@ body{margin:0}
 </div>
 </div>
 
-<!-- The sidebar, two variants for the open question -->
+<!-- The sidebar: variant 2 chosen -->
 <div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
@@ -86,17 +86,18 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="A kind's menu in the sidebar" style="display: block"></x-import>
 <div style="display: flex; align-items: center; gap: 4px; width: 248px"><x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="Artist" count="38" style="flex: 1; display: block"></x-import><x-import component-from-global-scope="AtelierPaper.MenuButton" icon="chevron-down" icon-only="{{yes}}" variant="plain" size="xs" aria-label="More for Artist" items="{{kindMenu}}" default-open="{{yes}}"></x-import></div>
 <div style="height: 120px"></div>
-<span style="color: var(--mute)">Each kind's header has a small menu button: hide the kind here, choose tags, or go to its row in Settings › Tags. Variant 1 below keeps "Hide artists here"; variant 2 drops it.</span>
+<span style="color: var(--mute)">Each kind's header has a small menu button: choose tags, or go to its row in Settings › Tags. There is no quick hide in the sidebar (variant 2).</span>
 </div>
 
 <div style="grid-column: span 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Variant 1: the Settings switch, and a quick hide in the sidebar" style="display: block">Two controls, two settings, as ADR 0054 stores them today.</x-import>
+<div style="opacity: 0.45; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Variant 1, not chosen: the Settings switch, and a quick hide in the sidebar" style="display: block">Two controls, two settings, as ADR 0054 stores them today.</x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Switch" checked="{{yes}}" label="Artist in the sidebar (Settings › Tags)"></x-import><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v1Menu}}" aria-label="Artist"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v1}}"></x-import>
 </div>
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
-<x-import component-from-global-scope="AtelierPaper.Heading" title="Variant 2: one control, the Settings switch" style="display: block">One setting; the sidebar only shows it and links to it.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Variant 2, chosen: one control, the Settings switch" style="display: block">One setting; the sidebar only shows it and links to it.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="2026-12-01; ADR 0054">Chosen</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px"><x-import component-from-global-scope="AtelierPaper.Switch" label="Artist in the sidebar (Settings › Tags)"></x-import><x-import component-from-global-scope="AtelierPaper.Menu" items="{{v2Menu}}" aria-label="Artist"></x-import></div>
 <x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{v2}}"></x-import>
 </div>
@@ -130,8 +131,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{agreed}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -160,7 +161,7 @@ const pinned = [{ label: 'hatsune miku', count: '38' }, { label: 'armor', count:
 const chars = [{ label: 'raiden shogun', count: '62' }, { label: 'aemeath', count: '41' }, { label: 'shenhe', count: '19' }];
 const general = [{ label: 'long hair', count: '1,204' }, { label: 'outdoors', count: '388' }, { label: 'night', count: '140' }];
 const kindChecks = ['Character', 'Series', 'Person', 'Artist', 'Medium', 'Subject', 'General', 'Meta'].map((name) => ({ name, on: !['Artist', 'Meta'].includes(name) }));
-const kindMenu = [{ label: 'Hide artists here' }, { label: 'Choose tags' }, '-', { label: 'Artist in Settings › Tags' }];
+const kindMenu = [{ label: 'Choose tags' }, '-', { label: 'Artist in Settings › Tags' }];
 const v1Menu = [{ label: 'Hide artists here', active: true }, { label: 'Choose tags' }];
 const v2Menu = [{ label: 'Artist in Settings › Tags', active: true }, { label: 'Choose tags' }];
 const v1 = [
@@ -190,20 +191,20 @@ const tileDemo = [
 ];
 const rules = [
   { n: '1', text: 'Settings › Tags is a section of its own, after Files: one row per kind in the kind order, with Sidebar (on, off), Tiles (none, confirmed, suggested too) and Viewer (confirmed, suggested too). Back to the defaults restores today\'s behaviour.' },
-  { n: '2', text: 'The sidebar lists pinned tags first, then each kind that shows under a level 4 Heading; hidden kinds are named on one folded line, so nothing vanishes without a word.' },
+  { n: '2', text: 'The sidebar lists pinned tags first, then each kind that shows under a level 4 Heading; hidden kinds are named on one folded line, so nothing vanishes without a word. A kind is hidden only by its Settings switch (tagDisplay[kind].sidebar), from Settings or from Choose tags; there is no second, sidebar-only hide.' },
   { n: '3', text: '"Choose tags" is a Popover: find and tick tags to pin, tick the kinds that show. The same choices as Settings, nearer at hand.' },
   { n: '4', text: 'Applies to (any, images, videos) is a SegmentedControl in the tag manager and a submenu of the tag\'s menu; it is one undo step and stops suggestions on the other kind of file.' },
   { n: '5', text: 'Tiles draw tags as small Chips under the picture (two lines at most) and the medium as its MediumBadge; the viewer\'s panel hides suggestions of a kind set to Confirmed.' },
   { n: '6', text: 'Every switch and choice takes effect at once and is saved; none is an undo step.' },
 ];
-const questions = [
-  { n: 'Q1', text: 'Variant 1 (Settings switch plus a quick hide in the sidebar) or variant 2 (one control, the Settings switch, with the sidebar linking to it)? Proposal: 2.' },
-  { n: 'Q2', text: 'Should "Choose tags" also tick the kinds, or only pin tags?' },
-  { n: 'Q3', text: 'Tags on tiles: chips under the picture as drawn, or only a count ("4 tags") with the names in the tooltip?' },
-  { n: 'Q4', text: 'Adding a video-only tag to an image by hand: allow after a question (as drawn), or refuse?' },
-  { n: 'Q5', text: 'Is "Tags" the right name for the Settings section, next to Models where the taggers are set?' },
+const agreed = [
+  { n: 'Q1', text: 'Variant 2: one control. tagDisplay[kind].sidebar is the one switch; sidebarHiddenKinds goes (ADR 0054).' },
+  { n: 'Q2', text: '"Choose tags" pins tags and ticks the kinds, the same switches as Settings, as drawn.' },
+  { n: 'Q3', text: 'Tags on tiles as small chips under the picture, as drawn.' },
+  { n: 'Q4', text: 'A video-only tag can be added to an image by hand after a question, as drawn.' },
+  { n: 'Q5', text: 'The Settings section is called Tags.' },
 ];
-return { yes: true, no: false, nav, cols, head, tileOpts, viewOpts, kinds, pinned, chars, general, kindChecks, kindMenu, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, questions };
+return { yes: true, no: false, nav, cols, head, tileOpts, viewOpts, kinds, pinned, chars, general, kindChecks, kindMenu, v1Menu, v2Menu, v1, v2, applies, tagMenu, tileDemo, rules, agreed };
 }
 }
 </script>

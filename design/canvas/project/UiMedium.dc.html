@@ -19,6 +19,7 @@ body{margin:0}
 
 <!-- Variant A: a Medium section in the sidebar -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 4px 0"><x-import component-from-global-scope="AtelierPaper.Status" tone="ok" icon="check" detail="Variant A, the Medium section in the sidebar (2026-12-01)">Chosen</x-import></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-radius: 10px; background: var(--panel)">
 <div style="display: flex; gap: 2px">
 <x-import component-from-global-scope="AtelierPaper.Button" variant="plain" icon="arrow-left" icon-only="{{yes}}" aria-label="Back"></x-import>
@@ -45,8 +46,8 @@ body{margin:0}
 
 <!-- Variant B: a chip row over the grid -->
 <div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
-<div style="box-sizing: border-box; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Variant B: a chip row over the grid, in place of the sidebar section" style="display: block"></x-import>
+<div style="box-sizing: border-box; opacity: 0.45; padding: 12px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Variant B, not chosen: a chip row over the grid" style="display: block"></x-import>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
 <x-import component-from-global-scope="AtelierPaper.Chip" count="148,212">All</x-import>
 <x-import component-from-global-scope="AtelierPaper.Chip" count="52,104">Photo</x-import>
@@ -56,7 +57,7 @@ body{margin:0}
 <x-import component-from-global-scope="AtelierPaper.MenuButton" label="Art" size="sm" variant="plain" items="{{artMenu}}"></x-import>
 </div>
 <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px"><sc-for list="{{tilesB}}" as="t" hint-placeholder-count="8"><x-import component-from-global-scope="AtelierPaper.GridTile" ratio="3 / 4" tone="{{t.tone}}" medium="{{t.medium}}" medium-state="{{t.state}}" style="display: block"></x-import></sc-for></div>
-<span style="color: var(--mute)">One row, always in sight, a click away; it takes room over every grid and does not show the four kinds of art. The sidebar section (A) sits with the other filters, folds away, and lists the art tags under Art. Proposal: A.</span>
+<span style="color: var(--mute)">One row, always in sight, a click away; it takes room over every grid and does not show the four kinds of art. The sidebar section (A) sits with the other filters, folds away, and lists the art tags under Art. Chosen: A.</span>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start">
@@ -96,8 +97,8 @@ body{margin:0}
 </div>
 
 <div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{agreed}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 </div>
 </div>
@@ -138,14 +139,14 @@ const rules = [
   { n: '5', text: 'The badge is a MediumBadge on the tile, top right: filled confirmed, dashed suggested. Which tiles show it follows Settings › Tags for the medium kind (board 59): none, confirmed, suggested too.' },
   { n: '6', text: 'The section folds like every sidebar section (one Heading fold) and remembers its fold.' },
 ];
-const questions = [
-  { n: 'Q1', text: 'Sidebar section (A, proposed) or chip row over the grid (B)?' },
-  { n: 'Q2', text: 'Does a suggested medium count in the filter (rule 4), or only a confirmed one?' },
-  { n: 'Q3', text: 'Should the four art tags be listed under Art, or only the four groups?' },
-  { n: 'Q4', text: 'Default for the tiles: show the badge only when confirmed, or also when suggested (today\'s default is no tags on tiles)?' },
-  { n: 'Q5', text: 'Is "AI-generated" short enough on a small tile, or "AI" on the tile and "AI-generated" in the tooltip?' },
+const agreed = [
+  { n: 'Q1', text: 'Variant A, the Medium section in the sidebar. Variant B is not built.' },
+  { n: 'Q2', text: 'A suggested medium counts when the file has none confirmed (rule 4), as drawn.' },
+  { n: 'Q3', text: 'The four art tags are listed under Art, one level in.' },
+  { n: 'Q4', text: 'The tiles follow Settings › Tags for the medium kind (board 59), as drawn.' },
+  { n: 'Q5', text: '"AI-generated" on the badge, as drawn.' },
 ];
-return { yes: true, no: false, media, tiles, tilesB, artMenu, facts, rules, questions };
+return { yes: true, no: false, media, tiles, tilesB, artMenu, facts, rules, agreed };
 }
 }
 </script>

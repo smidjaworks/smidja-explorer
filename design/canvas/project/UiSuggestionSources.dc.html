@@ -88,8 +88,8 @@ body{margin:0}
 </div>
 
 <div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
-<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Questions for the owner" style="display: block"></x-import>
-<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Agreed 2026-12-01" style="display: block"></x-import>
+<sc-for list="{{agreed}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
 </div>
 
 </div>
@@ -153,15 +153,16 @@ const rules = [
   { n: '5', text: 'A group\'s heading has a line "Found from" with its sources; the file panel shows the sources of each item on it.' },
   { n: '6', text: 'No new data: today\'s evidence carries the producer, the model and the rule (FOUND_FROM gains description).' },
 ];
-const questions = [
-  { n: 'Q1', text: 'Is "Image model (SigLIP 2)" clear, or should it say what it does ("Looks like")?' },
-  { n: 'Q2', text: 'Show each source\'s own score on its chip, or only in Why?' },
-  { n: 'Q3', text: 'In the viewer, sources on every suggestion as drawn, or only after a click on the suggestion?' },
-  { n: 'Q4', text: 'Found from: one line per tagger model (as drawn), or one "Tagger" line?' },
-  { n: 'Q5', text: 'Should the image model\'s description and your examples be two Found from lines, or one with both?' },
+const agreed = [
+  { n: '60', text: 'Agreed as drawn.' },
+  { n: 'Q1', text: '"Image model (SigLIP 2)" is the name.' },
+  { n: 'Q2', text: 'Each source shows its own score on its chip.' },
+  { n: 'Q3', text: 'Sources show on every suggestion in the viewer.' },
+  { n: 'Q4', text: 'Found from has one line per tagger model.' },
+  { n: 'Q5', text: 'Description and your examples are two Found from lines.' },
 ];
 const reviewOpts = ['Suggested 1,406', 'Not sure 212', 'Conflicts 3', 'New names 380'];
-return { yes: true, no: false, reviewOpts, found, groups, groupSources, tiles, items, evCols, evHead, evidence, why, rules, questions };
+return { yes: true, no: false, reviewOpts, found, groups, groupSources, tiles, items, evCols, evHead, evidence, why, rules, agreed };
 }
 }
 </script>
