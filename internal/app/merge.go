@@ -28,8 +28,11 @@ const mergeChunk = 64
 // it: a write of evidence it was not told of.
 const mergePoll = 15 * time.Second
 
-// mergeCountEvery is how often the counts of the review are read at most
-// while a pass runs; a pass reads them once more at its end.
+// mergeCountEvery is how often a pass says what it changed at most: the
+// files whose suggestions or items changed (tags.changed) and the counts
+// of the review (review.count). Each makes the UI read its tags and counts
+// again, so a pass of many chunks says it once a second, not each chunk;
+// a pass says it once more at its end.
 const mergeCountEvery = time.Second
 
 // settingMergeRules holds the version of the rules the library was merged
@@ -42,16 +45,18 @@ type Merge struct {
 	rules merge.Rules
 	// Held says whether background work is held; nil holds never. Set it before Start.
 	Held func() bool
-	// Changed is told the files whose suggestions or items a chunk
-	// changed; Counted the counts of the review after a chunk that changed
-	// any, and at the end of a pass. nil calls nothing. Set them before Start.
+	// Changed is told the files whose suggestions or items changed, and
+	// Counted the counts of the review after it, at most every
+	// mergeCountEvery and at the end of a pass. nil calls nothing. Set
+	// them before Start.
 	Changed func(files []c.FileID)
 	Counted func(ctx context.Context)
 	// Line is the merge's line of the Queue. nil reports to no one.
 	Line *JobLine
 
-	wake chan struct{}
-	life group
+	wake  chan struct{}
+	life  group
+	every time.Duration // mergeCountEvery; tests shorten or lengthen it
 
 	mu     sync.Mutex
 	vocab  *merge.Vocabulary    // nil: read it again
@@ -61,7 +66,7 @@ type Merge struct {
 
 func NewMerge(lib c.Library) *Merge {
 	r := merge.DefaultRules()
-	return &Merge{lib: lib, rules: r, now: r, wake: make(chan struct{}, 1)}
+	return &Merge{lib: lib, rules: r, now: r, wake: make(chan struct{}, 1), every: mergeCountEvery}
 }
 
 // Start merges what is due, the whole library first when the rules are
@@ -127,12 +132,11 @@ func (m *Merge) checkRules(ctx context.Context) error {
 
 // pass merges the files due, a chunk at a time, while the work may run.
 func (m *Merge) pass(ctx context.Context) error {
-	counted := time.Time{}
-	changedAny := false
+	var told mergeTold
 	due := m.lineStarts(ctx)
 	defer func() {
-		if changedAny && m.Counted != nil && ctx.Err() == nil {
-			m.Counted(ctx)
+		if ctx.Err() == nil {
+			m.tell(ctx, &told)
 		}
 	}()
 	for turn(ctx, m.Held) {
@@ -141,19 +145,34 @@ func (m *Merge) pass(ctx context.Context) error {
 			return err
 		}
 		due = m.merged(n, due)
-		if len(changed) == 0 {
-			continue
-		}
-		changedAny = true
-		if m.Changed != nil {
-			m.Changed(changed)
-		}
-		if m.Counted != nil && time.Since(counted) >= mergeCountEvery {
-			m.Counted(ctx)
-			counted, changedAny = time.Now(), false
+		told.files = append(told.files, changed...)
+		if len(told.files) > 0 && time.Since(told.at) >= m.every {
+			m.tell(ctx, &told)
 		}
 	}
 	return ctx.Err()
+}
+
+// mergeTold is what a pass has not said yet: the files changed since it
+// last said so, and when that was.
+type mergeTold struct {
+	files []c.FileID
+	at    time.Time
+}
+
+// tell says which files changed since the last time and sends the counts,
+// if any did.
+func (m *Merge) tell(ctx context.Context, told *mergeTold) {
+	if len(told.files) == 0 {
+		return
+	}
+	if m.Changed != nil {
+		m.Changed(told.files)
+	}
+	if m.Counted != nil {
+		m.Counted(ctx)
+	}
+	told.files, told.at = nil, time.Now()
 }
 
 // chunk merges up to mergeChunk files due; it returns how many and those

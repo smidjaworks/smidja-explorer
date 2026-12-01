@@ -67,3 +67,36 @@ func testFilteringOnSuggestedTags(t *testing.T, l Store) {
 	check("both", c.Query{SuggestedTags: []c.TagID{red, blue}}, cc)
 	check("confirmed and suggested together", c.Query{AllTags: []c.TagID{red}, SuggestedTags: []c.TagID{blue}})
 }
+
+// The counts over the whole library, or every file, leave out the files the
+// query does: missing ones, and those outside the library folders.
+func testCountingTagsLeavesFilesOut(t *testing.T, l Store) {
+	files, red, blue := inViewFixture(t, l)
+	green := makeTags(t, l, "green")[0]
+	must(t, l.SetState(ctx, 0, files[:], green, c.TagConfirmed))
+	must(t, l.MarkMissing(ctx, files[:1]))
+	counts, err := l.CountTagsIn(ctx, c.Query{})
+	must(t, err)
+	if want := map[c.TagID]int{green: 2}; !reflect.DeepEqual(counts, want) {
+		t.Errorf("confirmed, a missing file left out: got %v, want %v", counts, want)
+	}
+	uses, err := l.CountTagUsesIn(ctx, c.Query{})
+	must(t, err)
+	want := map[c.TagID]c.TagUse{red: {Suggested: 2}, blue: {Suggested: 1}, green: {Confirmed: 2}}
+	if !reflect.DeepEqual(uses, want) {
+		t.Errorf("uses, a missing file left out: got %v, want %v", uses, want)
+	}
+	deep, _ := l.EnsureDir(ctx, p("/lib/a/deep"))
+	must(t, l.SetLibrary(ctx, deep.ID, true))
+	uses, err = l.CountTagUsesIn(ctx, c.Query{WholeLibrary: true})
+	must(t, err)
+	want = map[c.TagID]c.TagUse{red: {Suggested: 1}, blue: {Suggested: 1}, green: {Confirmed: 1}}
+	if !reflect.DeepEqual(uses, want) {
+		t.Errorf("uses in the library, the files outside it left out: got %v, want %v", uses, want)
+	}
+	counts, err = l.CountTagsIn(ctx, c.Query{WholeLibrary: true})
+	must(t, err)
+	if want := map[c.TagID]int{green: 1}; !reflect.DeepEqual(counts, want) {
+		t.Errorf("confirmed in the library: got %v, want %v", counts, want)
+	}
+}
