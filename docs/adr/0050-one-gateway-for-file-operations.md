@@ -1,6 +1,6 @@
 # 0050: One gateway for file operations, with a log of every change
 
-Status: Proposed. Adds to [0033](0033-deleting-is-an-option-with-guards.md) and [0046](0046-phase-3b-views-undo-export-and-update-path.md) §3. Nothing is built until the owner agrees; the questions are at the end.
+Status: Accepted. Adds to [0033](0033-deleting-is-an-option-with-guards.md) and [0046](0046-phase-3b-views-undo-export-and-update-path.md) §3.
 
 ## Context
 
@@ -82,8 +82,8 @@ type NewFile interface {
 One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 ```json
-{"t":1764583323123,"seq":4182,"phase":"begin","op":"move","area":"owner","from":"D:\\Ref\\a.png","to":"D:\\Ref\\cats\\a.png","by":"job.transfer","action":"a1764583320001-7","job":"transfer"}
-{"t":1764583323140,"seq":4183,"phase":"end","op":"move","area":"owner","from":"D:\\Ref\\a.png","to":"D:\\Ref\\cats\\a.png","size":482113,"by":"job.transfer","action":"a1764583320001-7","job":"transfer","result":"ok","ms":17}
+{"t":1764583323123,"seq":4182,"phase":"begin","op":"move","area":"owner","root":3,"from":"a.png","to":"cats\\a.png","by":"job.transfer","action":"a1764583320001-7","job":"transfer"}
+{"t":1764583323140,"seq":4183,"phase":"end","op":"move","area":"owner","root":3,"from":"a.png","to":"cats\\a.png","size":482113,"by":"job.transfer","action":"a1764583320001-7","job":"transfer","result":"ok","ms":17}
 ```
 
 | Field | Holds |
@@ -92,8 +92,9 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 | `seq` | A number that only grows, across files and restarts: a gap shows a lost line |
 | `phase` | `begin` before a change, `end` after it; a read has one line, `read` |
 | `op` | `mkdir`, `rename`, `copy`, `move`, `rmdir`, `trash`, `restore`, `create`, `commit`, `abandon`, `open-with`, `reveal`, `list`, `stat`, `open`, `walk`, `origin`, `watch`, `hand-over`, `reads` (a count, §4) |
-| `area` | `owner` or `app` (§6) |
-| `path`, or `from` and `to` | Full paths, as given; `paths` for a trash of several |
+| `area` | `owner`, the only one written for now (§6) |
+| `root` | The library folder a path is inside, by its ID; absent for a path outside every library folder |
+| `path`, or `from` and `to` | Relative to `root` when there is one, to keep the lines short; full paths otherwise; `paths` for a trash of several. A `{"op":"root"}` line with the folder's full path is written once per log file, before its first use |
 | `size` | Bytes moved, copied or written, when known |
 | `by`, `action`, `job` | The actor (§1); `by` is `unknown` when the context has none |
 | `step` | The undo step (0046 §3), on a closing `{"op":"step"}` line written when the action's step is stored, so the step's ID and the action's lines meet |
@@ -115,6 +116,7 @@ One JSON object per line, in `logs/files.jsonl` in the data folder:
 
 - **Counted** writes one `reads` line a minute for each actor that read: how many of each op, and the bytes opened. A scan of 150,000 files is a handful of lines.
 - **Every read** is for finding a fault, and says so in the settings: a full walk writes some 150,000 lines.
+- **Counted** is one line a minute per actor rather than one per job pass: the screens read too, and they have no pass.
 - **The setting** is Settings › Files › "File log", stored in `library.db`'s settings like the delete switch and checked in Go. Before `library.db` is open (the start-up window), the defaults hold.
 
 ### 5. Rotation and limits
@@ -133,7 +135,7 @@ The gateway is for the owner's files. The app's own:
 | `reflib.log`, the crash log, the file log itself | No | A log cannot audit its own writes |
 | Small state in the data folder: session, window place, bootstrap, last export, comparison report, the import's unmatched lines, the update cache | No, but through one small writer, `internal/app`'s `writeReplace`, which refuses any path outside the data folder | Rewritten on every change of tabs; they are the app's, under names it chose, in a folder that may not be inside a library folder (0025) |
 | The models folder: downloads, the runtime pack, the manifest | No, written in `internal/models` as now | The app's own files, checked by size and SHA-256 |
-| **Changes that may reach a place the owner uses**: moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`) | **Yes, area `app`**, always recorded | The folder is one the owner chose, possibly beside their own files; a bin trip belongs in the same record as the owner's |
+| Moving the models folder (`models/move.go`), old model files to the bin (`models/files.go:100`), moving the data folder (`app/movedata.go`) | No, as now | The owner's choice: these are the app's own folders, moved or cleared at the owner's request, and are not recorded with the owner's files |
 | The export and "Save the list" | **Yes, area `owner`**, through `CreateNew` | They write into a folder the owner chose |
 
 The gateway is told the data folder and the models folder at start; a path inside neither is `owner`.
@@ -159,7 +161,7 @@ forbidigo:
       msg: "Programs are started only in internal/platform, internal/worker and the shell (ADR 0050)."
 ```
 
-The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns stay. Exclusions, each with its reason as today: `_test.go` and the shared test packages; `^cmd/`; `^internal/platform/` (the implementation); `^internal/audit/` (the log); `^internal/sqlitedb/` (the databases); `^internal/models/` (the models folder, §6); `^internal/app/(logfile|datafolder|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck)\.go$` (the data folder, §6); `^internal/worker/client\.go$` and `^startup\.go$` (starting the worker and the app); `^shell\.go$` (the crash log). `internal/exchange` loses its exclusion: `Part` goes to the models only, which pass it a path in their folder, and the export moves to `CreateNew`.
+The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns stay. Exclusions, each with its reason as today: `_test.go` and the shared test packages; `^cmd/`; `^internal/platform/` (the implementation); `^internal/audit/` (the log); `^internal/sqlitedb/` (the databases); `^internal/models/` (the models folder, §6); `^internal/app/(logfile|datafolder|movedata|session|windowplace|lastexport|comparisonrun|importrest|about|startcheck)\.go$` (the data folder, §6); `^internal/worker/client\.go$` and `^startup\.go$` (starting the worker and the app); `^shell\.go$` (the crash log). `internal/exchange` loses its exclusion: `Part` goes to the models only, which pass it a path in their folder, and the export moves to `CreateNew`.
 
 `depguard` is turned on with one rule: `golang.org/x/sys/windows` and `github.com/go-ole/go-ole` only in `internal/platform`. That is the rule in AGENTS.md today, written down by convention only.
 
@@ -174,8 +176,8 @@ The existing `os.Remove`, `os.RemoveAll`, `windows.DeleteFile` and bin patterns 
 
 Both are a plan made with reads, then copies, through the transfer engine and its clash rules (board 23), in one action with one undo step:
 
-- **Import from a folder**: `Walk` the source; for each file, the MD5 (read through `Open`); a file whose size and MD5 the library has is skipped and listed; the rest are `CopyFile`d into the library folder, keeping their subfolders (`MakeDir` for each). The log shows each copy and each folder made under one `action`.
-- **Explode**: `Walk` the folder's subfolders; each file is `CopyFile`d into the folder; a file with the same size and MD5 as one already there is skipped; a different file with a taken name gets a free name (question 7). The subfolders stay as they were.
+- **Import from a folder** copies; the source stays as it was. `Walk` the source; for each file, the MD5 (read through `Open`); a file whose size and MD5 the library folder imported into already has is skipped and listed; the rest are `CopyFile`d into the library folder, keeping their subfolders (`MakeDir` for each). The log shows each copy and each folder made under one `action`.
+- **Explode**: `Walk` the folder's subfolders; each file is `CopyFile`d into the folder; a file with the same size and MD5 as one already there is skipped; a different file with a taken name asks the owner, as a copy does (board 23). The subfolders stay as they were.
 - **Undo** of either is the undo of a copy (0046 §3): each made file to the bin with the guards of 0033, and the folders made, if empty, removed.
 
 Their screens are drawn on the canvas before any code, as every screen is; their own decisions (clashes, what the owner sees) go into their own ADR.
@@ -188,9 +190,8 @@ Each step is one change, merged on its own, with the tests passing and the app b
 2. **The audit.** `internal/audit` with the log, rotation, the decorator and its tests; the shell wraps `Files` once. Changes are recorded from here on; reads at the default, off.
 3. **The changes that went around.** `os.Mkdir` and `os.MkdirAll` in transfer, file operations and undo become `MakeDir`; the export and "Save the list" use `CreateNew`; `exchange.Part` is left to the models. The linter's rules for changes go on, with their exclusions.
 4. **Actors.** Every UI service and every job puts its actor on the context; undo writes the `step` line. The fake refuses a call without one.
-5. **The app's area.** Moving the models folder, its files to the bin and moving the data folder go through `Files` with area `app`.
-6. **Reads.** The scanner, the watches, the sources, the hasher, the transfer's plan, the delete's and undo's checks and the worker's hand-overs through `Files`; the setting and the counted reads; the linter's rules for reads and `exec` go on. The settings' row is drawn on the canvas first.
-7. Import from a folder and explode, on their own boards and ADR.
+5. **Reads.** The scanner, the watches, the sources, the hasher, the transfer's plan, the delete's and undo's checks and the worker's hand-overs through `Files`; the setting and the counted reads; the linter's rules for reads and `exec` go on. The settings' row is drawn on the canvas first.
+6. Import from a folder and explode, on their own boards and ADR.
 
 ## Alternatives considered
 
@@ -207,16 +208,3 @@ Each step is one change, merged on its own, with the tests passing and the app b
 - A change costs one more line written, twice; at the rate of copies and moves this is far below the disk's own work.
 - A full or unwritable data folder stops every change to the owner's files until it is fixed; reads go on.
 - Every caller of a file operation carries a context with an actor; the few that have none now (the watches' callbacks) get the job's.
-
-## Questions for the owner
-
-1. **When the log cannot be written, is the change refused?** Recommended: yes. Nothing on the drive changes unrecorded; the cost is that a full data drive stops copies, moves and deletes until there is room.
-2. **Are "Open with the system's program" and "Show in Explorer" recorded always, like changes?** Recommended: yes for "Open with" (the program may change the file), and "Show in Explorer" with it, since both are rare and the owner's own clicks.
-3. **Size of the log: 10 MB a file and 10 files kept (100 MB, some 500,000 changes)?** And may the app remove the oldest file past ten, as its own file, or should old files be kept until the owner removes them?
-4. **Counted reads: one line a minute per caller**, or one per job pass?
-5. **The app's small state files** (session, window place, the update cache and the like) **not recorded**, written only inside the data folder by one writer that refuses any other path. Agreed?
-6. **Moving the models folder, its old files to the bin, and moving the data folder recorded with the owner's changes** (area `app`). Agreed?
-7. **Explode: a file with a name already taken in the folder but different content** gets a free name (`name (2).png`), or the owner is asked as in a copy (board 23)? And is a file with the same size and MD5 skipped, or counted as a duplicate (0043)?
-8. **Import from a folder: is "skip same MD5" against the whole library, or only the library folder imported into?** And does import copy (the source stays) or move?
-9. **Should the app show the file log on a screen** (a list with filters by action and op), or is "Show the file log" in Explorer enough for now?
-10. **Full paths in the log**: the log stays on this machine; is a full path per line acceptable, or should paths inside a library folder be written relative to it?
