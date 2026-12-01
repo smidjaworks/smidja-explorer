@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Queue: one card per kind of work</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 2520px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+
+<!-- The Queue tab: the summary strip, then one card per kind of work -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Queue" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="pause" action="Run now">Models held: the graphics card is busy</x-import>
+</div>
+
+<!-- Summary strip: BackgroundState in words -->
+<div style="box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Models held: another program is using the graphics card" style="flex: 1 1 560px; display: block">obs64.exe has used 34 % of it over the last 10 seconds; the models go on 2 minutes after it stays under 5 %. Everything else goes on, except the two kinds you paused.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="primary">Run now</x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Pause all" icon="pause" items="{{pauseAll}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain">Settings</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+<div style="box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{f.label}}" style="display: block; margin-left: -8px"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" tone="{{f.tone}}" icon="{{f.icon}}" detail="{{f.detail}}">{{f.state}}</x-import>
+</div>
+</sc-for>
+</div>
+</div>
+
+<!-- The cards, by group, in the order the work flows -->
+<div style="box-sizing: border-box; padding: 4px 16px 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="4" title="{{g.title}}" note="{{g.note}}" action="{{g.action}}" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start">
+<sc-for list="{{g.cards}}" as="c" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></sc-for>
+</div>
+</div>
+</sc-for>
+<span style="color: var(--mute)">Could not be processed and Recent activity stay under the cards, as on board 6.</span>
+</div>
+</div>
+
+<!-- Resume now: asking first, and what it does -->
+<div style="flex: 1 1 980px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Resume now, when it would override the battery or a full-screen program" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Resume on battery?" confirm="Resume on battery" style="flex: 1 1 420px; display: block">This computer is running on battery. Resuming now runs all background work, not only the look-alike groups, on battery and past a full-screen program until 16:40, the run-now limit. Then it stops on its own.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Resume while a full-screen program is in front?" confirm="Resume now" style="flex: 1 1 420px; display: block">A full-screen program is in front. Resuming now runs all background work past it, and past the battery, until 16:40, the run-now limit. The program may run slower meanwhile.</x-import>
+</div>
+<span style="color: var(--mute)">Asked only when a full-screen program or the battery holds the work now (BackgroundState.Reason game or battery). Otherwise Resume now acts at once. The question names the kind pressed, and says the override covers all background work until the run-now limit (ADR 0021).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Nothing to override: at once, with a toast" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ToastHost" inline="{{yes}}" style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" closable="{{yes}}">Look-alike groups resumed</x-import><x-import component-from-global-scope="AtelierPaper.Toast" action="Stop" closable="{{yes}}">Running the models now, until 14:31</x-import></x-import>
+<span style="color: var(--mute)">On a paused card it ends the pause; on a held card it starts Run now for the run-now limit. Resuming is not a step of undo; Pause is a press away.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="While the override holds" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="warn" icon="alert" action="Stop" ground="raised">Running now, on battery too</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Running now, on battery too" style="display: block">All background work runs past the battery and a full-screen program until 16:40. Stop ends it sooner.</x-import>
+<x-import component-from-global-scope="AtelierPaper.JobCard" name="Image similarity" detail="SigLIP 2 so400m" state="working" status="Working" reason="run now until 16:40" count="41,240 of 150,000" value="41240" max="150000" actions="{{pauseOnly}}" style="display: block"></x-import>
+<span style="color: var(--mute)">OverrideHolds true: the strip's heading, the pill and the Override fact say so, in warn, until UntilMs.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="One status style: the six states of a card" style="display: block"></x-import>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{states}}" as="c" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.JobCard" name="{{c.name}}" detail="{{c.detail}}" state="{{c.state}}" status="{{c.status}}" reason="{{c.reason}}" count="{{c.count}}" value="{{c.value}}" max="{{c.max}}" now="{{c.now}}" actions="{{c.actions}}" style="display: block"></x-import></sc-for>
+</div>
+<span style="color: var(--mute)">JobCard is new in the design system (round B). Paused by you and failed carry a bar at the left; held and waiting keep their place without one. The words always say why.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The pill, one reason at a time" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="idle">Up to date</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok">Working</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume now">Paused while on battery</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="warn" icon="pause" action="Resume">Paused by you for an hour</x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" ground="raised" tone="ok" action="Pause">Working · 2 kinds paused</x-import>
+</div>
+<span style="color: var(--mute)">On battery the pill now has Resume now, which asks first (part 0, decision 3); before, it had no button. Kinds paused one by one do not take the pill's place: it says the rest works and how many are paused.</span>
+</div>
+</div>
+
+<!-- Settings › Background work › Limits -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="Settings" aria-label="Open tabs"></x-import>
+</div>
+<div style="display: flex; gap: 8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 20px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="Background work" style="display: block">The switches, the graphics card, the program list and the hours stay as on board 7. The limits come after them.</x-import>
+<div style="max-width: 980px; display: flex; flex-direction: column; gap: 14px; padding-top: 16px; border-top: 1px solid var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="2" title="Limits" action="Back to the defaults" style="display: block">The numbers the background work steps aside by. The defaults suit most machines; change one when the work is held too often, or not often enough.</x-import>
+<sc-for list="{{limitGroups}}" as="lg" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="{{lg.title}}" style="display: block; margin-left: -8px"></x-import>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px">
+<sc-for list="{{lg.fields}}" as="f" hint-placeholder-count="3"><x-import component-from-global-scope="AtelierPaper.Field" label="{{f.label}}" value="{{f.value}}" hint="{{f.hint}}" error="{{f.error}}" spellcheck="{{no}}" style="display: block"></x-import></sc-for>
+</div>
+</div>
+</sc-for>
+<span style="color: var(--mute)">Each value is checked in Go against its bounds (limit_out_of_range); a value out of them is not stored and the field says the range. A changed value says so in its hint. Back to the defaults asks nothing: the defaults are written in each hint.</span>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Rules, Go and the owner's questions -->
+<div style="flex: 1 1 980px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (items 11 and 13; ADR 0021, 0048)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="12"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side (internal/api)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="6"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":2520}}'>
+class Component extends DCLogic {
+renderVals() {
+const tabs = ['References', 'Queue', 'Settings'];
+const pauseAll = ['For an hour', 'Until I resume'];
+const P = { label: 'Pause', icon: 'pause' };
+const R = { label: 'Resume now' };
+const F = (n) => ({ label: `${n} failed`, variant: 'danger' });
+const O = { label: 'Open' };
+const pauseOnly = [P];
+// One card. state: working | waiting | held | paused | failed | idle.
+const card = (name, state, status, o = {}) => ({
+  name, state, status, detail: o.detail || '', reason: o.reason || '', count: o.count || '',
+  value: o.max ? o.value : '', max: o.max || '', now: o.now || '', actions: o.actions || [],
+});
+const facts = [
+  { label: 'Light work', tone: 'ok', icon: '', state: 'Running', detail: 'thumbnails, sources, suggestions' },
+  { label: 'Models', tone: 'warn', icon: '', state: 'Held', detail: 'graphics card busy, since 12:31' },
+  { label: 'Paused by you', tone: 'warn', icon: 'pause', state: '2 kinds', detail: 'Look-alike groups, Search index' },
+  { label: 'Your override', tone: 'idle', icon: '', state: 'None', detail: 'Run now or Pause all end on their own' },
+];
+const groups = [
+  { title: 'New and changed files', note: 'In this order for each file', action: '', cards: [
+    card('Folder scans', 'working', 'Working', { count: '12,410 files found', now: 'Listing D:\\Refs\\Armor\\2024 · 1 of 3 library folders' }),
+    card('Thumbnails and embedded metadata', 'working', 'Working', { count: '380 of 2,410', value: 380, max: 2410, now: 'Files found in D:\\Refs\\Armor; what is on screen comes first', actions: [P, F(9)] }),
+    card('Download sources and sidecar files', 'working', 'Working', { count: '640 of 2,410', value: 640, max: 2410, now: '14 in use by another program, read again later', actions: [P] }),
+    card('Fingerprints of videos and other files', 'idle', 'Up to date', { count: 'Last finished 12:40', actions: [P] }),
+  ] },
+  { title: 'Models', note: 'On the graphics card, one batch of 16 at a time; one pause for all of them', action: 'Pause the models', cards: [
+    card('Image similarity', 'held', 'Held: another program is using the graphics card', { detail: 'SigLIP 2 so400m', reason: 'since 12:31', count: '41,208 of 150,000', value: 41208, max: 150000, actions: [R, F(4)] }),
+    card('Tags', 'held', 'Held: another program is using the graphics card', { detail: 'PixAI tagger v0.9', reason: 'since 12:31', count: '31,960 of 150,000', value: 31960, max: 150000, actions: [R, F(6)] }),
+    card('Photo tags', 'failed', 'Stopped: the model crashed 3 times', { detail: 'JoyTag', count: '2,140 of 8,412 photos', now: 'The other models go on. Start again counts its crashes from 0.', actions: [{ label: 'Start again' }, F(4)] }),
+  ] },
+  { title: 'From what the models found', note: 'Starts when a model has written', action: '', cards: [
+    card('Tags from your examples', 'waiting', 'Waiting for image similarity', { count: '12 tags due', actions: [P] }),
+    card('Suggestions for review', 'working', 'Working', { count: '804 files due', value: 220, max: 1024, now: 'From new tags of PixAI, in D:\\Refs\\Poses', actions: [P] }),
+    card('Counting new tag names', 'waiting', 'Waiting for more files tagged', { count: '3,120 of 5,000', value: 3120, max: 5000, actions: [P] }),
+    card('Look-alike groups', 'paused', 'Paused by you', { reason: 'since 09:40', count: 'Last finished 08:55', actions: [R] }),
+  ] },
+  { title: 'Upkeep', note: 'Light work, on its own schedule', action: '', cards: [
+    card('Search index', 'paused', 'Paused by you', { reason: 'since 11:02', count: '380 due', value: 0, max: 380, actions: [R] }),
+    card('Clean-up of thumbnails and image similarity', 'waiting', 'Waiting for its time', { reason: 'next on 6 December', count: 'Last finished yesterday 21:10', actions: [P] }),
+    card('Library check', 'idle', 'Passed', { count: 'Last finished 09:13' }),
+    card('Clearing out deleted files\' records', 'idle', 'Up to date', { count: 'Last finished 09:14' }),
+  ] },
+  { title: 'Started elsewhere', note: 'Shown only while they run; their own screen stops them', action: '', cards: [
+    card('Export', 'working', 'Working', { count: '41,000 of 150,000', value: 41000, max: 150000, now: 'To D:\\Backup\\library-2026-11-30.jsonl', actions: [O] }),
+    card('Copying 12 files to D:\\Refs\\New', 'working', 'Working', { count: '3 of 12', value: 3, max: 12, actions: [O] }),
+  ] },
+];
+const states = [
+  card('Working', 'working', 'Working', { detail: 'ok, a dot', count: '380 of 2,410', value: 380, max: 2410, now: 'JobStatus.State working', actions: [P] }),
+  card('Waiting', 'waiting', 'Waiting for image similarity', { detail: 'idle, a dot', count: '12 tags due', now: 'waiting: waits:<kind>, more_tags, quiet, schedule, watching', actions: [P] }),
+  card('Held by the machine', 'held', 'Held: on battery', { detail: 'warn, a dot', reason: 'since 13:05', count: '41,208 of 150,000', value: 41208, max: 150000, now: 'held: the governor\'s reason (game, battery, gpu_busy, program:, schedule, manual, gpu_memory)', actions: [R] }),
+  card('Paused by you', 'paused', 'Paused by you', { detail: 'warn, the pause icon, a bar', reason: 'since 09:40', count: 'Last finished 08:55', now: 'paused: in PausedKinds, or all work paused (user_pause)', actions: [R] }),
+  card('Failed', 'failed', 'Stopped: library.db cannot be written', { detail: 'danger, the alert icon, a bar', now: 'write_failed or disk_full, or a model stopped after crashing; its own button starts it again', actions: [{ label: 'Try again' }] }),
+  card('Up to date', 'idle', 'Up to date', { detail: 'idle, a dot', count: 'Last finished 12:40', now: 'idle; Passed for the library check', actions: [P] }),
+];
+const sections = [
+  { label: 'Folders', current: false }, { label: 'Files', current: false }, { label: 'Data and thumbnails', current: false },
+  { label: 'Models', current: false }, { label: 'Background work', current: true }, { label: 'Tags', current: false },
+  { label: 'Appearance', current: false }, { label: 'Downloader', current: false }, { label: 'Privacy', current: false },
+  { label: 'About and diagnostics', current: false },
+];
+const lim = (label, value, hint, error = '') => ({ label, value, hint, error });
+const limitGroups = [
+  { title: 'When the work steps aside and goes on', fields: [
+    lim('Quiet period, seconds', '120', 'How long a full-screen program must be gone, or the card quiet, before the work goes on. Default 120, from 10 to 1,800.'),
+    lim('Quiet below, % of the card', '5', 'Other programs\' use under which the card counts as quiet. Default 5, from 0 to 100.'),
+  ] },
+  { title: 'The graphics card', fields: [
+    lim('Hold at, % of the card', '25', 'Changed. Other programs\' mean use that holds the models. Default 15, from 1 to 100.'),
+    lim('Hold at, % of the video encoder', '10', 'For recording and streaming. Default 10, from 1 to 100.'),
+    lim('Measured over, seconds', '2', '', 'From 4 to 120 seconds. Default 10.'),
+  ] },
+  { title: 'Run now and Resume now', fields: [
+    lim('Run at most, minutes', '120', 'How long Run now and Resume now last, also past the battery. Default 120, from 5 to 1,440.'),
+  ] },
+  { title: 'Models', fields: [
+    lim('Memory left free, MB', '1024', 'The card\'s memory a model leaves free when it loads. Default 1,024, from 0 to 16,384.'),
+  ] },
+];
+const rules = [
+  { n: '1', text: 'One JobCard per kind of work (one JobStatus), one per model under Models; always in the same place, in the order the work flows, under level 4 headings. A card never moves or hides for its state; Upkeep folds when all of it is up to date, as on board 6.' },
+  { n: '2', text: 'Each card says one state with one Status: Working (ok); Waiting for <what> (idle); Held: <the machine\'s reason> (warn); Paused by you (warn, pause icon); Stopped: <why> (danger, alert icon); Up to date or Passed (idle). The count, the bar and what it does now follow, as on board 6.' },
+  { n: '3', text: 'Paused by you and Stopped carry a bar at the left, so what needs the owner stands out in a long list; held and waiting are the machine\'s own and do not.' },
+  { n: '4', text: 'Pause on each card of a kind with a pause of its own: thumbnails, sources, fingerprints, tags from your examples, suggestions, counting names, look-alike groups, search index, clean-up, and the comparison of the taggers. The models are one kind: their pause is on the Models heading. Folder scans, the library check, clearing out records and what is started elsewhere have none (kind_not_pausable); their own screens stop them.' },
+  { n: '5', text: 'Resume now replaces Pause on a paused or held card: JobAPI.ResumeNow(kind, false). It ends the kind\'s pause and any timed pause, and starts Run now for that kind until the run-now limit.' },
+  { n: '6', text: 'When a full-screen program or the battery holds the work, Resume now asks first, naming which. On yes it sends ResumeNow(kind, true): all background work, not only that kind, runs past them until the run-now limit (ADR 0021). The strip, its Override fact and the pill say so in warn, with Stop.' },
+  { n: '7', text: 'The summary strip says the first reason in its heading, as the pill does, then four facts from BackgroundState: Light work (Light, Reason), Models (Heavy, HeavyReason), Paused by you (PausedKinds), Your override (Override, UntilMs, OverrideHolds).' },
+  { n: '8', text: 'One primary button in the strip: Run now while the models are held, Resume all while all work is paused, none while everything runs. Pause all is a menu: for an hour (PauseFor 60), until I resume (Pause "").' },
+  { n: '9', text: 'Resume of one kind while all work is paused leaves the others paused (JobAPI.Resume); its card leaves Paused by you, the strip keeps "Paused".' },
+  { n: '10', text: 'The pill keeps one reason. On battery it now has Resume now, which asks first. Kinds paused one by one show in the pill as "Working · 2 kinds paused".' },
+  { n: '11', text: 'Settings › Background work gains a Limits section after the hours: seven numbers from BackgroundLimitsDTO, each with its words, its default and its range in the hint, checked in Go; Back to the defaults is ResetBackgroundLimits.' },
+  { n: '12', text: 'The 2 hours written in board 7 and on Run now become "the run-now limit" with its current value.' },
+];
+const goCalls = [
+  { label: 'Cards', value: 'JobAPI.Status and jobs.progress: kind, model, state, reason, done, total, failed, now, lastMs, nextMs, paused, as on board 6' },
+  { label: 'Strip', value: 'JobAPI.Background and its event: light, heavy, reason, untilMs, heavyReason, override, overrideHolds, pausedKinds' },
+  { label: 'Pause', value: 'JobAPI.Pause(kind) and Resume(kind); "" for all; kind_not_pausable for the rest' },
+  { label: 'Resume now', value: 'JobAPI.ResumeNow(kind, overrideHolds); the UI asks before it sends true' },
+  { label: 'Limits', value: 'SettingsAPI.BackgroundLimits (values, defaults, min, max), SetBackgroundLimits, ResetBackgroundLimits; limit_out_of_range names the limit, min and max' },
+  { label: 'Not sent yet', value: 'When a kind was paused or held ("since 09:40"): see Q2' },
+];
+const questions = [
+  { n: 'Q1', text: 'The models share one pause (the describe kind), so Pause sits on the Models heading and each model card has only Resume now and its failures. Proposed: yes; a pause per model would need a new kind per model in Go.' },
+  { n: 'Q2', text: '"Since 09:40" on paused and held cards needs a time Go does not send yet (a sinceMs on JobStatus). Add it, or drop "since"? Proposed: add it.' },
+  { n: 'Q3', text: 'Resume now on a held model card starts Run now for the models, the same as the strip\'s Run now. Keep both, or only the strip\'s? Proposed: both; the card\'s is where the eye is.' },
+  { n: 'Q4', text: 'The two questions (battery, full-screen program) are worded apart, each naming the kind and the time it ends. Proposed: as drawn.' },
+  { n: 'Q5', text: 'Back to the defaults resets all seven at once without asking. Proposed: yes; each hint shows its default, and a reset per field is not drawn.' },
+  { n: 'Q6', text: 'The limits\' words: "Quiet period", "Quiet below", "Hold at", "Measured over", "Run at most", "Memory left free". Proposed: as drawn, units in the label.' },
+  { n: 'Q7', text: 'Three cards to a row on a wide window, two on a narrow one. Proposed: yes; board 6\'s single list of lines goes.' },
+];
+return { yes: true, no: false, tabs, pauseAll, pauseOnly, facts, groups, states, sections, limitGroups, rules, goCalls, questions };
+}
+}
+</script>
+</body>
+</html>

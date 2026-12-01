@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>File log tab</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; --thumb-cool: #6b7f93; --thumb-warm: #8c7767; width: 100%; min-height: 1900px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px">
+
+<!-- The File log tab -->
+<div style="flex: 1 1 1900px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; padding: 0 4px">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="{{tabs}}" value="File log" aria-label="Open tabs" style="flex: 1; min-width: 0"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Status" shape="pill" tone="idle">Up to date</x-import>
+</div>
+<div style="display: flex; gap: 8px; align-items: stretch">
+
+<div style="flex: 1 1 1200px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="1" title="File log" count="1,284 entries" style="display: block">Every change the app made to your files, newest first: what was done, to which file, who asked and how it ended. Read from the log files on this computer; nothing here changes them.</x-import>
+
+<!-- The day, and the filters -->
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-left" icon-only="{{yes}}" aria-label="The day before" title="The day before"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Day" value="Today, 1 December 2026" items="{{days}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" icon="arrow-right" icon-only="{{yes}}" disabled="{{yes}}" aria-label="The day after" title="The day after"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" search="{{yes}}" value="Armor" placeholder="Part of a path" aria-label="Part of a path" spellcheck="{{no}}" style="flex: 1 1 260px; min-width: 0"></x-import>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="What" value="Every change" items="{{ops}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Result" value="Any" items="{{results}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="By" value="Anyone" items="{{actors}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.MenuButton" label="Job" value="Any" items="{{jobs}}"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" variant="plain" size="sm">Clear the filters</x-import>
+</div>
+
+<!-- The day's summary: FileLogAPI.Summary -->
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<div style="flex: 2 1 520px; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="On this day, by what was done" style="display: block; margin-left: -8px"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><sc-for list="{{opCounts}}" as="o" hint-placeholder-count="6"><span style="display: inline-flex; align-items: center; gap: 6px">{{o.label}} <x-import component-from-global-scope="AtelierPaper.Badge">{{o.n}}</x-import></span></sc-for></div>
+</div>
+<div style="flex: 3 1 640px; min-width: 0; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; background: var(--raised); display: flex; flex-direction: column; gap: 4px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="By how it ended: press one to show only those" style="display: block; margin-left: -8px"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><sc-for list="{{resultCounts}}" as="r" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.Status" tone="{{r.tone}}" icon="{{r.icon}}" action="{{r.action}}">{{r.text}}</x-import></sc-for></div>
+</div>
+</div>
+
+<!-- The entries -->
+<div style="display: flex; flex-direction: column; gap: 2px">
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="16"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" tone="{{r.tone}}" selected="{{r.selected}}" muted="{{r.muted}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="color: var(--mute)">The newest 200 of 1,284 on this day.</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm">Show 200 older</x-import></div>
+</div>
+
+<!-- The chosen entry -->
+<div style="flex: 0 0 440px; min-width: 0; box-sizing: border-box; padding: 16px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 12px">
+<x-import component-from-global-scope="AtelierPaper.Heading" title="Copy failed" meta="14:22:07" style="display: block">The file was open in another program. Nothing was changed; the import went on with the next file.</x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{entry}}" style="display: block"></x-import>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="arrow-right">Show its step in History</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" icon="folder">Show the file in Explorer</x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show only this action's entries</x-import>
+</div>
+<span style="color: var(--mute)">Show its step goes to History with the import's step chosen (board 42). Show the file selects the source file in Explorer; for a file sent to the recycle bin it opens the folder it was in. Only this action's entries filters by the step.</span>
+</div>
+</div>
+</div>
+
+<!-- States, the ways in, and the words -->
+<div style="flex: 1 1 980px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="The day menu, and choosing days" style="display: block"></x-import>
+<div style="display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap">
+<x-import component-from-global-scope="AtelierPaper.Menu" items="{{days}}" aria-label="Day"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Popover" title="Choose days" width="260" closable="{{yes}}" style="display: flex">
+<x-import component-from-global-scope="AtelierPaper.Field" label="From" value="24 November 2026" spellcheck="{{no}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Field" label="To" value="1 December 2026" hint="The log keeps about 100 MB: here, back to 9 November." spellcheck="{{no}}" style="display: block"></x-import>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Cancel</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Show</x-import></div>
+</x-import>
+</div>
+<span style="color: var(--mute)">A range shows the summary of all its days together; the arrows step a whole range.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Reading far back" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="4" max="10" label="Reading the older log files · 4 of 10" style="display: block"></x-import>
+<span style="color: var(--mute)">The log has no index: a filter that rarely matches, or a page far back, may read all ten files, about a second. The bar shows only when it takes longer than half a second; the table keeps what it had until the page is read.</span>
+<x-import component-from-global-scope="AtelierPaper.EmptyState" plain="{{yes}}" icon="file" title="Nothing on this day matches" action="Clear the filters" style="display: block">Changed nothing, or the filters leave nothing out of 1,284 entries.</x-import>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Ways in: History and Settings" style="display: block"></x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{historyMenu}}" aria-label="A step of History"></x-import></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><span style="flex: 1 1 200px; font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">...\reflib\logs\files.jsonl · 2.4 MB · 9 older</span><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="primary">Open the file log</x-import><x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="plain">Show in Explorer</x-import></div>
+<span style="color: var(--mute)">A step's menu in History opens the tab filtered to that step. In Settings › Files (board 56) the row gains Open the file log; Show in Explorer stays.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Reads, when Settings › Files writes them" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{head}}" columns="{{cols}}" style="display: block"></x-import>
+<sc-for list="{{reads}}" as="r" hint-placeholder-count="2"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r}}" muted="{{yes}}" columns="{{cols}}" style="display: block"></x-import></sc-for>
+<span style="color: var(--mute)">Off by default, so none. Counted: one muted row a minute per part of the app, its counts in words. What filters them: What › Reads.</span>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Codes to words (ADR 0030)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{words}}" style="display: block"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Rules (item 14; ADR 0050 §5)" style="display: block"></x-import>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="From the Go side (internal/api/filelog.go)" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<x-import component-from-global-scope="AtelierPaper.Heading" level="3" title="Open questions for the owner" style="display: block"></x-import>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="7"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1900}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const ok = (text) => ({ text, tone: 'ok' });
+const bad = (text) => ({ text, tone: 'danger' });
+const warn = (text) => ({ text, tone: 'warn' });
+const tabs = ['References', 'Queue', 'History', 'File log'];
+const days = ['Today, 1 December', 'Yesterday, 30 November', 'Saturday, 29 November', 'Friday, 28 November', '-', 'The last 7 days', 'The last 30 days', 'All the log keeps', '-', 'Choose days...'];
+const ops = ['Every change', '-', 'Copied', 'Moved', 'Renamed', 'New folder', 'To the recycle bin', 'Back from the recycle bin', 'Folder removed', 'Written (export, saved list)', '-', 'Reads', 'Everything'];
+const results = ['Any', '-', 'Done', 'Refused', 'Failed', 'Stopped', 'Unfinished', '-', 'Anything but done'];
+const actors = ['Anyone', '-', 'You: rename', 'You: new folder', 'You: delete', 'You: undo and redo', 'You: dropped files', 'You: export', 'Copy and move', 'Import from a folder', 'Folder scans and watching', 'Thumbnails', 'Download sources', 'Start-up'];
+const jobs = ['Any', '-', 'Copy and move', 'Import from a folder', 'Export', 'Thumbnails', 'Download sources', 'Fingerprints', 'Folder scans'];
+const opCounts = [
+  { label: 'Copied', n: '1,112' }, { label: 'Moved', n: '140' }, { label: 'Renamed', n: '12' },
+  { label: 'New folder', n: '14' }, { label: 'To the recycle bin', n: '3' }, { label: 'Written', n: '3' },
+];
+const resultCounts = [
+  { tone: 'ok', icon: '', text: '1,268 done', action: '' },
+  { tone: 'danger', icon: 'alert', text: '9 failed', action: 'Show' },
+  { tone: 'warn', icon: '', text: '2 refused', action: 'Show' },
+  { tone: 'warn', icon: '', text: '1 stopped', action: 'Show' },
+  { tone: 'warn', icon: 'alert', text: '2 unfinished', action: 'Show' },
+];
+const cols = '76px 150px minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 64px';
+const head = ['Time', 'What was done', 'File', 'By', 'Result', 'Took'];
+const rows = [
+  { cells: [n('14:31:40'), 'To the recycle bin', 'D:\\Refs\\Armor\\old\\plate_01.jpg and 2 more', 'You: delete', ok('Done'), n('41 ms')] },
+  { cells: [n('14:24:02'), 'Copied', 'D:\\Refs\\Artists\\gallery-dl\\mori_k\\armor_034.png', 'Import from a folder', warn('Unfinished: still running'), n('')], tone: 'warn' },
+  { cells: [n('14:22:07'), 'Copied', 'D:\\Refs\\Artists\\gallery-dl\\mori_k\\armor_031.psd', 'Import from a folder', bad('Failed: open in another program'), n('12 ms')], tone: 'danger', selected: true },
+  { cells: [n('14:22:06'), 'Copied', 'D:\\Refs\\Artists\\gallery-dl\\mori_k\\armor_030.png', 'Import from a folder', ok('Done'), n('18 ms')] },
+  { cells: [n('14:22:06'), 'New folder', 'D:\\Refs\\Artists\\gallery-dl\\mori_k', 'Import from a folder', ok('Done'), n('2 ms')] },
+  { cells: [n('14:05:51'), 'Moved', 'D:\\Refs\\Armor\\plates_ref.webp to D:\\Refs\\Armor\\Plates', 'Copy and move', ok('Done'), n('9 ms')] },
+  { cells: [n('14:05:51'), 'Moved', 'D:\\Refs\\Armor\\plates_side.jpg to D:\\Refs\\Armor\\Plates', 'Copy and move', bad('Failed: the path is too long'), n('3 ms')], tone: 'danger' },
+  { cells: [n('13:58:20'), 'Copied', 'D:\\Refs\\Armor\\gauntlet_02.png to E:\\Backup\\Armor', 'Copy and move', warn('Stopped by you'), n('4.1 s')], tone: 'warn' },
+  { cells: [n('13:40:12'), 'Renamed', 'D:\\Refs\\Armor\\coat ref.jpg to coat_folds.jpg', 'You: rename', ok('Done'), n('3 ms')] },
+  { cells: [n('13:12:44'), 'Moved', 'D:\\Refs\\Armor\\helm_08.jpg to D:\\Refs\\Armor\\Helms', 'Copy and move', bad('Refused: the file log could not be written'), n('')], tone: 'danger' },
+  { cells: [n('11:47:03'), 'New folder', 'D:\\Refs\\Armor\\Helms', 'You: new folder', ok('Done'), n('1 ms')] },
+  { cells: [n('09:13:00'), 'Moved', 'D:\\Refs\\Armor\\_tmp\\scan_0412.tif', 'Start-up', warn('Unfinished: the app stopped during it'), n('')], tone: 'warn' },
+  { cells: [n('09:02:31'), 'Written', 'D:\\Backup\\armor-list.txt', 'You: save the list', ok('Done'), n('6 ms')] },
+];
+const reads = [
+  [n('14:23:00'), 'Read 2,410 files', 'In D:\\Refs\\Artists\\gallery-dl, 48 MB', 'Thumbnails', 'Counted', n('')],
+  [n('14:22:00'), 'Looked at 3,612 files', 'In D:\\Refs\\Artists\\gallery-dl', 'Folder scans', 'Counted', n('')],
+];
+const entry = [
+  { label: 'What', value: 'Copied' },
+  { label: 'From', value: 'E:\\Downloads\\gallery-dl\\mori_k\\armor_031.psd', mono: true },
+  { label: 'To', value: 'D:\\Refs\\Artists\\gallery-dl\\mori_k\\armor_031.psd', mono: true },
+  { label: 'Size', value: '84.2 MB' },
+  { label: 'By', value: 'Import from a folder' },
+  { label: 'Step', value: 'Imported 3,600 files into Artists' },
+  { label: 'Result', value: 'Failed: the file is open in another program (sharing_violation)' },
+  { label: 'Began', value: '1 December 2026, 14:22:07.418' },
+  { label: 'Took', value: '12 ms' },
+  { label: 'Line', value: 'seq 41,862 in files.jsonl', mono: true },
+];
+const historyMenu = [{ label: 'Undo to here' }, { label: 'Show the result' }, '-', { label: 'Show in the file log', active: true }];
+const words = [
+  { label: 'What', value: 'copy Copied · move Moved · rename Renamed · mkdir New folder · trash To the recycle bin · restore Back from the recycle bin · rmdir Folder removed · create, commit Written · abandon Not written · open-with Opened in a program · reveal Shown in Explorer' },
+  { label: 'Result', value: 'ok Done · refused Refused · failed Failed · stopped Stopped by you · unfinished Unfinished; with the error\'s words after a colon, the code in the chosen entry' },
+  { label: 'By', value: 'ui.rename You: rename · ui.new-folder You: new folder · ui.delete You: delete · ui.undo You: undo and redo · ui.drop You: dropped files · ui.export You: export · ui.save-list You: save the list · job.transfer Copy and move · job.import Import from a folder · job.scan, job.watch Folder scans · job.thumbnail Thumbnails · job.sources Download sources · app.start Start-up · unknown Not known' },
+  { label: 'Unfinished', value: 'Still running while its job runs; the app stopped during it once the job has ended or the app started again' },
+];
+const rules = [
+  { n: '1', text: 'File log is a tab of its own, like Queue and History, opened from Settings › Files and from a step\'s menu in History. It reads; it never changes the log or a file.' },
+  { n: '2', text: 'It opens on today, newest first, 200 entries a page; Show 200 older reads the next page (before = Next).' },
+  { n: '3', text: 'The day: the arrows step a day (or the range); the Day menu offers the last four days, the last 7 or 30 days, all the log keeps, and Choose days in a Popover. A day is midnight to midnight on this computer.' },
+  { n: '4', text: 'Filters: What (op), Result, By (the caller), Job, and a part of a path in any case. Each is a MenuButton with its value; Clear the filters resets them, not the day.' },
+  { n: '5', text: 'The summary strip counts the day\'s entries by what was done and by how they ended (FileLogAPI.Summary). Each result but Done has Show, which sets the Result filter.' },
+  { n: '6', text: 'Failed and refused rows carry a danger bar, stopped and unfinished a warn bar, and the result cell says it in words in the same tone. Done stays plain.' },
+  { n: '7', text: 'A row is one entry: a change\'s begin and end lines joined, or a read. Paths are full; a move or copy says from and to; a trash of several says the first and how many more.' },
+  { n: '8', text: 'A chosen row fills the panel at the right: every field in words, the error code in brackets, and its buttons: Show its step in History (when it has one), Show the file in Explorer, Show only this action\'s entries.' },
+  { n: '9', text: 'Reads show only when Settings › Files writes them, muted, and only under What › Reads or Everything.' },
+  { n: '10', text: 'The tab reads when opened and when the filters change; it does not follow the log live. A Refresh is not drawn: changing the day or a filter reads again.' },
+];
+const goCalls = [
+  { label: 'Entries', value: 'FileLogAPI.Entries(FileLogQuery): before, limit, op, result, by, job, step, from, to, path; gives entries and next' },
+  { label: 'Summary', value: 'FileLogAPI.Summary(day): ops and results maps for the local day' },
+  { label: 'Row', value: 'FileLogEntry: seq, kind, t, endT, op, path or paths, from, to, size, by, action, job, step, counts, bytes, result, err, ms' },
+  { label: 'Links', value: 'step to History (UndoAPI, by ID); Explorer through the existing reveal of a path' },
+  { label: 'Range', value: 'From and To in Unix milliseconds; Summary takes one day, so a range adds up the days in the UI (Q4)' },
+];
+const questions = [
+  { n: 'Q1', text: 'A tab of its own, beside History, rather than a section of Settings. Proposed: yes; board 56\'s "no viewer in the app, for now" ends, and Show in Explorer stays.' },
+  { n: 'Q2', text: 'The columns: Time, What was done, File, By, Result, Took. Action IDs and seq only in the chosen entry. Proposed: as drawn.' },
+  { n: 'Q3', text: 'The By filter lists each caller in words ("You: rename", "Copy and move"), and Job lists the jobs; By and Job overlap for jobs. Keep both, or By only? Proposed: By only, with Job kept for the History link.' },
+  { n: 'Q4', text: 'A range of days sums the day summaries in the UI, one call per day. Fine for 30 days; for "All the log keeps" Go would need a Summary(from, to). Proposed: add Summary over a range in build round B.' },
+  { n: 'Q5', text: 'Unfinished entries of a job still running say "still running" and turn into Done or Failed on the next read; the tab does not follow the log live. Proposed: yes, no live follow.' },
+  { n: 'Q6', text: 'Show the file in Explorer for a file sent to the recycle bin opens the folder it was in, not the bin. Proposed: yes.' },
+  { n: 'Q7', text: 'Times to the second in the table, to the millisecond in the chosen entry. Proposed: yes.' },
+];
+return { yes: true, no: false, tabs, days, ops, results, actors, jobs, opCounts, resultCounts, cols, head, rows, reads, entry, historyMenu, words, rules, goCalls, questions };
+}
+}
+</script>
+</body>
+</html>

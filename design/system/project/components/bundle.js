@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
+/* @ds-bundle: {"format":4,"namespace":"AtelierPaper","components":[{"name":"Button"},{"name":"SegmentedControl"},{"name":"Switch"},{"name":"Checkbox"},{"name":"Slider"},{"name":"Picker"},{"name":"IconPicker"},{"name":"Field"},{"name":"Chip"},{"name":"Tabs"},{"name":"Breadcrumbs"},{"name":"SidebarRow"},{"name":"Menu"},{"name":"GridTile"},{"name":"FolderTile"},{"name":"ListRow"},{"name":"Marked"},{"name":"Heading"},{"name":"SectionLabel"},{"name":"GroupHeader"},{"name":"PropertyList"},{"name":"LicenceBlock"},{"name":"RelationList"},{"name":"Disclosure"},{"name":"Badge"},{"name":"Status"},{"name":"StatusPill"},{"name":"Progress"},{"name":"DownloadRow"},{"name":"JobCard"},{"name":"Icon"},{"name":"Banner"},{"name":"SelectionBar"},{"name":"Toast"},{"name":"ToastHost"},{"name":"Dialog"},{"name":"EmptyState"},{"name":"Popover"},{"name":"MenuButton"},{"name":"MediumBadge"},{"name":"SourceChip"}]} */
 (function () {
   'use strict';
   var React = window.React;
@@ -452,11 +452,11 @@
   function ListRow(p) {
     var cells = list(p.cells);
     return h('div', {
-      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', p.className),
+      className: cx('ap-lrow', p.header && 'is-header', p.selected && 'is-selected', p.muted && 'is-muted', !p.header && p.tone && 'ap-lrow--' + p.tone, p.className),
       style: { gridTemplateColumns: p.columns || 'minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr)' }, role: 'row'
     }, cells.map(function (c, i) {
       var o = typeof c === 'string' || typeof c === 'number' ? { text: c } : c;
-      if (!p.header) return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono') }, o.text);
+      if (!p.header) return h('span', { key: i, role: 'cell', className: cx(o.mono && 'ap-mono', o.tone && 'ap-lrow__cell--' + o.tone) }, o.text);
       return h('span', { key: i, role: 'columnheader', 'aria-sort': o.sort, className: cx(o.mono && 'ap-mono') },
         o.onClick ? h('button', { type: 'button', className: 'ap-lrow__sort', onClick: o.onClick }, o.text) : o.text);
     }));
@@ -643,6 +643,29 @@
       has(p.children) ? h('div', { className: 'ap-download__body' }, p.children) : null);
   }
 
+  // One kind of background work on the Queue: its name, its state as a Status (why it waits, or since when), a count,
+  // a bar while it has a total, what it does now, and its own buttons. Paused by the owner and failed stand out.
+  var JOB_TONE = { working: 'ok', waiting: 'idle', held: 'warn', paused: 'warn', failed: 'danger', idle: 'idle' };
+  var JOB_ICON = { paused: 'pause', failed: 'alert' };
+  function JobCard(p) {
+    var state = JOB_TONE[p.state] ? p.state : 'idle';
+    var bar = has(p.value) && has(p.max) && state !== 'idle' && state !== 'failed';
+    var acts = Array.isArray(p.actions) ? p.actions : [];
+    return h('section', { className: cx('ap-job', 'ap-job--' + state, p.className), 'aria-label': p.name },
+      h('div', { className: 'ap-job__line' },
+        h('span', { className: 'ap-job__name' }, p.name),
+        has(p.detail) ? h('span', { className: 'ap-job__detail' }, p.detail) : null,
+        acts.length ? h('span', { className: 'ap-job__actions' }, acts.map(function (a, i) {
+          return h(Button, { key: i, size: 'sm', variant: a.variant || 'quiet', icon: a.icon, onClick: a.onClick }, a.label);
+        })) : null),
+      h('div', { className: 'ap-job__line' },
+        h(Status, { tone: JOB_TONE[state], icon: JOB_ICON[state], detail: p.reason }, p.status),
+        has(p.count) ? h('span', { className: 'ap-job__count' }, p.count) : null),
+      bar ? h(Progress, { value: p.value, max: p.max, tone: state === 'working' ? 'accent' : 'warn', 'aria-label': p.name }) : null,
+      has(p.now) ? h('span', { className: 'ap-job__now' }, p.now) : null,
+      has(p.children) ? h('div', { className: 'ap-job__body' }, p.children) : null);
+  }
+
   // The terms of a download: the licence's name, a plain line, the source, a warning note, the links, and the text when open.
   function LicenceBlock(p) {
     var links = p.readLabel || p.cardLabel;
@@ -666,6 +689,6 @@
     Badge: Badge, Status: Status, StatusPill: StatusPill, Progress: Progress, Icon: Icon, Banner: Banner, SelectionBar: SelectionBar,
     Toast: Toast, Dialog: Dialog, EmptyState: EmptyState, Disclosure: Disclosure, GroupHeader: GroupHeader, PropertyList: PropertyList,
     Heading: Heading, SectionLabel: SectionLabel, DownloadRow: DownloadRow, LicenceBlock: LicenceBlock, RelationList: RelationList,
-    ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip
+    ToastHost: ToastHost, Popover: Popover, MenuButton: MenuButton, MediumBadge: MediumBadge, SourceChip: SourceChip, JobCard: JobCard
   };
 })();

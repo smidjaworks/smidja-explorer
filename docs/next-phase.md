@@ -239,12 +239,14 @@ Each item is its own worktree. The order follows what each depends on.
 
 This round can be drawn while part 4 is being built.
 
-| Board | Item | Shows |
-|---|---|---|
-| Queues, redrawn | 11 + 13 | One card per kind of work with a clear state (running, waiting and why, paused by the owner, failed) using one status style. A "Resume now" button on each paused or waiting line, which asks first when it would override running on battery or a full-screen program. A summary strip at the top saying what the whole machine is doing and why, from `BackgroundState`. A Settings → Background "Limits" section with the values of part 2d and "Back to the defaults". |
-| File log | 14 | A tab listing the log: time, what was done, the file, who or which job did it, and the result. Filters, a day picker and a day's summary. A row links to its History step and to the file in Explorer. Failures and refusals stand out. |
-| An import's result, again | 4 | "Show the result" on the import's History row and on its toast. It opens the same `ImportResult` dialog. |
-| Why these look alike | 10 | Under each group's heading: the model, how alike the files are, and the τ. On each file, its likeness to the file the group is named by. A tag field taking several tags, with "Tag all" for every tag in it. |
+Drawn 2026-12-01 as a proposal, waiting for the owner's answers. Each board ends with its open questions. The design system gained `JobCard`, one card per kind of background work, and a `tone` on `ListRow` for a row that must stand out; it has 41 components.
+
+| Board | Page | Item | Shows |
+|---|---|---|---|
+| 61 Queue: one card per kind of work | Settings and system | 11 + 13 | One `JobCard` per kind of work with a clear state (working, waiting and why, held by the machine, paused by you, stopped) in one status style. Pause on each card of a pausable kind (the models share one, on their heading); "Resume now" on each paused or held card, which asks first when it would override running on battery or a full-screen program, and says the override then covers all background work until the run-now limit. A summary strip at the top: the first reason, then light work, models, the kinds paused by you and your override, from `BackgroundState`. A Settings › Background work "Limits" section with the seven values of part 2d, each with its default and range, and "Back to the defaults". |
+| 62 File log tab | Settings and system | 14 | A tab listing the log: time, what was done, the file, who or which job did it, the result, how long it took. Filters (what, result, by, job, part of a path), a day picker with ranges, and the day's summary by what was done and by result. A chosen entry links to its History step, to the file in Explorer and to its action's other entries. Failures and refusals carry a danger bar, stopped and unfinished a warn bar. |
+| 63 An import's result, again | Library and sources | 4 | "Show the result" on the import's History row (heading button, row menu, double-click) and on its toast, opening the same `ImportResult` dialog of board 54, now with the pictures of the folder it made; a double-click opens the look-only viewer of board 57. Undone and no-longer-kept results. |
+| 64 Why these look alike | Duplicates and look-alikes | 10 | Under each group's heading: the model, how alike the files are, and the bar (τ) they were joined at, with split groups marked. On each file its likeness to the file the group is named by and its reason in words (names the group, close to it, through others, from a split group), and a "Why it is here" popover. A tag field taking several tags, with "Tag all" for every tag in it (`TagAPI.AddMany`). |
 
 ## Part 6: build round B
 
