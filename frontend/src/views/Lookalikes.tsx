@@ -4,7 +4,8 @@
 // groups 20 at a time, and how look-alikes differ from duplicates; at the
 // right the group chosen (LookalikeGroup.tsx). Without the image
 // similarity model, the empty state says where groups come from. Escape
-// clears the selection, then closes the tab. Only layout is written here.
+// clears the selection, then closes the tab; I says why the file under the
+// cursor is in its group (board 64). Only layout is written here.
 
 import type { JSX } from "preact";
 import type { LookalikeGroup, LookalikeOrder } from "../api";
@@ -32,7 +33,7 @@ import { Problem } from "./Problem";
 import { alikeText } from "./similarText";
 import { questionOpen, useTakesKeys } from "./takesKeys";
 
-/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57). */
+/** The keys of the tab: Escape clears the selection, then closes it; Ctrl+A selects the group's files; Enter opens the file under the cursor in the look-only viewer (board 57); I says why it is in the group. */
 function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
   if (event.key === "Escape") {
@@ -44,7 +45,19 @@ function onKey(event: KeyboardEvent): void {
     lk.selectAll();
   } else if (event.key === "Enter" && !event.ctrlKey && !(event.target instanceof HTMLButtonElement) && openCursor()) {
     event.preventDefault();
+  } else if (event.key.toLowerCase() === "i" && !event.ctrlKey && !event.altKey && !event.metaKey && whyCursor()) {
+    event.preventDefault();
   }
+}
+
+/** Opens "Why it is here" for the file under the cursor, under its tile, when the cursor is on one. */
+function whyCursor(): boolean {
+  const at = lk.files.value?.[lk.selection.value.cursor];
+  if (!at) return false;
+  const tile = document.querySelector(`.lookalikes__group [data-file="${at.id}"]`);
+  const box = tile?.getBoundingClientRect();
+  lk.openWhy(at.id, box ? { x: box.left, y: box.bottom } : { x: window.innerWidth / 2, y: window.innerHeight / 3 });
+  return true;
 }
 
 /** Opens the file under the cursor of the group's files, when the cursor is on one. */
@@ -189,7 +202,10 @@ function GroupRow({ group, selected }: GroupRowProps): JSX.Element {
       </span>
       <span class="lookalikes__what">
         <span class="lookalikes__count">
-          {t("lookalikes.row", { count: group.size, alike: alikeText(group.alike) })}
+          {t(lk.isSplit(group, lk.tau.value) ? "lookalikes.row.split" : "lookalikes.row", {
+            count: group.size,
+            alike: alikeText(group.alike),
+          })}
         </span>
         <span class="lookalikes__hint">{name}</span>
       </span>

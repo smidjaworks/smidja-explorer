@@ -224,7 +224,8 @@ func (s *TagService) AddMany(files []int64, tags []int64) error {
 			return errTagUnknown()
 		}
 	}
-	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{"tag", c.TagID(tags[0])})
+	// The label names the first two tags; the toast of two names both (board 64).
+	info := s.core.tagStep(ctx, "tags.addMany", len(files), tagArg{"tag", c.TagID(tags[0])}, tagArg{"second", c.TagID(tags[1])})
 	info.Args["tags"] = strconv.Itoa(len(tags))
 	return s.core.inStep(ctx, info, func(step c.StepID) error {
 		for _, tag := range tags {

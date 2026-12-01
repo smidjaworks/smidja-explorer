@@ -46,6 +46,16 @@ describe("the words of a step (board 42)", () => {
     );
   });
 
+  it("names both tags of two added at once, and counts three or more (board 64)", () => {
+    const two = { tag: "aemeath", second: "wuthering waves", tags: "2" };
+    expect(stepText(step({ action: "tags.addMany", args: two, files: 214 }))).toBe(
+      'Added "aemeath" and "wuthering waves" to 214 files',
+    );
+    expect(stepText(step({ action: "tags.addMany", args: { ...two, tags: "4" }, files: 214 }))).toBe(
+      "Added 4 tags to 214 files",
+    );
+  });
+
   it("falls back to a plain sentence for an action this UI does not know", () => {
     expect(stepText(step({ action: "future.thing", files: 3 }))).toBe("A change to 3 files");
   });

@@ -682,6 +682,10 @@ function fakeTags({ act }: Refusals) {
     ),
     tagCounts: vi.fn(store.counts),
     addTag: vi.fn(add),
+    addTags: vi.fn(async (files: readonly number[], tags: readonly number[]): Promise<void> => {
+      tags.forEach(known);
+      for (const tag of tags) await add(files, tag);
+    }),
     addNewTag: vi.fn(async (files: readonly number[], text: string): Promise<Tag> => {
       const { kind, name: clean } = splitKind(text);
       if (clean === "") throw rejection("invalid", "tag_name_empty");

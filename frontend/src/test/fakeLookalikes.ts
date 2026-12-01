@@ -5,7 +5,15 @@
 // after each, as Go sends it.
 
 import { vi } from "vitest";
-import type { FileRow, LookalikeGroup, LookalikeOrder, LookalikePage, Similar, SimilarQuery } from "../api";
+import type {
+  FileRow,
+  LookalikeGroup,
+  LookalikeMember,
+  LookalikeOrder,
+  LookalikePage,
+  Similar,
+  SimilarQuery,
+} from "../api";
 import type { Made } from "./fakeUndo";
 
 /** What the fake's other parts lend it: a refusal set by a test, an error, and a step of undo made. */
@@ -20,6 +28,10 @@ export interface FakeGroup {
   id: number;
   alike: number;
   rows: FileRow[];
+  /** Each file's likeness to the medoid and why it is there, by its ID; a file left out is close at the group's likeness. */
+  why?: Record<number, Omit<LookalikeMember, "file">>;
+  /** The likeness it was joined at; the page's when left out. */
+  tau?: number;
 }
 
 /** What the fake answers, set by a test. */
@@ -47,7 +59,24 @@ function shown(g: FakeGroup): LookalikeGroup {
   const medoid = g.rows.find((r) => r.id === g.id) ?? g.rows[0];
   if (!medoid) throw new Error(`group ${g.id} has no files`);
   const others = g.rows.filter((r) => r.id !== medoid.id).slice(0, 2);
-  return { id: g.id, size: g.rows.length, alike: g.alike, show: medoid, others, model: "m", modelName: "M", tau: 0.85 };
+  return {
+    id: g.id,
+    size: g.rows.length,
+    alike: g.alike,
+    show: medoid,
+    others,
+    model: "m",
+    modelName: "M",
+    tau: g.tau ?? 0.85,
+  };
+}
+
+/** A group's files as members: the medoid named, the others as the test set them or close at the group's likeness. */
+function membersOf(g: FakeGroup): LookalikeMember[] {
+  return g.rows.map((file) => {
+    if (file.id === g.id) return { file, similarity: 1, mutual: true, reason: "named" };
+    return { file, ...(g.why?.[file.id] ?? { similarity: g.alike, mutual: true, reason: "mutual" }) };
+  });
 }
 
 /** The groups in an order: the most files first, or the most alike; ties by size, then ID. */
@@ -88,6 +117,7 @@ export function fakeLookalikes({ act, reject, made }: LookalikeHooks) {
       };
     }),
     lookalikeGroupFiles: vi.fn(async (id: number): Promise<FileRow[]> => [...find(id).rows]),
+    lookalikeGroupMembers: vi.fn(async (id: number): Promise<LookalikeMember[]> => membersOf(find(id))),
     lookalikesTighter: vi.fn(() => move(0.03)),
     lookalikesLooser: vi.fn(() => move(-0.03)),
     notAlike: vi.fn(async (id: number): Promise<void> => {

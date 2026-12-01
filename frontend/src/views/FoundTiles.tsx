@@ -1,6 +1,8 @@
 // A grid of files that are not a folder's: the files find similar found
 // (board 25), and those of a look-alike group (board 11). Each tile has its
-// picture and, where given, a badge: the likeness. A click selects, with
+// picture and, where given, a badge: the likeness; a look-alike group's
+// tiles also have captions (board 64): the name, the likeness and the reason,
+// with the whole sentence as the tooltip. A click selects, with
 // Ctrl adds, with Shift stretches; the arrow keys move the cursor; a double
 // click or Enter (the screen's key) opens; a right click opens the menu of the files selected.
 // The selection is the screen's own, in its state module.
@@ -16,6 +18,15 @@ import { GridTile, VirtualGrid } from "../ui";
 const TILE = 136;
 const CELL = 102 + 8;
 const ROW = TILE + 8;
+/** With captions: wider, for the words, and two lines taller (the name, then the likeness and reason), each with the tile's gap. */
+const CAPTIONED_CELL = TILE + 8;
+const CAPTIONED_ROW = TILE + 6 + 20 + 6 + 20 + 12;
+
+/** The words under a tile, with the whole sentence as its tooltip. */
+export interface TileCaption {
+  label: string;
+  title: string;
+}
 
 /** What a click reads of its event. */
 export interface Held {
@@ -27,6 +38,8 @@ export interface FoundTilesProps {
   rows: readonly FileRow[];
   /** Each tile's badge, by its place; none without it. */
   badges?: readonly string[];
+  /** Each tile's name and caption, by its place: the tiles are captioned with it. */
+  captions?: readonly TileCaption[];
   selection: sel.Selection;
   /** A new value is a new list: the scroll goes back to its top. */
   listKey: string | number;
@@ -43,6 +56,7 @@ export interface FoundTilesProps {
 export function FoundTiles({
   rows,
   badges,
+  captions,
   selection,
   listKey,
   "aria-label": ariaLabel,
@@ -54,7 +68,14 @@ export function FoundTiles({
   return (
     <div class="found__files">
       <VirtualGrid
-        sections={[{ key: "files", items: rows, cellWidth: CELL, rowHeight: ROW }]}
+        sections={[
+          {
+            key: "files",
+            items: rows,
+            cellWidth: captions ? CAPTIONED_CELL : CELL,
+            rowHeight: captions ? CAPTIONED_ROW : ROW,
+          },
+        ]}
         listKey={listKey}
         itemKey={(r) => r.id}
         cursor={selection.cursor}
@@ -64,6 +85,7 @@ export function FoundTiles({
           <FoundTile
             row={r}
             badge={badges?.[i] ?? ""}
+            caption={captions?.[i]}
             selected={sel.has(selection, i)}
             cursor={selection.cursor === i}
             onClick={(held) => onClick(i, held)}
@@ -79,6 +101,8 @@ export function FoundTiles({
 export interface FoundTileProps {
   row: FileRow;
   badge: string;
+  /** Captioned: the name, then this; undefined for none. */
+  caption: TileCaption | undefined;
   selected: boolean;
   cursor: boolean;
   onClick: (held: Held) => void;
@@ -87,7 +111,7 @@ export interface FoundTileProps {
 }
 
 /** One file: its picture, its badge, selected or under the cursor. A double click opens it. */
-function FoundTile({ row, badge, selected, cursor, onClick, onOpen, onMenu }: FoundTileProps): JSX.Element {
+function FoundTile({ row, badge, caption, selected, cursor, onClick, onOpen, onMenu }: FoundTileProps): JSX.Element {
   const src = pictureUrl(row, failedPictures.value);
   const onContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
@@ -96,14 +120,16 @@ function FoundTile({ row, badge, selected, cursor, onClick, onOpen, onMenu }: Fo
   return (
     <div
       class="found__tile"
+      data-file={row.id}
       onClick={(e) => onClick({ ctrlKey: e.ctrlKey, shiftKey: e.shiftKey })}
       onContextMenu={onContextMenu}
     >
       <GridTile
         state={selected ? "selected" : cursor ? "focus" : "default"}
         height={TILE}
-        title={row.name}
+        title={caption?.title ?? row.name}
         alt={row.name}
+        {...(caption ? { name: row.name, label: caption.label } : {})}
         onDblClick={onOpen}
         {...(badge === "" ? {} : { badge })}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}

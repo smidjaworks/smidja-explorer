@@ -1,7 +1,9 @@
 // The look-alike groups as they are drawn (design board 11), over a fake
 // API: the sidebar's row that opens their tab, the heading with Tighter and
 // Looser, the order, a group chosen with its files and the tags on some,
-// Tag all, Not alike with its toast, the menu's Take out, how look-alikes
+// Tag all with several tags as chips, Not alike with its toast, the menu's
+// Take out, why each file is here (board 64: the facts, the captions, the
+// order of the files, the popover from the menu and on I), how look-alikes
 // differ from duplicates, and the state without the model.
 
 import { fireEvent, render, screen, within } from "@testing-library/preact";
@@ -61,9 +63,9 @@ describe("the tab", () => {
     await started([group(10, 4, 0.9), group(20, 3, 0.88)]);
     await open();
     expect(screen.getByText("2 groups · 7 files")).toBeTruthy();
-    expect(screen.getByText("alike from 85%")).toBeTruthy();
+    expect(screen.getByText("Joined at 85% alike or more")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tighter" }));
-    await screen.findByText("alike from 88%");
+    await screen.findByText("Joined at 88% alike or more");
     await screen.findByText("Tighter: alike from 88%. 2 groups, 7 files");
   });
 
@@ -77,23 +79,42 @@ describe("the tab", () => {
         .map((r) => r.getAttribute("aria-label")),
     ).toEqual(["Show the group of look20.png", "Show the group of look10.png"]);
     await screen.findByRole("heading", { name: "5 files alike" });
-    fireEvent.click(screen.getByRole("button", { name: "Most alike first" }));
+    const groupOrder = screen.getByRole("group", { name: "Order of the groups" });
+    fireEvent.click(within(groupOrder).getByRole("button", { name: "Most alike first" }));
     await screen.findByRole("heading", { name: "3 files alike" });
-    expect(screen.getByText("Alike 95% on average")).toBeTruthy();
+    expect(screen.getByText("named by look10.png")).toBeTruthy();
+    expect(screen.getByText("95% to the named file, on average")).toBeTruthy();
     fireEvent.click(screen.getByRole("listitem", { name: "Show the group of look20.png" }));
     await screen.findByRole("heading", { name: "5 files alike" });
   });
 });
 
 describe("the group", () => {
-  it("tags all the files by a new name in one call", async () => {
+  it("takes several tags as chips, a new name by New tag, and tags all the files with them in one call", async () => {
     const { api } = await started([group(10, 3, 0.9)]);
+    const known = await api.addNewTag([101], "rim light");
+    await (await import("../tagging")).readVocabulary();
     await open();
-    const field = await screen.findByLabelText("Tag all 3");
+    const field = await screen.findByLabelText<HTMLInputElement>(/^Tags for all 3/);
+    const tagAll = (): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name: "Tag all" });
+    expect(tagAll().disabled).toBe(true);
+    fireEvent.input(field, { target: { value: "rim" } });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /rim light/ }));
     fireEvent.input(field, { target: { value: "aemeath" } });
-    fireEvent.click(screen.getByRole("button", { name: "Tag all" }));
-    await vi.waitFor(() => expect(api.addNewTag).toHaveBeenCalledWith([10, 11, 12], "aemeath"));
-    expect(api.addNewTag).toHaveBeenCalledTimes(1);
+    fireEvent.click(await screen.findByRole("menuitem", { name: /New tag/ }));
+    expect(screen.getByRole("button", { name: "Remove rim light from the field" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove aemeath from the field" })).toBeTruthy();
+    expect(field.value).toBe("");
+    fireEvent.keyDown(field, { key: "Backspace" });
+    expect(screen.queryByRole("button", { name: "Remove aemeath from the field" })).toBeNull();
+    fireEvent.input(field, { target: { value: "aemeath" } });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /New tag/ }));
+    fireEvent.click(tagAll());
+    await vi.waitFor(() => expect(api.addTags).toHaveBeenCalledTimes(1));
+    expect(api.createTag).toHaveBeenCalledWith("general", "aemeath");
+    const made = (await api.tags()).find((x) => x.name === "aemeath");
+    expect(api.addTags).toHaveBeenCalledWith([10, 11, 12], [known.id, made?.id]);
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: /from the field/ })).toBeNull());
   });
 
   it("shows the tags on some; a press on one puts it in Tag all", async () => {
@@ -102,9 +123,9 @@ describe("the group", () => {
     await (await import("../tagging")).readVocabulary();
     fake.lookalikes.groups = [group(10, 3, 0.9, tag.id)];
     tabs.openLookalikes();
-    await screen.findByText("Tags already on some:");
+    await screen.findByText("Already on some:");
     fireEvent.click(screen.getByRole("button", { name: /rim light/ }));
-    expect(screen.getByLabelText<HTMLInputElement>("Tag all 3").value).toBe("rim light");
+    expect(screen.getByRole("button", { name: "Remove rim light from the field" })).toBeTruthy();
   });
 
   it("says Not alike with a toast that offers Undo", async () => {
@@ -120,11 +141,11 @@ describe("the group", () => {
     const { api } = await started([group(10, 4, 0.9)]);
     await open();
     const grid = await screen.findByLabelText("The files of the group");
-    fireEvent.contextMenu(within(grid).getByTitle("look10.png"));
+    fireEvent.contextMenu(within(grid).getByText("look10.png"));
     const named = await screen.findByRole("menuitem", { name: /Take out of this group/ });
     expect(named.getAttribute("aria-disabled") ?? String(named.hasAttribute("disabled"))).toMatch(/true/);
     fireEvent.keyDown(named, { key: "Escape" });
-    fireEvent.contextMenu(within(grid).getByTitle("look12.png"));
+    fireEvent.contextMenu(within(grid).getByText("look12.png"));
     fireEvent.click(await screen.findByRole("menuitem", { name: /Take out of this group/ }));
     await vi.waitFor(() => expect(api.takeOutOfGroup).toHaveBeenCalledWith(10, 12));
     await screen.findByText("Took 1 file out of the group");
@@ -136,6 +157,80 @@ describe("the group", () => {
     fireEvent.click(screen.getByRole("button", { name: /Look-alikes against duplicates/ }));
     expect(await screen.findAllByText("The image similarity model")).toHaveLength(2);
     expect(screen.getByText("Keep one, send the others to the recycle bin")).toBeTruthy();
+  });
+});
+
+describe("why each file is here (board 64)", () => {
+  /** A group of 4 named by look10.png: 11 joined through others under the bar, 12 and 13 close. */
+  function why(): FakeGroup {
+    const g = group(10, 4, 0.9);
+    g.why = {
+      11: { similarity: 0.79, mutual: false, reason: "mutual" },
+      12: { similarity: 0.97, mutual: true, reason: "mutual" },
+      13: { similarity: 0.88, mutual: true, reason: "mutual" },
+    };
+    return g;
+  }
+
+  it("says the model, how alike from the lowest to the highest, and the bar", async () => {
+    await started([why()]);
+    await open();
+    const facts = await screen.findByRole("group", { name: "Why these files are together" });
+    expect(within(facts).getByText("M")).toBeTruthy();
+    expect(within(facts).getByText("90% to the named file, on average")).toBeTruthy();
+    await within(facts).findByText("From 79% to 97%");
+    expect(within(facts).getByText("85% alike or more")).toBeTruthy();
+    expect(within(facts).getByText("The bar Tighter and Looser set")).toBeTruthy();
+  });
+
+  it("marks a split group in the list and under its heading", async () => {
+    const g = why();
+    g.tau = 0.91;
+    await started([g]);
+    await open();
+    expect(await screen.findByText("4 files · 90% · split")).toBeTruthy();
+    expect(screen.getByText("Split from a larger group")).toBeTruthy();
+    expect(screen.getByText("91% alike or more")).toBeTruthy();
+  });
+
+  it("captions each file with its likeness and reason, most or least alike first", async () => {
+    await started([why()]);
+    await open();
+    const grid = await screen.findByLabelText("The files of the group");
+    const captions = (): string[] => [...grid.querySelectorAll(".ap-tile__label")].map((e) => e.textContent ?? "");
+    await vi.waitFor(() =>
+      expect(captions()).toEqual(["Names the group", "97% · Close to it", "88% · Close to it", "79% · Through others"]),
+    );
+    const tile = within(grid).getByText("look12.png").closest(".ap-tile");
+    expect(tile?.getAttribute("title")).toBe(
+      "97% alike to the named file. Close to the named file: each is among the other's 10 nearest at 85% or more",
+    );
+    expect(screen.getByRole("heading", { name: /The files/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Least alike first" }));
+    await vi.waitFor(() => expect(captions()[0]).toBe("79% · Through others"));
+    expect(captions()[3]).toBe("Names the group");
+  });
+
+  it("says why a file is here from its menu, and on I for the file under the cursor", async () => {
+    const { lk } = await started([why()]);
+    await open();
+    const grid = await screen.findByLabelText("The files of the group");
+    fireEvent.contextMenu(within(grid).getByText("look11.png"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Why it is here/ }));
+    const pop = await screen.findByRole("dialog", { name: "Why it is in this group" });
+    expect(within(pop).getByText("79%, under the group's 85%")).toBeTruthy();
+    const sentence = "Joined through others: it is close to other files of the group, not to look10.png itself.";
+    expect(within(pop).getByText(sentence)).toBeTruthy();
+    expect(within(pop).getByText("M, joined at 85% or more")).toBeTruthy();
+    fireEvent.click(within(pop).getByRole("button", { name: "Take out of this group" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Why it is in this group" })).toBeNull());
+    await screen.findByText("Took 1 file out of the group");
+    lk.moveTo(0);
+    fireEvent.keyDown(window, { key: "i" });
+    const named = await screen.findByRole("dialog", { name: "Why it is in this group" });
+    expect(within(named).getByText("Names the group: it is the file most like the others.")).toBeTruthy();
+    const out = within(named).getByRole<HTMLButtonElement>("button", { name: "Take out of this group" });
+    expect(out.disabled).toBe(true);
   });
 });
 
