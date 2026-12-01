@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: the file log</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1400px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 0 8px 8px; display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px">
+
+<!-- Settings › Files, as on board 7, with the file log -->
+<div style="flex: 1 1 1400px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 8px 4px 0">
+<x-import component-from-global-scope="AtelierPaper.Tabs" items="Refs,Queue,Settings" default-value="Settings"></x-import>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px">
+<div style="flex: 0 0 220px; box-sizing: border-box; padding: 12px 8px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 1px">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="10"><x-import component-from-global-scope="AtelierPaper.SidebarRow" label="{{s.label}}" current="{{s.current}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 28px">
+
+<div style="max-width: 820px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
+<span style="font-size: 20px; font-weight: 600">Files</span>
+<x-import component-from-global-scope="AtelierPaper.Switch" label="Allow deleting files"></x-import>
+<span style="color: var(--mute)">While this is off, the app cannot remove any file.</span>
+<span style="color: var(--mute)">When it is on, Delete moves the selected files to the Windows recycle bin, after asking. The app never deletes a file for good and never empties the recycle bin. Folders cannot be deleted here.</span>
+</div>
+
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 10px; padding-top: 20px; border-top: 1px solid var(--line)">
+<span style="font-size: 15px; font-weight: 600">File log</span>
+<span style="color: var(--mute)">Every change the app makes to your files is written down: each copy, move, rename, new folder and trip to the recycle bin, with when, what asked for it and how it ended. Changes are always written; reading is up to you.</span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="flex: 1 1 240px">Reads <span style="color: var(--mute)">Looking at your files changes nothing; write it down only to find a fault.</span></span>
+<x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Off" aria-label="Reads in the file log"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{levels}}" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised)"><div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Geist Mono', monospace; font-size: 12px; word-break: break-all">C:\Users\[YOU]\AppData\Local\reflib\logs\files.jsonl</span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">2.4 MB · 3 older files, 100 MB at most</span></div><x-import component-from-global-scope="AtelierPaper.Button" variant="quiet" size="sm">Show the file log</x-import></div>
+<span style="color: var(--mute)">It stays on this computer and holds paths and sizes, never what is in your files. The app only adds to it: past 10 MB a new file starts, and of ten the oldest goes. Open it with any text editor.</span>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- States and rules -->
+<div style="flex: 1 1 1400px; min-width: 0; padding-top: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Every read: on, with a warning</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Off,Counted,Every read" default-value="Every read" aria-label="Reads in the file log"></x-import></div>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="warn" action="Turn it off" style="display: block">Every read is on. A full look through the library writes some 150,000 lines, and the oldest log files go sooner.</x-import>
+<span style="color: var(--mute)">Shown under the control while Every read is on, also after a restart. It is never turned off by itself (Q21).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Show the file log: Explorer, not a viewer</span>
+<x-import component-from-global-scope="AtelierPaper.ListRow" header="{{yes}}" cells="{{explorerHead}}" columns="{{explorerCols}}" style="display: block"></x-import>
+<sc-for list="{{explorer}}" as="r" hint-placeholder-count="4"><x-import component-from-global-scope="AtelierPaper.ListRow" cells="{{r.cells}}" selected="{{r.selected}}" columns="{{explorerCols}}" style="display: block"></x-import></sc-for>
+<span style="color: var(--mute)">Opens the logs folder in Explorer with files.jsonl selected (Q20). There is no viewer in the app, for now. Before the first change it opens the folder.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">When the log cannot be written</span>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="Changes to your files are stopped." action="Show the data folder" style="display: block">The file log can't be written: the data folder's drive is full or not there. Browsing still works; copying, moving, renaming and deleting wait until it can be written again.</x-import>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast">Couldn't copy: the file log can't be written. Nothing was changed</x-import></div>
+<span style="color: var(--mute)">ADR 0050: a change whose first line cannot be written is refused. The banner is across the app (board 28) and goes at the first line written (Q22).</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">What a line holds</span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute); word-break: break-all; padding: 8px; border-radius: 6px; background: var(--raised)">{"t":1764583323140,"seq":4183,"phase":"end","op":"move","area":"owner","root":3,"from":"a.png","to":"cats\\a.png","size":482113,"by":"job.transfer","action":"a1764583320001-7","job":"transfer","result":"ok","ms":17}</span>
+<span style="color: var(--mute)">One line before each change and one after, as JSON Lines (ADR 0050 §3). Counted writes one reads line a minute per part of the app.</span>
+</div>
+
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<div style="grid-column: span 3; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0050 §3 to §5, board 7)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 4; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="5"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (text) => ({ text, mono: true });
+const sections = [
+  { label: "Folders", current: false },
+  { label: "Files", current: true },
+  { label: "Data and thumbnails", current: false },
+  { label: "Models", current: false },
+  { label: "Background work", current: false },
+  { label: "Appearance", current: false },
+  { label: "Downloader", current: false },
+  { label: "Privacy", current: false },
+  { label: "Keyboard", current: false },
+  { label: "About and diagnostics", current: false },
+];
+const levels = [
+  { label: "Off", value: "Only changes are written. The default." },
+  { label: "Counted", value: "Also, once a minute, how many files each part of the app looked at and read." },
+  { label: "Every read", value: "A line for every file looked at or read. For finding a fault; it fills the log fast." },
+];
+const explorerCols = "minmax(0, 1fr) 90px 80px";
+const explorerHead = ["Name", "Size", "Type"];
+const explorer = [
+  { cells: [n("files.jsonl"), n("2.4 MB"), "JSONL"], selected: true },
+  { cells: [n("files.1.jsonl"), n("10.0 MB"), "JSONL"], selected: false },
+  { cells: [n("files.2.jsonl"), n("10.0 MB"), "JSONL"], selected: false },
+  { cells: [n("reflib.log"), n("1.1 MB"), "LOG"], selected: false },
+];
+const goCalls = [
+  { label: "Setting", value: "SettingsAPI Get and Set gain fileLog: off, counted or every (ADR 0050 §4); Go checks it and the audit reads it at every read" },
+  { label: "Where", value: "New: FileLogAPI.Info: the newest file's path and size, and how many older files there are" },
+  { label: "Show", value: "New: FileLogAPI.Reveal: Files.Reveal on files.jsonl, or on the logs folder before the first line; the app's own file, so not recorded (§6)" },
+  { label: "Stopped", value: "The code audit_unwritten on a refused change, and an event while the log cannot be written and when it can again" },
+];
+const rules = [
+  { n: "1", text: "The row is in Settings › Files under \"Allow deleting files\": both say what the app may do to your files. Board 7's Files section gets it once agreed." },
+  { n: "2", text: "Changes are always written, not a setting (ADR 0050 §4); the row says so and offers no switch for them." },
+  { n: "3", text: "Reads: Off (default), Counted, Every read; stored in library.db's settings as fileLog off, counted, every; checked in Go; taking effect at once. Before library.db is open, Off." },
+  { n: "4", text: "Every read shows a warning under the control while it is on, with \"Turn it off\"." },
+  { n: "5", text: "\"Show the file log\" opens Explorer with files.jsonl selected. There is no viewer in the app for now, as you chose." },
+  { n: "6", text: "The row shows the newest file's path and size and the number of older files, read when the section opens." },
+  { n: "7", text: "When the log cannot be written, every change to your files is refused: a danger banner across the app until a line is written again, and the refused action's toast says nothing was changed." },
+  { n: "8", text: "The log holds paths and sizes only and never leaves this computer (ADR 0050 §3); the row says so." },
+];
+const questions = [
+  { n: "Q19", text: "The row: a SegmentedControl \"Reads\" with Off, Counted and Every read, each explained under it, then where the log is with \"Show the file log\". Proposed: yes." },
+  { n: "Q20", text: "\"Show the file log\" selects files.jsonl in Explorer, rather than only opening the logs folder (ADR 0050 §5 says the folder). Proposed: selected; the ADR is brought in step." },
+  { n: "Q21", text: "Every read stays on until you turn it off, also after a restart. Proposed: yes, with the warning shown while it is on." },
+  { n: "Q22", text: "When the log cannot be written: a danger banner across the app with \"Show the data folder\", and each refused change's toast. Proposed: yes." },
+  { n: "Q23", text: "The row shows the size and the number of older files. Proposed: yes, read when the section opens." },
+];
+return { yes: true, no: false, sections, levels, explorerCols, explorerHead, explorer, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>

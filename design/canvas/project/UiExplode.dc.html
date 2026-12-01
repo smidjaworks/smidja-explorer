@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Copy files from subfolders</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/atelier-paper/components/bundle.css">
+<script src="ds/atelier-paper/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="--bg: #e7e7e7; --panel: #ffffff; --raised: #f2f2f2; --chip: #e6e6e6; --line: #c4c4c4; --text: #151515; --mute: #5a5a5a; --accent: #151515; --on: #ffffff; --on-accent: #ffffff; --warn: #8a5a00; --ok: #1f7a45; --danger: #b3261e; --mark: #d4d4d4; width: 100%; min-height: 1700px; box-sizing: border-box; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; font-size: 13px; line-height: 20px; padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-content: start">
+
+<!-- 1 The folder's menu -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">1 On a folder: its tile, its row in the tree, or the open folder</span>
+<x-import component-from-global-scope="AtelierPaper.Breadcrumbs" items="{{crumbs}}" badge="Library" style="display: block"></x-import>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+<div style="flex: 1 1 360px; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="6"><x-import component-from-global-scope="AtelierPaper.FolderTile" name="{{f.name}}" count="{{f.count}}" selected="{{f.selected}}" style="display: block"></x-import></sc-for>
+</div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{tileMenu}}" aria-label="Actions for the selection"></x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Menu" items="{{openMenu}}" aria-label="Actions for this folder"></x-import></div>
+</div>
+<span style="color: var(--mute)">On the tile of Shenhe it copies into Shenhe; on the open folder's empty part, into the open folder, Characters. The item is greyed on a folder with no subfolders, and missing on several folders selected (Q11).</span>
+</div>
+
+<!-- 2 Reading first -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">2 Looking through the subfolders first</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Looking through Shenhe's subfolders" confirm="Hide" cancel="Stop" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Progress" value="640" max="1204" label="640 of 1,204 files in 38 subfolders" style="display: block"></x-import><span style="color: var(--mute)">Files with the size of one already in Shenhe are read for their MD5. Nothing is copied yet.</span></span></x-import>
+<span style="color: var(--mute)">A few subfolders take a moment and this does not show; it shows after a second.</span>
+</div>
+
+<!-- 3 Confirm -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">3 What will happen, before anything is copied</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Copy 1,190 files into Shenhe?" confirm="Copy 1,190 files" cancel="Cancel" style="display: block"><span style="display: flex; flex-direction: column; gap: 10px"><x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{plan}}" style="display: block"></x-import><span style="display: flex; flex-direction: column; gap: 6px"><span>When a name is taken</span><x-import component-from-global-scope="AtelierPaper.SegmentedControl" options="Ask me,Keep both,Skip" default-value="Ask me" fill="{{yes}}" aria-label="When a name is taken"></x-import></span><span style="color: var(--mute)">The subfolders and their files stay as they are.</span></span></x-import>
+<span style="color: var(--mute)">Keep both numbers the new name, as board 23 does: 001 (2).jpg (Q13, Q14).</span>
+</div>
+
+<!-- 4 Before and after -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">4 Before and after</span>
+<div style="display: flex; gap: 12px"><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 600">Before</span><sc-for list="{{before}}" as="f" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="{{f.label}}" level="{{f.level}}" count="{{f.count}}" style="display: block"></x-import></sc-for></div>
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 600">After</span><sc-for list="{{after}}" as="f" hint-placeholder-count="5"><x-import component-from-global-scope="AtelierPaper.SidebarRow" icon="folder" label="{{f.label}}" level="{{f.level}}" count="{{f.count}}" current="{{f.current}}" style="display: block"></x-import></sc-for></div></div>
+<span style="color: var(--mute)">The counts are the files directly in each folder. Shenhe gets the 1,190 copies beside the 14 it had; every subfolder keeps its files.</span>
+</div>
+
+<!-- 5 Clash -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">5 Ask me: board 23's question</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="001.jpg is already in Shenhe" cancel="Skip" confirm="Keep both" style="display: block">The one in the folder: 1.8 MB, from ixy\001.jpg a moment ago. The one arriving: 2.1 MB, from mori_k\001.jpg. Keeping both names the new one 001 (2).jpg.</x-import>
+<div style="display: flex; align-items: center; gap: 10px"><x-import component-from-global-scope="AtelierPaper.Checkbox" default-checked="{{yes}}" label="Do the same for the other 211 clashes"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" variant="quiet" style="margin-left: auto">Replace</x-import></div>
+<span style="color: var(--mute)">The clash may be with a copy made earlier in the same pass. Replace only with deleting switched on, and never chosen ahead.</span>
+</div>
+
+<!-- 6 Progress -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">6 Copying: the transfer engine</span>
+<x-import component-from-global-scope="AtelierPaper.Progress" value="640" max="1190" label="Copying 640 of 1,190 files into Shenhe" style="display: block"></x-import>
+<div style="display: flex; align-items: center; gap: 10px"><span style="color: var(--mute)">1.1 GB of 2.0 GB · about 30 seconds left</span>
+<x-import component-from-global-scope="AtelierPaper.Button" size="sm" style="margin-left: auto">Cancel</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.StatusPill" ground="raised" tone="ok" action="Show">Copying 640 of 1,190</x-import></div>
+<span style="color: var(--mute)">As every copy (board 23): one at a time, the dialog can be closed, Cancel keeps what was copied as one step of undo.</span>
+</div>
+
+<!-- 7 Done -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">7 Done</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Undo">Copied 1,190 files into Shenhe from 38 subfolders</x-import></div>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{result}}" style="display: block"></x-import>
+<x-import component-from-global-scope="AtelierPaper.Banner" tone="danger" title="2 of 1,190 files could not be copied." action="Show them" style="display: block">The other 1,188 are in Shenhe.</x-import>
+<span style="color: var(--mute)">The failures are board 23's list, with Try these again.</span>
+</div>
+
+<!-- 8 Nothing to do -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">8 Nothing to copy</span>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Nothing to copy into Shenhe" confirm="Close" cancel="none" style="display: block">Every file in its 38 subfolders is already in Shenhe.</x-import>
+<x-import component-from-global-scope="AtelierPaper.Dialog" title="Nothing to copy into Poses" confirm="Close" cancel="none" style="display: block">Its subfolders hold no files, or only excluded and hidden ones.</x-import>
+</div>
+
+<!-- 9 Undo -->
+<div style="box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">9 Undo: the copies to the recycle bin</span>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Redo">The 1,190 copies in Shenhe went to the recycle bin</x-import></div>
+<div style="display: flex"><x-import component-from-global-scope="AtelierPaper.Toast" action="Show the history">Couldn't undo: undoing a copy sends it to the recycle bin, and deleting is switched off</x-import></div>
+<span style="color: var(--mute)">The undo of a copy (ADR 0046 §3): only the copies go; the files in the subfolders were never touched. A copy changed since is left and counted.</span>
+</div>
+
+<!-- From the Go side -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">From the Go side</span>
+<x-import component-from-global-scope="AtelierPaper.PropertyList" items="{{goCalls}}"></x-import>
+</div>
+
+<!-- Rules and questions -->
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Rules (ADR 0050 §9, ADR 0033, ADR 0046 §3, board 23)</span>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="10"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{r.n}}</span> {{r.text}}</span></sc-for>
+</div>
+
+<div style="grid-column: span 2; box-sizing: border-box; padding: 12px; border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; border: 1px dashed var(--line)">
+<span style="font-size: 12px; font-weight: 600; color: var(--mute)">Questions for the owner</span>
+<sc-for list="{{questions}}" as="q" hint-placeholder-count="8"><span><span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--mute)">{{q.n}}</span> {{q.text}}</span></sc-for>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2960,"height":1700}}'>
+class Component extends DCLogic {
+renderVals() {
+const crumbs = ["D:", "Refs", "Characters"];
+const folders = [
+  { name: "Ganyu", count: "212 images", selected: false },
+  { name: "Raiden", count: "96 images", selected: false },
+  { name: "Shenhe", count: "14 images, 38 folders", selected: true },
+  { name: "Yae Miko", count: "340 images", selected: false },
+  { name: "Poses", count: "5 folders", selected: false },
+  { name: "Unsorted", count: "61 images", selected: false },
+];
+const tileMenu = [
+  { label: "Open", hint: "Enter" },
+  { label: "Show in Explorer" },
+  { label: "Copy path", hint: "Ctrl Shift C" },
+  "-",
+  { label: "Cut", hint: "Ctrl X" },
+  { label: "Copy", hint: "Ctrl C" },
+  { label: "Copy files from subfolders here…", active: true },
+  { label: "Rename", hint: "F2" },
+];
+const openMenu = [
+  { label: "Paste", hint: "Ctrl V", disabled: true },
+  "-",
+  { label: "Show in Explorer" },
+  { label: "Copy path of this folder", hint: "Ctrl Shift C" },
+  { label: "New folder", hint: "Ctrl Shift N" },
+  { label: "Copy files from subfolders here…" },
+  "-",
+  { label: "Look for changes now", hint: "F5" },
+];
+const plan = [
+  { label: "Found", value: "1,204 files in 38 subfolders, at every level" },
+  { label: "Copied", value: "1,190 files, 2.0 GB" },
+  { label: "Skipped", value: "14 already in Shenhe: the same size and MD5" },
+  { label: "Names taken", value: "212 by other files" },
+  { label: "Left out", value: "2 excluded subfolders" },
+];
+const before = [
+  { label: "Shenhe", level: 0, count: "14" },
+  { label: "ixy", level: 1, count: "412" },
+  { label: "2024", level: 2, count: "40" },
+  { label: "mori_k", level: 1, count: "268" },
+  { label: "sakimichan", level: 1, count: "470" },
+];
+const after = [
+  { label: "Shenhe", level: 0, count: "1,204", current: true },
+  { label: "ixy", level: 1, count: "412", current: false },
+  { label: "2024", level: 2, count: "40", current: false },
+  { label: "mori_k", level: 1, count: "268", current: false },
+  { label: "sakimichan", level: 1, count: "470", current: false },
+];
+const result = [
+  { label: "Copied", value: "1,190 files, 212 of them under a new name" },
+  { label: "Skipped", value: "14, already in Shenhe" },
+  { label: "Subfolders", value: "38, as they were" },
+];
+const goCalls = [
+  { label: "Plan", value: "New: FileOpsAPI.CopyUpPlan(folder) walks the subfolders through Files, reads the MD5 of the files whose size one in the folder has, and answers the counts, the same files and the names taken" },
+  { label: "Start", value: "New: FileOpsAPI.CopyUp(plan, when taken) hands the transfer engine one copy with a To for each file (transfer.Request.To): its progress, clash question, failures and Try again" },
+  { label: "Undo", value: "One step: the undo of a copy (ADR 0046 §3)" },
+  { label: "File log", value: "Every copy under one action of job.transfer (ADR 0050)" },
+];
+const rules = [
+  { n: "1", text: "Copy only, as you chose: every file in every subfolder, at every level, is copied into the folder; the subfolders and their files stay as they were (ADR 0050 §9)." },
+  { n: "2", text: "The plan is read first: the files, those that are the same file as one already in the folder, and the names taken. Nothing is copied before you confirm." },
+  { n: "3", text: "The same file, the same size and MD5 as a file in the folder or as one copied earlier in the pass, is skipped and counted, never asked about." },
+  { n: "4", text: "A different file under a taken name asks board 23's clash question; the confirm dialog can answer for all ahead: Ask me, Keep both, Skip. Replace is only in the question, with deleting switched on." },
+  { n: "5", text: "The files go in the order of their subfolder's path, then their name, so the numbering of Keep both is the same each time." },
+  { n: "6", text: "It runs in the transfer engine: one at a time, progress, the pill, Cancel, and the list of failures." },
+  { n: "7", text: "One step of undo: the copies to the recycle bin, with deleting switched on (ADR 0033)." },
+  { n: "8", text: "Excluded subfolders are left out, hidden files too while they are not shown; a link to a folder is not followed." },
+  { n: "9", text: "In a library folder the copies are new files: thumbnails, the models' suggestions, batches by the copy's day; each shows in Duplicates with the file it came from (Q16)." },
+  { n: "10", text: "The file log records each copy under the one action (ADR 0050)." },
+];
+const questions = [
+  { n: "Q11", text: "Its name in the menu. Proposed: \"Copy files from subfolders here…\", which says what happens; on one folder at a time." },
+  { n: "Q12", text: "Every level of subfolders, not only the first. Proposed: every level." },
+  { n: "Q13", text: "Keep both: a number, 001 (2).jpg, as board 23, or the subfolder's name in front, mori_k 001.jpg? Proposed: the number, as every copy does." },
+  { n: "Q14", text: "The confirm dialog answers taken names ahead: Ask me (default), Keep both, Skip. Proposed: yes; with many taken names, Ask me still asks once with \"Do the same\"." },
+  { n: "Q15", text: "A file the same as one already in the folder, or as one copied earlier in the pass, is skipped without asking. Proposed: yes." },
+  { n: "Q16", text: "In a library folder each copy is a new file, tagged like any copy and listed in Duplicates with its original. Proposed: yes, as board 23; carrying the original's tags is a later option for every copy." },
+  { n: "Q17", text: "Excluded subfolders and hidden files are left out, as the browser shows them. Proposed: yes." },
+  { n: "Q18", text: "Offered in any folder the app shows, in the library or not. Proposed: yes; outside the library the copies are just files." },
+];
+return { yes: true, no: false, crumbs, folders, tileMenu, openMenu, plan, before, after, result, goCalls, rules, questions };
+}
+}
+</script>
+</body>
+</html>
