@@ -1930,9 +1930,13 @@ export const fileLogEntries = (q: FileLogQuery): Promise<FileLogPage> =>
     ...p,
     entries: (p.entries ?? []).map((e) => ({ ...e, paths: e.paths ?? [], counts: e.counts ?? {} })),
   }));
-/** The counts per op and per result of the local day that holds day (Unix ms). */
-export const fileLogSummary = (day: number): Promise<FileLogSummary> =>
-  FileLogService.Summary(day).then((s) => ({ ...s, ops: s.ops ?? {}, results: s.results ?? {} }));
+/**
+ * The counts per op and per result of the local days from the one that holds
+ * from to the one that holds to, both included (Unix ms; the same day twice
+ * for one day, 0 for an open end).
+ */
+export const fileLogSummary = (from: number, to: number): Promise<FileLogSummary> =>
+  FileLogService.Summary(from, to).then((s) => ({ ...s, ops: s.ops ?? {}, results: s.results ?? {} }));
 /** Calls back when the file log can no longer be written, and when it can again. */
 export const onFileLog = (fn: (state: FileLogState) => void): (() => void) => on(FileLogEvent, fn);
 

@@ -158,6 +158,31 @@ func TestSummaryCountsADay(t *testing.T) {
 	}
 }
 
+// A summary of several days counts each entry of them once, read across
+// the files the log rotated into, and none outside them.
+func TestSummaryCountsARangeOfDaysAcrossRotations(t *testing.T) {
+	r := newRig(t)
+	r.log.limit = 2000
+	start := r.clock.now()
+	for i := range 40 {
+		must(t, r.files.MakeDir(ctx, r.at(fmt.Sprintf("d%03d", i))))
+		r.clock.add(3 * time.Hour) // 8 a day, 5 days
+	}
+	must(t, r.log.Close())
+	if _, err := os.Stat(filepath.Join(r.dir, nameOf(3))); err != nil {
+		t.Fatalf("the log did not rotate enough: %v", err)
+	}
+	from, to := start.Add(24*time.Hour), start.Add(4*24*time.Hour)
+	s, err := r.log.Summary(from, to)
+	must(t, err)
+	if s.Ops["mkdir"] != 24 || s.Results["ok"] != 24 {
+		t.Errorf("three days: %v %v, want 24 of each", s.Ops, s.Results)
+	}
+	if s, _ = r.log.Summary(time.Time{}, time.Time{}); s.Ops["mkdir"] != 40 {
+		t.Errorf("all the log keeps: %v", s.Ops)
+	}
+}
+
 // A reader that reads while the log rotates neither fails nor holds a
 // change back, and never sees an entry twice.
 func TestReadingWhileTheLogRotates(t *testing.T) {
