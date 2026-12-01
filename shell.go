@@ -361,7 +361,8 @@ func (sh *shell) quitToRestart() {
 // search indexer and the governor that holds them, with their stored
 // settings.
 func (sh *shell) useBackground(plat contracts.Platform, core *app.Core) {
-	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Ready)
+	sh.backlog = app.NewBacklog(core.Lib, core.Thumbs, sh.host.Available)
+	sh.host.Changed = sh.backlog.Kick
 	sh.backlog.Emit = sh.emit
 	core.UseBacklog(sh.backlog)
 	core.UseSources(app.NewSources(core.Lib, sh.gw.files))

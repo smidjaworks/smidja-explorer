@@ -8,7 +8,9 @@
 // one holding "hang" is never answered. "crash-once" crashes the first time
 // that name is seen by any fake of the test (it leaves a marker in Dir) and
 // works after; "crash-again" works the first time and crashes after, as a
-// replay that keeps failing. An input path that does not exist is not_found; a runtime
+// replay that keeps failing. A thumbnail of a file that exists is a few
+// bytes naming it, with a probe of its content; of any other path it is
+// unsupported. An input path that does not exist is not_found; a runtime
 // folder holding "missing" is runtime_missing; a model ID holding "oom" is
 // out_of_memory. Otherwise it answers the methods in order: the runtime
 // must be loaded before a model, a model before its requests.

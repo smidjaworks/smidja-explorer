@@ -63,7 +63,8 @@ func open(ctx context.Context, dir string, plat c.Platform, logs io.Writer) (*ha
 	core.DataDir = dir
 	h.host.Problems = core.Problems
 	core.Thumbs = app.NewThumbs(thumbs, h.host, lib, files)
-	h.backlog = app.NewBacklog(lib, core.Thumbs, h.host.Ready)
+	h.backlog = app.NewBacklog(lib, core.Thumbs, h.host.Available)
+	h.host.Changed = h.backlog.Kick
 	core.UseBacklog(h.backlog)
 	h.timeFound(core)
 	if err := core.LoadThumbSettings(ctx); err != nil {
