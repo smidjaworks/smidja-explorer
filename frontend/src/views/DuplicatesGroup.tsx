@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import type { DuplicateCopy, DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
+import { lookInDuplicates } from "../looks";
 import { formatDate, formatList, formatNumber, formatSize, t, textFor } from "../i18n";
 import { pictureUrl } from "../picture";
 import { allowDelete, section } from "../settings";
@@ -91,6 +92,7 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
         state={tile}
         name={copy.row.name}
         title={copy.row.name}
+        {...(gone ? {} : { onDblClick: () => lookInDuplicates(copy.id) })}
       />
       <CopyStatus group={group} copy={copy} kept={kept} />
       <PropertyList items={facts(copy)} />

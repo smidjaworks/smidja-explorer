@@ -1416,6 +1416,7 @@ function fakeFiles(
       return { ids, times: datesOf(ids, first), search };
     }),
     rows: vi.fn(async (ids: number[]): Promise<FileRow[]> => ids.map(rowWithTags)),
+    folderFiles: vi.fn(async (dir: number): Promise<number[]> => filesOf(dir)),
     detail: vi.fn(async (id: number): Promise<FileDetail> => ({
       row: rowWithTags(id),
       path: fileAt(id).path,

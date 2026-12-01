@@ -128,3 +128,56 @@ describe("the review screen", () => {
     await screen.findByText("Nothing to review");
   });
 });
+
+describe("the look-only viewer over the review (board 57)", () => {
+  /** The screen with the viewer drawn too, on a group of five. */
+  async function withViewer() {
+    const app = await started(5);
+    const { Viewer } = await import("./Viewer");
+    render(<Viewer />);
+    await open(5);
+    const v = await import("../viewer");
+    return { ...app, v };
+  }
+
+  it("opens on Enter over the group's files, names Review and says it is look only", async () => {
+    const { v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    expect(v.looking()).toBe(true);
+    expect(v.ids()).toEqual(ids(1000, 5));
+    expect(screen.getByRole("button", { name: "Review" })).toBeTruthy();
+    expect(screen.getByText("1 of 5 in portrait")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open in its folder" })).toBeTruthy();
+    expect(screen.queryByText("Note")).toBeNull();
+    expect(screen.getByRole("heading", { name: "In Review: portrait" })).toBeTruthy();
+  });
+
+  it("ticks with Space, steps the review's cursor, keeps A from confirming, and Escape goes back to the group", async () => {
+    const { api, review, v } = await withViewer();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await screen.findByText("Look only");
+    fireEvent.keyDown(window, { key: " " });
+    expect(review.ticked.value.has(1000)).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "Ticked in the group" })).toHaveProperty("checked", false);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(v.file()).toBe(1001);
+    expect(review.cursor.value).toBe(1);
+    fireEvent.keyDown(window, { key: "a" });
+    expect(api.confirmTag).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(v.isOpen()).toBe(false);
+    expect(review.cursor.value).toBe(1);
+    expect(screen.getByRole("button", { name: "Confirm 4 ticked" })).toBeTruthy();
+  });
+
+  it("opens on a double-click on a tile of the group", async () => {
+    const { v } = await withViewer();
+    const tiles = document.querySelectorAll(".review__tile .ap-tile");
+    const third = tiles[2];
+    if (!third) throw new Error("no third tile");
+    fireEvent.dblClick(third);
+    await screen.findByText("Look only");
+    expect(v.file()).toBe(1002);
+  });
+});

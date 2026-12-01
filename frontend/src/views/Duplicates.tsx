@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { useRef } from "preact/hooks";
 import type { DuplicateGroup } from "../api";
 import * as dupes from "../duplicates";
+import { lookInDuplicates } from "../looks";
 import { formatNumber, formatSize, t } from "../i18n";
 import { isTyping } from "../keymap";
 import { focusChosen, headCells, onListKey, type Heading as Column } from "../listview";
@@ -22,7 +23,7 @@ import { escapeCloses, questionOpen, useTakesKeys } from "./takesKeys";
 /** The suggested copy's name, the copies, the largest copy's size. Every row shares them. */
 const COLUMNS = "minmax(0, 1fr) 56px 64px";
 
-/** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group. */
+/** What each key does to the group shown (board 51): Left and Right choose a copy, K keeps it, Delete moves it to the bin, N says not a duplicate, Up and Down show another group, Enter opens the copy in the look-only viewer (board 57). */
 const copyKeys: Readonly<Record<string, () => void>> = {
   ArrowLeft: () => dupes.moveCursor(-1),
   ArrowRight: () => dupes.moveCursor(1),
@@ -31,6 +32,7 @@ const copyKeys: Readonly<Record<string, () => void>> = {
   k: () => onCursor((id) => void dupes.keep(id)),
   Delete: () => onCursor(dupes.askBin),
   n: () => onCursor((id) => void dupes.notDuplicate(id)),
+  Enter: () => onCursor(lookInDuplicates),
 };
 
 /** Calls `act` with the copy under the cursor of the group shown. */
@@ -47,7 +49,7 @@ function onKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || questionOpen() || isTyping(event.target)) return;
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
   const act = copyKeys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-  if (!act) return;
+  if (!act || (event.key === "Enter" && event.target instanceof HTMLButtonElement)) return;
   event.preventDefault();
   act();
 }

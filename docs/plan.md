@@ -645,6 +645,13 @@ From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 
 - [ ] "Applies to" in the tag manager and the tag's menu (board in design round A).
 - [ ] The screens that read them: the sidebar, the tiles, the viewer and Settings (boards in design round A).
 
+### Across phases: the viewer over a screen's own list
+
+From the owner's item 9 of 2026-12-01 ([next phase](next-phase.md), part 4), board 57.
+
+- [x] The viewer's state split from the browser's: it walks a list (the files, the screen it came from, what happens on closing) in a mode, full or look-only (`frontend/src/viewer.ts`). The browser gives its folder's files, as before; Review, Duplicates, Look-alikes, Find similar, Batches and an import's result give theirs (`frontend/src/looks.ts`): a double-click, or Enter where the screen has a cursor, opens the look-only viewer over that screen, with no folder tab. It hides tag editing, collections, the note and the suggestions; Review keeps its group's item and the tick (Space). Back and Escape return with the file ended on chosen; "Open in its folder" leaves for the full viewer.
+- [x] The rows of the Batches tab show the batch's first four pictures: `BatchDTO.Pictures` from `Library.BatchPictures`, read with each page; the import's result shows the first pictures of the folder it made.
+
 ### Phase 5: capture and captions
 
 - [ ] Privacy policy and its UI, with a list of everything sent. First, because the items below send data out.

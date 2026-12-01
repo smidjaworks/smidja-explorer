@@ -2,7 +2,7 @@
 // everything waiting on it, and why the group's item is there: each piece
 // of evidence with where it was found and what it gives, the sum, and the
 // rows that disagreed. "Confirm N suggested" confirms all its suggestions;
-// "Open in the viewer" opens its folder in a new tab with the viewer on it.
+// "Open in the viewer" opens the look-only viewer over the group (board 57).
 
 import type { JSX } from "preact";
 import type { ReviewEntry, ReviewGroup } from "../api";
@@ -10,7 +10,7 @@ import { formatNumber, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as review from "../review";
 import * as answers from "../reviewAnswers";
-import { showFile } from "../tabs";
+import { lookInReview } from "../looks";
 import { Button, GridTile, Heading, ListRow, PropertyList } from "../ui";
 import { entryKind, entryName, entryScore, whyRows } from "./reviewText";
 
@@ -49,6 +49,7 @@ function Picture({ id }: PictureProps): JSX.Element {
       state={row ? "default" : "loading"}
       name={row?.name ?? ""}
       title={row?.name ?? ""}
+      onDblClick={() => lookInReview(id)}
       {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
     />
   );
@@ -99,7 +100,7 @@ function Actions({ id, entries }: ActionsProps): JSX.Element {
           {t("review.file.confirm", { count })}
         </Button>
       ) : null}
-      <Button size="sm" variant="quiet" onClick={() => void showFile(id)}>
+      <Button size="sm" variant="quiet" onClick={() => lookInReview(id)}>
         {t("review.file.open")}
       </Button>
     </div>

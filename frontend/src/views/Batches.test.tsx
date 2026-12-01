@@ -122,3 +122,56 @@ describe("the Batches tab", () => {
     await screen.findByRole("table", { name: "Batches" });
   });
 });
+
+describe("a row's small pictures (board 57)", () => {
+  /** The tab with batch 1 showing four pictures of its six files, and the viewer drawn. */
+  async function withPictures() {
+    const app = await startedApp(async () => {
+      const controls = (await import("../test/fakeApi")).controlsOf(await import("../api"));
+      controls.libraryFolder(4);
+      controls.sources.batches = [batchOf({ id: 1, startMs: NEWEST, files: 6, pictures: [201, 202, 203, 204] })];
+      controls.sources.batchFiles.set(1, [201, 202, 203, 204, 205, 206]);
+    });
+    await vi.waitFor(() => expect(app.s.info.value).not.toBeNull());
+    const tabs = await import("../tabs");
+    tabs.start(app.s.info.value);
+    const { Batches } = await import("./Batches");
+    const { Viewer } = await import("./Viewer");
+    render(
+      <>
+        <Batches />
+        <Viewer />
+      </>,
+    );
+    tabs.openBatches();
+    const v = await import("../viewer");
+    await screen.findByRole("table", { name: "Batches" });
+    await vi.waitFor(() => expect(document.querySelectorAll(".batches__pictures img")).toHaveLength(4));
+    return { ...app, tabs, v };
+  }
+
+  it("draws the batch's first four pictures at the end of its row", async () => {
+    await withPictures();
+    const names = [...document.querySelectorAll(".batches__pictures img")].map((i) => i.getAttribute("alt"));
+    expect(names).toEqual(["file_201.png", "file_202.png", "file_203.png", "file_204.png"]);
+  });
+
+  it("opens the look-only viewer over the batch's files on a double-click, and a click on a picture opens no batch", async () => {
+    const { tabs, v } = await withPictures();
+    const tiles = document.querySelectorAll(".batches__pictures .ap-tile");
+    const second = tiles[1];
+    if (!second) throw new Error("no second picture");
+    fireEvent.click(second);
+    expect(tabs.batchesShown()).toBe(true);
+    fireEvent.dblClick(second);
+    await screen.findByText("Look only");
+    expect(v.ids()).toEqual([201, 202, 203, 204, 205, 206]);
+    expect(v.file()).toBe(202);
+    expect(screen.getByRole("button", { name: "Batches" })).toBeTruthy();
+    await vi.waitFor(() => {
+      fireEvent.keyDown(window, { key: "Escape" }); // once the viewer listens to the keys
+      expect(v.isOpen()).toBe(false);
+    });
+    expect(tabs.batchesShown()).toBe(true);
+  });
+});

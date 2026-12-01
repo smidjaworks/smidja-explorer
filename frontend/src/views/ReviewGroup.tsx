@@ -11,6 +11,7 @@ import type { ReviewFile, ReviewGroup as Group } from "../api";
 import { formatPercent, t } from "../i18n";
 import { failedPictures, pictureFailed, pictureUrl } from "../picture";
 import * as review from "../review";
+import { lookInReview } from "../looks";
 import * as answers from "../reviewAnswers";
 import { allState } from "../reviewTicks";
 import { openTags } from "../tabs";
@@ -28,10 +29,6 @@ export interface ReviewGroupProps {
   group: Group;
 }
 
-/** Whether the group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
-const ticked = (group: Group): boolean =>
-  group.kind === "suggested" || group.kind === "unsure" || group.kind === "recheck";
-
 /** The group chosen, by its kind. */
 export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
   return (
@@ -40,7 +37,7 @@ export function ReviewGroup({ group }: ReviewGroupProps): JSX.Element {
       {group.kind === "unresolved" ? <ReviewName group={group} /> : null}
       {group.kind === "suggested" || group.kind === "unsure" ? <TagHead group={group} /> : null}
       {group.kind === "recheck" ? <Recheck group={group} /> : null}
-      <Files group={group} ticks={ticked(group)} />
+      <Files group={group} ticks={review.ticksFiles(group)} />
       <KeyHints group={group} />
     </section>
   );
@@ -212,7 +209,7 @@ export interface FileTileProps {
   ticks: boolean;
 }
 
-/** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it. */
+/** One file: its picture, its tick at the top left, how sure on the tile's badge. A click puts the cursor on it; a double-click opens it in the look-only viewer (board 57). */
 function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
   const row = review.rows.value.get(file.file);
   const src = row ? pictureUrl(row, failedPictures.value) : undefined;
@@ -225,6 +222,7 @@ function FileTile({ file, index, ticks }: FileTileProps): JSX.Element {
         height={TILE}
         title={name}
         badge={formatPercent(file.score)}
+        onDblClick={() => lookInReview(file.file)}
         {...(src === undefined ? {} : { src, onPictureError: () => pictureFailed(src) })}
       >
         {ticks ? (

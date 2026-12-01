@@ -105,6 +105,10 @@ export function groupName(g: api.ReviewGroup): string {
 /** The IDs of the group's files, in order. */
 export const fileIds = (): number[] => (files.value ?? []).map((f) => f.file);
 
+/** Whether a group's files each have a tick: a tag's do, a conflict's and a new name's do not. */
+export const ticksFiles = (g: api.ReviewGroup): boolean =>
+  g.kind === "suggested" || g.kind === "unsure" || g.kind === "recheck";
+
 /** The file under the cursor. */
 export const cursorFile = (): number | undefined => files.value?.[cursor.value]?.file;
 
