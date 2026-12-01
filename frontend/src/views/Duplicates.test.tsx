@@ -84,7 +84,9 @@ describe("the duplicates", () => {
     const marked = within(card("aemeath.jpg"));
     expect(marked.getByRole("button", { name: "To the bin" }).hasAttribute("disabled")).toBe(true);
     expect(marked.getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(true);
-    expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(false);
+    expect(within(card("8841_p0.jpg")).getByRole("button", { name: "Not a duplicate" }).hasAttribute("disabled")).toBe(
+      false,
+    );
     expect(screen.getByRole("button", { name: "Move the other 1 to the recycle bin" })).toBeTruthy();
     fireEvent.click(within(card("8841_p0.jpg")).getByRole("button", { name: "Keep this one instead" }));
     expect(within(card("8841_p0.jpg")).getByText("Keep · your choice")).toBeTruthy();
@@ -155,7 +157,11 @@ describe("one copy at a time (board 51)", () => {
     expect(await within(card("8841_p0.jpg")).findByText("Kept · your answer")).toBeTruthy();
     fireEvent.click(within(card("image (14).webp")).getByRole("button", { name: "To the bin" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Cancel", "Move to the recycle bin"]);
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Cancel", "Move to the recycle bin"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Move to the recycle bin" }));
     expect(await within(card("image (14).webp")).findByText("In the recycle bin")).toBeTruthy();
     expect(api.removeDuplicates).toHaveBeenCalledWith(11, [13]);
@@ -164,7 +170,11 @@ describe("one copy at a time (board 51)", () => {
   it("finds by a copy's kind with the switch", async () => {
     await started([exact(), chain()]);
     await open();
-    fireEvent.click(within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same picture" }));
-    await vi.waitFor(() => expect(screen.getAllByRole("table").map((t) => t.getAttribute("aria-label"))).toEqual(["The same picture"]));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Which duplicates" })).getByRole("button", { name: "The same picture" }),
+    );
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole("table").map((t) => t.getAttribute("aria-label"))).toEqual(["The same picture"]),
+    );
   });
 });

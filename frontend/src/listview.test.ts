@@ -80,7 +80,11 @@ describe("a list's state", () => {
     list.press("name", "ascending");
     list.filter("kind", "character");
     await vi.waitFor(() =>
-      expect(api.saveList).toHaveBeenLastCalledWith("test", { sort: "name", desc: false, filters: { kind: "character" } }),
+      expect(api.saveList).toHaveBeenLastCalledWith("test", {
+        sort: "name",
+        desc: false,
+        filters: { kind: "character" },
+      }),
     );
     await vi.waitFor(() => expect(s.info.value?.settings.lists?.["test"]?.sort).toBe("name"));
     const again = listState("test", ["name", "files"], { key: "files", dir: "descending" }, { kind: "" });

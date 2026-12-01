@@ -85,11 +85,17 @@ export function fakeDuplicates(act: () => Promise<void>) {
     }),
     keepCopy: vi.fn(async (id: number): Promise<void> => {
       await act();
-      data.groups = data.groups.map((g) => ({ ...g, copies: g.copies.map((c) => (c.id === id ? { ...c, kept: true } : c)) }));
+      data.groups = data.groups.map((g) => ({
+        ...g,
+        copies: g.copies.map((c) => (c.id === id ? { ...c, kept: true } : c)),
+      }));
     }),
     unkeepCopy: vi.fn(async (id: number): Promise<void> => {
       await act();
-      data.groups = data.groups.map((g) => ({ ...g, copies: g.copies.map((c) => (c.id === id ? { ...c, kept: false } : c)) }));
+      data.groups = data.groups.map((g) => ({
+        ...g,
+        copies: g.copies.map((c) => (c.id === id ? { ...c, kept: false } : c)),
+      }));
     }),
     removeDuplicates: vi.fn(async (_keep: number, remove: readonly number[]): Promise<DuplicateRemoval[]> => {
       await act();

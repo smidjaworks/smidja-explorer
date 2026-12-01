@@ -50,7 +50,10 @@ const headings = (): Heading<pairing.PairSort>[] => [
 
 /** The pairs' Kind filter: either tag of that kind. */
 function pairFilters(): FindFilter[] {
-  const kinds = [{ value: "", label: t("tagman.pairs.anyKind") }, ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) }))];
+  const kinds = [
+    { value: "", label: t("tagman.pairs.anyKind") },
+    ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) })),
+  ];
   return [
     {
       label: t("tagman.filter.kind"),
@@ -75,7 +78,12 @@ export function PairList(): JSX.Element {
   const find = pairing.list.find.value;
   return (
     <section class="panel tagman__list" aria-label={t("tagman.dupes")}>
-      <ListFind label={t("tagman.pairs.find")} text={find} onText={(v) => (pairing.list.find.value = v)} filters={pairFilters()} />
+      <ListFind
+        label={t("tagman.pairs.find")}
+        text={find}
+        onText={(v) => (pairing.list.find.value = v)}
+        filters={pairFilters()}
+      />
       <div class="tagman__table" role="table" ref={box} onKeyDown={onKey}>
         <ListRow header columns={COLUMNS} cells={headCells(headings(), pairing.list)} />
         {groups.map((g) => (
@@ -99,7 +107,11 @@ function NoPairs(): JSX.Element {
   }
   const clear = (): void => void (pairing.list.find.value = "");
   return (
-    <NoMatch icon="tag" title={find ? t("tagman.pairs.noMatch", { text: find }) : t("tagman.pairs.noneKept")} {...(find ? { onClear: clear } : {})}>
+    <NoMatch
+      icon="tag"
+      title={find ? t("tagman.pairs.noMatch", { text: find }) : t("tagman.pairs.noneKept")}
+      {...(find ? { onClear: clear } : {})}
+    >
       {t("tagman.pairs.noMatchBody")}
     </NoMatch>
   );
@@ -128,11 +140,7 @@ function PairGroup({ group, chosen }: PairGroupProps): JSX.Element {
             data-chosen={selectedPair(chosen, key)}
             onClick={() => pairing.choose(p)}
           >
-            <ListRow
-              columns={COLUMNS}
-              cells={cells(p, shown)}
-              selected={selectedPair(chosen, key)}
-            />
+            <ListRow columns={COLUMNS} cells={cells(p, shown)} selected={selectedPair(chosen, key)} />
           </div>
         );
       })}

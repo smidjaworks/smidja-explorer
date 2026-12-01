@@ -110,7 +110,12 @@ export function fakeReview(act: () => Promise<void>) {
   const spies = {
     reviewCounts: vi.fn(async (): Promise<ReviewCounts> => tally()),
     reviewGroups: vi.fn(
-      async (kind: ReviewKind, offset: number, limit: number, q: ReviewQuery = everyGroup): Promise<ReviewGroupPage> => {
+      async (
+        kind: ReviewKind,
+        offset: number,
+        limit: number,
+        q: ReviewQuery = everyGroup,
+      ): Promise<ReviewGroupPage> => {
         const find = q.find.toLowerCase();
         const all = (data.groups.get(kind) ?? []).filter(
           (g) =>

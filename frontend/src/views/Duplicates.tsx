@@ -181,7 +181,10 @@ function DupesFind(): JSX.Element {
   const folder: FindFilter = {
     label: t("dupes.filter.folder"),
     value: dupes.list.filters.value.folder,
-    options: [{ value: "", label: t("dupes.filter.anyFolder") }, ...folders.map((d) => ({ value: d.path, label: d.path }))],
+    options: [
+      { value: "", label: t("dupes.filter.anyFolder") },
+      ...folders.map((d) => ({ value: d.path, label: d.path })),
+    ],
     onChange: (v) => void dupes.setFilter("folder", v),
     mono: true,
   };

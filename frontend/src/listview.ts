@@ -133,7 +133,8 @@ export function listState<K extends string, F extends string>(
   const sort = signal<Sort<K>>(start);
   const filters = signal<Readonly<Record<F, string>>>(none);
   const find = signal("");
-  const keep = (): void => saveList(name, { sort: sort.value.key, desc: sort.value.dir === "descending", filters: { ...filters.value } });
+  const keep = (): void =>
+    saveList(name, { sort: sort.value.key, desc: sort.value.dir === "descending", filters: { ...filters.value } });
   return {
     name,
     sort,
@@ -182,7 +183,8 @@ function saveList(name: string, view: api.ListView): void {
     api.saveList(name, view).then(
       () => {
         const boot = s.info.value;
-        if (boot) s.info.value = { ...boot, settings: { ...boot.settings, lists: { ...boot.settings.lists, [name]: view } } };
+        if (boot)
+          s.info.value = { ...boot, settings: { ...boot.settings, lists: { ...boot.settings.lists, [name]: view } } };
       },
       (err: unknown) => console.warn("the list's sort was not kept", err),
     ),

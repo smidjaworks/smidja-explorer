@@ -161,7 +161,12 @@ function follow(before: string, at: number, list: readonly api.ReviewGroup[]): s
 /** Takes a read of the groups from their start; the group shown stays while it is there. */
 function tookGroups(page: api.ReviewGroupPage): void {
   const before = current()?.key ?? chosen.value; // before the first read, the group asked for
-  const at = relisting ? 0 : Math.max(0, (groups.value ?? []).findIndex((g) => g.key === before));
+  const at = relisting
+    ? 0
+    : Math.max(
+        0,
+        (groups.value ?? []).findIndex((g) => g.key === before),
+      );
   relisting = false;
   const list = inKindOrder(page.groups);
   const next = follow(before, at, list);

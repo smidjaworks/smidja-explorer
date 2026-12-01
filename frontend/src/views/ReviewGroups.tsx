@@ -70,7 +70,10 @@ function ReviewFind(): JSX.Element {
     {
       label: t("review.filter.kind"),
       value: f.type,
-      options: [{ value: "", label: t("review.filter.anyKind") }, ...KINDS.map((k) => ({ value: k, label: kindName(k) }))],
+      options: [
+        { value: "", label: t("review.filter.anyKind") },
+        ...KINDS.map((k) => ({ value: k, label: kindName(k) })),
+      ],
       onChange: (v) => void review.setFilter("type", v),
     },
   ];
@@ -78,10 +81,20 @@ function ReviewFind(): JSX.Element {
   filters.push({
     label: t("review.filter.from"),
     value: f.from,
-    options: [{ value: "", label: t("review.filter.anyFrom") }, ...FOUND_FROM.map((x) => ({ value: x, label: foundFromName(x) }))],
+    options: [
+      { value: "", label: t("review.filter.anyFrom") },
+      ...FOUND_FROM.map((x) => ({ value: x, label: foundFromName(x) })),
+    ],
     onChange: (v) => void review.setFilter("from", v),
   });
-  return <ListFind label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")} text={review.findShown()} onText={review.findText} filters={filters} />;
+  return (
+    <ListFind
+      label={review.kind.value === "unresolved" ? t("review.find.names") : t("review.find")}
+      text={review.findShown()}
+      onText={review.findText}
+      filters={filters}
+    />
+  );
 }
 
 /** The Site filter: the sites files came from, by their own names. */
@@ -90,7 +103,10 @@ function siteFilter(value: string): FindFilter {
   return {
     label: t("review.filter.site"),
     value,
-    options: [{ value: "", label: t("review.filter.anySite") }, ...known.map((x) => ({ value: x.site, label: x.name }))],
+    options: [
+      { value: "", label: t("review.filter.anySite") },
+      ...known.map((x) => ({ value: x.site, label: x.name })),
+    ],
     onChange: (v) => void review.setFilter("site", v),
   };
 }

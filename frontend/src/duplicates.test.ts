@@ -136,7 +136,10 @@ describe("the answers", () => {
 
 describe("one copy to the bin", () => {
   it("is asked first, then the copy stays greyed until the group is left", async () => {
-    const four = dupGroup(true, [1, 2, 3].map((id) => dupCopy(dupRow(id, `f${id}.png`))));
+    const four = dupGroup(
+      true,
+      [1, 2, 3].map((id) => dupCopy(dupRow(id, `f${id}.png`))),
+    );
     const { api, dupes } = await started([four, exact(10)]);
     await dupes.load();
     dupes.askBin(1);
@@ -167,7 +170,11 @@ describe("the query", () => {
     await dupes.load();
     await dupes.setFilter("kind", "near");
     expect(dupes.groups.value?.map(dupes.keyOf)).toEqual([11]);
-    expect(api.saveList).toHaveBeenCalledWith("duplicates", { sort: "", desc: false, filters: { kind: "near", folder: "" } });
+    expect(api.saveList).toHaveBeenCalledWith("duplicates", {
+      sort: "",
+      desc: false,
+      filters: { kind: "near", folder: "" },
+    });
   });
 });
 

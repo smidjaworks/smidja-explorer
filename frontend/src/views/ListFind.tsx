@@ -58,7 +58,15 @@ export function ListFind({ label, text, onText, filters, children }: ListFindPro
   return (
     <div class="list-find" ref={box}>
       <span class="list-find__field">
-        <Field search aria-label={label} placeholder={label} spellcheck={false} keyHint={t("list.findKey")} value={text} onChange={onText}>
+        <Field
+          search
+          aria-label={label}
+          placeholder={label}
+          spellcheck={false}
+          keyHint={t("list.findKey")}
+          value={text}
+          onChange={onText}
+        >
           {filters.map((f) => (
             <FilterChip key={f.label} filter={f} />
           ))}
@@ -100,7 +108,11 @@ function FilterPicker({ filter }: FilterProps): JSX.Element {
     const r = box.current?.getBoundingClientRect();
     return { x: r?.left ?? 0, y: r?.bottom ?? 0 };
   };
-  const items = filter.options.map((o): MenuEntry<string> => ({ value: o.value, label: o.label, active: o.value === filter.value }));
+  const items = filter.options.map((o): MenuEntry<string> => ({
+    value: o.value,
+    label: o.label,
+    active: o.value === filter.value,
+  }));
   const pick = (value: string): void => {
     setOpen(false);
     filter.onChange(value);
@@ -136,7 +148,12 @@ export interface NoMatchProps {
 /** Nothing matches, in the list's place: what was looked for, and "Clear the find". */
 export function NoMatch({ title, children, icon = "search", onClear }: NoMatchProps): JSX.Element {
   return (
-    <EmptyState plain icon={icon} title={title} {...(onClear ? { action: t("list.clearFind"), onAction: onClear } : {})}>
+    <EmptyState
+      plain
+      icon={icon}
+      title={title}
+      {...(onClear ? { action: t("list.clearFind"), onAction: onClear } : {})}
+    >
       {children}
     </EmptyState>
   );

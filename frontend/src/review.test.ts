@@ -134,7 +134,12 @@ describe("reading again on events", () => {
     fake.reviewCount();
     expect(review.counts.value.suggested).toBe(5);
     await vi.waitFor(() => expect(review.groups.value?.map((g) => g.key)).toEqual(["10"]));
-    expect(api.reviewGroups).toHaveBeenCalledWith("suggested", 0, 100, expect.objectContaining({ fromSites: false, find: "" }));
+    expect(api.reviewGroups).toHaveBeenCalledWith(
+      "suggested",
+      0,
+      100,
+      expect.objectContaining({ fromSites: false, find: "" }),
+    );
   });
 
   it("reads the groups with the find, a filter and the sort, and keeps the group shown while it is listed (board 50)", async () => {
@@ -143,10 +148,20 @@ describe("reading again on events", () => {
     await review.open();
     await review.choose("11");
     await review.setFilter("type", "character");
-    expect(api.reviewGroups).toHaveBeenLastCalledWith("suggested", 0, 100, expect.objectContaining({ type: "character" }));
+    expect(api.reviewGroups).toHaveBeenLastCalledWith(
+      "suggested",
+      0,
+      100,
+      expect.objectContaining({ type: "character" }),
+    );
     review.tagList.press("name", "ascending");
     await review.relist();
-    expect(api.reviewGroups).toHaveBeenLastCalledWith("suggested", 0, 100, expect.objectContaining({ sort: "name", desc: false }));
+    expect(api.reviewGroups).toHaveBeenLastCalledWith(
+      "suggested",
+      0,
+      100,
+      expect.objectContaining({ sort: "name", desc: false }),
+    );
     expect(review.current()?.key).toBe("11");
     vi.useFakeTimers();
     try {

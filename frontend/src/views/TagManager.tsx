@@ -79,7 +79,12 @@ function Bar(): JSX.Element {
       </Button>
       <span class="tagman__title">{t("tagman.title")}</span>
       <div class="tagman__search">
-        <ListFind label={t("tagman.search")} text={tm.query.value} onText={(text) => (tm.query.value = text)} filters={tagFilters()} />
+        <ListFind
+          label={t("tagman.search")}
+          text={tm.query.value}
+          onText={(text) => (tm.query.value = text)}
+          filters={tagFilters()}
+        />
       </div>
       <Button icon="plus" onClick={tm.askNew}>
         {t("tagman.new")}
@@ -105,7 +110,12 @@ function tagFilters(): FindFilter[] {
   const kinds = [{ value: "", label: t("tagman.all") }, ...tm.KINDS.map((k) => ({ value: k, label: kindName(k) }))];
   const files = tm.FILES_FILTERS.map(filesText);
   return [
-    { label: t("tagman.filter.kind"), value: kindShown(), options: kinds, onChange: (v) => tm.show(tm.isKind(v) ? v : "all") },
+    {
+      label: t("tagman.filter.kind"),
+      value: kindShown(),
+      options: kinds,
+      onChange: (v) => tm.show(tm.isKind(v) ? v : "all"),
+    },
     {
       label: t("tagman.filter.files"),
       value: tm.filesFilter(),

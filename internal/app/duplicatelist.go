@@ -42,10 +42,7 @@ func (k *Core) queryGroups(ctx context.Context, q api.DuplicateQuery) ([]dupes.G
 	if err != nil {
 		return nil, err
 	}
-	listed, err = k.filterListed(ctx, listed, q)
-	if err != nil {
-		return nil, err
-	}
+	listed = k.filterListed(ctx, listed, q)
 	if q.Sort != "" {
 		sortListed(listed, q)
 	}
@@ -101,7 +98,7 @@ func listedOf(g dupes.Group, byID map[c.FileID]c.File, tags map[c.FileID][]c.Tag
 
 // filterListed keeps the groups with a copy whose name holds the find
 // text and, with a folder, a copy in it or below it.
-func (k *Core) filterListed(ctx context.Context, list []listedGroup, q api.DuplicateQuery) ([]listedGroup, error) {
+func (k *Core) filterListed(ctx context.Context, list []listedGroup, q api.DuplicateQuery) []listedGroup {
 	find := tagkey.Fold(strings.TrimSpace(q.Find))
 	if find != "" {
 		list = slices.DeleteFunc(list, func(l listedGroup) bool {
@@ -109,11 +106,11 @@ func (k *Core) filterListed(ctx context.Context, list []listedGroup, q api.Dupli
 		})
 	}
 	if q.Folder == "" {
-		return list, nil
+		return list
 	}
 	where := k.newPlaces(ctx)
 	inside := func(dir c.DirID) bool { return c.Within(k.pathOf(ctx, where, dir), q.Folder) }
-	return slices.DeleteFunc(list, func(l listedGroup) bool { return !slices.ContainsFunc(l.dirs, inside) }), nil
+	return slices.DeleteFunc(list, func(l listedGroup) bool { return !slices.ContainsFunc(l.dirs, inside) })
 }
 
 // sortListed orders each kind by the query's key, ties by the name to

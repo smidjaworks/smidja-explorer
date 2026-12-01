@@ -1092,7 +1092,15 @@ export interface ReviewQuery {
   desc: boolean;
 }
 /** Every group, the most files first. */
-export const ALL_REVIEW: ReviewQuery = { fromSites: false, find: "", type: "", site: "", from: "", sort: "", desc: false };
+export const ALL_REVIEW: ReviewQuery = {
+  fromSites: false,
+  find: "",
+  type: "",
+  site: "",
+  from: "",
+  sort: "",
+  desc: false,
+};
 /** The groups of one kind that the query keeps, in its order, from offset, at most limit (500 at most). */
 export async function reviewGroups(
   kind: ReviewKind,

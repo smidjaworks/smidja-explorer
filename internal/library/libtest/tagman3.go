@@ -11,9 +11,9 @@ import (
 // tagman3Tests are the store methods of the tag manager's second half
 // (ADR 0045 §9, board 38); Run runs them with the rest.
 var tagman3Tests = map[string]func(*testing.T, Store){
-	"SuggestedTagsAreCountedAndSpared": testSuggestedTagsAreCountedAndSpared,
-	"NotDuplicatesAreKeptAndDropped":   testNotDuplicatesAreKeptAndDropped,
-	"NewNamesAreFilteredToSites":       testNewNamesAreFilteredToSites,
+	"SuggestedTagsAreCountedAndSpared":     testSuggestedTagsAreCountedAndSpared,
+	"NotDuplicatesAreKeptAndDropped":       testNotDuplicatesAreKeptAndDropped,
+	"NewNamesAreFilteredToSites":           testNewNamesAreFilteredToSites,
 	"ReviewGroupsAreFilteredBySiteAndFrom": testReviewGroupsAreFilteredBySiteAndFrom,
 }
 

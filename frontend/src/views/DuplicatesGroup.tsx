@@ -95,7 +95,13 @@ function CopyCard({ group, copy, kept }: CopyCardProps): JSX.Element {
       aria-label={copy.row.name}
       onFocus={() => (gone ? undefined : (dupes.cursor.value = copy.id))}
     >
-      <GridTile ratio="4 / 3" {...(src === undefined ? {} : { src })} state={tile} name={copy.row.name} title={copy.row.name} />
+      <GridTile
+        ratio="4 / 3"
+        {...(src === undefined ? {} : { src })}
+        state={tile}
+        name={copy.row.name}
+        title={copy.row.name}
+      />
       <CopyStatus group={group} copy={copy} kept={kept} />
       <PropertyList items={facts(copy)} />
       {gone ? null : <CopyActions group={group} copy={copy} kept={kept} />}
@@ -109,10 +115,22 @@ function CopyActions({ group, copy, kept }: CopyCardProps): JSX.Element {
   const binWhy = marked ? t("dupes.copy.markOther") : allowDelete() ? "" : t("dupes.copy.binOff");
   return (
     <div class="dupes__card-actions">
-      <Button size="sm" variant="quiet" pressed={marked || copy.kept} disabled={marked} onClick={() => void dupes.keep(copy.id)}>
+      <Button
+        size="sm"
+        variant="quiet"
+        pressed={marked || copy.kept}
+        disabled={marked}
+        onClick={() => void dupes.keep(copy.id)}
+      >
         {t("dupes.copy.keep")}
       </Button>
-      <Button size="sm" variant="quiet" disabled={binWhy !== ""} {...(binWhy ? { title: binWhy } : {})} onClick={() => dupes.askBin(copy.id)}>
+      <Button
+        size="sm"
+        variant="quiet"
+        disabled={binWhy !== ""}
+        {...(binWhy ? { title: binWhy } : {})}
+        onClick={() => dupes.askBin(copy.id)}
+      >
         {t("dupes.copy.bin")}
       </Button>
       {group.exact ? null : (

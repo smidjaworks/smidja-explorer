@@ -282,7 +282,8 @@ export function query(): api.DuplicateQuery {
 }
 
 /** Whether the find, the kind or the folder narrows the groups. */
-export const narrowed = (): boolean => list.find.value.trim() !== "" || kindShown() !== "" || list.filters.value.folder !== "";
+export const narrowed = (): boolean =>
+  list.find.value.trim() !== "" || kindShown() !== "" || list.filters.value.folder !== "";
 
 /** Set while the groups are read again for a change of the find, a filter or the sort: the group shown stays if listed, else the first is shown. */
 let relisting = false;
