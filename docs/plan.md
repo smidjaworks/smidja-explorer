@@ -626,7 +626,9 @@ Settled in [ADR 0051](adr/0051-keep-the-last-count-recount-in-the-background.md)
 From the owner's items 3 and 8 of 2026-12-01 ([next phase](next-phase.md), part 2); the data first, the boards in design round A.
 
 - [x] Which files a tag is for ([ADR 0053](adr/0053-a-tag-says-which-files-it-is-for.md)): `tags.media` (any, image, video), `TagAPI.SetMedia` as one step of undo, `TagDTO.Media`; the merge drops a tag on a file of the other kind; the export and import carry it.
+- [x] Which tags show where ([ADR 0054](adr/0054-which-tags-show-where.md)): the settings `tagDisplay` (per kind: sidebar, tiles, viewer), `sidebarTags` and `sidebarHiddenKinds` in `SettingsDTO`, checked in Go (`internal/app/tagdisplay.go`), `SaveSidebarTags` and `SaveSidebarHiddenKinds`; the defaults keep what was shown before.
 - [ ] "Applies to" in the tag manager and the tag's menu (board in design round A).
+- [ ] The screens that read them: the sidebar, the tiles, the viewer and Settings (boards in design round A).
 
 ### Phase 5: capture and captions
 

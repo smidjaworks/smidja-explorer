@@ -93,6 +93,7 @@ const (
 	ReasonNothingToMove      = "nothing_to_move"       // no files or folders, or a drive among them
 	ReasonThumbSetting       = "thumb_setting"         // values: size, quality; a thumbnail size or quality the settings do not offer
 	ReasonCleanupSetting     = "cleanup_setting"       // values: every; an interval of the thumbnail clean-up the settings do not offer
+	ReasonTagDisplaySetting  = "tag_display_setting"   // values: kind, tiles, viewer; where tags show, a value the settings do not offer (ADR 0054)
 	ReasonTagNameTaken       = "tag_name_taken"        // values: tag (the other tag's ID), name, kind; the UI offers to merge into it
 	ReasonTagNameIsAlias     = "tag_name_is_alias"     // values: tag (the tag whose other name it is), name, kind, alias; one text, one tag (ADR 0049 §3)
 	ReasonTagNameAmbiguous   = "tag_name_ambiguous"    // values: name; an other name of tags of several kinds, typed without a kind
