@@ -187,7 +187,7 @@ Checked by an automated test, with a rename of their folder in the app between (
 | You | The name and the icon: SVG or a square PNG of at least 1024 px, and a simpler one for the tray |
 | From the core | Queries and DTOs outside the Wails services; the search filter syntax parsed in Go |
 | Decisions | Whether MCP answers go in the sent list |
-| Privacy | MCP off until switched on; "never send" rules applied; thumbnails only |
+| Privacy | MCP off until switched on; everything on the library except delete; library folders only; "never send" rules applied; thumbnails only |
 
 **Done when:** `rl ls -r --tags` matches the browser, and an MCP client can search and read files without seeing an excluded one.
 
